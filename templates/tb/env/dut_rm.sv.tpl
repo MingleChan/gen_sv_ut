@@ -55,7 +55,6 @@ class dut_rm_base;
     // Core single-transaction golden calculation (override in subclasses or edit here)
     virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);
         exp_txn = init_exp_from_in(in_txn);
-@@RM_EXPECT_CALC_BODY@@
         // TODO [用户修改]: 请在此处填入 @@TOP_MODULE@@ 的单笔黄金算法逻辑（或调用 dut_pkg 中的 DPI-C 函数）
         // 提示: 如需临时屏蔽某无关输出字段比对，可设置 exp_txn.check_<port> = 1'b0;
         // 参考写法:

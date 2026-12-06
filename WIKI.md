@@ -23,7 +23,7 @@
 | :--- | :--- |
 | **1. 零第三方依赖，内网即拿即用** | [gen_sv_ut.py](file:///d:/AI/gemini/gen_sv_ut/gen_sv_ut.py) **100% 仅使用 Python 3.8+ 标准库**（`re`、`argparse`、`pathlib`、`dataclasses` 等），无需安装 `jinja2`、`pyverilog` 等任何外部包，直接拷贝至离线隔离的 Linux EDA 服务器即可运行。 |
 | **2. 纯 SV 轻量面向对象，零 UVM 负担** | 不依赖 UVM 库，免去宏展开与编译期开销，仿真毫秒级启动；同时完整保留 OOP 虚方法多态、去 `case` 化的**自注册工厂模式**（`` `DUT_REGISTER_TEST ``）与运行时 Plusargs 动态配置，完美兼容 VCS、UVS、Xcelium 等主流仿真器。 |
-| **3. 工业级预处理与高鲁棒 RTL 解析** | 内置纯标准库迷你预处理器，支持 `-I`（`` `include ``）、`-D`（`` `define `` / `` `ifdef `` / `` `elsif `` / `` `else `` / `` `endif ``）与 `--rtl-dep`；自动剥离注释与 `(* ... *)` 属性，兼容 **ANSI / 非 ANSI**、粘性端口、`wire logic` 双修饰符、`localparam` 依赖闭包裁剪、`signed`、`inout` 三态及**多维非打包数组全展开**；支持 `--expect OUT=IN` 快速生成直通参考比对。 |
+| **3. 工业级预处理与高鲁棒 RTL 解析** | 内置纯标准库迷你预处理器，支持 `-I`（`` `include ``）与 `-D`（`` `define `` / `` `ifdef `` / `` `elsif `` / `` `else `` / `` `endif ``）；自动剥离注释与 `(* ... *)` 属性，兼容 **ANSI / 非 ANSI**、粘性端口、`wire logic` 双修饰符、`localparam` 依赖闭包裁剪、`signed`、`inout` 三态及**多维非打包数组全展开**。 |
 | **4. 模板分离 + `@@FOR`/`@@IF` 增强引擎** | 层次化 `.tpl` 模板库直接镜像目标目录树，在防冲突 `@@VAR_NAME@@` 基础上支持轻量级 **`@@FOR` / `@@IF` / `@@IFNOT`** 控制指令，渲染后强校验杜绝残留未替换占位符；团队新增自定义模板无需改动 Python 源码。 |
 | **5. 0ns 异步复位硬件门控与防复活闭环** | `dut_if` 内置独立 `drv_cb`/`mon_cb`（`#1step`/`#1ns`）及 **`ut_enabled + ut_epoch` 0ns 硬件门控**：时钟沿间发生异步复位瞬间 0ns 将全部输入归零、`inout` 置 `'z`，且彻底阻止复位前旧写回在复位释放后“复活”；配合深度 1 邮箱 + `item_done_ev` 实现相位严格对齐的反压闭环。 |
 | **6. 逐字段精细比对、精准排障与自动化自测** | `dut_txn` 为每个输出配备 `check_<port>` 动态比对开关，计分板失配时精准打印 `txn_id`、触发输入快照、逐字段 `[DIFF]/[OK]/[SKIP]` 十六进制表，并分类统计 `MISSING`（漏输出）与 `UNEXPECTED`（多输出）；配套 `tests/test_gen_sv_ut.py` 单测与跨 VCS/Xcelium/Questa 的 `tests/run_sim.py`。 |
@@ -49,13 +49,8 @@
 | `--clk` | 可选 | 自动识别 | 手动指定时钟信号名（覆盖自动识别的 `clk`/`aclk`/`pclk` 等；若无时钟则创建虚拟 `tb_clk`）。 |
 | `--rst` | 可选 | 自动识别 | 手动指定复位信号名（覆盖自动识别的 `rst_n`/`aresetn`/`rst` 等）。 |
 | `--rst_pol` | 可选 | 按命名自动推断 | 手动强制指定复位有效极性：`low`（低有效，`negedge`）或 `high`（高有效，`posedge`）。 |
-| `--in_valid` / `--out_valid` | 可选 | 自动识别 | 手动指定非标准命名的输入/输出有效握手信号名（一键同步填充 `driver`/`monitor`/`sva`）。 |
-| `--out_ready` / `--out_stall` | 可选 | 自动识别 | 手动指定 DUT 输出给上游的反压信号（高有效 `ready_o` 或高有效 `full_o`/`busy_o`）。 |
-| `--in_stall` / `--in_ready` | 可选 | 自动识别 | 手动指定测试平台驱动给 DUT 下游的反压信号（高有效 `stall_i` 或高有效 `ready_i`）。 |
 | `-I <dir>` | 可选（可重复） | 无 | RTL 头文件搜索目录（供内置预处理器解析 `` `include ``，并自动写入 `rtl/rtl.f` 的 `+incdir+`）。 |
 | `-D <NAME[=VAL]>` | 可选（可重复） | 无 | 预处理宏定义（供 `` `ifdef ``/`` `define `` 展开，并自动写入 `rtl/rtl.f` 的 `+define+`）。 |
-| `--rtl-dep <file>` | 可选（可重复） | 无 | 按顺序指定需先于 DUT 编译的外部 package / 子模块 RTL 路径，自动写入 `rtl/rtl.f`。 |
-| `--expect OUT=IN` | 可选（可重复） | 无 | 快速为直通/打拍/FIFO 类模块生成黄金参考赋值 `exp_txn.OUT = in_txn.IN` 并自动开启 `check_OUT=1`。 |
 
 > [!TIP]
 > **复位极性自动推断规则**：凡信号名以 `_n`、`_b`、`_l`、`_ni` 结尾，或包含 `rstn`、`resetn`、`rst_n`、`reset_n` 字样，工具自动判定为**低有效下降沿异步复位**（`negedge`）；其余复位命名自动判定为**高有效上升沿异步复位**（`posedge`）。组合逻辑模块若无时钟/复位端口，工具会自动生成仅用于 TB 节拍调度的虚拟 `tb_clk` / `tb_rst_n` 并给出 `[WARN]` 提示，不会向 DUT 例化连接多余引脚。

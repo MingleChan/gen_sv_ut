@@ -6,7 +6,7 @@ gen_sv_ut.py - Pure SystemVerilog (Non-UVM) Unit Test Environment Generator
 Fused Engineering Edition:
   - Python 3.8+ standard library ONLY (zero third-party dependencies).
   - Mini Verilog/SV preprocessor (`include, `define, `ifdef/`elsif/`else/`endif)
-    with -I / -D / --rtl-dep / --expect CLI support.
+    with -I / -D CLI support.
   - Robust ANSI & non-ANSI RTL parser (parameters/localparams, sticky ports,
     double qualifiers, signed, packed & multi-dim unpacked arrays, inout).
   - Hierarchical `.tpl` template engine supporting `@@VAR_NAME@@` placeholders
@@ -127,18 +127,16 @@ class DutInfo:
     rst_name: str = "tb_rst_n"
     has_rst_port: bool = False
     rst_pol: str = "low"     # "low" or "high"
-    # Optional auto-detected / overridden handshake & backpressure ports
+    # Optional auto-detected handshake & backpressure ports
     in_valid_port: Optional[str] = None
     in_stall_port: Optional[str] = None
     in_ready_port: Optional[str] = None
     out_valid_port: Optional[str] = None
     out_ready_port: Optional[str] = None
     out_stall_port: Optional[str] = None
-    # Build metadata & optional pass-through golden mapping
+    # Build metadata
     include_dirs: List[pathlib.Path] = field(default_factory=list)
     defines: List[str] = field(default_factory=list)
-    rtl_deps: List[pathlib.Path] = field(default_factory=list)
-    expect_map: Dict[str, str] = field(default_factory=dict)
 
 
 # ==============================================================================
@@ -336,11 +334,8 @@ class SvRtlParser:
         clk_override: Optional[str] = None,
         rst_override: Optional[str] = None,
         rst_pol_override: Optional[str] = None,
-        handshake_overrides: Optional[Dict[str, Optional[str]]] = None,
         include_dirs: Optional[List[pathlib.Path]] = None,
         defines: Optional[List[str]] = None,
-        rtl_deps: Optional[List[pathlib.Path]] = None,
-        expect_pairs: Optional[List[str]] = None,
     ) -> DutInfo:
         clean_text = SvPreprocessor.preprocess(
             dut_file,
@@ -466,40 +461,14 @@ class SvRtlParser:
             ports=ports,
             include_dirs=list(include_dirs or []),
             defines=list(defines or []),
-            rtl_deps=list(rtl_deps or []),
         )
         cls._detect_clk_rst_and_handshake(
             dut,
             clk_override=clk_override,
             rst_override=rst_override,
             rst_pol_override=rst_pol_override,
-            handshake_overrides=handshake_overrides or {},
         )
-        cls._parse_expect_map(dut, expect_pairs or [])
         return dut
-
-    @classmethod
-    def _parse_expect_map(cls, dut: DutInfo, expect_pairs: List[str]) -> None:
-        in_names = {
-            p.name for p in dut.ports
-            if p.direction in ("input", "inout")
-            and not (
-                (dut.has_clk_port and p.name == dut.clk_name)
-                or (dut.has_rst_port and p.name == dut.rst_name)
-            )
-        }
-        out_names = {p.name for p in dut.ports if p.direction in ("output", "inout")}
-        for pair in expect_pairs:
-            out_sig, sep, in_sig = pair.partition("=")
-            out_sig, in_sig = out_sig.strip(), in_sig.strip()
-            if not sep or out_sig not in out_names or in_sig not in in_names:
-                raise ValueError(
-                    f"Invalid --expect '{pair}': expected OUT_PORT=IN_PORT where OUT_PORT is an "
-                    f"output/inout port and IN_PORT is a non-clk/rst input/inout port."
-                )
-            if out_sig in dut.expect_map:
-                raise ValueError(f"Duplicate --expect mapping for output '{out_sig}'.")
-            dut.expect_map[out_sig] = in_sig
 
     @classmethod
     def _parse_param_list(cls, param_text: str, default_kind: str = "parameter") -> List[ParamInfo]:
@@ -769,9 +738,7 @@ class SvRtlParser:
         clk_override: Optional[str],
         rst_override: Optional[str],
         rst_pol_override: Optional[str],
-        handshake_overrides: Optional[Dict[str, Optional[str]]] = None,
     ) -> None:
-        hs_ov = handshake_overrides or {}
         in_ports = [p for p in dut.ports if p.direction == "input"]
         out_ports = [p for p in dut.ports if p.direction == "output"]
         in_names = {p.name: p for p in in_ports}
@@ -870,7 +837,7 @@ class SvRtlParser:
             )
             dut.rst_pol = "low" if is_active_low else "high"
 
-        # 3. Handshake & backpressure detection (with CLI overrides)
+        # 3. Handshake & backpressure auto-detection
         data_inputs = [
             p for p in in_ports if p.name not in (dut.clk_name, dut.rst_name)
         ]
@@ -882,22 +849,8 @@ class SvRtlParser:
                         return p.name
             return None
 
-        def _resolve_hs(ov_key: str, ports_list: List[PortInfo], candidates: List[str], exclude: set) -> Optional[str]:
-            ov_val = hs_ov.get(ov_key)
-            if ov_val:
-                valid_names = {p.name for p in ports_list}
-                if ov_val not in valid_names:
-                    print(
-                        f"[WARN] Specified --{ov_key} '{ov_val}' not found in expected DUT ports; ignoring.",
-                        file=sys.stderr,
-                    )
-                    return None
-                return ov_val
-            return _match_scalar(ports_list, candidates, exclude)
-
         used_ctrl: set = set()
-        dut.in_valid_port = _resolve_hs(
-            "in_valid",
+        dut.in_valid_port = _match_scalar(
             data_inputs,
             ["valid_i", "in_valid", "i_valid", "vld_i", "din_vld", "s_valid", "s_axis_tvalid", "req_i", "en_i", "valid"],
             used_ctrl,
@@ -905,18 +858,15 @@ class SvRtlParser:
         if dut.in_valid_port:
             used_ctrl.add(dut.in_valid_port)
 
-        dut.in_stall_port = _resolve_hs(
-            "in_stall",
+        dut.in_stall_port = _match_scalar(
             data_inputs,
             ["stall_i", "in_stall", "i_stall", "bp_i", "backpressure_i", "hold_i", "freeze_i", "stall"],
             used_ctrl,
         )
         if dut.in_stall_port:
             used_ctrl.add(dut.in_stall_port)
-
-        if not dut.in_stall_port or hs_ov.get("in_ready"):
-            dut.in_ready_port = _resolve_hs(
-                "in_ready",
+        else:
+            dut.in_ready_port = _match_scalar(
                 data_inputs,
                 ["ready_i", "out_ready", "m_ready", "m_axis_tready", "i_ready"],
                 used_ctrl,
@@ -925,8 +875,7 @@ class SvRtlParser:
                 used_ctrl.add(dut.in_ready_port)
 
         used_out_ctrl: set = set()
-        dut.out_valid_port = _resolve_hs(
-            "out_valid",
+        dut.out_valid_port = _match_scalar(
             out_ports,
             ["valid_o", "out_valid", "o_valid", "vld_o", "dout_vld", "m_valid", "m_axis_tvalid", "ack_o", "valid"],
             used_out_ctrl,
@@ -934,18 +883,15 @@ class SvRtlParser:
         if dut.out_valid_port:
             used_out_ctrl.add(dut.out_valid_port)
 
-        dut.out_ready_port = _resolve_hs(
-            "out_ready",
+        dut.out_ready_port = _match_scalar(
             out_ports,
             ["ready_o", "in_ready", "o_ready", "s_ready", "s_axis_tready", "ready"],
             used_out_ctrl,
         )
         if dut.out_ready_port:
             used_out_ctrl.add(dut.out_ready_port)
-
-        if not dut.out_ready_port or hs_ov.get("out_stall"):
-            dut.out_stall_port = _resolve_hs(
-                "out_stall",
+        else:
+            dut.out_stall_port = _match_scalar(
                 out_ports,
                 ["full_o", "fifo_full", "busy_o", "stall_o", "bp_o", "almost_full_o"],
                 used_out_ctrl,
@@ -985,18 +931,16 @@ class UtContextBuilder:
             else "    // No external package imports detected in DUT"
         )
 
-        # RTL filelist extras (+incdir+, +define+, --rtl-dep)
+        # RTL filelist extras (+incdir+, +define+)
         rtl_extra_lines: List[str] = []
         for inc_d in dut.include_dirs:
             rtl_extra_lines.append(f"+incdir+{inc_d.resolve().as_posix()}")
         for dfn in dut.defines:
             rtl_extra_lines.append(f"+define+{dfn}")
-        for dep in dut.rtl_deps:
-            rtl_extra_lines.append(dep.resolve().as_posix())
         ctx["RTL_EXTRA_LINES"] = (
             "\n".join(rtl_extra_lines)
             if rtl_extra_lines
-            else "// (No -I / -D / --rtl-dep options specified)"
+            else "// (No -I / -D options specified)"
         )
 
         ctx["CLK_NAME"] = dut.clk_name
@@ -1276,11 +1220,11 @@ class UtContextBuilder:
         if dut.in_ready_port:
             constraint_lines.append(f"        soft {dut.in_ready_port} == 1'b1;")
 
-        # Determine which outputs are compared by default (payload outputs, or explicit --expect)
+        # Determine which outputs are compared by default (payload outputs)
         comparable_outputs: List[PortInfo] = []
         for p in out_ports:
             is_bp_status = p.name in (dut.out_ready_port, dut.out_stall_port, dut.out_valid_port)
-            if not is_bp_status or p.name in dut.expect_map:
+            if not is_bp_status:
                 comparable_outputs.append(p)
         if out_ports and not comparable_outputs:
             comparable_outputs = list(out_ports)
@@ -1288,7 +1232,7 @@ class UtContextBuilder:
 
         for p in out_ports:
             unp = f" {p.unpacked_dim}" if p.unpacked_dim else ""
-            default_chk = "1'b1" if (p.name in comparable_names and (not dut.expect_map or p.name in dut.expect_map)) else "1'b0"
+            default_chk = "1'b1" if p.name in comparable_names else "1'b0"
             txn_out_lines.append(f"    {p.sv_var_type()} {p.name}{unp};")
             txn_out_lines.append(f"    bit check_{p.name} = {default_chk};")
             copy_lines.append(f"        this.{p.name}       = rhs.{p.name};")
@@ -1455,7 +1399,7 @@ class UtContextBuilder:
         ctx["MON_SAMPLE_IN_BODY"] = "\n".join(mon_in_lines) if mon_in_lines else "        // No input ports"
         ctx["MON_SAMPLE_OUT_BODY"] = "\n".join(mon_out_lines) if mon_out_lines else "        // No output ports"
 
-        # RM default output initialization + optional `--expect OUT=IN` pass-through golden mapping
+        # RM default output initialization
         rm_init_lines: List[str] = []
         for p in out_ports:
             if p.name == dut.out_valid_port:
@@ -1465,18 +1409,6 @@ class UtContextBuilder:
         for p in inout_ports:
             rm_init_lines.append(f"        exp_txn.{p.name} = {p.zero_literal()};")
         ctx["RM_DEFAULT_CALC_BODY"] = "\n".join(rm_init_lines) if rm_init_lines else "        // No output fields"
-
-        rm_expect_lines: List[str] = []
-        inout_names = {p.name for p in inout_ports}
-        for out_sig, in_sig in dut.expect_map.items():
-            src_field = f"{in_sig}_drv" if in_sig in inout_names else in_sig
-            rm_expect_lines.append(f"        exp_txn.{out_sig} = in_txn.{src_field};")
-            rm_expect_lines.append(f"        exp_txn.check_{out_sig} = 1'b1;")
-        ctx["RM_EXPECT_CALC_BODY"] = (
-            "\n".join(rm_expect_lines)
-            if rm_expect_lines
-            else "        // (No --expect OUT=IN pass-through mapping specified; implement golden logic below)"
-        )
 
         # Stimulus library (`directed_stim`, `boundary_stim`, `toggle_stim`) bodies (with unpacked array expansion)
         stim_payload_ports = [
@@ -1617,7 +1549,6 @@ class UtContextBuilder:
             "inouts": [_pdict(p) for p in inout_ports],
             "has_params": bool(dut.params),
             "has_inouts": bool(inout_ports),
-            "has_expect_map": bool(dut.expect_map),
             "has_clk_port": dut.has_clk_port,
             "has_rst_port": dut.has_rst_port,
         }
@@ -1823,18 +1754,8 @@ def parse_cli_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser.add_argument("--clk", default=None, help="Override clock signal name.")
     parser.add_argument("--rst", default=None, help="Override reset signal name.")
     parser.add_argument("--rst_pol", choices=["high", "low"], default=None, help="Override reset active polarity.")
-    # Handshake / backpressure overrides
-    parser.add_argument("--in_valid", default=None, help="Override input valid port name.")
-    parser.add_argument("--out_ready", default=None, help="Override DUT output ready port name (active-high).")
-    parser.add_argument("--in_stall", default=None, help="Override input stall port name (active-high).")
-    parser.add_argument("--in_ready", default=None, help="Override downstream ready input port name (active-high).")
-    parser.add_argument("--out_valid", default=None, help="Override DUT output valid port name (active-high).")
-    parser.add_argument("--out_stall", default=None, help="Override DUT output full/stall port name (active-high).")
-    # Preprocessor, RTL dependency, and pass-through golden mapping options
     parser.add_argument("-I", dest="includes", action="append", default=[], help="RTL include search directory (repeatable).")
     parser.add_argument("-D", dest="defines", action="append", default=[], help="Preprocessor macro NAME[=VALUE] (repeatable).")
-    parser.add_argument("--rtl-dep", dest="rtl_deps", action="append", default=[], help="Dependency RTL/pkg file compiled before DUT (repeatable).")
-    parser.add_argument("--expect", dest="expects", action="append", default=[], metavar="OUT=IN", help="Generate pass-through golden mapping OUT=IN (repeatable).")
     return parser.parse_args(argv)
 
 
@@ -1866,23 +1787,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"[ERROR] Include directory does not exist: '{d}'", file=sys.stderr)
             return 1
 
-    rtl_deps = [pathlib.Path(p) for p in args.rtl_deps]
-    for dep in rtl_deps:
-        if not dep.is_file():
-            print(f"[ERROR] RTL dependency file does not exist: '{dep}'", file=sys.stderr)
-            return 1
-
     out_dir = pathlib.Path(args.out_dir) if args.out_dir else pathlib.Path(f"./ut_{args.top_module}")
     tpl_dir = pathlib.Path(args.template_dir)
-
-    hs_overrides = {
-        "in_valid": args.in_valid,
-        "out_ready": args.out_ready,
-        "in_stall": args.in_stall,
-        "in_ready": args.in_ready,
-        "out_valid": args.out_valid,
-        "out_stall": args.out_stall,
-    }
 
     try:
         dut_info = SvRtlParser.parse_file(
@@ -1891,11 +1797,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             clk_override=args.clk,
             rst_override=args.rst,
             rst_pol_override=args.rst_pol,
-            handshake_overrides=hs_overrides,
             include_dirs=inc_dirs,
             defines=args.defines,
-            rtl_deps=rtl_deps,
-            expect_pairs=args.expects,
         )
         context, data_context = UtContextBuilder.build(dut_info)
         generated = TemplateEngine.render_tree(
@@ -1932,9 +1835,6 @@ def main(argv: Optional[List[str]] = None) -> int:
         f"(active-{dut_info.rst_pol}, {context['RST_ACTIVE_EDGE']}, in_dut={dut_info.has_rst_port})"
     )
     print(f"[INFO] Handshake ports  : {hs_summary}")
-    if dut_info.expect_map:
-        exp_str = ", ".join(f"{k}={v}" for k, v in dut_info.expect_map.items())
-        print(f"[INFO] Golden pass-thru : {exp_str}")
     print(
         f"[INFO] Parsed summary   : {len(dut_info.params)} param(s), "
         f"{len(dut_info.ports)} port(s), {len(generated)} file(s) generated."
