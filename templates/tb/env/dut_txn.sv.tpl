@@ -1,0 +1,109 @@
+// =============================================================================
+// [文件功能]: 模块 @@TOP_MODULE@@ 的标准事务对象 (dut_txn)，自动映射全部输入（rand）与输出字段，
+//            内置全局递增 txn_id、时间戳及约束、拷贝、比对、格式化打印方法。
+// [经典用法]: 在激励发生器中例化并 randomize() 发送至 Driver；Monitor 采样总线生成事务送往
+//            RM 与 Scoreboard；亦可通过继承 dut_txn 扩展协议级高阶约束。
+// [使用指南]: 1. 请在 c_user_custom 约束块中根据设计合法输入空间补充业务约束；
+//            2. 若部分输出字段在特定模式下无需参与比对（掩码比对），可在 compare() 中定制。
+// =============================================================================
+`ifndef @@TOP_MODULE_UPPER@@_DUT_TXN_SV
+`define @@TOP_MODULE_UPPER@@_DUT_TXN_SV
+
+class dut_txn;
+    static int unsigned global_id_alloc = 0;
+
+    // Transaction Metadata
+    int unsigned txn_id;
+    realtime     timestamp;
+    rand int unsigned idle_cycles; // Optional inter-transaction bubble cycles
+
+    // Auto-Extracted DUT Input Fields (rand)
+@@TXN_IN_RAND_DECLS@@
+
+    // Auto-Extracted DUT Output Fields (non-rand)
+@@TXN_OUT_DECLS@@
+
+    // -------------------------------------------------------------------------
+    // Constraints
+    // -------------------------------------------------------------------------
+    constraint c_default_handshake {
+        soft idle_cycles == 0;
+        idle_cycles inside {[0:16]};
+@@TXN_DEFAULT_CONSTRAINTS@@
+    }
+
+    constraint c_user_custom {
+        // TODO [用户修改]: 请在此补充 @@TOP_MODULE@@ 输入信号的协议合法性约束
+        // 参考写法:
+        // op_mode_i inside {[0:3]};
+        // addr_i[1:0] == 2'b00;
+    }
+
+    // -------------------------------------------------------------------------
+    // Lifecycle & Randomization Hooks
+    // -------------------------------------------------------------------------
+    function new(string name = "dut_txn");
+        txn_id    = ++global_id_alloc;
+        timestamp = $realtime;
+    endfunction
+
+    function void pre_randomize();
+        // TODO [用户修改]: 可在此处根据上下文动态开关约束模式 (constraint_mode)
+    endfunction
+
+    function void post_randomize();
+        timestamp = $realtime;
+        // TODO [用户修改]: 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+    endfunction
+
+    // -------------------------------------------------------------------------
+    // Deep Copy, Compare, and String Formatting Methods (OOP Virtual)
+    // -------------------------------------------------------------------------
+    virtual function dut_txn clone();
+        dut_txn c = new();
+        c.copy(this);
+        return c;
+    endfunction
+
+    virtual function void copy(dut_txn rhs);
+        if (rhs == null) return;
+        this.txn_id      = rhs.txn_id;
+        this.timestamp   = rhs.timestamp;
+        this.idle_cycles = rhs.idle_cycles;
+@@TXN_COPY_BODY@@
+    endfunction
+
+    virtual function bit compare_fields(dut_txn rhs, output int unsigned checked_cnt);
+        bit all_match = 1'b1;
+        checked_cnt   = 0;
+        if (rhs == null) return 1'b0;
+        // TODO [用户修改]: 若存在按有效字节使能掩码比对的场景，可动态设置 check_<sig>=0 或在此定制
+@@TXN_COMPARE_BODY@@
+        return all_match;
+    endfunction
+
+    virtual function bit compare(dut_txn rhs);
+        int unsigned dummy_cnt;
+        return compare_fields(rhs, dummy_cnt);
+    endfunction
+
+    virtual function string sprint_inputs();
+        string s = "";
+@@TXN_SPRINT_IN_BODY@@
+        return s;
+    endfunction
+
+    virtual function string sprint_outputs();
+        string s = "";
+@@TXN_SPRINT_OUT_BODY@@
+        return s;
+    endfunction
+
+    virtual function string sprint();
+        return $sformatf("[txn_id=%0d @ %0t] IN:{ %s} | OUT:{ %s}",
+                         txn_id, timestamp, sprint_inputs(), sprint_outputs());
+    endfunction
+
+endclass : dut_txn
+
+`endif // @@TOP_MODULE_UPPER@@_DUT_TXN_SV

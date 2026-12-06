@@ -1,0 +1,96 @@
+// =============================================================================
+// [文件功能]: 所有测试用例的面向对象虚基类 (base_test)，标准定义 build()、connect()、
+//            run_stim()、wait_drain() 与 report() 生命周期阶段，并接收 +TXN_NUM 参数注入。
+// [经典用法]: 具体测试用例（如 tc_sanity、tc_backpressure）继承本类，在 build() 中按需定制
+//            RM 类型或反压配置，在 run_stim() 中组合调用激励库或插入中途异步复位测试。
+// [使用指南]: 新增测试用例请继承 base_test 并使用 `DUT_REGISTER_TEST(tc_name) 宏完成自注册。
+// =============================================================================
+`ifndef @@TOP_MODULE_UPPER@@_BASE_TEST_SV
+`define @@TOP_MODULE_UPPER@@_BASE_TEST_SV
+
+class base_test;
+    string       name;
+    dut_vif_t    vif;
+    dut_logger   log;
+    dut_env      env;
+
+    int unsigned txn_num      = 100; // Automatically injected by dut_test_mgr (+TXN_NUM=<int>)
+    int unsigned drain_cycles = 64;  // Post-stimulus pipeline drain cycles
+
+    function new(string name = "base_test");
+        this.name = name;
+        this.log  = new(name, LOG_INFO);
+    endfunction
+
+    virtual function string get_type_name();
+        return "base_test";
+    endfunction
+
+    virtual function void configure(dut_vif_t vif, int unsigned txn_num);
+        this.vif     = vif;
+        this.txn_num = txn_num;
+    endfunction
+
+    virtual function void build();
+        env = new("env", vif, log);
+        env.build();
+    endfunction
+
+    virtual function void connect();
+        env.connect();
+    endfunction
+
+    // Helper method to bind and run any dut_stim_base subclass with configured txn_num
+    virtual task start_stim(dut_stim_base stim, int unsigned custom_num = 0);
+        int unsigned eff_num = (custom_num > 0) ? custom_num : this.txn_num;
+        stim.bind_channels(vif, env.drv, env.drv_req_mbx, log, eff_num);
+        stim.start();
+    endtask
+
+    // Override in derived testcases to launch specific stimulus sequences
+    virtual task run_stim();
+        random_stim stim = new("default_random_stim");
+        start_stim(stim);
+    endtask
+
+    // Wait for DUT pipeline and Scoreboard queues to drain cleanly after stimulus ends
+    virtual task wait_drain();
+        int unsigned idle_streak = 0;
+        for (int unsigned cyc = 0; cyc < drain_cycles; cyc++) begin
+            @(vif.mon_cb);
+            if (env.scb.is_idle()) begin
+                idle_streak++;
+                if (idle_streak >= 8) break;
+            end else begin
+                idle_streak = 0;
+            end
+        end
+        // Extra safety cycles for trailing assertions
+        repeat (4) @(vif.mon_cb);
+    endtask
+
+    // Execute complete test lifecycle and return 1'b1 on PASS, 1'b0 on FAIL
+    virtual task execute(output bit test_pass);
+        log.info(name, $sformatf("========== Starting Testcase '%s' (txn_num=%0d) ==========",
+                                 name, txn_num));
+        build();
+        connect();
+
+        fork
+            env.run();
+        join_none
+
+        // Wait for initial power-on async reset to release before driving stimulus
+        vif.wait_reset_release();
+        run_stim();
+        wait_drain();
+
+        env.stop();
+        test_pass = env.check_and_report();
+        log.info(name, $sformatf("========== Finished Testcase '%s' (Result=%s) ==========",
+                                 name, test_pass ? "PASS" : "FAIL"));
+    endtask
+
+endclass : base_test
+
+`endif // @@TOP_MODULE_UPPER@@_BASE_TEST_SV
