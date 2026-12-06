@@ -16,31 +16,13 @@ class tc_sanity extends base_test;
     endfunction
 
     virtual function void build();
-        string rm_type  = "comb";
-        int    pipe_lat = 1;
-        int    win_len  = 4;
+        dut_rm_comb c_rm;
         super.build();
 
-        // Runtime RM selection (+RM_TYPE=comb|pipe|multi, +PIPE_LATENCY=<N>, +MULTI_WINDOW=<K>)
-        void'($value$plusargs("RM_TYPE=%s", rm_type));
-        void'($value$plusargs("PIPE_LATENCY=%d", pipe_lat));
-        void'($value$plusargs("MULTI_WINDOW=%d", win_len));
-
-        // TODO [用户修改]: 若 DUT 固定为 N 拍流水线，可将默认 rm_type 改为 "pipe" 或替换为自定义 RM 子类
-        case (rm_type.tolower())
-            "pipe": begin
-                dut_rm_pipe #(1) p_rm = new("sanity_rm_pipe", pipe_lat);
-                env.set_rm(p_rm);
-            end
-            "multi": begin
-                dut_rm_multicycle #(4) m_rm = new("sanity_rm_multi", win_len);
-                env.set_rm(m_rm);
-            end
-            default: begin
-                dut_rm_comb c_rm = new("sanity_rm_comb");
-                env.set_rm(c_rm);
-            end
-        endcase
+        // TODO [可选]: 按序输出的组合或固定流水线模块均可直接使用 dut_rm_comb（FIFO 计分板天然兼容任意延迟）；若无物理 valid_o 且延迟 N 拍，请设置 env.mon.set_out_latency(N)
+        env.mon.set_out_latency(0);
+        c_rm = new("sanity_rm_comb");
+        env.set_rm(c_rm);
 
         // Disable local backpressure in baseline sanity check
         env.drv.stall_cfg.stall_enable = 1'b0;

@@ -5,22 +5,23 @@
 // [使用指南]: 1. 本文件已自动生成复位释放后的输出信号去 X/Z 断言与基础反压保持断言；
 //            2. 请在下方 TODO 标记处根据具体设计规格补充流水线延迟、FIFO 满空等协议断言。
 // =============================================================================
-`timescale 1ns/1ps
 
 module dut_sva @@IF_PARAM_DECL@@(
 @@SVA_PORT_DECLS@@
 );
+    import dut_pkg::*;
 @@PKG_IMPORTS@@
 
     // -------------------------------------------------------------------------
-    // 1. Auto-Generated Output X/Z & Backpressure Stability Assertions
+    // 1. Auto-Generated Output X/Z Assertions
     // -------------------------------------------------------------------------
+    // TODO [可选]: 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
 @@SVA_AUTO_CHECKS@@
 
     // -------------------------------------------------------------------------
     // 2. Custom Protocol Assertions & Cover Properties
     // -------------------------------------------------------------------------
-    // TODO [用户修改]: 请根据 @@TOP_MODULE@@ 的具体时序协议补充自定义 SVA 断言与覆盖点
+    // TODO [可选]: 请根据 @@TOP_MODULE@@ 的具体时序协议补充反压保持、请求响应延迟等 SVA 断言与覆盖点
     // 参考写法:
     // property p_req_ack_latency;
     //     @(posedge @@CLK_NAME@@) disable iff (@@SVA_DISABLE_EXPR@@)

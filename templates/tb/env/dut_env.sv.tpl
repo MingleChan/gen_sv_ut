@@ -17,7 +17,8 @@ class dut_env;
     mailbox #(dut_txn)   drv_req_mbx;
     mailbox #(dut_txn)   mon2rm_mbx;
     mailbox #(dut_txn)   mon2scb_mbx;
-    mailbox #(dut_txn)   mon2cov_mbx;
+    mailbox #(dut_txn)   mon2cov_in_mbx;
+    mailbox #(dut_txn)   mon2cov_out_mbx;
     mailbox #(dut_txn)   rm2scb_mbx;
 
     // Verification Sub-Components (rm uses polymorphic base handle)
@@ -27,8 +28,10 @@ class dut_env;
     dut_scb              scb;
     dut_cov              cov;
 
-    protected bit        stop_requested = 1'b0;
-    protected event      stop_ev;
+    protected bit          is_running     = 1'b0;
+    protected bit          stop_requested = 1'b0;
+    protected int unsigned sva_err_base   = 0;
+    protected event        stop_ev;
 
     function new(string name = "dut_env", dut_vif_t vif = null, dut_logger log = null);
         this.name = name;
@@ -37,19 +40,21 @@ class dut_env;
     endfunction
 
     virtual function void build();
+        sva_err_base    = g_sva_err_cnt;
         // Bounded depth-1 request mailbox enforces closed-loop backpressure with Stimulus
-        drv_req_mbx = new(1);
-        mon2rm_mbx  = new();
-        mon2scb_mbx = new();
-        mon2cov_mbx = new();
-        rm2scb_mbx  = new();
+        drv_req_mbx     = new(1);
+        mon2rm_mbx      = new();
+        mon2scb_mbx     = new();
+        mon2cov_in_mbx  = new();
+        mon2cov_out_mbx = new();
+        rm2scb_mbx      = new();
 
         drv = new("drv", vif, drv_req_mbx, log);
-        mon = new("mon", vif, mon2rm_mbx, mon2scb_mbx, mon2cov_mbx, log);
+        mon = new("mon", vif, mon2rm_mbx, mon2scb_mbx, mon2cov_in_mbx, mon2cov_out_mbx, log);
         // Default RM is 0-cycle combinational; testcases can replace via set_rm()
         rm  = new_default_rm();
         scb = new("scb", rm2scb_mbx, mon2scb_mbx, log);
-        cov = new("cov", mon2cov_mbx, log);
+        cov = new("cov", mon2cov_in_mbx, mon2cov_out_mbx, log);
     endfunction
 
     virtual function dut_rm_base new_default_rm();
@@ -84,6 +89,7 @@ class dut_env;
 
     // Reset-Aware Supervisory Run Loop (Supports Power-On & Mid-Simulation Async Reset)
     virtual task run();
+        is_running     = 1'b1;
         stop_requested = 1'b0;
         while (!stop_requested) begin
             if (vif.is_reset_active()) begin
@@ -117,6 +123,7 @@ class dut_env;
                 log.info(name, "Asynchronous reset recovery complete; seamlessly resuming env.");
             end
         end
+        is_running = 1'b0;
     endtask
 
     virtual function void stop();
@@ -124,12 +131,23 @@ class dut_env;
         -> stop_ev;
     endfunction
 
+    // Stop env threads and wait until disable fork completes (essential for +TC=all isolation)
+    virtual task stop_and_wait();
+        stop();
+        wait (!is_running);
+    endtask
+
     virtual function bit check_and_report();
-        bit scb_ok;
+        bit          scb_ok;
+        int unsigned sva_errs;
+        sva_errs = g_sva_err_cnt - sva_err_base;
+        if (sva_errs > 0) begin
+            log.error(name, $sformatf("Detected %0d SVA assertion failure(s) during testcase execution!", sva_errs));
+        end
         scb_ok = scb.check_and_report();
         cov.report();
         log.report_summary();
-        return (scb_ok && (log.error_cnt == 0));
+        return (scb_ok && (log.error_cnt == 0) && (sva_errs == 0));
     endfunction
 
 endclass : dut_env

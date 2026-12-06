@@ -14,8 +14,8 @@ class base_test;
     dut_logger   log;
     dut_env      env;
 
-    int unsigned txn_num      = 100; // Automatically injected by dut_test_mgr (+TXN_NUM=<int>)
-    int unsigned drain_cycles = 64;  // Post-stimulus pipeline drain cycles
+    int unsigned txn_num      = 100;  // Automatically injected by dut_test_mgr (+TXN_NUM=<int>)
+    int unsigned drain_cycles = 1024; // Max post-stimulus pipeline drain cycles (Watchdog guards deadlock)
 
     function new(string name = "base_test");
         this.name = name;
@@ -53,12 +53,14 @@ class base_test;
         start_stim(stim);
     endtask
 
-    // Wait for DUT pipeline and Scoreboard queues to drain cleanly after stimulus ends
+    // Wait for DUT pipeline (including no-valid_o shift slots) and Scoreboard queues to drain cleanly
     virtual task wait_drain();
         int unsigned idle_streak = 0;
-        for (int unsigned cyc = 0; cyc < drain_cycles; cyc++) begin
+        int unsigned max_drain   = (env.mon.out_latency * 8 > drain_cycles)
+                                   ? (env.mon.out_latency * 8) : drain_cycles;
+        for (int unsigned cyc = 0; cyc < max_drain; cyc++) begin
             @(vif.mon_cb);
-            if (env.scb.is_idle()) begin
+            if (env.scb.is_idle() && !env.mon.has_pending_out_slots()) begin
                 idle_streak++;
                 if (idle_streak >= 8) break;
             end else begin
@@ -85,7 +87,7 @@ class base_test;
         run_stim();
         wait_drain();
 
-        env.stop();
+        env.stop_and_wait();
         test_pass = env.check_and_report();
         log.info(name, $sformatf("========== Finished Testcase '%s' (Result=%s) ==========",
                                  name, test_pass ? "PASS" : "FAIL"));

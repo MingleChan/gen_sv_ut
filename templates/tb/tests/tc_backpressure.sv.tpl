@@ -12,7 +12,7 @@
 class tc_backpressure extends base_test;
     `DUT_REGISTER_TEST(tc_backpressure)
 
-    // TODO [用户修改]: 请将 PIPE_LATENCY 调整为 @@TOP_MODULE@@ 的真实流水线级数
+    // TODO [可选]: 若 DUT 无物理 valid_o 信号，请将 PIPE_LATENCY 设为真实输出延迟拍数（有物理 valid_o 且按序输出时保持默认或改用 dut_rm_comb 均可）
     localparam int PIPE_LATENCY = 1;
     bit enable_mid_reset        = 1'b1;
 
@@ -21,22 +21,14 @@ class tc_backpressure extends base_test;
     endfunction
 
     virtual function void build();
-        int                         eff_latency = PIPE_LATENCY;
         dut_rm_pipe #(PIPE_LATENCY) pipe_rm;
         super.build();
 
-        if ($value$plusargs("PIPE_LATENCY=%d", eff_latency) && eff_latency >= 1) begin
-            log.info(name, $sformatf("Runtime override +PIPE_LATENCY=%0d", eff_latency));
-        end else begin
-            eff_latency = PIPE_LATENCY;
-        end
-        if ($test$plusargs("NO_MID_RST")) begin
-            enable_mid_reset = 1'b0;
-            log.info(name, "Runtime override +NO_MID_RST: mid-simulation async reset disabled.");
-        end
+        // Align virtual output valid window for pipelined DUTs without a physical valid_o port
+        env.mon.set_out_latency(PIPE_LATENCY);
 
-        // Polymorphically inject N-cycle pipeline RM (supports stall freeze)
-        pipe_rm = new("bp_pipe_rm", eff_latency);
+        // Polymorphically inject N-cycle pipeline RM (0ps mon_step_ev synchronized, supports stall freeze)
+        pipe_rm = new("bp_pipe_rm", PIPE_LATENCY);
         env.set_rm(pipe_rm);
 
         // Enable initial random local/downstream stall controller in Driver

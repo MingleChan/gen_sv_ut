@@ -55,8 +55,9 @@ class dut_rm_base;
     // Core single-transaction golden calculation (override in subclasses or edit here)
     virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);
         exp_txn = init_exp_from_in(in_txn);
-        // TODO [用户修改]: 请在此处填入 @@TOP_MODULE@@ 的单笔黄金算法逻辑（或调用 dut_pkg 中的 DPI-C 函数）
-        // 提示: 如需临时屏蔽某无关输出字段比对，可设置 exp_txn.check_<port> = 1'b0;
+        // TODO [必改]: 请在此处填入 @@TOP_MODULE@@ 的单笔黄金算法逻辑（或调用 dut_pkg 中的 DPI-C 函数）
+        // 提示: 1) 如需临时屏蔽某无关输出字段比对，可设置 exp_txn.check_<port> = 1'b0;
+        //       2) 多输出不同延迟场景下，可克隆多份 exp_txn 分别设置 exp_txn.channel = "ch_name" 投递至 exp_mbx。
         // 参考写法:
         // exp_txn.result_o = in_txn.a_i + in_txn.b_i;
     endfunction
@@ -85,7 +86,7 @@ class dut_rm_comb extends dut_rm_base;
             calc_expected(in_txn, exp_txn);
             produced_cnt++;
             exp_mbx.put(exp_txn);
-            log.debug(name, $sformatf("[0-Cycle RM] Generated EXP %s", exp_txn.sprint()));
+            `DUT_LOG_DBG(log, name, $sformatf("[0-Cycle RM] Generated EXP %s", exp_txn.sprint()));
         end
     endtask
 
@@ -106,8 +107,10 @@ class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
 
     function new(string name = "dut_rm_pipe", int latency_override = LATENCY);
         super.new(name);
-        eff_latency = (latency_override < 1) ? 1 : latency_override;
-        stages      = new[eff_latency];
+        eff_latency = (latency_override < 0) ? 0 : latency_override;
+        if (eff_latency > 0) begin
+            stages = new[eff_latency];
+        end
         clear_pipeline();
     endfunction
 
@@ -125,21 +128,31 @@ class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
     endfunction
 
     virtual function bit is_pipeline_stalled();
-        // TODO [用户修改]: 请核对流水线全局反压冻结条件（返回 1'b1 时管道保持冻结不推进）
-        return (@@MON_PIPE_STALL_EXPR@@);
+        return dut_protocol::is_pipeline_stalled(vif);
     endfunction
 
     virtual task run();
         dut_txn in_txn;
         dut_txn exp_txn;
         forever begin
-            @(vif.mon_cb);
-            #1ps; // Ensure Monitor input sampling at current mon_cb edge has already enqueued
+            // Synchronize cleanly in 0ps right after dut_monitor finishes sampling current mon_cb edge
+            @(vif.mon_step_ev);
             if (vif.is_reset_active()) continue;
 
             // Freeze entire shift pipeline when downstream/global stall is active
             if (is_pipeline_stalled()) begin
-                log.debug(name, "Pipeline frozen due to active stall/backpressure.");
+                `DUT_LOG_DBG(log, name, "Pipeline frozen due to active stall/backpressure.");
+                continue;
+            end
+
+            // Support 0-cycle combinational handshake mode (LATENCY=0)
+            if (eff_latency == 0) begin
+                if (in_mbx.try_get(in_txn)) begin
+                    calc_expected(in_txn, exp_txn);
+                    produced_cnt++;
+                    exp_mbx.put(exp_txn);
+                    `DUT_LOG_DBG(log, name, $sformatf("[0-Cycle Pipe RM] Emitted EXP %s", exp_txn.sprint()));
+                end
                 continue;
             end
 
@@ -147,8 +160,8 @@ class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
             if (stages[eff_latency - 1].valid) begin
                 produced_cnt++;
                 exp_mbx.put(stages[eff_latency - 1].txn);
-                log.debug(name, $sformatf("[%0d-Cycle Pipe RM] Emitted EXP %s",
-                                          eff_latency, stages[eff_latency - 1].txn.sprint()));
+                `DUT_LOG_DBG(log, name, $sformatf("[%0d-Cycle Pipe RM] Emitted EXP %s",
+                                                  eff_latency, stages[eff_latency - 1].txn.sprint()));
             end
 
             // 2. Advance intermediate pipeline stages
@@ -191,7 +204,7 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
 
     // Optional early trigger (e.g. packet tlast / eop signal)
     virtual function bit is_window_complete(dut_txn latest_txn);
-        // TODO [用户修改]: 若协议由帧尾信号 (如 last_i == 1'b1) 触发输出，可在此添加或条件
+        // TODO [可选]: 若协议由帧尾信号 (如 latest_txn.<last_i> == 1'b1) 触发输出，可在此添加或条件
         return (acc_buf.size() >= target_beats);
     endfunction
 
@@ -199,7 +212,7 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
     virtual function void calc_multicycle(const ref dut_txn win[$], output dut_txn exp_txn);
         // Preserve latest beat's txn_id and input snapshot by default
         exp_txn = init_exp_from_in(win[win.size() - 1]);
-        // TODO [用户修改]: 请在此实现多拍累加、拼包或滑窗滤波的期望结果计算
+        // TODO [可选]: 若使用 dut_rm_multicycle，请在此实现多拍累加、拼包或滑窗滤波的期望结果计算
         // 参考写法 (4拍累加示例):
         // exp_txn.sum_o = '0;
         // foreach (win[i]) exp_txn.sum_o += win[i].data_i;
@@ -217,8 +230,8 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
                 calc_multicycle(acc_buf, exp_txn);
                 produced_cnt++;
                 exp_mbx.put(exp_txn);
-                log.debug(name, $sformatf("[Multi-Cycle RM] Aggregated %0d beats -> EXP %s",
-                                          acc_buf.size(), exp_txn.sprint()));
+                `DUT_LOG_DBG(log, name, $sformatf("[Multi-Cycle RM] Aggregated %0d beats -> EXP %s",
+                                                  acc_buf.size(), exp_txn.sprint()));
                 // Clear buffer for batch/packet mode (or pop_front() for sliding-window mode)
                 acc_buf.delete();
             end

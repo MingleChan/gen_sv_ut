@@ -15,6 +15,7 @@ class dut_txn;
     // Transaction Metadata
     int unsigned txn_id;
     realtime     timestamp;
+    string       channel = "default"; // Scoreboard channel key (supports multi-output heterogeneous latency)
     rand int unsigned idle_cycles; // Optional inter-transaction bubble cycles
 
     // Auto-Extracted DUT Input Fields (rand)
@@ -33,7 +34,7 @@ class dut_txn;
     }
 
     constraint c_user_custom {
-        // TODO [用户修改]: 请在此补充 @@TOP_MODULE@@ 输入信号的协议合法性约束
+        // TODO [可选]: 请在此补充 @@TOP_MODULE@@ 输入信号的业务范围或对齐约束
         // 参考写法:
         // op_mode_i inside {[0:3]};
         // addr_i[1:0] == 2'b00;
@@ -48,12 +49,12 @@ class dut_txn;
     endfunction
 
     function void pre_randomize();
-        // TODO [用户修改]: 可在此处根据上下文动态开关约束模式 (constraint_mode)
+        // TODO [可选]: 可在此处根据上下文动态开关约束模式 (constraint_mode)
     endfunction
 
     function void post_randomize();
         timestamp = $realtime;
-        // TODO [用户修改]: 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+        // TODO [可选]: 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
     endfunction
 
     // -------------------------------------------------------------------------
@@ -69,6 +70,7 @@ class dut_txn;
         if (rhs == null) return;
         this.txn_id      = rhs.txn_id;
         this.timestamp   = rhs.timestamp;
+        this.channel     = rhs.channel;
         this.idle_cycles = rhs.idle_cycles;
 @@TXN_COPY_BODY@@
     endfunction
@@ -77,7 +79,7 @@ class dut_txn;
         bit all_match = 1'b1;
         checked_cnt   = 0;
         if (rhs == null) return 1'b0;
-        // TODO [用户修改]: 若存在按有效字节使能掩码比对的场景，可动态设置 check_<sig>=0 或在此定制
+        // TODO [可选]: 若存在按有效字节使能掩码比对的场景，可动态设置 check_<sig>=0 或在此定制
 @@TXN_COMPARE_BODY@@
         return all_match;
     endfunction

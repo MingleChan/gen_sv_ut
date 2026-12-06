@@ -26,10 +26,18 @@ package dut_pkg;
     // -------------------------------------------------------------------------
     typedef virtual dut_if@@IF_PARAM_INST@@ dut_vif_t;
 
+    // Shared SVA Error Counter (Participates in dut_env::check_and_report PASS/FAIL Verdict)
+    static int unsigned g_sva_err_cnt = 0;
+
+    function automatic void report_sva_error(string sva_name, string msg);
+        g_sva_err_cnt++;
+        $error("[SVA][%s] %s", sva_name, msg);
+    endfunction
+
     // -------------------------------------------------------------------------
     // 4. DPI-C Golden Reference Model Interface Reservation
     // -------------------------------------------------------------------------
-    // TODO [用户修改]: 若需接入 C/C++ 算法参考模型，请在编译命令中加上 +define+USE_DPI_C_MODEL
+    // TODO [可选]: 若需接入 C/C++ 算法参考模型，请在编译命令中加上 +define+USE_DPI_C_MODEL
     // 并根据实际 C 函数原型调整参数类型（如 int unsigned / bit / openArray 等）
 `ifdef USE_DPI_C_MODEL
     import "DPI-C" context function int c_@@TOP_MODULE@@_golden_calc(
@@ -43,6 +51,7 @@ package dut_pkg;
     // -------------------------------------------------------------------------
     `include "dut_logger.sv"
     `include "dut_txn.sv"
+    `include "dut_protocol.sv"
     `include "dut_driver.sv"
     `include "dut_stim_lib.sv"
     `include "dut_monitor.sv"
@@ -55,7 +64,7 @@ package dut_pkg;
     `include "dut_test_mgr.sv"
     `include "tc_sanity.sv"
     `include "tc_backpressure.sv"
-    // TODO [用户修改]: 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+    // TODO [可选]: 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
 
 endpackage : dut_pkg
 

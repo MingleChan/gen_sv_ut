@@ -42,24 +42,32 @@ class dut_stim_base;
     // Send one transaction and block until Driver completes valid bus handshake
     // (Automatically suspends next txn under backpressure and recovers on mid-sim reset)
     virtual task send_txn(dut_txn txn);
-        bit aborted_by_rst;
+        bit              aborted_by_rst;
+        longint unsigned req_epoch;
         while (vif.is_reset_active()) begin
             vif.wait_reset_release();
         end
 
         aborted_by_rst = 1'b0;
+        req_epoch      = vif.ut_epoch;
         req_mbx.put(txn);
 
+        // Isolate disable fork inside a guard process so sibling threads (e.g. env.run()) are never killed!
         fork
-            begin
-                @(drv.item_done_ev);
+            begin : wait_handshake_or_rst
+                fork
+                    begin
+                        @(drv.item_done_ev);
+                    end
+                    begin
+                        // Level-sensitive epoch check avoids missing zero-width reset pulses across delta cycles
+                        wait (vif.ut_epoch != req_epoch);
+                        aborted_by_rst = 1'b1;
+                    end
+                join_any
+                disable fork;
             end
-            begin
-                @(drv.reset_abort_ev);
-                aborted_by_rst = 1'b1;
-            end
-        join_any
-        disable fork;
+        join
 
         if (aborted_by_rst) begin
             log.warn(name, $sformatf("txn_id=%0d aborted by mid-sim async reset; waiting for release...", txn.txn_id));
@@ -74,6 +82,7 @@ class dut_stim_base;
         if (!txn.randomize()) begin
             log.fatal(name, $sformatf("Randomization failed at step_idx=%0d", step_idx));
         end
+        dut_protocol::apply_ctrl_defaults(txn);
         return txn;
     endfunction
 
@@ -109,14 +118,15 @@ class directed_stim extends dut_stim_base;
     virtual function dut_txn create_txn(int unsigned step_idx);
         dut_txn txn = super.create_txn(step_idx);
         txn.idle_cycles = 0;
-        // TODO [用户修改]: 可在此处覆盖定向测试向量表或特定寄存器配置序列
+        // TODO [可选]: 可在此处覆盖定向测试向量表或特定寄存器配置序列
 @@STIM_DIRECTED_BODY@@
+        dut_protocol::apply_ctrl_defaults(txn);
         return txn;
     endfunction
 endclass : directed_stim
 
 // -----------------------------------------------------------------------------
-// 2. Boundary Stimulus (All-0 / All-1 / Min+1 / Max-1 / MSB Corner Weights)
+// 2. Boundary Stimulus (All-0 / All-1 / Min+1 / Max-1 / Signed MinNeg & MaxPos)
 // -----------------------------------------------------------------------------
 class boundary_stim extends dut_stim_base;
     function new(string name = "boundary_stim");
@@ -126,13 +136,14 @@ class boundary_stim extends dut_stim_base;
     virtual function dut_txn create_txn(int unsigned step_idx);
         dut_txn      txn = super.create_txn(step_idx);
         bit [2:0]    corner_sel;
-        // Weighted corner selection: 0=All-0, 1=All-1, 2=One, 3=Max-1, 4=MSB, 5..7=Random
+        // Weighted corner selection: 0=All-0, 1=All-1(-1), 2=One(+1), 3=Max-1, 4=MSB(MinNeg), 5=~MSB(MaxPos), 6..7=Random
         void'(std::randomize(corner_sel) with {
-            corner_sel dist { 3'd0 := 20, 3'd1 := 20, 3'd2 := 15,
-                              3'd3 := 15, 3'd4 := 15, [3'd5:3'd7] := 15 };
+            corner_sel dist { 3'd0 := 16, 3'd1 := 16, 3'd2 := 14,
+                              3'd3 := 14, 3'd4 := 14, 3'd5 := 14, [3'd6:3'd7] := 12 };
         });
         txn.idle_cycles = (step_idx % 5 == 0) ? 1 : 0;
 @@STIM_BOUNDARY_BODY@@
+        dut_protocol::apply_ctrl_defaults(txn);
         return txn;
     endfunction
 endclass : boundary_stim
@@ -149,6 +160,7 @@ class toggle_stim extends dut_stim_base;
         dut_txn txn = super.create_txn(step_idx);
         txn.idle_cycles = 0;
 @@STIM_TOGGLE_BODY@@
+        dut_protocol::apply_ctrl_defaults(txn);
         return txn;
     endfunction
 endclass : toggle_stim
@@ -164,11 +176,13 @@ class burst_stall_stim extends dut_stim_base;
     endfunction
 
     virtual task start();
-        dut_txn txn;
-        log.info(name, $sformatf("Starting burst_stall_stim with txn_num=%0d", txn_num));
+        dut_txn      txn;
+        int unsigned eff_win;
+        eff_win = (txn_num < burst_window * 2) ? ((txn_num >= 2) ? (txn_num / 2) : 1) : burst_window;
+        log.info(name, $sformatf("Starting burst_stall_stim with txn_num=%0d (window=%0d)", txn_num, eff_win));
         for (int unsigned i = 0; i < txn_num; i++) begin
-            // Alternate between zero-stall full-rate burst phases and heavy-stall phases
-            if (((i / burst_window) % 2) == 1) begin
+            // Alternate between heavy-stall phases (first, so small TXN_NUM still exercises stall) and full-rate bursts
+            if (((i / eff_win) % 2) == 0) begin
                 drv.stall_cfg.stall_enable  = 1'b1;
                 drv.stall_cfg.stall_prob    = 55;
                 drv.stall_cfg.min_stall_cyc = 1;
@@ -179,7 +193,7 @@ class burst_stall_stim extends dut_stim_base;
 
             txn = create_txn(i);
             // Inject occasional upstream idle bubble between bursts
-            txn.idle_cycles = ((i % burst_window) == (burst_window - 1)) ? $urandom_range(1, 3) : 0;
+            txn.idle_cycles = ((i % eff_win) == (eff_win - 1)) ? $urandom_range(1, 3) : 0;
             send_txn(txn);
         end
         drv.stall_cfg.stall_enable = 1'b0;
