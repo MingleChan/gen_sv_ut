@@ -87,22 +87,13 @@ module tb_top;
     // 5. Watchdog Timeout Protection (+TIMEOUT=<ns>, default 1ms = 1000000ns)
     // -------------------------------------------------------------------------
     initial begin
-        real timeout_ns  = DEFAULT_TIMEOUT_NS;
-        real timeout_arg = 0.0;
-        real rem_ns;
+        longint unsigned timeout_ns  = DEFAULT_TIMEOUT_NS;
 
-        if ($value$plusargs("TIMEOUT=%f", timeout_arg) && timeout_arg > 0.0) begin
-            timeout_ns = timeout_arg;
-            $display("[TB_TOP] Runtime override +TIMEOUT=%0g ns", timeout_ns);
+        if ($value$plusargs("TIMEOUT=%f", timeout_ns)) begin
+            $display("[TB_TOP] Runtime override +TIMEOUT=%0d ns", timeout_ns);
         end
 
-        rem_ns = timeout_ns;
-        while (rem_ns > 0.0) begin
-            real step_ns = (rem_ns > 1.0e6) ? 1.0e6 : rem_ns;
-            #(step_ns * 1ns);
-            rem_ns -= step_ns;
-        end
-
+        #(timeout_ns * 1ns);
         $display("");
         $display("========================================================================");
         $error("[TB_TOP][WATCHDOG] Simulation timed out after %0g ns (%0t)!", timeout_ns, $time);
