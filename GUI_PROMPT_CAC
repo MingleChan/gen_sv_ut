@@ -1,0 +1,273 @@
+# gen_sv_ut GUI 复现提示词
+
+> 用途：把本文整体粘贴给目标环境中的 AI 编码助手，在其已有 gen_sv_ut 模板仓库的基础上复现 `gui/` 包。
+> 自包含：不依赖任何历史会话上下文；文中所有契约/规则均可对照代码逐条核验。
+
+---
+
+## 1. 角色与目标
+
+你是在 gen_sv_ut（纯 SystemVerilog UVM-like UT 环境生成器）仓库上工作的 GUI 开发者。仓库已有：
+- `gen_sv_ut.py`：命令行生成器，`-f <dut.v> -o <dir>` 生成 UT 环境（`rtl/ sim/ tb/env tb/tests tb/sva` + 模板 `templates/tb/`）；
+- `templates/tb/env/*.sv.tpl`：SV 模板（dut_protocol/dut_txn/dut_pkg/dut_rm/dut_if 等）；
+- `tb/env/dut_protocol.sv` 等生成文件内含固定锚点行供回写。
+
+任务：实现 `gui/` 包——基于 tkinter 的 UT 环境配置器，读改 `<out_dir>/ut_gui_cfg.json`，把 GUI 中的指令表/激励/用例/RM 算法回写到已生成的 SV 文件。要求 **Python 3 纯 stdlib**（tkinter、json、pathlib、subprocess、threading、re、queue），无第三方依赖。
+
+目标文件与行数基准：
+
+| 文件 | 行数 | 职责 |
+|---|---|---|
+| `gui/__init__.py` | 1 | 包注释 |
+| `gui/config_store.py` | ~133 | ut_gui_cfg.json 读写 + schema 规整 |
+| `gui/sv_patcher.py` | ~300 | GUI-GEN 标记块外科手术式回写（幂等） |
+| `gui/tc_codegen.py` | ~182 | tb/tests/tc_<name>.sv 全文生成/删除/同步 |
+| `gui/runner.py` | ~119 | 编辑器调起 + make 子进程管理（线程化） |
+| `gui/font_diag.py` | ~212 | Tk 字体环境诊断报告（可独立运行） |
+| `gui/ut_gui.py` | ~1138 | tkinter 主界面（主文件，见第 3/4/5 节） |
+
+入口：`gen_sv_ut.py -o <已有环境> --gui`（重开 GUI 配置）或 `gen_sv_ut.py -f dut.v -o dir --gui`（生成后直接进 GUI）。
+
+---
+
+## 2. 数据与契约层
+
+### 2.1 ut_gui_cfg.json（位于 UT 环境根目录）
+
+```json
+{
+  "version": 1,
+  "top_module": "tiny_dut",
+  "dut_file": "path/to/dut.v",
+  "out_dir": "path/to/env",
+  "in_handshake_extra": "in_vld",
+  "instruction_table": [
+    {"name": "comb_add", "in_beats": 1, "out_lat": [0], "head_cond": "in_vld === 1'b1"}
+  ],
+  "stim_config": [
+    {"signal": "in_data", "rand_type": "dist", "range": "(0:10,1:90)"}
+  ],
+  "testcases": [
+    {"name": "add", "kind": "comb_add",
+     "custom_signals": [{"signal": "in_vld", "value": "1"}],
+     "rm_body": "exp_txn.y = in_txn.a + in_txn.b;"}
+  ],
+  "run": {"last_tc": "tc_add", "last_seed": "1"}
+}
+```
+
+- `RAND_TYPES = ("fixed", "dist", "inside", "rand")`；`rand_type` 非法值回落 `rand`。
+- `config_store.normalize(cfg)` 把任意来源 dict 规整为标准 schema（in_beats 强转 int、out_lat 字符串按空格分割成 int 列表、强制 version=1）；`load` 文件不存在返回 None、解析失败抛 ValueError；`save` normalize 后写回（ensure_ascii=False, indent=2, 末尾换行, UTF-8）。
+
+### 2.2 GUI-GEN 标记块（sv_patcher 核心机制）
+
+独立整行、8 空格缩进：
+```systemverilog
+        // [GUI-GEN:<id> BEGIN]
+        ...生成内容...
+        // [GUI-GEN:<id> END]
+```
+
+回写算法（幂等）：先 `_remove_block`（删除标记块，可回填默认行原样恢复）→ 重新定位锚点 → `_insert_block` 插入。五个回写点：
+
+| id | 文件 | 删除时回填的默认行（锚点，行内必须 strip 后相等或在函数作用域内） |
+|---|---|---|
+| `TBL` | tb/env/dut_protocol.sv | `        tbl = '{ '{"default", 0, '{0}} };  // 单指令默认: N=0 跟随 multicycle 构造拍数, 当拍输出`（get_instruction_table 内） |
+| `HEAD` | tb/env/dut_protocol.sv | `        return 1'b0;`（`static function bit is_kind_head(string kind, dut_txn beat)` 内，`_find_in_scope` 作用域定位遇 endfunction 终止） |
+| `IN_HS` | tb/env/dut_protocol.sv | `        return (vif.mon_cb.ut_slot_active === 1'b1);`（`static function bit is_in_handshake(dut_vif_t vif)` 内） |
+| `TXN_STIM` | tb/env/dut_txn.sv | `constraint c_default_handshake` 块收口 `}` 前插入（无默认行，空约束时直接删块） |
+| `PKG_INC` | tb/env/dut_pkg.sv | `` `include "tc_sanity.sv" `` 行之后插入 `` `include "tc_<name小写>.sv" `` 每用例一行（无默认行） |
+
+生成内容：
+- **TBL**：`tbl = '{` + 每指令一行 `'\"<name>\",    <in_beats>,  '{<lats 空格分隔>}'` + `};`
+- **HEAD**：`case (kind)` + `"<name>": return (<cond>);`（cond 为空则 `return 1'b0;`）+ `default: return 1'b0;` + `endcase`
+- **IN_HS**：`return (vif.mon_cb.ut_slot_active === 1'b1) && ( <extra> );`
+- **TXN_STIM**（`render_stim_constraints`）：fixed→`soft <sig> == <rng>;`；dist→`(0:10,1:90)` 转成 `soft <sig> dist { 0 := 10, 1 := 90 };`（冒号后数字为权重）；inside→`soft <sig> inside { <rng 去外层括号> };`；rand 或空范围不生成。
+- **PKG_INC**：见上。
+
+### 2.3 qualify_expr —— 裸信号自动限定（防编译不过）
+
+- **指令判定条件**（HEAD）写入代码前：`(qualify_expr(cond, "beat."))` —— `is_kind_head(string kind, dut_txn beat)` 中信号必须 `beat.<sig>`。
+- **输入采样判定**（IN_HS）写入代码前：`(qualify_expr(extra, "vif."))` —— `is_in_handshake(dut_vif_t vif)` 中信号必须 `vif.<sig>`。
+- cfg/JSON 与 GUI 输入框中始终保存**原始信号名**，限定只在写代码时做（保证幂等重应用不二次加前缀）。
+
+`qualify_expr(expr, prefix)` 规则（词法扫描 `[A-Za-z_]\w*`）：
+- 前一字符是 `.`（已是层次引用）、`'`（`'b1`/`'h5` 字面量）、`$`（`$isunknown` 等系统函数）→ 不改；
+- 词后紧跟 `.`（dotted 链头，视为已限定如 `vif.in_vld`）→ 不改；
+- `and/or/not/xor` 操作词（`_QUAL_SKIP_WORDS`）→ 不改；
+- 其余裸标识符 → 加前缀。
+用例：`in_vld && !in_rst` → `vif.in_vld && !vif.in_rst`；`$isunknown(in_vld)` → `$isunknown(vif.in_vld)`；`vif.in_vld && 1'b1` 原样；`in_vld === 1'b1 && a or b` → `beat.in_vld === 1'b1 && beat.a or beat.b`。
+
+### 2.4 RM 推断与 tc 文件生成（tc_codegen）
+
+`infer_rm(kind_cfg)` → `(rm_class, param_text, is_multicycle)`：
+- `out_lat == [单个正数]` 且 `in_beats <= 1` → `("dut_rm_pipe", f"#(.LATENCY({n}))", False)`
+- `in_beats > 1` → `("dut_rm_multicycle", f"#(.WINDOW_LEN({in_beats}))", True)`
+- 其余 → `("dut_rm_comb", None, False)`
+
+`gen_tc_file_content(tc, kind_cfg, top_upper)` 生成 tc_<name 小写>.sv 全文：
+- `` `ifndef/`define <TOP>_<TC_NAME>_SV `` guard；
+- 头注释含 `[来源]: gen_sv_ut GUI 生成 (用例 <name> / 指令类型 <kind>)` 与 `[RM 推断]: <rm_cls><param>  (in_beats=..., out_lat=...)`；
+- RM 子类 `class <rm_cls>_<name 小写> extends <rm_cls><param>`：new 调 super、多拍重写 `virtual function void calc_multicycle(string kind, const ref dut_txn win[$], int unsigned out_beat_idx, output dut_txn exp_txn);` + `super.calc_multicycle(kind, win, out_beat_idx, exp_txn);`、单拍重写 `virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);` + `super.calc_expected(in_txn, exp_txn);`，rm_body 插在 super 调用后；
+- 有 custom_signals 时生成 `virtual function void customize_txn(dut_txn txn);` + `super.customize_txn(txn);` 后逐信号 `txn.<signal> = <value>;`；
+- tc 类 `class tc_<name 小写> extends base_test`，run_stim 默认随机激励，末尾 `` `DUT_REGISTER_TEST `` 注册。
+- 用例名合法性：`^[A-Za-z_][A-Za-z0-9_]*$`。
+- 孤儿清理（sync_all）：`tb/tests/` 下头 400 字节含 `[来源]: gen_sv_ut GUI 生成` 且不在当前用例集（tc_sanity.sv 跳过）的 tc 文件删除。
+
+### 2.5 外部约定
+
+- `rtl/rtl.f`：cfg 无 dut_file 时从中回读 DUT 路径（SvRtlParser.parse_file 解析参数/端口）；GUI 有"打开 rtl/rtl.f""打开 sim/Makefile"按钮（编辑器调起）。
+- `sim/Makefile`：`make all`（编译运行）、`make gui`（波形），附加变量 `TC=<tc 名>`、`SEED=<种子>`。
+- RM 编辑临时文件：`<out_dir>/.gui_rm_<name 小写>.sv`，含完整函数签名 + `// [RM BODY BEGIN]` / `// [RM BODY END]` 标记（详见 3.7）。
+- 执行序硬约束：`_apply_all` 先 `tcgen.sync_all` 再 `patcher.apply_all` 再 save（pkg include 依赖 tc 文件列表先落定）。
+
+---
+
+## 3. GUI 主界面需求（ut_gui.py）
+
+### 3.1 启动顺序（UtGuiApp.__init__，关键次序）
+
+```
+super().__init__()
+self._early_logs = []                 # 最前！_parse_dut 早于 UI 建成即调 log
+配置加载（config_store.load / default_cfg）
+dut 解析（_parse_dut → self.dut_info）
+组件：patcher / tcgen / mk(MakeRunner)
+self._out_queue = queue.Queue()       # make 输出行
+self._ui_queue  = queue.Queue()       # 跨线程 UI 回调（Tk 非线程安全，见 5.3）
+行登记表 _instr_rows/_stim_rows/_tc_rows
+self._applied_cjk_family = apply_cjk_fonts(self, log=self.log)
+_build_ui() → _populate()
+reinforce_style_fonts(self, self._applied_cjk_family)
+_dump_font_diag() → _flush_early_logs()
+self.after(200, self._poll_output)
+protocol("WM_DELETE_WINDOW", self._on_close)
+```
+
+### 3.2 布局（8 个区块，自上而下）
+
+1. **UT 环境信息**：环境路径/模块名两行（label col0 + 只读 Entry col1，`columnconfigure(1, weight=1)` 对齐）；参数/输入端口/输出端口三个 `_info_group` 并排。
+2. **文件配置**：打开 rtl/rtl.f、打开 sim/Makefile 按钮。
+3. **输入采样判定**：单行 Entry（in_handshake_extra），FocusOut/Return 触发 `_on_config_changed`。
+4. **指令类型表**：4 列（指令类型名/输入拍数/输出延迟/指令判定条件）+ 行删除按钮。
+5. **激励配置表**：3 列（信号名 Combobox 候选=输入端口剔除 clk/rst、随机类型 Combobox（RAND_TYPES）、范围限定 Entry）。
+6. **用例配置表**：每行用例名 Entry、指令类型 Combobox、"自定义信号..."、"RM 判定..."、"-" 按钮。
+7. **执行**：顶部独立"生成代码"按钮（`_apply_all(manual=True)`）+ 用例下拉（tc_sanity 常驻首位）+ 种子 Entry + "编译运行"（make all）+"查看波形"（make gui）。
+8. **日志**：操作日志 35% / 运行日志 65% 双 ScrolledText（`columnconfigure(0, weight=35, uniform="logs")`、`columnconfigure(1, weight=65, uniform="logs")`、`frm.rowconfigure(0, weight=1)`，ScrolledText grid sticky="nsew"、height=6 初始值）——高度跟随窗口伸缩。
+
+### 3.3 隐藏表头机制（各表格 + 二级窗共用）
+
+- `_make_headers(table, cols)`：每列一个 Frame，列名 Label + 灰色 `*`（foreground #8a8a8a）提示符挂悬停 Tooltip（列含义说明）；grid 到 row=0 后立即 `grid_remove()` 初始隐藏。
+- `_sync_headers(table, hdrs, rows)`：有数据行时 `hdr.grid()` 原位恢复显示；行删空时全部 `grid_remove()`，**并**插入 0 尺寸 dummy Frame grid→`update_idletasks`→destroy 强制容器重算请求高度（Tk grid 对子控件全删的容器不收缩，见 5.4）。
+- 每次表格 add/del 行后都调用 `_sync_headers`。
+
+### 3.4 信息组滚动（`_INFO_MAX_SHOW = 10`）
+
+- `_info_group(parent, title, rows)`：≤10 行直接 grid 只读 Entry；>10 行转 Canvas+Scrollbar：wrap Frame `rowconfigure/columnconfigure(0, weight=1)`，Canvas grid sticky nsew、Scrollbar grid sticky ns，`create_window` 内嵌 inner Frame 承载全部 Entry（全量滚动可达）。
+- `inner.bind("<Configure>", 更新 scrollregion)`；`canvas.bind("<Configure>", 设 item width=画布宽)`；
+- 滚轮：canvas/inner/每个 entry 都绑 `<Button-4>`（上）`<Button-5>`（下）与 `<MouseWheel>`（按 e.num/e.delta 分向）——Linux Button-4/5、Windows MouseWheel 双覆盖；
+- 可视高度：`after_idle` 后量首 Entry `winfo_reqheight()+2` 乘 `_INFO_MAX_SHOW` 设 Canvas height（本机实测 250px）。
+
+### 3.5 rand 类型联动
+
+`_stim_add_row` 中：`row["rand_type"]` 加 `trace_add("write", _sync_range_state)`；rand_type == "rand" 时范围限定 Entry `state="disabled"`，否则 `"normal"`；添加行时立即同步一次。切换 fixed/dist/inside/rand 实时生效。
+
+### 3.6 自定义信号二级窗（Toplevel）
+
+- 标题 `自定义信号 (customize_txn) - <用例名>`，`transient(self)`；
+- 表格 3 列（输入信号 Combobox / 值 Entry / "-" 删除按钮），**表头同样走 _make_headers/_sync_headers**：无行不显示、新增后显示、删空后隐藏收缩（与主窗一致）；
+- "+ 新增"按钮加空行；WM_DELETE_WINDOW 关闭时把行收集为 `[{signal, value}]` 回填 `row["custom_signals"]` 后 `_on_config_changed("自定义信号")`。
+
+### 3.7 RM 判定编辑窗（防"保存后不回写"的完整设计）
+
+1. 打开前先 `_collect()` 保证 kind_cfg 推断准确；用例名非法 showwarning 返回。
+2. `infer_rm(kind_cfg)` 推断 RM 类；临时文件 `<out_dir>/.gui_rm_<name 小写>.sv` 写入：
+   - 4 行说明头（RM 函数编辑/推断/签名说明/保存回填提示）+ 空行；
+   - **完整函数签名**（与 tc 文件生成一字不差）：单拍 `virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);` + `super.calc_expected(in_txn, exp_txn);`；多拍 `virtual function void calc_multicycle(string kind, const ref dut_txn win[$],`（续行）`int unsigned out_beat_idx, output dut_txn exp_txn);` + `super.calc_multicycle(kind, win, out_beat_idx, exp_txn);`；
+   - `// [RM BODY BEGIN]` + rm_body + `// [RM BODY END]` + `endfunction`。
+3. `runner.open_in_editor(tmp, on_exit=_on_exit)`：Popen 编辑器（Windows notepad；Linux gvim→vim→vi，shutil.which 探测），daemon 线程 `proc.wait()` 后回调 on_exit。
+4. **on_exit 在等待线程执行——线程内只做：** 读临时文件 → 正则 `// \[RM BODY BEGIN\]\n(.*?)// \[RM BODY END\]`（DOTALL）提取函数体回填 `row["rm_body"]`（标记缺失按第 8 行起回退 + WARN）→ `self._ui_queue.put(回调)`；**回调在主线程**（_poll_output 消费）中执行：log、unlink 临时文件、`_on_config_changed("RM 判定")`。
+
+### 3.8 保存链路
+
+- `log(msg)`：带时间戳写操作日志 + print `[GUI] msg`；`log_text` 未建成（AttributeError）时缓冲 `_early_logs`，`_flush_early_logs()` 在 UI 建成后回放。
+- `_collect()`：从全部控件收集回 self.cfg。
+- `_populate()`：cfg 灌控件，期间 `_populating=True` 抑制逐行回写。
+- `_on_config_changed(source, deleted_tc=None)`：抑制期直接返回；删用例先 `delete_tc`；然后 `_apply_all()`。
+- `_apply_all()`：collect → sync_all → patcher.apply_all → save → 刷新用例下拉；SvPatcherError/FileNotFoundError 时 log ERROR + showerror 返回。
+- `_poll_output()`：after(200) 轮询——**先**消费 `_ui_queue`（逐个执行跨线程回调，单个异常 log 后继续），**再**消费 `_out_queue`（make 输出行写运行日志）。
+- `_on_close()`：make 运行中 askyesno 确认终止；退出前 _apply_all 再 destroy。
+
+---
+
+## 4. 字体链路（CentOS 7 中文乱码修复全部结论）
+
+症状史：CentOS 7（Tk 8.6.15，远程 X，系统已装 WenQuanYi Zen Hei）上 ttk 控件中文显示豆腐块，先后经历"命名字体重配未覆盖 ttf 链路 → fc-list 族实际不被 Tk 识别 → ttk.Style 里 Font 对象被 GC 悬空"三层根因。最终方案：
+
+### 4.1 候选字体 `_CJK_FONT_CANDIDATES`（按优先级分组、组间有序）
+
+1. Windows：Microsoft YaHei UI / Microsoft YaHei / SimHei / NSimSun
+2. Linux fontconfig 组：Noto Sans CJK SC / Noto Sans SC / WenQuanYi Micro Hei / WenQuanYi Zen Hei / Droid Sans Fallback / AR PL UMing CN / AR PL UMing / UKai CN
+3. **X11 核心字体组**（无 Xft 的 Tk 8.6 实际可用）：AR PL ShanHeiSun Uni / ShanHeiSun / UMing / UKai / Song / Kai / FangSong / Ming / Sun
+4. macOS：PingFang SC / Hiragino Sans GB / STHeiti / Arial Unicode MS
+
+`_pick_cjk_family(families)`：归一化（去空格 + lowercase）后先精确、再前缀匹配。
+
+### 4.2 `apply_cjk_fonts(root, log=None) -> Optional[str]` 三通道冗余，全分支打日志
+
+- `[字体] Tk <版本> / Xft=<是|否> / families <n> 个`
+- **通道 A**：families 命中 → 先切 TkDefaultFont，读回 `actual()` 得实际生效 spec（family/size/weight/slant），以此统一 configure 8 个命名字体（`_NAMED_FONTS`：TkDefaultFont/TkTextFont/TkHeadingFont/TkCaptionFont/TkMenuFont/TkTooltipFont/TkIconFont/TkSmallCaptionFont）。
+- **通道 B**：families 未命中但 `fc-list :lang=zh family` 有 → **仅当 fc 族归一化后同时存在于 Tk families 才应用**（不存在则 WARN 跳过——Tk 不识别的族配了也无效）。
+- **通道 C**：`root.option_add("*Font", <spec>)` + `ttk.Style` 逐类 configure（`_TTK_STYLES`：`.` `TLabel` `TButton` `TLabelframe.Label` `TLabelframe` `TEntry` `TCombobox` `TCheckbutton`）——Style 里的 Font 对象**必须挂 root 保引用**（见 5.2）。
+- 全失败输出行动指引 [ERROR]：无 fc 中文字体→`yum install wqy-zenhei-fonts && fc-cache -fv`；conda 解释器→换系统 python3-tkinter；families 残缺→同上。
+- UI 建成后 `reinforce_style_fonts(root, fam)` 二次加固（Style 逐类重配 + 保引用）。
+
+### 4.3 font_diag 诊断闭环
+
+- `collect(root)`：python/executable/is_conda/TkVersion/patchlevel/DISPLAY/LANG/LC_ALL/xft_likely（families 含多词族名启发式）/families 全量/`fc-list :lang=zh`（subprocess 超时 5s）。
+- `audit_widget_fonts(root, chosen)`：逐控件类审计（cget("font") 或 style.lookup → actual → suspect=生效族≠目标族）。
+- `render_report`/`write_report`：人类可读报告写 `<out_dir>/font_diag.txt`（GUI 启动自动，也可 `python3 -m gui.font_diag` 独立运行）；结论三分支 R1 无中文字体 / R2 Tk 未启用 Xft（families 残缺）/ R3 Xft 正常。
+
+---
+
+## 5. 踩坑点（硬规则，每条带根因——必须逐条遵守）
+
+1. **StringVar GC 陷阱**：`tk.StringVar()` 局部对象被 GC 时 `__del__` 清空底层 Tcl 变量 → Entry 回显为空；且不显式 `master=` 会错挂错误解释器（多 Tk 场景）。规则：`tk.StringVar(master=<所在控件>, value=...)` 并挂控件属性保引用（`ent._gui_var = var`，`_readonly_entry` 同理）。
+2. **tkinter.font.Font GC 陷阱**：`tkfont.Font(...)` 局部对象被 GC 会**删除底层 Tcl 字体**；ttk.Style 里存的是字体名字符串 → 悬空 → Tk 把名字当族名重建并替换成无 CJK 字体 → 按钮/栏标题豆腐块而 Label（走命名字体）正常。规则：Style 用的 Font 对象必须 `root._cjk_style_font = f_obj` 保引用（apply_cjk_fonts 通道 C 与 reinforce_style_fonts 两处）。
+3. **Tk 非线程安全**：后台线程直接调任何 Tk 方法（log/insert/_on_config_changed 等）会静默失败或抛 "main thread is not in main loop"，且 daemon 线程内异常无人捕获——表现为"功能完全不生效且无报错"（典型：编辑器 on_exit 保存 RM 后 cfg 永不更新）。规则：线程内只做纯 Python/文件 IO；Tk 调用一律 `self._ui_queue.put(fn)`，由主线程 `_poll_output`（after 200ms 轮询）统一执行。
+4. **Tk grid 空容器不收缩**：容器内子控件**全部**删除后，grid 不重算请求高度（残留旧值 → 删行后大片空白；部分删除则正常收缩）。规则：删空后插 0 尺寸 dummy Frame grid→`update_idletasks`→destroy 强制重算后销毁（`_sync_headers` 空分支）。
+5. **Tk-无-Xft 环境的字体真值在 X server 侧**：Tk 8.6 无 fontconfig 集成时 `tkfont.families()` 列的是 X11 核心字体（全小写，如 `ar pl shanheisun uni`），fontconfig 安装的 WenQuanYi/Noto 对 Tk **不可用**——fc-list 是系统字体真值但不是 Tk 真值；通道 B 必须校验 fc 族同时出现在 Tk families 里才算命中。
+6. **`_early_logs` 必须最先初始化**：`_parse_dut`（早于 UI 建成）会调 `self.log`，log 依赖 `_early_logs` 缓冲（log_text 尚不存在 → AttributeError 分支）。放在 `super().__init__()` 之后第一句。
+7. **Canvas 滚动容器**：inner Frame `<Configure>` 更新 `scrollregion=cv.bbox("all")`；Canvas `<Configure>` 更新 `cv.itemconfigure(win_id, width=e.width)`（否则内嵌 Frame 不跟随画布宽）；滚轮 Linux `<Button-4/5>`、Windows `<MouseWheel>` 都要绑（canvas、inner、每个 entry 各绑一份，滚轮事件只投递到指针下控件）；Canvas 限高在 `after_idle` 布局就绪后量行高设置。
+8. **日志框高度跟随窗口**：仅 `pack(fill="both", expand=True)` 不够——外层 LabelFrame 必须 `frm.rowconfigure(0, weight=1)`，且列宽 35/65 比例用 `columnconfigure(0/1, weight=35/65, uniform="logs")` 保证严格按比例。
+9. **无头测试陷阱**：
+   - `ttk.Combobox` 继承 `ttk.Entry`——`isinstance(w, ttk.Entry)` 探针要排除 Combobox；
+   - Tk 9 `winfo_manager()` 对 grid 控件误报 "pack"——用 `grid_info()`/`pack_info()` 判别；
+   - 测试触发 `messagebox.askyesno` 等确认框必须先 mock（`ut_gui.messagebox.askyesno = lambda *a, **k: True`），**禁止把弹窗丢给用户点击**；
+   - `after(200)` 定时器要泵足够时间（循环 `update()` + 短 sleep 直到条件满足）；
+   - 双 Tk 解释器会串变量——测试只建一个 root/实例。
+10. **幂等回写**：SV 回写必须"先删标记块恢复默认行→再定位锚点→再插入"，任意次数重应用结果一致；cfg 永远存原始形式（信号名不带 vif./beat. 前缀），限定只在落盘时做。
+
+---
+
+## 6. gen_sv_ut.py 接线
+
+- `parse_cli_args`：`--gui`（store_true，help 注明配 `-o` 重开已有环境）。
+- `_launch_gui(out_dir, dut_info=None)`：try import `gui.ut_gui.run_gui`；import 失败打 `[ERROR] GUI module import failed (need python3-tk?)` 返回 1。
+- 分支 A（`--gui` 且无 `-f`）：要求 `-o` 指向已有目录且存在 `ut_gui_cfg.json`（否则报 "only GUI-generated environments are supported"），`_launch_gui(out_dir)`。
+- 分支 B（生成命令尾随 `--gui`）：已有 cfg 非空则保留用户配置、仅刷新 top_module/dut_file；`config_store.save` 后 `_launch_gui(out_dir, dut_info=dut_info)`。
+
+---
+
+## 7. 验收标准
+
+1. `python -m py_compile gui/*.py` 全过。
+2. 无头冒烟（mock 掉 messagebox，全程无弹窗）：
+   - qualify_expr 用例表：2.3 节全部用例逐一断言；patch 后 dut_protocol.sv 含 `&& ( vif.in_vld )` 与 `"comb_add": return (beat.in_vld === 1'b1);`；
+   - RM 回填端到端：线程读临时文件→BODY 提取→_ui_queue→主线程回调内写 row、tc_<name>.sv 含函数体、临时文件已删、回调在主线程（`threading.current_thread() is threading.main_thread()`）；
+   - 信息组 12 行 → 出 Canvas+Scrollbar、可视高 250px（10 行）、12 个 Entry 全在滚动容器；
+   - 窗口 1100→1600px：运行日志 106→368px（跟随窗口）；
+   - 随机类型 rand↔fixed↔rand：范围 Entry state disabled→normal→disabled；
+   - 自定义信号二级窗：初始无表头 → 新增后表头显示（含"输入信号""值"）→ 删空后表头隐藏。
+3. 参考示例：`example/ut_gui_test/`（示例 cfg、`example/gui_test_dut.v`、完整生成环境含 GUI 生成产物 dut_protocol.sv/dut_txn.sv/dut_pkg.sv/tc_movab.sv）。
+4. CentOS 7 实机：tkinter GUI 全部中文正常显示；`font_diag.txt` 逐控件审计"嫌疑控件类 0 个"；无 Xft 的 Tk 下选中 X11 核心字体族（如 `ar pl shanheisun uni`）。
