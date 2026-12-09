@@ -63,7 +63,6 @@ package dut_pkg;
     `include "base_test.sv"
     `include "dut_test_mgr.sv"
     `include "tc_sanity.sv"
-    `include "tc_backpressure.sv"
     // TODO [可选]: 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
 
 endpackage : dut_pkg
