@@ -1,5 +1,5 @@
 // =============================================================================
-// [文件功能]: 模块 @@TOP_MODULE@@ 的冒烟基础用例 (tc_sanity)，演示无反压条件下使用单拍/组合
+// [文件功能]: 模块 @@TOP_MODULE@@ 的冒烟基础用例 (tc_sanity)，演示使用单拍/组合
 //            参考模型 (dut_rm_comb) 依次执行定向激励、边界值激励、翻转激励与随机激励。
 // [经典用法]: 默认回归首跑用例（不传 +TC 时默认执行本用例），可通过 +TXN_NUM=<int> 动态控制规模。
 // [使用指南]: 若 @@TOP_MODULE@@ 为带固定时钟周期延迟的时序模块，请将 build() 中的 dut_rm_comb
@@ -19,13 +19,10 @@ class tc_sanity extends base_test;
         dut_rm_comb c_rm;
         super.build();
 
-        // TODO [可选]: 按序输出的组合或固定流水线模块均可直接使用 dut_rm_comb（FIFO 计分板天然兼容任意延迟）；若无物理 valid_o 且延迟 N 拍，请设置 env.mon.set_out_latency(N)
-        env.mon.set_out_latency(0);
+        // TODO [可选]: 按序输出的组合或固定流水线模块均可直接使用 dut_rm_comb（FIFO 计分板天然兼容任意延迟）；
+        //              无物理 valid_o 且输出延迟 N 拍的模块，请在指令表 out_lat 列表中设为 '{N}
         c_rm = new("sanity_rm_comb");
-        env.set_rm(c_rm);
-
-        // Disable local backpressure in baseline sanity check
-        env.drv.stall_cfg.stall_enable = 1'b0;
+        env.add_rm(c_rm, '{}); // 空名单 = 未声明归属 = 消费全部 kind（单 RM 场景）
     endfunction
 
     virtual task run_stim();
