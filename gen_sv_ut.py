@@ -14,7 +14,7 @@ Fused Engineering Edition:
     residual validation.
   - Generates IEEE 1800-2017 compliant pure-SV UT with 0ns `ut_enabled + ut_epoch`
     async-reset hardware gating, race-free clocking blocks, closed-loop
-    backpressure, 3 RM templates, 4 extended stimulus classes, per-field
+    driving, 3 RM templates, 3 extended stimulus classes, per-field
     scoreboard check masks, and zero-case self-registering test manager.
 """
 
@@ -1198,7 +1198,7 @@ class UtContextBuilder:
         for p in out_ports:
             unp = f" {p.unpacked_dim}" if p.unpacked_dim else ""
             txn_out_lines.append(f"    {p.sv_var_type()} {p.name}{unp};")
-            txn_out_lines.append(f"    bit check_{p.name} = 1'b1;")
+            txn_out_lines.append(f"    bit check_{p.name} = 1'b0;")
             copy_lines.append(f"        this.{p.name}       = rhs.{p.name};")
             copy_lines.append(f"        this.check_{p.name} = rhs.check_{p.name};")
             val_fmt = "%p" if p.is_custom_type else "0x%0h"
@@ -1729,7 +1729,9 @@ def _collect_todo_checklist(
 ) -> Tuple[List[str], List[str]]:
     must_entries: List[str] = []
     opt_entries: List[str] = []
-    todo_re = re.compile(r"//\s*TODO\s*\[(必改|可选|用户修改)\]\s*:\s*(.*)$")
+    # Capture any bracket level tag, e.g. [必改], [必改-多指令], [可选], [用户修改];
+    # a tag containing "必改" routes to MUST-DO, everything else to OPTIONAL.
+    todo_re = re.compile(r"//\s*TODO\s*\[([^\]]+)\]\s*[:：]\s*(.*)$")
     for fpath in generated:
         if fpath.suffix not in (".sv", ".f"):
             continue
@@ -1739,8 +1741,8 @@ def _collect_todo_checklist(
             m = todo_re.search(line)
             if m:
                 lvl, desc = m.group(1), m.group(2).strip()
-                item = f"  - {rel}:{lineno} -> {desc}"
-                if lvl == "必改":
+                item = f"  - {rel}:{lineno} -> [{lvl}] {desc}"
+                if "必改" in lvl:
                     must_entries.append(item)
                 else:
                     opt_entries.append(item)
