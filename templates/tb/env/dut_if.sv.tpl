@@ -20,7 +20,6 @@ interface dut_if @@IF_PARAM_DECL@@(
     longint unsigned ut_epoch     = 1; // Increments on every async reset assertion
     longint unsigned ut_drive_epoch;   // 2-state default 0 (!= ut_epoch until Driver activates)
     logic            ut_valid_slot;    // 1'b1 only while Driver is actively driving a payload beat
-    logic            ut_soft_stall;    // Software-only stall mirror when DUT has no physical stall pin
     event            rst_assert_ev;
     event            rst_release_ev;
     event            mon_step_ev;      // Triggered by Monitor after sampling each mon_cb edge (0ps, race-free RM sync)
@@ -59,7 +58,6 @@ interface dut_if @@IF_PARAM_DECL@@(
         default input #1step output #0;
         output ut_drive_epoch;
         output ut_valid_slot;
-        output ut_soft_stall;
 @@IF_DRV_CB_SIGNALS@@
     endclocking : drv_cb
 
@@ -68,7 +66,6 @@ interface dut_if @@IF_PARAM_DECL@@(
         input  ut_epoch;
         input  ut_enabled;
         input  ut_slot_active;
-        input  ut_soft_stall;
 @@IF_MON_CB_SIGNALS@@
     endclocking : mon_cb
 
@@ -86,7 +83,6 @@ interface dut_if @@IF_PARAM_DECL@@(
     // Schedule safe idle values into drv_cb registers (hardware gate already zeroes pins in 0ns)
     task automatic drive_reset_values();
         drv_cb.ut_valid_slot <= 1'b0;
-        drv_cb.ut_soft_stall <= 1'b0;
         // TODO [可选]: 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
 @@IF_RESET_SIGS_BODY@@
     endtask
@@ -108,8 +104,7 @@ interface dut_if @@IF_PARAM_DECL@@(
         drive_reset_values();
         #(hold_ns * 1ns);
         @(posedge @@CLK_NAME@@);
-        #1ns;
-        @@RST_NAME@@ = @@RST_INACTIVE_VAL@@;
+        @@RST_NAME@@ <= @@RST_INACTIVE_VAL@@;
     endtask
 
 endinterface : dut_if
