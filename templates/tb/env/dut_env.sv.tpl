@@ -1,8 +1,8 @@
 // =============================================================================
-// [文件功能]: 模块 @@TOP_MODULE@@ 的顶层验证环境容器 (dut_env)，聚合 Driver、Monitor、
-//            多态参考模型句柄 (dut_rm_base)、Scoreboard 与 Coverage，并实现全环境异步复位广播。
-// [经典用法]: 由 base_test 例化管理；支持子类 TC 在 build() 阶段调用 set_rm() 注入不同 RM 子类；
-//            运行期实时监听异步复位，一旦触发立即安全挂起驱动、拉回安全复位态、清空各组件缓存并在释放后无缝恢复。
+// [文件功能]: 模块 @@TOP_MODULE@@ 的顶层验证环境容器 (dut_env)：聚合 Driver、Monitor、RM 队列、
+//            Scoreboard 与 Coverage，运行期实时监听异步复位（触发即广播清空、释放后无缝恢复）。
+// [经典用法]: 由 base_test 例化管理；TC 在 build() 中调用唯一挂载 API add_rm(rm, kinds)——
+//            每个 RM 独立输入邮箱、共用 scb 通道化比对，输入扇出由 monitor 每拍内联完成。
 // [使用指南]: 架构级容器组件，一般无需直接修改；如需挂载额外 Agent/Sub-Env 可继承扩展。
 // =============================================================================
 `ifndef @@TOP_MODULE_UPPER@@_DUT_ENV_SV
@@ -13,18 +13,19 @@ class dut_env;
     dut_vif_t            vif;
     dut_logger           log;
 
-    // Inter-Component Communication Mailboxes
+    // Inter-Component Communication Mailboxes (per-RM input mailboxes are
+    // created dynamically in bind_rm(); monitor fans out inline every beat)
     mailbox #(dut_txn)   drv_req_mbx;
-    mailbox #(dut_txn)   mon2rm_mbx;
     mailbox #(dut_txn)   mon2scb_mbx;
     mailbox #(dut_txn)   mon2cov_in_mbx;
     mailbox #(dut_txn)   mon2cov_out_mbx;
     mailbox #(dut_txn)   rm2scb_mbx;
 
-    // Verification Sub-Components (rm uses polymorphic base handle)
+    // Verification Sub-Components (rm_q holds all parallel Reference Models
+    // sharing rm2scb_mbx channelized comparison)
     dut_driver           drv;
     dut_monitor          mon;
-    dut_rm_base          rm;
+    dut_rm_base          rm_q[$];
     dut_scb              scb;
     dut_cov              cov;
 
@@ -41,39 +42,54 @@ class dut_env;
 
     virtual function void build();
         sva_err_base    = g_sva_err_cnt;
-        // Bounded depth-1 request mailbox enforces closed-loop backpressure with Stimulus
+        // Bounded depth-1 request mailbox keeps Stimulus in step with Driver
         drv_req_mbx     = new(1);
-        mon2rm_mbx      = new();
         mon2scb_mbx     = new();
         mon2cov_in_mbx  = new();
         mon2cov_out_mbx = new();
         rm2scb_mbx      = new();
 
         drv = new("drv", vif, drv_req_mbx, log);
-        mon = new("mon", vif, mon2rm_mbx, mon2scb_mbx, mon2cov_in_mbx, mon2cov_out_mbx, log);
-        // Default RM is 0-cycle combinational; testcases can replace via set_rm()
-        rm  = new_default_rm();
+        mon = new("mon", vif, mon2scb_mbx, mon2cov_in_mbx, mon2cov_out_mbx, log);
         scb = new("scb", rm2scb_mbx, mon2scb_mbx, log);
         cov = new("cov", mon2cov_in_mbx, mon2cov_out_mbx, log);
     endfunction
 
-    virtual function dut_rm_base new_default_rm();
-        dut_rm_comb def_rm = new("rm_comb_default");
-        return def_rm;
+    // 挂载单个 RM：独立输入邮箱（注册到 monitor 供内联扇出）+ 共用 scb 邮箱
+    protected function void bind_rm(dut_rm_base rm_obj);
+        mailbox #(dut_txn) rm_in_mbx;
+        rm_in_mbx = new();
+        mon.add_rm_in_mbx(rm_in_mbx);
+        rm_obj.bind_channels(vif, rm_in_mbx, rm2scb_mbx, log);
+        rm_q.push_back(rm_obj);
     endfunction
 
-    // Allow testcases to inject a specific RM subclass (0-cycle, N-cycle pipe, multi-cycle)
-    virtual function void set_rm(dut_rm_base custom_rm);
+    // 唯一 RM 挂载 API（TC 的 build() 中调用）：
+    //   kinds 非空 = 该 RM 仅消费名单内 kind；为空 = 消费全部 kind（单 RM 场景）
+    //   示例: env.add_rm(a_rm, '{"A"});  env.add_rm(b_rm, '{"B"});  env.add_rm(c_rm, '{});
+    virtual function void add_rm(dut_rm_base custom_rm, string kinds[$]);
+        string kinds_csv;
         if (custom_rm == null) begin
-            log.fatal(name, "Attempted to inject null Reference Model into dut_env!");
+            log.fatal(name, "Attempted to mount null Reference Model into dut_env!");
         end
-        this.rm = custom_rm;
-        this.rm.bind_channels(vif, mon2rm_mbx, rm2scb_mbx, log);
-        log.info(name, $sformatf("Switched active Reference Model to '%s'", custom_rm.name));
+        bind_rm(custom_rm);
+        if (kinds.size() > 0) begin
+            custom_rm.owned_kinds = kinds;
+        end
+        foreach (kinds[i]) begin
+            kinds_csv = (kinds_csv == "") ? kinds[i] : {kinds_csv, ",", kinds[i]};
+        end
+        log.info(name, $sformatf("Mounted Reference Model '%s' owning kind(s) [%s] (total RMs %0d)",
+                                 custom_rm.name, (kinds.size() == 0) ? "<all>" : kinds_csv, rm_q.size()));
     endfunction
 
     virtual function void connect();
-        rm.bind_channels(vif, mon2rm_mbx, rm2scb_mbx, log);
+        // 零修改兜底：TC 未挂载任何 RM 时补默认 comb RM，保证开箱即用
+        if (rm_q.size() == 0) begin
+            dut_rm_comb def_rm = new("rm_comb_default");
+            bind_rm(def_rm);
+            log.warn(name, "No Reference Model mounted; falling back to default dut_rm_comb.");
+        end
     endfunction
 
     // Unified Asynchronous Reset Broadcast across All Environment Components
@@ -82,7 +98,7 @@ class dut_env;
         vif.drive_reset_values();
         drv.on_reset();
         mon.on_reset();
-        rm.on_reset();
+        foreach (rm_q[i]) rm_q[i].on_reset();
         scb.on_reset();
         cov.on_reset();
     endtask
@@ -103,7 +119,13 @@ class dut_env;
                     fork
                         drv.run();
                         mon.run();
-                        rm.run();
+                        begin : rm_threads
+                            foreach (rm_q[i]) begin
+                                automatic int j = i;
+                                fork rm_q[j].run(); join_none
+                            end
+                            wait fork;
+                        end
                         scb.run();
                         cov.run();
                     join
