@@ -1702,8 +1702,8 @@ def parse_cli_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         prog="gen_sv_ut.py",
         description="Generate a pure SystemVerilog (non-UVM) module-level UT environment from RTL.",
     )
-    parser.add_argument("-f", "--dut_file", required=True, help="Path to top-level Verilog/SV DUT file.")
-    parser.add_argument("-m", "--top_module", required=True, help="Name of top-level DUT module.")
+    parser.add_argument("-f", "--dut_file", default=None, help="Path to top-level Verilog/SV DUT file (required unless --gui reopens an existing -o dir).")
+    parser.add_argument("-m", "--top_module", default=None, help="Name of top-level DUT module (required unless --gui reopens an existing -o dir).")
     parser.add_argument("-o", "--out_dir", default=None, help="Output UT directory (default: ./ut_<top_module>).")
     parser.add_argument(
         "--force",
@@ -1719,6 +1719,7 @@ def parse_cli_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser.add_argument("--clk", default=None, help="Override clock signal name.")
     parser.add_argument("--rst", default=None, help="Override reset signal name.")
     parser.add_argument("--rst_pol", choices=["high", "low"], default=None, help="Override reset active polarity.")
+    parser.add_argument("--gui", action="store_true", default=False, help="Open the tkinter GUI after generation; with only -o <dir> (no -f/-m) reopen the GUI of an existing UT dir.")
     parser.add_argument("-I", dest="includes", action="append", default=[], help="RTL include search directory (repeatable).")
     parser.add_argument("-D", dest="defines", action="append", default=[], help="Preprocessor macro NAME[=VALUE] (repeatable).")
     return parser.parse_args(argv)
@@ -1729,11 +1730,12 @@ def _collect_todo_checklist(
 ) -> Tuple[List[str], List[str]]:
     must_entries: List[str] = []
     opt_entries: List[str] = []
-    # Capture any bracket level tag, e.g. [必改], [必改-多指令], [可选], [用户修改];
-    # a tag containing "必改" routes to MUST-DO, everything else to OPTIONAL.
-    todo_re = re.compile(r"//\s*TODO\s*\[([^\]]+)\]\s*[:：]\s*(.*)$")
+    # Capture any bracket level tag, e.g. [必改], [必改-多拍], [可选], [用户修改];
+    # supports both SV/filelist `//` and Makefile `#` comments.
+    # A tag containing "必改" routes to MUST-DO, everything else to OPTIONAL.
+    todo_re = re.compile(r"(?://|#)\s*TODO\s*\[([^\]]+)\]\s*[:：]\s*(.*)$")
     for fpath in generated:
-        if fpath.suffix not in (".sv", ".f"):
+        if fpath.suffix not in (".sv", ".f") and fpath.name != "Makefile":
             continue
         lines = fpath.read_text(encoding="utf-8", errors="ignore").splitlines()
         rel = fpath.relative_to(out_dir).as_posix()
@@ -1749,8 +1751,22 @@ def _collect_todo_checklist(
     return must_entries, opt_entries
 
 
+def _launch_gui(out_dir, dut_info) -> int:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from gui import launch_gui
+    return launch_gui(out_dir, dut_info)
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     args = parse_cli_args(argv)
+    if args.gui and not args.dut_file and not args.top_module:
+        if not args.out_dir:
+            print("[ERROR] --gui without -f/-m requires -o <existing UT dir>.", file=sys.stderr)
+            return 1
+        return _launch_gui(args.out_dir, None)
+    if not args.dut_file or not args.top_module:
+        print("[ERROR] -f/--dut_file and -m/--top_module are required (unless --gui -o <existing dir>).", file=sys.stderr)
+        return 1
     dut_path = pathlib.Path(args.dut_file)
     if not dut_path.is_file():
         print(f"[ERROR] DUT file does not exist: '{dut_path}'", file=sys.stderr)
@@ -1818,6 +1834,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         for entry in opt_todos:
             print(entry)
     print("=" * 72)
+    if args.gui:
+        return _launch_gui(out_dir, dut_info)
     return 0
 
 

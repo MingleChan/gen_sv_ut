@@ -65,11 +65,12 @@ class dut_rm_base;
     // 单笔黄金计算（子类重写或在此填入算法）
     virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);
         exp_txn = init_exp_from_in(in_txn);
-        // TODO [必改]: 请在此处填入 @@TOP_MODULE@@ 的单笔黄金算法逻辑（或调用 dut_pkg 中的 DPI-C 函数）
-        // 提示: 1) 如需临时屏蔽某无关输出字段比对，可设置 exp_txn.check_<port> = 1'b0;
+        // TODO [必改]: 填入 @@TOP_MODULE@@ 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+        // 提示: 1) check_<port> 默认为 1'b0（不比对），请对需校验的输出显式置位 exp_txn.check_<port> = 1'b1;
         //       2) 多输出不同延迟场景下，可克隆多份 exp_txn 分别设置 exp_txn.channel = "ch_name" 投递至 exp_mbx。
         // 参考写法:
-        // exp_txn.result_o = in_txn.a_i + in_txn.b_i;
+        // exp_txn.result_o       = in_txn.a_i + in_txn.b_i;
+        // exp_txn.check_result_o = 1'b1;
     endfunction
 
     virtual task run();
@@ -102,31 +103,25 @@ class dut_rm_comb extends dut_rm_base;
 
 endclass : dut_rm_comb
 
-// Template 2: N-Cycle Pipeline Delay RM
+// Template 2: N-Cycle Pipeline Delay RM (supports single or multiple out_lat output beats per input)
 class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
 
     typedef struct {
-        bit     valid;
-        dut_txn txn;
-    } pipe_stage_t;
+        int unsigned lat_left;
+        dut_txn      txn;
+    } pipe_entry_t;
 
-    pipe_stage_t stages[];
+    pipe_entry_t pending_q[$];
     int unsigned eff_latency;
 
     function new(string name = "dut_rm_pipe", int latency_override = LATENCY);
         super.new(name);
         eff_latency = (latency_override < 0) ? 0 : latency_override;
-        if (eff_latency > 0) begin
-            stages = new[eff_latency];
-        end
         clear_pipeline();
     endfunction
 
     virtual function void clear_pipeline();
-        foreach (stages[i]) begin
-            stages[i].valid = 1'b0;
-            stages[i].txn   = null;
-        end
+        pending_q.delete();
     endfunction
 
     virtual function void on_reset();
@@ -135,49 +130,57 @@ class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
         log.info(name, $sformatf("Cleared %0d-stage RM delay pipeline on reset.", eff_latency));
     endfunction
 
+    // 单拍多输出计算钩子：默认转调单拍 calc_expected（1进1出子类只需重写 calc_expected）；
+    // 1进多出（指令表 out_lat 含多个延迟）子类可重写本函数，按 out_beat_idx = 0..B-1 分别计算各输出拍期望
+    virtual function void calc_pipe_expected(dut_txn in_txn, int unsigned out_beat_idx, ref dut_txn exp_txn);
+        calc_expected(in_txn, exp_txn);
+    endfunction
+
     virtual task run();
-        dut_txn in_txn;
-        dut_txn exp_txn;
+        dut_txn      in_txn;
+        dut_txn      exp_txn;
+        string       beat_kind;
+        int unsigned lat_list[$];
+        pipe_entry_t entry;
         forever begin
             // 与 monitor 当前 mon_cb 边沿的采样完成点做 0ps 干净同步
             @(vif.mon_step_ev);
             if (vif.is_reset_active()) continue;
 
-            // LATENCY=0 退化为当拍组合模式
-            if (eff_latency == 0) begin
-                if (in_mbx.try_get(in_txn)) begin
-                    if (!in_txn.beat_valid) continue;
-                    if (!accepts(dut_protocol::get_beat_kind(in_txn))) continue;
-                    calc_expected(in_txn, exp_txn);
-                    produced_cnt++;
-                    exp_mbx.put(exp_txn);
-                    `DUT_LOG_DBG(log, name, $sformatf("[0-Cycle Pipe RM] Emitted EXP %s", exp_txn.sprint()));
+            // 1. 仅在本 RM 认领的 valid 拍按指令表 out_lat 列表入队（兼容单输出与多输出不同延迟）
+            if (in_mbx.try_get(in_txn) && in_txn.beat_valid) begin
+                beat_kind = dut_protocol::get_beat_kind(in_txn);
+                if (accepts(beat_kind)) begin
+                    lat_list = dut_protocol::get_instr_cfg(beat_kind).out_lat;
+                    if (lat_list.size() == 0) begin
+                        lat_list = '{eff_latency};
+                    end else if (lat_list.size() == 1 && lat_list[0] == 0 && eff_latency > 0) begin
+                        lat_list[0] = eff_latency;
+                    end
+                    foreach (lat_list[b]) begin
+                        calc_pipe_expected(in_txn, b, exp_txn);
+                        if (beat_kind != "") exp_txn.channel = beat_kind;
+                        entry.lat_left = lat_list[b];
+                        entry.txn      = exp_txn;
+                        pending_q.push_back(entry);
+                    end
                 end
-                continue;
             end
 
-            // 1. 发射最旧有效级
-            if (stages[eff_latency - 1].valid) begin
-                produced_cnt++;
-                exp_mbx.put(stages[eff_latency - 1].txn);
-                `DUT_LOG_DBG(log, name, $sformatf("[%0d-Cycle Pipe RM] Emitted EXP %s",
-                                                  eff_latency, stages[eff_latency - 1].txn.sprint()));
+            // 2. 发射本拍倒计数归零的期望事务，并对其余在途项倒计数（与 monitor 输出窗口逐拍镜像对齐）
+            for (int i = 0; i < pending_q.size(); i++) begin
+                if (pending_q[i].lat_left == 0) begin
+                    produced_cnt++;
+                    exp_mbx.put(pending_q[i].txn);
+                    `DUT_LOG_DBG(log, name, $sformatf("[Pipe RM] Emitted EXP %s", pending_q[i].txn.sprint()));
+                    pending_q.delete(i);
+                    i--;
+                end
             end
-
-            // 2. 级间推进
-            for (int i = eff_latency - 1; i > 0; i--) begin
-                stages[i] = stages[i - 1];
-            end
-
-            // 3. 仅在本 RM 认领的 valid 拍装载 stage[0]（他 kind 拍形成流水线气泡）
-            if (in_mbx.try_get(in_txn) && in_txn.beat_valid
-                && accepts(dut_protocol::get_beat_kind(in_txn))) begin
-                calc_expected(in_txn, exp_txn);
-                stages[0].valid = 1'b1;
-                stages[0].txn   = exp_txn;
-            end else begin
-                stages[0].valid = 1'b0;
-                stages[0].txn   = null;
+            for (int i = 0; i < pending_q.size(); i++) begin
+                if (pending_q[i].lat_left > 0) begin
+                    pending_q[i].lat_left--;
+                end
             end
         end
     endtask
@@ -215,11 +218,11 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
     virtual function void calc_multicycle(string kind, const ref dut_txn win[$],
                                           int unsigned out_beat_idx, output dut_txn exp_txn);
         exp_txn = init_exp_from_in(win[0]);
-        // TODO [必改-多指令]: 按 kind 分别实现各指令期望算法（各指令从 win[i] 中取自己的端口字段）
+        // TODO [必改-多拍]: 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
         // 参考写法 (kind 分支 + 多拍累加示例):
         // case (kind)
-        //     "A": foreach (win[i]) exp_txn.sum_o += win[i].a_data_i;
-        //     "B": foreach (win[i]) exp_txn.sum_o += win[i].b_data_i;
+        //     "A": begin foreach (win[i]) exp_txn.sum_o += win[i].a_data_i; exp_txn.check_sum_o = 1'b1; end
+        //     "B": begin foreach (win[i]) exp_txn.sum_o += win[i].b_data_i; exp_txn.check_sum_o = 1'b1; end
         // endcase
     endfunction
 

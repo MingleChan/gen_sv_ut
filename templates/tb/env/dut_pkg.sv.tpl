@@ -37,7 +37,7 @@ package dut_pkg;
     // -------------------------------------------------------------------------
     // 4. DPI-C Golden Reference Model Interface Reservation
     // -------------------------------------------------------------------------
-    // TODO [可选]: 若需接入 C/C++ 算法参考模型，请在编译命令中加上 +define+USE_DPI_C_MODEL
+    // TODO [可选]: 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
     // 并根据实际 C 函数原型调整参数类型（如 int unsigned / bit / openArray 等）
 `ifdef USE_DPI_C_MODEL
     import "DPI-C" context function int c_@@TOP_MODULE@@_golden_calc(

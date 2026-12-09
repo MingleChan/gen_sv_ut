@@ -16,7 +16,7 @@ class dut_txn;
     int unsigned txn_id;
     realtime     timestamp;
     string       channel = "default"; // Scoreboard channel key (supports multi-output heterogeneous latency)
-    rand int unsigned idle_cycles; // Optional inter-transaction bubble cycles
+    int unsigned idle_cycles = 0; // Optional inter-transaction bubble cycles
     bit          beat_valid; // Monitor 采样拍标志：1=有效握手拍；0=多拍拼包中的无 vld 数据拍（仅 RM 消费）
 
     // Auto-Extracted DUT Input Fields (rand)
@@ -29,8 +29,8 @@ class dut_txn;
     // Constraints
     // -------------------------------------------------------------------------
     constraint c_default_handshake {
-        soft idle_cycles == 0;
-        idle_cycles inside {[0:16]};
+        // soft idle_cycles == 0;
+        // idle_cycles inside {[0:16]};
 @@TXN_DEFAULT_CONSTRAINTS@@
     }
 
@@ -81,7 +81,7 @@ class dut_txn;
         bit all_match = 1'b1;
         checked_cnt   = 0;
         if (rhs == null) return 1'b0;
-        // TODO [可选]: 若存在按有效字节使能掩码比对的场景，可动态设置 check_<sig>=0 或在此定制
+        // TODO [可选]: check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
 @@TXN_COMPARE_BODY@@
         return all_match;
     endfunction

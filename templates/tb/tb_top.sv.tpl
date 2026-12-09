@@ -42,7 +42,8 @@ module tb_top;
     );
 
     // Instantiate SVA bind wrapper so single-top (-top tb_top) elaboration activates assertions
-    dut_sva_bind u_dut_sva_bind();
+    // TODO [可选]: 默认已注释 SVA 绑定例化；如需启用 SVA 断言检查，请取消下方 dut_sva_bind 例化注释
+    // dut_sva_bind u_dut_sva_bind();
 
     // -------------------------------------------------------------------------
     // 4. Power-On Reset & Test Manager Dispatch

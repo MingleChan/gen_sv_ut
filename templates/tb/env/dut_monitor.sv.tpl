@@ -180,7 +180,7 @@ class dut_monitor;
     endtask
 
     virtual task monitor_extra_channels();
-        // TODO [可选]: 若模块存在多路不同延迟的输出通道，可在此处编写独立采样循环并设置 out_txn.channel = "ch_name" 投递至 mon2scb_mbx
+        // TODO [可选]: 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
     endtask
 
     virtual function void sample_inputs(dut_txn in_txn);

@@ -48,7 +48,7 @@ COV_DIR        := cov
 
 # 6. 环境变量
 export LD_LIBRARY_PATH := ${VERDI_HOME}/share/PLI/IUS/LINUX64:${VERDI_HOME}/share/PLI/IUS/LINUX:${LD_LIBRARY_PATH}
-# [TODO] 其他环境变量
+# TODO [可选]: 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
 export UNICORE_GIT_ROOT :=
 
 

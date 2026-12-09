@@ -28,7 +28,7 @@ class dut_protocol;
     } instr_cfg_t;
 
     static function void get_instruction_table(ref instr_cfg_t tbl[$]);
-        // TODO [必改-多指令]: 声明式指令表：一行一条指令（name / in_beats N / out_lat 每输出拍延迟列表），comb/pipe/multicycle 填写样例见下:
+        // TODO [必改]: 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
         //   1) comb 类      : N=1, out_lat='{0}          当拍输出           -> TC 中配 dut_rm_comb
         //   2) pipe 类      : N=1, out_lat='{M}          包首后 M 拍单输出   -> TC 中配 dut_rm_pipe
         //   3) multicycle 类: N=K 拼包拍数, out_lat 单值或多值多拍输出      -> TC 中配 dut_rm_multicycle
@@ -47,7 +47,7 @@ class dut_protocol;
     // 2. 指令类型判定（各指令看各的 vld 端口；同拍允许多个 kind 同时成立）【多指令时必改】
     // -------------------------------------------------------------------------
     static function bit is_kind_head(string kind, dut_txn beat);
-        // TODO [必改-多指令]: is_kind_head：各指令按自己的 vld 端口判定包首，参考写法如下:
+        // TODO [必改]: 配置各指令包首拍判定条件（默认返回 1'b0；不填写则 Monitor 不会触发输出位置窗口采样）
         // case (kind)
         //     "A": return (beat.a_vld_i === 1'b1);
         //     "B": return (beat.b_vld_i === 1'b1);
@@ -60,7 +60,7 @@ class dut_protocol;
     // 3. 控制信号默认工作态规整（自动作用于随机、定向、边界、翻转等全部激励）
     // -------------------------------------------------------------------------
     static function void apply_ctrl_defaults(dut_txn txn);
-        // TODO [必改]: 若输入端口含 valid / en / ready 等控制信号，请在此固定其有效工作电平
+        // TODO [可选]: 若输入端口含 valid / en / ready 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
         // 参考写法:
         // txn.valid_i     = 1'b1;
         // txn.out_ready_i = 1'b1;
@@ -70,7 +70,7 @@ class dut_protocol;
     // 4. 输入侧有效握手判定（仅在数据真正被 DUT 接收的有效拍返回 1'b1）
     // -------------------------------------------------------------------------
     static function bit is_in_handshake(dut_vif_t vif);
-        // TODO [必改]: 若有输入有效信号请替换为实际条件（例如: (vif.mon_cb.valid_i === 1'b1)）
+        // TODO [必改]: 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
         return (vif.mon_cb.ut_slot_active === 1'b1);
     endfunction
 
@@ -78,7 +78,7 @@ class dut_protocol;
     // 5. 输出侧有效握手判定（auto_out_fire 由 monitor 按 kind 输出位置窗口自动 OR 计算得出）
     // -------------------------------------------------------------------------
     static function bit is_out_handshake(dut_vif_t vif, bit auto_out_fire);
-        // TODO [必改]: 若 DUT 有物理输出有效信号请替换（例如: (vif.mon_cb.valid_o === 1'b1)）；无输出 valid 信号时保持 return auto_out_fire; 即可
+        // TODO [可选]: 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
         return auto_out_fire;
     endfunction
 

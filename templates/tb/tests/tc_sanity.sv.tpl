@@ -19,8 +19,7 @@ class tc_sanity extends base_test;
         dut_rm_comb c_rm;
         super.build();
 
-        // TODO [可选]: 按序输出的组合或固定流水线模块均可直接使用 dut_rm_comb（FIFO 计分板天然兼容任意延迟）；
-        //              无物理 valid_o 且输出延迟 N 拍的模块，请在指令表 out_lat 列表中设为 '{N}
+        // TODO [可选]: 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
         c_rm = new("sanity_rm_comb");
         env.add_rm(c_rm, '{}); // 空名单 = 未声明归属 = 消费全部 kind（单 RM 场景）
     endfunction
