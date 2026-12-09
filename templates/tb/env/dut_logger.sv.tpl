@@ -196,8 +196,8 @@ endclass : dut_logger
 `define DUT_LOG_DBG(LOG_H, TAG, MSG_EXPR) \
     do begin \
         if ((LOG_H) != null) begin \
-            (LOG_H).debug_cnt++; \
-            if ((LOG_H).verbosity <= LOG_DEBUG) begin \
+            LOG_H.debug_cnt++; \
+            if (LOG_H.verbosity <= LOG_DEBUG) begin \
                 $display("[%0t][DEBUG][%s] %s", $time, (TAG), (MSG_EXPR)); \
             end \
         end \
