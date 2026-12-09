@@ -1,19 +1,16 @@
 // =============================================================================
-// [文件功能]: 模块 @@TOP_MODULE@@ 的面向对象参考模型库 (dut_rm)，提供抽象基类 dut_rm_base
-//            及 3 种开箱即用的典型检测模板子类：
-//              1) dut_rm_comb       : 当拍检测模板（0-cycle 组合逻辑立即输出）
-//              2) dut_rm_pipe       : 隔拍/固定延时模板（N-cycle 流水线，支持全局 Stall 冻结）
-//              3) dut_rm_multicycle : 多拍输入共同计算模板（K 拍累加/拼包/滑窗，支持复位清缓存）
-// [经典用法]: 不同 TC 可在 build() 中通过 env.set_rm(...) 动态注入不同 RM 子类实例，或继承上述
-//            模板类重写 calc_expected() / calc_multicycle() 填入黄金参考算法（或调用 DPI-C）。
-// [使用指南]: 请根据 @@TOP_MODULE@@ 的实际延时特性选择对应模板类，并在下方 TODO 标记处实现期望值计算。
+// [文件功能]: 模块 @@TOP_MODULE@@ 的参考模型库 (dut_rm)：抽象基类 dut_rm_base 及 3 种检测模板：
+//              1) dut_rm_comb       : 当拍检测（0-cycle 组合逻辑）
+//              2) dut_rm_pipe       : N-cycle 固定延时流水线（0ps 事件同步、可复位冻结）
+//              3) dut_rm_multicycle : K 拍拼包/累加/滑窗（per-kind 并行窗口，按时间位置归属数据拍）
+// [经典用法]: TC 在 build() 中通过 env.add_rm(rm, kinds) 挂载（kinds 空名单=全消费），继承模板类
+//            重写 calc_expected() / calc_multicycle() 填入黄金算法（或调用 DPI-C）。
+// [使用指南]: 按 @@TOP_MODULE@@ 的延时特性选择模板类，在下方 TODO 标记处实现期望值计算。
 // =============================================================================
 `ifndef @@TOP_MODULE_UPPER@@_DUT_RM_SV
 `define @@TOP_MODULE_UPPER@@_DUT_RM_SV
 
-// -----------------------------------------------------------------------------
 // Abstract Reference Model Base Class
-// -----------------------------------------------------------------------------
 class dut_rm_base;
     string               name;
     dut_vif_t            vif;
@@ -38,21 +35,34 @@ class dut_rm_base;
         this.log     = log;
     endfunction
 
-    // Reset hook invoked by dut_env::on_reset()
     virtual function void on_reset();
         dut_txn dummy;
         while (in_mbx != null && in_mbx.try_get(dummy)) begin end
         log.info(name, "Reference Model base input queue flushed on reset.");
     endfunction
 
-    // Initialize expected transaction preserving input stimulus snapshot & txn_id
+    // Kind 认领名单：由 dut_env::add_rm(rm, kinds) 声明式赋值；空 = 未声明 = 消费全部 kind（单 RM）
+    string               owned_kinds[$];
+
+    // 唯一消费过滤钩子（可重写定制）：名单空 = 全消费；kind 为 ""（无 vld 判命中的拍）
+    // 默认消费；名单非空 = 仅消费名单内 kind
+    virtual function bit accepts(string kind);
+        if (owned_kinds.size() == 0) return 1'b1;
+        if (kind == "") return 1'b1;
+        foreach (owned_kinds[i]) begin
+            if (owned_kinds[i] == kind) return 1'b1;
+        end
+        return 1'b0;
+    endfunction
+
+    // 克隆输入事务为期望事务底板（保留激励快照与 txn_id）
     virtual function dut_txn init_exp_from_in(dut_txn in_txn);
         dut_txn exp_txn = in_txn.clone();
 @@RM_DEFAULT_CALC_BODY@@
         return exp_txn;
     endfunction
 
-    // Core single-transaction golden calculation (override in subclasses or edit here)
+    // 单笔黄金计算（子类重写或在此填入算法）
     virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);
         exp_txn = init_exp_from_in(in_txn);
         // TODO [必改]: 请在此处填入 @@TOP_MODULE@@ 的单笔黄金算法逻辑（或调用 dut_pkg 中的 DPI-C 函数）
@@ -68,9 +78,7 @@ class dut_rm_base;
 
 endclass : dut_rm_base
 
-// -----------------------------------------------------------------------------
 // Template 1: 0-Cycle / Combinational Immediate Detection RM
-// -----------------------------------------------------------------------------
 class dut_rm_comb extends dut_rm_base;
 
     function new(string name = "dut_rm_comb");
@@ -83,6 +91,8 @@ class dut_rm_comb extends dut_rm_base;
         forever begin
             in_mbx.get(in_txn);
             if (vif.is_reset_active()) continue;
+            if (!in_txn.beat_valid) continue; // 非 valid 拍仅由多拍拼包 RM 消费
+            if (!accepts(dut_protocol::get_beat_kind(in_txn))) continue;
             calc_expected(in_txn, exp_txn);
             produced_cnt++;
             exp_mbx.put(exp_txn);
@@ -92,9 +102,7 @@ class dut_rm_comb extends dut_rm_base;
 
 endclass : dut_rm_comb
 
-// -----------------------------------------------------------------------------
-// Template 2: N-Cycle Pipeline Delay RM (Supports Global Stall Freeze & Reset)
-// -----------------------------------------------------------------------------
+// Template 2: N-Cycle Pipeline Delay RM
 class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
 
     typedef struct {
@@ -127,27 +135,19 @@ class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
         log.info(name, $sformatf("Cleared %0d-stage RM delay pipeline on reset.", eff_latency));
     endfunction
 
-    virtual function bit is_pipeline_stalled();
-        return dut_protocol::is_pipeline_stalled(vif);
-    endfunction
-
     virtual task run();
         dut_txn in_txn;
         dut_txn exp_txn;
         forever begin
-            // Synchronize cleanly in 0ps right after dut_monitor finishes sampling current mon_cb edge
+            // 与 monitor 当前 mon_cb 边沿的采样完成点做 0ps 干净同步
             @(vif.mon_step_ev);
             if (vif.is_reset_active()) continue;
 
-            // Freeze entire shift pipeline when downstream/global stall is active
-            if (is_pipeline_stalled()) begin
-                `DUT_LOG_DBG(log, name, "Pipeline frozen due to active stall/backpressure.");
-                continue;
-            end
-
-            // Support 0-cycle combinational handshake mode (LATENCY=0)
+            // LATENCY=0 退化为当拍组合模式
             if (eff_latency == 0) begin
                 if (in_mbx.try_get(in_txn)) begin
+                    if (!in_txn.beat_valid) continue;
+                    if (!accepts(dut_protocol::get_beat_kind(in_txn))) continue;
                     calc_expected(in_txn, exp_txn);
                     produced_cnt++;
                     exp_mbx.put(exp_txn);
@@ -156,7 +156,7 @@ class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
                 continue;
             end
 
-            // 1. Emit oldest stage if valid
+            // 1. 发射最旧有效级
             if (stages[eff_latency - 1].valid) begin
                 produced_cnt++;
                 exp_mbx.put(stages[eff_latency - 1].txn);
@@ -164,13 +164,14 @@ class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
                                                   eff_latency, stages[eff_latency - 1].txn.sprint()));
             end
 
-            // 2. Advance intermediate pipeline stages
+            // 2. 级间推进
             for (int i = eff_latency - 1; i > 0; i--) begin
                 stages[i] = stages[i - 1];
             end
 
-            // 3. Load stage[0] if a valid input handshake occurred on this cycle
-            if (in_mbx.try_get(in_txn)) begin
+            // 3. 仅在本 RM 认领的 valid 拍装载 stage[0]（他 kind 拍形成流水线气泡）
+            if (in_mbx.try_get(in_txn) && in_txn.beat_valid
+                && accepts(dut_protocol::get_beat_kind(in_txn))) begin
                 calc_expected(in_txn, exp_txn);
                 stages[0].valid = 1'b1;
                 stages[0].txn   = exp_txn;
@@ -183,57 +184,82 @@ class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
 
 endclass : dut_rm_pipe
 
-// -----------------------------------------------------------------------------
-// Template 3: Multi-Cycle Accumulation / Burst Packet RM (K-Beat Window)
-// -----------------------------------------------------------------------------
+// Template 3: Multi-Cycle Accumulation / Burst Packet RM (Per-Kind Parallel Windows)
 class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
 
-    dut_txn      acc_buf[$];
+    dut_txn      win_q[string][$]; // Per-kind 并行拼包窗口（整拍快照）
     int unsigned target_beats;
+    string       kinds[$];
 
     function new(string name = "dut_rm_multicycle", int beats = WINDOW_LEN);
         super.new(name);
         target_beats = (beats < 1) ? 1 : beats;
+        dut_protocol::get_instruction_kinds(kinds);
     endfunction
 
     virtual function void on_reset();
         super.on_reset();
-        acc_buf.delete();
-        log.info(name, "Cleared multi-cycle accumulation buffer on reset.");
+        win_q.delete();
+        log.info(name, "Cleared all per-kind multi-cycle windows on reset.");
     endfunction
 
-    // Optional early trigger (e.g. packet tlast / eop signal)
-    virtual function bit is_window_complete(dut_txn latest_txn);
-        // TODO [可选]: 若协议由帧尾信号 (如 latest_txn.<last_i> == 1'b1) 触发输出，可在此添加或条件
-        return (acc_buf.size() >= target_beats);
+    // 窗口凑满判定（表内 in_beats 优先，0 时回落构造拍数——单指令兼容路径）
+    virtual function bit is_window_complete(string kind, dut_txn latest_txn);
+        int unsigned beats = dut_protocol::get_instr_cfg(kind).in_beats;
+        if (beats == 0) beats = target_beats;
+        return (win_q[kind].size() >= beats);
     endfunction
 
-    // Aggregate K consecutive input beats into 1 expected output transaction
-    virtual function void calc_multicycle(const ref dut_txn win[$], output dut_txn exp_txn);
-        // Preserve latest beat's txn_id and input snapshot by default
-        exp_txn = init_exp_from_in(win[win.size() - 1]);
-        // TODO [可选]: 若使用 dut_rm_multicycle，请在此实现多拍累加、拼包或滑窗滤波的期望结果计算
-        // 参考写法 (4拍累加示例):
-        // exp_txn.sum_o = '0;
-        // foreach (win[i]) exp_txn.sum_o += win[i].data_i;
+    // Per-kind 期望计算：各指令从整拍快照 win[] 中取自己的端口字段（数据拍无 kind 标签，
+    // 归属纯由该 kind vld 包首后的时间位置决定）；out_beat_idx 区分同一指令的多个输出拍
+    virtual function void calc_multicycle(string kind, const ref dut_txn win[$],
+                                          int unsigned out_beat_idx, output dut_txn exp_txn);
+        exp_txn = init_exp_from_in(win[0]);
+        // TODO [必改-多指令]: 按 kind 分别实现各指令期望算法（各指令从 win[i] 中取自己的端口字段）
+        // 参考写法 (kind 分支 + 多拍累加示例):
+        // case (kind)
+        //     "A": foreach (win[i]) exp_txn.sum_o += win[i].a_data_i;
+        //     "B": foreach (win[i]) exp_txn.sum_o += win[i].b_data_i;
+        // endcase
     endfunction
 
     virtual task run();
-        dut_txn in_txn;
-        dut_txn exp_txn;
+        dut_txn      in_txn;
+        dut_txn      exp_txn;
+        int unsigned out_beats;
         forever begin
             in_mbx.get(in_txn);
             if (vif.is_reset_active()) continue;
 
-            acc_buf.push_back(in_txn);
-            if (is_window_complete(in_txn)) begin
-                calc_multicycle(acc_buf, exp_txn);
-                produced_cnt++;
-                exp_mbx.put(exp_txn);
-                `DUT_LOG_DBG(log, name, $sformatf("[Multi-Cycle RM] Aggregated %0d beats -> EXP %s",
-                                                  acc_buf.size(), exp_txn.sprint()));
-                // Clear buffer for batch/packet mode (or pop_front() for sliding-window mode)
-                acc_buf.delete();
+            foreach (kinds[k]) begin : per_kind
+                // 未认领的 kind 整体跳过（不开窗、不累加、不判满）
+                if (!accepts(kinds[k])) continue;
+
+                // kind 包首拍或窗口在途即入窗（时间位置归属；凑满拍可同时是下一窗包首——背靠背重叠）
+                if (dut_protocol::is_kind_head(kinds[k], in_txn) || (win_q[kinds[k]].size() > 0)) begin
+                    win_q[kinds[k]].push_back(in_txn);
+                end
+
+                if (win_q[kinds[k]].size() > 0 && is_window_complete(kinds[k], in_txn)) begin
+                    // 逐输出拍发射期望：每拍一份、channel=kind，与 monitor 的位置化输出窗口逐拍对齐
+                    out_beats = dut_protocol::get_instr_cfg(kinds[k]).out_lat.size();
+                    if (out_beats == 0) out_beats = 1;
+                    for (int unsigned b = 0; b < out_beats; b++) begin : emit_out_beats
+                        calc_multicycle(kinds[k], win_q[kinds[k]], b, exp_txn);
+                        exp_txn.channel = kinds[k];
+                        produced_cnt++;
+                        exp_mbx.put(exp_txn);
+                        `DUT_LOG_DBG(log, name, $sformatf("[Multi-Cycle RM] Kind '%s' aggregated %0d beats, out beat %0d/%0d -> EXP %s",
+                                                          kinds[k], win_q[kinds[k]].size(), b + 1, out_beats, exp_txn.sprint()));
+                    end
+                    // 滑窗弹出：先弹出已消费的窗首，再持续弹出直到下一个 head 停在窗首
+                    // （该 head 锚定下一窗口；两 head 之间的拍属于刚完成的窗口，随之丢弃）
+                    win_q[kinds[k]].pop_front();
+                    while (win_q[kinds[k]].size() > 0
+                           && !dut_protocol::is_kind_head(kinds[k], win_q[kinds[k]][0])) begin
+                        win_q[kinds[k]].pop_front();
+                    end
+                end
             end
         end
     endtask
