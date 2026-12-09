@@ -1,8 +1,9 @@
 // =============================================================================
 // [文件功能]: 所有测试用例的面向对象虚基类 (base_test)，标准定义 build()、connect()、
 //            run_stim()、wait_drain() 与 report() 生命周期阶段，并接收 +TXN_NUM 参数注入。
-// [经典用法]: 具体测试用例（如 tc_sanity、tc_backpressure）继承本类，在 build() 中按需定制
-//            RM 类型或反压配置，在 run_stim() 中组合调用激励库或插入中途异步复位测试。
+// [经典用法]: 具体测试用例（如 tc_sanity）继承本类，在 build() 中按需定制
+//            RM 类型，在 run_stim() 中组合调用激励库或插入中途异步复位测试，
+//            或重写 customize_txn() 按用例定制每笔 txn 的控制信号。
 // [使用指南]: 新增测试用例请继承 base_test 并使用 `DUT_REGISTER_TEST(tc_name) 宏完成自注册。
 // =============================================================================
 `ifndef @@TOP_MODULE_UPPER@@_BASE_TEST_SV
@@ -40,10 +41,23 @@ class base_test;
         env.connect();
     endfunction
 
+    // Per-TC transaction customization hook: every stimulus applies this to each txn
+    // right after create_txn() (i.e. after randomization and directed/boundary/toggle
+    // body overrides). Default applies the centralized protocol control defaults.
+    // Override in the derived testcase to customize control signals differently per TC:
+    //   virtual function void customize_txn(dut_txn txn);
+    //       dut_protocol::apply_ctrl_defaults(txn); // keep base normalization first
+    //       txn.valid_i = 1'b1;                     // then add TC-specific overrides
+    //   endfunction
+    virtual function void customize_txn(dut_txn txn);
+        dut_protocol::apply_ctrl_defaults(txn);
+    endfunction
+
     // Helper method to bind and run any dut_stim_base subclass with configured txn_num
     virtual task start_stim(dut_stim_base stim, int unsigned custom_num = 0);
         int unsigned eff_num = (custom_num > 0) ? custom_num : this.txn_num;
         stim.bind_channels(vif, env.drv, env.drv_req_mbx, log, eff_num);
+        stim.parent_tc = this;
         stim.start();
     endtask
 
@@ -53,14 +67,13 @@ class base_test;
         start_stim(stim);
     endtask
 
-    // Wait for DUT pipeline (including no-valid_o shift slots) and Scoreboard queues to drain cleanly
+    // Wait for DUT pipeline (including kind output windows) and Scoreboard queues to drain cleanly
     virtual task wait_drain();
         int unsigned idle_streak = 0;
-        int unsigned max_drain   = (env.mon.out_latency * 8 > drain_cycles)
-                                   ? (env.mon.out_latency * 8) : drain_cycles;
+        int unsigned max_drain   = drain_cycles;
         for (int unsigned cyc = 0; cyc < max_drain; cyc++) begin
             @(vif.mon_cb);
-            if (env.scb.is_idle() && !env.mon.has_pending_out_slots()) begin
+            if (env.scb.is_idle() && !env.mon.has_pending_out_windows()) begin
                 idle_streak++;
                 if (idle_streak >= 8) break;
             end else begin
