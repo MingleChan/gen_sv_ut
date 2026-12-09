@@ -1,13 +1,15 @@
 // =============================================================================
 // [文件功能]: 模块 @@TOP_MODULE@@ 的激励发生器基类及扩展激励库 (dut_stim_lib)，
-//            包含纯随机激励与 4 种工程常用激励子类：定向、边界值、翻转/Walking-1、突发反压交替。
+//            包含纯随机激励与 3 种工程常用激励子类：定向、边界值、翻转/Walking-1。
 // [经典用法]: 在测试用例 run_stim() 中例化任一激励类并调用 start()；所有激励类均严格遵循
-//            +TXN_NUM=<int> 数量配置，并与 Driver 形成反压挂起闭环及中途异步复位自动恢复。
-// [使用指南]: 1. 可在子类中重写 post_gen_txn() 或添加 inline randomize() with {...} 定制业务流量；
-//            2. burst_stall_stim 会动态调节 drv.stall_cfg，适合高强度压力验证流水线气泡与冻结。
+//            +TXN_NUM=<int> 数量配置，并与 Driver 形成闭环握手及中途异步复位自动恢复。
+// [使用指南]: 可在子类中重写 create_txn() 添加 inline randomize() with {...} 定制业务流量；
+//            TC 用例可通过重写 base_test::customize_txn() 按用例定制每笔 txn 的控制信号。
 // =============================================================================
 `ifndef @@TOP_MODULE_UPPER@@_DUT_STIM_LIB_SV
 `define @@TOP_MODULE_UPPER@@_DUT_STIM_LIB_SV
+
+typedef class base_test;
 
 // -----------------------------------------------------------------------------
 // Base Stimulus Generator (Closed-Loop Handshake + Mid-Sim Reset Resilient)
@@ -20,9 +22,17 @@ class dut_stim_base;
     mailbox #(dut_txn) req_mbx;
     dut_logger         log;
     int unsigned       sent_cnt = 0;
+    base_test          parent_tc; // Bound by base_test::start_stim(); enables per-TC txn customization
 
     function new(string name = "dut_stim_base");
         this.name = name;
+    endfunction
+
+    // Per-TC transaction customization applied after every create_txn()
+    // (delegates to base_test::customize_txn once bound; falls back to protocol defaults)
+    protected function void apply_txn_customization(dut_txn txn);
+        if (parent_tc != null) parent_tc.customize_txn(txn);
+        else dut_protocol::apply_ctrl_defaults(txn);
     endfunction
 
     virtual function void bind_channels(
@@ -40,7 +50,7 @@ class dut_stim_base;
     endfunction
 
     // Send one transaction and block until Driver completes valid bus handshake
-    // (Automatically suspends next txn under backpressure and recovers on mid-sim reset)
+    // (Automatically recovers on mid-sim reset)
     virtual task send_txn(dut_txn txn);
         bit              aborted_by_rst;
         longint unsigned req_epoch;
@@ -82,7 +92,7 @@ class dut_stim_base;
         if (!txn.randomize()) begin
             log.fatal(name, $sformatf("Randomization failed at step_idx=%0d", step_idx));
         end
-        dut_protocol::apply_ctrl_defaults(txn);
+        apply_txn_customization(txn);
         return txn;
     endfunction
 
@@ -120,7 +130,7 @@ class directed_stim extends dut_stim_base;
         txn.idle_cycles = 0;
         // TODO [可选]: 可在此处覆盖定向测试向量表或特定寄存器配置序列
 @@STIM_DIRECTED_BODY@@
-        dut_protocol::apply_ctrl_defaults(txn);
+        apply_txn_customization(txn);
         return txn;
     endfunction
 endclass : directed_stim
@@ -143,7 +153,7 @@ class boundary_stim extends dut_stim_base;
         });
         txn.idle_cycles = (step_idx % 5 == 0) ? 1 : 0;
 @@STIM_BOUNDARY_BODY@@
-        dut_protocol::apply_ctrl_defaults(txn);
+        apply_txn_customization(txn);
         return txn;
     endfunction
 endclass : boundary_stim
@@ -160,45 +170,9 @@ class toggle_stim extends dut_stim_base;
         dut_txn txn = super.create_txn(step_idx);
         txn.idle_cycles = 0;
 @@STIM_TOGGLE_BODY@@
-        dut_protocol::apply_ctrl_defaults(txn);
+        apply_txn_customization(txn);
         return txn;
     endfunction
 endclass : toggle_stim
-
-// -----------------------------------------------------------------------------
-// 4. Burst + Stall Alternating Stimulus (Back-to-Back Burst & Backpressure Mix)
-// -----------------------------------------------------------------------------
-class burst_stall_stim extends dut_stim_base;
-    int unsigned burst_window = 8;
-
-    function new(string name = "burst_stall_stim");
-        super.new(name);
-    endfunction
-
-    virtual task start();
-        dut_txn      txn;
-        int unsigned eff_win;
-        eff_win = (txn_num < burst_window * 2) ? ((txn_num >= 2) ? (txn_num / 2) : 1) : burst_window;
-        log.info(name, $sformatf("Starting burst_stall_stim with txn_num=%0d (window=%0d)", txn_num, eff_win));
-        for (int unsigned i = 0; i < txn_num; i++) begin
-            // Alternate between heavy-stall phases (first, so small TXN_NUM still exercises stall) and full-rate bursts
-            if (((i / eff_win) % 2) == 0) begin
-                drv.stall_cfg.stall_enable  = 1'b1;
-                drv.stall_cfg.stall_prob    = 55;
-                drv.stall_cfg.min_stall_cyc = 1;
-                drv.stall_cfg.max_stall_cyc = 4;
-            end else begin
-                drv.stall_cfg.stall_enable  = 1'b0;
-            end
-
-            txn = create_txn(i);
-            // Inject occasional upstream idle bubble between bursts
-            txn.idle_cycles = ((i % eff_win) == (eff_win - 1)) ? $urandom_range(1, 3) : 0;
-            send_txn(txn);
-        end
-        drv.stall_cfg.stall_enable = 1'b0;
-        log.info(name, $sformatf("Completed burst_stall_stim (valid handshakes=%0d)", sent_cnt));
-    endtask
-endclass : burst_stall_stim
 
 `endif // @@TOP_MODULE_UPPER@@_DUT_STIM_LIB_SV
