@@ -17,6 +17,7 @@ class dut_txn;
     realtime     timestamp;
     string       channel = "default"; // Scoreboard channel key (supports multi-output heterogeneous latency)
     rand int unsigned idle_cycles; // Optional inter-transaction bubble cycles
+    bit          beat_valid; // Monitor 采样拍标志：1=有效握手拍；0=多拍拼包中的无 vld 数据拍（仅 RM 消费）
 
     // Auto-Extracted DUT Input Fields (rand)
 @@TXN_IN_RAND_DECLS@@
@@ -72,6 +73,7 @@ class dut_txn;
         this.timestamp   = rhs.timestamp;
         this.channel     = rhs.channel;
         this.idle_cycles = rhs.idle_cycles;
+        this.beat_valid  = rhs.beat_valid;
 @@TXN_COPY_BODY@@
     endfunction
 
