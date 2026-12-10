@@ -639,7 +639,7 @@ python3 gen_sv_ut.py -o ./ut_delay1 --gui
 
 > [!NOTE]
 > * 仅传 `-o <dir> --gui`（省略 `-f` / `-m`）时，脚本会检查 `<dir>` 及 `<dir>/ut_gui_config.json` 是否存在，不存在则报错退出。
-> * GUI 启动时会自动探测系统已安装字体（Windows 优先 `Microsoft YaHei UI` / `Consolas`，Linux 优先 `Noto Sans CJK SC` / `Source Han Sans SC` / `WenQuanYi` / `DejaVu` 等，均无时回落 Tk 默认字体），确保在 Windows 与各 Linux 发行版上正常显示中英文与等宽代码。
+> * GUI 启动时会自动探测并配置中文字体（覆盖 Windows、macOS、Linux fontconfig 及 X11 核心字体，支持 `fc-list` 兜底），统一应用至全部基础与自定义 `ttk` 控件样式；装饰符号开关 `USE_UNICODE_SYMBOLS` 默认关闭，采用纯文本/ASCII 显示。
 
 ### 6.2 界面分区与功能详解
 
@@ -650,12 +650,13 @@ GUI 从上至下分为配置区（不滚动，随表项增删自动紧凑伸缩�
    - 并排展示从 DUT 自动解析得到的 **参数**（名称左对齐 + 默认值右对齐）、**输入端口**（名称左对齐 + 位宽右对齐）、**输出端口**（名称左对齐 + 位宽右对齐）；
    - 超过 10 项自动出现纵向滚动条；三个信息框支持选中文本后 `Ctrl+C` 或右键菜单复制（无选中时复制全部）。
 2. **文件快速编辑（`编辑 rtl/rtl.f` / `编辑 sim/Makefile`）**：
-   - 点击按钮以**非模态**二级弹窗打开对应文件（弹窗打开时仍可自由切换回主窗口选择和复制信号名），编辑后关闭弹窗自动回写至原文件。
+   - 点击按钮以**非模态**二级弹窗打开对应文件（弹窗打开时仍可自由切换回主窗口选择和复制信号名），编辑后关闭弹窗自动回写至原文件；
+   - 内置实时语法高亮并在顶栏显示当前语言徽标：`rtl/rtl.f`（`Filelist`）高亮注释、编译开关/plusargs、环境变量与源文件路径；`sim/Makefile`（`Makefile`）高亮注释、字符串、指令/伪目标、目标名、变量赋值与引用、Make 内置函数及常见 shell 关键字。
 3. **输入采样条件**：
    - 填写有效输入采样条件（直接写端口名，如 `vld_i === 1'b1`）；
    - 回写 `dut_protocol.sv` 的 `is_in_handshake()` 时，自动为已识别端口名补全 `vif.mon_cb.` 前缀、整体加括号并以 `&&` 拼接到默认条件 `(vif.mon_cb.ut_slot_active === 1'b1)` 之后。
 4. **指令类型表（回写 `dut_protocol.sv`）**：
-   - 点击 `+` 新增行、每行末尾 `-` 删除行；无表项时自动隐藏表头并收紧空白，鼠标悬停列名显示提示；第 1 列自动校验禁止重复；
+   - 点击 `+` 新增行、每行末尾 `-` 删除行；无表项时自动隐藏表头并收紧空白，鼠标悬停列名显示提示；第 1 列自动校验禁止重复；**所有动态表格（含激励配置表、用例配置表与自定义信号弹窗表）均支持拖拽表头列分隔线自由调整列宽，双击分隔线可复原默认列宽**；
    - 包含 4 列：**指令类型名**、**输入拍数**（N）、**输出延迟**（多输出拍用空格隔开，如 `2 5`）、**指令判定条件**（直接写端口名，回写 `is_kind_head()` 时自动补全 `beat.` 前缀并整体加括号）；
    - 用于生成 `dut_protocol::get_instruction_table()` 与 `dut_protocol::is_kind_head()`。
 5. **激励配置表（回写 `dut_txn.sv`）**：
@@ -674,7 +675,7 @@ GUI 从上至下分为配置区（不滚动，随表项增删自动紧凑伸缩�
      - `N > 1` 拍输入 → `dut_rm_multicycle #(N)`（`calc_multicycle`）；
      - 派生 RM 类名与实例名统一为 `<base>_dut_rm_<comb|pipe|multicycle>`，用例 `run_stim()` 统一使用 `random_stim`。
    - **自定义信号弹窗**：非模态窗口，新增表项紧接 `+` 按钮下方排列，信号名自动去重；关闭弹窗自动保存，用于生成用例中的 `customize_txn()`。
-   - **RM 判定弹窗**：选择指令类型后解锁点击，非模态打开并去掉前导 4 空格回显推断出的 `calc_expected`、`calc_pipe_expected` 或 `calc_multicycle` 完整函数（默认函数体附带将需校验输出的 `check_<port>` 置 1 的提示注释）；关闭弹窗自动保存，生成代码时自动补回 4 空格类内缩进。
+   - **RM 判定弹窗**：选择指令类型后解锁点击，非模态打开并去掉前导 4 空格回显推断出的 `calc_expected`、`calc_pipe_expected` 或 `calc_multicycle` 完整函数（默认函数体附带将需校验输出的 `check_<port>` 置 1 的提示注释）；**内置 `SystemVerilog` 实时语法高亮**（按不同颜色区分关键字、内置与自定义类型名、变量名、成员字段、函数/方法名、数字字面量、宏/系统函数、字符串与注释，编辑/粘贴/撤销即时生效）；关闭弹窗自动保存，生成代码时自动补回 4 空格类内缩进。
 7. **`生成代码` 按钮与安全回写机制**：
    - 先在内存中完成所有表项合法性与重复性校验，全部通过后再落盘；
    - `tb/env/dut_protocol.sv`：整体替换 `get_instruction_table`、`is_kind_head`、`is_in_handshake` 三个函数；
@@ -692,9 +693,10 @@ GUI 从上至下分为配置区（不滚动，随表项增删自动紧凑伸缩�
 | :--- | :--- |
 | `gui/__init__.py` | 对外暴露 `launch_gui(out_dir, dut_info=None)` 入口供 `gen_sv_ut.py` 调用。 |
 | `gui/app.py` | 主窗口装配与状态编排（`App` 与 `launch()` 入口）。 |
-| `gui/theme.py` | 跨平台字体探测、`ttk clam` 主题配色样式、卡片容器与 `USE_UNICODE_SYMBOLS` 符号总开关。 |
-| `gui/widgets.py` | 可复用控件：`ToolTip`、动态表格 `GridTable`、端口/参数只读复制框及可拖拽双输出面板 `OutputPanels`。 |
-| `gui/popups.py` | 非模态二级弹窗管理 `PopupManager`（`rtl.f`/`Makefile` 编辑器、自定义信号表、RM 判定编辑器）。 |
+| `gui/theme.py` | 跨平台 CJK 字体探测（含 X11 核心字体与 `fc-list` 兜底）、`ttk clam` 主题样式加固、卡片容器与 `USE_UNICODE_SYMBOLS` 符号总开关。 |
+| `gui/widgets.py` | 可复用控件：`ToolTip`、支持鼠标拖拽调宽与双击复原的动态表格 `GridTable`、端口/参数只读复制框及可拖拽双输出面板 `OutputPanels`。 |
+| `gui/popups.py` | 非模态二级弹窗管理 `PopupManager`（集成语法高亮的 `rtl.f`/`Makefile`/RM 判定编辑器与自定义信号表）。 |
+| `gui/syntax.py` | 零依赖 `tk.Text` 实时语法高亮器 `SyntaxHighlighter`，支持 `SystemVerilog`、`Makefile` 与 `Filelist` 语言模式。 |
 | `gui/runner.py` | 后台 `make` 异步执行器 `MakeRunner`（参数校验、子进程流式输出采集与安全中止）。 |
 | `gui/patcher.py` | 纯标准库代码生成器与回写引擎（不依赖 `tkinter`），负责校验表项并 patch `dut_protocol.sv`、`dut_txn.sv`、`dut_pkg.sv` 与 `tc_*.sv`。 |
 | `gui/config.py` | `ut_gui_config.json` 的加载、保存以及 `DutInfo` 到 JSON 元数据的序列化。 |
