@@ -8,6 +8,7 @@ from tkinter import messagebox, ttk
 from typing import Any, Callable, Dict, List
 
 from . import patcher as P
+from .syntax import LANG_LABELS, SyntaxHighlighter, detect_lang
 from .theme import PAL, make_card, sym
 from .widgets import GridTable, Row
 
@@ -39,7 +40,7 @@ class PopupManager:
                 ent[0].destroy()
 
     def open_text(self, title: str, initial: str, on_close: Callable[[str], None],
-                  tip: str = "", key: Any = None):
+                  tip: str = "", key: Any = None, lang: str = ""):
         if self._reuse(key):
             return
         win = tk.Toplevel(self.root)
@@ -53,6 +54,8 @@ class PopupManager:
                   style="Tip.TLabel").pack(side="left", fill="x", expand=True)
         btn_save = ttk.Button(top, text=sym("✓ ") + "保存并关闭", style="Primary.TButton")
         btn_save.pack(side="right", padx=8, pady=4)
+        if lang in LANG_LABELS:
+            ttk.Label(top, text=LANG_LABELS[lang], style="Badge.TLabel").pack(side="right", padx=(0, 4), pady=4)
         tk.Frame(win, bg=PAL["border"], height=1).pack(fill="x")
 
         fr = ttk.Frame(win, style="Card.TFrame")
@@ -70,6 +73,9 @@ class PopupManager:
         t.pack(side="left", fill="both", expand=True)
         t.insert("1.0", initial)
         t.edit_reset()
+        t.edit_modified(False)
+        if lang:
+            t._highlighter = SyntaxHighlighter(t, lang)
 
         def close():
             content = t.get("1.0", "end-1c")
@@ -108,7 +114,7 @@ class PopupManager:
             except OSError as ex:
                 messagebox.showerror("写入失败", str(ex), parent=self.root)
                 log_fn(f"保存 {rel} 失败: {ex}")
-        self.open_text(f"编辑 {rel}", text, save, key=key)
+        self.open_text(f"编辑 {rel}", text, save, key=key, lang=detect_lang(rel))
 
     def edit_custom(self, case_row: Row, in_sigs: List[str],
                     on_saved: Callable[[], None], log_fn: Callable[[str], None]):
@@ -172,4 +178,4 @@ class PopupManager:
             case_row.extra["rm_code"] = "" if textwrap.dedent(content).strip() == default.strip() else content
             on_saved()
             log_fn(f"用例 '{base}': 保存 RM判定 ({fn})")
-        self.open_text(f"RM判定 - {base} / {kind}", cur, save, tip, key=key)
+        self.open_text(f"RM判定 - {base} / {kind}", cur, save, tip, key=key, lang="sv")
