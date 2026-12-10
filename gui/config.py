@@ -63,6 +63,7 @@ def load(out_dir: pathlib.Path) -> Optional[Dict[str, Any]]:
         gui.setdefault(k, v)
     cfg["gui"] = gui
     cfg.setdefault("generated_tcs", [])
+    cfg.setdefault("file_hashes", {})
     return cfg
 
 

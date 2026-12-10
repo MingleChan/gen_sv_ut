@@ -677,17 +677,18 @@ GUI（最小窗口 `1060×620`）从上至下分为固定顶部的 **UT 工程�
      - `输入拍数 > 1` → `dut_rm_multicycle #(N)`（`calc_multicycle`）；
      - 派生 RM 类名与 `new()` 名称统一为 `<base>_dut_rm_<comb|pipe|multicycle>`（`build()` 局部变量名为 `rm_inst`，未选指令类型时 `env.add_rm` 传入 `'{}`），用例 `run_stim()` 统一使用 `random_stim`。
    - **自定义信号弹窗**：非模态窗口，新增表项紧接 `+` 按钮下方排列，信号名自动去重；关闭弹窗自动清理全空行并保存，用于生成用例中的 `customize_txn()`（先调用 `dut_protocol::apply_ctrl_defaults(txn)` 再逐项覆盖）。
-   - **RM 判定弹窗**：选择指令类型后解锁点击，非模态打开并去掉前导 4 空格回显推断出的 `calc_expected`、`calc_pipe_expected` 或 `calc_multicycle` 完整函数（顶栏提示当前推断的 RM 类型与函数名，默认函数体附带将需校验输出的 `check_<port>` 置 1 的提示注释）；**内置 `SystemVerilog` 实时语法高亮**（按不同颜色区分关键字、内置与自定义类型名、变量名、成员字段、函数/方法名、数字字面量、宏/系统函数、字符串与注释，编辑/粘贴/撤销即时生效）；关闭弹窗自动保存（与默认模板一致时存为空串），生成代码时校验目标 `function void <...>` 存在并自动补回 4 空格类内缩进。
+   - **RM 判定弹窗**：选择指令类型或已有回读的 RM 代码时解锁点击，非模态打开并去掉前导 4 空格回显推断出的 `calc_expected`、`calc_pipe_expected` 或 `calc_multicycle` 完整函数（顶栏提示当前推断的 RM 类型与函数名，默认函数体附带将需校验输出的 `check_<port>` 置 1 的提示注释）；**内置 `SystemVerilog` 实时语法高亮**（按不同颜色区分关键字、内置与自定义类型名、变量名、成员字段、函数/方法名、数字字面量、宏/系统函数、字符串与注释，编辑/粘贴/撤销即时生效）；关闭弹窗自动保存（与默认模板一致时存为空串），生成代码时校验目标 `function void <...>` 存在并自动补回 4 空格类内缩进。
 7. **`生成代码` 按钮与安全回写机制**：
-   - 先在内存中完成所有表项合法性、重复性与代码文本生成校验，通过后再按序落盘回写（内容未变化的文件跳过写入并在日志提示“无变化”）；
+   - 先在内存中完成所有表项合法性、重复性、代码文本生成及目标用例文件安全校验，全部通过后再按序落盘回写（内容未变化的文件跳过写入并在日志提示“无变化”）；
    - `tb/env/dut_protocol.sv`：整体替换 `get_instruction_table`、`is_kind_head`、`is_in_handshake` 三个函数；
-   - `tb/env/dut_txn.sv` 与 `tb/env/dut_pkg.sv`：仅更新 `// >>> GUI-MANAGED BEGIN ... // <<< GUI-MANAGED END` 托管区块（分别插入在 `constraint c_user_custom {` 之后与 `endpackage` 之前），保留区块外手写代码；
-   - `tb/tests/tc_*.sv`：文件头带 `// GUI-GENERATED-TESTCASE (ut_gui)` 标记，落盘前校验目标文件若已存在且不含该标记则拒绝覆盖（保护手写用例）；已被删除的 GUI 用例文件（仅限仍含该标记的文件）会在下次点击 `生成代码` 时同步清理。
+   - `tb/env/dut_txn.sv` 与 `tb/env/dut_pkg.sv`：仅更新 `// >>> GUI-MANAGED BEGIN ... // <<< GUI-MANAGED END` 托管区块（分别插入在 `constraint c_user_custom {` 之后与 `endpackage` 之前），保留区块外手写代码；若某个用例已在 `dut_pkg.sv` 托管区块外被 `` `include ``，不会重复添加；
+   - `tb/tests/tc_*.sv`：文件头带 `// GUI-GENERATED-TESTCASE (ut_gui)` 标记；对通过 `` `DUT_REGISTER_TEST `` 注册的用例（含手写/继承用例回显后），点击 `生成代码` 时按扁平结构（`extends base_test` + 独立 RM 类）生成/覆盖；拒绝覆盖内置 `tc_sanity.sv` 及未注册的父类/辅助文件（无 `GUI-GENERATED-TESTCASE` 标记且无 `` `DUT_REGISTER_TEST ``）；已被删除的 GUI 用例文件（仅限含 `GUI-GENERATED-TESTCASE` 标记的文件）会在下次点击 `生成代码` 时同步清理并移除 `dut_pkg.sv` 中对应的失效 include。
 8. **底部操作栏（`生成代码` / `执行`）与双输出面板**：
    - 同一工具栏卡片左侧布置 `生成代码` 按钮、分隔线与 `执行` 标签，接着是 **用例下拉框**（含 `tc_sanity` 及用例配置表中合法用例，展开时动态刷新）、**随机种子输入框**（纯数字整数，留空使用 Makefile 默认 `SEED`）、**激励笔数输入框**（正整数，传入 `TXN_NUM`，留空使用 Makefile 默认值）；右侧为 **编译运行**（在 `sim/` 下异步执行 `make all TC=<tc> [SEED=<seed>] [TXN_NUM=<n>]`，运行期间禁用按钮防重入，关闭主窗口时自动中止运行中的编译/仿真进程）与 **查看波形**（执行 `make gui TC=<tc> [SEED=<seed>]`）；
    - 底部为可拖拽分隔条的 `ttk.PanedWindow` 左右双输出面板（默认比例 35% / 65%）：左侧 **操作日志**（带 `[HH:MM:SS]` 时间戳与状态着色）记录新增、保存、删除、生成与执行记录；右侧 **编译运行输出**（深色终端着色 + `自动滚底` 复选框）实时流式显示合并后的编译与仿真 stdout/stderr 输出；两侧均提供 `清空` 按钮。
-9. **配置持久化（`ut_gui_config.json`）**：
-   - 生成 UT 后首次带 `--gui` 启动时会立即刷新并写入 `dut` 元数据（保留已有 `gui` 配置）；此后在点击 `生成代码` **成功**时或关闭 GUI 时自动保存全部配置至 `<ut_dir>/ut_gui_config.json`（校验/写入失败时不会覆盖原配置；关闭主窗口前会自动保存所有仍处于打开状态的二级弹窗），下次通过 `--gui` 打开时自动恢复。
+9. **配置持久化与手改代码自动回读（`ut_gui_config.json`）**：
+   - 生成 UT 后首次带 `--gui` 启动时会立即刷新并写入 `dut` 元数据与文件指纹（保留已有 `gui` 配置）；此后在点击 `生成代码` **成功**时或关闭 GUI 时自动保存全部配置至 `<ut_dir>/ut_gui_config.json`（校验/写入失败时不会覆盖原配置；关闭主窗口前会自动保存所有仍处于打开状态的二级弹窗），下次通过 `--gui` 打开时自动恢复；
+   - **手改代码自动回显与继承链追溯**：重新打开已有 UT 目录的 GUI 时，工具自动比对 `tb/env/` 与 `tb/tests/` 下 SV 文件指纹（`file_hashes`），回读手改的 `dut_protocol.sv`、`dut_txn.sv`（托管区块）及所有使用 `` `DUT_REGISTER_TEST `` 注册的测试用例（不含内置 `tc_sanity`，但 `tc_sanity` 与未注册父类均纳入类索引）；若子用例未重写 `build()` / `customize_txn()` 或其绑定的 RM 继承自父类/内置 `dut_rm.sv`，自动沿 TC 与 RM 继承链向上追溯生效的 `env.add_rm()`、自定义信号与 `calc_expected` / `calc_pipe_expected` / `calc_multicycle` 算法代码并回显至界面；当依赖的父类或 RM 文件发生修改时同样触发子用例自动重同步，未改动磁盘代码时保留未落盘的 GUI 草稿。
 
 ### 6.3 `gui/` 目录模块说明
 
@@ -701,6 +702,7 @@ GUI（最小窗口 `1060×620`）从上至下分为固定顶部的 **UT 工程�
 | `gui/syntax.py` | 零依赖 `tk.Text` 实时语法高亮器 `SyntaxHighlighter`，支持 `SystemVerilog`、`Makefile` 与 `Filelist` 语言模式。 |
 | `gui/runner.py` | 后台 `make` 异步执行器 `MakeRunner`（参数校验、子进程流式输出采集与安全中止）。 |
 | `gui/patcher.py` | 纯标准库代码生成器与回写引擎（不依赖 `tkinter`），负责校验表项并 patch `dut_protocol.sv`、`dut_txn.sv`、`dut_pkg.sv` 与 `tc_*.sv`。 |
+| `gui/sync.py` | 纯标准库代码反向解析与同步引擎（不依赖 `tkinter`），启动时检测手改 SV 文件并自动回读至 GUI 配置，同时通过文件指纹保护未生成草稿。 |
 | `gui/config.py` | `ut_gui_config.json` 的加载、保存以及 `DutInfo` 到 JSON 元数据的序列化。 |
 
 ---

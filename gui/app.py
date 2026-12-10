@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional
 
 from . import config as C
 from . import patcher as P
+from . import sync as S
 from . import theme as T
 from .popups import PopupManager
 from .runner import MakeRunner
@@ -275,10 +276,11 @@ class App:
                  "style_fn": lambda r: "Accent.TButton" if r.extra["custom"] else "TButton",
                  "command": self.edit_custom},
                 {"key": "rm_btn", "title": "RM判定", "kind": "button", "width": 11,
-                 "tip": "编辑RM的 calc_expected/calc_multicycle 整个函数；需先选择指令类型后才可点击",
+                 "tip": "编辑RM的 calc_expected/calc_multicycle 整个函数；选择指令类型或已有RM代码时可点击",
                  "text": lambda r: ("RM判定" + sym(" ●", "*")) if r.extra["rm_code"] else "RM判定",
                  "style_fn": lambda r: "Accent.TButton" if r.extra["rm_code"] else "TButton",
-                 "enabled": lambda r: bool(r.vars["kind"].get().strip()), "command": self.edit_rm},
+                 "enabled": lambda r: bool(r.vars["kind"].get().strip() or (r.extra.get("rm_code") or "").strip()),
+                 "command": self.edit_rm},
             ],
             title="用例配置表", extras={"custom": [], "rm_code": ""},
             on_add=lambda r: self._on_row_added("用例配置表: 新增一个用例", r),
@@ -335,7 +337,9 @@ class App:
         out = ["tc_sanity"]
         for r in self.t_case.rows:
             try:
-                out.append(P.case_names(r.vars["name"].get())[1])
+                tc = P.case_names(r.vars["name"].get())[1]
+                if tc not in out:
+                    out.append(tc)
             except P.PatchError:
                 pass
         return out
@@ -381,15 +385,17 @@ class App:
 
     def edit_rm(self, case_row: Row):
         kind = case_row.vars["kind"].get().strip()
-        instr = self._row_instr(kind)
-        if instr is None:
-            if kind:
-                messagebox.showwarning("无法推断RM", f"指令类型表中找不到有效的指令 '{kind}'", parent=self.root)
+        instr = self._row_instr(kind) if kind else None
+        if kind and instr is None:
+            messagebox.showwarning("无法推断RM", f"指令类型表中找不到有效的指令 '{kind}'", parent=self.root)
+            return
+        if not kind and not (case_row.extra.get("rm_code") or "").strip():
             return
         self.popups.edit_rm(case_row, kind, instr, self.t_case.refresh, self.log)
 
     # ------------------------------------------------------------ state & run
     def _load(self):
+        sync_msgs = S.sync_from_code(self.out_dir, self.cfg)
         g = self.gui
         self.loading = True
         try:
@@ -404,6 +410,8 @@ class App:
         finally:
             self.loading = False
         self.log(f"已加载配置: {C.config_path(self.out_dir)}")
+        for m in sync_msgs:
+            self.log(m)
 
     def _collect(self):
         g = self.gui
@@ -433,6 +441,7 @@ class App:
             return
         for m in msgs:
             self.log(m)
+        self.cfg["file_hashes"] = S.snapshot_hashes(self.out_dir, self.cfg)
         self.save_config()
         self.log("生成代码完成, 配置已保存")
 
@@ -464,8 +473,9 @@ def launch(out_dir, dut_info=None) -> int:
         return 1
     if dut_info is not None:
         if cfg is None:
-            cfg = {"gui": C.default_gui_cfg(), "generated_tcs": []}
+            cfg = {"gui": C.default_gui_cfg(), "generated_tcs": [], "file_hashes": {}}
         cfg["dut"] = C.dut_to_dict(dut_info)
+        cfg["file_hashes"] = S.snapshot_hashes(out, cfg)
         try:
             C.save(out, cfg)
         except OSError as ex:

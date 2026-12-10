@@ -1,0 +1,1030 @@
+# -*- coding: utf-8 -*-
+"""Reverse-sync manually edited UT SystemVerilog files back into GUI config (pure stdlib)."""
+
+from dataclasses import dataclass
+import hashlib
+import pathlib
+import re
+import textwrap
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+from . import patcher as P
+
+_COMMENT_OR_STR_RE = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', re.S)
+
+_SV_KEYWORDS = frozenset({
+    "return", "new", "void", "bit", "logic", "reg", "wire", "int", "integer",
+    "string", "byte", "shortint", "longint", "real", "realtime", "time",
+    "class", "virtual", "static", "automatic", "local", "protected", "rand",
+    "function", "task", "begin", "end", "if", "else", "for", "foreach",
+    "while", "do", "case", "super", "this", "null", "typedef", "import",
+    "ref", "input", "output", "inout", "const", "parameter", "localparam",
+    "extends", "implements", "endclass", "endfunction", "endtask",
+})
+
+_BUILTIN_RM_CLASSES = frozenset({"dut_rm_base", "dut_rm_comb", "dut_rm_pipe", "dut_rm_multicycle"})
+
+
+@dataclass
+class ClassDef:
+    name: str
+    parent: Optional[str]
+    body_raw: str
+    body_masked: str
+    rel_path: str
+    registered_name: Optional[str] = None
+    has_tc_mark: bool = False
+
+
+# ------------------------------------------------------------------ low-level helpers
+def _mask_comments(text: str) -> str:
+    """Replace // and /* */ comment chars (except newlines) with spaces, keeping exact offsets & strings."""
+    def _repl(m: re.Match) -> str:
+        s = m.group(0)
+        if s.startswith('"'):
+            return s
+        return re.sub(r"[^\n]", " ", s)
+    return _COMMENT_OR_STR_RE.sub(_repl, text)
+
+
+def _strip_comments(text: str) -> str:
+    """Strip // and /* */ comments while preserving string literals and line count."""
+    def _repl(m: re.Match) -> str:
+        s = m.group(0)
+        return s if s.startswith('"') else "\n" * s.count("\n")
+    return _COMMENT_OR_STR_RE.sub(_repl, text)
+
+
+def _sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _read_norm(path: pathlib.Path) -> Optional[str]:
+    if not path.is_file():
+        return None
+    try:
+        return path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _extract_balanced(text: str, open_idx: int, open_ch: str = "{", close_ch: str = "}") -> Tuple[Optional[str], int]:
+    """Extract content inside balanced delimiters starting at open_idx, ignoring quoted strings."""
+    if open_idx < 0 or open_idx >= len(text) or text[open_idx] != open_ch:
+        return None, -1
+    depth = 0
+    in_str = False
+    i = open_idx
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if in_str:
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+        else:
+            if ch == '"':
+                in_str = True
+            elif ch == open_ch:
+                depth += 1
+            elif ch == close_ch:
+                depth -= 1
+                if depth == 0:
+                    return text[open_idx + 1: i], i
+        i += 1
+    return None, -1
+
+
+def _strip_hash_params(text: str) -> str:
+    """Remove `#(...)` parameter specialization clauses cleanly (respecting nested parens & strings)."""
+    out: List[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        if text[i] == "#":
+            j = i + 1
+            while j < n and text[j].isspace():
+                j += 1
+            if j < n and text[j] == "(":
+                _, end_idx = _extract_balanced(text, j, "(", ")")
+                if end_idx >= 0:
+                    out.append(" ")
+                    i = end_idx + 1
+                    continue
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
+
+def _split_top_str(s: str, sep: str = ",") -> List[str]:
+    """Split on top-level `sep` (single char or multi-char op like '&&'), respecting ()[]{} and strings."""
+    parts: List[str] = []
+    depth = 0
+    in_str = False
+    cur: List[str] = []
+    i, n, m = 0, len(s), len(sep)
+    while i < n:
+        ch = s[i]
+        if in_str:
+            cur.append(ch)
+            if ch == "\\" and i + 1 < n:
+                cur.append(s[i + 1])
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+            i += 1
+            continue
+        if ch == '"':
+            in_str = True
+            cur.append(ch)
+            i += 1
+            continue
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth = max(0, depth - 1)
+        if depth == 0 and s[i: i + m] == sep:
+            parts.append("".join(cur).strip())
+            cur = []
+            i += m
+            continue
+        cur.append(ch)
+        i += 1
+    parts.append("".join(cur).strip())
+    return parts
+
+
+def _strip_outer_parens(expr: str) -> str:
+    """Strip a single balanced outer (...) pair if it wraps the entire expression."""
+    s = expr.strip()
+    if not (s.startswith("(") and s.endswith(")")):
+        return s
+    inner, end = _extract_balanced(s, 0, "(", ")")
+    if inner is not None and end == len(s) - 1:
+        return inner.strip()
+    return s
+
+
+def _unprefix_signals(expr: str, names, prefix: str) -> str:
+    """Remove `prefix` immediately preceding known bare signal names."""
+    name_set = set(names)
+    pat = re.compile(r"(?<![\w.$`])" + re.escape(prefix) + r"([A-Za-z_][\w$]*)")
+
+    def _repl(m: re.Match) -> str:
+        sig = m.group(1)
+        return sig if sig in name_set else m.group(0)
+
+    return pat.sub(_repl, expr)
+
+
+def _extract_func_span(masked_text: str, name: str) -> Optional[Tuple[int, int, str]]:
+    """Return (full_start, full_end, body_str) for function `name` in comment-masked SV, or None."""
+    pat = re.compile(
+        r"^[ \t]*(?:(?:virtual|static|protected|local)\s+)*function\b[^\n;]*?\b"
+        + re.escape(name)
+        + r"\s*\([^;]*;(.*?)^[ \t]*endfunction\b[^\n]*",
+        re.M | re.S,
+    )
+    m = pat.search(masked_text)
+    if not m:
+        return None
+    return m.start(), m.end(), m.group(1)
+
+
+def _extract_func_body(clean_text: str, name: str) -> Optional[str]:
+    span = _extract_func_span(clean_text, name)
+    return span[2] if span else None
+
+
+def _slice_with_leading_comments(raw_text: str, start: int, end: int) -> str:
+    """Slice raw_text[start:end] while including contiguous immediately preceding `//` comment lines."""
+    prefix = raw_text[:start]
+    lines = prefix.splitlines(keepends=True)
+    take = 0
+    for ln in reversed(lines):
+        if re.match(r"^[ \t]*//", ln):
+            take += len(ln)
+        else:
+            break
+    return raw_text[start - take: end]
+
+
+# ------------------------------------------------------------------ dut_protocol.sv parsers
+def _parse_lat_expr(raw: str) -> str:
+    s = raw.strip()
+    if s.startswith("'{"):
+        inner, _ = _extract_balanced(s, 1, "{", "}")
+        if inner is not None:
+            nums = [t.strip() for t in _split_top_str(inner, ",") if t.strip()]
+            return " ".join(nums) if nums else "0"
+    elif s.startswith("{"):
+        inner, _ = _extract_balanced(s, 0, "{", "}")
+        if inner is not None:
+            nums = [t.strip() for t in _split_top_str(inner, ",") if t.strip()]
+            return " ".join(nums) if nums else "0"
+    return " ".join(s.replace(",", " ").split()) or "0"
+
+
+def _parse_instr_struct(raw_item: str) -> Optional[Dict[str, str]]:
+    s = raw_item.strip()
+    if not s:
+        return None
+    brace_idx = s.find("{")
+    if brace_idx < 0:
+        return None
+    inner, _ = _extract_balanced(s, brace_idx, "{", "}")
+    if inner is None:
+        return None
+    fields = [f for f in _split_top_str(inner, ",") if f]
+    if not fields:
+        return None
+
+    named: Dict[str, str] = {}
+    for f in fields:
+        kv = _split_top_str(f, ":")
+        if len(kv) == 2 and re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", kv[0]):
+            named[kv[0]] = kv[1]
+
+    if named:
+        raw_name = named.get("name", "")
+        raw_beats = named.get("in_beats", "1")
+        raw_lat = named.get("out_lat", "'{0}")
+    elif len(fields) >= 2:
+        raw_name = fields[0]
+        raw_beats = fields[1]
+        raw_lat = fields[2] if len(fields) >= 3 else "'{0}"
+    else:
+        return None
+
+    m_name = re.match(r'^"([^"]+)"$', raw_name.strip())
+    if not m_name:
+        return None
+    return {
+        "name": m_name.group(1),
+        "beats": " ".join(raw_beats.split()),
+        "lat": _parse_lat_expr(raw_lat),
+        "cond": "",
+    }
+
+
+def parse_instruction_table(clean_proto: str) -> Optional[List[Dict[str, str]]]:
+    """Parse get_instruction_table() into list of {name, beats, lat, cond}, or None if unparseable."""
+    body = _extract_func_body(clean_proto, "get_instruction_table")
+    if body is None:
+        return None
+
+    items: List[Dict[str, str]] = []
+    matched_any = False
+
+    m_assign = re.search(r"\btbl\s*=\s*'\{", body)
+    if m_assign:
+        matched_any = True
+        outer, _ = _extract_balanced(body, m_assign.end() - 1, "{", "}")
+        if outer is None:
+            return None
+        for entry in _split_top_str(outer, ","):
+            if not entry:
+                continue
+            parsed = _parse_instr_struct(entry)
+            if parsed is None:
+                return None
+            items.append(parsed)
+
+    for m_pb in re.finditer(r"\btbl\.push_back\s*\(", body):
+        matched_any = True
+        arg, _ = _extract_balanced(body, m_pb.end() - 1, "(", ")")
+        if arg is None:
+            return None
+        parsed = _parse_instr_struct(arg)
+        if parsed is None:
+            return None
+        items.append(parsed)
+
+    if not matched_any and re.search(r"\btbl\.delete\s*\(\s*\)\s*;", body):
+        return []
+
+    return items if matched_any else None
+
+
+def parse_kind_head(clean_proto: str, in_names: List[str]) -> Tuple[Optional[Dict[str, str]], Optional[str]]:
+    """Parse is_kind_head(). Returns (per_kind_cond_map, fallback_single_cond_or_None)."""
+    body = _extract_func_body(clean_proto, "is_kind_head")
+    if body is None:
+        return None, None
+
+    beat_sigs = list(in_names)
+    for n in in_names:
+        beat_sigs += [n + "_drv", n + "_oe"]
+
+    def _clean_cond(raw_expr: str, keep_beat_valid: bool = False) -> str:
+        norm = " ".join(raw_expr.split())
+        if norm == "beat.beat_valid":
+            return "beat.beat_valid" if keep_beat_valid else ""
+        unwrapped = _strip_outer_parens(norm)
+        if unwrapped == "beat.beat_valid":
+            return "beat.beat_valid" if keep_beat_valid else ""
+        return _unprefix_signals(unwrapped, beat_sigs, "beat.")
+
+    conds: Dict[str, str] = {}
+
+    m_case = re.search(r"\bcase\s*\(\s*kind\s*\)(.*?)\bendcase\b", body, re.S)
+    if m_case:
+        case_body = m_case.group(1)
+        arm_re = re.compile(
+            r'((?:"[^"]*"\s*,\s*)*"[^"]*")\s*:\s*(?:begin\b\s*)?(?:return\s+|is_kind_head\s*=\s*)([^;]+);(?:\s*end\b)?',
+            re.S,
+        )
+        for m in arm_re.finditer(case_body):
+            labels = re.findall(r'"([^"]*)"', m.group(1))
+            expr = _clean_cond(m.group(2))
+            for lbl in labels:
+                conds[lbl] = expr
+        fallback = None
+        m_def = re.search(
+            r"\bdefault\s*:\s*(?:begin\b\s*)?(?:return\s+|is_kind_head\s*=\s*)([^;]+);",
+            case_body, re.S,
+        )
+        if m_def:
+            raw_def = " ".join(m_def.group(1).split())
+            if raw_def not in ("1'b0", "0", "'0"):
+                fallback = _clean_cond(raw_def, keep_beat_valid=True)
+        return conds, fallback
+
+    if_re = re.compile(
+        r'\bif\s*\(\s*(?:kind\s*===?\s*"([^"]+)"|"([^"]+)"\s*===?\s*kind)\s*\)\s*'
+        r'(?:begin\b\s*)?(?:return\s+|is_kind_head\s*=\s*)([^;]+);',
+        re.S,
+    )
+    if_matches = list(if_re.finditer(body))
+    if if_matches:
+        for m in if_matches:
+            lbl = m.group(1) or m.group(2)
+            conds[lbl] = _clean_cond(m.group(3))
+        fallback = None
+        tail = body[if_matches[-1].end():]
+        m_else = re.search(
+            r"\b(?:else\s+)?(?:begin\b\s*)?(?:return\s+|is_kind_head\s*=\s*)([^;]+);",
+            tail, re.S,
+        )
+        if m_else:
+            raw_else = " ".join(m_else.group(1).split())
+            if raw_else not in ("1'b0", "0", "'0"):
+                fallback = _clean_cond(raw_else, keep_beat_valid=True)
+        return conds, fallback
+
+    m_ret = re.search(r"\b(?:return\s+|is_kind_head\s*=\s*)([^;]+);", body, re.S)
+    if m_ret:
+        raw = " ".join(m_ret.group(1).split())
+        if raw in ("1'b0", "0", "'0"):
+            return {}, None
+        return {}, _clean_cond(raw, keep_beat_valid=True)
+
+    return None, None
+
+
+def parse_in_handshake(clean_proto: str, all_names: List[str]) -> Optional[str]:
+    """Parse is_in_handshake() and return GUI `in_cond` expression, or None if unparseable."""
+    body = _extract_func_body(clean_proto, "is_in_handshake")
+    if body is None:
+        return None
+    m_ret = re.search(r"\b(?:return\s+|is_in_handshake\s*=\s*)([^;]+);", body, re.S)
+    if not m_ret:
+        return None
+    expr = _strip_outer_parens(" ".join(m_ret.group(1).split()))
+    parts = [p for p in _split_top_str(expr, "&&") if p]
+    slot_re = re.compile(r"^vif\.mon_cb\.ut_slot_active(?:\s*===?\s*1'b1)?$")
+    kept: List[str] = []
+    for p in parts:
+        p_un = _strip_outer_parens(p)
+        if slot_re.match(p_un):
+            continue
+        kept.append(p)
+    if not kept:
+        return ""
+    if len(kept) == 1:
+        res = _strip_outer_parens(kept[0])
+    else:
+        res = " && ".join(kept)
+    return _unprefix_signals(res, all_names, "vif.mon_cb.")
+
+
+def parse_protocol_file(
+    text: str, in_names: List[str], all_names: List[str]
+) -> Tuple[Optional[List[Dict[str, str]]], Optional[str]]:
+    """Parse dut_protocol.sv into (instrs_or_None, in_cond_or_None)."""
+    clean = _strip_comments(text)
+    instrs = parse_instruction_table(clean)
+    head_map, single_cond = parse_kind_head(clean, in_names)
+    in_cond = parse_in_handshake(clean, all_names)
+
+    if instrs is not None:
+        is_default_tbl = (
+            len(instrs) == 1
+            and instrs[0]["name"] == "default"
+            and instrs[0]["beats"] == "0"
+            and instrs[0]["lat"] == "0"
+        )
+        if is_default_tbl:
+            def_cond = None
+            if head_map is not None and "default" in head_map:
+                def_cond = head_map["default"]
+            elif single_cond is not None:
+                def_cond = single_cond
+            if def_cond is None:
+                instrs = []
+            else:
+                instrs[0]["cond"] = def_cond
+        else:
+            for row in instrs:
+                if head_map is not None and row["name"] in head_map:
+                    row["cond"] = head_map[row["name"]]
+                elif single_cond is not None:
+                    row["cond"] = single_cond
+    return instrs, in_cond
+
+
+# ------------------------------------------------------------------ dut_txn.sv parser
+def parse_stim_block(text: str, in_sigs: List[str]) -> Optional[List[Dict[str, str]]]:
+    """Parse GUI-MANAGED constraint block inside dut_txn.sv. Returns None if no managed block exists."""
+    pat = re.compile(
+        r"^[ \t]*" + re.escape(P.BEGIN_KEY) + r"[^\n]*\n(.*?)^[ \t]*" + re.escape(P.END) + r"[^\n]*\n?",
+        re.M | re.S,
+    )
+    m = pat.search(text)
+    if not m:
+        return None
+    block = m.group(1)
+    in_set = set(in_sigs)
+    rows: List[Dict[str, str]] = []
+    seen = set()
+    buf: List[str] = []
+
+    def _flush_stmt(stmt: str):
+        s = " ".join(stmt.split()).strip()
+        if not s:
+            return
+        s = re.sub(r"^soft\s+", "", s)
+        m_eq = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*==\s*(.+)$", s)
+        if m_eq:
+            sig, val = m_eq.group(1), m_eq.group(2).strip()
+            if sig in in_set and sig not in seen:
+                seen.add(sig)
+                rows.append({"sig": sig, "typ": "fixed", "val": val})
+            return
+        m_in = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s+inside\s*\{(.*)\}$", s)
+        if m_in:
+            sig, inner = m_in.group(1), m_in.group(2).strip()
+            if sig in in_set and sig not in seen:
+                seen.add(sig)
+                rows.append({"sig": sig, "typ": "inside", "val": f"({inner})"})
+            return
+        m_dist = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s+dist\s*\{(.*)\}$", s)
+        if m_dist:
+            sig, inner = m_dist.group(1), m_dist.group(2).strip()
+            if sig in in_set and sig not in seen:
+                pairs: List[str] = []
+                for it in _split_top_str(inner, ","):
+                    if not it:
+                        continue
+                    mp = re.match(r"^(.+?)\s*:(?:=|/)\s*(.+)$", it)
+                    if mp:
+                        pairs.append(f"{mp.group(1).strip()}:{mp.group(2).strip()}")
+                if pairs:
+                    seen.add(sig)
+                    rows.append({"sig": sig, "typ": "dist", "val": f"({','.join(pairs)})"})
+
+    for raw_line in block.splitlines():
+        m_rand = re.match(r"^\s*//\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*rand\b", raw_line)
+        if m_rand and not buf:
+            sig = m_rand.group(1)
+            if sig in in_set and sig not in seen:
+                seen.add(sig)
+                rows.append({"sig": sig, "typ": "rand", "val": ""})
+            continue
+        code_part = _strip_comments(raw_line).strip()
+        if not code_part:
+            continue
+        buf.append(code_part)
+        joined = " ".join(buf)
+        if ";" in joined:
+            parts = joined.split(";")
+            for p in parts[:-1]:
+                _flush_stmt(p)
+            tail = parts[-1].strip()
+            buf = [tail] if tail else []
+    if buf:
+        _flush_stmt(" ".join(buf))
+    return rows
+
+
+# ------------------------------------------------------------------ SV class index & inheritance resolution
+def parse_classes_in_text(rel_path: str, raw_text: str) -> List[ClassDef]:
+    """Parse all top-level SV `class ... endclass` definitions in one file."""
+    masked = _mask_comments(raw_text)
+    has_tc_mark = P.TC_MARK in raw_text
+    out: List[ClassDef] = []
+    cls_re = re.compile(
+        r"^[ \t]*(?:virtual\s+)?class\s+(?:(?:automatic|static)\s+)?([A-Za-z_][A-Za-z0-9_]*)\b",
+        re.M,
+    )
+    end_re = re.compile(r"^[ \t]*endclass\b[^\n]*", re.M)
+    n = len(masked)
+    pos = 0
+    while pos < n:
+        m = cls_re.search(masked, pos)
+        if not m:
+            break
+        name = m.group(1)
+        # Find header-terminating `;` at paren depth 0
+        i = m.end()
+        depth = 0
+        in_str = False
+        semi = -1
+        while i < n:
+            ch = masked[i]
+            if in_str:
+                if ch == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if ch == '"':
+                    in_str = False
+            else:
+                if ch == '"':
+                    in_str = True
+                elif ch == "(":
+                    depth += 1
+                elif ch == ")":
+                    depth = max(0, depth - 1)
+                elif ch == ";" and depth == 0:
+                    semi = i
+                    break
+            i += 1
+        if semi < 0:
+            break
+        hdr_no_params = _strip_hash_params(masked[m.end(): semi])
+        m_ext = re.search(r"\bextends\s+([A-Za-z_][A-Za-z0-9_]*)\b", hdr_no_params)
+        parent = m_ext.group(1) if m_ext else None
+
+        m_end = end_re.search(masked, semi + 1)
+        if not m_end:
+            break
+        body_start = semi + 1
+        if body_start < m_end.start() and raw_text[body_start] == "\n":
+            body_start += 1
+        body_end = m_end.start()
+        body_raw = raw_text[body_start: body_end]
+        body_masked = masked[body_start: body_end]
+
+        m_reg = re.search(r"`DUT_REGISTER_TEST\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)", body_masked)
+        reg_name = m_reg.group(1) if m_reg else None
+        out.append(ClassDef(
+            name=name, parent=parent, body_raw=body_raw, body_masked=body_masked,
+            rel_path=rel_path, registered_name=reg_name, has_tc_mark=has_tc_mark,
+        ))
+        pos = m_end.end()
+    return out
+
+
+def build_class_index(out_dir: pathlib.Path) -> Tuple[Dict[str, ClassDef], Dict[str, str]]:
+    """Scan tb/env/**/*.sv and tb/tests/**/*.sv -> ({class_name: ClassDef}, {rel_path: sha256})."""
+    out = pathlib.Path(out_dir)
+    classes: Dict[str, ClassDef] = {}
+    file_hashes: Dict[str, str] = {}
+    for sub in ("tb/env", "tb/tests"):
+        d = out / sub
+        if not d.is_dir():
+            continue
+        for fp in sorted(d.rglob("*.sv")):
+            txt = _read_norm(fp)
+            if txt is None:
+                continue
+            rel = fp.relative_to(out).as_posix()
+            file_hashes[rel] = _sha256_text(txt)
+            for cdef in parse_classes_in_text(rel, txt):
+                classes[cdef.name] = cdef
+    return classes, file_hashes
+
+
+def _find_var_type(var_name: str, scopes: List[str]) -> Optional[str]:
+    """Find declared SV class type of `var_name` across ordered scope strings."""
+    decl_re = re.compile(
+        r"(?:^|[;\n])[ \t]*(?:(?:protected|local|static|automatic|rand)\s+)*"
+        r"([A-Za-z_][A-Za-z0-9_]*)\s+"
+        r"(?:[A-Za-z_][A-Za-z0-9_]*\s*(?:=\s*[^,;]+)?,\s*)*"
+        + re.escape(var_name)
+        + r"\b\s*(?:=|;)",
+        re.M,
+    )
+    assign_re = re.compile(
+        r"\b" + re.escape(var_name) + r"\s*=\s*(?:this\.)?([A-Za-z_][A-Za-z0-9_]*)\s*;",
+    )
+    for scope in scopes:
+        clean = _strip_hash_params(scope)
+        m = decl_re.search(clean)
+        if m:
+            typ = m.group(1)
+            if typ not in _SV_KEYWORDS:
+                # If declared polymorphically as dut_rm_base, check for `var = sub_var;`
+                if typ == "dut_rm_base":
+                    ma = assign_re.search(clean)
+                    if ma and ma.group(1) != var_name:
+                        sub_t = _find_var_type(ma.group(1), scopes)
+                        if sub_t:
+                            return sub_t
+                return typ
+    return None
+
+
+def _find_method_ret_type(fn_name: str, tc_chain: List[ClassDef]) -> Optional[str]:
+    pat = re.compile(
+        r"^[ \t]*(?:(?:virtual|static|protected|local)\s+)*function\s+"
+        r"(?:automatic\s+)?([A-Za-z_][A-Za-z0-9_]*)\s+" + re.escape(fn_name) + r"\s*\(",
+        re.M,
+    )
+    for cdef in tc_chain:
+        clean = _strip_hash_params(cdef.body_masked)
+        m = pat.search(clean)
+        if m and m.group(1) not in _SV_KEYWORDS:
+            return m.group(1)
+    return None
+
+
+def _resolve_tc_rm(
+    tc_cls: ClassDef, classes: Dict[str, ClassDef]
+) -> Tuple[str, Optional[str], Set[str]]:
+    """Trace TC inheritance chain to find the active build() env.add_rm() binding."""
+    dep_files: Set[str] = set()
+    chain: List[ClassDef] = []
+    visited: Set[str] = set()
+    cur: Optional[ClassDef] = tc_cls
+    while cur is not None and cur.name not in visited:
+        visited.add(cur.name)
+        chain.append(cur)
+        dep_files.add(cur.rel_path)
+        cur = classes.get(cur.parent) if cur.parent else None
+
+    for idx, cdef in enumerate(chain):
+        build_body = _extract_func_body(cdef.body_masked, "build")
+        if not build_body:
+            continue
+        m_add = re.search(r"\b(?:this\.)?env\.add_rm\s*\(", build_body)
+        if not m_add:
+            continue
+        args_str, _ = _extract_balanced(build_body, m_add.end() - 1, "(", ")")
+        if args_str is None:
+            continue
+        args = _split_top_str(args_str, ",")
+        if not args:
+            continue
+        rm_expr = args[0].strip()
+        kinds_expr = args[1].strip() if len(args) >= 2 else ""
+        m_k = re.search(r'"([^"]+)"', kinds_expr)
+        kind = m_k.group(1) if m_k else ""
+
+        rm_expr_clean = re.sub(r"^this\.", "", rm_expr)
+        rm_type: Optional[str] = None
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", rm_expr_clean):
+            scopes = [build_body[: m_add.start()]] + [c.body_masked for c in chain[idx:]] + [
+                c.body_masked for c in chain[:idx]
+            ]
+            rm_type = _find_var_type(rm_expr_clean, scopes)
+        else:
+            # Handle `create_rm()` helper or `my_rm::create(...)`
+            m_static = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*::", _strip_hash_params(rm_expr_clean))
+            m_call = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*\(", rm_expr_clean)
+            if m_static and m_static.group(1) not in _SV_KEYWORDS:
+                rm_type = m_static.group(1)
+            elif m_call and m_call.group(1) not in _SV_KEYWORDS:
+                rm_type = _find_method_ret_type(m_call.group(1), chain)
+        return kind, rm_type, dep_files
+
+    # No build() called env.add_rm -> dut_env::connect() falls back to dut_rm_comb
+    return "", "dut_rm_comb", dep_files
+
+
+def _resolve_tc_custom(
+    tc_cls: ClassDef, classes: Dict[str, ClassDef], in_sigs: List[str]
+) -> Tuple[List[Dict[str, str]], Set[str]]:
+    """Trace customize_txn() along TC inheritance chain (supporting super.customize_txn)."""
+    dep_files: Set[str] = set()
+    bodies: List[str] = []
+    visited: Set[str] = set()
+    cur: Optional[ClassDef] = tc_cls
+    while cur is not None and cur.name not in visited and cur.name != "base_test":
+        visited.add(cur.name)
+        dep_files.add(cur.rel_path)
+        cust_body = _extract_func_body(cur.body_masked, "customize_txn")
+        if cust_body is not None:
+            bodies.append(cust_body)
+            if not re.search(r"\bsuper\.customize_txn\s*\(", cust_body):
+                break
+        cur = classes.get(cur.parent) if cur.parent else None
+
+    in_set = set(in_sigs)
+    sig_vals: Dict[str, str] = {}
+    order: List[str] = []
+    for body in reversed(bodies):
+        for m_set in re.finditer(r"\btxn\.([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([^;]+);", body):
+            sig, val = m_set.group(1), " ".join(m_set.group(2).split())
+            if sig in in_set:
+                if sig not in sig_vals:
+                    order.append(sig)
+                sig_vals[sig] = val
+    return [{"sig": s, "val": sig_vals[s]} for s in order], dep_files
+
+
+def _rm_builtin_base(rm_type: Optional[str], classes: Dict[str, ClassDef]) -> Optional[str]:
+    visited: Set[str] = set()
+    cur_name = rm_type
+    while cur_name and cur_name not in visited:
+        visited.add(cur_name)
+        if cur_name in ("dut_rm_comb", "dut_rm_pipe", "dut_rm_multicycle"):
+            return cur_name
+        cdef = classes.get(cur_name)
+        cur_name = cdef.parent if cdef else None
+    return None
+
+
+def _is_untouched_builtin_rm_func(fn_body_masked: str) -> bool:
+    """True if a built-in dut_rm.sv calc_* body still has only the default `exp_txn = init_exp_from_in(...);`."""
+    stmts = [s.strip() for s in fn_body_masked.split(";") if s.strip()]
+    if not stmts:
+        return True
+    if len(stmts) == 1 and re.match(r"^exp_txn\s*=\s*init_exp_from_in\s*\([^)]*\)$", stmts[0]):
+        return True
+    return False
+
+
+def _extract_user_rm_class_code(cdef: ClassDef) -> str:
+    """Extract user RM class body excluding `function new(...) ... endfunction` (preserving comments & state)."""
+    span_new = _extract_func_span(cdef.body_masked, "new")
+    if span_new:
+        ns, ne, _ = span_new
+        # Trim trailing newline after endfunction so we don't leave excess blank lines
+        if ne < len(cdef.body_raw) and cdef.body_raw[ne] == "\n":
+            ne += 1
+        before = cdef.body_raw[:ns].strip("\n")
+        after = cdef.body_raw[ne:].strip("\n")
+        raw_rm = (before + "\n\n" + after) if (before.strip() and after.strip()) else (before or after)
+    else:
+        raw_rm = cdef.body_raw
+    return textwrap.dedent(raw_rm).strip("\n")
+
+
+def _resolve_rm_code(
+    tc_cls: ClassDef, rm_type: Optional[str], kind: str,
+    instr_by_name: Dict[str, Dict[str, Any]], classes: Dict[str, ClassDef],
+) -> Tuple[str, Set[str]]:
+    """Trace RM inheritance chain from `rm_type` to find the active calc_* implementation."""
+    dep_files: Set[str] = set()
+    if not rm_type:
+        return "", dep_files
+
+    instr = instr_by_name.get(kind)
+    rtype, _n = P.infer_rm(instr)
+    multi_out = bool(instr and len(instr["lat"]) > 1)
+    primary_fn = P.rm_func_name(rtype, multi_out)
+    rm_base = _rm_builtin_base(rm_type, classes)
+
+    if rm_base == "dut_rm_multicycle" or primary_fn == "calc_multicycle":
+        candidates = ["calc_multicycle"]
+    elif primary_fn == "calc_pipe_expected":
+        candidates = ["calc_pipe_expected", "calc_expected"]
+    else:
+        candidates = ["calc_expected", "calc_multicycle"]
+
+    default_txt = textwrap.dedent(P.default_rm_code(rtype, kind or "-", multi_out)).strip()
+
+    visited: Set[str] = set()
+    cur_name: Optional[str] = rm_type
+    while cur_name and cur_name not in visited:
+        visited.add(cur_name)
+        cdef = classes.get(cur_name)
+        if cdef is None:
+            break
+        dep_files.add(cdef.rel_path)
+
+        matched_fn: Optional[str] = None
+        matched_span: Optional[Tuple[int, int, str]] = None
+        for fn in candidates:
+            # Skip dut_rm_pipe's built-in 1-line delegator so we continue to dut_rm_base::calc_expected
+            if cdef.name == "dut_rm_pipe" and fn == "calc_pipe_expected":
+                continue
+            sp = _extract_func_span(cdef.body_masked, fn)
+            if sp is not None:
+                matched_fn, matched_span = fn, sp
+                break
+
+        if matched_fn is not None and matched_span is not None:
+            if cdef.name in _BUILTIN_RM_CLASSES:
+                if _is_untouched_builtin_rm_func(matched_span[2]):
+                    return "", dep_files
+                raw_fn = _slice_with_leading_comments(cdef.body_raw, matched_span[0], matched_span[1])
+                dedented = textwrap.dedent(raw_fn).strip("\n")
+            else:
+                dedented = _extract_user_rm_class_code(cdef)
+            if not dedented.strip() or dedented.strip() == default_txt:
+                return "", dep_files
+            return dedented + "\n", dep_files
+
+        cur_name = cdef.parent
+
+    return "", dep_files
+
+
+def parse_registered_testcase(
+    tc_cls: ClassDef, classes: Dict[str, ClassDef],
+    instr_by_name: Dict[str, Dict[str, Any]], in_sigs: List[str],
+    existing_name: Optional[str] = None,
+) -> Tuple[Dict[str, Any], Set[str]]:
+    """Resolve one `DUT_REGISTER_TEST`-registered testcase (including parent TC/RM inheritance)."""
+    reg = tc_cls.registered_name or tc_cls.name
+    base = reg[3:] if reg.startswith("tc_") else reg
+    display_name = existing_name if existing_name else base
+
+    kind, rm_type, tc_deps = _resolve_tc_rm(tc_cls, classes)
+    custom, cust_deps = _resolve_tc_custom(tc_cls, classes, in_sigs)
+    rm_code, rm_deps = _resolve_rm_code(tc_cls, rm_type, kind, instr_by_name, classes)
+
+    dep_files = tc_deps | cust_deps | rm_deps
+    return {"name": display_name, "kind": kind, "custom": custom, "rm_code": rm_code}, dep_files
+
+
+# ------------------------------------------------------------------ hash tracking & sync
+def snapshot_hashes(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> Dict[str, str]:
+    """Compute SHA-256 hashes of all SV files under tb/env and tb/tests (used for change detection)."""
+    out = pathlib.Path(out_dir)
+    hashes: Dict[str, str] = {}
+    for sub in ("tb/env", "tb/tests"):
+        d = out / sub
+        if not d.is_dir():
+            continue
+        for fp in sorted(d.rglob("*.sv")):
+            txt = _read_norm(fp)
+            if txt is not None:
+                hashes[fp.relative_to(out).as_posix()] = _sha256_text(txt)
+    return hashes
+
+
+def _should_sync_file(
+    fp: pathlib.Path, rel: str, cur_hash: str, saved_hashes: Dict[str, str],
+    cfg_mtime: float, has_saved_hashes: bool, sv_has_data: bool, gui_has_data: bool,
+) -> bool:
+    """Decide whether on-disk SV should overwrite GUI state (preserving un-generated GUI drafts)."""
+    if has_saved_hashes:
+        prev = saved_hashes.get(rel)
+        return prev != cur_hash
+    if sv_has_data:
+        return True
+    if gui_has_data:
+        try:
+            return fp.stat().st_mtime > cfg_mtime
+        except OSError:
+            return False
+    return False
+
+
+def sync_from_code(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> List[str]:
+    """Sync manual edits from UT SV files into cfg['gui'] in place. Returns log messages."""
+    out = pathlib.Path(out_dir)
+    dut, gui = cfg["dut"], cfg["gui"]
+    in_sigs, all_sigs = P.signal_names(dut)
+    saved_hashes: Dict[str, str] = dict(cfg.get("file_hashes") or {})
+    has_saved = bool(saved_hashes)
+    cfg_fp = out / "ut_gui_config.json"
+    try:
+        cfg_mtime = cfg_fp.stat().st_mtime if cfg_fp.is_file() else 0.0
+    except OSError:
+        cfg_mtime = 0.0
+
+    msgs: List[str] = []
+
+    # 1. tb/env/dut_protocol.sv -> instrs + in_cond
+    proto_rel = "tb/env/dut_protocol.sv"
+    proto_fp = out / proto_rel
+    proto_txt = _read_norm(proto_fp)
+    if proto_txt is not None:
+        proto_hash = _sha256_text(proto_txt)
+        instrs, in_cond = parse_protocol_file(proto_txt, in_sigs, all_sigs)
+        sv_has_proto = bool((instrs and len(instrs) > 0) or (in_cond and in_cond.strip()))
+        gui_has_proto = bool(gui.get("instrs") or (gui.get("in_cond") or "").strip())
+        if _should_sync_file(proto_fp, proto_rel, proto_hash, saved_hashes, cfg_mtime,
+                             has_saved, sv_has_proto, gui_has_proto):
+            updated_parts: List[str] = []
+            if instrs is not None:
+                if instrs != gui.get("instrs", []):
+                    gui["instrs"] = instrs
+                    updated_parts.append(f"指令类型表 ({len(instrs)} 条)")
+            else:
+                msgs.append("提示: 未能自动解析 tb/env/dut_protocol.sv 中的 get_instruction_table，保留原指令类型表")
+            if in_cond is not None:
+                if in_cond != (gui.get("in_cond") or ""):
+                    gui["in_cond"] = in_cond
+                    updated_parts.append("输入采样条件")
+            else:
+                msgs.append("提示: 未能自动解析 tb/env/dut_protocol.sv 中的 is_in_handshake，保留原输入采样条件")
+            if updated_parts:
+                msgs.append(f"已从 {proto_rel} 同步: {', '.join(updated_parts)}")
+
+    # 2. tb/env/dut_txn.sv -> stim (GUI-MANAGED block only, preserving outside hand-written constraints)
+    txn_rel = "tb/env/dut_txn.sv"
+    txn_fp = out / txn_rel
+    txn_txt = _read_norm(txn_fp)
+    if txn_txt is not None:
+        txn_hash = _sha256_text(txn_txt)
+        stim = parse_stim_block(txn_txt, in_sigs)
+        sv_has_stim = stim is not None and len(stim) > 0
+        gui_has_stim = bool(gui.get("stim"))
+        if _should_sync_file(txn_fp, txn_rel, txn_hash, saved_hashes, cfg_mtime,
+                             has_saved, sv_has_stim, gui_has_stim):
+            if stim is not None and stim != gui.get("stim", []):
+                gui["stim"] = stim
+                msgs.append(f"已从 {txn_rel} 同步: 激励配置表 ({len(stim)} 条)")
+
+    # 3. All `DUT_REGISTER_TEST`-registered testcases under tb/tests/ (excluding built-in tc_sanity)
+    instr_by_name: Dict[str, Dict[str, Any]] = {}
+    for r in gui.get("instrs", []):
+        try:
+            v = P.validate_instrs([r])[0]
+            instr_by_name[v["name"]] = v
+        except P.PatchError:
+            pass
+
+    classes, cur_hashes = build_class_index(out)
+    # Map normalized tc_name -> ClassDef for every registered testcase in tb/tests/ (except built-in tc_sanity)
+    disk_reg: Dict[str, ClassDef] = {}
+    for cdef in classes.values():
+        if not cdef.rel_path.startswith("tb/tests/"):
+            continue
+        if not cdef.registered_name:
+            continue
+        if cdef.registered_name.lower() == "tc_sanity":
+            continue
+        try:
+            _b, tc_key = P.case_names(cdef.registered_name)
+        except P.PatchError:
+            continue
+        disk_reg[tc_key] = cdef
+
+    existing_cases: List[Dict[str, Any]] = list(gui.get("cases", []))
+    existing_by_tc: Dict[str, Dict[str, Any]] = {}
+    ordered_tcs: List[str] = []
+    unmapped_drafts: List[Dict[str, Any]] = []
+    for c in existing_cases:
+        try:
+            _b, tc = P.case_names(c.get("name", ""))
+            existing_by_tc[tc] = c
+            ordered_tcs.append(tc)
+        except P.PatchError:
+            unmapped_drafts.append(c)
+
+    new_cases: List[Dict[str, Any]] = []
+    seen_tcs: Set[str] = set()
+    generated_set = set(cfg.get("generated_tcs") or [])
+    synced_tc_names: List[str] = []
+    removed_tc_names: List[str] = []
+
+    for tc in ordered_tcs:
+        seen_tcs.add(tc)
+        old_c = existing_by_tc[tc]
+        if tc in disk_reg:
+            cdef = disk_reg[tc]
+            parsed, dep_files = parse_registered_testcase(
+                cdef, classes, instr_by_name, in_sigs, existing_name=old_c.get("name"),
+            )
+            deps_changed = (not has_saved) or any(
+                saved_hashes.get(rel) != cur_hashes.get(rel) for rel in dep_files
+            )
+            if deps_changed:
+                if parsed != old_c:
+                    synced_tc_names.append(tc)
+                new_cases.append(parsed)
+            else:
+                new_cases.append(old_c)
+        else:
+            rel = f"tb/tests/{tc}.sv"
+            if (has_saved and rel in saved_hashes) or (not has_saved and tc in generated_set):
+                removed_tc_names.append(tc)
+            else:
+                new_cases.append(old_c)
+
+    for tc, cdef in disk_reg.items():
+        if tc in seen_tcs:
+            continue
+        parsed, _dep_files = parse_registered_testcase(cdef, classes, instr_by_name, in_sigs)
+        new_cases.append(parsed)
+        synced_tc_names.append(tc)
+
+    new_cases.extend(unmapped_drafts)
+    if synced_tc_names or removed_tc_names:
+        gui["cases"] = new_cases
+        if synced_tc_names:
+            msgs.append(f"已从代码同步用例: {', '.join(synced_tc_names)}")
+        if removed_tc_names:
+            msgs.append(f"检测到已删除的用例文件并移除: {', '.join(removed_tc_names)}")
+        cfg["generated_tcs"] = [tc for tc, cd in disk_reg.items() if cd.has_tc_mark]
+
+    cfg["file_hashes"] = cur_hashes
+    return msgs
