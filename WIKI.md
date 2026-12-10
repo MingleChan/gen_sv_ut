@@ -25,7 +25,7 @@
 | :--- | :--- |
 | **1. 零第三方依赖，内网即拿即用** | `gen_sv_ut.py` 与 `gui/` **100% 仅使用 Python 3.8+ 标准库**（`re`、`argparse`、`pathlib`、`dataclasses`、`tkinter` 等），无需安装 `jinja2`、`pyverilog`、`PyQt` 等任何外部包，直接拷贝至离线隔离的 Linux EDA 服务器即可运行。 |
 | **2. 纯 SV 轻量面向对象，零 UVM 负担** | 不依赖 UVM 库，免去宏展开与编译期开销；保留 OOP 虚方法多态、去 `case` 化的**自注册工厂模式**（`` `DUT_REGISTER_TEST ``）与运行时 Plusargs 动态配置，遵循 IEEE 1800-2017 标准语法（适配 UVS 仿真器）。 |
-| **3. 迷你预处理与高鲁棒 RTL 解析** | 内置纯标准库预处理器，支持 `-I`（`` `include ``）与 `-D`（`` `define `` / `` `ifdef `` / `` `elsif `` / `` `else `` / `` `endif ``）；自动剥离注释与 `(* ... *)` 属性，兼容 **ANSI / 非 ANSI**、粘性端口、`wire logic` 双修饰符、`localparam` 依赖闭包裁剪、`signed`、`inout` 三态及**多维非打包数组全展开**。 |
+| **3. 迷你预处理与高鲁棒 RTL 解析** | 内置纯标准库预处理器，支持 `-I`（`` `include ``）与 `-D`（`` `define `` / `` `undef `` / `` `ifdef `` / `` `ifndef `` / `` `elsif `` / `` `else `` / `` `endif ``）；自动剥离注释与 `(* ... *)` 属性，兼容 **ANSI / 非 ANSI**、粘性端口、`wire logic` 双修饰符、`localparam` 依赖闭包裁剪、`signed`、`inout` 三态及**多维非打包数组全展开**。 |
 | **4. 协议与算法集中收口** | 所有指令表、包首/握手判定与控制位默认值统一收口至 `tb/env/dut_protocol.sv`，黄金算法收口至 `tb/env/dut_rm.sv`，无需改动底层驱动/监听/接口组件，隐藏 `ut_epoch` 等内部机制。 |
 | **5. 0ns 异步复位硬件门控与输出位置化窗口** | `dut_if` 内置独立 `drv_cb`/`mon_cb`（`#1step`/`#0`，约定 `drv_cb` 只写、`mon_cb` 只读）及 **`ut_enabled + ut_epoch` 0ns 硬件门控**；`dut_monitor` 按 kind 维护**输出位置化窗口**（指令表 `out_lat` 列表逐输出拍倒计数，经 `get_instr_cfg` 派生访问），并向多个 RM **内联扇出**采样流，配合 `0ps` `mon_step_ev` 同步事件，无 `#1ps` 延时技巧。 |
 | **6. 多通道分桶计分、防假 PASS 与防误覆盖保护** | `dut_scb` 支持按 `txn.channel` 分通道比对，`check_<port>` 默认 `1'b0`（0 个启用字段或 0 事务比对均自动判 FAIL，防漏配/空跑假 PASS），并接入全局 SVA 断言错误计数；`dut_cov` 拆分为 `cg_in`/`cg_out` 并覆盖有符号正负极值；生成时默认防覆盖保护（`--force`）。 |
@@ -67,17 +67,17 @@
 | `-D <NAME[=VAL]>` | 可选（可重复） | 无 | 预处理宏定义（供 `` `ifdef ``/`` `define `` 展开，并自动写入 `rtl/rtl.f` 的 `+define+`）。 |
 
 > [!TIP]
-> **复位极性自动推断规则**：凡信号名以 `_n`、`_b`、`_l`、`_ni` 结尾，或包含 `rstn`、`resetn`、`rst_n`、`reset_n` 字样，工具自动判定为**低有效下降沿异步复位**（`negedge`）；其余复位命名自动判定为**高有效上升沿异步复位**（`posedge`）。组合逻辑模块若无时钟/复位端口，工具会自动生成仅用于 TB 节拍调度的虚拟 `tb_clk` / `tb_rst_n` 并给出 `[WARN]` 提示，不会向 DUT 例化连接多余引脚。
+> **复位极性自动推断规则**：凡信号名以 `_n`、`_b`、`_l`、`_ni`、`_bi`、`_li` 结尾，或包含 `rstn`、`resetn`、`rst_n`、`reset_n` 字样，工具自动判定为**低有效下降沿异步复位**（`negedge`）；其余复位命名自动判定为**高有效上升沿异步复位**（`posedge`）。组合逻辑模块若无时钟/复位端口，工具会自动生成仅用于 TB 节拍调度的虚拟 `tb_clk` / `tb_rst_n` 并给出 `[WARN]` 提示，不会向 DUT 例化连接多余引脚。
 
 ### 2.3 生成与仿真三步走示例
 
-**第 1 步：一键生成 UT 验证环境（以仓库自带示例 `examples/delay1.v` 为例）**
+**第 1 步：一键生成 UT 验证环境（以待测文件 `./rtl/delay1.v` 为例，仓库本身不附带示例 RTL，请替换为您的实际路径）**
 ```bash
 # 基础用法：生成纯 SV UT 环境
-python3 gen_sv_ut.py -f ./examples/delay1.v -m delay1 -o ./ut_delay1
+python3 gen_sv_ut.py -f ./rtl/delay1.v -m delay1 -o ./ut_delay1
 
 # 生成后直接启动 GUI 图形界面配置
-python3 gen_sv_ut.py -f ./examples/delay1.v -m delay1 -o ./ut_delay1 --gui
+python3 gen_sv_ut.py -f ./rtl/delay1.v -m delay1 -o ./ut_delay1 --gui
 
 # 已有 UT 目录直接重新打开 GUI（不重新生成环境）
 python3 gen_sv_ut.py -o ./ut_delay1 --gui
@@ -95,12 +95,16 @@ cd ./ut_delay1/sim
 # 使用内置 Makefile（合见工软 UVS + UVD）
 make comp                               # 仅编译（生成 ./uvsim）
 make all TC=tc_sanity SEED=42 WAVE=1    # 编译 + 指定用例/种子运行并导出 USDB 波形
-make run TC=tc_sanity TXN_NUM=200       # 仅运行（复用已编译的 ./uvsim）
+make run TC=tc_sanity TXN_NUM=200       # 仅运行（sim 的别名，复用已编译的 ./uvsim）
 make gui TC=tc_sanity SEED=42           # 用 UVD 打开设计库与波形
-make regress                            # 按 REGRESS_TCS x REGRESS_SEEDS 批量回归并汇总报告
-make cov_gui TC=tc_sanity SEED=42       # 用 UVD 打开覆盖率数据库
+make regress                            # 一次编译，按 REGRESS_TCS x REGRESS_SEEDS 批量回归并汇总报告
+make all TC=tc_sanity SEED=42 COV=1     # 编译 + 运行并收集覆盖率（COV 默认 0）
+make cov_gui TC=tc_sanity SEED=42       # 用 UVD 打开上一步生成的覆盖率数据库 cov/<TC>_<SEED>/uvs.cdb
 make clean                              # 清理除 Makefile 外的全部临时产物
 ```
+
+> [!NOTE]
+> **`sim/Makefile` 默认变量**：`TC ?= tc_sanity`、`SEED ?= 123456`（置空则 `-nonfixed_seed`）、`TXN_NUM ?= 100`、`WAVE ?= 1`、`COV ?= 0`、`TIMESCALE := 1ns/1ps`；回归配置 `REGRESS_TCS := all`、`REGRESS_SEEDS := 101 102 103 104 105`、`REGRESS_WAVE := 0`、`REGRESS_COV := 1`，回归日志按 `FAIL_PATTERN` 关键字与仿真退出码判定 PASS/FAIL 并写入 `log/regress_summary.log`。编译/仿真日志位于 `log/`，波形位于 `wave/wave_<TC>_<SEED>.usdb`，覆盖率位于 `cov/`。
 
 > [!TIP]
 > **时间精度兜底说明**：生成的验证环境代码不包含硬编码 `` `timescale `` / `timeunit`，所有延时均带显式 `1ns` 单位字面量，统一由仿真器编译参数（如 `-timescale 1ns/1ps`）兜底。若您的被测 RTL 内部自带粗糙精度指令（如 `` `timescale 1ns/1ns ``），请在仿真器编译参数中统一覆盖时间精度，避免半周期小数（如 `0.5ns`）被取整。
@@ -185,13 +189,13 @@ ut_<top_module>/
 | `tb/env/dut_driver.sv` | `class dut_driver` | 无需修改 | 委托 `dut_protocol` 执行闭环数据驱动。 |
 | `tb/env/dut_stim_lib.sv` | `dut_stim_base` 等 5 类 | 按需扩展 | 内置 `disable fork` 守卫进程隔离，提供随机/定向/边界/翻转 4 类激励，自动调用 `base_test::customize_txn`（默认回落 `dut_protocol::apply_ctrl_defaults`）规整控制位。 |
 | `tb/env/dut_monitor.sv` | `class dut_monitor` | 额外通道时扩展 | 委托 `dut_protocol` 无竞争采样输入/输出，维护按 kind 的输出位置化窗口（`out_lat` 延迟列表逐拍倒计数）、多 RM 内联扇出与 `monitor_extra_channels()` 钩子。 |
-| `tb/env/dut_rm.sv` | `dut_rm_base` 等 4 类 | **必改（填算法）** | 提供 0 拍组合、N 拍可冻结流水线（0ps 事件同步）、K 拍聚合三套骨架，用户实现 `calc_expected()` / `calc_multicycle()` 并置位需校验输出的 `exp_txn.check_<port> = 1'b1;`；kind→RM 对应在 TC 中用 `env.add_rm()` 一行声明。 |
-| `tb/env/dut_scb.sv` | `class dut_scb` | 无需修改 | 按 `txn.channel`（默认 `"default"`）分通道维护 `exp_q` 与 `act_q` 进行独立比对、复位清队、0 事务 / 0 启用 `check_<port>` 字段防假 PASS、孤儿事务检查及十六进制差异打印。 |
+| `tb/env/dut_rm.sv` | `dut_rm_base` 等 4 类 | **必改（填算法）** | 提供 0 拍组合、N 拍流水线（按指令表 `out_lat` 逐拍倒计数发射、0ps `mon_step_ev` 同步、复位清空在途队列）、K 拍 per-kind 并行窗口聚合三套骨架，用户实现 `calc_expected()` / `calc_pipe_expected()`（1 进多出）/ `calc_multicycle()` 并置位需校验输出的 `exp_txn.check_<port> = 1'b1;`；kind→RM 对应在 TC 中用 `env.add_rm()` 一行声明。 |
+| `tb/env/dut_scb.sv` | `class dut_scb` | 无需修改 | 按 `txn.channel`（默认 `"default"`）分通道维护 `exp_q` 与 `act_q` 进行独立比对、复位清队、0 事务 / 0 启用 `check_<port>` 字段防假 PASS、结束时残留 `MISSING` / `UNEXPECTED` 事务检查及十六进制差异打印；多通道时额外打印每通道统计。 |
 | `tb/env/dut_cov.sv` | `class dut_cov` | 按需加 `cross` | 拆分为 `cg_in`（输入握手采样）与 `cg_out`（输出握手采样），自动采集标量翻转、多比特范围/极值及数组分类覆盖率。 |
-| `tb/env/dut_env.sv` | `class dut_env` | 无需修改 | 组装环境并监控 `vif.wait_reset_assert()`，实现仿真中途异步复位自动清理与无缝重启。 |
+| `tb/env/dut_env.sv` | `class dut_env` | 无需修改 | 组装环境（`drv_req_mbx` 深度 1）、提供唯一 RM 挂载 API `add_rm(rm, kinds)`（TC 未挂载任何 RM 时 `connect()` 自动兜底挂载默认 `dut_rm_comb` 并打印 WARN），监控 `vif.wait_reset_assert()` 实现仿真中途异步复位自动清理与无缝重启，并汇总 SVA 错误。 |
 | `tb/sva/dut_sva*.sv` | `module dut_sva` | 按需加协议断言 | 自动断言复位释放后所有标量/向量输出无 `X/Z` 未知态，并通过 `bind` 挂载。 |
 | `tb/tests/dut_test_mgr.sv` | `class dut_test_mgr` | 无需修改 | 维护 `static dut_test_creator registry[string]`，解析 `+TC=` 与 `+TXN_NUM=` 动态构造用例。 |
-| `tb/tests/base_test.sv` | `class base_test` | 无需修改 | 串联 `build -> connect -> env.run -> wait_reset_release -> run_stim -> wait_drain -> check_and_report`。 |
+| `tb/tests/base_test.sv` | `class base_test` | 无需修改 | 串联 `build -> connect -> env.run -> wait_reset_release -> run_stim -> wait_drain -> env.stop_and_wait -> check_and_report`；`wait_drain` 在 scb 队列空且 monitor 无在途输出窗口连续 8 拍后结束（上限 `drain_cycles = 1024` 拍）。 |
 | `tb/tests/tc_*.sv` | `tc_sanity` | **常改 / 新增用例** | 具体测试场景定义：选择匹配的 RM 子类、编排多阶段激励序列或注入中途复位。 |
 
 ---
@@ -215,7 +219,7 @@ flowchart TD
         PROTO["dut_protocol (握手/控制位协议唯一收口)"]
         REQ_MBX["drv_req_mbx (有界深度 mailbox 1)"]
         DRV["dut_driver (闭环数据驱动线程)"]
-        MON["dut_monitor (输入/输出采样 + 无 valid_o 移位链)"]
+        MON["dut_monitor (逐拍输入采样 + 按 kind out_lat 输出位置化窗口)"]
         RM["dut_rm_base 多态句柄 (comb 0拍 / pipe N拍 / multicycle K拍)"]
         SCB["dut_scb 多通道计分板 (按 channel 分桶比对 + 0事务防假PASS)"]
         COV["dut_cov 功能覆盖率 (cg_in 输入握手 & cg_out 输出握手独立统计)"]
@@ -273,16 +277,17 @@ sequenceDiagram
     D->>IF: drv_cb 驱动 valid_i <= 1, payload <= txn#1
     Note over D,IF: 第 N 拍上升沿：单拍驱动完成，总线握手成功！
     D-->>S: 触发 -> item_done_ev，释放 Stimulus 生成下一笔 txn#2
-    IF->>M: mon_cb (#1step) 采样有效输入握手
-    M->>R: RM 输入邮箱.put(in_txn#1)（每拍内联扇出）
+    IF->>M: mon_cb (#1step) 采样有效输入握手（is_in_handshake）
+    M->>M: is_kind_head 命中 -> 打 channel=kind，并把指令表 out_lat 各项追加进该 kind 输出倒计数队列
+    M->>R: RM 输入邮箱.put(in_txn#1)（每拍内联扇出），随后 -> mon_step_ev
     M->>C: mon2cov_in_mbx.put(in_txn#1) -> cg_in.sample()
-    R->>R: calc_expected() 并在有效拍推进 LATENCY 级管道
+    R->>R: @(mon_step_ev) 后 calc_expected() / calc_pipe_expected()，按 out_lat 逐拍倒计数
 
-    Note over IF,M: 经过 LATENCY 拍有效推进后，DUT 输出 valid_o==1
-    IF->>M: mon_cb (#1step) 采样有效输出握手
-    M->>C: mon2scb_mbx.put(act_txn#1)
-    R->>C: rm2scb_mbx.put(exp_txn#1)（携带原始输入快照）
-    C->>C: exp_txn.compare(act_txn)：一致则 match_cnt++，失配则打印十六进制对比表
+    Note over IF,M: 包首后第 out_lat 拍：Monitor 该 kind 倒计数归零 -> auto_out_fire（可经 is_out_handshake 追加 valid_o 门控）
+    IF->>M: mon_cb (#1step) 采样输出拍
+    M->>C: mon2scb_mbx.put(act_txn#1, channel=kind)
+    R->>C: 同拍倒计数归零 -> rm2scb_mbx.put(exp_txn#1)（携带原始输入快照）
+    C->>C: 按 channel 分桶 exp_txn.compare_fields(act_txn)：一致则 match_cnt++，失配则打印十六进制对比表
 ```
 
 ---
@@ -304,9 +309,9 @@ sequenceDiagram
    - 【可选】`is_out_handshake(vif, auto_out_fire)`：默认 `return auto_out_fire;` 已由指令表 `out_lat` 自动推导，仅当 DUT 有物理 `valid_o` 且需额外门控时改为 `return auto_out_fire && (vif.mon_cb.valid_o === 1'b1);`；
    - 【可选】**kind→RM 对应**在 TC 的 `build()` 中一行声明：`env.add_rm(rm, '{"A"})`（kinds 空名单 = 全消费，详见 5.3），无需再重写 `accepts_*` 过滤钩子。
 2. **【必改 2/2】在 `tb/env/dut_rm.sv`（或各用例自定义 RM 子类）中补充黄金参考算法**：
-   - 单拍指令（`dut_rm_comb` / `dut_rm_pipe`）实现 `calc_expected()`（`[必改]`），多拍拼包/多输出指令（`dut_rm_multicycle`）实现 `calc_multicycle()`（`[必改-多拍]`）；
+   - 单拍单输出（`dut_rm_comb` / `dut_rm_pipe`）实现 `calc_expected()`（`[必改]`）；单拍多输出（`dut_rm_pipe` 且指令表 `out_lat` 含多个延迟）可重写 `calc_pipe_expected(in_txn, out_beat_idx, exp_txn)` 按输出拍序号分别计算；多拍拼包/多输出指令（`dut_rm_multicycle`）实现 `calc_multicycle()`（`[必改-多拍]`）；
    - **务必显式开启输出比对掩码**：`dut_txn` 中所有 `bit check_<port>` 默认值为 **`1'b0`**（不比对），对需要计分板校验的输出端口必须显式置位 **`exp_txn.check_<port> = 1'b1;`**，否则计分板将报 `0 enabled check_<port> fields` 错误以防漏检；
-   - **关于 `dut_rm_comb` 与 `dut_rm_pipe` 的选择提示**：由于 `dut_scb` 按有效握手先后顺序进行 FIFO 队列比对，对于**按序输出（In-Order）**的任意级数流水线模块，直接使用 `dut_rm_comb` 也可兼容流水线延迟；若需周期精确地延迟发射期望事务，则选用 `dut_rm_pipe #(N)`。
+   - **关于 `dut_rm_comb` 与 `dut_rm_pipe` 的选择提示**：由于 `dut_scb` 按通道 FIFO 顺序比对，对于**单输入单输出且按序输出（In-Order）**的固定延迟流水线，直接使用 `dut_rm_comb` 也可兼容；若需按指令表 `out_lat` 周期精确延迟发射，或存在**单拍输入对应多拍输出**（`calc_pipe_expected`），则选用 `dut_rm_pipe #(N)`。
 3. **【可选】按需扩展**：补充 `dut_txn.sv` 业务数据约束、`sim/Makefile` 环境变量与编译选项、`rtl/rtl.f` 子模块列表、取消 `tb_top.sv` 中 `dut_sva_bind` 注释以启用 SVA 断言、`dut_cov.sv` 交叉覆盖率（`cross`）以及 `monitor_extra_channels()` 额外输出通道采样。
 
 ---
@@ -443,7 +448,7 @@ endfunction
 ```
 
 > [!IMPORTANT]
-> **认领纪律：每个 kind 必须恰好被一个 RM 认领**。双认领 → 同通道期望双份（scb 多期望报错）；零认领 → 该通道期望缺失（scb 比对超时报错）——两类错误都会被 scb 自动暴露。RM 期望的 `channel` 必须与 monitor 按 kind 位置窗口打的实际通道**同名**。
+> **认领纪律：每个 kind 必须恰好被一个 RM 认领**。双认领 → 同通道期望双份（结束时报 `MISSING DUT outputs`）；零认领 → 该通道缺少期望（结束时报 `UNEXPECTED extra DUT outputs`）——两类错误都会被 scb 自动暴露。RM 期望的 `channel` 必须与 monitor 按 kind 位置窗口打的实际通道**同名**。
 
 #### 检测模式 1：当拍立即检测（0-Cycle 纯组合逻辑模块）
 适用于组合译码器、多路仲裁器、桶形移位器等输入当拍即产生有效输出的模块，继承或直接修改 `dut_rm_comb`：
@@ -467,8 +472,8 @@ class my_comb_alu_rm extends dut_rm_comb;
 endclass
 ```
 
-#### 检测模式 2：固定延迟流水线检测（N-Cycle Pipeline，含内部状态同步复位清零）
-适用于 1 拍或多拍流水线模块（如带 1 拍延迟、内部递增标签寄存器 `tag_o` 的流水线算术模块）：
+#### 检测模式 2：固定延迟流水线检测（N-Cycle Pipeline，支持多输出拍与内部状态复位清零）
+适用于 1 拍或多拍流水线模块（如带 1 拍延迟、内部递增标签寄存器 `tag_o` 的流水线算术模块）。`dut_rm_pipe` 在 `mon_step_ev` 边沿按指令表 `out_lat` 延迟列表对在途期望队列 `pending_q` 逐拍倒计数发射（仅当 `out_lat` 为空或为 `'{0}` 且 `LATENCY > 0` 时回落使用构造参数 `LATENCY`）；若单拍输入对应多个输出拍（如 `out_lat = '{2, 5}`），可重写 `calc_pipe_expected(dut_txn in_txn, int unsigned out_beat_idx, ref dut_txn exp_txn)` 按 `out_beat_idx` 分别计算各拍期望：
 
 ```systemverilog
 class pipe_alu_rm #(int LATENCY = 1) extends dut_rm_pipe #(LATENCY);
@@ -480,7 +485,7 @@ class pipe_alu_rm #(int LATENCY = 1) extends dut_rm_pipe #(LATENCY);
 
     // 关键：当仿真中途发生异步复位时，同步清零 RM 内部的计数器状态！
     virtual function void on_reset();
-        super.on_reset(); // 自动清空 LATENCY 级移位管道
+        super.on_reset(); // 自动清空 pending_q 在途延迟队列
         ref_tag_cnt = '0;
     endfunction
 
@@ -597,7 +602,7 @@ cycle N+3: B 凑满 -> RM 发射 EXP_B
 ```
 
 > [!NOTE]
-> 1. **计分板通道比对**：RM 各 kind 发射的期望事务 `channel=kind`（`out_lat` 列表长度 >1 时逐拍发射对应份数），Monitor 采样到的**输入包首拍自动打 `channel=kind`**（经 `init_exp_from_in()` 克隆进 EXP 自动继承，用户无需在 `calc_expected` 手动设置），输出拍经位置化窗口打上同名通道，`dut_scb` 按通道分桶独立 FIFO 比对（A/B 流各自比对互不串扰，`+TC=all` 时 0 事务通道自动判 FAIL 防假 PASS）。
+> 1. **计分板通道比对**：RM 各 kind 发射的期望事务 `channel=kind`（`out_lat` 列表长度 >1 时逐拍发射对应份数），Monitor 采样到的**输入包首拍自动打 `channel=kind`**（经 `init_exp_from_in()` 克隆进 EXP 自动继承，用户无需在 `calc_expected` 手动设置），输出拍经位置化窗口打上同名通道，`dut_scb` 按通道分桶独立 FIFO 比对（A/B 流各自比对互不串扰，全局 0 事务比对时自动判 FAIL 防空跑假 PASS）。
 > 2. 单指令路径说明：指令表默认 `{"default", 0, '{0}}`（N=0 跟随 `dut_rm_multicycle` 构造拍数、out_lat=`'{0}` 当拍单拍输出），但 `is_kind_head` 默认返回 `1'b0`——**使用前务必在 `is_kind_head` 中填写包首判定条件**（如 `return beat.beat_valid;` 或 `return (beat.vld_i === 1'b1);`）；无物理 `valid_o` 的流水线模块把表中 `out_lat` 设为 `'{M}` 即可表达延迟 M 拍。
 > 3. 变长分片（帧尾触发）可重写 `is_window_complete(kind, latest)`，滑窗模式可重写 `run()` 内窗口关闭逻辑。
 
@@ -627,61 +632,62 @@ cycle N+3: B 凑满 -> RM 发射 EXP_B
 
 ```bash
 # 方式 1：生成 UT 环境后自动弹出 GUI
-python3 gen_sv_ut.py -f ./examples/delay1.v -m delay1 -o ./ut_delay1 --gui
+python3 gen_sv_ut.py -f ./rtl/delay1.v -m delay1 -o ./ut_delay1 --gui
 
 # 方式 2：不重新生成环境，直接打开已有 UT 目录的 GUI（自动加载 ut_gui_config.json）
 python3 gen_sv_ut.py -o ./ut_delay1 --gui
 ```
 
 > [!NOTE]
-> * 仅传 `-o <dir> --gui`（省略 `-f` / `-m`）时，脚本会检查 `<dir>` 及 `<dir>/ut_gui_config.json` 是否存在，不存在则报错退出。
-> * GUI 启动时会自动探测并配置中文字体（覆盖 Windows、macOS、Linux fontconfig 及 X11 核心字体，支持 `fc-list` 兜底），统一应用至全部基础与自定义 `ttk` 控件样式；装饰符号开关 `USE_UNICODE_SYMBOLS` 默认关闭，采用纯文本/ASCII 显示。
+> * 仅传 `-o <dir> --gui`（省略 `-f` / `-m`）时，脚本会检查 `<dir>` 及 `<dir>/ut_gui_config.json` 是否存在且含有效 `dut` 元数据，否则报错退出；若省略 `-f/-m` 同时未传 `-o` 亦会直接报错。
+> * GUI 启动时会自动探测并配置中文字体（覆盖 Windows、macOS、Linux fontconfig 及 X11 核心字体，支持 `fc-list` 兜底，并为代码编辑区单独选择等宽字体），统一应用至全部基础与自定义 `ttk` 控件样式；装饰符号开关 `USE_UNICODE_SYMBOLS` 默认关闭，采用纯文本/ASCII 显示。
 
 ### 6.2 界面分区与功能详解
 
-GUI 从上至下分为配置区（不滚动，随表项增删自动紧凑伸缩窗口高度）与底部固定执行/输出区：
+GUI（最小窗口 `1060×620`）从上至下分为配置区（不滚动，随表项增删自动紧凑伸缩窗口高度）、底部操作栏卡片与可拖拽双输出面板：
 
 1. **UT 环境信息区**：
-   - 顶部只读回显当前 UT 工程路径与顶层 `Module` 名称；
-   - 并排展示从 DUT 自动解析得到的 **参数**（名称左对齐 + 默认值右对齐）、**输入端口**（名称左对齐 + 位宽右对齐）、**输出端口**（名称左对齐 + 位宽右对齐）；
-   - 超过 10 项自动出现纵向滚动条；三个信息框支持选中文本后 `Ctrl+C` 或右键菜单复制（无选中时复制全部）。
+   - 顶栏只读回显当前 UT 工程路径与顶层 `Module` 名称，右侧并排放置 **`编辑 rtl/rtl.f`** 与 **`编辑 sim/Makefile`** 按钮；
+   - 并排展示从 DUT 自动解析得到的 **参数**（名称左对齐 + 默认值右对齐）、**输入端口**（名称左对齐 + 位宽右对齐）、**输出端口**（名称左对齐 + 位宽右对齐，含非 `input` 端口如 `inout`）；信息框会完整展示 `clk`/`rst` 端口（而下方激励/自定义信号下拉框自动剔除 `clk`/`rst`）；
+   - 每个信息框标题栏带条目数徽标，超过 10 项自动出现纵向滚动条（并标注 `可滚动`），始终支持横向滚动；框内完全只读，支持 `Ctrl+A` 全选、`Ctrl+C` 复制选中内容，以及右键菜单 **`复制选中 (无选中则复制全部)`**。
 2. **文件快速编辑（`编辑 rtl/rtl.f` / `编辑 sim/Makefile`）**：
-   - 点击按钮以**非模态**二级弹窗打开对应文件（弹窗打开时仍可自由切换回主窗口选择和复制信号名），编辑后关闭弹窗自动回写至原文件；
-   - 内置实时语法高亮并在顶栏显示当前语言徽标：`rtl/rtl.f`（`Filelist`）高亮注释、编译开关/plusargs、环境变量与源文件路径；`sim/Makefile`（`Makefile`）高亮注释、字符串、指令/伪目标、目标名、变量赋值与引用、Make 内置函数及常见 shell 关键字。
+   - 点击按钮以**非模态**二级弹窗打开对应文件（弹窗打开时仍可自由切换回主窗口选择和复制信号名；重复点击已打开的弹窗会将其置顶而非重复创建）；
+   - 编辑器支持撤销、双向滚动条及顶部 `保存并关闭` 按钮，关闭弹窗时自动检查内容（以 LF 换行符比对），仅在内容确有改动时回写原文件（无改动则记录“无修改”）；
+   - 内置防抖（60ms）实时语法高亮（仅着前景色，不影响中文字体）并在顶栏显示当前语言徽标：`rtl/rtl.f`（`Filelist`）高亮注释、字符串、编译开关/plusargs、环境变量与常见后缀源文件路径；`sim/Makefile`（`Makefile`）高亮注释、字符串、指令/伪目标、`export`/`override`、目标名、变量赋值与引用（含自动变量 `$@`/`$<` 等）、Make 内置函数及常见 shell 关键字。
 3. **输入采样条件**：
    - 填写有效输入采样条件（直接写端口名，如 `vld_i === 1'b1`）；
-   - 回写 `dut_protocol.sv` 的 `is_in_handshake()` 时，自动为已识别端口名补全 `vif.mon_cb.` 前缀、整体加括号并以 `&&` 拼接到默认条件 `(vif.mon_cb.ut_slot_active === 1'b1)` 之后。
+   - 回写 `dut_protocol.sv` 的 `is_in_handshake()` 时，自动为已识别的非时钟/复位端口名（输入与输出端口均支持）补全 `vif.mon_cb.` 前缀、整体加括号并以 `&&` 拼接到默认条件 `(vif.mon_cb.ut_slot_active === 1'b1)` 之后。
 4. **指令类型表（回写 `dut_protocol.sv`）**：
-   - 点击 `+` 新增行、每行末尾 `-` 删除行；无表项时自动隐藏表头并收紧空白，鼠标悬停列名显示提示；第 1 列自动校验禁止重复；**所有动态表格（含激励配置表、用例配置表与自定义信号弹窗表）均支持拖拽表头列分隔线自由调整列宽，双击分隔线可复原默认列宽**；
-   - 包含 4 列：**指令类型名**、**输入拍数**（N）、**输出延迟**（多输出拍用空格隔开，如 `2 5`）、**指令判定条件**（直接写端口名，回写 `is_kind_head()` 时自动补全 `beat.` 前缀并整体加括号）；
-   - 用于生成 `dut_protocol::get_instruction_table()` 与 `dut_protocol::is_kind_head()`。
+   - 点击 `+` 新增行、每行末尾 `-` 删除行；无表项时自动隐藏表头并收紧空白，鼠标悬停列名显示提示；第 1 列在失焦/回车/选择变更时自动校验禁止重复；**所有动态表格（含激励配置表、用例配置表与自定义信号弹窗表）均支持拖拽表头列分隔线自由调整列宽（最小列宽 48px），双击分隔线可复原默认列宽与拉伸权重**；
+   - 包含 4 列：**指令类型名**（同时作为计分板比对通道名，需为合法标识符）、**输入拍数**（N，留空默认 `1`，非负整数）、**输出延迟**（多输出拍用空格或英文逗号隔开，如 `2 5`，留空默认 `0`，非负整数）、**指令判定条件**（直接写端口名，留空默认 `beat.beat_valid`；回写 `is_kind_head()` 时自动为输入端口及 `inout` 的 `_drv`/`_oe` 补全 `beat.` 前缀并整体加括号）；
+   - 用于生成 `dut_protocol::get_instruction_table()` 与 `dut_protocol::is_kind_head()`（空表时回落默认 `'{"default", 0, '{0}}` 且 `is_kind_head()` 返回 `1'b0`）。
 5. **激励配置表（回写 `dut_txn.sv`）**：
-   - 3 列：**信号名**（下拉选择 `dut_txn` 输入信号，表内自动去重）、**随机类型**（`fixed` / `dist` / `inside` / `rand`）、**信号值范围**；
+   - 3 列：**信号名**（下拉选择 `dut_txn` 可驱动输入信号，表内自动去重）、**随机类型**（`fixed` / `dist` / `inside` / `rand`）、**信号值范围**；
    - 语法约定：
      - `fixed`：任意 SV 字面量/表达式（如 `'ha`、`8'd10`、`1'b1`），生成 `<sig> == <val>;`；
-     - `dist`：英文逗号分隔 `值:权重`（如 `(0:10,1:90)`），生成 `<sig> dist { 0 := 10, 1 := 90 };`；
-     - `inside`：SV `inside` 集合写法（如 `(1,2,5,[8:10])`），生成 `<sig> inside {1,2,5,[8:10]};`；
-     - `rand`：自动禁用第 3 列输入，保持完全随机（不施加约束）。
+     - `dist`：英文逗号分隔 `值:权重` 或范围权重（如 `(0:10,1:90)`、`[0:3]:50,4:50`，外层圆括号可选），生成 `<sig> dist { 0 := 10, 1 := 90 };`；
+     - `inside`：SV `inside` 集合写法（如 `(1,2,5,[8:10])` 或 `{...}`），生成 `<sig> inside {1,2,5,[8:10]};`；
+     - `rand`：自动清空并禁用第 3 列输入，保持完全随机（在托管区块写入注释说明，不施加约束）。
    - 约束回写至 `dut_txn.sv` 的 `constraint c_user_custom` 内的 GUI 托管区块，区块外手写约束保持不动。
 6. **用例配置表（生成 `tb/tests/tc_*.sv` 与 `dut_pkg.sv` include）**：
-   - 4 列：**用例名**（自动转小写并补 `tc_` 前缀作为文件名、类名、注册名与 `new()` 默认名，表内归一化去重）、**指令类型**（下拉来自指令类型表第 1 列）、**自定义信号**、**RM 判定**；每行末尾 `-` 删除用例前弹窗二次确认，并自动关闭该用例关联的二级弹窗；
+   - 4 列：**用例名**（自动转小写并补 `tc_` 前缀作为文件名、类名、注册名与 `new()` 默认名，去前缀后需以字母开头且仅含字母/数字/下划线，表内忽略 `tc_` 前缀归一化去重）、**指令类型**（下拉来自指令类型表第 1 列）、**自定义信号**（按钮实时显示 `自定义信号 (n)` 并在非空时高亮）、**RM 判定**（已自定义代码时追加 `*` 标记并高亮）；每行末尾 `-` 删除用例前弹窗二次确认，并自动关闭该用例关联的二级弹窗；
    - **RM 自动推断规则**：
-     - 1 拍输入 + 单个输出延迟 `0` → `dut_rm_comb`（`calc_expected`）；
-     - 1 拍输入 + 非零延迟或**多个输出延迟** → `dut_rm_pipe #(max(out_lat))`（单输出编辑 `calc_expected`，多输出编辑 `calc_pipe_expected` 按 `out_beat_idx` 分别计算各输出拍）；
-     - `N > 1` 拍输入 → `dut_rm_multicycle #(N)`（`calc_multicycle`）；
-     - 派生 RM 类名与实例名统一为 `<base>_dut_rm_<comb|pipe|multicycle>`，用例 `run_stim()` 统一使用 `random_stim`。
-   - **自定义信号弹窗**：非模态窗口，新增表项紧接 `+` 按钮下方排列，信号名自动去重；关闭弹窗自动保存，用于生成用例中的 `customize_txn()`。
-   - **RM 判定弹窗**：选择指令类型后解锁点击，非模态打开并去掉前导 4 空格回显推断出的 `calc_expected`、`calc_pipe_expected` 或 `calc_multicycle` 完整函数（默认函数体附带将需校验输出的 `check_<port>` 置 1 的提示注释）；**内置 `SystemVerilog` 实时语法高亮**（按不同颜色区分关键字、内置与自定义类型名、变量名、成员字段、函数/方法名、数字字面量、宏/系统函数、字符串与注释，编辑/粘贴/撤销即时生效）；关闭弹窗自动保存，生成代码时自动补回 4 空格类内缩进。
+     - `输入拍数 <= 1`（含留空默认 `1` 或 `0`）且单个输出延迟为 `0`（或未选指令类型）→ `dut_rm_comb`（`calc_expected`）；
+     - `输入拍数 <= 1` 且含非零延迟或**多个输出延迟** → `dut_rm_pipe #(max(out_lat))`（单输出编辑 `calc_expected`，多输出编辑 `calc_pipe_expected` 按 `out_beat_idx` 分别计算各输出拍）；
+     - `输入拍数 > 1` → `dut_rm_multicycle #(N)`（`calc_multicycle`）；
+     - 派生 RM 类名与 `new()` 名称统一为 `<base>_dut_rm_<comb|pipe|multicycle>`（`build()` 局部变量名为 `rm_inst`，未选指令类型时 `env.add_rm` 传入 `'{}`），用例 `run_stim()` 统一使用 `random_stim`。
+   - **自定义信号弹窗**：非模态窗口，新增表项紧接 `+` 按钮下方排列，信号名自动去重；关闭弹窗自动清理全空行并保存，用于生成用例中的 `customize_txn()`（先调用 `dut_protocol::apply_ctrl_defaults(txn)` 再逐项覆盖）。
+   - **RM 判定弹窗**：选择指令类型后解锁点击，非模态打开并去掉前导 4 空格回显推断出的 `calc_expected`、`calc_pipe_expected` 或 `calc_multicycle` 完整函数（顶栏提示当前推断的 RM 类型与函数名，默认函数体附带将需校验输出的 `check_<port>` 置 1 的提示注释）；**内置 `SystemVerilog` 实时语法高亮**（按不同颜色区分关键字、内置与自定义类型名、变量名、成员字段、函数/方法名、数字字面量、宏/系统函数、字符串与注释，编辑/粘贴/撤销即时生效）；关闭弹窗自动保存（与默认模板一致时存为空串），生成代码时校验目标 `function void <...>` 存在并自动补回 4 空格类内缩进。
 7. **`生成代码` 按钮与安全回写机制**：
-   - 先在内存中完成所有表项合法性与重复性校验，全部通过后再落盘；
+   - 先在内存中完成所有表项合法性、重复性与代码文本生成校验，通过后再按序落盘回写（内容未变化的文件跳过写入并在日志提示“无变化”）；
    - `tb/env/dut_protocol.sv`：整体替换 `get_instruction_table`、`is_kind_head`、`is_in_handshake` 三个函数；
-   - `tb/env/dut_txn.sv` 与 `tb/env/dut_pkg.sv`：仅更新 `// >>> GUI-MANAGED BEGIN ... // <<< GUI-MANAGED END` 托管区块，保留区块外手写代码；
-   - `tb/tests/tc_*.sv`：文件头带 `// GUI-GENERATED-TESTCASE (ut_gui)` 标记，拒绝覆盖同名非 GUI 手写用例；已被删除的 GUI 用例文件会在下次点击“生成代码”时同步清理。
-8. **执行区（`执行` 分组框）与双输出面板**：
-   - 5 项控制：**用例下拉框**（含 `tc_sanity` 及用例配置表中的所有用例）、**随机种子输入框**（整数，留空则使用 Makefile 默认 `SEED`）、**激励笔数输入框**（正整数，传入 `TXN_NUM`，留空则使用 Makefile 默认值）、**编译运行**（在 `sim/` 下异步执行 `make all TC=<tc> [SEED=<seed>] [TXN_NUM=<n>]`）、**查看波形**（执行 `make gui TC=<tc> [SEED=<seed>]`）；
-   - 底部左右双输出框：左侧（宽度 35%）记录新增、保存、删除、生成与执行等操作日志；右侧（宽度 65%）实时流式显示编译与仿真输出。
+   - `tb/env/dut_txn.sv` 与 `tb/env/dut_pkg.sv`：仅更新 `// >>> GUI-MANAGED BEGIN ... // <<< GUI-MANAGED END` 托管区块（分别插入在 `constraint c_user_custom {` 之后与 `endpackage` 之前），保留区块外手写代码；
+   - `tb/tests/tc_*.sv`：文件头带 `// GUI-GENERATED-TESTCASE (ut_gui)` 标记，落盘前校验目标文件若已存在且不含该标记则拒绝覆盖（保护手写用例）；已被删除的 GUI 用例文件（仅限仍含该标记的文件）会在下次点击 `生成代码` 时同步清理。
+8. **底部操作栏（`生成代码` / `执行`）与双输出面板**：
+   - 同一工具栏卡片左侧布置 `生成代码` 按钮、分隔线与 `执行` 标签，接着是 **用例下拉框**（含 `tc_sanity` 及用例配置表中合法用例，展开时动态刷新）、**随机种子输入框**（纯数字整数，留空使用 Makefile 默认 `SEED`）、**激励笔数输入框**（正整数，传入 `TXN_NUM`，留空使用 Makefile 默认值）；右侧为 **编译运行**（在 `sim/` 下异步执行 `make all TC=<tc> [SEED=<seed>] [TXN_NUM=<n>]`，运行期间禁用按钮防重入，关闭主窗口时自动中止运行中的编译/仿真进程）与 **查看波形**（执行 `make gui TC=<tc> [SEED=<seed>]`）；
+   - 底部为可拖拽分隔条的 `ttk.PanedWindow` 左右双输出面板（默认比例 35% / 65%）：左侧 **操作日志**（带 `[HH:MM:SS]` 时间戳与状态着色）记录新增、保存、删除、生成与执行记录；右侧 **编译运行输出**（深色终端着色 + `自动滚底` 复选框）实时流式显示合并后的编译与仿真 stdout/stderr 输出；两侧均提供 `清空` 按钮。
 9. **配置持久化（`ut_gui_config.json`）**：
-   - 点击 `生成代码` 或关闭 GUI 时自动将 DUT 元数据与界面全部配置保存至 `<ut_dir>/ut_gui_config.json`（关闭主窗口前会自动保存所有仍处于打开状态的二级弹窗）；下次通过 `--gui` 打开时自动恢复。
+   - 生成 UT 后首次带 `--gui` 启动时会立即刷新并写入 `dut` 元数据（保留已有 `gui` 配置）；此后在点击 `生成代码` **成功**时或关闭 GUI 时自动保存全部配置至 `<ut_dir>/ut_gui_config.json`（校验/写入失败时不会覆盖原配置；关闭主窗口前会自动保存所有仍处于打开状态的二级弹窗），下次通过 `--gui` 打开时自动恢复。
 
 ### 6.3 `gui/` 目录模块说明
 
@@ -834,12 +840,12 @@ GUI 从上至下分为配置区（不滚动，随表项增删自动紧凑伸缩�
 ### Q5：仿真出现期望值与实际值错位，或仿真结束时报 `MISSING` / `UNEXPECTED` 事务怎么排查？
 * **排查步骤**：
   1. 检查 `dut_protocol.sv` 中的 `get_instruction_table()`（`in_beats` 与 `out_lat` 延迟列表）和 `is_kind_head()`（默认 `1'b0`）是否与 DUT 真实时序一致；
-  2. 若使用 `dut_rm_pipe`，检查其 `LATENCY` 参数是否与 DUT 真实流水线级数一致；
+  2. 若使用 `dut_rm_pipe`，确认指令表 `out_lat`（优先）与构造参数 `LATENCY`（`out_lat` 为空或为 `'{0}` 且 `LATENCY > 0` 时回落）均与 DUT 真实流水线延迟一致；
   3. 检查 `dut_protocol.sv` 中的 `is_in_handshake()` 与（如修改了）`is_out_handshake()` 条件是否准确，避免漏采或重复采样；
   4. 若启用了中途异步复位，检查自定义 RM 子类若有内部状态变量（如计数器、累加器），是否在重写的 `on_reset()` 中执行清零并调用 `super.on_reset()`。
 
 ### Q6：某些输出信号在特定模式下是“无关项（Don't Care）”或受字节使能 `wstrb` 掩码控制，如何精准控制比对？
-* **解决**：每个输出字段在 `dut_txn` 中均内置了独立的 `bit check_<port>` 控制位且**默认为 `1'b0`（不比对）**。您只需在 RM 的 `calc_expected()` / `calc_multicycle()` 中**仅对当前模式有效的输出字段**置 `exp_txn.check_<port> = 1'b1;` 即可；未置 `1'b1` 的字段会自动跳过比对并在计分板差异表中标注 `[SKIP]`。若需按字节局部掩码比对，再覆写 `dut_txn::compare_fields()` 即可。
+* **解决**：每个输出字段在 `dut_txn` 中均内置了独立的 `bit check_<port>` 控制位且**默认为 `1'b0`（不比对）**。您只需在 RM 的 `calc_expected()` / `calc_pipe_expected()` / `calc_multicycle()` 中**仅对当前模式有效的输出字段**置 `exp_txn.check_<port> = 1'b1;` 即可；未置 `1'b1` 的字段会自动跳过比对并在计分板差异表中标注 `[SKIP]`。若需按字节局部掩码比对，再覆写 `dut_txn::compare_fields()` 即可。
 
 ### Q7：如果发送大量激励（例如 `+TXN_NUM=100000` 或 `+TC=all`）时触发了 `[WATCHDOG] Simulation timed out` 怎么办？
 * **解决**：无需重新编译，直接在仿真运行命令中调大 `+TIMEOUT`（单位 `ns`，默认 `1000000` 即 `1ms`）即可，例如追加 `+TIMEOUT=50000000`（50ms）。
