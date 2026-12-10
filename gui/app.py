@@ -13,7 +13,7 @@ from . import patcher as P
 from . import theme as T
 from .popups import PopupManager
 from .runner import MakeRunner
-from .theme import PAL, make_card, setup_fonts, sym
+from .theme import PAL, make_card, reinforce_style_fonts, setup_fonts, sym
 from .widgets import GridTable, OutputPanels, Row, ToolTip, make_copy_text
 
 
@@ -35,6 +35,7 @@ class App:
             on_busy=lambda busy: self.btn_run.state(["disabled"] if busy else ["!disabled"]),
         )
         self._load()
+        reinforce_style_fonts(root)
         root.protocol("WM_DELETE_WINDOW", self.on_close)
 
     @staticmethod

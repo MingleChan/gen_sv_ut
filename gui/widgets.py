@@ -7,7 +7,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import Any, Callable, Dict, List, Optional
 
-from .theme import PAL, make_card, sym
+from .theme import PAL, get_font, make_card, sym
 
 
 class ToolTip:
@@ -226,7 +226,7 @@ def make_copy_text(parent, title: str, lines, badge_bg: str, badge_fg: str, righ
     ttk.Label(hdr, text=title, style="HeadTitle.TLabel").pack(side="left", padx=7, pady=3)
     badge_txt = sym(f"{len(lines)} · 可滚动", f"{len(lines)} (可滚动)") if len(lines) > 10 else str(len(lines))
     tk.Label(hdr, text=badge_txt, bg=badge_bg, fg=badge_fg, padx=6, pady=0,
-             font=("TkDefaultFont", 8, "bold")).pack(side="right", padx=6, pady=3)
+             font=get_font(hdr, "badge")).pack(side="right", padx=6, pady=3)
     tk.Frame(box, bg="#E2E8F0", height=1).pack(fill="x")
 
     inner = ttk.Frame(box, style="Card.TFrame")
