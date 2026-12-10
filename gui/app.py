@@ -14,7 +14,7 @@ from . import theme as T
 from .popups import PopupManager
 from .runner import MakeRunner
 from .theme import PAL, make_card, reinforce_style_fonts, setup_fonts, sym
-from .widgets import GridTable, OutputPanels, Row, ToolTip, make_copy_text
+from .widgets import GridTable, OutputPanels, Row, ScrollableFrame, ToolTip, make_copy_text
 
 
 class App:
@@ -24,6 +24,10 @@ class App:
         self.in_sigs, self.all_sigs = P.signal_names(self.dut)
         self.loading = False
         self._keep: List[Any] = []
+        self._user_resized = False
+        self._ignoring_cfg = True
+        self._expected_h: Optional[int] = None
+        self._cfg_token: Optional[str] = None
         self.popups = PopupManager(root)
         root.title(f"gen_sv_ut GUI - {self.dut['module']}")
         root.minsize(1060, 620)
@@ -36,6 +40,14 @@ class App:
         )
         self._load()
         reinforce_style_fonts(root)
+        self._init_geometry()
+        root.bind("<Configure>", self._on_root_configure, add="+")
+        if self._cfg_token is not None:
+            try:
+                root.after_cancel(self._cfg_token)
+            except tk.TclError:
+                pass
+        self._cfg_token = root.after(200, self._arm_resize_watch)
         root.protocol("WM_DELETE_WINDOW", self.on_close)
 
     @staticmethod
@@ -48,34 +60,111 @@ class App:
         dims = re.findall(r"\[[^\]]*\]", p.get("text", ""))
         return " ".join(dims) if dims else "1"
 
+    def _max_win_height(self) -> int:
+        sh = self.root.winfo_screenheight()
+        if sh <= 0:
+            sh = 900
+        return max(620, min(sh - 90, int(sh * 0.86)))
+
+    def _is_zoomed(self) -> bool:
+        try:
+            if self.root.state() == "zoomed":
+                return True
+        except tk.TclError:
+            pass
+        try:
+            return bool(self.root.attributes("-zoomed"))
+        except tk.TclError:
+            return False
+
+    def _arm_resize_watch(self):
+        if self.root.winfo_exists():
+            self._expected_h = self.root.winfo_height()
+            self._ignoring_cfg = False
+
+    def _on_root_configure(self, event):
+        if event.widget is not self.root or self._ignoring_cfg:
+            return
+        if self._expected_h is not None and abs(event.height - self._expected_h) > 2:
+            self._user_resized = True
+
+    def _set_win_height(self, width: int, height: int):
+        self._ignoring_cfg = True
+        self._expected_h = height
+        self.root.geometry(f"{width}x{height}")
+        if self._cfg_token is not None:
+            try:
+                self.root.after_cancel(self._cfg_token)
+            except tk.TclError:
+                pass
+        self._cfg_token = self.root.after(150, self._arm_resize_watch)
+
+    def _init_geometry(self):
+        self.root.update_idletasks()
+        top_h = self.top_bar.winfo_reqheight() + 16
+        content_h = self.main.winfo_reqheight()
+        bot_h = self.bottom.winfo_reqheight() + 16
+        max_h = self._max_win_height()
+        max_scroll_h = max(220, max_h - top_h - bot_h)
+        init_scroll_h = min(max(content_h, 220), max_scroll_h)
+        self.scroll_area.canvas.configure(height=init_scroll_h)
+        self.root.update_idletasks()
+        win_w = max(self.root.winfo_reqwidth(), 1060)
+        win_h = min(max(top_h + init_scroll_h + bot_h, 620), max_h)
+        self._set_win_height(win_w, win_h)
+        self.scroll_area.refresh_scroll()
+
     def _fit(self):
-        """Shrink/grow the window to the natural content height (no leftover blank space)."""
+        """Grow/shrink window up to screen cap when not manually resized, and sync middle scrollbar."""
         if not self.root.winfo_ismapped():
             return
         self.root.update_idletasks()
-        rh, cur = self.root.winfo_reqheight(), self.root.winfo_height()
-        if rh != cur:
-            self.root.geometry(f"{self.root.winfo_width()}x{rh}")
+        if not self._user_resized and not self._is_zoomed():
+            cur_w, cur_h = self.root.winfo_width(), self.root.winfo_height()
+            cur_scroll_h = self.scroll_area.winfo_height()
+            content_h = self.main.winfo_reqheight()
+            if cur_scroll_h > 1:
+                desired_h = cur_h + (content_h - cur_scroll_h)
+                new_h = min(max(desired_h, 620), self._max_win_height())
+                if new_h != cur_h:
+                    self._set_win_height(cur_w, new_h)
+        self.scroll_area.refresh_scroll()
+
+    def _on_row_added(self, msg: str, row: Row):
+        self.log(msg)
+        if not self.loading:
+            target = row.del_btn or next(iter(row.widgets.values()), None)
+            self.root.after_idle(lambda w=target: self.scroll_area.see_widget(w))
 
     # ------------------------------------------------------------ layout
     def _build(self):
         r = self.root
-        bottom = ttk.Frame(r)
-        bottom.pack(side="bottom", fill="both", expand=True, padx=10, pady=(4, 10))
-        self.main = ttk.Frame(r)
-        self.main.pack(side="top", fill="x", padx=10, pady=(10, 2))
-        self._build_info_card(self.main)
+        self.top_bar = ttk.Frame(r)
+        self.top_bar.pack(side="top", fill="x", padx=10, pady=(10, 6))
+        self._build_header_card(self.top_bar)
+
+        self.v_pane = ttk.PanedWindow(r, orient="vertical")
+        self.v_pane.pack(side="top", fill="both", expand=True, padx=10, pady=(0, 10))
+
+        self.scroll_area = ScrollableFrame(self.v_pane)
+        self.main = self.scroll_area.inner
+        self._build_ports_card(self.main)
         self._build_cond_card(self.main)
         self._build_tables(self.main)
-        self._build_action_bar(bottom)
-        self.outputs = OutputPanels(bottom)
+
+        self.bottom = ttk.Frame(self.v_pane)
+        self._build_action_bar(self.bottom)
+        self.outputs = OutputPanels(self.bottom)
         self.outputs.pack(fill="both", expand=True)
 
-    def _build_info_card(self, parent):
-        c_info = make_card(parent)
-        c_info.pack(fill="x", pady=(0, 6))
-        hdr = ttk.Frame(c_info, style="Card.TFrame")
-        hdr.pack(fill="x", padx=8, pady=(7, 5))
+        self.v_pane.add(self.scroll_area, weight=1)
+        self.v_pane.add(self.bottom, weight=0)
+
+    def _build_header_card(self, parent):
+        c_hdr = make_card(parent)
+        c_hdr.pack(fill="x")
+        hdr = ttk.Frame(c_hdr, style="Card.TFrame")
+        hdr.pack(fill="x", padx=8, pady=7)
         ttk.Label(hdr, text="UT 工程", style="Badge.TLabel").pack(side="left", padx=(0, 8))
         ttk.Label(hdr, text="路径", style="CardMuted.TLabel").pack(side="left", padx=(0, 4))
         v_dir = tk.StringVar(value=str(self.out_dir))
@@ -98,8 +187,11 @@ class App:
             command=lambda: self.popups.edit_file(self.out_dir, "sim/Makefile", self.log),
         ).pack(side="left")
 
-        boxes = ttk.Frame(c_info, style="Card.TFrame")
-        boxes.pack(fill="x", padx=8, pady=(0, 8))
+    def _build_ports_card(self, parent):
+        c_ports = make_card(parent)
+        c_ports.pack(fill="x", pady=(0, 6))
+        boxes = ttk.Frame(c_ports, style="Card.TFrame")
+        boxes.pack(fill="x", padx=8, pady=8)
         params = [(p["name"], self._param_val(p)) for p in self.dut["params"]]
         ins = [(p["name"], self._port_width(p)) for p in self.dut["ports"] if p["direction"] == "input"]
         outs = [(p["name"], self._port_width(p)) for p in self.dut["ports"] if p["direction"] != "input"]
@@ -140,7 +232,7 @@ class App:
                  "tip": "包首拍判定条件(is_kind_head)，直接写端口名，如 a_vld_i === 1'b1；写回时自动加 beat. 前缀并整体加括号"},
             ],
             title="指令类型表", hint="悬停列名查看填写说明",
-            on_add=lambda r: self.log("指令类型表: 新增一行"),
+            on_add=lambda r: self._on_row_added("指令类型表: 新增一行", r),
             on_remove=lambda r: self.log("指令类型表: 删除一行"),
             on_change=self._instr_changed, on_layout=self._fit,
             unique=lambda s: s.strip(), first_label="指令类型名 ",
@@ -161,7 +253,7 @@ class App:
                         "inside: (1,2,5,[8:10])；rand: 不可输入"},
             ],
             title="激励配置表",
-            on_add=lambda r: self.log("激励配置表: 新增一行"),
+            on_add=lambda r: self._on_row_added("激励配置表: 新增一行", r),
             on_remove=lambda r: self.log("激励配置表: 删除一行"),
             on_change=self._stim_changed, on_layout=self._fit,
             unique=lambda s: s.strip(), first_label="信号 ",
@@ -169,7 +261,7 @@ class App:
         self.t_stim.pack(fill="x", padx=8, pady=6)
 
         c_case = make_card(parent)
-        c_case.pack(fill="x", pady=(0, 4))
+        c_case.pack(fill="x", pady=(0, 2))
         self.t_case = GridTable(
             c_case,
             [
@@ -189,7 +281,7 @@ class App:
                  "enabled": lambda r: bool(r.vars["kind"].get().strip()), "command": self.edit_rm},
             ],
             title="用例配置表", extras={"custom": [], "rm_code": ""},
-            on_add=lambda r: self.log("用例配置表: 新增一个用例"),
+            on_add=lambda r: self._on_row_added("用例配置表: 新增一个用例", r),
             on_remove=self._case_removed, confirm_remove=self._confirm_case, on_layout=self._fit,
             unique=lambda s: re.sub("^tc_", "", s.strip().lower()), first_label="用例名 ",
         )
@@ -348,6 +440,12 @@ class App:
         self.runner.start(self.out_dir, target, self.run_case.get(), self.seed.get(), self.txn_num.get())
 
     def on_close(self):
+        if self._cfg_token is not None:
+            try:
+                self.root.after_cancel(self._cfg_token)
+            except tk.TclError:
+                pass
+            self._cfg_token = None
         self.popups.close_all()
         self.save_config()
         self.runner.stop()

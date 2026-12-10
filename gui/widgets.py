@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Reusable tkinter/ttk widgets: ToolTip, GridTable, port/param list box, and split output panels."""
+"""Reusable tkinter/ttk widgets: ToolTip, ScrollableFrame, GridTable, port/param list box, and split output panels."""
 
 import copy
 import time
@@ -35,6 +35,130 @@ class ToolTip:
         if self.tw:
             self.tw.destroy()
             self.tw = None
+
+
+class ScrollableFrame(ttk.Frame):
+    """Vertically scrollable container whose inner frame tracks viewport width and auto-toggles its scrollbar."""
+
+    def __init__(self, master, wheel_px: int = 40):
+        super().__init__(master)
+        self._sb_visible = False
+        self._wheel_px = wheel_px
+        self.canvas = tk.Canvas(
+            self, bg=PAL["bg"], bd=0, highlightthickness=0, yscrollincrement=1,
+        )
+        self.vsb = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=self.vsb.set)
+        self.inner = ttk.Frame(self.canvas)
+        self._win_id = self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
+
+        self.canvas.grid(row=0, column=0, sticky="nsew")
+        self.vsb.grid(row=0, column=1, sticky="ns", padx=(4, 0))
+        self.vsb.grid_remove()
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(0, weight=1)
+
+        self.inner.bind("<Configure>", self._on_content_configure)
+        self.canvas.bind("<Configure>", self._on_canvas_configure)
+
+        top = self.winfo_toplevel()
+        for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            top.bind(ev, self._on_wheel, add="+")
+
+    def _on_canvas_configure(self, event):
+        if event.width > 1:
+            self.canvas.itemconfigure(self._win_id, width=event.width)
+        self._update_scroll()
+
+    def _on_content_configure(self, _event=None):
+        self._update_scroll()
+
+    def refresh_scroll(self):
+        self._update_scroll()
+
+    def _update_scroll(self):
+        content_h = self.inner.winfo_reqheight()
+        content_w = max(self.canvas.winfo_width(), self.inner.winfo_reqwidth(), 1)
+        view_h = self.canvas.winfo_height()
+        sr_h = max(content_h, view_h, 1)
+        self.canvas.configure(scrollregion=(0, 0, content_w, sr_h))
+        need_sb = view_h > 1 and content_h > view_h + 1
+        if need_sb != self._sb_visible:
+            self._sb_visible = need_sb
+            if need_sb:
+                self.vsb.grid()
+            else:
+                self.vsb.grid_remove()
+        if not need_sb:
+            self.canvas.yview_moveto(0.0)
+        elif view_h > 1 and self.canvas.canvasy(view_h) > sr_h:
+            self.canvas.yview_moveto(max(0.0, (sr_h - view_h) / sr_h))
+
+    def _is_descendant(self, widget) -> bool:
+        if widget is None or isinstance(widget, str):
+            return False
+        cur = widget
+        while cur is not None:
+            if cur is self:
+                return True
+            cur = getattr(cur, "master", None)
+        return False
+
+    def _wheel_steps(self, event) -> int:
+        num = getattr(event, "num", 0)
+        if num == 4:
+            return -self._wheel_px
+        if num == 5:
+            return self._wheel_px
+        delta = getattr(event, "delta", 0)
+        if delta == 0:
+            return 0
+        if abs(delta) >= 120:
+            return int(-delta / 120) * self._wheel_px
+        return int(-delta * max(self._wheel_px // 4, 1))
+
+    def _on_wheel(self, event):
+        w = getattr(event, "widget", None)
+        if not self._is_descendant(w):
+            return
+        if isinstance(w, (ttk.Scrollbar, tk.Scrollbar)):
+            return
+        if isinstance(w, tk.Text):
+            try:
+                top_f, bot_f = w.yview()
+                if top_f > 0.0 or bot_f < 1.0:
+                    return
+            except tk.TclError:
+                return
+        if not self._sb_visible:
+            return
+        steps = self._wheel_steps(event)
+        if steps:
+            self.canvas.yview_scroll(steps, "units")
+
+    def see_widget(self, widget):
+        """Scroll just enough to bring a descendant widget into the visible viewport."""
+        if widget is None or not widget.winfo_exists():
+            return
+        self.update_idletasks()
+        self._update_scroll()
+        if not self._sb_visible:
+            return
+        sr_h = max(self.inner.winfo_reqheight(), 1)
+        view_h = self.canvas.winfo_height()
+        if view_h <= 1 or sr_h <= view_h:
+            return
+        inner_y0 = self.inner.winfo_rooty()
+        w_top = widget.winfo_rooty() - inner_y0
+        w_bot = w_top + widget.winfo_height()
+        vis_top = self.canvas.canvasy(0)
+        vis_bot = vis_top + view_h
+        if w_bot > vis_bot:
+            target_top = min(w_bot - view_h + 8, sr_h - view_h)
+            self.canvas.yview_moveto(max(0.0, target_top / sr_h))
+        elif w_top < vis_top:
+            target_top = max(w_top - 8, 0)
+            self.canvas.yview_moveto(target_top / sr_h)
 
 
 class Row:
@@ -147,6 +271,15 @@ class GridTable(ttk.Frame):
             col_idx, minsize=self._col_widths[col_idx], weight=self._col_weights[col_idx],
         )
 
+    def _forward_wheel(self, event):
+        cur = self.master
+        while cur is not None:
+            if isinstance(cur, ScrollableFrame):
+                cur._on_wheel(event)
+                break
+            cur = getattr(cur, "master", None)
+        return "break"
+
     def _add_click(self):
         row = self.add_row()
         if self.on_add:
@@ -173,6 +306,8 @@ class GridTable(ttk.Frame):
                         self.body, textvariable=var, state="readonly", width=1,
                         font="TkFixedFont", postcommand=lambda r=row, c=col: self._fill(r, c),
                     )
+                    for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+                        w.bind(ev, self._forward_wheel)
                     row.widgets[key] = w
                     self._fill(row, col)
             row.widgets[key] = w
