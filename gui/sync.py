@@ -447,76 +447,8 @@ def parse_protocol_file(
 
 # ------------------------------------------------------------------ dut_txn.sv parser
 def parse_stim_block(text: str, in_sigs: List[str]) -> Optional[List[Dict[str, str]]]:
-    """Parse GUI-MANAGED constraint block inside dut_txn.sv. Returns None if no managed block exists."""
-    pat = re.compile(
-        r"^[ \t]*" + re.escape(P.BEGIN_KEY) + r"[^\n]*\n(.*?)^[ \t]*" + re.escape(P.END) + r"[^\n]*\n?",
-        re.M | re.S,
-    )
-    m = pat.search(text)
-    if not m:
-        return None
-    block = m.group(1)
-    in_set = set(in_sigs)
-    rows: List[Dict[str, str]] = []
-    seen = set()
-    buf: List[str] = []
-
-    def _flush_stmt(stmt: str):
-        s = " ".join(stmt.split()).strip()
-        if not s:
-            return
-        s = re.sub(r"^soft\s+", "", s)
-        m_eq = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*==\s*(.+)$", s)
-        if m_eq:
-            sig, val = m_eq.group(1), m_eq.group(2).strip()
-            if sig in in_set and sig not in seen:
-                seen.add(sig)
-                rows.append({"sig": sig, "typ": "fixed", "val": val})
-            return
-        m_in = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s+inside\s*\{(.*)\}$", s)
-        if m_in:
-            sig, inner = m_in.group(1), m_in.group(2).strip()
-            if sig in in_set and sig not in seen:
-                seen.add(sig)
-                rows.append({"sig": sig, "typ": "inside", "val": f"({inner})"})
-            return
-        m_dist = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s+dist\s*\{(.*)\}$", s)
-        if m_dist:
-            sig, inner = m_dist.group(1), m_dist.group(2).strip()
-            if sig in in_set and sig not in seen:
-                pairs: List[str] = []
-                for it in _split_top_str(inner, ","):
-                    if not it:
-                        continue
-                    mp = re.match(r"^(.+?)\s*:(?:=|/)\s*(.+)$", it)
-                    if mp:
-                        pairs.append(f"{mp.group(1).strip()}:{mp.group(2).strip()}")
-                if pairs:
-                    seen.add(sig)
-                    rows.append({"sig": sig, "typ": "dist", "val": f"({','.join(pairs)})"})
-
-    for raw_line in block.splitlines():
-        m_rand = re.match(r"^\s*//\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*rand\b", raw_line)
-        if m_rand and not buf:
-            sig = m_rand.group(1)
-            if sig in in_set and sig not in seen:
-                seen.add(sig)
-                rows.append({"sig": sig, "typ": "rand", "val": ""})
-            continue
-        code_part = _strip_comments(raw_line).strip()
-        if not code_part:
-            continue
-        buf.append(code_part)
-        joined = " ".join(buf)
-        if ";" in joined:
-            parts = joined.split(";")
-            for p in parts[:-1]:
-                _flush_stmt(p)
-            tail = parts[-1].strip()
-            buf = [tail] if tail else []
-    if buf:
-        _flush_stmt(" ".join(buf))
-    return rows
+    """Parse all GUI-representable stimulus constraints from dut_txn.sv (managed block and manual constraints)."""
+    return P.scan_txn_stim(text, in_sigs)
 
 
 # ------------------------------------------------------------------ SV class index & inheritance resolution
@@ -934,7 +866,7 @@ def sync_from_code(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> List[str]:
             if updated_parts:
                 msgs.append(f"已从 {proto_rel} 同步: {', '.join(updated_parts)}")
 
-    # 2. tb/env/dut_txn.sv -> stim (GUI-MANAGED block only, preserving outside hand-written constraints)
+    # 2. tb/env/dut_txn.sv -> stim (GUI-MANAGED block + manual top-level simple constraints)
     txn_rel = "tb/env/dut_txn.sv"
     txn_fp = out / txn_rel
     txn_txt = _read_norm(txn_fp)

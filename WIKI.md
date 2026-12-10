@@ -688,7 +688,7 @@ GUI（最小窗口 `1060×620`）从上至下分为固定顶部的 **UT 工程�
    - 底部为可拖拽分隔条的 `ttk.PanedWindow` 左右双输出面板（默认比例 35% / 65%）：左侧 **操作日志**（带 `[HH:MM:SS]` 时间戳与状态着色）记录新增、保存、删除、生成与执行记录；右侧 **编译运行输出**（深色终端着色 + `自动滚底` 复选框）实时流式显示合并后的编译与仿真 stdout/stderr 输出；两侧均提供 `清空` 按钮。
 9. **配置持久化与手改代码自动回读（`ut_gui_config.json`）**：
    - 生成 UT 后首次带 `--gui` 启动时会立即刷新并写入 `dut` 元数据与文件指纹（保留已有 `gui` 配置）；此后在点击 `生成代码` **成功**时或关闭 GUI 时自动保存全部配置至 `<ut_dir>/ut_gui_config.json`（校验/写入失败时不会覆盖原配置；关闭主窗口前会自动保存所有仍处于打开状态的二级弹窗），下次通过 `--gui` 打开时自动恢复；
-   - **手改代码自动回显与继承链追溯**：重新打开已有 UT 目录的 GUI 时，工具自动比对 `tb/env/` 与 `tb/tests/` 下 SV 文件指纹（`file_hashes`），回读手改的 `dut_protocol.sv`、`dut_txn.sv`（托管区块）及所有使用 `` `DUT_REGISTER_TEST `` 注册的测试用例（不含内置 `tc_sanity`，但 `tc_sanity` 与未注册父类均纳入类索引）；若子用例未重写 `build()` / `customize_txn()` 或其绑定的 RM 继承自父类/内置 `dut_rm.sv`，自动沿 TC 与 RM 继承链向上追溯生效的 `env.add_rm()`、自定义信号与 `calc_expected` / `calc_pipe_expected` / `calc_multicycle` 算法代码并回显至界面；当依赖的父类或 RM 文件发生修改时同样触发子用例自动重同步，未改动磁盘代码时保留未落盘的 GUI 草稿。
+   - **手改代码自动回显与继承链追溯**：重新打开已有 UT 目录的 GUI 时，工具自动比对 `tb/env/` 与 `tb/tests/` 下 SV 文件指纹（`file_hashes`），回读手改的 `dut_protocol.sv`、`dut_txn.sv`（同时识别托管区块与 `constraint` 块内手写的 `==` / `inside` / `dist` / `// <sig>: rand` 顶层约束，点击 `生成代码` 时自动迁入托管区块去重，且完整保留 `if` / `->` / 位切片等复杂手写约束）及所有使用 `` `DUT_REGISTER_TEST `` 注册的测试用例（不含内置 `tc_sanity`，但 `tc_sanity` 与未注册父类均纳入类索引）；若子用例未重写 `build()` / `customize_txn()` 或其绑定的 RM 继承自父类/内置 `dut_rm.sv`，自动沿 TC 与 RM 继承链向上追溯生效的 `env.add_rm()`、自定义信号与 `calc_expected` / `calc_pipe_expected` / `calc_multicycle` 算法代码并回显至界面；当依赖的父类或 RM 文件发生修改时同样触发子用例自动重同步，未改动磁盘代码时保留未落盘的 GUI 草稿。
 
 ### 6.3 `gui/` 目录模块说明
 

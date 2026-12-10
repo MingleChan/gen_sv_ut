@@ -4,7 +4,7 @@
 import pathlib
 import re
 import textwrap
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 BEGIN_KEY = "// >>> GUI-MANAGED BEGIN"
 BEGIN = BEGIN_KEY + " (由 ut_gui 生成, 请勿手工修改此区块)"
@@ -251,6 +251,268 @@ def gen_stim_constraints(stim: List[Dict[str, str]], in_sigs: List[str]) -> List
     return lines
 
 
+_TXN_COMMENT_OR_STR_RE = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', re.S)
+
+
+def _mask_sv_comments(text: str) -> str:
+    def _repl(m: re.Match) -> str:
+        s = m.group(0)
+        return s if s.startswith('"') else re.sub(r"[^\n]", " ", s)
+    return _TXN_COMMENT_OR_STR_RE.sub(_repl, text)
+
+
+def _extract_balanced_brace(text: str, open_idx: int) -> Tuple[Optional[str], int]:
+    if open_idx < 0 or open_idx >= len(text) or text[open_idx] != "{":
+        return None, -1
+    depth, in_str, i, n = 0, False, open_idx, len(text)
+    while i < n:
+        ch = text[i]
+        if in_str:
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+        else:
+            if ch == '"':
+                in_str = True
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    return text[open_idx + 1: i], i
+        i += 1
+    return None, -1
+
+
+def _has_top_level_op(s: str, ops: Tuple[str, ...]) -> bool:
+    depth, in_str, i, n = 0, False, 0, len(s)
+    while i < n:
+        ch = s[i]
+        if in_str:
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+            i += 1
+            continue
+        if ch == '"':
+            in_str = True
+            i += 1
+            continue
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth = max(0, depth - 1)
+        elif depth == 0:
+            for op in ops:
+                if s[i: i + len(op)] == op:
+                    return True
+        i += 1
+    return False
+
+
+def parse_simple_stim_stmt(stmt_masked: str, in_set) -> Optional[Dict[str, str]]:
+    """Parse one top-level SV constraint statement into {sig, typ, val} if GUI-representable."""
+    s = " ".join(stmt_masked.rstrip().rstrip(";").split())
+    if not s:
+        return None
+    s = re.sub(r"^soft\s+", "", s)
+    if _has_top_level_op(s, ("<->", "->", "&&", "||")):
+        return None
+
+    m_in = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s+inside\s*(\{.*\})$", s)
+    if m_in:
+        sig, brace_part = m_in.group(1), m_in.group(2)
+        if sig in in_set:
+            inner, end = _extract_balanced_brace(brace_part, 0)
+            if inner is not None and end == len(brace_part) - 1 and inner.strip():
+                return {"sig": sig, "typ": "inside", "val": f"({inner.strip()})"}
+        return None
+
+    m_dist = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s+dist\s*(\{.*\})$", s)
+    if m_dist:
+        sig, brace_part = m_dist.group(1), m_dist.group(2)
+        if sig in in_set:
+            inner, end = _extract_balanced_brace(brace_part, 0)
+            if inner is not None and end == len(brace_part) - 1:
+                pairs: List[str] = []
+                for it in _split_top(inner, ","):
+                    if not it:
+                        continue
+                    mp = re.match(r"^(.+?)\s*:(?:=|/)\s*(.+)$", it)
+                    if not mp:
+                        return None
+                    pairs.append(f"{mp.group(1).strip()}:{mp.group(2).strip()}")
+                if pairs:
+                    return {"sig": sig, "typ": "dist", "val": f"({','.join(pairs)})"}
+        return None
+
+    cmp_ops = ("===", "!==", "==", "!=", "<=", ">=", "<", ">")
+    m_eq = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*==\s*(.+)$", s)
+    if m_eq:
+        sig, val = m_eq.group(1), m_eq.group(2).strip()
+        if sig in in_set and val and not _has_top_level_op(val, cmp_ops):
+            return {"sig": sig, "typ": "fixed", "val": val}
+    m_rev = re.match(r"^(.+?)\s*==\s*([A-Za-z_][A-Za-z0-9_]*)$", s)
+    if m_rev:
+        val, sig = m_rev.group(1).strip(), m_rev.group(2)
+        if sig in in_set and val and not _has_top_level_op(val, cmp_ops):
+            return {"sig": sig, "typ": "fixed", "val": val}
+    return None
+
+
+def _find_constraint_blocks(masked: str) -> List[Tuple[str, int, int]]:
+    """Return [(name, body_start, body_end)] for all `constraint <name> { ... }` blocks."""
+    out: List[Tuple[str, int, int]] = []
+    pat = re.compile(r"\bconstraint\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{")
+    pos = 0
+    while True:
+        m = pat.search(masked, pos)
+        if not m:
+            break
+        brace_idx = m.end() - 1
+        inner, end_idx = _extract_balanced_brace(masked, brace_idx)
+        if inner is None:
+            break
+        out.append((m.group(1), brace_idx + 1, end_idx))
+        pos = end_idx + 1
+    return out
+
+
+def _iter_constraint_items(
+    raw_text: str, masked: str, body_start: int, body_end: int
+) -> List[Tuple[str, int, int]]:
+    """Return top-level items inside [body_start, body_end): ('rand'|'stmt', abs_start, abs_end)."""
+    items: List[Tuple[str, int, int]] = []
+    stmt_start = body_start
+    brace_d, paren_d, in_str = 0, 0, False
+    i = body_start
+    while i < body_end:
+        ch = masked[i]
+        if in_str:
+            if ch == "\\" and i + 1 < body_end:
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+            i += 1
+            continue
+        # Detect top-level `// <sig>: rand` line when no statement has started yet
+        if brace_d == 0 and paren_d == 0 and raw_text[i: i + 2] == "//":
+            if not masked[stmt_start: i].strip():
+                nl = raw_text.find("\n", i, body_end)
+                line_end = nl if nl >= 0 else body_end
+                if re.match(r"//\s*[A-Za-z_][A-Za-z0-9_]*\s*:\s*rand\b", raw_text[i: line_end]):
+                    items.append(("rand", i, line_end))
+                    stmt_start = line_end + (1 if nl >= 0 else 0)
+                    i = stmt_start
+                    continue
+        if ch == '"':
+            in_str = True
+        elif ch in "([":
+            paren_d += 1
+        elif ch in ")]":
+            paren_d = max(0, paren_d - 1)
+        elif ch == "{":
+            brace_d += 1
+        elif ch == "}":
+            brace_d = max(0, brace_d - 1)
+            if brace_d == 0 and paren_d == 0:
+                seg = masked[stmt_start: i + 1].lstrip()
+                # Block constraints like `if (...) { ... }`, `else { ... }`, `foreach (...) { ... }`,
+                # or `(cond) -> { ... }` terminate on `}` without a trailing `;`.
+                if re.match(r"^(?:if|else|foreach)\b", seg) or _has_top_level_op(seg, ("->", "<->")):
+                    stmt_start = i + 1
+        elif ch == ";" and brace_d == 0 and paren_d == 0:
+            items.append(("stmt", stmt_start, i + 1))
+            stmt_start = i + 1
+        i += 1
+    return items
+
+
+def scan_txn_stim(text: str, in_sigs: List[str]) -> Optional[List[Dict[str, str]]]:
+    """Parse all GUI-representable stimulus constraints from dut_txn.sv (managed block + user constraints)."""
+    masked = _mask_sv_comments(text)
+    blocks = _find_constraint_blocks(masked)
+    if not blocks:
+        return None
+    in_set = set(in_sigs)
+    rows: List[Dict[str, str]] = []
+    idx_by_sig: Dict[str, int] = {}
+
+    def _put(item: Dict[str, str]):
+        sig = item["sig"]
+        if sig in idx_by_sig:
+            rows[idx_by_sig[sig]] = item
+        else:
+            idx_by_sig[sig] = len(rows)
+            rows.append(item)
+
+    for _cname, bstart, bend in blocks:
+        for kind, s0, s1 in _iter_constraint_items(text, masked, bstart, bend):
+            if kind == "rand":
+                m_r = re.match(r"//\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*rand\b", text[s0: s1])
+                if m_r and m_r.group(1) in in_set:
+                    _put({"sig": m_r.group(1), "typ": "rand", "val": ""})
+            else:
+                parsed = parse_simple_stim_stmt(masked[s0: s1], in_set)
+                if parsed is not None:
+                    _put(parsed)
+    return rows
+
+
+def strip_simple_stim_outside_managed(text: str, in_sigs: List[str]) -> str:
+    """Remove top-level GUI-representable constraints outside GUI-MANAGED so write-back never duplicates/conflicts."""
+    masked = _mask_sv_comments(text)
+    managed_pat = re.compile(
+        r"^[ \t]*" + re.escape(BEGIN_KEY) + r"[^\n]*\n.*?^[ \t]*" + re.escape(END) + r"[^\n]*\n?",
+        re.M | re.S,
+    )
+    m_mg = managed_pat.search(text)
+    mg_span = (m_mg.start(), m_mg.end()) if m_mg else None
+    in_set = set(in_sigs)
+
+    removals: List[Tuple[int, int]] = []
+    for _cname, bstart, bend in _find_constraint_blocks(masked):
+        for kind, s0, s1 in _iter_constraint_items(text, masked, bstart, bend):
+            # Locate the first real token inside [s0, s1)
+            tok_s = s0
+            if kind == "stmt":
+                while tok_s < s1 and masked[tok_s].isspace():
+                    tok_s += 1
+            if mg_span and mg_span[0] <= tok_s < mg_span[1]:
+                continue
+            if kind == "rand":
+                m_r = re.match(r"//\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*rand\b", text[s0: s1])
+                if not (m_r and m_r.group(1) in in_set):
+                    continue
+            else:
+                if parse_simple_stim_stmt(masked[s0: s1], in_set) is None:
+                    continue
+
+            # Expand to full line(s) only when no other code shares the first/last line and strictly inside [bstart, bend]
+            ls = text.rfind("\n", 0, tok_s) + 1
+            nl = text.find("\n", s1)
+            le = (nl + 1) if nl >= 0 else len(text)
+            lead_ok = ls >= bstart and not text[ls: tok_s].strip()
+            tail_txt = text[s1: (nl if nl >= 0 else len(text))]
+            tail_ok = le <= bend and (not tail_txt.strip() or tail_txt.lstrip().startswith("//"))
+            if lead_ok and tail_ok:
+                removals.append((ls, le))
+            else:
+                removals.append((tok_s, s1))
+
+    if not removals:
+        return text
+    out = text
+    for rs, re_idx in reversed(sorted(removals)):
+        out = out[:rs] + out[re_idx:]
+    return out
+
+
 # ------------------------------------------------------------------ RM / testcases
 def infer_rm(instr: Dict[str, Any] = None) -> Tuple[str, int]:
     """(rm_type, N) from one validated instruction row. None -> comb."""
@@ -457,6 +719,16 @@ def apply_all(out_dir, cfg: Dict[str, Any]) -> List[str]:
 
     p = env_dir / "dut_txn.sv"
     t = _read(p)
+    t = strip_simple_stim_outside_managed(t, in_sigs)
+    t = re.sub(
+        r"^([ \t]*)(constraint\s+c_user_custom\s*\{)[ \t]*([^\n{}]*)\}",
+        lambda m: (
+            f"{m.group(1)}{m.group(2)}\n"
+            + (f"{m.group(1)}    {m.group(3).strip()}\n" if m.group(3).strip() else "")
+            + f"{m.group(1)}}}"
+        ),
+        t, count=1, flags=re.M,
+    )
     lines = cons if cons else []
     t = _patch_marked(t, r"^[ \t]*constraint\s+c_user_custom\s*\{[^\n]*\n", lines, "        ", True)
     msgs.append(f"回写 tb/env/dut_txn.sv ({len(cons)} 条激励约束)" if _write(p, t) else "dut_txn.sv 无变化")
