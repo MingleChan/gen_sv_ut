@@ -5,7 +5,7 @@ import pathlib
 import textwrap
 import tkinter as tk
 from tkinter import messagebox, ttk
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable, Dict, List, Optional
 
 from . import patcher as P
 from .syntax import LANG_LABELS, SyntaxHighlighter, detect_lang
@@ -156,19 +156,19 @@ class PopupManager:
         win.protocol("WM_DELETE_WINDOW", close)
         self._popups[key] = (win, close)
 
-    def edit_rm(self, case_row: Row, kind: str, instr: Dict[str, Any],
+    def edit_rm(self, case_row: Row, kind: str, instr: Optional[Dict[str, Any]],
                 on_saved: Callable[[], None], log_fn: Callable[[str], None]):
         key = ("rm", id(case_row))
         if self._reuse(key):
             return
         rtype, n = P.infer_rm(instr)
-        multi_out = len(instr["lat"]) > 1
-        default = textwrap.dedent(P.default_rm_code(rtype, kind, multi_out))
+        multi_out = bool(instr and len(instr["lat"]) > 1)
+        default = textwrap.dedent(P.default_rm_code(rtype, kind or "-", multi_out))
         cur = textwrap.dedent(case_row.extra["rm_code"] or default)
         base = case_row.vars["name"].get().strip().lower() or "?"
         fn = P.rm_func_name(rtype, multi_out)
         tip = (
-            f"指令 '{kind}' {sym('→', '->')} dut_rm_{rtype}"
+            f"指令 '{kind or '全部'}' {sym('→', '->')} dut_rm_{rtype}"
             + (f" #({n})" if n else "")
             + f"，编辑 {fn} 整个函数（关闭窗口自动保存）"
         )
@@ -178,4 +178,4 @@ class PopupManager:
             case_row.extra["rm_code"] = "" if textwrap.dedent(content).strip() == default.strip() else content
             on_saved()
             log_fn(f"用例 '{base}': 保存 RM判定 ({fn})")
-        self.open_text(f"RM判定 - {base} / {kind}", cur, save, tip, key=key, lang="sv")
+        self.open_text(f"RM判定 - {base} / {kind or '全部'}", cur, save, tip, key=key, lang="sv")

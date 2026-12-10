@@ -184,7 +184,7 @@ def _extract_func_span(masked_text: str, name: str) -> Optional[Tuple[int, int, 
     pat = re.compile(
         r"^[ \t]*(?:(?:virtual|static|protected|local)\s+)*function\b[^\n;]*?\b"
         + re.escape(name)
-        + r"\s*\([^;]*;(.*?)^[ \t]*endfunction\b[^\n]*",
+        + r"\s*(?:\([^;]*\))?\s*;(.*?)^[ \t]*endfunction\b[^\n]*",
         re.M | re.S,
     )
     m = pat.search(masked_text)
@@ -564,7 +564,7 @@ def parse_classes_in_text(rel_path: str, raw_text: str) -> List[ClassDef]:
         if semi < 0:
             break
         hdr_no_params = _strip_hash_params(masked[m.end(): semi])
-        m_ext = re.search(r"\bextends\s+([A-Za-z_][A-Za-z0-9_]*)\b", hdr_no_params)
+        m_ext = re.search(r"\bextends\s+(?:[A-Za-z_][A-Za-z0-9_]*::)*([A-Za-z_][A-Za-z0-9_]*)\b", hdr_no_params)
         parent = m_ext.group(1) if m_ext else None
 
         m_end = end_re.search(masked, semi + 1)
@@ -607,14 +607,20 @@ def build_class_index(out_dir: pathlib.Path) -> Tuple[Dict[str, ClassDef], Dict[
     return classes, file_hashes
 
 
-def _find_var_type(var_name: str, scopes: List[str]) -> Optional[str]:
+def _find_var_type(
+    var_name: str, scopes: List[str], _seen: Optional[Set[str]] = None
+) -> Optional[str]:
     """Find declared SV class type of `var_name` across ordered scope strings."""
+    seen = set(_seen) if _seen else set()
+    if var_name in seen:
+        return None
+    seen.add(var_name)
     decl_re = re.compile(
         r"(?:^|[;\n])[ \t]*(?:(?:protected|local|static|automatic|rand)\s+)*"
         r"([A-Za-z_][A-Za-z0-9_]*)\s+"
         r"(?:[A-Za-z_][A-Za-z0-9_]*\s*(?:=\s*[^,;]+)?,\s*)*"
         + re.escape(var_name)
-        + r"\b\s*(?:=|;)",
+        + r"\b\s*(?:=|;|,)",
         re.M,
     )
     assign_re = re.compile(
@@ -629,8 +635,8 @@ def _find_var_type(var_name: str, scopes: List[str]) -> Optional[str]:
                 # If declared polymorphically as dut_rm_base, check for `var = sub_var;`
                 if typ == "dut_rm_base":
                     ma = assign_re.search(clean)
-                    if ma and ma.group(1) != var_name:
-                        sub_t = _find_var_type(ma.group(1), scopes)
+                    if ma and ma.group(1) not in seen:
+                        sub_t = _find_var_type(ma.group(1), scopes, seen)
                         if sub_t:
                             return sub_t
                 return typ

@@ -429,8 +429,24 @@ def apply_all(out_dir, cfg: Dict[str, Any]) -> List[str]:
             raise PatchError(f"用例名重复: {tc}")
         tcs[tc] = txt
 
+    tests_dir = out / "tb" / "tests"
+    env_dir = out / "tb" / "env"
+    # Pre-check testcase file safety before writing anything to disk
+    comment_re = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', re.S)
+    for tc in tcs:
+        if tc == "tc_sanity":
+            raise PatchError("用例名 'tc_sanity' 为内置基础用例, 请换一个用例名")
+        fp = tests_dir / f"{tc}.sv"
+        if fp.is_file():
+            existing = fp.read_text(encoding="utf-8")
+            if TC_MARK not in existing:
+                clean = comment_re.sub(lambda m: m.group(0) if m.group(0).startswith('"') else "", existing)
+                if not re.search(r"`DUT_REGISTER_TEST\s*\(", clean):
+                    raise PatchError(
+                        f"tb/tests/{tc}.sv 已存在且不是已注册用例 (`DUT_REGISTER_TEST`), 拒绝覆盖; 请换一个用例名"
+                    )
+
     msgs: List[str] = []
-    env_dir, tests_dir = out / "tb" / "env", out / "tb" / "tests"
 
     p = env_dir / "dut_protocol.sv"
     t = _read(p)
@@ -448,22 +464,34 @@ def apply_all(out_dir, cfg: Dict[str, Any]) -> List[str]:
     tests_dir.mkdir(parents=True, exist_ok=True)
     for tc, txt in tcs.items():
         fp = tests_dir / f"{tc}.sv"
-        if fp.is_file() and TC_MARK not in fp.read_text(encoding="utf-8"):
-            raise PatchError(f"tb/tests/{tc}.sv 已存在且不是 GUI 生成的文件, 拒绝覆盖; 请换一个用例名")
-    for tc, txt in tcs.items():
-        _write(tests_dir / f"{tc}.sv", txt)
-        msgs.append(f"生成用例 tb/tests/{tc}.sv")
+        changed = _write(fp, txt)
+        msgs.append(f"生成用例 tb/tests/{tc}.sv" if changed else f"tb/tests/{tc}.sv 无变化")
+    removed_tcs: List[str] = []
     for old in cfg.get("generated_tcs", []):
         if old not in tcs:
             fp = tests_dir / f"{old}.sv"
             if fp.is_file() and TC_MARK in fp.read_text(encoding="utf-8"):
                 fp.unlink()
+                removed_tcs.append(old)
                 msgs.append(f"删除已移除的用例文件 tb/tests/{old}.sv")
     cfg["generated_tcs"] = list(tcs.keys())
 
     p = env_dir / "dut_pkg.sv"
     t = _read(p)
-    inc = [f'`include "{tc}.sv"' for tc in tcs]
+    # Remove any dead outside `include` lines for unlinked testcase files
+    for old in removed_tcs:
+        t = re.sub(r'^[ \t]*`include\s+"' + re.escape(f"{old}.sv") + r'"[^\n]*\n?', "", t, flags=re.M)
+    # Skip adding duplicate `include` inside GUI-MANAGED if already included outside the managed block
+    block_re = re.compile(
+        r"^[ \t]*" + re.escape(BEGIN_KEY) + r"[^\n]*\n.*?^[ \t]*" + re.escape(END) + r"[^\n]*\n?",
+        re.M | re.S,
+    )
+    outside = comment_re.sub(
+        lambda m: m.group(0) if m.group(0).startswith('"') else "",
+        block_re.sub("", t),
+    )
+    outside_incs = set(re.findall(r'^[ \t]*`include\s+"([^"]+)"', outside, re.M))
+    inc = [f'`include "{tc}.sv"' for tc in tcs if f"{tc}.sv" not in outside_incs]
     t = _patch_marked(t, r"^[ \t]*endpackage", inc, "    ", False)
     msgs.append(f"回写 tb/env/dut_pkg.sv (include {len(inc)} 个用例)" if _write(p, t) else "dut_pkg.sv 无变化")
     return msgs
