@@ -24,7 +24,7 @@
 | 维度 | 核心亮点说明 |
 | :--- | :--- |
 | **1. 零第三方依赖，内网即拿即用** | `gen_sv_ut.py` 与 `gui/` **100% 仅使用 Python 3.8+ 标准库**（`re`、`argparse`、`pathlib`、`dataclasses`、`tkinter` 等），无需安装 `jinja2`、`pyverilog`、`PyQt` 等任何外部包，直接拷贝至离线隔离的 Linux EDA 服务器即可运行。 |
-| **2. 纯 SV 轻量面向对象，零 UVM 负担** | 不依赖 UVM 库，免去宏展开与编译期开销；保留 OOP 虚方法多态、去 `case` 化的**自注册工厂模式**（`` `DUT_REGISTER_TEST ``）与运行时 Plusargs 动态配置，遵循 IEEE 1800-2017 标准语法（适配 UVS、Xcelium、Questa 等主流仿真器）。 |
+| **2. 纯 SV 轻量面向对象，零 UVM 负担** | 不依赖 UVM 库，免去宏展开与编译期开销；保留 OOP 虚方法多态、去 `case` 化的**自注册工厂模式**（`` `DUT_REGISTER_TEST ``）与运行时 Plusargs 动态配置，遵循 IEEE 1800-2017 标准语法（适配 UVS 仿真器）。 |
 | **3. 迷你预处理与高鲁棒 RTL 解析** | 内置纯标准库预处理器，支持 `-I`（`` `include ``）与 `-D`（`` `define `` / `` `ifdef `` / `` `elsif `` / `` `else `` / `` `endif ``）；自动剥离注释与 `(* ... *)` 属性，兼容 **ANSI / 非 ANSI**、粘性端口、`wire logic` 双修饰符、`localparam` 依赖闭包裁剪、`signed`、`inout` 三态及**多维非打包数组全展开**。 |
 | **4. 协议与算法集中收口** | 所有指令表、包首/握手判定与控制位默认值统一收口至 `tb/env/dut_protocol.sv`，黄金算法收口至 `tb/env/dut_rm.sv`，无需改动底层驱动/监听/接口组件，隐藏 `ut_epoch` 等内部机制。 |
 | **5. 0ns 异步复位硬件门控与输出位置化窗口** | `dut_if` 内置独立 `drv_cb`/`mon_cb`（`#1step`/`#0`，约定 `drv_cb` 只写、`mon_cb` 只读）及 **`ut_enabled + ut_epoch` 0ns 硬件门控**；`dut_monitor` 按 kind 维护**输出位置化窗口**（指令表 `out_lat` 列表逐输出拍倒计数，经 `get_instr_cfg` 派生访问），并向多个 RM **内联扇出**采样流，配合 `0ps` `mon_step_ev` 同步事件，无 `#1ps` 延时技巧。 |
@@ -46,7 +46,7 @@
 
 ### 2.1 运行环境要求
 * **Python 版本**：Python 3.8 及以上（Linux / Windows / macOS 均可）；如需使用 `--gui`，要求 Python 带标准库 `tkinter`（Linux 若精简安装需安装系统 `python3-tk`）。
-* **EDA 仿真器**：支持 SystemVerilog IEEE 1800-2017 标准的仿真器，包括**合见工软 UVS + UVD**（`sim/Makefile` 默认预置）、Cadence Xcelium、Mentor Questa 等。
+* **EDA 仿真器**：**合见工软 UVS + UVD**（`sim/Makefile` 默认预置，支持 SystemVerilog IEEE 1800-2017 标准）。
 
 ### 2.2 Python 生成脚本命令行参数
 
@@ -88,11 +88,11 @@ python3 gen_sv_ut.py -f ./rtl/my_core.sv -m my_core -o ./ut_my_core --clk core_c
 
 **第 2 步：进入 `sim/` 目录编译与运行**
 
-生成的 `sim/Makefile` 已内置合见工软 **UVS + UVD** 的完整构建规则，同时兼容手工调用 Xcelium 等仿真器：
+生成的 `sim/Makefile` 已内置合见工软 **UVS + UVD** 的完整构建规则：
 ```bash
 cd ./ut_delay1/sim
 
-# 方式 A：使用内置 Makefile（合见工软 UVS + UVD）
+# 使用内置 Makefile（合见工软 UVS + UVD）
 make comp                               # 仅编译（生成 ./uvsim）
 make all TC=tc_sanity SEED=42 WAVE=1    # 编译 + 指定用例/种子运行并导出 USDB 波形
 make run TC=tc_sanity TXN_NUM=200       # 仅运行（复用已编译的 ./uvsim）
@@ -100,10 +100,6 @@ make gui TC=tc_sanity SEED=42           # 用 UVD 打开设计库与波形
 make regress                            # 按 REGRESS_TCS x REGRESS_SEEDS 批量回归并汇总报告
 make cov_gui TC=tc_sanity SEED=42       # 用 UVD 打开覆盖率数据库
 make clean                              # 清理除 Makefile 外的全部临时产物
-
-# 方式 B：使用 Cadence Xcelium 编译并运行
-xrun -64bit -sv -timescale 1ns/1ps -access +rwc \
-    -f ../rtl/rtl.f -f ../tb/tb.f -top tb_top +TC=tc_sanity +TXN_NUM=200
 ```
 
 > [!TIP]
