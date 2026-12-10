@@ -4,6 +4,7 @@
 import copy
 import time
 import tkinter as tk
+from tkinter import font as tkfont
 from tkinter import messagebox, ttk
 from typing import Any, Callable, Dict, List, Optional
 
@@ -47,6 +48,8 @@ class Row:
 class GridTable(ttk.Frame):
     """Table with '+' button (optionally inline with title); header visible only while rows exist."""
 
+    _MIN_COL_W = 48
+
     def __init__(
         self, master, columns: List[Dict[str, Any]], extras: Optional[Dict[str, Any]] = None,
         on_change: Optional[Callable] = None, on_add: Optional[Callable] = None,
@@ -63,6 +66,7 @@ class GridTable(ttk.Frame):
         )
         self.rows: List[Row] = []
         self._head: List[Any] = []
+        self._drag = None
         top = ttk.Frame(self, style="Card.TFrame")
         top.pack(fill="x")
         if title:
@@ -74,8 +78,74 @@ class GridTable(ttk.Frame):
             ttk.Label(top, text=hint, style="CardMuted.TLabel").pack(side="right")
         self.body = ttk.Frame(self, style="Card.TFrame")
         self._body_shown = False
-        for j, col in enumerate(columns):
-            self.body.columnconfigure(j, weight=col.get("weight", 0))
+        self._default_col_widths = [self._calc_initial_col_width(col) for col in columns]
+        self._col_widths = list(self._default_col_widths)
+        self._col_weights = [col.get("weight", 0) for col in columns]
+        for j in range(len(columns)):
+            self.body.columnconfigure(j, minsize=self._col_widths[j], weight=self._col_weights[j])
+
+    def _measure_font(self, font_obj, text: str, fallback_per_char: int = 8) -> int:
+        if isinstance(font_obj, tkfont.Font):
+            try:
+                return int(font_obj.measure(text))
+            except tk.TclError:
+                pass
+        try:
+            return int(tkfont.nametofont(str(font_obj)).measure(text))
+        except tk.TclError:
+            return len(text) * fallback_per_char
+
+    def _calc_initial_col_width(self, col: Dict[str, Any]) -> int:
+        kind = col["kind"]
+        chars = int(col.get("width", 12))
+        title_px = self._measure_font(get_font(self, "bold"), col.get("title", ""), 12) + 24
+        if kind == "button":
+            char_px = max(self._measure_font(get_font(self, "base"), "0", 8), 7)
+            px = chars * char_px + 22
+        else:
+            char_px = max(self._measure_font("TkFixedFont", "0", 8), 7)
+            pad = 34 if kind == "combo" else 20
+            px = chars * char_px + pad
+        if col.get("weight", 0) > 0:
+            # 自适应列保留适度下限，既能默认撑满卡片剩余宽度，又允许拖宽前面列时平滑让出空间
+            return max(title_px, min(px, 140), self._MIN_COL_W)
+        return max(title_px, px, self._MIN_COL_W)
+
+    def _start_resize(self, col_idx: int, bar: tk.Frame, event):
+        try:
+            cur_w = self.body.grid_bbox(col_idx, 0)[2]
+        except tk.TclError:
+            cur_w = 0
+        if cur_w <= 0:
+            cur_w = self._col_widths[col_idx]
+        self._drag = (col_idx, event.x_root, cur_w, bar)
+        bar.configure(bg=PAL["primary"])
+
+    def _do_resize(self, event):
+        if not self._drag:
+            return
+        col_idx, start_x, start_w, _bar = self._drag
+        new_w = max(self._MIN_COL_W, start_w + (event.x_root - start_x))
+        self._col_widths[col_idx] = new_w
+        if self._col_weights[col_idx] > 0:
+            self._col_weights[col_idx] = 0
+        self.body.columnconfigure(col_idx, minsize=new_w, weight=self._col_weights[col_idx])
+
+    def _end_resize(self, _event=None):
+        if not self._drag:
+            return
+        bar = self._drag[3]
+        self._drag = None
+        if bar.winfo_exists():
+            bar.configure(bg=PAL["border"])
+
+    def _reset_col_width(self, col_idx: int):
+        self._drag = None
+        self._col_widths[col_idx] = self._default_col_widths[col_idx]
+        self._col_weights[col_idx] = self.columns[col_idx].get("weight", 0)
+        self.body.columnconfigure(
+            col_idx, minsize=self._col_widths[col_idx], weight=self._col_weights[col_idx],
+        )
 
     def _add_click(self):
         row = self.add_row()
@@ -90,17 +160,17 @@ class GridTable(ttk.Frame):
         for col in self.columns:
             key, kind = col["key"], col["kind"]
             if kind == "button":
-                w = ttk.Button(self.body, width=col.get("width", 14),
+                w = ttk.Button(self.body, width=1,
                                command=lambda r=row, c=col: c["command"](r))
             else:
                 var = tk.StringVar(value=str(values.get(key, "")))
                 var.trace_add("write", lambda *a, r=row, k=key: self._changed(r, k))
                 row.vars[key] = var
                 if kind == "entry":
-                    w = ttk.Entry(self.body, textvariable=var, width=col.get("width", 12), font="TkFixedFont")
+                    w = ttk.Entry(self.body, textvariable=var, width=1, font="TkFixedFont")
                 else:
                     w = ttk.Combobox(
-                        self.body, textvariable=var, state="readonly", width=col.get("width", 12),
+                        self.body, textvariable=var, state="readonly", width=1,
                         font="TkFixedFont", postcommand=lambda r=row, c=col: self._fill(r, c),
                     )
                     row.widgets[key] = w
@@ -183,10 +253,28 @@ class GridTable(ttk.Frame):
         if not self.rows:
             return
         for j, col in enumerate(self.columns):
-            a = ttk.Label(self.body, text=col["title"], style="ColHead.TLabel")
+            self.body.columnconfigure(j, minsize=self._col_widths[j], weight=self._col_weights[j])
+            hcell = tk.Frame(self.body, bg=PAL["card"], bd=0, highlightthickness=0)
+            a = ttk.Label(hcell, text=col["title"], style="ColHead.TLabel", anchor="w")
             ToolTip(a, col["tip"])
-            a.grid(row=0, column=j, padx=3, pady=(0, 2), sticky="w")
-            self._head.append(a)
+            grip = tk.Frame(hcell, width=7, bg=PAL["card"], cursor="sb_h_double_arrow", bd=0)
+            grip.pack_propagate(False)
+            bar = tk.Frame(grip, width=1, bg=PAL["border"], bd=0)
+            bar.pack(side="right", fill="y", padx=(0, 2), pady=2)
+            for h in (grip, bar):
+                h.bind("<Enter>", lambda _e, b=bar: b.configure(bg=PAL["primary"]))
+                h.bind("<Leave>", lambda _e, b=bar: b.configure(bg=PAL["border"]) if not self._drag else None)
+                h.bind("<ButtonPress-1>", lambda e, idx=j, b=bar: self._start_resize(idx, b, e))
+                h.bind("<B1-Motion>", self._do_resize)
+                h.bind("<ButtonRelease-1>", self._end_resize)
+                h.bind("<Double-Button-1>", lambda _e, idx=j: self._reset_col_width(idx))
+            grip.pack(side="right", fill="y")
+            a.pack(side="left", fill="both", expand=True, padx=(3, 0))
+            hdr_h = max(a.winfo_reqheight(), 20)
+            hcell.configure(height=hdr_h)
+            hcell.pack_propagate(False)
+            hcell.grid(row=0, column=j, pady=(0, 2), sticky="ew")
+            self._head.append(hcell)
         for i, row in enumerate(self.rows):
             for j, col in enumerate(self.columns):
                 row.widgets[col["key"]].grid(row=i + 1, column=j, padx=3, pady=2, sticky="ew")
