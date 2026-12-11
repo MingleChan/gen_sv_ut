@@ -6,6 +6,7 @@ import hashlib
 import pathlib
 import re
 import textwrap
+import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from . import patcher as P
@@ -519,20 +520,23 @@ def parse_classes_in_text(rel_path: str, raw_text: str) -> List[ClassDef]:
     return out
 
 
-def build_class_index(out_dir: pathlib.Path) -> Tuple[Dict[str, ClassDef], Dict[str, str]]:
+def build_class_index(
+    out_dir: pathlib.Path, preloaded: Optional[Dict[str, str]] = None
+) -> Tuple[Dict[str, ClassDef], Dict[str, str]]:
     """Scan tb/env/**/*.sv and tb/tests/**/*.sv -> ({class_name: ClassDef}, {rel_path: sha256})."""
     out = pathlib.Path(out_dir)
     classes: Dict[str, ClassDef] = {}
     file_hashes: Dict[str, str] = {}
+    cache = preloaded or {}
     for sub in ("tb/env", "tb/tests"):
         d = out / sub
         if not d.is_dir():
             continue
         for fp in sorted(d.rglob("*.sv")):
-            txt = _read_norm(fp)
+            rel = fp.relative_to(out).as_posix()
+            txt = cache[rel] if rel in cache else _read_norm(fp)
             if txt is None:
                 continue
-            rel = fp.relative_to(out).as_posix()
             file_hashes[rel] = _sha256_text(txt)
             for cdef in parse_classes_in_text(rel, txt):
                 classes[cdef.name] = cdef
@@ -791,29 +795,103 @@ def parse_registered_testcase(
 
 
 # ------------------------------------------------------------------ hash tracking & sync
-def snapshot_hashes(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> Dict[str, str]:
-    """Compute SHA-256 hashes of all SV files under tb/env and tb/tests (used for change detection)."""
+_RACY_NS = 2_000_000_000  # 2s window to guard against same-tick mtime collisions
+
+
+def _iter_sv_files(out_dir: pathlib.Path) -> List[Tuple[str, pathlib.Path]]:
     out = pathlib.Path(out_dir)
-    hashes: Dict[str, str] = {}
+    files: List[Tuple[str, pathlib.Path]] = []
     for sub in ("tb/env", "tb/tests"):
         d = out / sub
         if not d.is_dir():
             continue
         for fp in sorted(d.rglob("*.sv")):
-            txt = _read_norm(fp)
-            if txt is not None:
-                hashes[fp.relative_to(out).as_posix()] = _sha256_text(txt)
+            files.append((fp.relative_to(out).as_posix(), fp))
+    return files
+
+
+def _file_stat_sig(fp: pathlib.Path) -> Optional[List[int]]:
+    try:
+        st = fp.stat()
+        return [int(st.st_mtime_ns), int(st.st_size)]
+    except OSError:
+        return None
+
+
+def snapshot_state(out_dir: pathlib.Path) -> Tuple[Dict[str, str], Dict[str, List[int]]]:
+    """Compute (file_hashes, file_stats) for all SV files under tb/env and tb/tests."""
+    hashes: Dict[str, str] = {}
+    stats: Dict[str, List[int]] = {}
+    for rel, fp in _iter_sv_files(out_dir):
+        sig = _file_stat_sig(fp)
+        txt = _read_norm(fp)
+        if txt is not None:
+            hashes[rel] = _sha256_text(txt)
+            if sig is not None:
+                stats[rel] = sig
+    return hashes, stats
+
+
+def snapshot_hashes(out_dir: pathlib.Path, cfg: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
+    """Compute SHA-256 hashes of all SV files under tb/env and tb/tests (used for change detection)."""
+    hashes, _stats = snapshot_state(out_dir)
     return hashes
 
 
-def _should_sync_file(
-    fp: pathlib.Path, rel: str, cur_hash: str, saved_hashes: Dict[str, str],
-    cfg_mtime: float, has_saved_hashes: bool, sv_has_data: bool, gui_has_data: bool,
+def update_snapshot(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> None:
+    """Refresh cfg['file_hashes'] and cfg['file_stats'] from current disk state."""
+    hashes, stats = snapshot_state(out_dir)
+    cfg["file_hashes"] = hashes
+    cfg["file_stats"] = stats
+
+
+def _detect_disk_changes(
+    out_dir: pathlib.Path, saved_hashes: Dict[str, str], saved_stats: Dict[str, Any]
+) -> Tuple[Dict[str, str], Dict[str, List[int]], Set[str], Set[str], Dict[str, str]]:
+    """Fast stat-first change detector.
+
+    Returns (cur_hashes, cur_stats, changed_or_added, deleted, loaded_texts).
+    Unchanged files outside the 2s racy-mtime window are never opened or read.
+    """
+    now_ns = time.time_ns()
+    cur_hashes: Dict[str, str] = {}
+    cur_stats: Dict[str, List[int]] = {}
+    changed_or_added: Set[str] = set()
+    loaded_texts: Dict[str, str] = {}
+    has_saved = bool(saved_hashes)
+
+    for rel, fp in _iter_sv_files(out_dir):
+        sig = _file_stat_sig(fp)
+        if sig is None:
+            continue
+        cur_stats[rel] = sig
+        prev_hash = saved_hashes.get(rel) if has_saved else None
+        prev_stat = saved_stats.get(rel) if isinstance(saved_stats, dict) else None
+        if (
+            prev_hash is not None
+            and isinstance(prev_stat, list)
+            and prev_stat == sig
+            and abs(now_ns - sig[0]) >= _RACY_NS
+        ):
+            cur_hashes[rel] = prev_hash
+            continue
+        txt = _read_norm(fp)
+        if txt is None:
+            continue
+        h = _sha256_text(txt)
+        cur_hashes[rel] = h
+        if (not has_saved) or prev_hash != h:
+            changed_or_added.add(rel)
+            loaded_texts[rel] = txt
+
+    deleted = (set(saved_hashes.keys()) - set(cur_hashes.keys())) if has_saved else set()
+    return cur_hashes, cur_stats, changed_or_added, deleted, loaded_texts
+
+
+def _should_sync_legacy(
+    fp: pathlib.Path, cfg_mtime: float, sv_has_data: bool, gui_has_data: bool
 ) -> bool:
-    """Decide whether on-disk SV should overwrite GUI state (preserving un-generated GUI drafts)."""
-    if has_saved_hashes:
-        prev = saved_hashes.get(rel)
-        return prev != cur_hash
+    """Fallback sync decision for legacy ut_gui_config.json without file_hashes."""
     if sv_has_data:
         return True
     if gui_has_data:
@@ -825,12 +903,28 @@ def _should_sync_file(
 
 
 def sync_from_code(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> List[str]:
-    """Sync manual edits from UT SV files into cfg['gui'] in place. Returns log messages."""
+    """Sync manual edits from UT SV files into cfg['gui'] in place. Returns log messages.
+
+    Fast path: when file_hashes/file_stats show no file content changed, skips all SV parsing
+    (and all disk reads for files outside the 2s mtime-race window) so GUI loads directly
+    from ut_gui_config.json.
+    """
     out = pathlib.Path(out_dir)
     dut, gui = cfg["dut"], cfg["gui"]
-    in_sigs, all_sigs = P.signal_names(dut)
     saved_hashes: Dict[str, str] = dict(cfg.get("file_hashes") or {})
+    saved_stats: Dict[str, Any] = dict(cfg.get("file_stats") or {})
     has_saved = bool(saved_hashes)
+
+    cur_hashes, cur_stats, changed_or_added, deleted, loaded_texts = _detect_disk_changes(
+        out, saved_hashes, saved_stats
+    )
+
+    # Fast exit: nothing added, deleted, or modified -> load 100% from ut_gui_config.json!
+    if has_saved and not changed_or_added and not deleted:
+        cfg["file_stats"] = cur_stats
+        return []
+
+    in_sigs, all_sigs = P.signal_names(dut)
     cfg_fp = out / "ut_gui_config.json"
     try:
         cfg_mtime = cfg_fp.stat().st_mtime if cfg_fp.is_file() else 0.0
@@ -839,130 +933,134 @@ def sync_from_code(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> List[str]:
 
     msgs: List[str] = []
 
-    # 1. tb/env/dut_protocol.sv -> instrs + in_cond
+    # 1. tb/env/dut_protocol.sv -> instrs + in_cond (parse ONLY if changed or legacy config)
     proto_rel = "tb/env/dut_protocol.sv"
-    proto_fp = out / proto_rel
-    proto_txt = _read_norm(proto_fp)
-    if proto_txt is not None:
-        proto_hash = _sha256_text(proto_txt)
-        instrs, in_cond = parse_protocol_file(proto_txt, in_sigs, all_sigs)
-        sv_has_proto = bool((instrs and len(instrs) > 0) or (in_cond and in_cond.strip()))
-        gui_has_proto = bool(gui.get("instrs") or (gui.get("in_cond") or "").strip())
-        if _should_sync_file(proto_fp, proto_rel, proto_hash, saved_hashes, cfg_mtime,
-                             has_saved, sv_has_proto, gui_has_proto):
-            updated_parts: List[str] = []
-            if instrs is not None:
-                if instrs != gui.get("instrs", []):
-                    gui["instrs"] = instrs
-                    updated_parts.append(f"指令类型表 ({len(instrs)} 条)")
-            else:
-                msgs.append("提示: 未能自动解析 tb/env/dut_protocol.sv 中的 get_instruction_table，保留原指令类型表")
-            if in_cond is not None:
-                if in_cond != (gui.get("in_cond") or ""):
-                    gui["in_cond"] = in_cond
-                    updated_parts.append("输入采样条件")
-            else:
-                msgs.append("提示: 未能自动解析 tb/env/dut_protocol.sv 中的 is_in_handshake，保留原输入采样条件")
-            if updated_parts:
-                msgs.append(f"已从 {proto_rel} 同步: {', '.join(updated_parts)}")
+    if (not has_saved) or (proto_rel in changed_or_added):
+        proto_fp = out / proto_rel
+        proto_txt = loaded_texts.get(proto_rel)
+        if proto_txt is None:
+            proto_txt = _read_norm(proto_fp)
+        if proto_txt is not None:
+            instrs, in_cond = parse_protocol_file(proto_txt, in_sigs, all_sigs)
+            sv_has_proto = bool((instrs and len(instrs) > 0) or (in_cond and in_cond.strip()))
+            gui_has_proto = bool(gui.get("instrs") or (gui.get("in_cond") or "").strip())
+            if has_saved or _should_sync_legacy(proto_fp, cfg_mtime, sv_has_proto, gui_has_proto):
+                updated_parts: List[str] = []
+                if instrs is not None:
+                    if instrs != gui.get("instrs", []):
+                        gui["instrs"] = instrs
+                        updated_parts.append(f"指令类型表 ({len(instrs)} 条)")
+                else:
+                    msgs.append("提示: 未能自动解析 tb/env/dut_protocol.sv 中的 get_instruction_table，保留原指令类型表")
+                if in_cond is not None:
+                    if in_cond != (gui.get("in_cond") or ""):
+                        gui["in_cond"] = in_cond
+                        updated_parts.append("输入采样条件")
+                else:
+                    msgs.append("提示: 未能自动解析 tb/env/dut_protocol.sv 中的 is_in_handshake，保留原输入采样条件")
+                if updated_parts:
+                    msgs.append(f"已从 {proto_rel} 同步: {', '.join(updated_parts)}")
 
-    # 2. tb/env/dut_txn.sv -> stim (GUI-MANAGED block + manual top-level simple constraints)
+    # 2. tb/env/dut_txn.sv -> stim (parse ONLY if changed or legacy config)
     txn_rel = "tb/env/dut_txn.sv"
-    txn_fp = out / txn_rel
-    txn_txt = _read_norm(txn_fp)
-    if txn_txt is not None:
-        txn_hash = _sha256_text(txn_txt)
-        stim = parse_stim_block(txn_txt, in_sigs)
-        sv_has_stim = stim is not None and len(stim) > 0
-        gui_has_stim = bool(gui.get("stim"))
-        if _should_sync_file(txn_fp, txn_rel, txn_hash, saved_hashes, cfg_mtime,
-                             has_saved, sv_has_stim, gui_has_stim):
-            if stim is not None and stim != gui.get("stim", []):
-                gui["stim"] = stim
-                msgs.append(f"已从 {txn_rel} 同步: 激励配置表 ({len(stim)} 条)")
+    if (not has_saved) or (txn_rel in changed_or_added):
+        txn_fp = out / txn_rel
+        txn_txt = loaded_texts.get(txn_rel)
+        if txn_txt is None:
+            txn_txt = _read_norm(txn_fp)
+        if txn_txt is not None:
+            stim = parse_stim_block(txn_txt, in_sigs)
+            sv_has_stim = stim is not None and len(stim) > 0
+            gui_has_stim = bool(gui.get("stim"))
+            if has_saved or _should_sync_legacy(txn_fp, cfg_mtime, sv_has_stim, gui_has_stim):
+                if stim is not None and stim != gui.get("stim", []):
+                    gui["stim"] = stim
+                    msgs.append(f"已从 {txn_rel} 同步: 激励配置表 ({len(stim)} 条)")
 
-    # 3. All `DUT_REGISTER_TEST`-registered testcases under tb/tests/ (excluding built-in tc_sanity)
-    instr_by_name: Dict[str, Dict[str, Any]] = {}
-    for r in gui.get("instrs", []):
-        try:
-            v = P.validate_instrs([r])[0]
-            instr_by_name[v["name"]] = v
-        except P.PatchError:
-            pass
+    # 3. Registered testcases & RM inheritance (build class index ONLY if any non-protocol/non-txn SV changed)
+    non_proto_txn_changes = (changed_or_added | deleted) - {proto_rel, txn_rel}
+    if (not has_saved) or non_proto_txn_changes:
+        instr_by_name: Dict[str, Dict[str, Any]] = {}
+        for r in gui.get("instrs", []):
+            try:
+                v = P.validate_instrs([r])[0]
+                instr_by_name[v["name"]] = v
+            except P.PatchError:
+                pass
 
-    classes, cur_hashes = build_class_index(out)
-    # Map normalized tc_name -> ClassDef for every registered testcase in tb/tests/ (except built-in tc_sanity)
-    disk_reg: Dict[str, ClassDef] = {}
-    for cdef in classes.values():
-        if not cdef.rel_path.startswith("tb/tests/"):
-            continue
-        if not cdef.registered_name:
-            continue
-        if cdef.registered_name.lower() == "tc_sanity":
-            continue
-        try:
-            _b, tc_key = P.case_names(cdef.registered_name)
-        except P.PatchError:
-            continue
-        disk_reg[tc_key] = cdef
+        classes, _idx_hashes = build_class_index(out, preloaded=loaded_texts)
+        disk_reg: Dict[str, ClassDef] = {}
+        for cdef in classes.values():
+            if not cdef.rel_path.startswith("tb/tests/"):
+                continue
+            if not cdef.registered_name:
+                continue
+            if cdef.registered_name.lower() == "tc_sanity":
+                continue
+            try:
+                _b, tc_key = P.case_names(cdef.registered_name)
+            except P.PatchError:
+                continue
+            disk_reg[tc_key] = cdef
 
-    existing_cases: List[Dict[str, Any]] = list(gui.get("cases", []))
-    existing_by_tc: Dict[str, Dict[str, Any]] = {}
-    ordered_tcs: List[str] = []
-    unmapped_drafts: List[Dict[str, Any]] = []
-    for c in existing_cases:
-        try:
-            _b, tc = P.case_names(c.get("name", ""))
-            existing_by_tc[tc] = c
-            ordered_tcs.append(tc)
-        except P.PatchError:
-            unmapped_drafts.append(c)
+        existing_cases: List[Dict[str, Any]] = list(gui.get("cases", []))
+        existing_by_tc: Dict[str, Dict[str, Any]] = {}
+        ordered_tcs: List[str] = []
+        unmapped_drafts: List[Dict[str, Any]] = []
+        for c in existing_cases:
+            try:
+                _b, tc = P.case_names(c.get("name", ""))
+                existing_by_tc[tc] = c
+                ordered_tcs.append(tc)
+            except P.PatchError:
+                unmapped_drafts.append(c)
 
-    new_cases: List[Dict[str, Any]] = []
-    seen_tcs: Set[str] = set()
-    generated_set = set(cfg.get("generated_tcs") or [])
-    synced_tc_names: List[str] = []
-    removed_tc_names: List[str] = []
+        new_cases: List[Dict[str, Any]] = []
+        seen_tcs: Set[str] = set()
+        generated_set = set(cfg.get("generated_tcs") or [])
+        synced_tc_names: List[str] = []
+        removed_tc_names: List[str] = []
 
-    for tc in ordered_tcs:
-        seen_tcs.add(tc)
-        old_c = existing_by_tc[tc]
-        if tc in disk_reg:
-            cdef = disk_reg[tc]
-            parsed, dep_files = parse_registered_testcase(
-                cdef, classes, instr_by_name, in_sigs, existing_name=old_c.get("name"),
-            )
-            deps_changed = (not has_saved) or any(
-                saved_hashes.get(rel) != cur_hashes.get(rel) for rel in dep_files
-            )
-            if deps_changed:
-                if parsed != old_c:
-                    synced_tc_names.append(tc)
-                new_cases.append(parsed)
+        for tc in ordered_tcs:
+            seen_tcs.add(tc)
+            old_c = existing_by_tc[tc]
+            if tc in disk_reg:
+                cdef = disk_reg[tc]
+                parsed, dep_files = parse_registered_testcase(
+                    cdef, classes, instr_by_name, in_sigs, existing_name=old_c.get("name"),
+                )
+                deps_changed = (not has_saved) or any(
+                    (rel in changed_or_added) or (rel in deleted) for rel in dep_files
+                )
+                if deps_changed:
+                    if parsed != old_c:
+                        synced_tc_names.append(tc)
+                    new_cases.append(parsed)
+                else:
+                    new_cases.append(old_c)
             else:
-                new_cases.append(old_c)
-        else:
-            rel = f"tb/tests/{tc}.sv"
-            if (has_saved and rel in saved_hashes) or (not has_saved and tc in generated_set):
-                removed_tc_names.append(tc)
-            else:
-                new_cases.append(old_c)
+                rel = f"tb/tests/{tc}.sv"
+                if (has_saved and rel in saved_hashes) or (not has_saved and tc in generated_set):
+                    removed_tc_names.append(tc)
+                else:
+                    new_cases.append(old_c)
 
-    for tc, cdef in disk_reg.items():
-        if tc in seen_tcs:
-            continue
-        parsed, _dep_files = parse_registered_testcase(cdef, classes, instr_by_name, in_sigs)
-        new_cases.append(parsed)
-        synced_tc_names.append(tc)
+        for tc, cdef in disk_reg.items():
+            if tc in seen_tcs:
+                continue
+            parsed, _dep_files = parse_registered_testcase(cdef, classes, instr_by_name, in_sigs)
+            new_cases.append(parsed)
+            synced_tc_names.append(tc)
 
-    new_cases.extend(unmapped_drafts)
-    if synced_tc_names or removed_tc_names:
-        gui["cases"] = new_cases
-        if synced_tc_names:
-            msgs.append(f"已从代码同步用例: {', '.join(synced_tc_names)}")
-        if removed_tc_names:
-            msgs.append(f"检测到已删除的用例文件并移除: {', '.join(removed_tc_names)}")
-        cfg["generated_tcs"] = [tc for tc, cd in disk_reg.items() if cd.has_tc_mark]
+        new_cases.extend(unmapped_drafts)
+        if synced_tc_names or removed_tc_names:
+            gui["cases"] = new_cases
+            if synced_tc_names:
+                msgs.append(f"已从代码同步用例: {', '.join(synced_tc_names)}")
+            if removed_tc_names:
+                msgs.append(f"检测到已删除的用例文件并移除: {', '.join(removed_tc_names)}")
+            cfg["generated_tcs"] = [tc for tc, cd in disk_reg.items() if cd.has_tc_mark]
 
     cfg["file_hashes"] = cur_hashes
+    cfg["file_stats"] = cur_stats
     return msgs

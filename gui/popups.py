@@ -9,8 +9,8 @@ from typing import Any, Callable, Dict, List, Optional
 
 from . import patcher as P
 from .syntax import LANG_LABELS, SyntaxHighlighter, detect_lang
-from .theme import PAL, make_card, sym
-from .widgets import GridTable, Row
+from .theme import PAL, get_font, make_card, sym
+from .widgets import GridTable, Row, ScrollableFrame, ToolTip
 
 
 class PopupManager:
@@ -116,6 +116,24 @@ class PopupManager:
                 log_fn(f"保存 {rel} 失败: {ex}")
         self.open_text(f"编辑 {rel}", text, save, key=key, lang=detect_lang(rel))
 
+    def _max_custom_height(self) -> int:
+        sh = self.root.winfo_screenheight()
+        if sh <= 0:
+            sh = 900
+        return max(300, min(620, sh - 120, int(sh * 0.72)))
+
+    @staticmethod
+    def _is_zoomed(win: tk.Toplevel) -> bool:
+        try:
+            if win.state() == "zoomed":
+                return True
+        except tk.TclError:
+            pass
+        try:
+            return bool(win.attributes("-zoomed"))
+        except tk.TclError:
+            return False
+
     def edit_custom(self, case_row: Row, in_sigs: List[str],
                     on_saved: Callable[[], None], log_fn: Callable[[str], None]):
         key = ("custom", id(case_row))
@@ -124,7 +142,7 @@ class PopupManager:
         name = case_row.vars["name"].get() or "(未命名)"
         win = tk.Toplevel(self.root)
         win.title(f"自定义信号 - {name}")
-        win.geometry("580x340")
+        win.minsize(560, 300)
         win.configure(bg=PAL["bg"])
 
         top = ttk.Frame(win, style="Head.TFrame")
@@ -135,17 +153,165 @@ class PopupManager:
         tk.Frame(win, bg=PAL["border"], height=1).pack(fill="x")
 
         card = make_card(win)
-        card.pack(fill="x", anchor="n", padx=10, pady=10)
-        tbl = GridTable(card, [
-            {"key": "sig", "title": "信号名", "kind": "combo", "width": 22, "values": lambda: in_sigs,
-             "tip": "dut_txn 的输入信号 (下拉选择)"},
-            {"key": "val", "title": "值", "kind": "entry", "width": 28, "weight": 1,
-             "tip": "SV 表达式/字面量，如 1'b1、'h5A、8'd10"},
-        ], title="自定义信号列表", unique=lambda s: s.strip(), first_label="信号 ")
-        tbl.pack(fill="x", anchor="n", padx=8, pady=8)
+        card.pack(fill="both", expand=True, padx=10, pady=10)
+
+        card_hdr = ttk.Frame(card, style="Card.TFrame")
+        card_hdr.pack(fill="x", padx=8, pady=(8, 6))
+        ttk.Label(card_hdr, text="自定义信号列表", style="CardTitle.TLabel").pack(side="left", padx=(0, 8))
+        add_btn = ttk.Button(card_hdr, text="+", width=2, style="Add.TButton")
+        add_btn.pack(side="left")
+        ToolTip(add_btn, "新增一行")
+
+        badge_lbl = tk.Label(
+            card_hdr, text="共 0 项", bg="#F1F5F9", fg="#475569",
+            padx=7, pady=1, font=get_font(card_hdr, "badge"),
+        )
+        badge_lbl.pack(side="right")
+        tk.Frame(card, bg="#E2E8F0", height=1).pack(fill="x", padx=8)
+
+        state: Dict[str, Any] = {
+            "user_resized": False,
+            "ignoring_cfg": True,
+            "expected_h": None,
+            "cfg_token": None,
+            "fitted_once": False,
+            "tbl_packed": False,
+            "empty_packed": False,
+        }
+
+        def update_badge(scrollable: Optional[bool] = None):
+            if not win.winfo_exists():
+                return
+            n = len(tbl.rows)
+            is_sb = scroll.is_scrollable if scrollable is None else scrollable
+            if is_sb:
+                txt = sym(f"共 {n} 项 · 可滚动", f"共 {n} 项 (可滚动)")
+                badge_lbl.configure(text=txt, bg="#DBEAFE", fg="#1D4ED8")
+            elif n > 0:
+                badge_lbl.configure(text=f"共 {n} 项", bg="#E8F0FE", fg=PAL["title"])
+            else:
+                badge_lbl.configure(text="共 0 项", bg="#F1F5F9", fg="#475569")
+
+        scroll = ScrollableFrame(
+            card, bg=PAL["card"], frame_style="Card.TFrame",
+            on_scroll_change=lambda sb: update_badge(sb),
+        )
+        scroll.pack(fill="both", expand=True, padx=8, pady=(6, 8))
+
+        empty_lbl = ttk.Label(
+            scroll.inner, text="暂无自定义信号，点击上方 + 新增", style="CardMuted.TLabel",
+        )
+
+        def arm_resize_watch():
+            if win.winfo_exists():
+                state["expected_h"] = win.winfo_height()
+                state["ignoring_cfg"] = False
+
+        def set_win_height(width: int, height: int):
+            state["ignoring_cfg"] = True
+            state["expected_h"] = height
+            win.geometry(f"{width}x{height}")
+            tok = state["cfg_token"]
+            if tok is not None:
+                try:
+                    win.after_cancel(tok)
+                except tk.TclError:
+                    pass
+            state["cfg_token"] = win.after(150, arm_resize_watch)
+
+        def on_win_configure(event):
+            if event.widget is not win or state["ignoring_cfg"]:
+                return
+            exp_h = state["expected_h"]
+            if exp_h is not None and abs(event.height - exp_h) > 2:
+                state["user_resized"] = True
+
+        def fit_popup():
+            if not win.winfo_exists() or not win.winfo_ismapped():
+                return
+            win.update_idletasks()
+            if not state["user_resized"] and not self._is_zoomed(win):
+                cur_w, cur_h = win.winfo_width(), win.winfo_height()
+                cur_scroll_h = scroll.winfo_height()
+                content_h = scroll.inner.winfo_reqheight()
+                if cur_scroll_h > 1:
+                    desired_h = cur_h + (content_h - cur_scroll_h) + 4
+                    new_h = min(max(desired_h, 300), self._max_custom_height())
+                    if abs(new_h - cur_h) > 1:
+                        set_win_height(cur_w, new_h)
+            scroll.refresh_scroll()
+            update_badge()
+
+        def sync_list_state():
+            if tbl.rows:
+                if state["empty_packed"]:
+                    empty_lbl.pack_forget()
+                    state["empty_packed"] = False
+                if not state["tbl_packed"]:
+                    tbl.pack(fill="x", anchor="n")
+                    state["tbl_packed"] = True
+            else:
+                if state["tbl_packed"]:
+                    tbl.pack_forget()
+                    state["tbl_packed"] = False
+                if not state["empty_packed"]:
+                    empty_lbl.pack(anchor="w", padx=3, pady=(10, 6))
+                    state["empty_packed"] = True
+            update_badge()
+
+        def on_row_added(row: Row):
+            sync_list_state()
+            target = row.del_btn or next(iter(row.widgets.values()), None)
+            win.after_idle(lambda w=target: scroll.see_widget(w))
+
+        def on_row_removed(_row: Row):
+            sync_list_state()
+
+        tbl = GridTable(
+            scroll.inner,
+            [
+                {"key": "sig", "title": "信号名", "kind": "combo", "width": 22, "values": lambda: in_sigs,
+                 "tip": "dut_txn 的输入信号 (下拉选择)"},
+                {"key": "val", "title": "值", "kind": "entry", "width": 28, "weight": 1,
+                 "tip": "SV 表达式/字面量，如 1'b1、'h5A、8'd10"},
+            ],
+            unique=lambda s: s.strip(), first_label="信号 ", show_top=False,
+            on_add=on_row_added, on_remove=on_row_removed, on_layout=fit_popup,
+        )
+        add_btn.configure(command=tbl.trigger_add)
         tbl.set_data(case_row.extra["custom"])
+        sync_list_state()
+
+        win.update_idletasks()
+        content_h = scroll.inner.winfo_reqheight()
+        chrome_h = (
+            top.winfo_reqheight() + 1
+            + card_hdr.winfo_reqheight() + 15
+            + 36
+        )
+        max_h = self._max_custom_height()
+        init_h = min(max(chrome_h + content_h + 4, 300), max_h)
+        init_scroll_h = max(init_h - chrome_h, 120)
+        scroll.canvas.configure(height=init_scroll_h)
+        win.update_idletasks()
+        init_w = max(win.winfo_reqwidth(), 600)
+        set_win_height(init_w, init_h)
+        win.bind("<Configure>", on_win_configure, add="+")
+
+        def on_first_map(event):
+            if event.widget is win and not state["fitted_once"]:
+                state["fitted_once"] = True
+                win.after_idle(fit_popup)
+        win.bind("<Map>", on_first_map, add="+")
 
         def close():
+            tok = state["cfg_token"]
+            if tok is not None:
+                try:
+                    win.after_cancel(tok)
+                except tk.TclError:
+                    pass
+                state["cfg_token"] = None
             data = [d for d in tbl.get_data() if d["sig"] or d["val"]]
             self._popups.pop(key, None)
             win.destroy()

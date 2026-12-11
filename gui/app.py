@@ -348,7 +348,7 @@ class App:
         self.cb_run.configure(values=self._case_tc_names())
 
     def _instr_changed(self, row, key):
-        if hasattr(self, "t_case"):
+        if not self.loading and hasattr(self, "t_case"):
             self.t_case.refresh()
 
     def _stim_changed(self, row, key):
@@ -441,7 +441,7 @@ class App:
             return
         for m in msgs:
             self.log(m)
-        self.cfg["file_hashes"] = S.snapshot_hashes(self.out_dir, self.cfg)
+        S.update_snapshot(self.out_dir, self.cfg)
         self.save_config()
         self.log("生成代码完成, 配置已保存")
 
@@ -473,9 +473,9 @@ def launch(out_dir, dut_info=None) -> int:
         return 1
     if dut_info is not None:
         if cfg is None:
-            cfg = {"gui": C.default_gui_cfg(), "generated_tcs": [], "file_hashes": {}}
+            cfg = {"gui": C.default_gui_cfg(), "generated_tcs": [], "file_hashes": {}, "file_stats": {}}
         cfg["dut"] = C.dut_to_dict(dut_info)
-        cfg["file_hashes"] = S.snapshot_hashes(out, cfg)
+        S.update_snapshot(out, cfg)
         try:
             C.save(out, cfg)
         except OSError as ex:

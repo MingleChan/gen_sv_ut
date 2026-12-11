@@ -40,16 +40,21 @@ class ToolTip:
 class ScrollableFrame(ttk.Frame):
     """Vertically scrollable container whose inner frame tracks viewport width and auto-toggles its scrollbar."""
 
-    def __init__(self, master, wheel_px: int = 40):
-        super().__init__(master)
+    def __init__(
+        self, master, wheel_px: int = 40, bg: str = PAL["bg"],
+        frame_style: str = "TFrame",
+        on_scroll_change: Optional[Callable[[bool], None]] = None,
+    ):
+        super().__init__(master, style=frame_style)
         self._sb_visible = False
         self._wheel_px = wheel_px
+        self._on_scroll_change = on_scroll_change
         self.canvas = tk.Canvas(
-            self, bg=PAL["bg"], bd=0, highlightthickness=0, yscrollincrement=1,
+            self, bg=bg, bd=0, highlightthickness=0, yscrollincrement=1,
         )
         self.vsb = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
         self.canvas.configure(yscrollcommand=self.vsb.set)
-        self.inner = ttk.Frame(self.canvas)
+        self.inner = ttk.Frame(self.canvas, style=frame_style)
         self._win_id = self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
 
         self.canvas.grid(row=0, column=0, sticky="nsew")
@@ -65,6 +70,10 @@ class ScrollableFrame(ttk.Frame):
         for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             top.bind(ev, self._on_wheel, add="+")
 
+    @property
+    def is_scrollable(self) -> bool:
+        return self._sb_visible
+
     def _on_canvas_configure(self, event):
         if event.width > 1:
             self.canvas.itemconfigure(self._win_id, width=event.width)
@@ -77,6 +86,8 @@ class ScrollableFrame(ttk.Frame):
         self._update_scroll()
 
     def _update_scroll(self):
+        if not self.winfo_exists():
+            return
         content_h = self.inner.winfo_reqheight()
         content_w = max(self.canvas.winfo_width(), self.inner.winfo_reqwidth(), 1)
         view_h = self.canvas.winfo_height()
@@ -89,6 +100,8 @@ class ScrollableFrame(ttk.Frame):
                 self.vsb.grid()
             else:
                 self.vsb.grid_remove()
+            if self._on_scroll_change:
+                self._on_scroll_change(need_sb)
         if not need_sb:
             self.canvas.yview_moveto(0.0)
         elif view_h > 1 and self.canvas.canvasy(view_h) > sr_h:
@@ -118,6 +131,8 @@ class ScrollableFrame(ttk.Frame):
         return int(-delta * max(self._wheel_px // 4, 1))
 
     def _on_wheel(self, event):
+        if not self.winfo_exists():
+            return
         w = getattr(event, "widget", None)
         if not self._is_descendant(w):
             return
@@ -179,10 +194,11 @@ class GridTable(ttk.Frame):
         on_change: Optional[Callable] = None, on_add: Optional[Callable] = None,
         on_remove: Optional[Callable] = None, confirm_remove: Optional[Callable] = None,
         on_layout: Optional[Callable] = None, unique: Optional[Callable[[str], str]] = None,
-        first_label: str = "", title: str = "", hint: str = "",
+        first_label: str = "", title: str = "", hint: str = "", show_top: bool = True,
     ):
         super().__init__(master, style="Card.TFrame")
         self.unique, self.first_label, self._warning = unique, first_label, False
+        self._show_top = show_top
         self.on_layout = on_layout
         self.columns, self.extras = columns, extras or {}
         self.on_change, self.on_add, self.on_remove, self.confirm_remove = (
@@ -191,15 +207,18 @@ class GridTable(ttk.Frame):
         self.rows: List[Row] = []
         self._head: List[Any] = []
         self._drag = None
-        top = ttk.Frame(self, style="Card.TFrame")
-        top.pack(fill="x")
-        if title:
-            ttk.Label(top, text=title, style="CardTitle.TLabel").pack(side="left", padx=(0, 8))
-        self.add_btn = ttk.Button(top, text="+", width=2, style="Add.TButton", command=self._add_click)
-        self.add_btn.pack(side="left")
-        ToolTip(self.add_btn, "新增一行")
-        if hint:
-            ttk.Label(top, text=hint, style="CardMuted.TLabel").pack(side="right")
+        if show_top:
+            top = ttk.Frame(self, style="Card.TFrame")
+            top.pack(fill="x")
+            if title:
+                ttk.Label(top, text=title, style="CardTitle.TLabel").pack(side="left", padx=(0, 8))
+            self.add_btn = ttk.Button(top, text="+", width=2, style="Add.TButton", command=self.trigger_add)
+            self.add_btn.pack(side="left")
+            ToolTip(self.add_btn, "新增一行")
+            if hint:
+                ttk.Label(top, text=hint, style="CardMuted.TLabel").pack(side="right")
+        else:
+            self.add_btn = None
         self.body = ttk.Frame(self, style="Card.TFrame")
         self._body_shown = False
         self._default_col_widths = [self._calc_initial_col_width(col) for col in columns]
@@ -280,12 +299,13 @@ class GridTable(ttk.Frame):
             cur = getattr(cur, "master", None)
         return "break"
 
-    def _add_click(self):
+    def trigger_add(self) -> Row:
         row = self.add_row()
         if self.on_add:
             self.on_add(row)
+        return row
 
-    def add_row(self, values: Optional[Dict[str, Any]] = None) -> Row:
+    def add_row(self, values: Optional[Dict[str, Any]] = None, _batch: bool = False) -> Row:
         values = values or {}
         row = Row()
         for k, dv in self.extras.items():
@@ -321,13 +341,14 @@ class GridTable(ttk.Frame):
                                  command=lambda r=row: self.remove_row(r))
         ToolTip(row.del_btn, "删除该行")
         self.rows.append(row)
-        self._relayout()
-        if self.on_layout:
-            self.after_idle(self.on_layout)
         for col in self.columns:
             if self.on_change and col["kind"] != "button":
                 self.on_change(row, col["key"])
-        self.refresh()
+        if not _batch:
+            self._relayout()
+            if self.on_layout:
+                self.after_idle(self.on_layout)
+            self.refresh()
         return row
 
     def _check_unique(self, row: Row):
@@ -360,56 +381,58 @@ class GridTable(ttk.Frame):
             self.on_change(row, key)
         self.refresh()
 
-    def remove_row(self, row: Row, ask: bool = True):
+    def remove_row(self, row: Row, ask: bool = True, _batch: bool = False):
         if ask and self.confirm_remove and not self.confirm_remove(row):
             return
         for w in row.widgets.values():
             w.destroy()
         row.del_btn.destroy()
         self.rows.remove(row)
-        self._relayout()
-        if self.on_layout:
-            self.after_idle(self.on_layout)
         if self.on_remove:
             self.on_remove(row)
-        self.refresh()
+        if not _batch:
+            self._relayout()
+            if self.on_layout:
+                self.after_idle(self.on_layout)
+            self.refresh()
 
     def _relayout(self):
-        for w in self._head:
-            w.destroy()
-        self._head = []
         # A gridded frame keeps its old size after its last child is destroyed -> hide when empty.
-        if self.rows and not self._body_shown:
-            self.body.pack(fill="x", expand=False, pady=(6, 0))
-            self._body_shown = True
-        elif not self.rows and self._body_shown:
-            self.body.pack_forget()
-            self._body_shown = False
         if not self.rows:
+            for w in self._head:
+                w.destroy()
+            self._head = []
+            if self._body_shown:
+                self.body.pack_forget()
+                self._body_shown = False
             return
-        for j, col in enumerate(self.columns):
-            self.body.columnconfigure(j, minsize=self._col_widths[j], weight=self._col_weights[j])
-            hcell = tk.Frame(self.body, bg=PAL["card"], bd=0, highlightthickness=0)
-            a = ttk.Label(hcell, text=col["title"], style="ColHead.TLabel", anchor="w")
-            ToolTip(a, col["tip"])
-            grip = tk.Frame(hcell, width=7, bg=PAL["card"], cursor="sb_h_double_arrow", bd=0)
-            grip.pack_propagate(False)
-            bar = tk.Frame(grip, width=1, bg=PAL["border"], bd=0)
-            bar.pack(side="right", fill="y", padx=(0, 2), pady=2)
-            for h in (grip, bar):
-                h.bind("<Enter>", lambda _e, b=bar: b.configure(bg=PAL["primary"]))
-                h.bind("<Leave>", lambda _e, b=bar: b.configure(bg=PAL["border"]) if not self._drag else None)
-                h.bind("<ButtonPress-1>", lambda e, idx=j, b=bar: self._start_resize(idx, b, e))
-                h.bind("<B1-Motion>", self._do_resize)
-                h.bind("<ButtonRelease-1>", self._end_resize)
-                h.bind("<Double-Button-1>", lambda _e, idx=j: self._reset_col_width(idx))
-            grip.pack(side="right", fill="y")
-            a.pack(side="left", fill="both", expand=True, padx=(3, 0))
-            hdr_h = max(a.winfo_reqheight(), 20)
-            hcell.configure(height=hdr_h)
-            hcell.pack_propagate(False)
-            hcell.grid(row=0, column=j, pady=(0, 2), sticky="ew")
-            self._head.append(hcell)
+        if not self._body_shown:
+            self.body.pack(fill="x", expand=False, pady=(6, 0) if self._show_top else (0, 0))
+            self._body_shown = True
+        if not self._head:
+            for j, col in enumerate(self.columns):
+                self.body.columnconfigure(j, minsize=self._col_widths[j], weight=self._col_weights[j])
+                hcell = tk.Frame(self.body, bg=PAL["card"], bd=0, highlightthickness=0)
+                a = ttk.Label(hcell, text=col["title"], style="ColHead.TLabel", anchor="w")
+                ToolTip(a, col["tip"])
+                grip = tk.Frame(hcell, width=7, bg=PAL["card"], cursor="sb_h_double_arrow", bd=0)
+                grip.pack_propagate(False)
+                bar = tk.Frame(grip, width=1, bg=PAL["border"], bd=0)
+                bar.pack(side="right", fill="y", padx=(0, 2), pady=2)
+                for h in (grip, bar):
+                    h.bind("<Enter>", lambda _e, b=bar: b.configure(bg=PAL["primary"]))
+                    h.bind("<Leave>", lambda _e, b=bar: b.configure(bg=PAL["border"]) if not self._drag else None)
+                    h.bind("<ButtonPress-1>", lambda e, idx=j, b=bar: self._start_resize(idx, b, e))
+                    h.bind("<B1-Motion>", self._do_resize)
+                    h.bind("<ButtonRelease-1>", self._end_resize)
+                    h.bind("<Double-Button-1>", lambda _e, idx=j: self._reset_col_width(idx))
+                grip.pack(side="right", fill="y")
+                a.pack(side="left", fill="both", expand=True, padx=(3, 0))
+                hdr_h = max(a.winfo_reqheight(), 20)
+                hcell.configure(height=hdr_h)
+                hcell.pack_propagate(False)
+                hcell.grid(row=0, column=j, pady=(0, 2), sticky="ew")
+                self._head.append(hcell)
         for i, row in enumerate(self.rows):
             for j, col in enumerate(self.columns):
                 row.widgets[col["key"]].grid(row=i + 1, column=j, padx=3, pady=2, sticky="ew")
@@ -436,9 +459,13 @@ class GridTable(ttk.Frame):
 
     def set_data(self, data: List[Dict[str, Any]]):
         for row in list(self.rows):
-            self.remove_row(row, ask=False)
+            self.remove_row(row, ask=False, _batch=True)
         for d in data:
-            self.add_row(d)
+            self.add_row(d, _batch=True)
+        self._relayout()
+        if self.on_layout:
+            self.after_idle(self.on_layout)
+        self.refresh()
 
 
 def make_copy_text(parent, title: str, lines, badge_bg: str, badge_fg: str, right_fg: str) -> tk.Frame:
