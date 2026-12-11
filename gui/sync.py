@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Reverse-sync manually edited UT SystemVerilog files back into GUI config (pure stdlib)."""
 
+import copy
 from dataclasses import dataclass
 import hashlib
 import pathlib
@@ -10,6 +11,8 @@ import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from . import patcher as P
+
+SYNC_VERSION = 2
 
 _COMMENT_OR_STR_RE = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', re.S)
 
@@ -24,6 +27,11 @@ _SV_KEYWORDS = frozenset({
 })
 
 _BUILTIN_RM_CLASSES = frozenset({"dut_rm_base", "dut_rm_comb", "dut_rm_pipe", "dut_rm_multicycle"})
+_BUILTIN_RM_TO_TYPE = {
+    "dut_rm_comb": "comb",
+    "dut_rm_pipe": "pipe",
+    "dut_rm_multicycle": "multicycle",
+}
 
 
 @dataclass
@@ -35,6 +43,7 @@ class ClassDef:
     rel_path: str
     registered_name: Optional[str] = None
     has_tc_mark: bool = False
+    parent_param: Optional[int] = None
 
 
 # ------------------------------------------------------------------ low-level helpers
@@ -496,9 +505,18 @@ def parse_classes_in_text(rel_path: str, raw_text: str) -> List[ClassDef]:
             i += 1
         if semi < 0:
             break
-        hdr_no_params = _strip_hash_params(masked[m.end(): semi])
+        hdr_raw = masked[m.end(): semi]
+        hdr_no_params = _strip_hash_params(hdr_raw)
         m_ext = re.search(r"\bextends\s+(?:[A-Za-z_][A-Za-z0-9_]*::)*([A-Za-z_][A-Za-z0-9_]*)\b", hdr_no_params)
         parent = m_ext.group(1) if m_ext else None
+        parent_param: Optional[int] = None
+        if parent:
+            m_pp = re.search(
+                r"\bextends\s+(?:[A-Za-z_][A-Za-z0-9_]*::)*" + re.escape(parent) + r"\s*#\s*\(\s*(\d+)\b",
+                hdr_raw,
+            )
+            if m_pp:
+                parent_param = int(m_pp.group(1))
 
         m_end = end_re.search(masked, semi + 1)
         if not m_end:
@@ -515,6 +533,7 @@ def parse_classes_in_text(rel_path: str, raw_text: str) -> List[ClassDef]:
         out.append(ClassDef(
             name=name, parent=parent, body_raw=body_raw, body_masked=body_masked,
             rel_path=rel_path, registered_name=reg_name, has_tc_mark=has_tc_mark,
+            parent_param=parent_param,
         ))
         pos = m_end.end()
     return out
@@ -593,10 +612,28 @@ def _find_method_ret_type(fn_name: str, tc_chain: List[ClassDef]) -> Optional[st
     return None
 
 
+def _extract_new_param(body_masked: str, var_name: Optional[str] = None) -> Optional[int]:
+    """Try to extract an integer 2nd argument from `super.new(name, N)` or `var = new("...", N)`."""
+    if var_name:
+        m = re.search(
+            r"\b" + re.escape(var_name) + r'\s*=\s*new\s*\(\s*(?:"[^"]*"|[A-Za-z_]\w*)\s*,\s*(\d+)\b',
+            body_masked,
+        )
+        if m:
+            return int(m.group(1))
+    m_sup = re.search(
+        r'\bsuper\.new\s*\(\s*(?:"[^"]*"|[A-Za-z_]\w*)\s*,\s*(\d+)\b',
+        body_masked,
+    )
+    if m_sup:
+        return int(m_sup.group(1))
+    return None
+
+
 def _resolve_tc_rm(
     tc_cls: ClassDef, classes: Dict[str, ClassDef]
-) -> Tuple[str, Optional[str], Set[str]]:
-    """Trace TC inheritance chain to find the active build() env.add_rm() binding."""
+) -> Tuple[str, Optional[str], Set[str], Dict[str, Any]]:
+    """Trace TC inheritance chain to find the active build() env.add_rm() binding and structural metadata."""
     dep_files: Set[str] = set()
     chain: List[ClassDef] = []
     visited: Set[str] = set()
@@ -611,9 +648,10 @@ def _resolve_tc_rm(
         build_body = _extract_func_body(cdef.body_masked, "build")
         if not build_body:
             continue
-        m_add = re.search(r"\b(?:this\.)?env\.add_rm\s*\(", build_body)
-        if not m_add:
+        add_calls = list(re.finditer(r"\b(?:this\.)?env\.add_rm\s*\(", build_body))
+        if not add_calls:
             continue
+        m_add = add_calls[0]
         args_str, _ = _extract_balanced(build_body, m_add.end() - 1, "(", ")")
         if args_str is None:
             continue
@@ -622,16 +660,25 @@ def _resolve_tc_rm(
             continue
         rm_expr = args[0].strip()
         kinds_expr = args[1].strip() if len(args) >= 2 else ""
-        m_k = re.search(r'"([^"]+)"', kinds_expr)
-        kind = m_k.group(1) if m_k else ""
+        all_kinds = re.findall(r'"([^"]+)"', kinds_expr)
+        kind = all_kinds[0] if all_kinds else ""
 
         rm_expr_clean = re.sub(r"^this\.", "", rm_expr)
         rm_type: Optional[str] = None
+        rm_param_hint: Optional[int] = None
         if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", rm_expr_clean):
             scopes = [build_body[: m_add.start()]] + [c.body_masked for c in chain[idx:]] + [
                 c.body_masked for c in chain[:idx]
             ]
             rm_type = _find_var_type(rm_expr_clean, scopes)
+            rm_param_hint = _extract_new_param(build_body, rm_expr_clean)
+            if rm_param_hint is None and rm_type:
+                m_tp = re.search(
+                    r"\b" + re.escape(rm_type) + r"\s*#\s*\(\s*(\d+)\b[^;]*\b" + re.escape(rm_expr_clean) + r"\b",
+                    build_body[: m_add.start()],
+                )
+                if m_tp:
+                    rm_param_hint = int(m_tp.group(1))
         else:
             # Handle `create_rm()` helper or `my_rm::create(...)`
             m_static = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*::", _strip_hash_params(rm_expr_clean))
@@ -640,53 +687,116 @@ def _resolve_tc_rm(
                 rm_type = m_static.group(1)
             elif m_call and m_call.group(1) not in _SV_KEYWORDS:
                 rm_type = _find_method_ret_type(m_call.group(1), chain)
-        return kind, rm_type, dep_files
+        info = {
+            "rm_inherited_from_tc": idx > 0,
+            "multi_rm": len(add_calls) > 1,
+            "multi_kind": len(all_kinds) > 1,
+            "rm_param_hint": rm_param_hint,
+        }
+        return kind, rm_type, dep_files, info
 
     # No build() called env.add_rm -> dut_env::connect() falls back to dut_rm_comb
-    return "", "dut_rm_comb", dep_files
+    return "", "dut_rm_comb", dep_files, {
+        "rm_inherited_from_tc": True,
+        "multi_rm": False,
+        "multi_kind": False,
+        "rm_param_hint": 0,
+    }
+
+
+def _is_complex_custom_body(body_masked: str, in_set: Set[str]) -> bool:
+    """True if customize_txn() body has anything beyond apply_ctrl_defaults, super.customize_txn, and simple txn.<in_sig> = ...;."""
+    if re.search(r"\b(?:if|else|case|casex|casez|for|foreach|while|do|begin|end)\b", body_masked):
+        return True
+    rest = body_masked
+    rest = re.sub(r"\bdut_protocol\s*::\s*apply_ctrl_defaults\s*\(\s*txn\s*\)\s*;", "", rest)
+    rest = re.sub(r"\bsuper\.customize_txn\s*\(\s*txn\s*\)\s*;", "", rest)
+
+    def _strip_assign(m: re.Match) -> str:
+        return "" if m.group(1) in in_set else m.group(0)
+
+    rest = re.sub(r"\btxn\.([A-Za-z_][A-Za-z0-9_]*)\s*=\s*[^;]+;", _strip_assign, rest)
+    return bool(rest.strip())
 
 
 def _resolve_tc_custom(
     tc_cls: ClassDef, classes: Dict[str, ClassDef], in_sigs: List[str]
-) -> Tuple[List[Dict[str, str]], Set[str]]:
+) -> Tuple[List[Dict[str, str]], Set[str], Dict[str, Any]]:
     """Trace customize_txn() along TC inheritance chain (supporting super.customize_txn)."""
     dep_files: Set[str] = set()
-    bodies: List[str] = []
+    bodies: List[Tuple[ClassDef, str]] = []
     visited: Set[str] = set()
     cur: Optional[ClassDef] = tc_cls
+    in_set = set(in_sigs)
+
+    own_cust = _extract_func_body(tc_cls.body_masked, "customize_txn")
+    complex_custom = _is_complex_custom_body(own_cust, in_set) if own_cust is not None else False
+
+    # Check whether any ancestor (excluding tc_cls itself and base_test) defines customize_txn
+    parent_has_custom = False
+    anc_visited: Set[str] = {tc_cls.name}
+    anc = classes.get(tc_cls.parent) if tc_cls.parent else None
+    while anc is not None and anc.name not in anc_visited and anc.name != "base_test":
+        anc_visited.add(anc.name)
+        if _extract_func_body(anc.body_masked, "customize_txn") is not None:
+            parent_has_custom = True
+            break
+        anc = classes.get(anc.parent) if anc.parent else None
+
     while cur is not None and cur.name not in visited and cur.name != "base_test":
         visited.add(cur.name)
         dep_files.add(cur.rel_path)
         cust_body = _extract_func_body(cur.body_masked, "customize_txn")
         if cust_body is not None:
-            bodies.append(cust_body)
+            bodies.append((cur, cust_body))
             if not re.search(r"\bsuper\.customize_txn\s*\(", cust_body):
                 break
         cur = classes.get(cur.parent) if cur.parent else None
 
-    in_set = set(in_sigs)
     sig_vals: Dict[str, str] = {}
     order: List[str] = []
-    for body in reversed(bodies):
+    inherited_sigs: List[str] = []
+    inherited_seen: Set[str] = set()
+    for owner_cls, body in reversed(bodies):
         for m_set in re.finditer(r"\btxn\.([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([^;]+);", body):
             sig, val = m_set.group(1), " ".join(m_set.group(2).split())
             if sig in in_set:
                 if sig not in sig_vals:
                     order.append(sig)
                 sig_vals[sig] = val
-    return [{"sig": s, "val": sig_vals[s]} for s in order], dep_files
+                if owner_cls is not tc_cls and sig not in inherited_seen:
+                    inherited_seen.add(sig)
+                    inherited_sigs.append(sig)
+    info = {
+        "complex_custom": complex_custom,
+        "parent_has_custom": parent_has_custom,
+        "inherited_custom_sigs": inherited_sigs,
+    }
+    return [{"sig": s, "val": sig_vals[s]} for s in order], dep_files, info
 
 
-def _rm_builtin_base(rm_type: Optional[str], classes: Dict[str, ClassDef]) -> Optional[str]:
+def _rm_builtin_base_and_param(
+    rm_type: Optional[str], classes: Dict[str, ClassDef], param_hint: Optional[int] = None
+) -> Tuple[Optional[str], int]:
+    """Walk RM inheritance chain to find builtin base ('dut_rm_comb'|'dut_rm_pipe'|'dut_rm_multicycle') and N."""
     visited: Set[str] = set()
     cur_name = rm_type
+    param_val: Optional[int] = param_hint
     while cur_name and cur_name not in visited:
         visited.add(cur_name)
-        if cur_name in ("dut_rm_comb", "dut_rm_pipe", "dut_rm_multicycle"):
-            return cur_name
+        if cur_name in _BUILTIN_RM_TO_TYPE:
+            return cur_name, int(param_val or 0)
         cdef = classes.get(cur_name)
-        cur_name = cdef.parent if cdef else None
-    return None
+        if cdef is None:
+            break
+        if param_val is None and cdef.parent_param is not None:
+            param_val = cdef.parent_param
+        if param_val is None:
+            new_body = _extract_func_body(cdef.body_masked, "new")
+            if new_body:
+                param_val = _extract_new_param(new_body)
+        cur_name = cdef.parent
+    return None, int(param_val or 0)
 
 
 def _is_untouched_builtin_rm_func(fn_body_masked: str) -> bool:
@@ -718,19 +828,38 @@ def _extract_user_rm_class_code(cdef: ClassDef) -> str:
 def _resolve_rm_code(
     tc_cls: ClassDef, rm_type: Optional[str], kind: str,
     instr_by_name: Dict[str, Dict[str, Any]], classes: Dict[str, ClassDef],
-) -> Tuple[str, Set[str]]:
-    """Trace RM inheritance chain from `rm_type` to find the active calc_* implementation."""
+    rm_param_hint: Optional[int] = None,
+) -> Tuple[str, Set[str], Dict[str, Any]]:
+    """Trace RM inheritance chain from `rm_type` to find active calc_* implementation & target class metadata."""
     dep_files: Set[str] = set()
+    rm_info: Dict[str, Any] = {
+        "rm_class": rm_type or "",
+        "rm_file": "",
+        "rm_def_class": "",
+        "rm_base": "",
+        "rm_param": 0,
+        "rm_fn": "",
+    }
     if not rm_type:
-        return "", dep_files
+        return "", dep_files, rm_info
+
+    rm_base_cls, rm_param = _rm_builtin_base_and_param(rm_type, classes, rm_param_hint)
+    rm_base_type = _BUILTIN_RM_TO_TYPE.get(rm_base_cls or "", "")
+    rm_info["rm_base"] = rm_base_type
+    rm_info["rm_param"] = rm_param
 
     instr = instr_by_name.get(kind)
-    rtype, _n = P.infer_rm(instr)
-    multi_out = bool(instr and len(instr["lat"]) > 1)
+    if instr is not None:
+        rtype, _n = P.infer_rm(instr)
+        multi_out = len(instr["lat"]) > 1
+    elif rm_base_type:
+        rtype = rm_base_type
+        multi_out = False
+    else:
+        rtype, multi_out = "comb", False
     primary_fn = P.rm_func_name(rtype, multi_out)
-    rm_base = _rm_builtin_base(rm_type, classes)
 
-    if rm_base == "dut_rm_multicycle" or primary_fn == "calc_multicycle":
+    if rm_base_cls == "dut_rm_multicycle" or primary_fn == "calc_multicycle":
         candidates = ["calc_multicycle"]
     elif primary_fn == "calc_pipe_expected":
         candidates = ["calc_pipe_expected", "calc_expected"]
@@ -760,38 +889,96 @@ def _resolve_rm_code(
                 break
 
         if matched_fn is not None and matched_span is not None:
+            rm_info["rm_def_class"] = cdef.name
+            rm_info["rm_file"] = cdef.rel_path
+            rm_info["rm_fn"] = matched_fn
             if cdef.name in _BUILTIN_RM_CLASSES:
                 if _is_untouched_builtin_rm_func(matched_span[2]):
-                    return "", dep_files
+                    return "", dep_files, rm_info
                 raw_fn = _slice_with_leading_comments(cdef.body_raw, matched_span[0], matched_span[1])
                 dedented = textwrap.dedent(raw_fn).strip("\n")
             else:
                 dedented = _extract_user_rm_class_code(cdef)
             if not dedented.strip() or dedented.strip() == default_txt:
-                return "", dep_files
-            return dedented + "\n", dep_files
+                return "", dep_files, rm_info
+            return dedented + "\n", dep_files, rm_info
 
         cur_name = cdef.parent
 
-    return "", dep_files
+    # Fallback: record rm_type's own file if found
+    c0 = classes.get(rm_type)
+    if c0 is not None:
+        rm_info["rm_def_class"] = c0.name
+        rm_info["rm_file"] = c0.rel_path
+        rm_info["rm_fn"] = primary_fn
+    return "", dep_files, rm_info
+
+
+def _is_gui_managed_tc(cdef: ClassDef, reg_count_in_file: Dict[str, int]) -> bool:
+    if not cdef.has_tc_mark or not cdef.registered_name:
+        return False
+    if reg_count_in_file.get(cdef.rel_path, 0) != 1:
+        return False
+    try:
+        _b, tc = P.case_names(cdef.registered_name)
+    except P.PatchError:
+        return False
+    return cdef.registered_name == tc and cdef.rel_path == f"tb/tests/{tc}.sv"
 
 
 def parse_registered_testcase(
     tc_cls: ClassDef, classes: Dict[str, ClassDef],
     instr_by_name: Dict[str, Dict[str, Any]], in_sigs: List[str],
     existing_name: Optional[str] = None,
+    is_gui_managed: bool = False,
 ) -> Tuple[Dict[str, Any], Set[str]]:
-    """Resolve one `DUT_REGISTER_TEST`-registered testcase (including parent TC/RM inheritance)."""
+    """Resolve one `DUT_REGISTER_TEST`-registered testcase (including parent TC/RM inheritance & metadata)."""
     reg = tc_cls.registered_name or tc_cls.name
-    base = reg[3:] if reg.startswith("tc_") else reg
-    display_name = existing_name if existing_name else base
+    if is_gui_managed:
+        base = reg[3:] if reg.startswith("tc_") else reg
+        display_name = existing_name if existing_name else base
+    else:
+        display_name = reg
 
-    kind, rm_type, tc_deps = _resolve_tc_rm(tc_cls, classes)
-    custom, cust_deps = _resolve_tc_custom(tc_cls, classes, in_sigs)
-    rm_code, rm_deps = _resolve_rm_code(tc_cls, rm_type, kind, instr_by_name, classes)
+    kind, rm_type, tc_deps, tc_info = _resolve_tc_rm(tc_cls, classes)
+    custom, cust_deps, cust_info = _resolve_tc_custom(tc_cls, classes, in_sigs)
+    rm_code, rm_deps, rm_info = _resolve_rm_code(
+        tc_cls, rm_type, kind, instr_by_name, classes, rm_param_hint=tc_info.get("rm_param_hint")
+    )
 
     dep_files = tc_deps | cust_deps | rm_deps
-    return {"name": display_name, "kind": kind, "custom": custom, "rm_code": rm_code}, dep_files
+    if is_gui_managed:
+        meta: Dict[str, Any] = {"origin": "gui"}
+    else:
+        meta = {
+            "origin": "external",
+            "source_file": tc_cls.rel_path,
+            "class_name": tc_cls.name,
+            "reg_name": reg,
+            "parent_class": tc_cls.parent or "",
+            "rm_class": rm_info["rm_class"],
+            "rm_file": rm_info["rm_file"],
+            "rm_def_class": rm_info["rm_def_class"],
+            "rm_base": rm_info["rm_base"],
+            "rm_param": rm_info["rm_param"],
+            "rm_fn": rm_info["rm_fn"],
+            "rm_shared": rm_info["rm_def_class"] in _BUILTIN_RM_CLASSES,
+            "rm_inherited_from_tc": tc_info["rm_inherited_from_tc"],
+            "multi_rm": tc_info["multi_rm"],
+            "multi_kind": tc_info["multi_kind"],
+            "complex_custom": cust_info["complex_custom"],
+            "parent_has_custom": cust_info["parent_has_custom"],
+            "inherited_custom_sigs": cust_info["inherited_custom_sigs"],
+            "snapshot": {
+                "name": display_name,
+                "kind": kind,
+                "custom": copy.deepcopy(custom),
+                "rm_code": rm_code,
+            },
+        }
+    return {
+        "name": display_name, "kind": kind, "custom": custom, "rm_code": rm_code, "meta": meta,
+    }, dep_files
 
 
 # ------------------------------------------------------------------ hash tracking & sync
@@ -839,10 +1026,11 @@ def snapshot_hashes(out_dir: pathlib.Path, cfg: Optional[Dict[str, Any]] = None)
 
 
 def update_snapshot(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> None:
-    """Refresh cfg['file_hashes'] and cfg['file_stats'] from current disk state."""
+    """Refresh cfg['file_hashes'], cfg['file_stats'], and cfg['sync_version'] from current disk state."""
     hashes, stats = snapshot_state(out_dir)
     cfg["file_hashes"] = hashes
     cfg["file_stats"] = stats
+    cfg["sync_version"] = SYNC_VERSION
 
 
 def _detect_disk_changes(
@@ -902,25 +1090,60 @@ def _should_sync_legacy(
     return False
 
 
+def _case_visible_eq(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
+    return (
+        (a.get("name") or "") == (b.get("name") or "")
+        and (a.get("kind") or "") == (b.get("kind") or "")
+        and (a.get("custom") or []) == (b.get("custom") or [])
+        and (a.get("rm_code") or "") == (b.get("rm_code") or "")
+    )
+
+
+def _match_existing_case_key(
+    c: Dict[str, Any], disk_reg: Dict[str, ClassDef], disk_lower: Dict[str, str]
+) -> Optional[str]:
+    """Match an existing GUI case dict to a key in `disk_reg` (preserving external names)."""
+    meta = c.get("meta") or {}
+    if meta.get("origin") == "external":
+        reg = (meta.get("reg_name") or c.get("name") or "").strip()
+        return reg or None
+    raw = (c.get("name") or "").strip()
+    if not raw:
+        return None
+    if raw in disk_reg:
+        return raw
+    try:
+        _b, tc = P.case_names(raw)
+        if tc in disk_reg:
+            return tc
+        if tc.lower() in disk_lower:
+            return disk_lower[tc.lower()]
+        return tc
+    except P.PatchError:
+        if raw.lower() in disk_lower:
+            return disk_lower[raw.lower()]
+        return raw
+
+
 def sync_from_code(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> List[str]:
     """Sync manual edits from UT SV files into cfg['gui'] in place. Returns log messages.
 
-    Fast path: when file_hashes/file_stats show no file content changed, skips all SV parsing
-    (and all disk reads for files outside the 2s mtime-race window) so GUI loads directly
-    from ut_gui_config.json.
+    Fast path: when file_hashes/file_stats show no file content changed (and sync_version is current),
+    skips all SV parsing so GUI loads directly from ut_gui_config.json.
     """
     out = pathlib.Path(out_dir)
     dut, gui = cfg["dut"], cfg["gui"]
     saved_hashes: Dict[str, str] = dict(cfg.get("file_hashes") or {})
     saved_stats: Dict[str, Any] = dict(cfg.get("file_stats") or {})
     has_saved = bool(saved_hashes)
+    schema_current = (cfg.get("sync_version") == SYNC_VERSION)
 
     cur_hashes, cur_stats, changed_or_added, deleted, loaded_texts = _detect_disk_changes(
         out, saved_hashes, saved_stats
     )
 
-    # Fast exit: nothing added, deleted, or modified -> load 100% from ut_gui_config.json!
-    if has_saved and not changed_or_added and not deleted:
+    # Fast exit: nothing added, deleted, or modified and schema metadata is already up to date
+    if has_saved and schema_current and not changed_or_added and not deleted:
         cfg["file_stats"] = cur_stats
         return []
 
@@ -931,55 +1154,81 @@ def sync_from_code(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> List[str]:
     except OSError:
         cfg_mtime = 0.0
 
+    sync_meta = cfg.setdefault("sync_meta", {})
+    proto_snap = sync_meta.get("proto_snapshot") or {
+        "in_cond": gui.get("in_cond", ""),
+        "instrs": copy.deepcopy(gui.get("instrs", [])),
+    }
+    proto_unparsed = dict(sync_meta.get("proto_unparsed") or {})
     msgs: List[str] = []
 
-    # 1. tb/env/dut_protocol.sv -> instrs + in_cond (parse ONLY if changed or legacy config)
+    # 1. tb/env/dut_protocol.sv -> instrs + in_cond (parse if changed, legacy config, or schema upgrade)
     proto_rel = "tb/env/dut_protocol.sv"
-    if (not has_saved) or (proto_rel in changed_or_added):
+    proto_changed = (not has_saved) or (proto_rel in changed_or_added)
+    if proto_changed or not schema_current:
         proto_fp = out / proto_rel
         proto_txt = loaded_texts.get(proto_rel)
         if proto_txt is None:
             proto_txt = _read_norm(proto_fp)
         if proto_txt is not None:
             instrs, in_cond = parse_protocol_file(proto_txt, in_sigs, all_sigs)
-            sv_has_proto = bool((instrs and len(instrs) > 0) or (in_cond and in_cond.strip()))
-            gui_has_proto = bool(gui.get("instrs") or (gui.get("in_cond") or "").strip())
-            if has_saved or _should_sync_legacy(proto_fp, cfg_mtime, sv_has_proto, gui_has_proto):
-                updated_parts: List[str] = []
-                if instrs is not None:
-                    if instrs != gui.get("instrs", []):
-                        gui["instrs"] = instrs
-                        updated_parts.append(f"指令类型表 ({len(instrs)} 条)")
-                else:
-                    msgs.append("提示: 未能自动解析 tb/env/dut_protocol.sv 中的 get_instruction_table，保留原指令类型表")
-                if in_cond is not None:
-                    if in_cond != (gui.get("in_cond") or ""):
-                        gui["in_cond"] = in_cond
-                        updated_parts.append("输入采样条件")
-                else:
-                    msgs.append("提示: 未能自动解析 tb/env/dut_protocol.sv 中的 is_in_handshake，保留原输入采样条件")
-                if updated_parts:
-                    msgs.append(f"已从 {proto_rel} 同步: {', '.join(updated_parts)}")
+            proto_unparsed["instrs"] = (instrs is None)
+            proto_unparsed["in_cond"] = (in_cond is None)
+            if proto_changed:
+                sv_has_proto = bool((instrs and len(instrs) > 0) or (in_cond and in_cond.strip()))
+                gui_has_proto = bool(gui.get("instrs") or (gui.get("in_cond") or "").strip())
+                if has_saved or _should_sync_legacy(proto_fp, cfg_mtime, sv_has_proto, gui_has_proto):
+                    updated_parts: List[str] = []
+                    if instrs is not None:
+                        if instrs != gui.get("instrs", []):
+                            gui["instrs"] = instrs
+                            updated_parts.append(f"指令类型表 ({len(instrs)} 条)")
+                        proto_snap["instrs"] = copy.deepcopy(instrs)
+                    else:
+                        proto_snap["instrs"] = copy.deepcopy(gui.get("instrs", []))
+                        msgs.append("提示: 未能自动解析 tb/env/dut_protocol.sv 中的 get_instruction_table，保留原指令类型表")
+                    if in_cond is not None:
+                        if in_cond != (gui.get("in_cond") or ""):
+                            gui["in_cond"] = in_cond
+                            updated_parts.append("输入采样条件")
+                        proto_snap["in_cond"] = in_cond
+                    else:
+                        proto_snap["in_cond"] = gui.get("in_cond", "")
+                        msgs.append("提示: 未能自动解析 tb/env/dut_protocol.sv 中的 is_in_handshake，保留原输入采样条件")
+                    if updated_parts:
+                        msgs.append(f"已从 {proto_rel} 同步: {', '.join(updated_parts)}")
+            else:
+                # Schema upgrade with unchanged file on disk: record disk baseline without overwriting unsaved GUI edits
+                proto_snap["instrs"] = copy.deepcopy(instrs if instrs is not None else gui.get("instrs", []))
+                proto_snap["in_cond"] = in_cond if in_cond is not None else gui.get("in_cond", "")
+    sync_meta["proto_snapshot"] = proto_snap
+    sync_meta["proto_unparsed"] = proto_unparsed
 
-    # 2. tb/env/dut_txn.sv -> stim (parse ONLY if changed or legacy config)
+    # 2. tb/env/dut_txn.sv -> stim (parse if changed, legacy config, or schema upgrade)
     txn_rel = "tb/env/dut_txn.sv"
-    if (not has_saved) or (txn_rel in changed_or_added):
+    txn_changed = (not has_saved) or (txn_rel in changed_or_added)
+    if txn_changed or not schema_current:
         txn_fp = out / txn_rel
         txn_txt = loaded_texts.get(txn_rel)
         if txn_txt is None:
             txn_txt = _read_norm(txn_fp)
         if txn_txt is not None:
             stim = parse_stim_block(txn_txt, in_sigs)
-            sv_has_stim = stim is not None and len(stim) > 0
-            gui_has_stim = bool(gui.get("stim"))
-            if has_saved or _should_sync_legacy(txn_fp, cfg_mtime, sv_has_stim, gui_has_stim):
-                if stim is not None and stim != gui.get("stim", []):
-                    gui["stim"] = stim
-                    msgs.append(f"已从 {txn_rel} 同步: 激励配置表 ({len(stim)} 条)")
+            if txn_changed:
+                sv_has_stim = stim is not None and len(stim) > 0
+                gui_has_stim = bool(gui.get("stim"))
+                if has_saved or _should_sync_legacy(txn_fp, cfg_mtime, sv_has_stim, gui_has_stim):
+                    if stim is not None:
+                        if stim != gui.get("stim", []):
+                            gui["stim"] = stim
+                            msgs.append(f"已从 {txn_rel} 同步: 激励配置表 ({len(stim)} 条)")
+                        sync_meta["stim_snapshot"] = copy.deepcopy(stim)
+            elif stim is not None:
+                sync_meta["stim_snapshot"] = copy.deepcopy(stim)
 
-    # 3. Registered testcases & RM inheritance (build class index ONLY if any non-protocol/non-txn SV changed)
+    # 3. Registered testcases & RM inheritance (build class index if non-protocol/non-txn SV changed or schema upgrade)
     non_proto_txn_changes = (changed_or_added | deleted) - {proto_rel, txn_rel}
-    if (not has_saved) or non_proto_txn_changes:
+    if (not has_saved) or non_proto_txn_changes or (not schema_current):
         instr_by_name: Dict[str, Dict[str, Any]] = {}
         for r in gui.get("instrs", []):
             try:
@@ -989,7 +1238,14 @@ def sync_from_code(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> List[str]:
                 pass
 
         classes, _idx_hashes = build_class_index(out, preloaded=loaded_texts)
+        reg_count_in_file: Dict[str, int] = {}
+        for cdef in classes.values():
+            if cdef.rel_path.startswith("tb/tests/") and cdef.registered_name:
+                reg_count_in_file[cdef.rel_path] = reg_count_in_file.get(cdef.rel_path, 0) + 1
+
         disk_reg: Dict[str, ClassDef] = {}
+        disk_lower: Dict[str, str] = {}
+        disk_managed: Dict[str, bool] = {}
         for cdef in classes.values():
             if not cdef.rel_path.startswith("tb/tests/"):
                 continue
@@ -997,50 +1253,71 @@ def sync_from_code(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> List[str]:
                 continue
             if cdef.registered_name.lower() == "tc_sanity":
                 continue
-            try:
-                _b, tc_key = P.case_names(cdef.registered_name)
-            except P.PatchError:
-                continue
-            disk_reg[tc_key] = cdef
+            reg_key = cdef.registered_name
+            disk_reg[reg_key] = cdef
+            disk_lower[reg_key.lower()] = reg_key
+            disk_managed[reg_key] = _is_gui_managed_tc(cdef, reg_count_in_file)
 
         existing_cases: List[Dict[str, Any]] = list(gui.get("cases", []))
         existing_by_tc: Dict[str, Dict[str, Any]] = {}
         ordered_tcs: List[str] = []
         unmapped_drafts: List[Dict[str, Any]] = []
         for c in existing_cases:
-            try:
-                _b, tc = P.case_names(c.get("name", ""))
-                existing_by_tc[tc] = c
-                ordered_tcs.append(tc)
-            except P.PatchError:
+            k = _match_existing_case_key(c, disk_reg, disk_lower)
+            if k is None or k in existing_by_tc:
                 unmapped_drafts.append(c)
+            else:
+                existing_by_tc[k] = c
+                ordered_tcs.append(k)
 
         new_cases: List[Dict[str, Any]] = []
         seen_tcs: Set[str] = set()
         generated_set = set(cfg.get("generated_tcs") or [])
         synced_tc_names: List[str] = []
         removed_tc_names: List[str] = []
+        meta_updated = False
 
         for tc in ordered_tcs:
             seen_tcs.add(tc)
             old_c = existing_by_tc[tc]
             if tc in disk_reg:
                 cdef = disk_reg[tc]
+                is_gui = disk_managed[tc]
                 parsed, dep_files = parse_registered_testcase(
-                    cdef, classes, instr_by_name, in_sigs, existing_name=old_c.get("name"),
+                    cdef, classes, instr_by_name, in_sigs,
+                    existing_name=old_c.get("name"), is_gui_managed=is_gui,
                 )
                 deps_changed = (not has_saved) or any(
                     (rel in changed_or_added) or (rel in deleted) for rel in dep_files
                 )
                 if deps_changed:
-                    if parsed != old_c:
+                    if not _case_visible_eq(parsed, old_c):
                         synced_tc_names.append(tc)
+                    if parsed.get("meta") != old_c.get("meta"):
+                        meta_updated = True
                     new_cases.append(parsed)
+                elif not schema_current:
+                    # Schema upgrade with unchanged files: attach fresh disk metadata/snapshot while preserving GUI edits
+                    upgraded = copy.deepcopy(old_c)
+                    upgraded["meta"] = parsed["meta"]
+                    if not is_gui and upgraded.get("name") != parsed["name"]:
+                        # Keep external display name aligned with disk snapshot if it was just stripped tc_ prefix
+                        raw_old = (upgraded.get("name") or "").strip()
+                        if f"tc_{raw_old.lower()}" == parsed["name"].lower():
+                            upgraded["name"] = parsed["name"]
+                    meta_updated = True
+                    new_cases.append(upgraded)
                 else:
                     new_cases.append(old_c)
             else:
-                rel = f"tb/tests/{tc}.sv"
-                if (has_saved and rel in saved_hashes) or (not has_saved and tc in generated_set):
+                old_meta = old_c.get("meta") or {}
+                old_rel = old_meta.get("source_file") or f"tb/tests/{tc}.sv"
+                was_on_disk = (
+                    (has_saved and old_rel in saved_hashes)
+                    or (old_meta.get("origin") == "external")
+                    or (not has_saved and tc in generated_set)
+                )
+                if was_on_disk:
                     removed_tc_names.append(tc)
                 else:
                     new_cases.append(old_c)
@@ -1048,19 +1325,39 @@ def sync_from_code(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> List[str]:
         for tc, cdef in disk_reg.items():
             if tc in seen_tcs:
                 continue
-            parsed, _dep_files = parse_registered_testcase(cdef, classes, instr_by_name, in_sigs)
+            parsed, _dep_files = parse_registered_testcase(
+                cdef, classes, instr_by_name, in_sigs, is_gui_managed=disk_managed[tc]
+            )
             new_cases.append(parsed)
             synced_tc_names.append(tc)
 
         new_cases.extend(unmapped_drafts)
-        if synced_tc_names or removed_tc_names:
+
+        # Compute shared-RM flag across all external cases
+        rm_ref_counts: Dict[Tuple[str, str], int] = {}
+        for c in new_cases:
+            m = c.get("meta") or {}
+            if m.get("origin") == "external" and m.get("rm_file") and m.get("rm_def_class"):
+                rk = (m["rm_file"], m["rm_def_class"])
+                rm_ref_counts[rk] = rm_ref_counts.get(rk, 0) + 1
+        for c in new_cases:
+            m = c.get("meta") or {}
+            if m.get("origin") == "external":
+                rk = (m.get("rm_file") or "", m.get("rm_def_class") or "")
+                shared = (m.get("rm_def_class") in _BUILTIN_RM_CLASSES) or (rm_ref_counts.get(rk, 0) > 1)
+                if m.get("rm_shared") != shared:
+                    m["rm_shared"] = shared
+                    meta_updated = True
+
+        if synced_tc_names or removed_tc_names or meta_updated:
             gui["cases"] = new_cases
             if synced_tc_names:
                 msgs.append(f"已从代码同步用例: {', '.join(synced_tc_names)}")
             if removed_tc_names:
                 msgs.append(f"检测到已删除的用例文件并移除: {', '.join(removed_tc_names)}")
-            cfg["generated_tcs"] = [tc for tc, cd in disk_reg.items() if cd.has_tc_mark]
+            cfg["generated_tcs"] = [tc for tc in disk_reg if disk_managed[tc]]
 
     cfg["file_hashes"] = cur_hashes
     cfg["file_stats"] = cur_stats
+    cfg["sync_version"] = SYNC_VERSION
     return msgs

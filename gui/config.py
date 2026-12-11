@@ -65,6 +65,8 @@ def load(out_dir: pathlib.Path) -> Optional[Dict[str, Any]]:
     cfg.setdefault("generated_tcs", [])
     cfg.setdefault("file_hashes", {})
     cfg.setdefault("file_stats", {})
+    cfg.setdefault("sync_meta", {})
+    cfg.setdefault("sync_version", 0)
     return cfg
 
 

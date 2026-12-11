@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Main window coordinator and entry point for gen_sv_ut tkinter GUI (stdlib only)."""
 
+import copy
 import pathlib
 import re
 import sys
@@ -279,10 +280,14 @@ class App:
                  "tip": "编辑RM的 calc_expected/calc_multicycle 整个函数；选择指令类型或已有RM代码时可点击",
                  "text": lambda r: ("RM判定" + sym(" ●", "*")) if r.extra["rm_code"] else "RM判定",
                  "style_fn": lambda r: "Accent.TButton" if r.extra["rm_code"] else "TButton",
-                 "enabled": lambda r: bool(r.vars["kind"].get().strip() or (r.extra.get("rm_code") or "").strip()),
+                 "enabled": lambda r: bool(
+                     r.vars["kind"].get().strip()
+                     or (r.extra.get("rm_code") or "").strip()
+                     or (r.extra.get("meta") or {}).get("origin") == "external"
+                 ),
                  "command": self.edit_rm},
             ],
-            title="用例配置表", extras={"custom": [], "rm_code": ""},
+            title="用例配置表", extras={"custom": [], "rm_code": "", "meta": {}},
             on_add=lambda r: self._on_row_added("用例配置表: 新增一个用例", r),
             on_remove=self._case_removed, confirm_remove=self._confirm_case, on_layout=self._fit,
             unique=lambda s: re.sub("^tc_", "", s.strip().lower()), first_label="用例名 ",
@@ -336,6 +341,12 @@ class App:
     def _case_tc_names(self) -> List[str]:
         out = ["tc_sanity"]
         for r in self.t_case.rows:
+            meta = r.extra.get("meta") or {}
+            if meta.get("origin") == "external":
+                tc = (meta.get("reg_name") or r.vars["name"].get()).strip()
+                if tc and tc not in out:
+                    out.append(tc)
+                continue
             try:
                 tc = P.case_names(r.vars["name"].get())[1]
                 if tc not in out:
@@ -362,6 +373,20 @@ class App:
 
     def _confirm_case(self, row) -> bool:
         name = row.vars["name"].get() or "(未命名)"
+        meta = row.extra.get("meta") or {}
+        if meta.get("origin") == "external":
+            src = meta.get("source_file") or "手写文件"
+            open_it = messagebox.askyesno(
+                "手写用例不可自动删除",
+                f"用例 '{name}' 来自手写文件 {src}。\n"
+                "为防止误删同文件中的其他类或手写逻辑，GUI 不会自动删除该文件。\n\n"
+                "请手动编辑或删除对应源文件（重新打开 GUI 后将自动同步移除）。\n"
+                "是否立即打开该源文件进行编辑？",
+                parent=self.root,
+            )
+            if open_it and meta.get("source_file"):
+                self.popups.edit_file(self.out_dir, meta["source_file"], self.log)
+            return False
         ok = messagebox.askyesno("确认删除", f"确定删除用例 '{name}' 吗?", parent=self.root)
         if ok:
             self.log(f"用例配置表: 删除用例 '{name}' (点击\"生成代码\"后同步删除其文件)")
@@ -370,28 +395,45 @@ class App:
     def _case_removed(self, row):
         self.popups.destroy_keys([("custom", id(row)), ("rm", id(row))])
 
-    def _row_instr(self, kind: str) -> Optional[Dict[str, Any]]:
+    def _row_instr(self, kind: str, quiet: bool = False) -> Optional[Dict[str, Any]]:
         for r in self.t_instr.get_data():
             if r["name"].strip() == kind:
                 try:
                     return P.validate_instrs([r])[0]
                 except P.PatchError as ex:
-                    messagebox.showwarning("指令类型表有误", str(ex), parent=self.root)
+                    if not quiet:
+                        messagebox.showwarning("指令类型表有误", str(ex), parent=self.root)
                     return None
         return None
 
     def edit_custom(self, case_row: Row):
-        self.popups.edit_custom(case_row, self.in_sigs, self.t_case.refresh, self.log)
+        self.popups.edit_custom(case_row, self.in_sigs, self.t_case.refresh, self.log, out_dir=self.out_dir)
 
     def edit_rm(self, case_row: Row):
         kind = case_row.vars["kind"].get().strip()
-        instr = self._row_instr(kind) if kind else None
-        if kind and instr is None:
+        meta = case_row.extra.get("meta") or {}
+        is_ext = (meta.get("origin") == "external")
+        instr = self._row_instr(kind, quiet=is_ext) if kind else None
+        if kind and instr is None and not is_ext:
             messagebox.showwarning("无法推断RM", f"指令类型表中找不到有效的指令 '{kind}'", parent=self.root)
             return
-        if not kind and not (case_row.extra.get("rm_code") or "").strip():
+        if not kind and not (case_row.extra.get("rm_code") or "").strip() and not is_ext:
             return
-        self.popups.edit_rm(case_row, kind, instr, self.t_case.refresh, self.log)
+        self.popups.edit_rm(case_row, kind, instr, self.t_case.refresh, self.log, out_dir=self.out_dir)
+
+    def _confirm_shared_rm(self, tc_name: str, rm_cls: str, rm_rel: str, sharers: List[str]) -> bool:
+        others = [s for s in sharers if s != tc_name]
+        if others:
+            who = f"由多个用例共用（{', '.join(sharers)}）"
+        else:
+            who = "为内置公共 RM 基类"
+        return messagebox.askyesno(
+            "确认修改共享 RM",
+            f"用例 '{tc_name}' 修改的 RM 类 {rm_cls}（位于 {rm_rel}）{who}。\n\n"
+            "直接原地回写将同步影响所有使用该 RM 的测试用例。\n"
+            "是否确认原地修改该共享 RM？（点击“否”可取消本次写入并手动编辑源文件）",
+            parent=self.root,
+        )
 
     # ------------------------------------------------------------ state & run
     def _load(self):
@@ -434,11 +476,16 @@ class App:
         self._collect()
         self.log("开始生成代码...")
         try:
-            msgs = P.apply_all(self.out_dir, self.cfg)
+            msgs = P.apply_all(self.out_dir, self.cfg, confirm_shared_rm=self._confirm_shared_rm)
         except (P.PatchError, OSError) as ex:
             self.log(f"生成失败: {ex}")
             messagebox.showerror("生成代码失败", str(ex), parent=self.root)
             return
+        # Sync updated external metadata snapshots & propagated shared RM code back to live table rows
+        for row, c in zip(self.t_case.rows, self.gui.get("cases", [])):
+            row.extra["meta"] = copy.deepcopy(c.get("meta") or {})
+            row.extra["rm_code"] = c.get("rm_code", "")
+        self.t_case.refresh()
         for m in msgs:
             self.log(m)
         S.update_snapshot(self.out_dir, self.cfg)
@@ -473,7 +520,18 @@ def launch(out_dir, dut_info=None) -> int:
         return 1
     if dut_info is not None:
         if cfg is None:
-            cfg = {"gui": C.default_gui_cfg(), "generated_tcs": [], "file_hashes": {}, "file_stats": {}}
+            cfg = {
+                "gui": C.default_gui_cfg(),
+                "generated_tcs": [],
+                "file_hashes": {},
+                "file_stats": {},
+                "sync_meta": {
+                    "proto_snapshot": {"in_cond": "", "instrs": []},
+                    "proto_unparsed": {"instrs": False, "in_cond": False},
+                    "stim_snapshot": [],
+                },
+                "sync_version": S.SYNC_VERSION,
+            }
         cfg["dut"] = C.dut_to_dict(dut_info)
         S.update_snapshot(out, cfg)
         try:

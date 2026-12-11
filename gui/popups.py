@@ -5,7 +5,7 @@ import pathlib
 import textwrap
 import tkinter as tk
 from tkinter import messagebox, ttk
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import patcher as P
 from .syntax import LANG_LABELS, SyntaxHighlighter, detect_lang
@@ -40,7 +40,8 @@ class PopupManager:
                 ent[0].destroy()
 
     def open_text(self, title: str, initial: str, on_close: Callable[[str], None],
-                  tip: str = "", key: Any = None, lang: str = ""):
+                  tip: str = "", key: Any = None, lang: str = "",
+                  extra_btn: Optional[Tuple[str, Callable[[], None]]] = None):
         if self._reuse(key):
             return
         win = tk.Toplevel(self.root)
@@ -54,6 +55,8 @@ class PopupManager:
                   style="Tip.TLabel").pack(side="left", fill="x", expand=True)
         btn_save = ttk.Button(top, text=sym("✓ ") + "保存并关闭", style="Primary.TButton")
         btn_save.pack(side="right", padx=8, pady=4)
+        if extra_btn is not None:
+            ttk.Button(top, text=extra_btn[0], command=extra_btn[1]).pack(side="right", padx=(0, 4), pady=4)
         if lang in LANG_LABELS:
             ttk.Label(top, text=LANG_LABELS[lang], style="Badge.TLabel").pack(side="right", padx=(0, 4), pady=4)
         tk.Frame(win, bg=PAL["border"], height=1).pack(fill="x")
@@ -135,11 +138,15 @@ class PopupManager:
             return False
 
     def edit_custom(self, case_row: Row, in_sigs: List[str],
-                    on_saved: Callable[[], None], log_fn: Callable[[str], None]):
+                    on_saved: Callable[[], None], log_fn: Callable[[str], None],
+                    out_dir: Optional[pathlib.Path] = None):
         key = ("custom", id(case_row))
         if self._reuse(key):
             return
         name = case_row.vars["name"].get() or "(未命名)"
+        meta = case_row.extra.get("meta") or {}
+        is_ext = (meta.get("origin") == "external")
+        src_rel = meta.get("source_file") or ""
         win = tk.Toplevel(self.root)
         win.title(f"自定义信号 - {name}")
         win.minsize(560, 300)
@@ -147,9 +154,20 @@ class PopupManager:
 
         top = ttk.Frame(win, style="Head.TFrame")
         top.pack(fill="x")
-        ttk.Label(top, text="对应 customize_txn()，关闭窗口自动保存", style="Tip.TLabel").pack(side="left")
+        if is_ext and src_rel:
+            parent_cls = meta.get("parent_class") or ""
+            inh = f" ({meta.get('class_name') or name} extends {parent_cls})" if parent_cls else ""
+            tip_txt = f"手写来源: {src_rel}{inh} | 对应 customize_txn()，关闭自动保存"
+        else:
+            tip_txt = "对应 customize_txn()，关闭窗口自动保存"
+        ttk.Label(top, text=tip_txt, style="Tip.TLabel").pack(side="left", fill="x", expand=True)
         btn_save = ttk.Button(top, text=sym("✓ ") + "保存并关闭", style="Primary.TButton")
         btn_save.pack(side="right", padx=8, pady=4)
+        if is_ext and src_rel and out_dir is not None:
+            ttk.Button(
+                top, text="打开源文件",
+                command=lambda: self.edit_file(out_dir, src_rel, log_fn),
+            ).pack(side="right", padx=(0, 4), pady=4)
         tk.Frame(win, bg=PAL["border"], height=1).pack(fill="x")
 
         card = make_card(win)
@@ -323,25 +341,41 @@ class PopupManager:
         self._popups[key] = (win, close)
 
     def edit_rm(self, case_row: Row, kind: str, instr: Optional[Dict[str, Any]],
-                on_saved: Callable[[], None], log_fn: Callable[[str], None]):
+                on_saved: Callable[[], None], log_fn: Callable[[str], None],
+                out_dir: Optional[pathlib.Path] = None):
         key = ("rm", id(case_row))
         if self._reuse(key):
             return
-        rtype, n = P.infer_rm(instr)
-        multi_out = bool(instr and len(instr["lat"]) > 1)
+        meta = case_row.extra.get("meta") or {}
+        is_ext = (meta.get("origin") == "external")
+        rtype, n, multi_out, fn = P.infer_rm_for_case(instr, meta)
         default = textwrap.dedent(P.default_rm_code(rtype, kind or "-", multi_out))
         cur = textwrap.dedent(case_row.extra["rm_code"] or default)
-        base = case_row.vars["name"].get().strip().lower() or "?"
-        fn = P.rm_func_name(rtype, multi_out)
-        tip = (
-            f"指令 '{kind or '全部'}' {sym('→', '->')} dut_rm_{rtype}"
-            + (f" #({n})" if n else "")
-            + f"，编辑 {fn} 整个函数（关闭窗口自动保存）"
-        )
+        base = case_row.vars["name"].get().strip() or "?"
+        if not is_ext:
+            base = base.lower()
+
+        rm_file = meta.get("rm_file") or meta.get("source_file") or ""
+        rm_def_cls = meta.get("rm_def_class") or ""
+        if is_ext and rm_file:
+            shared_tag = " [共享RM]" if meta.get("rm_shared") else ""
+            cls_tag = f" ({rm_def_cls})" if rm_def_cls else ""
+            tip = f"手写来源: {rm_file}{cls_tag}{shared_tag} | 编辑 {fn}（关闭自动保存）"
+        else:
+            tip = (
+                f"指令 '{kind or '全部'}' {sym('→', '->')} dut_rm_{rtype}"
+                + (f" #({n})" if n else "")
+                + f"，编辑 {fn} 整个函数（关闭窗口自动保存）"
+            )
+        extra_btn = None
+        if is_ext and rm_file and out_dir is not None:
+            extra_btn = ("打开源文件", lambda: self.edit_file(out_dir, rm_file, log_fn))
         log_fn(f"打开用例 '{base}' 的 RM判定 ({fn})")
 
         def save(content: str):
             case_row.extra["rm_code"] = "" if textwrap.dedent(content).strip() == default.strip() else content
             on_saved()
             log_fn(f"用例 '{base}': 保存 RM判定 ({fn})")
-        self.open_text(f"RM判定 - {base} / {kind or '全部'}", cur, save, tip, key=key, lang="sv")
+        self.open_text(
+            f"RM判定 - {base} / {kind or '全部'}", cur, save, tip, key=key, lang="sv", extra_btn=extra_btn
+        )

@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """Patch GUI configuration into the generated UT sources (pure stdlib, no tkinter)."""
 
+import copy
 import pathlib
 import re
 import textwrap
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 BEGIN_KEY = "// >>> GUI-MANAGED BEGIN"
 BEGIN = BEGIN_KEY + " (由 ut_gui 生成, 请勿手工修改此区块)"
@@ -315,11 +316,13 @@ def _has_top_level_op(s: str, ops: Tuple[str, ...]) -> bool:
 
 
 def parse_simple_stim_stmt(stmt_masked: str, in_set) -> Optional[Dict[str, str]]:
-    """Parse one top-level SV constraint statement into {sig, typ, val} if GUI-representable."""
+    """Parse one top-level SV constraint statement into {sig, typ, val} if losslessly GUI-representable."""
     s = " ".join(stmt_masked.rstrip().rstrip(";").split())
     if not s:
         return None
-    s = re.sub(r"^soft\s+", "", s)
+    # Soft constraints must stay untouched so write-back never upgrades them to hard constraints
+    if re.match(r"^soft\b", s):
+        return None
     if _has_top_level_op(s, ("<->", "->", "&&", "||")):
         return None
 
@@ -342,7 +345,8 @@ def parse_simple_stim_stmt(stmt_masked: str, in_set) -> Optional[Dict[str, str]]
                 for it in _split_top(inner, ","):
                     if not it:
                         continue
-                    mp = re.match(r"^(.+?)\s*:(?:=|/)\s*(.+)$", it)
+                    # Only match `:=` (GUI cannot losslessly represent `:/` range-divided weights)
+                    mp = re.match(r"^(.+?)\s*:=\s*(.+)$", it)
                     if not mp:
                         return None
                     pairs.append(f"{mp.group(1).strip()}:{mp.group(2).strip()}")
@@ -433,13 +437,63 @@ def _iter_constraint_items(
     return items
 
 
-def scan_txn_stim(text: str, in_sigs: List[str]) -> Optional[List[Dict[str, str]]]:
-    """Parse all GUI-representable stimulus constraints from dut_txn.sv (managed block + user constraints)."""
-    masked = _mask_sv_comments(text)
-    blocks = _find_constraint_blocks(masked)
+def _managed_block_span(text: str) -> Optional[Tuple[int, int]]:
+    managed_pat = re.compile(
+        r"^[ \t]*" + re.escape(BEGIN_KEY) + r"[^\n]*\n.*?^[ \t]*" + re.escape(END) + r"[^\n]*\n?",
+        re.M | re.S,
+    )
+    m_mg = managed_pat.search(text)
+    return (m_mg.start(), m_mg.end()) if m_mg else None
+
+
+def _collect_user_custom_stim_items(
+    text: str, masked: str, in_sigs: List[str]
+) -> Optional[Tuple[List[Tuple[str, int, int, Dict[str, str], bool]], Set[str]]]:
+    """Collect parsed simple stim items inside `constraint c_user_custom` only.
+
+    Returns (items, multi_outside_sigs) where each item is (kind, s0, s1, parsed, in_managed),
+    or None if `c_user_custom` is missing.
+    """
+    blocks = [b for b in _find_constraint_blocks(masked) if b[0] == "c_user_custom"]
     if not blocks:
         return None
+    mg_span = _managed_block_span(text)
     in_set = set(in_sigs)
+    collected: List[Tuple[str, int, int, Dict[str, str], bool]] = []
+    outside_counts: Dict[str, int] = {}
+
+    for _cname, bstart, bend in blocks:
+        for kind, s0, s1 in _iter_constraint_items(text, masked, bstart, bend):
+            tok_s = s0
+            if kind == "stmt":
+                while tok_s < s1 and masked[tok_s].isspace():
+                    tok_s += 1
+            in_managed = bool(mg_span and mg_span[0] <= tok_s < mg_span[1])
+            parsed: Optional[Dict[str, str]] = None
+            if kind == "rand":
+                m_r = re.match(r"//\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*rand\b", text[s0: s1])
+                if m_r and m_r.group(1) in in_set:
+                    parsed = {"sig": m_r.group(1), "typ": "rand", "val": ""}
+            else:
+                parsed = parse_simple_stim_stmt(masked[s0: s1], in_set)
+            if parsed is None:
+                continue
+            collected.append((kind, s0, s1, parsed, in_managed))
+            if not in_managed:
+                sig = parsed["sig"]
+                outside_counts[sig] = outside_counts.get(sig, 0) + 1
+
+    multi_outside = {sig for sig, cnt in outside_counts.items() if cnt > 1}
+    return collected, multi_outside
+
+
+def scan_txn_stim(text: str, in_sigs: List[str]) -> Optional[List[Dict[str, str]]]:
+    """Parse losslessly GUI-representable constraints inside `constraint c_user_custom`."""
+    masked = _mask_sv_comments(text)
+    res = _collect_user_custom_stim_items(text, masked, in_sigs)
+    if res is None:
+        return None
+    collected, multi_outside = res
     rows: List[Dict[str, str]] = []
     idx_by_sig: Dict[str, int] = {}
 
@@ -451,59 +505,45 @@ def scan_txn_stim(text: str, in_sigs: List[str]) -> Optional[List[Dict[str, str]
             idx_by_sig[sig] = len(rows)
             rows.append(item)
 
-    for _cname, bstart, bend in blocks:
-        for kind, s0, s1 in _iter_constraint_items(text, masked, bstart, bend):
-            if kind == "rand":
-                m_r = re.match(r"//\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*rand\b", text[s0: s1])
-                if m_r and m_r.group(1) in in_set:
-                    _put({"sig": m_r.group(1), "typ": "rand", "val": ""})
-            else:
-                parsed = parse_simple_stim_stmt(masked[s0: s1], in_set)
-                if parsed is not None:
-                    _put(parsed)
+    for _kind, _s0, _s1, parsed, in_managed in collected:
+        if not in_managed and parsed["sig"] in multi_outside:
+            continue
+        _put(parsed)
     return rows
 
 
 def strip_simple_stim_outside_managed(text: str, in_sigs: List[str]) -> str:
-    """Remove top-level GUI-representable constraints outside GUI-MANAGED so write-back never duplicates/conflicts."""
+    """Remove single-per-signal simple constraints outside GUI-MANAGED in `c_user_custom`."""
     masked = _mask_sv_comments(text)
-    managed_pat = re.compile(
-        r"^[ \t]*" + re.escape(BEGIN_KEY) + r"[^\n]*\n.*?^[ \t]*" + re.escape(END) + r"[^\n]*\n?",
-        re.M | re.S,
-    )
-    m_mg = managed_pat.search(text)
-    mg_span = (m_mg.start(), m_mg.end()) if m_mg else None
-    in_set = set(in_sigs)
-
+    blocks = [b for b in _find_constraint_blocks(masked) if b[0] == "c_user_custom"]
+    res = _collect_user_custom_stim_items(text, masked, in_sigs)
+    if not blocks or res is None:
+        return text
+    collected, multi_outside = res
+    # Map each item back to its enclosing c_user_custom (bstart, bend)
     removals: List[Tuple[int, int]] = []
-    for _cname, bstart, bend in _find_constraint_blocks(masked):
-        for kind, s0, s1 in _iter_constraint_items(text, masked, bstart, bend):
-            # Locate the first real token inside [s0, s1)
-            tok_s = s0
-            if kind == "stmt":
-                while tok_s < s1 and masked[tok_s].isspace():
-                    tok_s += 1
-            if mg_span and mg_span[0] <= tok_s < mg_span[1]:
-                continue
-            if kind == "rand":
-                m_r = re.match(r"//\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*rand\b", text[s0: s1])
-                if not (m_r and m_r.group(1) in in_set):
-                    continue
-            else:
-                if parse_simple_stim_stmt(masked[s0: s1], in_set) is None:
-                    continue
-
-            # Expand to full line(s) only when no other code shares the first/last line and strictly inside [bstart, bend]
-            ls = text.rfind("\n", 0, tok_s) + 1
-            nl = text.find("\n", s1)
-            le = (nl + 1) if nl >= 0 else len(text)
-            lead_ok = ls >= bstart and not text[ls: tok_s].strip()
-            tail_txt = text[s1: (nl if nl >= 0 else len(text))]
-            tail_ok = le <= bend and (not tail_txt.strip() or tail_txt.lstrip().startswith("//"))
-            if lead_ok and tail_ok:
-                removals.append((ls, le))
-            else:
-                removals.append((tok_s, s1))
+    for kind, s0, s1, parsed, in_managed in collected:
+        if in_managed or parsed["sig"] in multi_outside:
+            continue
+        bstart, bend = 0, len(text)
+        for _cn, bs, be in blocks:
+            if bs <= s0 <= be:
+                bstart, bend = bs, be
+                break
+        tok_s = s0
+        if kind == "stmt":
+            while tok_s < s1 and masked[tok_s].isspace():
+                tok_s += 1
+        ls = text.rfind("\n", 0, tok_s) + 1
+        nl = text.find("\n", s1)
+        le = (nl + 1) if nl >= 0 else len(text)
+        lead_ok = ls >= bstart and not text[ls: tok_s].strip()
+        tail_txt = text[s1: (nl if nl >= 0 else len(text))]
+        tail_ok = le <= bend and (not tail_txt.strip() or tail_txt.lstrip().startswith("//"))
+        if lead_ok and tail_ok:
+            removals.append((ls, le))
+        else:
+            removals.append((tok_s, s1))
 
     if not removals:
         return text
@@ -586,6 +626,57 @@ def case_names(raw: str) -> Tuple[str, str]:
     return base, "tc_" + base
 
 
+_BUILTIN_RM_CLASSES = frozenset({"dut_rm_base", "dut_rm_comb", "dut_rm_pipe", "dut_rm_multicycle"})
+
+
+def infer_rm_for_case(
+    instr: Optional[Dict[str, Any]], meta: Optional[Dict[str, Any]] = None
+) -> Tuple[str, int, bool, str]:
+    """Return (rtype, n, multi_out, func_name), respecting external RM metadata when kind is empty."""
+    m = meta or {}
+    if instr is not None:
+        rtype, n = infer_rm(instr)
+        multi_out = len(instr["lat"]) > 1
+        fn = rm_func_name(rtype, multi_out)
+        if m.get("origin") == "external" and m.get("rm_base") == rtype and m.get("rm_fn"):
+            fn = m["rm_fn"]
+            multi_out = (fn == "calc_pipe_expected")
+        return rtype, n, multi_out, fn
+    if m.get("origin") == "external" and m.get("rm_base") in ("comb", "pipe", "multicycle"):
+        rtype = m["rm_base"]
+        n = int(m.get("rm_param") or 0)
+        fn = m.get("rm_fn") or rm_func_name(rtype, False)
+        multi_out = (fn == "calc_pipe_expected")
+        return rtype, n, multi_out, fn
+    return "comb", 0, False, "calc_expected"
+
+
+def _norm_custom(items: Optional[List[Dict[str, Any]]]) -> List[Dict[str, str]]:
+    out: List[Dict[str, str]] = []
+    for c in items or []:
+        sig = (c.get("sig") or "").strip()
+        val = " ".join((c.get("val") or "").split())
+        if sig or val:
+            out.append({"sig": sig, "val": val})
+    return out
+
+
+def _validate_custom_lines(tc_label: str, items: Optional[List[Dict[str, Any]]], in_sigs: List[str]) -> List[str]:
+    lines: List[str] = []
+    seen: Set[str] = set()
+    for i, c in enumerate(items or [], 1):
+        sig, val = (c.get("sig") or "").strip(), (c.get("val") or "").strip()
+        if not sig or not val:
+            raise PatchError(f"用例 '{tc_label}' 自定义信号第 {i} 行: 信号名和值都不能为空")
+        if sig in seen:
+            raise PatchError(f"用例 '{tc_label}' 自定义信号: '{sig}' 重复")
+        seen.add(sig)
+        if sig not in in_sigs:
+            raise PatchError(f"用例 '{tc_label}' 自定义信号: '{sig}' 不是输入端口")
+        lines.append(f"        txn.{sig} = {val};")
+    return lines
+
+
 def gen_testcase(top: str, case: Dict[str, Any], instr: Dict[str, Any], in_sigs: List[str]) -> Tuple[str, str]:
     base, tc = case_names(case["name"])
     kind = (case.get("kind") or "").strip()
@@ -610,18 +701,7 @@ def gen_testcase(top: str, case: Dict[str, Any], instr: Dict[str, Any], in_sigs:
         ext, sup = f"dut_rm_multicycle #({n})", f"super.new(name, {n});"
     kinds = f"'{{\"{kind}\"}}" if kind else "'{}"
 
-    custom = []
-    seen = set()
-    for i, c in enumerate(case.get("custom") or [], 1):
-        sig, val = (c.get("sig") or "").strip(), (c.get("val") or "").strip()
-        if not sig or not val:
-            raise PatchError(f"用例 '{tc}' 自定义信号第 {i} 行: 信号名和值都不能为空")
-        if sig in seen:
-            raise PatchError(f"用例 '{tc}' 自定义信号: '{sig}' 重复")
-        seen.add(sig)
-        if sig not in in_sigs:
-            raise PatchError(f"用例 '{tc}' 自定义信号: '{sig}' 不是输入端口")
-        custom.append(f"        txn.{sig} = {val};")
+    custom = _validate_custom_lines(tc, case.get("custom"), in_sigs)
     cust = ""
     if custom:
         cust = (
@@ -665,79 +745,633 @@ def gen_testcase(top: str, case: Dict[str, Any], instr: Dict[str, Any], in_sigs:
     return tc, text
 
 
+# ------------------------------------------------------------------ in-place SV class/method patchers
+def _extract_balanced_pair(text: str, open_idx: int, open_ch: str, close_ch: str) -> Tuple[Optional[str], int]:
+    if open_idx < 0 or open_idx >= len(text) or text[open_idx] != open_ch:
+        return None, -1
+    depth, in_str, i, n = 0, False, open_idx, len(text)
+    while i < n:
+        ch = text[i]
+        if in_str:
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+        else:
+            if ch == '"':
+                in_str = True
+            elif ch == open_ch:
+                depth += 1
+            elif ch == close_ch:
+                depth -= 1
+                if depth == 0:
+                    return text[open_idx + 1: i], i
+        i += 1
+    return None, -1
+
+
+def _split_top_spans(s: str, sep: str = ",") -> List[Tuple[int, int]]:
+    """Return [(start, end)] character offsets of top-level sep-delimited items in s."""
+    spans: List[Tuple[int, int]] = []
+    depth, in_str, start, i, n = 0, False, 0, 0, len(s)
+    while i < n:
+        ch = s[i]
+        if in_str:
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+            i += 1
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth = max(0, depth - 1)
+        elif depth == 0 and ch == sep:
+            spans.append((start, i))
+            start = i + 1
+        i += 1
+    spans.append((start, n))
+    return spans
+
+
+def _find_class_span(raw_text: str, class_name: str) -> Optional[Tuple[int, int, int, int]]:
+    """Return (cls_start, body_start, body_end, cls_end) for `class <class_name> ... endclass`."""
+    masked = _mask_sv_comments(raw_text)
+    cls_re = re.compile(
+        r"^[ \t]*(?:virtual\s+)?class\s+(?:(?:automatic|static)\s+)?([A-Za-z_][A-Za-z0-9_]*)\b",
+        re.M,
+    )
+    end_re = re.compile(r"^[ \t]*endclass\b[^\n]*", re.M)
+    n, pos = len(masked), 0
+    while pos < n:
+        m = cls_re.search(masked, pos)
+        if not m:
+            break
+        name = m.group(1)
+        i, depth, in_str, semi = m.end(), 0, False, -1
+        while i < n:
+            ch = masked[i]
+            if in_str:
+                if ch == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if ch == '"':
+                    in_str = False
+            else:
+                if ch == '"':
+                    in_str = True
+                elif ch == "(":
+                    depth += 1
+                elif ch == ")":
+                    depth = max(0, depth - 1)
+                elif ch == ";" and depth == 0:
+                    semi = i
+                    break
+            i += 1
+        if semi < 0:
+            break
+        m_end = end_re.search(masked, semi + 1)
+        if not m_end:
+            break
+        if name == class_name:
+            body_start = semi + 1
+            if body_start < m_end.start() and raw_text[body_start] == "\n":
+                body_start += 1
+            return m.start(), body_start, m_end.start(), m_end.end()
+        pos = m_end.end()
+    return None
+
+
+def _find_method_span(body_masked: str, func_name: str) -> Optional[Tuple[int, int, str]]:
+    """Return (start, end, inner_body) for `function ... <func_name>(...); ... endfunction` inside class body."""
+    pat = re.compile(
+        r"^[ \t]*(?:(?:virtual|static|protected|local)\s+)*function\b[^\n;]*?\b"
+        + re.escape(func_name)
+        + r"\s*(?:\([^;]*\))?\s*;(.*?)^[ \t]*endfunction\b[^\n]*\n?",
+        re.M | re.S,
+    )
+    m = pat.search(body_masked)
+    if not m:
+        return None
+    return m.start(), m.end(), m.group(1)
+
+
+def _leading_comment_start(text: str, pos: int) -> int:
+    """Walk backwards from `pos` across contiguous `//` comment lines."""
+    prefix = text[:pos]
+    lines = prefix.splitlines(keepends=True)
+    take = 0
+    for ln in reversed(lines):
+        if re.match(r"^[ \t]*//", ln):
+            take += len(ln)
+        else:
+            break
+    return pos - take
+
+
+def _patch_tc_customize_txn(
+    raw_text: str, class_name: str, custom_lines: List[str], use_super: bool, rel_path: str
+) -> str:
+    """In-place update/insert/remove `customize_txn()` inside `class_name`, keeping everything else intact."""
+    span = _find_class_span(raw_text, class_name)
+    if span is None:
+        raise PatchError(f"未在 {rel_path} 中找到用例类 {class_name}，无法原地回写 customize_txn()")
+    _cs, bstart, bend, _ce = span
+    body_raw = raw_text[bstart:bend]
+    body_masked = _mask_sv_comments(body_raw)
+    m_span = _find_method_span(body_masked, "customize_txn")
+
+    if custom_lines:
+        base_call = "        super.customize_txn(txn);" if use_super else "        dut_protocol::apply_ctrl_defaults(txn);"
+        new_fn = (
+            "    virtual function void customize_txn(dut_txn txn);\n"
+            f"{base_call}\n"
+            + "\n".join(custom_lines)
+            + "\n    endfunction\n"
+        )
+        if m_span is not None:
+            new_body = body_raw[:m_span[0]] + new_fn + body_raw[m_span[1]:]
+        else:
+            prefix = body_raw.rstrip("\n")
+            sep = "\n\n" if prefix else ""
+            new_body = prefix + sep + "    // 用例级自定义信号\n" + new_fn + "\n"
+    else:
+        if m_span is None:
+            return raw_text
+        # Also remove our own auto-generated comment line if immediately preceding
+        rm_start = m_span[0]
+        c_start = _leading_comment_start(body_raw, rm_start)
+        lead_txt = body_raw[c_start:rm_start].strip()
+        if lead_txt.startswith("// 用例级自定义信号"):
+            rm_start = c_start
+        before = body_raw[:rm_start].rstrip("\n")
+        after = body_raw[m_span[1]:].lstrip("\n")
+        if before and after:
+            new_body = before + "\n\n" + after
+        elif before:
+            new_body = before + "\n"
+        else:
+            new_body = after
+    return raw_text[:bstart] + new_body + raw_text[bend:]
+
+
+def _patch_tc_build_kind(raw_text: str, class_name: str, new_kind: str, rel_path: str) -> str:
+    """In-place update the `kinds` argument of the single `env.add_rm(...)` call in `class_name::build()`."""
+    span = _find_class_span(raw_text, class_name)
+    if span is None:
+        raise PatchError(f"未在 {rel_path} 中找到用例类 {class_name}，无法原地回写 build()")
+    _cs, bstart, bend, _ce = span
+    body_raw = raw_text[bstart:bend]
+    body_masked = _mask_sv_comments(body_raw)
+    m_build = _find_method_span(body_masked, "build")
+    if m_build is None:
+        raise PatchError(f"类 {class_name} ({rel_path}) 未定义 build()，请直接编辑源文件")
+    fn_start, fn_end, _ = m_build
+    fn_raw = body_raw[fn_start:fn_end]
+    fn_masked = body_masked[fn_start:fn_end]
+
+    calls = list(re.finditer(r"\b(?:this\.)?env\.add_rm\s*\(", fn_masked))
+    if len(calls) != 1:
+        raise PatchError(f"类 {class_name} ({rel_path}) 的 build() 中存在 {len(calls)} 处 env.add_rm 调用，请直接编辑源文件")
+    open_idx = calls[0].end() - 1
+    args_str, close_idx = _extract_balanced_pair(fn_masked, open_idx, "(", ")")
+    if args_str is None or close_idx < 0:
+        raise PatchError(f"未能解析 {class_name}::build() 中的 env.add_rm(...) 参数，请直接编辑 {rel_path}")
+    args_offset = open_idx + 1
+    spans = _split_top_spans(args_str, ",")
+    kinds_sv = f"'{{\"{new_kind}\"}}" if new_kind else "'{}"
+    if len(spans) == 1:
+        a0_end = args_offset + spans[0][1]
+        while a0_end > args_offset and fn_raw[a0_end - 1].isspace():
+            a0_end -= 1
+        new_fn = fn_raw[:a0_end] + f", {kinds_sv}" + fn_raw[a0_end:]
+    else:
+        s1, e1 = spans[1]
+        abs_s = args_offset + s1
+        abs_e = args_offset + e1
+        while abs_s < abs_e and fn_raw[abs_s].isspace():
+            abs_s += 1
+        while abs_e > abs_s and fn_raw[abs_e - 1].isspace():
+            abs_e -= 1
+        new_fn = fn_raw[:abs_s] + kinds_sv + fn_raw[abs_e:]
+    new_body = body_raw[:fn_start] + new_fn + body_raw[fn_end:]
+    return raw_text[:bstart] + new_body + raw_text[bend:]
+
+
+def _patch_rm_class_inplace(
+    raw_text: str, rm_def_class: str, new_rm_code: str, need_fn: str, is_builtin: bool, rel_path: str
+) -> str:
+    """In-place update RM calc_* implementation inside `rm_def_class` without altering class header/parent/new()."""
+    span = _find_class_span(raw_text, rm_def_class)
+    if span is None:
+        raise PatchError(f"未在 {rel_path} 中找到 RM 类 {rm_def_class}，无法原地回写 RM 判定代码")
+    _cs, bstart, bend, _ce = span
+    body_raw = raw_text[bstart:bend]
+    body_masked = _mask_sv_comments(body_raw)
+
+    code_ind = textwrap.indent(textwrap.dedent(new_rm_code).strip("\n"), "    ") + "\n"
+    if not re.search(r"\bfunction\s+void\s+" + re.escape(need_fn) + r"\b", code_ind):
+        raise PatchError(f"RM 类 '{rm_def_class}': 代码中缺少 {need_fn} 函数，请重新打开 RM判定 窗口修改")
+
+    if is_builtin:
+        m_fn = _find_method_span(body_masked, need_fn)
+        if m_fn is None:
+            raise PatchError(f"未在内置 RM 类 {rm_def_class} ({rel_path}) 中找到函数 {need_fn}")
+        rep_start, rep_end = m_fn[0], m_fn[1]
+        if code_ind.lstrip().startswith("//"):
+            rep_start = _leading_comment_start(body_raw, rep_start)
+        new_body = body_raw[:rep_start] + code_ind + body_raw[rep_end:]
+        return raw_text[:bstart] + new_body + raw_text[bend:]
+
+    # User RM class: preserve `class ... extends ...;`, `function new(...)`, and `endclass`
+    m_new = _find_method_span(body_masked, "new")
+    if m_new is None:
+        new_body = code_ind
+    else:
+        new_block = body_raw[m_new[0]:m_new[1]].rstrip("\n") + "\n"
+        code_masked = _mask_sv_comments(code_ind)
+        m_first_meth = re.search(
+            r"^[ \t]*(?:(?:virtual|static|protected|local)\s+)*(?:function|task)\b",
+            code_masked, re.M,
+        )
+        if m_first_meth:
+            split_pos = _leading_comment_start(code_ind, m_first_meth.start())
+            lead_decls = code_ind[:split_pos].strip("\n")
+            methods_part = code_ind[split_pos:].lstrip("\n")
+            if lead_decls.strip():
+                new_body = lead_decls + "\n\n" + new_block + "\n" + methods_part
+            else:
+                new_body = new_block + "\n" + methods_part
+        else:
+            new_body = new_block + "\n" + code_ind
+    return raw_text[:bstart] + new_body + raw_text[bend:]
+
+
 # ------------------------------------------------------------------ entry point
-def apply_all(out_dir, cfg: Dict[str, Any]) -> List[str]:
-    """Patch everything. Raises PatchError (nothing is written before validation passes)."""
+def _scan_external_test_names(tests_dir: pathlib.Path, gui_tc_set: Set[str]) -> Dict[str, str]:
+    """Scan tb/tests/**/*.sv for hand-written (non-TC_MARK) `DUT_REGISTER_TEST` names -> rel_path."""
+    found: Dict[str, str] = {}
+    if not tests_dir.is_dir():
+        return found
+    for fp in sorted(tests_dir.rglob("*.sv")):
+        try:
+            txt = fp.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if TC_MARK in txt:
+            continue
+        masked = _mask_sv_comments(txt)
+        for m in re.finditer(r"`DUT_REGISTER_TEST\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)", masked):
+            reg = m.group(1)
+            found[reg.lower()] = fp.relative_to(tests_dir.parent.parent).as_posix()
+    return found
+
+
+def apply_all(
+    out_dir,
+    cfg: Dict[str, Any],
+    confirm_shared_rm: Optional[Callable[[str, str, str, List[str]], bool]] = None,
+) -> List[str]:
+    """Patch everything. Raises PatchError (nothing is written before validation & confirmations pass)."""
     out = pathlib.Path(out_dir)
     dut, gui = cfg["dut"], cfg["gui"]
     top = dut["module"]
     in_sigs, all_sigs = signal_names(dut)
+    tests_dir = out / "tb" / "tests"
+    env_dir = out / "tb" / "env"
 
-    # ---- validate / generate everything in memory first
-    instrs = validate_instrs(gui.get("instrs", []))
-    table_txt = gen_instr_table(instrs)
-    head_txt = gen_kind_head(instrs, in_sigs)
-    hs_txt = gen_in_handshake(gui.get("in_cond", ""), all_sigs)
-    cons = gen_stim_constraints(gui.get("stim", []), in_sigs)
+    sync_meta = cfg.setdefault("sync_meta", {})
+    proto_snap = sync_meta.get("proto_snapshot")
+    proto_unparsed = dict(sync_meta.get("proto_unparsed") or {})
+    stim_snap = sync_meta.get("stim_snapshot")
 
-    by_name = {r["name"]: r for r in instrs}
+    # ---- 1. Protocol & stimulus dirty detection + in-memory validation
+    cur_instrs = gui.get("instrs", [])
+    cur_in_cond = gui.get("in_cond", "")
+    cur_stim = gui.get("stim", [])
+
+    instrs_dirty = (proto_snap is None) or (cur_instrs != proto_snap.get("instrs"))
+    in_cond_dirty = (proto_snap is None) or (cur_in_cond != proto_snap.get("in_cond"))
+    stim_dirty = (stim_snap is None) or (cur_stim != stim_snap)
+
+    table_txt: Optional[str] = None
+    head_txt: Optional[str] = None
+    hs_txt: Optional[str] = None
+    by_name: Dict[str, Dict[str, Any]] = {}
+    known_kinds: Set[str] = set()
+    invalid_instr_err: Dict[str, str] = {}
+
+    if instrs_dirty:
+        instrs = validate_instrs(cur_instrs)
+        table_txt = gen_instr_table(instrs)
+        head_txt = gen_kind_head(instrs, in_sigs)
+        by_name = {r["name"]: r for r in instrs}
+        known_kinds = set(by_name.keys())
+    else:
+        for r in cur_instrs:
+            nm = (r.get("name") or "").strip()
+            if nm:
+                known_kinds.add(nm)
+            try:
+                v = validate_instrs([r])[0]
+                by_name[v["name"]] = v
+            except PatchError as ex:
+                if nm:
+                    invalid_instr_err[nm] = str(ex)
+
+    if in_cond_dirty:
+        hs_txt = gen_in_handshake(cur_in_cond, all_sigs)
+
+    cons: Optional[List[str]] = None
+    if stim_dirty:
+        cons = gen_stim_constraints(cur_stim, in_sigs)
+
+    # ---- 2. Partition GUI-managed vs External hand-written testcases
+    cases: List[Dict[str, Any]] = gui.get("cases", [])
+    ext_cases: List[Tuple[int, Dict[str, Any]]] = []
+    gui_cases: List[Tuple[int, Dict[str, Any]]] = []
+    for idx, c in enumerate(cases):
+        meta = c.get("meta") or {}
+        if meta.get("origin") == "external":
+            ext_cases.append((idx, c))
+        else:
+            gui_cases.append((idx, c))
+
+    # Build shared-RM map among external cases for clear confirmation messages
+    rm_sharers: Dict[Tuple[str, str], List[str]] = {}
+    for _idx, c in ext_cases:
+        m = c.get("meta") or {}
+        rf, rdc = m.get("rm_file") or "", m.get("rm_def_class") or ""
+        if rf and rdc:
+            rm_sharers.setdefault((rf, rdc), []).append(m.get("reg_name") or c.get("name", ""))
+
+    # ---- 3. Validate & plan in-place patches for modified external testcases (all in memory!)
+    ext_buffers: Dict[pathlib.Path, str] = {}
+    ext_buf_orig: Dict[pathlib.Path, str] = {}
+    ext_patched_labels: Dict[pathlib.Path, List[str]] = {}
+    rm_edit_tracker: Dict[Tuple[str, str], Tuple[str, str]] = {}  # (rm_file, rm_def_class) -> (tc_name, code)
+    pending_shared_rm: List[Tuple[str, str, str, List[str]]] = []
+    ext_updated_snaps: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
+    modified_rm_codes: Dict[Tuple[str, str], str] = {}
+    ext_untouched_cnt = 0
+
+    def _get_buf(rel: str) -> Tuple[pathlib.Path, str]:
+        fp = out / rel
+        if fp not in ext_buffers:
+            txt = _read(fp)
+            ext_buffers[fp] = txt
+            ext_buf_orig[fp] = txt
+        return fp, ext_buffers[fp]
+
+    for _idx, c in ext_cases:
+        meta = c.get("meta") or {}
+        snap = meta.get("snapshot") or {}
+        orig_name = (snap.get("name") or meta.get("reg_name") or c.get("name") or "").strip()
+        cur_name = (c.get("name") or "").strip()
+        orig_kind = (snap.get("kind") or "").strip()
+        cur_kind = (c.get("kind") or "").strip()
+        orig_custom = _norm_custom(snap.get("custom"))
+        cur_custom = _norm_custom(c.get("custom"))
+        orig_rm = (snap.get("rm_code") or "").strip()
+        cur_rm = (c.get("rm_code") or "").strip()
+
+        name_changed = (cur_name != orig_name)
+        kind_changed = (cur_kind != orig_kind)
+        custom_changed = (cur_custom != orig_custom)
+        rm_changed = (cur_rm != orig_rm)
+
+        if not (name_changed or kind_changed or custom_changed or rm_changed):
+            ext_untouched_cnt += 1
+            continue
+
+        src_rel = meta.get("source_file") or ""
+        cls_name = meta.get("class_name") or orig_name
+        if not src_rel:
+            raise PatchError(f"手写用例 '{orig_name}' 缺少源文件路径信息，请重新打开 GUI 同步后再试")
+
+        if name_changed:
+            raise PatchError(
+                f"手写用例 '{orig_name}' 来自 {src_rel}，不支持在 GUI 中直接改名（可能影响继承与引用）；"
+                "请恢复原名或直接编辑源文件"
+            )
+
+        if kind_changed:
+            if cur_kind and cur_kind not in known_kinds:
+                raise PatchError(f"用例 '{orig_name}': 指令类型 '{cur_kind}' 不在指令类型表中")
+            if meta.get("rm_inherited_from_tc"):
+                raise PatchError(
+                    f"手写用例 '{orig_name}' 的 RM 绑定继承自父类 build()，为避免修改父类或导致重复挂载 RM，"
+                    f"请直接编辑 {src_rel}"
+                )
+            if meta.get("multi_rm"):
+                raise PatchError(
+                    f"手写用例 '{orig_name}' 的 build() 挂载了多个 RM，暂不支持在 GUI 直接修改指令类型，"
+                    f"请直接编辑 {src_rel}"
+                )
+            if meta.get("multi_kind"):
+                raise PatchError(
+                    f"手写用例 '{orig_name}' 认领了多个指令类型，暂不支持在 GUI 直接覆盖，"
+                    f"请直接编辑 {src_rel}"
+                )
+            # Check RM base compatibility when switching to a known instruction
+            if cur_kind and cur_kind in by_name and meta.get("rm_base"):
+                new_rtype, _n = infer_rm(by_name[cur_kind])
+                if new_rtype != meta["rm_base"]:
+                    raise PatchError(
+                        f"手写用例 '{orig_name}' 的 RM 继承自 dut_rm_{meta['rm_base']}，"
+                        f"而指令 '{cur_kind}' 需要 dut_rm_{new_rtype}；为避免破坏原有 RM 继承，请直接编辑 {src_rel}"
+                    )
+            fp, buf = _get_buf(src_rel)
+            ext_buffers[fp] = _patch_tc_build_kind(buf, cls_name, cur_kind, src_rel)
+            ext_patched_labels.setdefault(fp, []).append(f"{cls_name}::build")
+
+        if custom_changed:
+            if meta.get("complex_custom"):
+                raise PatchError(
+                    f"手写用例 '{orig_name}' 的 customize_txn() 包含条件分支或其他复杂手写逻辑，"
+                    f"为防止丢失代码拒绝自动覆盖；请直接编辑 {src_rel}"
+                )
+            inherited_sigs = set(meta.get("inherited_custom_sigs") or [])
+            cur_sig_set = {x["sig"] for x in cur_custom}
+            removed_inherited = sorted(inherited_sigs - cur_sig_set)
+            if meta.get("parent_has_custom") and removed_inherited:
+                raise PatchError(
+                    f"手写用例 '{orig_name}' 的自定义信号 {', '.join(removed_inherited)} 来自父类 customize_txn()，"
+                    "无法仅在子类删除；请直接编辑父类文件"
+                )
+            custom_lines = _validate_custom_lines(orig_name, cur_custom, in_sigs)
+            fp, buf = _get_buf(src_rel)
+            ext_buffers[fp] = _patch_tc_customize_txn(
+                buf, cls_name, custom_lines, bool(meta.get("parent_has_custom")), src_rel
+            )
+            ext_patched_labels.setdefault(fp, []).append(f"{cls_name}::customize_txn")
+
+        if rm_changed:
+            rm_rel = meta.get("rm_file") or ""
+            rm_def_cls = meta.get("rm_def_class") or ""
+            if not rm_rel or not rm_def_cls:
+                raise PatchError(
+                    f"手写用例 '{orig_name}' 未定位到可原地回写的 RM 类定义，请直接编辑 {src_rel}"
+                )
+            instr = by_name.get(cur_kind) if cur_kind else None
+            rtype, _n, multi_out, need_fn = infer_rm_for_case(instr, meta)
+            code_to_write = (c.get("rm_code") or "").rstrip()
+            if not code_to_write.strip():
+                code_to_write = default_rm_code(rtype, cur_kind or "-", multi_out).rstrip()
+
+            rm_key = (rm_rel, rm_def_cls)
+            if rm_key in rm_edit_tracker:
+                prev_tc, prev_code = rm_edit_tracker[rm_key]
+                if prev_code.strip() != code_to_write.strip():
+                    raise PatchError(
+                        f"用例 '{prev_tc}' 与 '{orig_name}' 共用 RM 类 {rm_def_cls} ({rm_rel})，"
+                        "但在 GUI 中修改为不同内容，产生冲突；请统一修改或直接编辑源文件"
+                    )
+            else:
+                rm_edit_tracker[rm_key] = (orig_name, code_to_write)
+                is_builtin = rm_def_cls in _BUILTIN_RM_CLASSES
+                sharers = rm_sharers.get(rm_key, [orig_name])
+                if meta.get("rm_shared") or is_builtin or len(sharers) > 1:
+                    pending_shared_rm.append((orig_name, rm_def_cls, rm_rel, sharers))
+                fp_rm, buf_rm = _get_buf(rm_rel)
+                ext_buffers[fp_rm] = _patch_rm_class_inplace(
+                    buf_rm, rm_def_cls, code_to_write, need_fn, is_builtin, rm_rel
+                )
+                ext_patched_labels.setdefault(fp_rm, []).append(f"{rm_def_cls}::{need_fn}")
+                modified_rm_codes[rm_key] = (c.get("rm_code") or "")
+
+        new_snap = {
+            "name": cur_name,
+            "kind": cur_kind,
+            "custom": copy.deepcopy(cur_custom),
+            "rm_code": c.get("rm_code") or "",
+        }
+        ext_updated_snaps.append((meta, new_snap))
+
+    # ---- 4. Validate & generate GUI-managed testcases in memory
     tcs: Dict[str, str] = {}
-    for c in gui.get("cases", []):
+    for _idx, c in gui_cases:
         kind = (c.get("kind") or "").strip()
-        if kind and kind not in by_name:
-            raise PatchError(f"用例 '{c.get('name')}': 指令类型 '{kind}' 不在指令类型表中")
+        if kind:
+            if kind not in known_kinds:
+                raise PatchError(f"用例 '{c.get('name')}': 指令类型 '{kind}' 不在指令类型表中")
+            if kind in invalid_instr_err:
+                raise PatchError(f"用例 '{c.get('name')}' 引用的指令类型无法推断 RM: {invalid_instr_err[kind]}")
         tc, txt = gen_testcase(top, c, by_name.get(kind), in_sigs)
         if tc in tcs:
             raise PatchError(f"用例名重复: {tc}")
         tcs[tc] = txt
 
-    tests_dir = out / "tb" / "tests"
-    env_dir = out / "tb" / "env"
-    # Pre-check testcase file safety before writing anything to disk
-    comment_re = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', re.S)
+    # Safety checks for GUI-managed testcases: never overwrite hand-written files or collide with external TCs
+    ext_reg_lower: Dict[str, str] = {}
+    for _idx, c in ext_cases:
+        m = c.get("meta") or {}
+        for nm in (m.get("reg_name"), m.get("class_name"), c.get("name")):
+            if nm:
+                ext_reg_lower[nm.strip().lower()] = m.get("source_file") or "手写文件"
+    disk_ext_lower = _scan_external_test_names(tests_dir, set(tcs.keys()))
+    for k, v in disk_ext_lower.items():
+        ext_reg_lower.setdefault(k, v)
+
     for tc in tcs:
         if tc == "tc_sanity":
             raise PatchError("用例名 'tc_sanity' 为内置基础用例, 请换一个用例名")
+        if tc.lower() in ext_reg_lower:
+            raise PatchError(
+                f"用例名 '{tc}' 与手写用例 ({ext_reg_lower[tc.lower()]}) 重名，为防止类重定义拒绝生成；请换一个用例名"
+            )
         fp = tests_dir / f"{tc}.sv"
         if fp.is_file():
             existing = fp.read_text(encoding="utf-8")
             if TC_MARK not in existing:
-                clean = comment_re.sub(lambda m: m.group(0) if m.group(0).startswith('"') else "", existing)
-                if not re.search(r"`DUT_REGISTER_TEST\s*\(", clean):
-                    raise PatchError(
-                        f"tb/tests/{tc}.sv 已存在且不是已注册用例 (`DUT_REGISTER_TEST`), 拒绝覆盖; 请换一个用例名"
-                    )
+                raise PatchError(
+                    f"tb/tests/{tc}.sv 已存在且为手写文件（无 GUI 托管标记），拒绝整文件覆盖；请换一个用例名"
+                )
 
+    # ---- 5. Confirm shared/builtin RM edits BEFORE writing any file to disk
+    for tc_name, rm_cls, rm_rel, sharers in pending_shared_rm:
+        if confirm_shared_rm is None:
+            raise PatchError(
+                f"用例 '{tc_name}' 修改了共享/内置 RM 类 {rm_cls} ({rm_rel})，为防止影响其他用例已中止写入；"
+                "请确认后再修改或直接编辑源文件"
+            )
+        if not confirm_shared_rm(tc_name, rm_cls, rm_rel, sharers):
+            raise PatchError(f"已取消修改共享 RM 类 {rm_cls} ({rm_rel})，本次未写入任何文件")
+
+    # ---- 6. Prepare protocol / txn / pkg edits in memory before writing
+    proto_fp = env_dir / "dut_protocol.sv"
+    proto_new_txt: Optional[str] = None
+    if instrs_dirty or in_cond_dirty:
+        pt = _read(proto_fp)
+        if instrs_dirty and table_txt is not None and head_txt is not None:
+            pt = _replace_function(pt, "get_instruction_table", table_txt)
+            pt = _replace_function(pt, "is_kind_head", head_txt)
+        if in_cond_dirty and hs_txt is not None:
+            pt = _replace_function(pt, "is_in_handshake", hs_txt)
+        proto_new_txt = pt
+
+    txn_fp = env_dir / "dut_txn.sv"
+    txn_new_txt: Optional[str] = None
+    if stim_dirty and cons is not None:
+        tt = _read(txn_fp)
+        tt = strip_simple_stim_outside_managed(tt, in_sigs)
+        tt = re.sub(
+            r"^([ \t]*)(constraint\s+c_user_custom\s*\{)[ \t]*([^\n{}]*)\}",
+            lambda m: (
+                f"{m.group(1)}{m.group(2)}\n"
+                + (f"{m.group(1)}    {m.group(3).strip()}\n" if m.group(3).strip() else "")
+                + f"{m.group(1)}}}"
+            ),
+            tt, count=1, flags=re.M,
+        )
+        tt = _patch_marked(tt, r"^[ \t]*constraint\s+c_user_custom\s*\{[^\n]*\n", cons, "        ", True)
+        txn_new_txt = tt
+
+    # ---- 7. Write everything to disk
     msgs: List[str] = []
 
-    p = env_dir / "dut_protocol.sv"
-    t = _read(p)
-    t = _replace_function(t, "get_instruction_table", table_txt)
-    t = _replace_function(t, "is_kind_head", head_txt)
-    t = _replace_function(t, "is_in_handshake", hs_txt)
-    msgs.append(f"回写 tb/env/dut_protocol.sv ({len(instrs)} 条指令类型)" if _write(p, t) else "dut_protocol.sv 无变化")
+    if proto_new_txt is not None:
+        msgs.append(
+            f"回写 tb/env/dut_protocol.sv ({len(cur_instrs)} 条指令类型)"
+            if _write(proto_fp, proto_new_txt)
+            else "dut_protocol.sv 无变化"
+        )
+    else:
+        msgs.append("dut_protocol.sv 无变化")
 
-    p = env_dir / "dut_txn.sv"
-    t = _read(p)
-    t = strip_simple_stim_outside_managed(t, in_sigs)
-    t = re.sub(
-        r"^([ \t]*)(constraint\s+c_user_custom\s*\{)[ \t]*([^\n{}]*)\}",
-        lambda m: (
-            f"{m.group(1)}{m.group(2)}\n"
-            + (f"{m.group(1)}    {m.group(3).strip()}\n" if m.group(3).strip() else "")
-            + f"{m.group(1)}}}"
-        ),
-        t, count=1, flags=re.M,
-    )
-    lines = cons if cons else []
-    t = _patch_marked(t, r"^[ \t]*constraint\s+c_user_custom\s*\{[^\n]*\n", lines, "        ", True)
-    msgs.append(f"回写 tb/env/dut_txn.sv ({len(cons)} 条激励约束)" if _write(p, t) else "dut_txn.sv 无变化")
+    if txn_new_txt is not None and cons is not None:
+        msgs.append(
+            f"回写 tb/env/dut_txn.sv ({len(cons)} 条激励约束)"
+            if _write(txn_fp, txn_new_txt)
+            else "dut_txn.sv 无变化"
+        )
+    else:
+        msgs.append("dut_txn.sv 无变化")
 
+    # Write in-place patched external files
+    for fp, buf in ext_buffers.items():
+        rel = fp.relative_to(out).as_posix()
+        labels = ", ".join(ext_patched_labels.get(fp, []))
+        if buf != ext_buf_orig[fp] and _write(fp, buf):
+            msgs.append(f"原地回写手写文件 {rel} ({labels})")
+        else:
+            msgs.append(f"{rel} 无变化")
+    if ext_untouched_cnt:
+        msgs.append(f"手写用例无改动，已跳过 {ext_untouched_cnt} 个")
+
+    # Write GUI-managed testcases
     tests_dir.mkdir(parents=True, exist_ok=True)
     for tc, txt in tcs.items():
         fp = tests_dir / f"{tc}.sv"
         changed = _write(fp, txt)
         msgs.append(f"生成用例 tb/tests/{tc}.sv" if changed else f"tb/tests/{tc}.sv 无变化")
+
+    # Clean up deleted GUI-managed testcases (ONLY those with TC_MARK)
     removed_tcs: List[str] = []
     for old in cfg.get("generated_tcs", []):
         if old not in tcs:
@@ -748,12 +1382,12 @@ def apply_all(out_dir, cfg: Dict[str, Any]) -> List[str]:
                 msgs.append(f"删除已移除的用例文件 tb/tests/{old}.sv")
     cfg["generated_tcs"] = list(tcs.keys())
 
-    p = env_dir / "dut_pkg.sv"
-    t = _read(p)
-    # Remove any dead outside `include` lines for unlinked testcase files
+    # Update dut_pkg.sv includes (ONLY GUI-managed tcs; dedup by exact path AND basename)
+    comment_re = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', re.S)
+    pkg_fp = env_dir / "dut_pkg.sv"
+    t = _read(pkg_fp)
     for old in removed_tcs:
         t = re.sub(r'^[ \t]*`include\s+"' + re.escape(f"{old}.sv") + r'"[^\n]*\n?', "", t, flags=re.M)
-    # Skip adding duplicate `include` inside GUI-MANAGED if already included outside the managed block
     block_re = re.compile(
         r"^[ \t]*" + re.escape(BEGIN_KEY) + r"[^\n]*\n.*?^[ \t]*" + re.escape(END) + r"[^\n]*\n?",
         re.M | re.S,
@@ -762,8 +1396,34 @@ def apply_all(out_dir, cfg: Dict[str, Any]) -> List[str]:
         lambda m: m.group(0) if m.group(0).startswith('"') else "",
         block_re.sub("", t),
     )
-    outside_incs = set(re.findall(r'^[ \t]*`include\s+"([^"]+)"', outside, re.M))
+    outside_raw_incs = re.findall(r'^[ \t]*`include\s+"([^"]+)"', outside, re.M)
+    outside_incs = set(outside_raw_incs) | {pathlib.PurePosixPath(x).name for x in outside_raw_incs}
     inc = [f'`include "{tc}.sv"' for tc in tcs if f"{tc}.sv" not in outside_incs]
     t = _patch_marked(t, r"^[ \t]*endpackage", inc, "    ", False)
-    msgs.append(f"回写 tb/env/dut_pkg.sv (include {len(inc)} 个用例)" if _write(p, t) else "dut_pkg.sv 无变化")
+    msgs.append(f"回写 tb/env/dut_pkg.sv (include {len(inc)} 个用例)" if _write(pkg_fp, t) else "dut_pkg.sv 无变化")
+
+    # ---- 8. Refresh snapshots in cfg so subsequent generates without edits are clean no-ops
+    for meta, new_snap in ext_updated_snaps:
+        meta["snapshot"] = new_snap
+    # Propagate shared RM changes to sibling external cases sharing the same modified (rm_file, rm_def_class)
+    if modified_rm_codes:
+        for _idx, c in ext_cases:
+            m = c.get("meta") or {}
+            rm_key = (m.get("rm_file") or "", m.get("rm_def_class") or "")
+            if rm_key in modified_rm_codes:
+                new_code = modified_rm_codes[rm_key]
+                c["rm_code"] = new_code
+                if isinstance(m.get("snapshot"), dict):
+                    m["snapshot"]["rm_code"] = new_code
+
+    sync_meta["proto_snapshot"] = {
+        "in_cond": cur_in_cond,
+        "instrs": copy.deepcopy(cur_instrs),
+    }
+    if instrs_dirty:
+        proto_unparsed["instrs"] = False
+    if in_cond_dirty:
+        proto_unparsed["in_cond"] = False
+    sync_meta["proto_unparsed"] = proto_unparsed
+    sync_meta["stim_snapshot"] = copy.deepcopy(cur_stim)
     return msgs
