@@ -261,7 +261,7 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
                         lat_list = dut_protocol::get_instr_cfg(kinds[k]).out_lat;
                         if (lat_list.size() == 0) lat_list = '{0};
                         elapsed = win_q[kinds[k]].size() - 1;
-                        foreach (lat_list[b]) begin : emit_out_beats
+                        for (int unsigned b = 0; b < lat_list.size(); b++) begin : emit_out_beats
                             calc_multicycle(kinds[k], win_q[kinds[k]], b, exp_txn);
                             exp_txn.channel = kinds[k];
                             entry.lat_left  = (lat_list[b] > elapsed) ? (lat_list[b] - elapsed) : 0;
