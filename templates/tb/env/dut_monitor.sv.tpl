@@ -126,14 +126,14 @@ class dut_monitor;
             end
             foreach (kinds[k]) begin : out_win_adv
                 if (out_lat_left.exists(kinds[k])) begin
-                    for (int unsigned i = 0; i < out_lat_left[kinds[k]].size(); i++) begin
+                    for (int i = 0; i < out_lat_left[kinds[k]].size(); i++) begin
                         if (out_lat_left[kinds[k]][i] == 0) begin
                             claims.push_back(kinds[k]);
                             out_lat_left[kinds[k]].delete(i); // 队列按索引删除
                             i--;                              // 复查同索引
                         end
                     end
-                    for (int unsigned i = 0; i < out_lat_left[kinds[k]].size(); i++) begin
+                    for (int i = 0; i < out_lat_left[kinds[k]].size(); i++) begin
                         if (out_lat_left[kinds[k]][i] > 0) begin
                             out_lat_left[kinds[k]][i]--;
                         end

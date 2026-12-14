@@ -187,12 +187,18 @@ class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
 
 endclass : dut_rm_pipe
 
-// Template 3: Multi-Cycle Accumulation / Burst Packet RM (Per-Kind Parallel Windows)
+// Template 3: Multi-Cycle Accumulation / Burst Packet RM (Per-Kind Parallel Windows + Out-Latency Countdown)
 class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
 
-    dut_txn      win_q[string][$]; // Per-kind 并行拼包窗口（整拍快照）
-    int unsigned target_beats;
-    string       kinds[$];
+    typedef struct {
+        int unsigned lat_left;
+        dut_txn      txn;
+    } mc_out_entry_t;
+
+    dut_txn        win_q[string][$]; // Per-kind 并行拼包窗口（整拍快照）
+    mc_out_entry_t pending_q[$];     // 按 out_lat 剩余延迟逐拍倒计时的发射队列（与 monitor 输出窗口镜像对齐）
+    int unsigned   target_beats;
+    string         kinds[$];
 
     function new(string name = "dut_rm_multicycle", int beats = WINDOW_LEN);
         super.new(name);
@@ -203,7 +209,8 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
     virtual function void on_reset();
         super.on_reset();
         win_q.delete();
-        log.info(name, "Cleared all per-kind multi-cycle windows on reset.");
+        pending_q.delete();
+        log.info(name, "Cleared all per-kind multi-cycle windows and pending outputs on reset.");
     endfunction
 
     // 窗口凑满判定（表内 in_beats 优先，0 时回落构造拍数——单指令兼容路径）
@@ -227,41 +234,67 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
     endfunction
 
     virtual task run();
-        dut_txn      in_txn;
-        dut_txn      exp_txn;
-        int unsigned out_beats;
+        dut_txn        in_txn;
+        dut_txn        exp_txn;
+        int unsigned   lat_list[$];
+        int unsigned   elapsed;
+        mc_out_entry_t entry;
         forever begin
-            in_mbx.get(in_txn);
+            // 与 monitor 当前 mon_cb 边沿的采样完成点做 0ps 干净同步（与 dut_rm_pipe 一致）
+            @(vif.mon_step_ev);
             if (vif.is_reset_active()) continue;
 
-            foreach (kinds[k]) begin : per_kind
-                // 未认领的 kind 整体跳过（不开窗、不累加、不判满）
-                if (!accepts(kinds[k])) continue;
+            // 1. 消费本拍输入并推进各 kind 拼包窗口；窗口凑满时按剩余 out_lat 压入 pending_q
+            if (in_mbx.try_get(in_txn)) begin
+                foreach (kinds[k]) begin : per_kind
+                    // 未认领的 kind 整体跳过（不开窗、不累加、不判满）
+                    if (!accepts(kinds[k])) continue;
 
-                // kind 包首拍或窗口在途即入窗（时间位置归属；凑满拍可同时是下一窗包首——背靠背重叠）
-                if (dut_protocol::is_kind_head(kinds[k], in_txn) || (win_q[kinds[k]].size() > 0)) begin
-                    win_q[kinds[k]].push_back(in_txn);
-                end
-
-                if (win_q[kinds[k]].size() > 0 && is_window_complete(kinds[k], in_txn)) begin
-                    // 逐输出拍发射期望：每拍一份、channel=kind，与 monitor 的位置化输出窗口逐拍对齐
-                    out_beats = dut_protocol::get_instr_cfg(kinds[k]).out_lat.size();
-                    if (out_beats == 0) out_beats = 1;
-                    for (int unsigned b = 0; b < out_beats; b++) begin : emit_out_beats
-                        calc_multicycle(kinds[k], win_q[kinds[k]], b, exp_txn);
-                        exp_txn.channel = kinds[k];
-                        produced_cnt++;
-                        exp_mbx.put(exp_txn);
-                        `DUT_LOG_DBG(log, name, $sformatf("[Multi-Cycle RM] Kind '%s' aggregated %0d beats, out beat %0d/%0d -> EXP %s",
-                                                          kinds[k], win_q[kinds[k]].size(), b + 1, out_beats, exp_txn.sprint()));
+                    // kind 包首拍或窗口在途即入窗（时间位置归属；支持窗口内含多个重叠包首）
+                    if (dut_protocol::is_kind_head(kinds[k], in_txn) || (win_q[kinds[k]].size() > 0)) begin
+                        win_q[kinds[k]].push_back(in_txn);
                     end
-                    // 滑窗弹出：先弹出已消费的窗首，再持续弹出直到下一个 head 停在窗首
-                    // （该 head 锚定下一窗口；两 head 之间的拍属于刚完成的窗口，随之丢弃）
-                    win_q[kinds[k]].pop_front();
-                    while (win_q[kinds[k]].size() > 0
-                           && !dut_protocol::is_kind_head(kinds[k], win_q[kinds[k]][0])) begin
+
+                    if (win_q[kinds[k]].size() > 0 && is_window_complete(kinds[k], in_txn)) begin
+                        // 按指令表 out_lat 列表逐输出拍计算期望，扣除窗口凑满已消耗拍数 (size-1) 后入队倒计时
+                        // 确保多包首重叠/背靠背交错或非升序 out_lat 时，EXP 与 monitor ACT 严格按到期拍对齐
+                        lat_list = dut_protocol::get_instr_cfg(kinds[k]).out_lat;
+                        if (lat_list.size() == 0) lat_list = '{0};
+                        elapsed = win_q[kinds[k]].size() - 1;
+                        foreach (lat_list[b]) begin : emit_out_beats
+                            calc_multicycle(kinds[k], win_q[kinds[k]], b, exp_txn);
+                            exp_txn.channel = kinds[k];
+                            entry.lat_left  = (lat_list[b] > elapsed) ? (lat_list[b] - elapsed) : 0;
+                            entry.txn       = exp_txn;
+                            pending_q.push_back(entry);
+                            `DUT_LOG_DBG(log, name, $sformatf("[Multi-Cycle RM] Kind '%s' aggregated %0d beats, out beat %0d/%0d (rem_lat=%0d) -> queued EXP %s",
+                                                              kinds[k], win_q[kinds[k]].size(), b + 1, lat_list.size(), entry.lat_left, exp_txn.sprint()));
+                        end
+                        // 滑窗弹出：先弹出已消费的窗首，再持续弹出直到下一个 head 停在窗首
+                        // （该 head 锚定下一窗口；两 head 之间的拍属于刚完成的窗口，随之丢弃）
                         win_q[kinds[k]].pop_front();
+                        while (win_q[kinds[k]].size() > 0
+                               && !dut_protocol::is_kind_head(kinds[k], win_q[kinds[k]][0])) begin
+                            win_q[kinds[k]].pop_front();
+                        end
                     end
+                end
+            end
+
+            // 2. 发射本拍倒计数归零的期望事务，并对其余在途项倒计数（与 monitor 输出窗口逐拍镜像对齐）
+            for (int i = 0; i < pending_q.size(); i++) begin
+                if (pending_q[i].lat_left == 0) begin
+                    produced_cnt++;
+                    exp_mbx.put(pending_q[i].txn);
+                    `DUT_LOG_DBG(log, name, $sformatf("[Multi-Cycle RM] Emitted EXP [ch=%s] %s",
+                                                      pending_q[i].txn.channel, pending_q[i].txn.sprint()));
+                    pending_q.delete(i);
+                    i--;
+                end
+            end
+            for (int i = 0; i < pending_q.size(); i++) begin
+                if (pending_q[i].lat_left > 0) begin
+                    pending_q[i].lat_left--;
                 end
             end
         end

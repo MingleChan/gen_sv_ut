@@ -189,7 +189,7 @@ ut_<top_module>/
 | `tb/env/dut_driver.sv` | `class dut_driver` | 无需修改 | 委托 `dut_protocol` 执行闭环数据驱动。 |
 | `tb/env/dut_stim_lib.sv` | `dut_stim_base` 等 5 类 | 按需扩展 | 内置 `disable fork` 守卫进程隔离，提供随机/定向/边界/翻转 4 类激励，自动调用 `base_test::customize_txn`（默认回落 `dut_protocol::apply_ctrl_defaults`）规整控制位。 |
 | `tb/env/dut_monitor.sv` | `class dut_monitor` | 额外通道时扩展 | 委托 `dut_protocol` 无竞争采样输入/输出，维护按 kind 的输出位置化窗口（`out_lat` 延迟列表逐拍倒计数）、多 RM 内联扇出与 `monitor_extra_channels()` 钩子。 |
-| `tb/env/dut_rm.sv` | `dut_rm_base` 等 4 类 | **必改（填算法）** | 提供 0 拍组合、N 拍流水线（按指令表 `out_lat` 逐拍倒计数发射、0ps `mon_step_ev` 同步、复位清空在途队列）、K 拍 per-kind 并行窗口聚合三套骨架，用户实现 `calc_expected()` / `calc_pipe_expected()`（1 进多出）/ `calc_multicycle()` 并置位需校验输出的 `exp_txn.check_<port> = 1'b1;`；kind→RM 对应在 TC 中用 `env.add_rm()` 一行声明。 |
+| `tb/env/dut_rm.sv` | `dut_rm_base` 等 4 类 | **必改（填算法）** | 提供 0 拍组合、N 拍流水线、K 拍 per-kind 并行窗口聚合三套骨架（`dut_rm_pipe` 与 `dut_rm_multicycle` 均按指令表 `out_lat` 逐拍倒计数发射、0ps `mon_step_ev` 同步、复位清空在途队列，多包首重叠与背靠背交错均严格对齐），用户实现 `calc_expected()` / `calc_pipe_expected()`（1 进多出）/ `calc_multicycle()` 并置位需校验输出的 `exp_txn.check_<port> = 1'b1;`；kind→RM 对应在 TC 中用 `env.add_rm()` 一行声明。 |
 | `tb/env/dut_scb.sv` | `class dut_scb` | 无需修改 | 按 `txn.channel`（默认 `"default"`）分通道维护 `exp_q` 与 `act_q` 进行独立比对、复位清队、0 事务 / 0 启用 `check_<port>` 字段防假 PASS、结束时残留 `MISSING` / `UNEXPECTED` 事务检查及十六进制差异打印；多通道时额外打印每通道统计。 |
 | `tb/env/dut_cov.sv` | `class dut_cov` | 按需加 `cross` | 拆分为 `cg_in`（输入握手采样）与 `cg_out`（输出握手采样），自动采集标量翻转、多比特范围/极值及数组分类覆盖率。 |
 | `tb/env/dut_env.sv` | `class dut_env` | 无需修改 | 组装环境（`drv_req_mbx` 深度 1）、提供唯一 RM 挂载 API `add_rm(rm, kinds)`（TC 未挂载任何 RM 时 `connect()` 自动兜底挂载默认 `dut_rm_comb` 并打印 WARN），监控 `vif.wait_reset_assert()` 实现仿真中途异步复位自动清理与无缝重启，并汇总 SVA 错误。 |
@@ -656,10 +656,11 @@ class split_mc_rm extends dut_rm_multicycle #(3);
 endclass
 ```
 
-> [!WARNING]
-> **`dut_rm_pipe` 与 `dut_rm_multicycle` 在多输出背靠背交错时的关键差异**：
-> - **`dut_rm_pipe`（背靠背完全安全）**：`pending_q` 会把 `b=0`（lat=2）和 `b=1`（lat=5）分别倒计数，在第 2 拍发射 beat0、第 5 拍发射 beat1，与 Monitor 的 `out_lat_left` **逐拍镜像对齐**。即使 cycle 0 发 cmd0、cycle 1 发 cmd1，双方都严格按到期顺序发射 `cmd0.b0 → cmd1.b0 → cmd0.b1 → cmd1.b1`，同通道 FIFO 绝不错位。
-> - **`dut_rm_multicycle`（注意发射顺序）**：窗口凑满后会**立即连续循环 `b = 0..B-1`** 把该笔指令的 B 份期望送进 `exp_mbx`（不做延迟倒计数）。因此 ① `out_lat` 必须按**升序**填写（如 `'{2, 5}` 而非 `'{5, 2}`）；② 若两笔同 kind 多拍指令背靠背间隔小于 `max(out_lat) - min(out_lat)` 导致后发指令的早输出早于前发指令的晚输出，同一通道 FIFO 会交错失配——此类场景建议通过 §5.6 的 `monitor_extra_channels()` 拆成不同 `channel` 独立比对。
+> [!NOTE]
+> **`dut_rm_pipe` 与 `dut_rm_multicycle` 的多输出逐拍倒计数对齐机制**：
+> - **`dut_rm_pipe`**：每收到有效包首拍，按 `out_lat` 列表将各输出拍（`b = 0..B-1`）直接以 `lat_left = out_lat[b]` 压入 `pending_q`，与 Monitor 的 `out_lat_left` **逐拍镜像对齐**。
+> - **`dut_rm_multicycle`**：同样内置 `pending_q` 并同步在 `vif.mon_step_ev` 上。当第 `in_beats` 拍凑满窗口时（距包首已过去 `elapsed = in_beats - 1` 拍），RM 计算各输出拍期望并以剩余延迟 `lat_left = out_lat[b] - elapsed`（下限 0）压入 `pending_q` 逐拍倒计数发射。因此即使**同一 5 拍输入窗口内包含多个连续重叠的包首**（如间隔 1 拍连发多笔指令），或 `out_lat` 未按升序填写，只要满足因果条件 **`out_lat[b] >= in_beats - 1`**（每拍输出不早于输入窗口收齐拍），EXP 与 Monitor 的 ACT 均严格在 `head + out_lat[b]` 同拍发射、同通道 FIFO 绝不错位。
+> - 若某个设计在输入窗口尚未收齐前就提前产生了早拍输出（即存在 `out_lat[b] < in_beats - 1`），`dut_rm_multicycle` 需等第 `in_beats` 拍凑齐后才能发射该拍期望；此时若并发多笔包首导致跨拍乱序，建议通过 §5.6 的 `monitor_extra_channels()` 或独立 kind 拆分比对通道。
 
 #### 检测模式 3：多拍输入共同计算检测（多指令并行追踪，K 拍累加 / 串转并拼包）
 适用于需要连续接收 K 拍输入才输出 1 笔计算结果的模块，基于 `dut_rm_multicycle` 定制；**支持一个 TC 混合多类拼包指令**（如 A 指令 2 拍、B 指令 3 拍，各指令有独立 vld 与数据端口）。
