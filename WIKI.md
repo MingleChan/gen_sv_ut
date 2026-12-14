@@ -307,33 +307,125 @@ sequenceDiagram
    - **`is_in_handshake(vif)`**（`[必改]`）：输入有效握手判定（遵循 **`drv_cb` 只写、`mon_cb` 只读**），若有输入有效/握手信号，请在默认的 `(vif.mon_cb.ut_slot_active === 1'b1)` 后以 `&&` 追加；
    - 【可选】`apply_ctrl_defaults(txn)`：固定 `valid`/`en`/`ready` 等全局控制信号默认工作电平（该函数作为 `base_test::customize_txn()` 的默认实现，也可在各用例中按需覆写 `customize_txn()`）；
    - 【可选】`is_out_handshake(vif, auto_out_fire)`：默认 `return auto_out_fire;` 已由指令表 `out_lat` 自动推导，仅当 DUT 有物理 `valid_o` 且需额外门控时改为 `return auto_out_fire && (vif.mon_cb.valid_o === 1'b1);`；
-   - 【可选】**kind→RM 对应**在 TC 的 `build()` 中一行声明：`env.add_rm(rm, '{"A"})`（kinds 空名单 = 全消费，详见 5.3），无需再重写 `accepts_*` 过滤钩子。
+   - 【可选】**kind→RM 对应**在 TC 的 `build()` 中一行声明：`env.add_rm(rm, '{"A"})`（kinds 空名单 = 全消费，详见 5.4），无需再重写 `accepts_*` 过滤钩子。
 2. **【必改 2/2】在 `tb/env/dut_rm.sv`（或各用例自定义 RM 子类）中补充黄金参考算法**：
    - 单拍单输出（`dut_rm_comb` / `dut_rm_pipe`）实现 `calc_expected()`（`[必改]`）；单拍多输出（`dut_rm_pipe` 且指令表 `out_lat` 含多个延迟）可重写 `calc_pipe_expected(in_txn, out_beat_idx, exp_txn)` 按输出拍序号分别计算；多拍拼包/多输出指令（`dut_rm_multicycle`）实现 `calc_multicycle()`（`[必改-多拍]`）；
    - **务必显式开启输出比对掩码**：`dut_txn` 中所有 `bit check_<port>` 默认值为 **`1'b0`**（不比对），对需要计分板校验的输出端口必须显式置位 **`exp_txn.check_<port> = 1'b1;`**，否则计分板将报 `0 enabled check_<port> fields` 错误以防漏检；
    - **关于 `dut_rm_comb` 与 `dut_rm_pipe` 的选择提示**：由于 `dut_scb` 按通道 FIFO 顺序比对，对于**单输入单输出且按序输出（In-Order）**的固定延迟流水线，直接使用 `dut_rm_comb` 也可兼容；若需按指令表 `out_lat` 周期精确延迟发射，或存在**单拍输入对应多拍输出**（`calc_pipe_expected`），则选用 `dut_rm_pipe #(N)`。
-3. **【可选】按需扩展**：补充 `dut_txn.sv` 业务数据约束、`sim/Makefile` 环境变量与编译选项、`rtl/rtl.f` 子模块列表、取消 `tb_top.sv` 中 `dut_sva_bind` 注释以启用 SVA 断言、`dut_cov.sv` 交叉覆盖率（`cross`）以及 `monitor_extra_channels()` 额外输出通道采样。
+3. **【可选】按需扩展**：补充 `dut_txn.sv` 业务数据约束、`dut_pkg.sv` 参数与用例 include、`tb/tests/tc_*.sv` 自定义用例与父类继承、`rtl/rtl.f` 子模块列表、`sim/Makefile` 环境变量与编译选项、取消 `tb_top.sv` 中 `dut_sva_bind` 注释以启用 SVA 断言、`dut_cov.sv` 交叉覆盖率（`cross`）以及 `dut_monitor.sv` 中 `monitor_extra_channels()` 额外输出通道采样。
 
 ---
 
-### 5.2 不同类型激励（Stimulus）定制参考示例
+### 5.2 `tb/env/dut_protocol.sv`：协议适配与指令表定制（必改）
 
-#### 场景 A：为随机激励添加业务约束与派生校验字段（修改 `dut_txn.sv`）
-当协议要求特定操作码范围、地址 4 字节对齐以及偶校验位自动生成时，直接在 `dut_txn.sv` 中定制：
+`dut_protocol.sv` 是整套环境**唯一的协议收口文件**，Driver、Monitor、RM 与 Stimulus 均统一委托其中的 5 个静态钩子工作（**重要约定**：`vif.drv_cb` 只写，`vif.mon_cb` 只读）。
+
+| 钩子函数 | 是否必改 | 作用说明 |
+| :--- | :---: | :--- |
+| `get_instruction_table(tbl)` | **必改** | 声明式配置全部指令的 `{name, in_beats, out_lat}`（`name` 同时作为 SCB 比对通道名；`out_lat` 列表长度即单指令输出拍数，支持多输出不同延迟如 `'{2, 5}`）。 |
+| `is_kind_head(kind, beat)` | **必改** | 判定当前拍是否为某类指令的包首拍；**模板默认返回 `1'b0`**，不填则 Monitor 不会触发输出位置化窗口采样。 |
+| `is_in_handshake(vif)` | **必改** | 判定有效输入握手拍；必须在默认 `(vif.mon_cb.ut_slot_active === 1'b1)` 后用 `&&` 追加 `valid_i`/`ready_o` 条件。 |
+| `apply_ctrl_defaults(txn)` | 可选 | 设置全局输入控制信号（如 `valid_i`、`out_ready_i`）默认工作电平，作用于全部激励（也可在具体 TC 中通过 `customize_txn()` 覆盖）。 |
+| `is_out_handshake(vif, auto_out_fire)` | 可选 | 默认 `return auto_out_fire;`（由 `out_lat` 自动推导）；若 DUT 带物理 `valid_o` 且需额外门控时再追加 `&& (vif.mon_cb.valid_o === 1'b1)`。 |
+
+**典型定制完整示例**（涵盖单拍单输出、单拍多不同延迟输出、多拍拼包三类指令）：
+
+```systemverilog
+// 位于 tb/env/dut_protocol.sv
+// 1) 声明式指令表：name / 输入拍数 N / 各输出拍相对包首的延迟列表 out_lat（建议升序）
+static function void get_instruction_table(ref instr_cfg_t tbl[$]);
+    tbl = '{
+        // name          in_beats  out_lat
+        '{"COMB_ADD",    1,        '{0}},      // 当拍组合输出
+        '{"PIPE_SPLIT",  1,        '{2, 5}},   // 单拍输入，包首后第 2 拍出 fast_o、第 5 拍出 slow_o
+        '{"PKT_SUM",     3,        '{3}}       // 3 拍拼包输入，包首后第 3 拍输出 1 拍
+    };
+endfunction
+
+// 2) 各指令包首判定（直接通过 beat.<输入端口> 判定；同拍允许多个 kind 同时成立）
+static function bit is_kind_head(string kind, dut_txn beat);
+    case (kind)
+        "COMB_ADD":   return (beat.valid_i === 1'b1 && beat.op_i == 2'd0);
+        "PIPE_SPLIT": return (beat.valid_i === 1'b1 && beat.op_i == 2'd1);
+        "PKT_SUM":    return (beat.pkt_vld_i === 1'b1);
+        default:      return 1'b0;
+    endcase
+endfunction
+
+// 3) 全局控制信号默认工作态（可选，避免随机激励把 ready/en 随到 0 导致长时间不工作）
+static function void apply_ctrl_defaults(dut_txn txn);
+    txn.valid_i     = 1'b1;
+    txn.out_ready_i = 1'b1;
+endfunction
+
+// 4) 输入侧有效握手判定（必须保留 ut_slot_active 硬件复位门控）
+static function bit is_in_handshake(dut_vif_t vif);
+    return (vif.mon_cb.ut_slot_active === 1'b1)
+        && (vif.mon_cb.valid_i === 1'b1)
+        && (vif.mon_cb.ready_o === 1'b1);
+endfunction
+
+// 5) 输出侧有效握手判定（无物理 valid_o 时保持默认 return auto_out_fire 即可）
+static function bit is_out_handshake(dut_vif_t vif, bit auto_out_fire);
+    return auto_out_fire && (vif.mon_cb.valid_o === 1'b1);
+endfunction
+```
+
+> [!TIP]
+> **单指令模块极简写法**：若模块只有一种固定 2 拍延迟的指令且无区分 `op_i`，只需把 `get_instruction_table` 改为 `'{"default", 1, '{2}}`，并把 `is_kind_head` 改为 `return beat.beat_valid;`（或 `return (beat.valid_i === 1'b1);`）即可。
+
+---
+
+### 5.3 `tb/env/dut_txn.sv` 与激励（Stimulus）定制参考示例
+
+#### 场景 A：为随机激励添加业务约束、动态开关约束与派生/容差比对（修改 `dut_txn.sv`）
+`dut_txn.sv` 中最常修改 4 处：
+1. **`constraint c_user_custom`**：补充合法输入取值范围、权重分布（`dist`）、蕴含关系（`->`）或位对齐约束（若使用 GUI，托管区块外的复杂手写约束、`soft` 软约束与 `:/` 权重均会完整保留）；
+2. **独立命名约束块 + `pre_randomize()`**：按模式或条件通过 `constraint_mode(0/1)` 动态开关某组约束；
+3. **`post_randomize()`**：在随机化完成后自动计算校验位（奇偶校验/CRC）或字段联动派生值；
+4. **`compare_fields()`**：默认对所有 `check_<port> == 1'b1` 的端口做全比特精确比对（`===`）；若某端口需要按字节掩码或 ±1 容差比对，直接在此微调对应字段逻辑。
 
 ```systemverilog
 // 位于 tb/env/dut_txn.sv
+// 1) 业务随机约束
 constraint c_user_custom {
     // 限制操作码仅在合法编码 0~2 内取值，且权重偏向算术运算
     op_i dist { 2'b00 := 40, 2'b01 := 40, 2'b10 := 20 };
     // 防止有符号减法在特定模式下产生非法配置（示例）
     (op_i == 2'b01) -> (a_i >= b_i);
+    // 地址 4 字节对齐
+    addr_i[1:0] == 2'b00;
 }
 
+// 2) 独立可开关的命名约束块（可在 TC 或 pre_randomize 中通过 constraint_mode(0) 关闭）
+constraint c_small_range {
+    a_i inside {[0:63]};
+    b_i inside {[0:63]};
+}
+
+function void pre_randomize();
+    // 示例：按需动态开关指定约束块
+    // if (op_i == 2'b10) c_small_range.constraint_mode(0);
+endfunction
+
+// 3) 随机化后计算派生字段
 function void post_randomize();
     timestamp = $realtime;
     // 示例：随机化完成后自动根据数据计算奇偶校验位（若存在 parity_i 端口）
     // parity_i = ^a_i;
+endfunction
+
+// 4) 可选：自定义掩码/容差比对（仅当默认精确 === 比对不满足需求时修改）
+virtual function bit compare_fields(dut_txn rhs, output int unsigned checked_cnt);
+    bit all_match = 1'b1;
+    checked_cnt   = 0;
+    if (rhs == null) return 1'b0;
+    if (this.check_result_o) begin
+        checked_cnt++;
+        // 示例：忽略低 2 bit（掩码比对）或允许 ±1 舍入误差
+        if ((this.result_o & 16'hFFFC) !== (rhs.result_o & 16'hFFFC)) all_match = 1'b0;
+    end
+    return all_match;
 endfunction
 ```
 
@@ -393,7 +485,7 @@ class tc_my_case extends base_test;
 
     // 本用例专属控制信号定制：先保留协议默认规整，再叠加用例级覆盖
     virtual function void customize_txn(dut_txn txn);
-        dut_protocol::apply_ctrl_defaults(txn); // 建议先执行默认规整
+        dut_protocol::apply_ctrl_defaults(txn); // 建议先执行默认规整（继承自定义父类时改为 super.customize_txn(txn)）
         txn.valid_i = 1'b1;                     // 本用例强制 valid 拉高
         txn.op_i    = 2'b01;                    // 本用例仅测减法
     endfunction
@@ -405,9 +497,9 @@ endclass
 
 ---
 
-### 5.3 不同类型检测方法（Reference Model）定制参考示例
+### 5.4 `tb/env/dut_rm.sv`：不同类型参考模型（Reference Model）定制（必改）
 
-`dut_rm.sv` 原生内置了 3 套经典检测模板，测试用例在 `build()` 中通过**唯一挂载 API** `env.add_rm(rm, kinds)` 挂载（kinds 为该 RM 认领的指令类型名单，空名单 = 未声明 = 消费全部 kind，单 RM 场景）：
+`dut_rm.sv` 原生内置了 3 套经典检测模板，测试用例在 `build()` 中通过**唯一挂载 API** `env.add_rm(rm, kinds)` 挂载（`kinds` 为该 RM 认领的指令类型名单，空名单 `'{}` = 未声明 = 消费全部 kind，适用于单 RM 场景）。
 
 > [!NOTE]
 > **单用例多 RM 并行挂载**：`dut_env` 内部维护 RM 队列，每次 `env.add_rm(rm, kinds)` 追加一个并行 RM（各 RM 拥有独立输入邮箱、共用 `rm2scb_mbx` 通道化比对，输入采样流由 `dut_monitor` 每拍**内联扇出**至全部 RM、且在 `mon_step_ev` 触发前完成，保证 pipe RM 的 0ps 周期同步不受调度竞争破坏）。适用于"当拍组合输出 + 延迟 N 拍输出 + 多拍拼窗输出相互交织"的 DUT：为每种输出语义各挂一个 RM，期望事务以 `channel` 区分通道、计分板分桶独立比对。推荐组合如 `comb + pipe`、`pipe + multicycle`、`comb + multicycle`、`multicycle × N`（不同指令族）；`comb × N` 无意义（互相等价）。多个 kind 的输出窗口同拍激活时 Monitor 打印 WARN 并向各通道全部投递（不裁决，由 scb 分通道比对暴露错误）。
@@ -415,21 +507,20 @@ endclass
 **按指令 kind 划分 RM 职责**（如 A 指令归 `dut_rm_pipe`、B 指令归 `dut_rm_multicycle`）：monitor 会把每条采样扇出给**全部** RM，因此各 RM 通过 **`env.add_rm(rm, kinds)` 一行声明**自己认领的指令（基类内置 `owned_kinds` 名单 + 唯一 `accepts(kind)` 过滤钩子自动按认领名单过滤，默认未声明=全消费，单 RM 用例零感知）：
 
 ```systemverilog
-// 1) A 指令的 RM：期望打 A 通道（与 monitor 实际侧同名对齐）
+// 1) A 指令的 RM：init_exp_from_in(in_txn) 已自动继承包首的 channel="A"，无需手动赋值
 class a_pipe_rm #(int LATENCY = 1) extends dut_rm_pipe #(LATENCY);
     virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);
         exp_txn = init_exp_from_in(in_txn);
-        exp_txn.channel        = "A";                              // A 通道
         exp_txn.result_o       = in_txn.a_data_i + in_txn.a_bias_i; // A 算法
         exp_txn.check_result_o = 1'b1;                             // 开启 result_o 比对
     endfunction
 endclass
 
-// 2) B 指令的 RM：3 拍拼包算法
+// 2) B 指令的 RM：3 拍拼包算法（从包首 win[0] 复制，自动携带 channel="B"）
 class b_pkt_rm extends dut_rm_multicycle #(3);
     virtual function void calc_multicycle(string kind, const ref dut_txn win[$],
                                           int unsigned out_beat_idx, output dut_txn exp_txn);
-        exp_txn = init_exp_from_in(win[win.size() - 1]);
+        exp_txn = init_exp_from_in(win[0]);
         exp_txn.sum_o       = win[0].b_data_i + win[1].b_data_i + win[2].b_data_i;
         exp_txn.check_sum_o = 1'b1;                                // 开启 sum_o 比对
     endfunction
@@ -448,7 +539,8 @@ endfunction
 ```
 
 > [!IMPORTANT]
-> **认领纪律：每个 kind 必须恰好被一个 RM 认领**。双认领 → 同通道期望双份（结束时报 `MISSING DUT outputs`）；零认领 → 该通道缺少期望（结束时报 `UNEXPECTED extra DUT outputs`）——两类错误都会被 scb 自动暴露。RM 期望的 `channel` 必须与 monitor 按 kind 位置窗口打的实际通道**同名**。
+> 1. **认领纪律：每个 kind 必须恰好被一个 RM 认领**。双认领 → 同通道期望双份（结束时报 `MISSING DUT outputs`）；零认领 → 该通道缺少期望（结束时报 `UNEXPECTED extra DUT outputs`）——两类错误都会被 scb 自动暴露。
+> 2. **一般无需手动给 `exp_txn.channel` 赋值**：Monitor 在采样包首拍时已自动打上 `channel = kind`，RM 中调用 `init_exp_from_in(in_txn)` 或 `init_exp_from_in(win[0])` 会自动复制该 `channel`（且 `dut_rm_pipe` / `dut_rm_multicycle` 发射时也会自动同步 `channel = kind`），天然与 Monitor 输出侧通道同名对齐；仅在通过 `monitor_extra_channels()` 自定义指令表之外的额外通道时，才需要显式指定 `channel`。
 
 #### 检测模式 1：当拍立即检测（0-Cycle 纯组合逻辑模块）
 适用于组合译码器、多路仲裁器、桶形移位器等输入当拍即产生有效输出的模块，继承或直接修改 `dut_rm_comb`：
@@ -472,8 +564,8 @@ class my_comb_alu_rm extends dut_rm_comb;
 endclass
 ```
 
-#### 检测模式 2：固定延迟流水线检测（N-Cycle Pipeline，支持多输出拍与内部状态复位清零）
-适用于 1 拍或多拍流水线模块（如带 1 拍延迟、内部递增标签寄存器 `tag_o` 的流水线算术模块）。`dut_rm_pipe` 在 `mon_step_ev` 边沿按指令表 `out_lat` 延迟列表对在途期望队列 `pending_q` 逐拍倒计数发射（仅当 `out_lat` 为空或为 `'{0}` 且 `LATENCY > 0` 时回落使用构造参数 `LATENCY`）；若单拍输入对应多个输出拍（如 `out_lat = '{2, 5}`），可重写 `calc_pipe_expected(dut_txn in_txn, int unsigned out_beat_idx, ref dut_txn exp_txn)` 按 `out_beat_idx` 分别计算各拍期望：
+#### 检测模式 2：固定延迟流水线检测（N-Cycle Pipeline，含内部状态复位清零）
+适用于 1 拍或多拍流水线模块（如带 1 拍延迟、内部递增标签寄存器 `tag_o` 的流水线算术模块）。`dut_rm_pipe` 在 `mon_step_ev` 边沿按指令表 `out_lat` 延迟列表对在途期望队列 `pending_q` 逐拍倒计数发射（仅当 `out_lat` 为空或为 `'{0}` 且 `LATENCY > 0` 时回落使用构造参数 `LATENCY`）：
 
 ```systemverilog
 class pipe_alu_rm #(int LATENCY = 1) extends dut_rm_pipe #(LATENCY);
@@ -513,6 +605,62 @@ virtual function void build();
 endfunction
 ```
 
+#### 检测模式 2B：单指令多拍不同延迟输出（`out_beat_idx` 分支 + `check_<port>` 掩码比对）
+当**同一个指令**在不同拍产出不同输出端口（例如指令 `"PIPE_SPLIT"` 在包首后第 2 拍输出 `fast_o`、第 5 拍输出 `slow_o`）时，只需 3 步：
+1. 在 `dut_protocol::get_instruction_table()` 中把该指令的 `out_lat` 按升序写为 `'{2, 5}`（下标 `0, 1, ...` 即对应 RM 的 `out_beat_idx`；若同一延迟拍同时出多个端口，只需写一个延迟并在同一分支置位多个 `check_*`）；
+2. **采样机制**：包首命中时，Monitor 把 `'{2, 5}` 全部追加进 `out_lat_left["PIPE_SPLIT"]` 独立倒计数；第 2 拍与第 5 拍到期时，Monitor 各采一次**整拍所有输出端口快照**并打上 `channel = "PIPE_SPLIT"` 投递计分板；
+3. **RM 写法与掩码比对**：RM 在 `calc_pipe_expected`（单拍输入）或 `calc_multicycle`（多拍输入）中按 `out_beat_idx` 分支，**每一拍只赋值并置位该拍有效的 `exp_txn.check_<port> = 1'b1`**；计分板比对时自动忽略未置位的其他端口（第 2 拍只比 `fast_o`、第 5 拍只比 `slow_o`）。
+
+```systemverilog
+// 1) 单拍输入 + 多不同延迟输出（in_beats = 1, out_lat = '{2, 5}）-> 继承 dut_rm_pipe 重写 calc_pipe_expected
+class split_pipe_rm extends dut_rm_pipe #(5);
+    function new(string name = "split_pipe_rm");
+        super.new(name, 5);
+    endfunction
+
+    virtual function void calc_pipe_expected(dut_txn in_txn, int unsigned out_beat_idx, ref dut_txn exp_txn);
+        exp_txn = init_exp_from_in(in_txn); // 全部 check_* 默认清 0
+        case (out_beat_idx)
+            0: begin // 对应 out_lat[0] = 2（包首后第 2 拍）
+                exp_txn.fast_o       = in_txn.a_i + in_txn.b_i;
+                exp_txn.check_fast_o = 1'b1; // 本拍仅比对 fast_o，忽略尚未算完的 slow_o
+            end
+            1: begin // 对应 out_lat[1] = 5（包首后第 5 拍）
+                exp_txn.slow_o       = in_txn.a_i * in_txn.b_i;
+                exp_txn.check_slow_o = 1'b1; // 本拍仅比对 slow_o，忽略已变化的 fast_o
+            end
+        endcase
+    endfunction
+endclass
+
+// 2) 多拍拼包输入 + 多不同延迟输出（in_beats = 3, out_lat = '{2, 5}）-> 继承 dut_rm_multicycle
+class split_mc_rm extends dut_rm_multicycle #(3);
+    function new(string name = "split_mc_rm");
+        super.new(name, 3);
+    endfunction
+
+    virtual function void calc_multicycle(string kind, const ref dut_txn win[$],
+                                          int unsigned out_beat_idx, output dut_txn exp_txn);
+        exp_txn = init_exp_from_in(win[0]);
+        case (out_beat_idx)
+            0: begin // 对应 out_lat[0] = 2
+                exp_txn.fast_o       = win[0].a_i + win[1].a_i;
+                exp_txn.check_fast_o = 1'b1;
+            end
+            1: begin // 对应 out_lat[1] = 5
+                exp_txn.slow_o       = win[0].a_i + win[1].a_i + win[2].a_i;
+                exp_txn.check_slow_o = 1'b1;
+            end
+        endcase
+    endfunction
+endclass
+```
+
+> [!WARNING]
+> **`dut_rm_pipe` 与 `dut_rm_multicycle` 在多输出背靠背交错时的关键差异**：
+> - **`dut_rm_pipe`（背靠背完全安全）**：`pending_q` 会把 `b=0`（lat=2）和 `b=1`（lat=5）分别倒计数，在第 2 拍发射 beat0、第 5 拍发射 beat1，与 Monitor 的 `out_lat_left` **逐拍镜像对齐**。即使 cycle 0 发 cmd0、cycle 1 发 cmd1，双方都严格按到期顺序发射 `cmd0.b0 → cmd1.b0 → cmd0.b1 → cmd1.b1`，同通道 FIFO 绝不错位。
+> - **`dut_rm_multicycle`（注意发射顺序）**：窗口凑满后会**立即连续循环 `b = 0..B-1`** 把该笔指令的 B 份期望送进 `exp_mbx`（不做延迟倒计数）。因此 ① `out_lat` 必须按**升序**填写（如 `'{2, 5}` 而非 `'{5, 2}`）；② 若两笔同 kind 多拍指令背靠背间隔小于 `max(out_lat) - min(out_lat)` 导致后发指令的早输出早于前发指令的晚输出，同一通道 FIFO 会交错失配——此类场景建议通过 §5.6 的 `monitor_extra_channels()` 拆成不同 `channel` 独立比对。
+
 #### 检测模式 3：多拍输入共同计算检测（多指令并行追踪，K 拍累加 / 串转并拼包）
 适用于需要连续接收 K 拍输入才输出 1 笔计算结果的模块，基于 `dut_rm_multicycle` 定制；**支持一个 TC 混合多类拼包指令**（如 A 指令 2 拍、B 指令 3 拍，各指令有独立 vld 与数据端口）。
 
@@ -534,7 +682,7 @@ class fir_4tap_rm extends dut_rm_multicycle #(4);
 
     virtual function void calc_multicycle(string kind, const ref dut_txn win[$],
                                           int unsigned out_beat_idx, output dut_txn exp_txn);
-        exp_txn = init_exp_from_in(win[win.size() - 1]);
+        exp_txn = init_exp_from_in(win[0]); // 从包首拍 win[0] 复制，自动继承包首输入快照与 channel
         exp_txn.result_o = '0;
         foreach (win[i]) begin
             exp_txn.result_o += win[i].a_i; // 4 拍输入累加示例
@@ -567,7 +715,7 @@ endfunction
 // ===== 2) tb/env/dut_rm.sv：按 kind 分支实现期望算法 =====
 virtual function void calc_multicycle(string kind, const ref dut_txn win[$],
                                       int unsigned out_beat_idx, output dut_txn exp_txn);
-    exp_txn = init_exp_from_in(win[win.size() - 1]);
+    exp_txn = init_exp_from_in(win[0]);
     case (kind)
         "A": begin
             exp_txn.sum_o       = win[0].a_data_i + win[1].a_data_i;               // A：2 拍累加
@@ -614,13 +762,257 @@ cycle N+3: B 凑满 -> RM 发射 EXP_B
    ```systemverilog
    `ifdef USE_DPI_C_MODEL
        void'(c_pipe_alu_golden_calc(in_txn.a_i, exp_txn.result_o));
+       exp_txn.check_result_o = 1'b1;
    `endif
    ```
 
-#### 附：如何 3 步零侵入新增一个测试用例（无需改 `tb_top` 或 `dut_test_mgr`）
-1. 在 `tb/tests/` 下新建 `tc_corner_stress.sv`，继承 `base_test` 并调用一行 `` `DUT_REGISTER_TEST(tc_corner_stress) `` 宏；
+---
+
+### 5.5 `tb/env/dut_pkg.sv` 与 `tb/tests/tc_*.sv`：包管理、新增用例与父类继承
+
+#### 1. `tb/env/dut_pkg.sv` 常见修改点
+`dut_pkg` 是整套验证环境的**中心包**，常改 4 类内容：
+- **修改 DUT 参数值**：`dut_pkg` 是 DUT 参数的**唯一真源**，`tb_top`、`dut_if`、`dut_sva` 均直接导入这里的 `parameter`/`localparam`——修改此处一处即可全局切换测试位宽或深度；
+- **导入外部 RTL package**：若自定义 RM 或用例需要用到 RTL 枚举/结构体类型，在包顶部补充 `import <rtl_pkg>::*;`；
+- **声明 DPI-C 函数签名**：按 C 侧函数原型更新 `` `ifdef USE_DPI_C_MODEL `` 中的 `import "DPI-C"` 声明；
+- **注册新增用例/公共基类 `` `include ``**：按**依赖顺序**（公共父类/自定义 RM 在前、子用例在后）追加 `` `include ``，**切勿重复加入 `tb/tb.f`**。
+
+```systemverilog
+// 位于 tb/env/dut_pkg.sv
+package dut_pkg;
+    // 1) 外部 RTL 包导入
+    import my_alu_types_pkg::*;
+
+    // 2) DUT 参数唯一真源（修改此处即同步改变 dut_if、u_dut、dut_sva 例化参数）
+    parameter int DATA_W = 32;  // 例如从默认 16 改为 32 做宽位宽回归
+    parameter int DEPTH  = 16;
+
+    // ... 中间由工具生成的 typedef / SVA 计数 / DPI-C 声明略 ...
+
+`ifdef USE_DPI_C_MODEL
+    import "DPI-C" context function int c_my_alu_golden_calc(
+        input  int unsigned in_a,
+        input  int unsigned in_b,
+        output int unsigned exp_res
+    );
+`endif
+
+    // 3) 按依赖顺序 include：公共测试基类 / 自定义 RM 必须在子用例之前！
+    `include "base_test.sv"
+    `include "dut_test_mgr.sv"
+    `include "tc_sanity.sv"
+    `include "tc_alu_base.sv"       // 自定义公共父类（未注册，仅供继承）
+    `include "tc_corner_stress.sv"  // 子用例（使用 `DUT_REGISTER_TEST 注册）
+endpackage : dut_pkg
+```
+
+#### 2. 完整新增一个独立测试用例（3 步零侵入，无需改 `tb_top` 或 `dut_test_mgr`）
+1. 在 `tb/tests/` 下新建 `tc_corner_stress.sv`，继承 `base_test`（或自定义父类），调用一行 `` `DUT_REGISTER_TEST(tc_corner_stress) ``；
 2. 在 `tb/env/dut_pkg.sv` 末尾追加一行 `` `include "tc_corner_stress.sv" ``；
-3. 编译后直接通过 `make run TC=tc_corner_stress TXN_NUM=1000`（或 `./uvsim +TC=tc_corner_stress +TXN_NUM=1000`）运行！
+3. 编译后直接通过 `make all TC=tc_corner_stress TXN_NUM=1000`（或 `./uvsim +TC=tc_corner_stress +TXN_NUM=1000`）运行。
+
+```systemverilog
+// 位于 tb/tests/tc_corner_stress.sv
+`ifndef ALU_TC_CORNER_STRESS_SV
+`define ALU_TC_CORNER_STRESS_SV
+
+// 1) 本用例专属 RM（也可复用于多个用例，放在公共文件里）
+class corner_pipe_rm extends dut_rm_pipe #(2);
+    function new(string name = "corner_pipe_rm");
+        super.new(name, 2);
+    endfunction
+
+    virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);
+        exp_txn = init_exp_from_in(in_txn);
+        exp_txn.result_o       = in_txn.a_i + in_txn.b_i;
+        exp_txn.check_result_o = 1'b1;
+    endfunction
+endclass
+
+// 2) 测试用例类：必须调用 `DUT_REGISTER_TEST(<类名>) 完成自注册
+class tc_corner_stress extends base_test;
+    `DUT_REGISTER_TEST(tc_corner_stress)
+
+    function new(string name = "tc_corner_stress");
+        super.new(name);
+        drain_cycles = 2048; // 可选：超深流水线可按需调大排空等待上限（默认 1024 拍）
+    endfunction
+
+    // 挂载本用例使用的 RM
+    virtual function void build();
+        corner_pipe_rm rm_inst;
+        super.build();
+        rm_inst = new("corner_pipe_rm");
+        env.add_rm(rm_inst, '{"ADD"});
+    endfunction
+
+    // 定制本用例每笔 txn 的固定控制信号
+    virtual function void customize_txn(dut_txn txn);
+        dut_protocol::apply_ctrl_defaults(txn);
+        txn.valid_i = 1'b1;
+        txn.op_i    = 2'b00;
+    endfunction
+
+    // 编排激励阶段（边界 + 翻转 + 中途复位 + 随机）
+    virtual task run_stim();
+        boundary_stim bnd_s = new("bnd_s");
+        toggle_stim   tog_s = new("tog_s");
+        random_stim   rnd_s = new("rnd_s");
+        start_stim(bnd_s, 50);
+        start_stim(tog_s, 50);
+        vif.apply_async_reset(25);
+        vif.wait_reset_release();
+        start_stim(rnd_s, txn_num);
+    endtask
+endclass : tc_corner_stress
+
+`endif // ALU_TC_CORNER_STRESS_SV
+```
+
+#### 3. 多用例共享公共父类（减少重复代码）
+当一组用例共用相同的 RM 挂载和基础控制配置、仅在个别控制信号或激励编排上不同时，可抽取未注册的公共父类 `tc_alu_base`（**不加** `` `DUT_REGISTER_TEST ``），子用例继承并覆写差异部分：
+
+```systemverilog
+// 位于 tb/tests/tc_alu_base.sv（公共基类，不注册为独立运行用例）
+class tc_alu_base extends base_test;
+    function new(string name = "tc_alu_base");
+        super.new(name);
+    endfunction
+
+    virtual function void build();
+        pipe_alu_rm #(2) rm_inst = new("pipe_alu_rm");
+        super.build();
+        env.add_rm(rm_inst, '{"ALU"});
+    endfunction
+
+    virtual function void customize_txn(dut_txn txn);
+        dut_protocol::apply_ctrl_defaults(txn);
+        txn.valid_i = 1'b1;
+    endfunction
+endclass
+
+// 子用例 1：专注加法，直接复用父类的 build() 与 RM，仅叠加 op_i 覆盖
+class tc_alu_add extends tc_alu_base;
+    `DUT_REGISTER_TEST(tc_alu_add)
+    function new(string name = "tc_alu_add");
+        super.new(name);
+    endfunction
+
+    virtual function void customize_txn(dut_txn txn);
+        super.customize_txn(txn); // 先继承父类的 valid_i=1 等公共设置
+        txn.op_i = 2'b00;
+    endfunction
+endclass
+
+// 子用例 2：专注减法
+class tc_alu_sub extends tc_alu_base;
+    `DUT_REGISTER_TEST(tc_alu_sub)
+    function new(string name = "tc_alu_sub");
+        super.new(name);
+    endfunction
+
+    virtual function void customize_txn(dut_txn txn);
+        super.customize_txn(txn);
+        txn.op_i = 2'b01;
+    endfunction
+endclass
+```
+
+---
+
+### 5.6 其他常改文件速查（`rtl.f`、`Makefile`、`dut_monitor`、`dut_cov`、`tb_top` & `dut_sva`）
+
+#### 1. `rtl/rtl.f`：补充外部 Package、子模块 RTL 与宏定义
+当顶层 DUT 依赖其他 package、头文件或子模块时，**必须按编译依赖顺序把被依赖文件放在顶层 DUT 之前**：
+
+```text
+// 位于 rtl/rtl.f
++incdir+/proj/rtl/include
++define+SYNTHESIS
+/proj/rtl/pkg/my_common_pkg.sv
+/proj/rtl/sub/sub_adder.sv
+/proj/rtl/top/my_alu.sv
+```
+
+#### 2. `sim/Makefile`：编译宏、回归配置、DPI-C 与环境变量
+常用调整项集中在 `sim/Makefile` 顶部第 1–6 节：
+
+```makefile
+# 位于 sim/Makefile
+TC             ?= tc_sanity
+SEED           ?= 123456
+TXN_NUM        ?= 200
+
+# 批量回归用例列表与种子列表（make regress）
+REGRESS_TCS    := tc_sanity tc_corner_stress tc_alu_add tc_alu_sub
+REGRESS_SEEDS  := 101 102 103 104 105
+
+# 额外头文件目录、编译宏与 DPI-C 源文件
+INC_DIRS       := ../rtl/include
+DEFINES        ?= USE_DPI_C_MODEL
+DPI_SRCS       := ../tb/dpi/golden_model.c
+
+# 按项目环境补充的环境变量
+export UNICORE_GIT_ROOT := /path/to/unicore_repo
+```
+
+#### 3. `tb/env/dut_monitor.sv`：为独立 `valid_o` 的异构输出通道增加采样（`monitor_extra_channels`）
+当模块存在独立于指令表位置窗口之外的异步/乱序输出通道（带独立 `err_vld_o` 等握手信号）时，在 `dut_monitor.sv` 中覆写 `monitor_extra_channels()` 并赋予独立 `channel`；RM 侧可克隆一份独立的 `err_exp` 设同名 `channel` 直接投递至 `exp_mbx`（或挂载独立 `dut_rm_comb` 子类），由 `dut_scb` 自动分桶比对（注意：仅此自定义额外通道场景才需要手动设置 `channel`，常规指令表通道均自动继承包首 `kind`）：
+
+```systemverilog
+// 位于 tb/env/dut_monitor.sv
+virtual task monitor_extra_channels();
+    dut_txn err_txn;
+    forever begin
+        @(vif.mon_cb);
+        if (vif.is_reset_active() || (vif.mon_cb.ut_enabled !== 1'b1)) continue;
+        if (vif.mon_cb.err_vld_o === 1'b1) begin
+            err_txn           = new();
+            err_txn.timestamp = $realtime;
+            sample_outputs(err_txn);
+            err_txn.channel   = "ERR_CH"; // 与 RM 侧投递的额外通道期望保持同名
+            if (mon2scb_mbx != null) mon2scb_mbx.put(err_txn);
+        end
+    end
+endtask
+```
+
+#### 4. `tb/env/dut_cov.sv`：补充交叉覆盖率（`cross`）
+`dut_cov.sv` 已为所有输入/输出端口自动生成 `cp_<port>` 与 `cp_<port>_corner` 覆盖点，日常只需在 `cg_in` 或 `cg_out` 中补充业务关键的 `cross`：
+
+```systemverilog
+// 位于 tb/env/dut_cov.sv -> covergroup cg_in 内
+cx_op_a_corner: cross cp_op_i, cp_a_i_corner;
+cx_op_b_corner: cross cp_op_i, cp_b_i_corner;
+```
+
+#### 5. `tb/tb_top.sv` 与 `tb/sva/dut_sva.sv`：时钟复位调整与 SVA 断言启用/定制
+1. **在 `tb/tb_top.sv` 中**：按需修改时钟周期/复位脉宽，或取消 `dut_sva_bind` 注释以激活 SVA 断言：
+   ```systemverilog
+   // 位于 tb/tb_top.sv
+   parameter real CLK_PERIOD_NS      = 5.0;  // 调整为 200MHz（默认 10.0ns = 100MHz）
+   parameter int  INIT_RST_HOLD_NS   = 50;   // 上电复位保持 50ns
+
+   // 取消下方注释即可通过单顶层 -top tb_top 激活全部 SVA 断言
+   dut_sva_bind u_dut_sva_bind();
+   ```
+2. **在 `tb/sva/dut_sva.sv` 中**：若某数据输出仅在 `valid_o` 有效时才保证非 `X/Z`，给自动生成的去 `X/Z` 断言加上前置蕴含条件，并用 `report_sva_error()` 上报自定义协议违规（自动计入 `g_sva_err_cnt` 参与最终 PASS/FAIL 判定）：
+   ```systemverilog
+   // 位于 tb/sva/dut_sva.sv
+   // 1) 为数据输出去 X/Z 断言加上 valid_o 门控（避免无效拍误报 X）
+   a_no_xz_result_o: assert property (
+       @(posedge clk) disable iff (!rst_n)
+       (valid_o === 1'b1) |-> !$isunknown(result_o)
+   ) else report_sva_error("a_no_xz_result_o", $sformatf("Output 'result_o' is X/Z at %0t", $time));
+
+   // 2) 自定义时序协议断言：输入握手后 2 拍内必须拉高 valid_o
+   property p_req_rsp_lat;
+       @(posedge clk) disable iff (!rst_n)
+       (valid_i && ready_o) |-> ##2 valid_o;
+   endproperty
+   a_req_rsp_lat: assert property (p_req_rsp_lat)
+       else report_sva_error("a_req_rsp_lat", $sformatf("valid_o latency violation at %0t", $time));
+   ```
 
 ---
 
