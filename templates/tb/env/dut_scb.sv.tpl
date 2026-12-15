@@ -46,12 +46,15 @@ class dut_scb;
         end
     endfunction
 
-    protected function dut_scb_chan get_chan(string ch_key);
-        string eff_key = (ch_key.len() > 0) ? ch_key : "default";
-        if (!channels.exists(eff_key)) begin
-            channels[eff_key] = new();
-        end
-        return channels[eff_key];
+    local string last_key;
+    local dut_scb_chan last_chan;
+
+    protected function dut_scb_chan get_chan(string key);
+        if (last_chan != null && key == last_key) return last_chan;
+        if (!channels.exists(key)) channels[key] = new();
+        last_key = key;
+        last_chan = channels[key];
+        return last_chan;
     endfunction
 
     // Reset cleanup invoked by dut_env::on_reset()

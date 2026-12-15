@@ -15,6 +15,7 @@ module dut_sva
     // TODO [可选]: 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
 @@SVA_AUTO_CHECKS@@
 
+    // USER_CODE_BEGIN: assertions
     // 2. Custom Protocol Assertions & Cover Properties
     // TODO [可选]: 请根据 @@TOP_MODULE@@ 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
     // 参考写法:
@@ -24,5 +25,6 @@ module dut_sva
     // endproperty
     // a_req_ack_latency: assert property (p_req_ack_latency)
     //     else $error("[SVA] Protocol latency violation at %0t", $time);
+    // USER_CODE_END: assertions
 
 endmodule : dut_sva

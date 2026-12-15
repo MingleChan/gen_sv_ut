@@ -19,8 +19,8 @@ class dut_monitor;
     mailbox #(dut_txn)   rm_in_mbxs[$];        // Per-RM input mailboxes (inline fan-out)
     string               kinds[$];
     longint unsigned tick;
-    string due[longint unsigned][$];
-    int unsigned latencies[string][$];
+    int unsigned due[longint unsigned][$];
+    int unsigned latencies[int][$];
 
     int unsigned         in_pkt_cnt  = 0;
     int unsigned         out_pkt_cnt = 0;
@@ -40,7 +40,7 @@ class dut_monitor;
         this.mon2cov_out_mbx = mon2cov_out_mbx;
         this.log             = log;
         dut_protocol::get_instruction_kinds(kinds);
-        foreach (kinds[i]) latencies[kinds[i]] = dut_protocol::get_instr_cfg(kinds[i]).out_lat;
+        foreach (kinds[i]) latencies[i] = dut_protocol::get_instr_cfg(kinds[i]).out_lat;
     endfunction
 
     virtual function void add_rm_in_mbx(mailbox #(dut_txn) rm_mbx);
@@ -76,10 +76,9 @@ class dut_monitor;
         dut_txn in_txn;
         dut_txn out_txn;
         bit     in_fire;
-        string  claims[$];
+        int unsigned claims[$];
         string  beat_kind;
         bit     multi_kind_claim;
-        int unsigned lat_list[$];
 
         forever begin
             @(vif.mon_cb);
@@ -97,9 +96,8 @@ class dut_monitor;
             foreach (kinds[k]) begin
                 if (!dut_protocol::is_kind_head(kinds[k], in_txn)) continue;
                 if (beat_kind == "") beat_kind = kinds[k];
-                lat_list = latencies[kinds[k]];
-                foreach (lat_list[b]) begin
-                    due[tick + lat_list[b]].push_back(kinds[k]);
+                for (int b = 0; b < latencies[k].size(); b++) begin
+                    due[tick + latencies[k][b]].push_back(k);
                 end
             end
             if (beat_kind != "") in_txn.channel = beat_kind;
@@ -135,10 +133,9 @@ class dut_monitor;
                     out_pkt_cnt++;
                     out_txn           = new();
                     out_txn.txn_id    = out_pkt_cnt;
-                    out_txn.timestamp = $realtime;
-                    sample_inputs(out_txn);
+                    out_txn.copy_inputs(in_txn);
                     sample_outputs(out_txn);
-                    out_txn.channel   = claims[c];
+                    out_txn.channel   = kinds[claims[c]];
 
                     if (mon2scb_mbx     != null) mon2scb_mbx.put(out_txn);
                     if (mon2cov_out_mbx != null) mon2cov_out_mbx.put(out_txn);
@@ -151,7 +148,12 @@ class dut_monitor;
             foreach (rm_in_mbxs[i]) begin : rm_fanout
                 if (i == rm_in_mbxs.size()-1 && (!in_fire || mon2cov_in_mbx == null))
                     rm_in_mbxs[i].put(in_txn);
-                else rm_in_mbxs[i].put(in_txn.clone());
+                else begin
+                    dut_txn snapshot = new();
+                    snapshot.copy_metadata(in_txn);
+                    snapshot.copy_inputs(in_txn);
+                    rm_in_mbxs[i].put(snapshot);
+                end
             end
 
             -> vif.mon_step_ev;

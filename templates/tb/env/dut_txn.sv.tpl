@@ -30,12 +30,14 @@ class dut_txn;
 @@TXN_DEFAULT_CONSTRAINTS@@
     }
 
+    // USER_CODE_BEGIN: constraints
     constraint c_user_custom {
         // TODO [可选]: 请在此补充 @@TOP_MODULE@@ 输入信号的业务范围或对齐约束
         // 参考写法:
         // op_mode_i inside {[0:3]};
         // addr_i[1:0] == 2'b00;
     }
+    // USER_CODE_END: constraints
 
     // Lifecycle & Randomization Hooks
     function new(string name = "dut_txn");
@@ -43,6 +45,7 @@ class dut_txn;
         timestamp = $realtime;
     endfunction
 
+    // USER_CODE_BEGIN: randomize
     function void pre_randomize();
         // TODO [可选]: 可在此处根据上下文动态开关约束模式 (constraint_mode)
     endfunction
@@ -51,6 +54,7 @@ class dut_txn;
         timestamp = $realtime;
         // TODO [可选]: 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
     endfunction
+    // USER_CODE_END: randomize
 
     // Deep Copy, Compare, and String Formatting Methods (OOP Virtual)
     virtual function dut_txn clone();
@@ -61,12 +65,25 @@ class dut_txn;
 
     virtual function void copy(dut_txn rhs);
         if (rhs == null) return;
+        copy_metadata(rhs);
+        copy_inputs(rhs);
+        copy_outputs(rhs);
+    endfunction
+
+    function void copy_metadata(dut_txn rhs);
         this.txn_id      = rhs.txn_id;
         this.timestamp   = rhs.timestamp;
         this.channel     = rhs.channel;
         this.idle_cycles = rhs.idle_cycles;
         this.beat_valid  = rhs.beat_valid;
-@@TXN_COPY_BODY@@
+    endfunction
+
+    function void copy_inputs(dut_txn rhs);
+@@TXN_COPY_INPUTS@@
+    endfunction
+
+    function void copy_outputs(dut_txn rhs);
+@@TXN_COPY_OUTPUTS@@
     endfunction
 
     virtual function bit compare_fields(dut_txn rhs, output int unsigned checked_cnt);

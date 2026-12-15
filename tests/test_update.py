@@ -32,6 +32,20 @@ class Update(unittest.TestCase):
         self.generate('--force')
         self.assertTrue(any('manual' in p.read_text(encoding='utf8') for p in self.out.glob('.ut-backup-*/tb/env/dut_rm.sv')))
 
+    def test_protected_hooks(self):
+        self.generate()
+        for rel, name in [('env/dut_txn','constraints'), ('env/dut_txn','randomize'),
+                          ('sva/dut_sva','assertions')]:
+            path = self.out/'tb'/(rel+'.sv')
+            marker = '// USER_CODE_BEGIN: '+name
+            path.write_text(path.read_text(encoding='utf8').replace(marker, marker+'\n    // custom '+name),encoding='utf8')
+        self.rtl.write_text(self.rtl.read_text().replace('] dout','] extra, dout'))
+        self.generate('--update')
+        for rel in ['env/dut_txn','sva/dut_sva']:
+            result = (self.out/'tb'/(rel+'.sv')).read_text(encoding='utf8')
+            self.assertIn('extra',result)
+            self.assertIn('// custom',result)
+
     def test_restore(self):
         self.out.mkdir()
         path = self.out/'a'
@@ -50,7 +64,7 @@ class Update(unittest.TestCase):
         self.generate()
         env = self.out/'tb/env'
         monitor = (env/'dut_monitor.sv').read_text(encoding='utf8')
-        self.assertIn('due[tick + lat_list[b]]', monitor)
+        self.assertIn('due[tick + latencies[k][b]].push_back(k)', monitor)
         self.assertIn('due.delete(tick);', monitor)
         self.assertIn('due[tick + delay]', (env/'dut_rm.sv').read_text(encoding='utf8'))
         driver = (env/'dut_driver.sv').read_text(encoding='utf8')

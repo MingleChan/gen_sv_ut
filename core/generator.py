@@ -298,6 +298,8 @@ class UtContextBuilder:
             copy_lines.append(f"        this.{field} = rhs.{field};")
             sprint_in_lines.extend(sprint(p,field))
 
+        ctx["TXN_COPY_INPUTS"] = "\n".join(copy_lines)
+        copy_lines.clear()
         for p in inout_ports + out_ports:
             unp = f" {p.unpacked_dim}" if p.unpacked_dim else ""
             txn_out_lines.append(f"    {p.sv_var_type()} {p.name}{unp};")
@@ -345,7 +347,7 @@ class UtContextBuilder:
             if constraint_lines
             else "        // Add default soft constraints here"
         )
-        ctx["TXN_COPY_BODY"] = (
+        ctx["TXN_COPY_OUTPUTS"] = (
             "\n".join(copy_lines) if copy_lines else "        // No port fields to copy"
         )
         ctx["TXN_COMPARE_BODY"] = (
@@ -363,6 +365,7 @@ class UtContextBuilder:
             else '        diff_s = {diff_s, "  (No comparable output ports)\\n"};'
         )
 
+        ctx["TXN_COPY_BODY"] = ctx["TXN_COPY_INPUTS"] + "\n" + ctx["TXN_COPY_OUTPUTS"]
         del txn_in_lines, txn_out_lines, constraint_lines, copy_lines, compare_lines
         del sprint_in_lines, sprint_out_lines, scb_diff_lines
         # Driver payload and idle assignments (all input ports treated uniformly; user customizes control pins via TODO)
