@@ -43,6 +43,10 @@ class Gui(unittest.TestCase):
         self.assertEqual([r["name"] for r in rows],["packet","single"])
         self.assertEqual(cond,"in_valid")
         self.assertTrue((self.out/"tb/tests/tc_packet.sv").exists())
+        import importlib.util
+        if importlib.util.find_spec('pyslang'):
+            import subprocess,sys
+            subprocess.run([sys.executable,test_generator.ROOT/'benchmarks/lint.py'],cwd=self.out/'sim',check=True)
         cfg["gui"]["cases"]=[]
         patcher.apply_all(self.out,cfg)
         self.assertFalse((self.out/"tb/tests/tc_packet.sv").exists())

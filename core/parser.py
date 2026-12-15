@@ -54,7 +54,7 @@ class SvPreprocessor:
         functions = {}
 
         def _expand(line: str, active: Tuple[str, ...] = ()) -> str:
-            if "\x60" not in line:
+            if "`" not in line:
                 return line
             parts, pos = [], 0
             for token in cls.MACRO_RE.finditer(line):
@@ -71,7 +71,7 @@ class SvPreprocessor:
                     if len(keys) != len(values):
                         raise ValueError(f"Invalid argument count for macro {name}")
                     pairs = dict(zip(keys,values))
-                    body = re.sub(r'\b\w+\b',lambda m:pairs.get(m[0],m[0]),body).replace("\x60\x60","")
+                    body = re.sub(r'\b\w+\b',lambda m:pairs.get(m[0],m[0]),body).replace("``","")
                 parts.extend((line[pos:token.start()],_expand(body,active+(name,))))
                 pos = end
             return "".join(parts)+line[pos:]

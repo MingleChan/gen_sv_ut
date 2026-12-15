@@ -34,7 +34,7 @@ def main():
                     '-fixed_seed','42'],cwd=sim,stdout=stream,stderr=subprocess.STDOUT)
             runtime=time.perf_counter()-start
             text=log.read_text(errors='replace')
-            if result.returncode or not re.search(r'\[TB_TOP\] SIMULATION PASS +[|]',text) or not re.search(
+            if result.returncode or len(re.findall(r'\[TB_TOP\] SIMULATION PASS +[|]',text))!=1 or not re.search(
                     rf'\bMATCH: {args.n} \| MISMATCH: 0 ',text):
                 raise RuntimeError(f'UVS acceptance failed: {log}')
             print(f'{name} stall={pct}% build={elapsed:.3f}s sim={runtime:.3f}s {args.n/runtime:.1f} txn/s')

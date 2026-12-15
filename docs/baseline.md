@@ -1,6 +1,6 @@
 # cac 基线 9f3400d
 
-Windows、Python 3.14.2，原有 Python 约 7,100 行，21 个模板。运行 python benchmarks/generate.py --root <原版目录>，每组预热一次，5 次全新工程生成中位数，另测 tracemalloc 峰值。工作目录、杀毒扫描及文件缓存会影响时间。
+Windows、Python 3.14.2，原有 Python 7,086 行，21 个模板。运行 python benchmarks/generate.py --root <原版目录>，每组预热一次，5 次全新工程生成中位数，另测 tracemalloc 峰值。工作目录、杀毒扫描及文件缓存会影响时间。
 
 数据端口数 | 毫秒 | MiB | SV 字节
 ---|---:|---:|---:

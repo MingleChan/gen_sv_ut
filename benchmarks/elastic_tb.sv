@@ -24,11 +24,12 @@ module tb;
             was_blocked = out_valid && !give;
             saved = dout;
             if (give) begin
-                if (!pending || dout !== expected) $fatal(1,"mismatch");
+                if (!pending) $fatal(1,"extra");
+                if (dout !== expected) $fatal(1,"mismatch");
                 received++; pending=0;
             end
             if (take) begin
-                if (pending) $fatal(1,"overflow");
+                if (pending) $fatal(1,"missing");
                 pending=1; sent++; expected=din + 1'b1;
             end else if (in_valid) blocked++;
             held = take;

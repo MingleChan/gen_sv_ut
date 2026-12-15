@@ -59,3 +59,22 @@ class Update(unittest.TestCase):
         self.assertIn("ELASTIC = 0",sv)
         self.assertIn("(vif.mon_cb.in_ready === 1'b0) && (vif.mon_cb.out_ready === 1'b0)",sv)
         self.assertIn('vif.drv_cb.out_ready <= !ready;',sv)
+
+    def test_migrate(self):
+        from core.migrate import migrate
+        from contextlib import redirect_stdout
+        import io
+        self.generate()
+        legacy=self.root/'legacy'
+        self.out.rename(legacy)
+        self.generate()
+        key='tb/env/dut_rm.sv'
+        old=(legacy/key).read_text(encoding='utf8')
+        old=old.replace('// USER_CODE_BEGIN: rm0','exp_txn.check_dout = 1;').replace('// USER_CODE_END: rm0','')
+        (legacy/key).write_text(old,encoding='utf8')
+        with redirect_stdout(io.StringIO()):
+            migrate(legacy,self.out)
+            self.assertNotIn('exp_txn.check_dout = 1;', (self.out/key).read_text(encoding='utf8'))
+            migrate(legacy,self.out,True)
+        self.assertIn('exp_txn.check_dout = 1;', (self.out/key).read_text(encoding='utf8'))
+        self.assertEqual(old,(legacy/key).read_text(encoding='utf8'))

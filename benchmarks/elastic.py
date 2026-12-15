@@ -31,8 +31,12 @@ def run(n, stalls, fault):
         tb = (ROOT/'benchmarks/elastic_tb.sv').read_text()
         tb = tb.replace('ACCEPT',expr('accepting')).replace('RETIRE',expr('retiring'))
         tb = tb.replace('SINK',drive[1]).replace('DRIVE',drive[2])
-        if fault:
+        if fault == "mismatch":
             tb = tb.replace("din + 1'b1","din + 2'd2")
+        if fault == "missing":
+            tb = tb.replace("wire give = ", "wire give = 0 && ")
+        if fault == "extra":
+            tb = tb.replace("wire give = ", "wire give = 1'b1 || ")
         (tmp/'tb.sv').write_text(tb)
         t = time.perf_counter()
         subprocess.run(['iverilog','-g2012','-s','tb','-o','sim.vvp',dut,'tb.sv'],cwd=tmp,check=True)
@@ -40,8 +44,8 @@ def run(n, stalls, fault):
         result = subprocess.run(['vvp','sim.vvp',f'+N={n}'],cwd=tmp,capture_output=True,text=True,timeout=120)
         print(f"stall_pins={stalls} compile={compiled-t:.3f}s run={time.perf_counter()-compiled:.3f}s",result.stdout.strip())
         if fault:
-            if not (result.returncode and 'mismatch' in result.stdout):
-                raise RuntimeError('missed injected mismatch')
+            if not (result.returncode and fault in result.stdout):
+                raise RuntimeError(f'missed injected {fault}')
         elif result.returncode or 'PASS' not in result.stdout:
             raise RuntimeError(result.stderr or 'no PASS')
 
@@ -51,4 +55,5 @@ if __name__ == '__main__':
     n = parser.parse_args().n
     for stalls in [False, True]:
         run(n,stalls,False)
-    run(100,False,True)
+    for fault in ("mismatch","missing","extra"):
+        run(100,False,fault)
