@@ -41,7 +41,7 @@
 
 > [!IMPORTANT]
 > **极速上手工作流（命令行或 GUI 均适用，日常仅需关注 2 个核心文件）**：
-> 1. **生成环境**：`python3 gen_sv_ut.py -f <dut.sv> -m <top_module> -o ./ut_<top_module>`（追加 `--gui` 可直接打开图形配置界面，详见[第六章](#六图形界面gui使用指南)）。
+> 1. **生成环境**：`python3 gen_sv_ut.py -f <dut.sv>`（追加 `--gui` 可直接打开图形配置界面，详见[第六章](#六图形界面gui使用指南)）。
 > 2. **零改码冒烟首跑**：在 `sim/` 下编译后加 `+BYPASS_SCB` 运行（如 `make comp` 后 `./uvsim +TC=tc_sanity +TXN_NUM=20 +BYPASS_SCB`），打印 `SIMULATION PASS (BYPASS_SCB UNCHECKED)` 确认编译与时钟复位链路通畅。
 > 3. **正式闭环验证（仅改 2 处 `[MUST-DO]` 文件，或在 GUI 中配置后点“生成代码”）**：
 >    - 在 `tb/env/dut_protocol.sv` 中核对包首和指令表。默认单指令按有效输入拍开窗。
@@ -59,14 +59,14 @@
 | 参数选项 | 是否必选 | 默认值 | 功能说明 |
 | :--- | :---: | :--- | :--- |
 | `-f`, `--dut_file` | 生成时必选 | 无 | 待测设计（DUT）顶层 Verilog/SystemVerilog 文件路径（仅 `--gui -o <已有目录>` 重新打开 GUI 时可省略）。 |
-| `-m`, `--top_module` | 生成时必选 | 无 | DUT 顶层 `module` 名称（仅 `--gui -o <已有目录>` 重新打开 GUI 时可省略）。 |
+| `-m`, `--top_module` | 可选 | 自动识别 | 依次按文件同名模块、唯一模块、唯一未被例化的模块选择。无法确定或需要覆盖时用 `-m` 指定。 |
 | `-o`, `--out_dir` | 可选 | `./ut_<top_module>` | 生成的 UT 验证工程输出根目录（若目录已存在默认拒绝覆盖以保护手写代码）；搭配 `--gui` 且省略 `-f/-m` 时用于指定要重新打开的已有 UT 目录。 |
 | `--force` | 可选 | 关闭 | 当目标输出目录已存在时，显式允许强制覆盖重新生成。 |
 | `-t`, `--template_dir` | 可选 | `<脚本同级目录>/templates` | 自定义层次化 `.tpl` 模板根目录路径。 |
 | `--clk` | 可选 | 自动识别 | 手动指定时钟信号名（覆盖自动识别的 `clk`/`aclk`/`pclk` 等；若无时钟则创建虚拟 `tb_clk`）。 |
 | `--rst` | 可选 | 自动识别 | 手动指定复位信号名（覆盖自动识别的 `rst_n`/`aresetn`/`rst` 等）。 |
 | `--rst_pol` | 可选 | 按命名自动推断 | 手动强制指定复位有效极性：`low`（低有效，`negedge`）或 `high`（高有效，`posedge`）。 |
-| `--gui` | 可选 | 关闭 | 生成 UT 环境后弹出 `tkinter` 图形配置界面；若仅传 `-o <已有目录> --gui`（不传 `-f/-m`），则直接读取该目录下 `ut_gui_config.json` 打开 GUI（目录或配置不存在时报错退出）。 |
+| `--gui` | 可选 | 关闭 | 生成后启动 GUI。也可用 `--gui -o <已有目录>` 打开已生成的工程。 |
 | `-I <dir>` | 可选（可重复） | 无 | RTL 头文件搜索目录（供内置预处理器解析 `` `include ``，并自动写入 `rtl/rtl.f` 的 `+incdir+`）。 |
 | `-D <NAME[=VAL]>` | 可选（可重复） | 无 | 预处理宏定义（供 `` `ifdef ``/`` `define `` 展开，并自动写入 `rtl/rtl.f` 的 `+define+`）。 |
 
@@ -78,10 +78,10 @@
 **第 1 步：一键生成 UT 验证环境（以待测文件 `./rtl/delay1.v` 为例，另有 examples/ 中的示例 RTL，请替换为您的实际路径）**
 ```bash
 # 基础用法：生成纯 SV UT 环境
-python3 gen_sv_ut.py -f ./rtl/delay1.v -m delay1 -o ./ut_delay1
+python3 gen_sv_ut.py -f ./rtl/delay1.v
 
 # 生成后直接启动 GUI 图形界面配置
-python3 gen_sv_ut.py -f ./rtl/delay1.v -m delay1 -o ./ut_delay1 --gui
+python3 gen_sv_ut.py -f ./rtl/delay1.v --gui
 
 # 已有 UT 目录直接重新打开 GUI（不重新生成环境）
 python3 gen_sv_ut.py -o ./ut_delay1 --gui
@@ -1030,24 +1030,24 @@ cx_op_b_corner: cross cp_op_i, cp_b_i_corner;
 
 ```bash
 # 方式 1：生成 UT 环境后自动弹出 GUI
-python3 gen_sv_ut.py -f ./rtl/delay1.v -m delay1 -o ./ut_delay1 --gui
+python3 gen_sv_ut.py -f ./rtl/delay1.v --gui
 
-# 方式 2：不重新生成环境，直接打开已有 UT 目录的 GUI（自动加载 ut_gui_config.json）
+# 方式 2：直接打开已有 UT 目录，不重新生成
 python3 gen_sv_ut.py -o ./ut_delay1 --gui
 ```
 
 > [!NOTE]
-> * 仅传 `-o <dir> --gui`（省略 `-f` / `-m`）时，脚本会检查 `<dir>` 及 `<dir>/ut_gui_config.json` 是否存在且含有效 `dut` 元数据，否则报错退出；若省略 `-f/-m` 同时未传 `-o` 亦会直接报错。
+> * 命令行生成的工程可以直接打开。GUI 从增量状态读取 DUT 信息，兼容旧版 GUI 缓存，不需要用户编写配置文件。
 > * GUI 启动时会自动探测并配置中文字体（覆盖 Windows、macOS、Linux fontconfig 及 X11 核心字体，支持 `fc-list` 兜底，并为代码编辑区单独选择等宽字体），统一应用至全部基础与自定义 `ttk` 控件样式；装饰符号开关 `USE_UNICODE_SYMBOLS` 默认关闭，采用纯文本/ASCII 显示。
 
 ### 6.2 界面分区与功能详解
 
-GUI（最小窗口 `1060×620`）从上至下分为固定顶部的 **UT 工程信息栏**、**中部上下滚动配置区**（位于 `UT 工程` 行以下、`生成代码` 行以上，内容超出可视高度时自动显示纵向滚动条并支持鼠标滚轮滚动；新增表项时窗口在屏幕高度上限内平滑适配并自动滚入视图，与底部之间可通过纵向分隔条自由调节高度）以及固定底部的 **操作栏卡片与可拖拽双输出面板**：
+主窗口包含工程顶栏、五个标签页、采样与运行工具栏和可收放的双输出面板。详细操作和快捷键见 [GUI 操作](docs/usage.md#gui-操作)。
 
 1. **UT 工程顶栏与端口/参数信息区**：
    - 顶栏固定于窗口最上方（不随下方配置区滚动），只读回显当前 UT 工程路径与顶层 `Module` 名称，右侧并排放置 **`编辑 rtl/rtl.f`** 与 **`编辑 sim/Makefile`** 按钮；
-   - 紧接其下（位于可滚动配置区首张卡片内）并排展示从 DUT 自动解析得到的 **参数**（名称左对齐 + 默认值右对齐）、**输入端口**（名称左对齐 + 位宽右对齐）、**输出端口**（名称左对齐 + 位宽右对齐，含非 `input` 端口如 `inout`）；信息框会完整展示 `clk`/`rst` 端口（而下方激励/自定义信号下拉框自动剔除 `clk`/`rst`）；
-   - 每个信息框标题栏带条目数徽标，超过 10 项自动出现纵向滚动条（并标注 `可滚动`）且滚轮优先滚动框内列表，未超出 10 项时滚轮自动透传至外层配置区；始终支持横向滚动；框内完全只读，支持 `Ctrl+A` 全选、`Ctrl+C` 复制选中内容，以及右键菜单 **`复制选中 (无选中则复制全部)`**。
+   - DUT 端口页列出参数、维度、方向和声明，支持搜索、排序、多选复制和批量加入激励表。时钟和复位仅展示。
+   - 用途建议仅供参考。指令与时序页提供固定延迟预览。回归结果页支持多种子运行、查看日志和选中用例调试。
 2. **文件快速编辑（`编辑 rtl/rtl.f` / `编辑 sim/Makefile`）**：
    - 点击按钮以**非模态**二级弹窗打开对应文件（弹窗打开时仍可自由切换回主窗口选择和复制信号名；重复点击已打开的弹窗会将其置顶而非重复创建）；
    - 编辑器支持撤销、双向滚动条及顶部 `保存并关闭` 按钮，关闭弹窗时自动检查内容（以 LF 换行符比对），仅在内容确有改动时回写原文件（无改动则记录“无修改”）；
@@ -1087,10 +1087,10 @@ GUI（最小窗口 `1060×620`）从上至下分为固定顶部的 **UT 工程�
      - **在 GUI 修改过的手写用例直接原地 Patch 原源文件 / RM 文件**：保留原 `class ... extends <parent>;`、构造函数 `new()`、`run_stim()` 及同文件所有其他类，仅精准更新改动过的 `customize_txn()`、`build()` 中单条 `env.add_rm` 的 kind 参数，或 RM 类中的 `calc_*` 函数；
      - **复杂场景安全拦截**：禁止在 GUI 直接改名手写用例；若 `build()` 来自父类、挂载多 RM / 多 kind、切换后的指令与原 RM 基类不兼容、`customize_txn()` 含条件分支等复杂手写逻辑，或试图在子类删除父类 `customize_txn()` 设置的信号，均中止写入并给出明确源文件提示；修改多用例共享 RM 或内置 `dut_rm.sv` 前弹窗二次确认，确认后原地回写并同步刷新共用该 RM 的其余用例缓存。
 8. **底部操作栏（`生成代码` / `执行`）与双输出面板**：
-   - 同一工具栏卡片左侧布置 `生成代码` 按钮、分隔线与 `执行` 标签，接着是 **用例下拉框**（含 `tc_sanity` 及用例配置表中全部用例，手写用例保留原始注册名，展开时动态刷新）、**随机种子输入框**（纯数字整数，留空使用 Makefile 默认 `SEED`）、**激励笔数输入框**（正整数，传入 `TXN_NUM`，留空使用 Makefile 默认值）；右侧为 **编译运行**（在 `sim/` 下异步执行 `make all TC=<tc> [SEED=<seed>] [TXN_NUM=<n>]`，运行期间禁用按钮防重入，关闭主窗口时自动中止运行中的编译/仿真进程）与 **查看波形**（执行 `make gui TC=<tc> [SEED=<seed>]`）；
+   - 同一工具栏卡片左侧布置 `生成代码` 按钮、`收放日志` 按钮，接着是 **用例下拉框**（含 `tc_sanity` 及用例配置表中全部用例，手写用例保留原始注册名，展开时动态刷新）、**随机种子输入框**（纯数字整数，留空使用 Makefile 默认 `SEED`）、**激励笔数输入框**（正整数，传入 `TXN_NUM`，留空使用 Makefile 默认值）；右侧为 **编译运行**（在 `sim/` 下异步执行 `make all TC=<tc> [SEED=<seed>] [TXN_NUM=<n>]`，运行期间禁用按钮防重入，关闭主窗口时自动中止运行中的编译/仿真进程）与 **查看波形**（执行 `make gui TC=<tc> [SEED=<seed>]`）；
    - 底部为可拖拽分隔条的 `ttk.PanedWindow` 左右双输出面板（默认比例 35% / 65%）：左侧 **操作日志**（带 `[HH:MM:SS]` 时间戳与状态着色）记录新增、保存、删除、生成与执行记录；右侧 **编译运行输出**（深色终端着色 + `自动滚底` 复选框）实时流式显示合并后的编译与仿真 stdout/stderr 输出；两侧均提供 `清空` 按钮。
 9. **配置持久化与手改代码自动回读（`ut_gui_config.json`）**：
-   - 生成 UT 后首次带 `--gui` 启动时会立即刷新并写入 `dut` 元数据与文件指纹（保留已有 `gui` 配置）；此后在点击 `生成代码` **成功**时或关闭 GUI 时自动保存全部配置至 `<ut_dir>/ut_gui_config.json`（校验/写入失败时不会覆盖原配置；关闭主窗口前会自动保存所有仍处于打开状态的二级弹窗），下次通过 `--gui` 打开时自动恢复；
+   - GUI 打开时回读工程，在保存草稿、生成成功或关闭主窗口时写入缓存。生成和关闭时一起保存仍打开的编辑窗口。
    - **手改代码按需回显与继承链追溯**：重新打开已有 UT 目录的 GUI 时，工具先通过 `file_stats`（`mtime_ns` + 文件大小）与 `file_hashes`（SHA-256，2 秒内修改兜底防同刻写入冲突）做轻量变更检测——**若磁盘文件均未改动且配置版本一致则跳过全部文件读取与代码解析，直接从 `ut_gui_config.json` 快速加载**；仅当检测到文件变更时才按模块按需解析回读 `dut_protocol.sv`、`dut_txn.sv`（识别 `c_user_custom` 内无损可托管的 `==` / `inside` / `:=` `dist` / `// <sig>: rand` 顶层约束）及所有使用 `` `DUT_REGISTER_TEST `` 注册的测试用例（不含内置 `tc_sanity`，但 `tc_sanity` 与未注册父类均纳入类索引，同时记录源文件路径、父类名、RM 定义位置、共享状态及基线快照供增量原地回写使用）；若子用例未重写 `build()` / `customize_txn()` 或其绑定的 RM 继承自父类/内置 `dut_rm.sv`，自动沿 TC 与 RM 继承链向上追溯生效配置并回显至界面；当依赖的父类或 RM 文件发生修改、或手写用例源文件被移除时自动触发同步更新。
 
 ### 6.3 `gui/` 目录模块说明
@@ -1099,8 +1099,9 @@ GUI（最小窗口 `1060×620`）从上至下分为固定顶部的 **UT 工程�
 | :--- | :--- |
 | `gui/__init__.py` | 对外暴露 `launch_gui(out_dir, dut_info=None)` 入口供 `gen_sv_ut.py` 调用。 |
 | `gui/app.py` | 主窗口装配与状态编排（`App` 与 `launch()` 入口）。 |
+| `gui/workbench.py` | 端口查询与批量操作、时序预览和回归结果。 |
 | `gui/theme.py` | 跨平台 CJK 字体探测（含 X11 核心字体与 `fc-list` 兜底）、`ttk clam` 主题样式加固、卡片容器与 `USE_UNICODE_SYMBOLS` 符号总开关。 |
-| `gui/widgets.py` | 可复用控件：`ToolTip`、自适应宽度与滚轮的纵向滚动容器 `ScrollableFrame`、支持鼠标拖拽调宽与双击复原的动态表格 `GridTable`、端口/参数只读复制框及可拖拽双输出面板 `OutputPanels`。 |
+| `gui/widgets.py` | 可复用控件：`ToolTip`、自适应宽度与滚轮的纵向滚动容器 `ScrollableFrame`、支持鼠标拖拽调宽与双击复原的动态表格 `GridTable`、及可拖拽双输出面板 `OutputPanels`。 |
 | `gui/popups.py` | 非模态二级弹窗管理 `PopupManager`（集成语法高亮的 `rtl.f`/`Makefile`/RM 判定编辑器与自定义信号表）。 |
 | `gui/syntax.py` | 零依赖 `tk.Text` 实时语法高亮器 `SyntaxHighlighter`，支持 `SystemVerilog`、`Makefile` 与 `Filelist` 语言模式。 |
 | `gui/runner.py` | 后台 `make` 异步执行器 `MakeRunner`（参数校验、子进程流式输出采集与安全中止）。 |
@@ -1160,7 +1161,7 @@ GUI（最小窗口 `1060×620`）从上至下分为固定顶部的 **UT 工程�
 | `@@TXN_IN_RAND_DECLS@@` | `tb/env/dut_txn.sv.tpl` | 输入端口与 `inout` (`_drv`/`_oe`) 的 `rand` 随机字段声明。 |
 | `@@TXN_OUT_DECLS@@` | `tb/env/dut_txn.sv.tpl` | 输出端口字段及对应的 `bit check_<port> = 1'b0;` 按字段比对开关声明（默认关闭，由 RM 置 1 开启）。 |
 | `@@TXN_DEFAULT_CONSTRAINTS@@` | `tb/env/dut_txn.sv.tpl` | `inout` 默认 `oe==0` 的软约束代码体（控制信号默认电平统一在 `dut_protocol.sv` 中设置）。 |
-| `@@TXN_COPY_BODY@@` | `tb/env/dut_txn.sv.tpl` | `copy()` 深拷贝全部输入/输出/掩码字段的赋值体。 |
+| @@TXN_COPY_INPUTS@@ / @@TXN_COPY_OUTPUTS@@ | tb/env/dut_txn.sv.tpl | 分别复制输入和输出（含检查掩码）。旧模板仍可使用 @@TXN_COPY_BODY@@。 |
 | `@@TXN_COMPARE_BODY@@` | `tb/env/dut_txn.sv.tpl` | `compare_fields()` 按 `check_<port>` 与四态 `!==` 逐元素比对的代码体。 |
 | `@@TXN_SPRINT_IN_BODY@@` | `tb/env/dut_txn.sv.tpl` | `sprint()` 格式化打印输入字段的代码体（自定义 typedef 自动使用 `%p`）。 |
 | `@@TXN_SPRINT_OUT_BODY@@` | `tb/env/dut_txn.sv.tpl` | `sprint()` 格式化打印输出字段的代码体（自定义 typedef 自动使用 `%p`）。 |
