@@ -14,5 +14,5 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y iverilog
       - run: python -m unittest discover -s tests
       - run: bash tests/regress.sh
-      - run: python benchmarks/elastic.py -n 10000
+      - run: python benchmarks/fixed.py -n 10000
       - run: python benchmarks/generate.py --sizes 10 100 1000 --runs 3

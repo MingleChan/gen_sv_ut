@@ -10,4 +10,4 @@ Windows、Python 3.14.2，原有 Python 7,086 行，21 个模板。运行 python
 1000|184.20|5.13|1646490
 5000|519.53|26.04|8025990
 
-elastic 原版在 pyslang 12.2.0 下有 logger 字符串拼接错误和 watchdog 静态变量警告。原版 driver 固定等待一拍，monitor 到期即删除窗口。无 UVS 性能基线。
+原版在 pyslang 12.2.0 下有 logger 字符串拼接错误和 watchdog 静态变量警告。无 UVS 性能基线。

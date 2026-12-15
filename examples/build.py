@@ -5,21 +5,19 @@ import sys
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
-PINS = {
-    'elastic':'--in-valid in_valid --in-ready in_ready --out-valid out_valid --out-ready out_ready',
-    'fifo':'--in-valid push --in-stall full --out-valid valid --out-stall pop_stall',
-    'bus':'--in-valid link__valid --in-ready link__ready',
-    'pipe':'',
+MODELS = {
+    "increment": "in_txn.in_valid ? in_txn.din + 1'b1 : '0",
+    "bus": "in_txn.link__data",
+    "pipe": "in_txn.din",
 }
 
 
 def build(name, dest):
     subprocess.run([sys.executable,HERE.parent/'gen_sv_ut.py','-f',HERE/(name+'.sv'),
-                    '-m',name,'-o',dest,*PINS[name].split()],check=True,stdout=subprocess.DEVNULL)
+                    '-m',name,'-o',dest],check=True,stdout=subprocess.DEVNULL)
     env = dest/'tb/env'
     rm = env/'dut_rm.sv'
-    expr = {'elastic':"din + 1'b1",'bus':'link__data'}.get(name,'din')
-    code = f"exp_txn.dout = in_txn.{expr};\n        exp_txn.check_dout = 1'b1;"
+    code = f"exp_txn.dout = {MODELS[name]};\n        exp_txn.check_dout = 1'b1;"
     marker = '// USER_CODE_BEGIN: rm0'
     rm.write_text(rm.read_text(encoding='utf8').replace(marker,marker+'\n        '+code),encoding='utf8',newline='\n')
     if name == 'pipe':
@@ -29,7 +27,7 @@ def build(name, dest):
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('name',choices=PINS)
+    parser.add_argument('name',choices=MODELS)
     parser.add_argument('dest',type=Path)
     args=parser.parse_args()
     build(args.name,args.dest)

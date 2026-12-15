@@ -10,7 +10,6 @@
 `define @@TOP_MODULE_UPPER@@_DUT_PROTOCOL_SV
 
 class dut_protocol;
-@@FLOW@@
 
     // 1. 声明式指令表：一行一条指令，集中全部数值维度【多指令时必改】
     //      name       : 指令类型名（= RM 期望/monitor 实际的 scb 比对通道名）
@@ -54,10 +53,9 @@ class dut_protocol;
     // 3. 控制信号默认工作态规整（自动作用于随机、定向、边界、翻转等全部激励）
     static function void apply_ctrl_defaults(dut_txn txn);
         // USER_CODE_BEGIN: protocol0
-        // TODO [可选]: 若输入端口含 valid / en / ready 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+        // TODO [可选]: 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
         // 参考写法:
         // txn.valid_i     = 1'b1;
-        // txn.out_ready_i = 1'b1;
         // USER_CODE_END: protocol0
     endfunction
 

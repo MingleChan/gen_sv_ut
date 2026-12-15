@@ -42,22 +42,7 @@ class dut_driver;
         // Align onto mon_cb (#1step sampled inputs ready, drv_cb output #0 Re-NBA pending)
         @(vif.mon_cb);
         drive_idle();
-        if (dut_protocol::SINK == "") drive_data_loop();
-        else fork
-            drive_data_loop();
-            drive_backpressure();
-        join
-    endtask
-
-    // Independent of request traffic, including bubbles, long stalls and drain.
-    virtual task drive_backpressure();
-        int pct = 0;
-        void'($value$plusargs("STALL_PCT=%d", pct));
-        if (pct < 0 || pct > 100) log.fatal(name, "STALL_PCT must be 0..100");
-        forever begin
-            dut_protocol::drive_sink(vif, pct == 0 || $urandom_range(99) >= pct);
-            @(vif.mon_cb);
-        end
+        drive_data_loop();
     endtask
 
     // Closed-Loop Data Driver Thread (One Beat Per Transaction)
@@ -90,9 +75,8 @@ class dut_driver;
     endtask
 
     virtual task drive_one_txn(dut_txn txn);
-        dut_protocol::prepare(txn);
         drive_payload(txn);
-        do @(vif.mon_cb); while (!dut_protocol::accepting(vif));
+        @(vif.mon_cb);
     endtask
 
     // Protocol Delegation (Configured Centrally in dut_protocol.sv)

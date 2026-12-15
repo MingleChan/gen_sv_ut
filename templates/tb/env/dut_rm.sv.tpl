@@ -42,7 +42,7 @@ class dut_rm_base;
     endfunction
 
     protected function void schedule_exp(dut_txn txn, int unsigned delay);
-        due[tick + (dut_protocol::ELASTIC ? 0 : delay)].push_back(txn);
+        due[tick + delay].push_back(txn);
     endfunction
 
     protected task advance_exp();

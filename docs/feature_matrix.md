@@ -6,14 +6,14 @@
 |---|---|---|
 | CLI、宏、参数、时钟、复位、ANSI 和非 ANSI、数组、模板嵌套 | tests/test_generator.py、tests/test_lint.py | 生成和静态检查，包含无显式时钟的组合逻辑 |
 | 端口变化、原文件保护、预览、回滚、备份、迁移 | tests/test_update.py | 验证未变化文件时间戳、保留 RM 修改、冲突拒写、模拟写入失败、旧工程只读 |
-| GUI 生成、反向同步、约束和用例管理 | tests/test_gui.py | 双指令、拼包、多输出、回写后静态检查、删除受管用例。另在 Windows 隐藏 Tk 窗口检查了初始化和引脚加载 |
-| 完整 SV 工程 | tests/test_lint.py | 4 个带 RM 的例子和 6 个独立 RTL，开启 SVA 绑定，检查声明、引用、类型和展开 |
-| 反压、延迟、复位 | benchmarks/elastic.py | 从生成代码提取握手表达式和下游引脚驱动表达式，在便携测试台与示例 RTL 上运行 |
+| GUI 生成、反向同步、约束和用例管理 | tests/test_gui.py | 双指令、拼包、多输出、回写后静态检查、删除受管用例。另在 Windows 隐藏 Tk 窗口检查了初始化 |
+| 完整 SV 工程 | tests/test_lint.py | 3 个带 RM 的例子和 6 个独立 RTL，开启 SVA 绑定，检查声明、引用、类型和展开 |
+| 固定延迟与复位 | benchmarks/fixed.py | 提取生成的两拍延迟，运行示例 RTL 并检查输出和异步复位 |
 | 编译复用 | tests/test_cache.py | 模拟编译调用，核对重复调用、源码变化、参数变化和不可解析 include |
 | 回归、清理、报告 | tests/regress.sh | GNU Make 4.4.1 和模拟 UVS 进程，覆盖五种状态、陈旧日志、保留手写文件及 HTML 生成 |
 | UVS、UVD | benchmarks/uvs.py | Windows 本机没有 UVS，尚未实测 |
 
-## 生成性能
+## 生成性能（历史数据，重构版本 54be7a2）
 
 对照版本为 cac 的 9f3400d。生成目标为 32 位输入输出各半，加一个时钟和一个复位。每档同一 Python 进程预热一次，再生成 5 个全新工程取中位数。包含读取、解析、渲染、落盘及 TODO 扫描，排除解释器启动。峰值为单独一轮 tracemalloc 跟踪值，不等于进程总内存。文件缓存、杀毒软件和磁盘会影响测量。首次基线见 [baseline.md](baseline.md)，下表为最后一次成对复测。
 
@@ -25,7 +25,7 @@
 | 1000 | 189.03 | 56.59 | 3.34× | 5.13 → 3.93 | 1646490 → 1295965 |
 | 5000 | 522.79 | 171.93 | 3.04× | 26.06 → 18.37 | 8025990 → 6263465 |
 
-小工程的峰值上升。5,000 端口时峰值下降约 29.5%，生成 SV 字节下降 22.0%。新增流控、更新保护和 GUI 功能后，仓库源码没有达到原定减行比例。保留原有验证组件、示例注释和用户扩展入口。
+小工程的峰值上升。5,000 端口时峰值下降约 29.5%，生成 SV 字节下降 22.0%。新增更新保护和 GUI 功能后，仓库源码没有达到原定减行比例。保留原有验证组件、示例注释和用户扩展入口。
 
 ## 解析和展开
 
@@ -40,7 +40,7 @@ pyslang 读取文件列表、构建编译对象并取得完整诊断，预热后
 
 ## 运行与复现
 
-Icarus 分别以 ready 和高有效 stall 模拟长阻塞、中途异步复位、周期性反压和排空。两种模式在复位后各接收并输出 1,000,000 笔，整场 1,571,461 个周期，其中输入阻塞 571,455 拍。最后一轮 ready 和 stall 的仿真分别耗时 7.746 秒和 7.596 秒。单独注入错误数据、丢失和额外输出时，测试台均主动报错。便携测试台只覆盖示例 DUT 和提取的生成表达式。它无法运行完整 clocking block、mailbox、随机约束、SVA 和覆盖组，也无法证明 UVS 下的吞吐率提升。
+Icarus 使用独立测试台检查示例 RTL 和配置的输出延迟。完整类库、约束求解、SVA 和覆盖组的运行行为仍需 UVS 验证。
 
 ```sh
 python -m unittest discover -s tests
@@ -48,7 +48,7 @@ python benchmarks/generate.py --root ../original_cac
 python benchmarks/generate.py
 python benchmarks/frontend.py --root ../original_cac
 python benchmarks/frontend.py
-python benchmarks/elastic.py -n 1000000
+python benchmarks/fixed.py -n 1000000
 bash tests/regress.sh
 ```
 
@@ -58,4 +58,4 @@ Windows 可使用 PowerShell 运行 tests/windows.ps1。可选开发依赖为 py
 python3 benchmarks/uvs.py ./uvs_results -n 100000
 ```
 
-此脚本编译四个示例，检查唯一正式通过标志和匹配笔数，并输出编译秒数及每秒事务数。弹性示例测试 0%、50%、90% 反压。UVS 最终验收还应覆盖实际项目中的复位边界调度、多 RM 和重叠窗口、用户扩展接口、SVA 失败、无检查字段、零事务、丢失与重复响应、覆盖率和波形。对比实际性能时保持 DUT、物理握手、激励数、随机种子、波形、覆盖率和日志级别一致。
+此脚本编译三个示例，检查唯一正式通过标志和匹配笔数，并输出编译秒数及每秒事务数。UVS 最终验收还应覆盖实际项目中的复位边界调度、多 RM 和重叠窗口、用户扩展接口、SVA 失败、无检查字段、零事务、丢失与重复响应、覆盖率和波形。对比实际性能时保持 DUT、激励数、随机种子、波形、覆盖率和日志级别一致。

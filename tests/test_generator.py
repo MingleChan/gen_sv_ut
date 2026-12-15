@@ -14,13 +14,13 @@ class Project(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.out = self.root/'ut'
-        self.rtl = self.root/'elastic.sv'
-        self.rtl.write_bytes((ROOT/'examples/elastic.sv').read_bytes())
+        self.rtl = self.root/'increment.sv'
+        self.rtl.write_bytes((ROOT/'examples/increment.sv').read_bytes())
 
     def generate(self, *args, rc=0):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
-            result = g.main(['-f',str(self.rtl),'-m','elastic','-o',str(self.out),*args])
+            result = g.main(['-f',str(self.rtl),'-m','increment','-o',str(self.out),*args])
         self.assertEqual(result,rc,buf.getvalue())
         return buf.getvalue()
 
@@ -31,17 +31,17 @@ class Project(unittest.TestCase):
             self.assertNotIn('@@',dest.read_text(encoding='utf8'))
         self.generate(rc=1)
         self.generate('--force')
-        dut = g.SvRtlParser.parse_file(self.rtl,'elastic')
+        dut = g.SvRtlParser.parse_file(self.rtl,'increment')
         self.assertEqual((dut.clk_name,dut.rst_name,dut.rst_pol),('clk','rst_n','low'))
-        self.assertEqual(len(dut.ports),8)
+        self.assertEqual(len(dut.ports),5)
 
     def test_macro_array(self):
         (self.root/'w.svh').write_text('`define W 16\n')
         self.rtl.write_text("""`include "w.svh"
 `ifdef USE
-module elastic(input wire logic signed [`W-1:0] a [0:1][0:2], b [0:2], inout tri io, output logic y); endmodule
+module increment(input wire logic signed [`W-1:0] a [0:1][0:2], b [0:2], inout tri io, output logic y); endmodule
 `endif""")
-        dut = g.SvRtlParser.parse_file(self.rtl,'elastic',defines=['USE'])
+        dut = g.SvRtlParser.parse_file(self.rtl,'increment',defines=['USE'])
         a,b,pad,y = dut.ports
         self.assertTrue(a.is_signed and b.is_signed)
         self.assertEqual(len(a.unpacked_dim_list),2)
@@ -50,8 +50,8 @@ module elastic(input wire logic signed [`W-1:0] a [0:1][0:2], b [0:2], inout tri
         self.generate('-D','USE')
 
     def test_legacy(self):
-        self.rtl.write_text('module elastic(a,b); parameter W=8; localparam N=W+1; input [N-1:0] a; output b; reg b; endmodule')
-        dut = g.SvRtlParser.parse_file(self.rtl,'elastic')
+        self.rtl.write_text('module increment(a,b); parameter W=8; localparam N=W+1; input [N-1:0] a; output b; reg b; endmodule')
+        dut = g.SvRtlParser.parse_file(self.rtl,'increment')
         self.assertEqual([p.name for p in dut.params],['W','N'])
         self.assertEqual([p.name for p in dut.ports],['a','b'])
 

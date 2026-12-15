@@ -3,8 +3,6 @@
 
 import copy
 import difflib
-import json
-from core import flow
 import pathlib
 import re
 import sys
@@ -221,24 +219,11 @@ class App:
         self.in_cond = tk.StringVar()
         ttk.Entry(f_cond, textvariable=self.in_cond, font="TkFixedFont").pack(side="left", fill="x", expand=True)
 
-        controls = ttk.Frame(c_cond, style="Card.TFrame")
-        controls.pack(fill="x", padx=8, pady=(0,6))
-        self.pins = {}
-        for i, (key,direction) in enumerate(flow.ROLES.items()):
-            values = [""] + [p["name"] for p in self.dut["ports"] if p["direction"]==direction
-                             and p.get("scalar") and p["name"] in self.all_sigs]
-            self.pins[key] = tk.StringVar()
-            ttk.Label(controls,text=key,style="CardTitle.TLabel").grid(row=0,column=i)
-            ttk.Combobox(controls,textvariable=self.pins[key],values=values,state="readonly",
-                         width=11).grid(row=1,column=i,sticky="ew",padx=2)
-            controls.columnconfigure(i,weight=1)
         self.mode = tk.StringVar()
-        self.stall = tk.StringVar()
-        ttk.Combobox(controls,textvariable=self.mode,state="readonly",width=10,
-                     values=("debug","normal","fast","coverage")).grid(row=0,column=7)
-        ttk.Spinbox(controls,from_=0,to=100,width=5,textvariable=self.stall).grid(row=1,column=7)
-        ttk.Label(controls,text="反压 %",style="CardTitle.TLabel").grid(row=1,column=8)
-        ttk.Button(controls,text="预览差异",command=self.preview).grid(row=0,column=8)
+        ttk.Label(f_cond, text="运行模式", style="CardTitle.TLabel").pack(side="left", padx=8)
+        ttk.Combobox(f_cond, textvariable=self.mode, state="readonly", width=10,
+                     values=("debug", "normal", "fast", "coverage")).pack(side="left")
+        ttk.Button(f_cond, text="预览差异", command=self.preview).pack(side="left", padx=8)
 
     def _build_tables(self, parent):
         c_instr = make_card(parent)
@@ -463,16 +448,7 @@ class App:
         g = self.gui
         self.loading = True
         try:
-            proto = self.out_dir/"tb/env/dut_protocol.sv"
-            if proto.is_file() and (block := flow.BLOCK.search(proto.read_text(encoding="utf8"))):
-                meta = self.cfg.setdefault("sync_meta",{})
-                current = json.loads(block[1])
-                if current != meta.get("flow"):
-                    g["flow"] = meta["flow"] = current
-            for key,var in self.pins.items():
-                var.set(g.get("flow",{}).get(key,""))
             self.mode.set(g.get("mode","debug"))
-            self.stall.set(g.get("stall","0"))
             self.in_cond.set(g.get("in_cond", ""))
             self.t_instr.set_data(g.get("instrs", []))
             self.t_stim.set_data(g.get("stim", []))
@@ -489,8 +465,7 @@ class App:
 
     def _collect(self):
         g = self.gui
-        g["flow"] = {k:v.get() for k,v in self.pins.items() if v.get()}
-        g["mode"],g["stall"] = self.mode.get(),self.stall.get()
+        g["mode"] = self.mode.get()
         g["in_cond"] = self.in_cond.get()
         g["instrs"] = self.t_instr.get_data()
         g["stim"] = self.t_stim.get_data()
@@ -547,7 +522,7 @@ class App:
         self.log("生成代码完成, 配置已保存")
 
     def run_make(self, target: str):
-        self.runner.start(self.out_dir, target, self.run_case.get(), self.seed.get(), self.txn_num.get(), self.mode.get(), self.stall.get())
+        self.runner.start(self.out_dir, target, self.run_case.get(), self.seed.get(), self.txn_num.get(), self.mode.get())
 
     def on_close(self):
         if self._cfg_token is not None:

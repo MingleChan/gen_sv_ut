@@ -11,7 +11,6 @@ CONFIG_NAME = "ut_gui_config.json"
 def default_gui_cfg() -> Dict[str, Any]:
     return {
         "in_cond": "",
-        "flow": {},
         "instrs": [],      # {name, beats, lat, cond}
         "stim": [],        # {sig, typ, val}
         "cases": [],       # {name, kind, custom:[{sig,val}], rm_code}
@@ -44,7 +43,7 @@ def dut_to_dict(d) -> Dict[str, Any]:
             {"kind": p.param_kind, "name": p.name, "text": p.decl_str(False)}
             for p in d.params
         ],
-        "ports": [{"name": p.name, "direction": p.direction, "text": _port_text(p), "scalar":p.is_scalar} for p in d.ports],
+        "ports": [{"name": p.name, "direction": p.direction, "text": _port_text(p)} for p in d.ports],
     }
 
 

@@ -114,4 +114,3 @@ class DutInfo:
     include_dirs: List[pathlib.Path] = field(default_factory=list)
     defines: List[str] = field(default_factory=list)
     interfaces: dict = field(default_factory=dict)
-    flow: dict = field(default_factory=dict)

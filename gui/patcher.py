@@ -2,10 +2,8 @@
 """Patch GUI configuration into the generated UT sources (pure stdlib, no tkinter)."""
 
 import copy
-import json
-from core import flow
 from core.parser import SvRtlParser
-from core.output import STATE, commit
+from core.output import commit
 import pathlib
 import re
 import textwrap
@@ -1224,27 +1222,13 @@ def apply_all(
     # ---- 6. Prepare protocol / txn / pkg edits in memory before writing
     proto_fp = env_dir / "dut_protocol.sv"
     proto_new_txt: Optional[str] = None
-    selected = gui.get("flow", {})
-    flow_dirty = selected != sync_meta.get("flow", {})
-    if instrs_dirty or in_cond_dirty or flow_dirty:
+    if instrs_dirty or in_cond_dirty:
         pt = _read(proto_fp)
         if instrs_dirty and table_txt is not None and head_txt is not None:
             pt = _replace_function(pt, "get_instruction_table", table_txt)
             pt = _replace_function(pt, "is_kind_head", head_txt)
         if in_cond_dirty and hs_txt is not None:
             pt = _replace_function(pt, "is_in_handshake", hs_txt)
-        if flow_dirty:
-            block = flow.BLOCK.search(pt)
-            if not block:
-                raise PatchError("旧工程缺少 FLOW 区块，请先备份并升级工程")
-            pins = {p["name"]:p["direction"] for p in dut["ports"] if p.get("scalar") and p["name"] in all_sigs}
-            try:
-                new_block = flow.render(selected,pins)
-                if flow.render(json.loads(block[1]),pins) != block[0]:
-                    raise PatchError("FLOW 区块有手写修改，请先合并")
-            except ValueError as e:
-                raise PatchError(str(e)) from e
-            pt = pt[:block.start()] + new_block + pt[block.end():]
         proto_new_txt = pt
 
     txn_fp = env_dir / "dut_txn.sv"
@@ -1271,10 +1255,7 @@ def apply_all(
             return False
         changes[path.relative_to(out).as_posix()] = text
         return True
-    if flow_dirty and (out/STATE).exists():
-        state = json.loads(_read(out/STATE))
-        state["flow"] = selected
-        _write(out/STATE,json.dumps(state,ensure_ascii=False,indent=2))
+
     msgs: List[str] = []
 
     if proto_new_txt is not None:
@@ -1348,7 +1329,6 @@ def apply_all(
         return msgs
     commit(out,changes)
     cfg["generated_tcs"] = list(tcs)
-    sync_meta["flow"] = dict(selected)
     # ---- 8. Refresh snapshots in cfg so subsequent generates without edits are clean no-ops
     for meta, new_snap in ext_updated_snaps:
         meta["snapshot"] = new_snap

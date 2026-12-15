@@ -9,8 +9,8 @@ try {
     python benchmarks/generate.py
     if ($LASTEXITCODE) { throw "Generator benchmark failed" }
     if (Get-Command iverilog -ErrorAction SilentlyContinue) {
-        python benchmarks/elastic.py
-        if ($LASTEXITCODE) { throw "Handshake test failed" }
+        python benchmarks/fixed.py
+        if ($LASTEXITCODE) { throw "Fixed latency test failed" }
     } else { Write-Warning "Icarus missing, skipping simulation" }
 } finally {
     $env:Path = $previous

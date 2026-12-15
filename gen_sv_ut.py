@@ -27,7 +27,6 @@ import re
 import sys
 from typing import List, Optional, Tuple
 
-from core import flow
 from core.model import DutInfo, PortInfo, ParamInfo
 from core.parser import SvPreprocessor, SvRtlParser
 from core.generator import UtContextBuilder
@@ -63,9 +62,6 @@ def parse_cli_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser.add_argument("-D", dest="defines", action="append", default=[], help="Preprocessor macro NAME[=VALUE] (repeatable).")
     parser.add_argument('--update', action='store_true', help='Preserve user blocks and reject conflicting edits')
     parser.add_argument('--dry-run', action='store_true', help='Show unified diff without writing')
-    parser.add_argument('--clear-flow', action='store_true', help='Remove saved flow control assignments')
-    for role, direction in flow.ROLES.items():
-        parser.add_argument('--'+role.replace('_','-'), help=f'Scalar DUT {direction} for {role}')
     return parser.parse_args(argv)
 
 
@@ -143,11 +139,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             include_dirs=inc_dirs,
             defines=args.defines,
         )
-        dut_info.flow = {k:vars(args)[k] for k in flow.ROLES if vars(args)[k]}
         state = out_dir/STATE
         old = json.loads(state.read_text(encoding="utf8")) if state.is_file() else {}
-        if not dut_info.flow and not args.clear_flow:
-            dut_info.flow = old.get("flow",{})
         pins = {p.name:p.direction+" "+p.sv_var_type()+p.unpacked_dim for p in dut_info.ports}
         previous = old.get("ports",{})
         if previous:
@@ -162,7 +155,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             out_dir=out_dir,
             context=context,
             data_context=data_context, contents=contents, force=args.force, preview=args.dry_run,
-            metadata=dict(created=context["GEN_TIMESTAMP"],ports=pins,flow=dut_info.flow),
+            metadata=dict(created=context["GEN_TIMESTAMP"],ports=pins),
         )
     except Exception as exc:
         print(f"[ERROR] Failed to generate UT environment: {exc}", file=sys.stderr)

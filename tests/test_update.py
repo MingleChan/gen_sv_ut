@@ -11,7 +11,7 @@ class Update(unittest.TestCase):
     generate = test_generator.Project.generate
 
     def test_update(self):
-        self.generate('--in-ready','in_ready')
+        self.generate()
         rm = self.out/'tb/env/dut_rm.sv'
         rm.write_text(rm.read_text(encoding='utf8').replace('// USER_CODE_END: rm0',
             'exp_txn.dout = in_txn.din;\n        // USER_CODE_END: rm0'),encoding='utf8')
@@ -25,7 +25,6 @@ class Update(unittest.TestCase):
         result=rm.read_text(encoding='utf8')
         self.assertIn('exp_txn.dout = in_txn.din;',result)
         self.assertIn('exp_txn.extra',result)
-        self.assertIn('vif.mon_cb.in_ready',(rm.parent/'dut_protocol.sv').read_text(encoding='utf8'))
         rm.write_text(result+'// manual',encoding='utf8')
         self.rtl.write_text(self.rtl.read_text().replace('extra','extra2'))
         self.generate('--update',rc=1)
@@ -47,18 +46,15 @@ class Update(unittest.TestCase):
         self.assertEqual(path.read_text(),'before')
         self.assertFalse((self.out/'b').exists())
 
-    def test_invalid(self):
-        for args in [['--in-ready','din'],['--in-stall','absent'],['--out-ready','out_ready','--out-stall','in_valid'],
-                     ['--in-ready','out_ready'],['--in-ready','in_ready','--in-stall','out_valid']]:
-            self.generate(*args,rc=1)
-            self.assertFalse(self.out.exists())
-
-    def test_freeze(self):
-        self.generate('--out-stall','out_ready','--freeze','in_ready')
-        sv=(self.out/'tb/env/dut_protocol.sv').read_text(encoding='utf8')
-        self.assertIn("ELASTIC = 0",sv)
-        self.assertIn("(vif.mon_cb.in_ready === 1'b0) && (vif.mon_cb.out_ready === 1'b0)",sv)
-        self.assertIn('vif.drv_cb.out_ready <= !ready;',sv)
+    def test_fixed_latency(self):
+        self.generate()
+        env = self.out/'tb/env'
+        monitor = (env/'dut_monitor.sv').read_text(encoding='utf8')
+        self.assertIn('due[tick + lat_list[b]]', monitor)
+        self.assertIn('due.delete(tick);', monitor)
+        self.assertIn('due[tick + delay]', (env/'dut_rm.sv').read_text(encoding='utf8'))
+        driver = (env/'dut_driver.sv').read_text(encoding='utf8')
+        self.assertIn('drive_payload(txn);\n        @(vif.mon_cb);\n    endtask', driver)
 
     def test_migrate(self):
         from core.migrate import migrate

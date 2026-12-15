@@ -4,9 +4,9 @@
 
 ---
 
-**新版使用入口**  [输入反压、可变延迟、GUI 和工程升级](docs/flow.md) · [性能测量与验收范围](docs/feature_matrix.md)
+**使用入口**  [固定延迟、GUI 和工程升级](docs/usage.md) · [性能测量与验收范围](docs/feature_matrix.md)
 
-以下时序图以固定延迟为例。使用物理输出 valid 时请按流控指南配置，默认单时钟、单复位。新工程可先运行 `python examples/build.py elastic ut_elastic` 得到带黄金模型的例子。
+默认单时钟、单复位。运行 `python examples/build.py pipe ut_pipe` 创建带黄金模型的两拍流水线示例。
 
 ## 目录
 
@@ -44,7 +44,7 @@
 > 1. **生成环境**：`python3 gen_sv_ut.py -f <dut.sv> -m <top_module> -o ./ut_<top_module>`（追加 `--gui` 可直接打开图形配置界面，详见[第六章](#六图形界面gui使用指南)）。
 > 2. **零改码冒烟首跑**：在 `sim/` 下编译后加 `+BYPASS_SCB` 运行（如 `make comp` 后 `./uvsim +TC=tc_sanity +TXN_NUM=20 +BYPASS_SCB`），打印 `SIMULATION PASS (BYPASS_SCB UNCHECKED)` 确认编译与时钟复位链路通畅。
 > 3. **正式闭环验证（仅改 2 处 `[MUST-DO]` 文件，或在 GUI 中配置后点“生成代码”）**：
->    - 在 `tb/env/dut_protocol.sv` 中核对包首和指令表。默认单指令按有效输入拍开窗。反压引脚由 CLI 或 GUI 设置。
+>    - 在 `tb/env/dut_protocol.sv` 中核对包首和指令表。默认单指令按有效输入拍开窗。
 >    - 打开 `tb/env/dut_rm.sv`（或各用例专属 RM 子类）：在 `calc_expected()` / `calc_multicycle()` 中填入黄金计算逻辑，并**显式置位需校验输出的 `exp_txn.check_<port> = 1'b1;`**（默认全为 `1'b0`）；
 >    - 在 `sim/` 下执行 `make all TC=tc_sanity`（或 `./uvsim +TC=all +TXN_NUM=200`）完成全用例比对回归！
 
@@ -664,7 +664,7 @@ endclass
 > [!NOTE]
 > **`dut_rm_pipe` 与 `dut_rm_multicycle` 的多输出按到期拍调度对齐机制**：
 > - `dut_rm_pipe` 和 Monitor 按到期拍调度，无需逐拍扫描在途指令。
-> - `dut_rm_multicycle` 从总延迟扣除窗口已消耗拍数，最小剩余延迟为 0。固定延迟设计需满足 `out_lat[b] >= in_beats - 1`。可变延迟下，期望结果在拼包完成后排队等待实际握手。
+> - `dut_rm_multicycle` 从总延迟扣除窗口已消耗拍数，最小剩余延迟为 0。固定延迟设计需满足 `out_lat[b] >= in_beats - 1`。
 > - 若某个设计在输入窗口尚未收齐前就提前产生了早拍输出（即存在 `out_lat[b] < in_beats - 1`），`dut_rm_multicycle` 需等第 `in_beats` 拍凑齐后才能发射该拍期望；此时若并发多笔包首导致跨拍乱序，建议通过 §5.6 的 `monitor_extra_channels()` 或独立 kind 拆分比对通道。
 
 #### 检测模式 3：多拍输入共同计算检测（多指令并行追踪，K 拍累加 / 串转并拼包）
@@ -745,7 +745,7 @@ cycle N+2: b_data=E1 (B 窗口=[beatN+1, beatN+2])
 cycle N+3: b_data=E2 (B 窗口凑满 3 拍 -> 发射 EXP_B)
 ```
 
-固定延迟下，Monitor 按包首拍加 `out_lat` 确定采样位置，允许不同间隔和当拍输出。弹性模式按实际握手顺序，每次消耗一个待返回的输出拍。
+固定延迟下，Monitor 按包首拍加 `out_lat` 确定采样位置，允许不同间隔和当拍输出。
 
 ```text
 输入侧（win_q 拼包窗口）             输出侧（位置化输出窗口，out_lat_A='{1}）
@@ -757,7 +757,7 @@ cycle N+3: B 凑满 -> RM 发射 EXP_B
 
 > [!NOTE]
 > 1. **计分板通道比对**：RM 各 kind 发射的期望事务 `channel=kind`（`out_lat` 列表长度 >1 时逐拍发射对应份数），Monitor 采样到的**输入包首拍自动打 `channel=kind`**（经 `init_exp_from_in()` 克隆进 EXP 自动继承，用户无需在 `calc_expected` 手动设置），输出拍经位置化窗口打上同名通道，`dut_scb` 按通道分桶独立 FIFO 比对（A/B 流各自比对互不串扰，全局 0 事务比对时自动判 FAIL 防空跑假 PASS）。
-> 2. 单指令路径默认按 `beat.beat_valid` 确定包首。无输出 valid 时按有效推进拍数配置固定延迟，有输出 valid 时参阅[流控指南](docs/flow.md)。
+> 2. 单指令路径默认按 `beat.beat_valid` 确定包首。按包首到输出的时钟周期数填写 `out_lat`。
 > 3. 变长分片（帧尾触发）可重写 `is_window_complete(kind, latest)`，滑窗模式可重写 `run()` 内窗口关闭逻辑。
 
 #### 检测模式 4：无缝调用 C/C++ DPI-C 黄金算法模型
@@ -1223,7 +1223,7 @@ GUI（最小窗口 `1060×620`）从上至下分为固定顶部的 **UT 工程�
 
 ### Q1：生成的环境编译通过，但一跑仿真就报 `0 transactions compared` 或 `0 enabled check_<port> fields`？
 * **原因**：
-  1. 检查 `is_kind_head()` 是否能命中包首，以及所选 ready/stall 引脚和极性是否正确。
+  1. 检查 `is_kind_head()` 是否能命中包首，输入和输出采样条件是否正确。
   2. `dut_txn.sv` 中各输出端口的比对掩码 `check_<port>` 默认值为 `1'b0`，若 RM 未对需要校验的输出置 `exp_txn.check_<port> = 1'b1;`，计分板会报 `0 enabled check_<port> fields` 错误防止漏检。
 * **解决**：
   1. 若只想先看波形确认时钟/复位/激励链路通畅，直接加上 **`+BYPASS_SCB`** 运行（如 `./uvsim +TC=tc_sanity +TXN_NUM=20 +BYPASS_SCB`）；

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from examples.build import build, PINS
+from examples.build import build, MODELS
 from test_generator import ROOT
 
 @unittest.skipUnless(importlib.util.find_spec('pyslang'),'optional pyslang not installed')
@@ -15,7 +15,7 @@ class Lint(unittest.TestCase):
         self.assertEqual(result.returncode,0,result.stderr.decode(errors='replace'))
 
     def test_examples(self):
-        for name in PINS:
+        for name in MODELS:
             with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
                 dest=Path(tmp)/'ut'
                 build(name,dest)
