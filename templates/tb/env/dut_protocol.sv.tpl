@@ -12,6 +12,7 @@
 `define @@TOP_MODULE_UPPER@@_DUT_PROTOCOL_SV
 
 class dut_protocol;
+@@FLOW@@
 
     // -------------------------------------------------------------------------
     // 1. 声明式指令表：一行一条指令，集中全部数值维度【多指令时必改】
@@ -47,13 +48,13 @@ class dut_protocol;
     // 2. 指令类型判定（各指令看各的 vld 端口；同拍允许多个 kind 同时成立）【多指令时必改】
     // -------------------------------------------------------------------------
     static function bit is_kind_head(string kind, dut_txn beat);
-        // TODO [必改]: 配置各指令包首拍判定条件（默认返回 1'b0；不填写则 Monitor 不会触发输出位置窗口采样）
+        // TODO [必改]: 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
         // case (kind)
         //     "A": return (beat.a_vld_i === 1'b1);
         //     "B": return (beat.b_vld_i === 1'b1);
         //     default: return 1'b0;
         // endcase
-        return 1'b0;
+        return kind == "default" && beat.beat_valid;
     endfunction
 
     // -------------------------------------------------------------------------
@@ -100,25 +101,23 @@ class dut_protocol;
     // 指定 kind 的表项（无命中时兜底为单指令默认行为；out_lat 空列表归一化为 '{0} 单拍当拍输出）
     // 调用方直接取 .in_beats（N 采样窗口拍数）或 .out_lat（每输出拍延迟列表，length() = B）
     static function instr_cfg_t get_instr_cfg(string kind);
+        static instr_cfg_t cache[string];
         instr_cfg_t tbl[$];
-        instr_cfg_t def;
-        get_instruction_table(tbl);
-        foreach (tbl[i]) begin
-            if (tbl[i].name == kind) begin
-                if (tbl[i].out_lat.size() == 0) begin
-                    tbl[i].out_lat = '{0};
-                end
-                return tbl[i];
+        if (!cache.exists(kind)) begin
+            get_instruction_table(tbl);
+            foreach (tbl[i]) begin
+                if (!tbl[i].out_lat.size()) tbl[i].out_lat = '{0};
+                cache[tbl[i].name] = tbl[i];
             end
+            if (!cache.exists(kind)) cache[kind] = '{kind, 0, '{0}};
         end
-        def = '{name: kind, in_beats: 0, out_lat: '{0}};
-        return def;
+        return cache[kind];
     endfunction
 
     // 返回该包首拍所属的指令 kind（遍历指令表按 vld 判定，无命中返回 ""）
     static function string get_beat_kind(dut_txn beat);
-        string kinds[$];
-        get_instruction_kinds(kinds);
+        static string kinds[$];
+        if (!kinds.size()) get_instruction_kinds(kinds);
         foreach (kinds[i]) begin
             if (is_kind_head(kinds[i], beat)) return kinds[i];
         end

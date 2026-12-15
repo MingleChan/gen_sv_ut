@@ -159,6 +159,12 @@ class dut_env;
         wait (!is_running);
     endtask
 
+    virtual function bit drained();
+        if (mon.has_pending_out_windows() || !scb.is_idle()) return 0;
+        foreach (rm_q[i]) if (rm_q[i].busy()) return 0;
+        return 1;
+    endfunction
+
     virtual function bit check_and_report();
         bit          scb_ok;
         int unsigned sva_errs;
@@ -166,7 +172,7 @@ class dut_env;
         if (sva_errs > 0) begin
             log.error(name, $sformatf("Detected %0d SVA assertion failure(s) during testcase execution!", sva_errs));
         end
-        if (!scb.bypass_check && (mon.has_pending_out_windows() || !scb.is_idle()))
+        if (!scb.bypass_check && !drained())
             log.error(name, "Pending monitor or scoreboard transactions at shutdown");
         scb_ok = scb.check_and_report();
         cov.report();

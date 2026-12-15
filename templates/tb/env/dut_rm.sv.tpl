@@ -35,8 +35,34 @@ class dut_rm_base;
         this.log     = log;
     endfunction
 
+    // Absolute enabled cycles avoid walking every pending beat on every clock.
+    protected longint unsigned tick;
+    protected dut_txn due[longint unsigned][$];
+
+    virtual function bit busy();
+        return due.num() != 0 || in_mbx.num() != 0;
+    endfunction
+
+    protected function void schedule_exp(dut_txn txn, int unsigned delay);
+        due[tick + (dut_protocol::ELASTIC ? 0 : delay)].push_back(txn);
+    endfunction
+
+    protected task advance_exp();
+        if (due.exists(tick)) begin
+            while (due[tick].size()) begin
+                dut_txn txn = due[tick].pop_front();
+                produced_cnt++;
+                exp_mbx.put(txn);
+                `DUT_LOG_DBG(log, name, $sformatf("Emitted EXP %s", txn.sprint()));
+            end
+            due.delete(tick);
+        end
+        tick++;
+    endtask
+
     virtual function void on_reset();
         dut_txn dummy;
+        due.delete(); tick = 0;
         while (in_mbx != null && in_mbx.try_get(dummy)) begin end
         log.info(name, "Reference Model base input queue flushed on reset.");
     endfunction
@@ -106,12 +132,7 @@ endclass : dut_rm_comb
 // Template 2: N-Cycle Pipeline Delay RM (supports single or multiple out_lat output beats per input)
 class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
 
-    typedef struct {
-        int unsigned lat_left;
-        dut_txn      txn;
-    } pipe_entry_t;
 
-    pipe_entry_t pending_q[$];
     int unsigned eff_latency;
 
     function new(string name = "dut_rm_pipe", int latency_override = LATENCY);
@@ -121,7 +142,7 @@ class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
     endfunction
 
     virtual function void clear_pipeline();
-        pending_q.delete();
+        due.delete();
     endfunction
 
     virtual function void on_reset();
@@ -141,7 +162,6 @@ class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
         dut_txn      exp_txn;
         string       beat_kind;
         int unsigned lat_list[$];
-        pipe_entry_t entry;
         forever begin
             // 与 monitor 当前 mon_cb 边沿的采样完成点做 0ps 干净同步
             @(vif.mon_step_ev);
@@ -160,28 +180,13 @@ class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
                     foreach (lat_list[b]) begin
                         calc_pipe_expected(in_txn, b, exp_txn);
                         if (beat_kind != "") exp_txn.channel = beat_kind;
-                        entry.lat_left = lat_list[b];
-                        entry.txn      = exp_txn;
-                        pending_q.push_back(entry);
+                        schedule_exp(exp_txn, lat_list[b]);
                     end
                 end
             end
 
             // 2. 发射本拍倒计数归零的期望事务，并对其余在途项倒计数（与 monitor 输出窗口逐拍镜像对齐）
-            for (int i = 0; i < pending_q.size(); i++) begin
-                if (pending_q[i].lat_left == 0) begin
-                    produced_cnt++;
-                    exp_mbx.put(pending_q[i].txn);
-                    `DUT_LOG_DBG(log, name, $sformatf("[Pipe RM] Emitted EXP %s", pending_q[i].txn.sprint()));
-                    pending_q.delete(i);
-                    i--;
-                end
-            end
-            for (int i = 0; i < pending_q.size(); i++) begin
-                if (pending_q[i].lat_left > 0) begin
-                    pending_q[i].lat_left--;
-                end
-            end
+            advance_exp();
         end
     endtask
 
@@ -190,13 +195,8 @@ endclass : dut_rm_pipe
 // Template 3: Multi-Cycle Accumulation / Burst Packet RM (Per-Kind Parallel Windows + Out-Latency Countdown)
 class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
 
-    typedef struct {
-        int unsigned lat_left;
-        dut_txn      txn;
-    } mc_out_entry_t;
 
     dut_txn        win_q[string][$]; // Per-kind 并行拼包窗口（整拍快照）
-    mc_out_entry_t pending_q[$];     // 按 out_lat 剩余延迟逐拍倒计时的发射队列（与 monitor 输出窗口镜像对齐）
     int unsigned   target_beats;
     string         kinds[$];
 
@@ -209,11 +209,15 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
     virtual function void on_reset();
         super.on_reset();
         win_q.delete();
-        pending_q.delete();
         log.info(name, "Cleared all per-kind multi-cycle windows and pending outputs on reset.");
     endfunction
 
     // 窗口凑满判定（表内 in_beats 优先，0 时回落构造拍数——单指令兼容路径）
+    virtual function bit busy();
+        foreach (win_q[k]) if (win_q[k].size()) return 1;
+        return super.busy();
+    endfunction
+
     virtual function bit is_window_complete(string kind, dut_txn latest_txn);
         int unsigned beats = dut_protocol::get_instr_cfg(kind).in_beats;
         if (beats == 0) beats = target_beats;
@@ -238,14 +242,13 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
         dut_txn        exp_txn;
         int unsigned   lat_list[$];
         int unsigned   elapsed;
-        mc_out_entry_t entry;
         forever begin
             // 与 monitor 当前 mon_cb 边沿的采样完成点做 0ps 干净同步（与 dut_rm_pipe 一致）
             @(vif.mon_step_ev);
             if (vif.is_reset_active()) continue;
 
-            // 1. 消费本拍输入并推进各 kind 拼包窗口；窗口凑满时按剩余 out_lat 压入 pending_q
-            if (in_mbx.try_get(in_txn)) begin
+            // 1. 消费本拍输入并推进各 kind 拼包窗口；窗口凑满时按剩余 out_lat 按到期拍排队
+            if (in_mbx.try_get(in_txn) && (!dut_protocol::GATED || in_txn.beat_valid)) begin
                 foreach (kinds[k]) begin : per_kind
                     // 未认领的 kind 整体跳过（不开窗、不累加、不判满）
                     if (!accepts(kinds[k])) continue;
@@ -264,11 +267,7 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
                         for (int unsigned b = 0; b < lat_list.size(); b++) begin : emit_out_beats
                             calc_multicycle(kinds[k], win_q[kinds[k]], b, exp_txn);
                             exp_txn.channel = kinds[k];
-                            entry.lat_left  = (lat_list[b] > elapsed) ? (lat_list[b] - elapsed) : 0;
-                            entry.txn       = exp_txn;
-                            pending_q.push_back(entry);
-                            `DUT_LOG_DBG(log, name, $sformatf("[Multi-Cycle RM] Kind '%s' aggregated %0d beats, out beat %0d/%0d (rem_lat=%0d) -> queued EXP %s",
-                                                              kinds[k], win_q[kinds[k]].size(), b + 1, lat_list.size(), entry.lat_left, exp_txn.sprint()));
+                            schedule_exp(exp_txn, lat_list[b] > elapsed ? lat_list[b] - elapsed : 0);
                         end
                         // 滑窗弹出：先弹出已消费的窗首，再持续弹出直到下一个 head 停在窗首
                         // （该 head 锚定下一窗口；两 head 之间的拍属于刚完成的窗口，随之丢弃）
@@ -282,21 +281,7 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
             end
 
             // 2. 发射本拍倒计数归零的期望事务，并对其余在途项倒计数（与 monitor 输出窗口逐拍镜像对齐）
-            for (int i = 0; i < pending_q.size(); i++) begin
-                if (pending_q[i].lat_left == 0) begin
-                    produced_cnt++;
-                    exp_mbx.put(pending_q[i].txn);
-                    `DUT_LOG_DBG(log, name, $sformatf("[Multi-Cycle RM] Emitted EXP [ch=%s] %s",
-                                                      pending_q[i].txn.channel, pending_q[i].txn.sprint()));
-                    pending_q.delete(i);
-                    i--;
-                end
-            end
-            for (int i = 0; i < pending_q.size(); i++) begin
-                if (pending_q[i].lat_left > 0) begin
-                    pending_q[i].lat_left--;
-                end
-            end
+            advance_exp();
         end
     endtask
 

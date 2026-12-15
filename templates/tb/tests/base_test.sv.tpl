@@ -71,9 +71,10 @@ class base_test;
     virtual task wait_drain();
         int unsigned idle_streak = 0;
         int unsigned max_drain   = drain_cycles;
+        void'($value$plusargs("DRAIN_CYCLES=%d", max_drain));
         for (int unsigned cyc = 0; cyc < max_drain; cyc++) begin
-            @(vif.mon_cb);
-            if (env.scb.is_idle() && !env.mon.has_pending_out_windows()) begin
+            @(negedge vif.@@CLK_NAME@@);
+            if (env.drained()) begin
                 idle_streak++;
                 if (idle_streak >= 8) break;
             end else begin
@@ -82,7 +83,7 @@ class base_test;
         end
         // Extra safety cycles for trailing assertions
         if (idle_streak < 8) log.error(name, "DRAIN TIMEOUT");
-        repeat (4) @(vif.mon_cb);
+        repeat (4) @(negedge vif.@@CLK_NAME@@);
     endtask
 
     // Execute complete test lifecycle and return 1'b1 on PASS, 1'b0 on FAIL

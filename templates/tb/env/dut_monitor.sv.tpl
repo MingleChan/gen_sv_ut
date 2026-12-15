@@ -1,7 +1,7 @@
 // =============================================================================
 // [文件功能]: 模块 @@TOP_MODULE@@ 的总线监听器 (dut_monitor)：mon_cb (#1step) 无竞争采样，
 //            输入逐拍采样打 beat_valid；输出按 kind 位置化窗口归属（指令表 out_lat 延迟列表
-//            逐拍倒计数，归零拍即该 kind 的 ACT 输出拍）；每拍内联扇出至全部 RM 后触发 0ps mon_step_ev。
+//            按到期拍索引，弹性模式按实际握手取队首）；每拍内联扇出至全部 RM 后触发 0ps mon_step_ev。
 // [经典用法]: 由 dut_env 自动例化并启动；RM 输入邮箱由 add_rm_in_mbx() 注册；
 //            多路独立 valid 的输出通道可重写 monitor_extra_channels() 做补充采样。
 // [使用指南]: 握手条件与 kind 位置参数统一在 dut_protocol.sv 中配置，本文件一般无需修改。
@@ -20,7 +20,10 @@ class dut_monitor;
 
     mailbox #(dut_txn)   rm_in_mbxs[$];        // Per-RM input mailboxes (inline fan-out)
     string               kinds[$];
-    int unsigned         out_lat_left[string][$]; // Per-kind remaining out-beat latency queue (0 => ACT output beat)
+    longint unsigned tick;
+    string due[longint unsigned][$];
+    string pending[$]; // One physical beat per successful output transfer
+    int unsigned latencies[string][$];
 
     int unsigned         in_pkt_cnt  = 0;
     int unsigned         out_pkt_cnt = 0;
@@ -40,6 +43,7 @@ class dut_monitor;
         this.mon2cov_out_mbx = mon2cov_out_mbx;
         this.log             = log;
         dut_protocol::get_instruction_kinds(kinds);
+        foreach (kinds[i]) latencies[kinds[i]] = dut_protocol::get_instr_cfg(kinds[i]).out_lat;
     endfunction
 
     virtual function void add_rm_in_mbx(mailbox #(dut_txn) rm_mbx);
@@ -47,13 +51,12 @@ class dut_monitor;
     endfunction
 
     virtual function bit has_pending_out_windows();
-        foreach (out_lat_left[k]) if (out_lat_left[k].size() > 0) return 1'b1;
-        return 1'b0;
+        return pending.size() != 0 || due.num() != 0;
     endfunction
 
     virtual function void on_reset();
         dut_txn dummy;
-        out_lat_left.delete();
+        due.delete(); pending.delete(); tick = 0;
         while (mon2scb_mbx     != null && mon2scb_mbx.try_get(dummy))     begin end
         while (mon2cov_in_mbx  != null && mon2cov_in_mbx.try_get(dummy))  begin end
         while (mon2cov_out_mbx != null && mon2cov_out_mbx.try_get(dummy)) begin end
@@ -75,7 +78,6 @@ class dut_monitor;
         dut_txn in_txn;
         dut_txn out_txn;
         bit     in_fire;
-        bit     auto_out_fire;
         bit     out_fire;
         string  claims[$];
         string  beat_kind;
@@ -85,12 +87,13 @@ class dut_monitor;
         forever begin
             @(vif.mon_cb);
             if (vif.is_reset_active() || (vif.mon_cb.ut_enabled !== 1'b1)) begin
-                out_lat_left.delete();
+
                 -> vif.mon_step_ev;
                 continue;
             end
 
-            in_fire = dut_protocol::is_in_handshake(vif);
+            if (!dut_protocol::advancing(vif)) continue;
+            in_fire = dut_protocol::accepting(vif) && dut_protocol::is_in_handshake(vif);
 
             // 每拍采样输入：多拍拼包的数据拍可能无 vld，也需送达 RM 累加
             in_txn            = new();
@@ -100,13 +103,24 @@ class dut_monitor;
             in_txn.txn_id = in_pkt_cnt;
 
             // 包首拍打 kind 戳：RM 克隆进 EXP 后与 ACT 同通道进 scb 比对
-            beat_kind = dut_protocol::get_beat_kind(in_txn);
+            beat_kind = "";
+            if (in_fire || !dut_protocol::GATED) begin
+                foreach (kinds[k]) begin
+                    if (!dut_protocol::is_kind_head(kinds[k], in_txn)) continue;
+                    if (beat_kind == "") beat_kind = kinds[k];
+                    lat_list = latencies[kinds[k]];
+                    foreach (lat_list[b]) begin
+                        if (dut_protocol::ELASTIC) pending.push_back(kinds[k]);
+                        else due[tick + lat_list[b]].push_back(kinds[k]);
+                    end
+                end
+            end
             if (beat_kind != "") in_txn.channel = beat_kind;
 
             if (in_fire) begin
                 in_pkt_cnt++;
                 in_txn.txn_id = in_pkt_cnt;
-                if (mon2cov_in_mbx != null) mon2cov_in_mbx.put(in_txn.clone());
+                if (mon2cov_in_mbx != null) mon2cov_in_mbx.put(in_txn);
                 `DUT_LOG_DBG(log, name, $sformatf("Sampled valid INPUT  txn #%0d: %s",
                                                   in_txn.txn_id, in_txn.sprint_inputs()));
             end else begin
@@ -114,37 +128,25 @@ class dut_monitor;
                                                   in_txn.sprint_inputs()));
             end
 
-            // Kind 输出位置化窗口：包首拍把 out_lat 延迟列表**追加**进 kind 共享队列，
-            // 每拍先全队扫描 claim 已归零项（该拍即 ACT 输出拍，lat=0 允许包首当拍输出），
-            // 再对剩余项倒计数；各在途指令独立倒计时，背靠背流式安全（无需等前窗清空）
             claims.delete();
-            foreach (kinds[k]) begin : out_win_heads
-                if (dut_protocol::is_kind_head(kinds[k], in_txn)) begin
-                    lat_list = dut_protocol::get_instr_cfg(kinds[k]).out_lat;
-                    foreach (lat_list[l]) out_lat_left[kinds[k]].push_back(lat_list[l]);
+            if (dut_protocol::ELASTIC) begin
+                // No nominal latency deadline. A held valid consumes exactly once on ready.
+                if (dut_protocol::is_out_handshake(vif, dut_protocol::retiring(vif))) begin
+                    if (pending.size()) claims.push_back(pending.pop_front());
+                    else log.error(name, "Unexpected output transfer without a pending request");
+                end
+            end else if (due.exists(tick)) begin
+                if (dut_protocol::is_out_handshake(vif, 1'b1)) begin
+                    claims = due[tick];
+                    due.delete(tick);
+                end else begin
+                    // A fixed-window gate defers these claims without losing them.
+                    due[tick+1] = {due[tick], due[tick+1]};
+                    due.delete(tick);
                 end
             end
-            foreach (kinds[k]) begin : out_win_adv
-                if (out_lat_left.exists(kinds[k])) begin
-                    for (int i = 0; i < out_lat_left[kinds[k]].size(); i++) begin
-                        if (out_lat_left[kinds[k]][i] == 0) begin
-                            claims.push_back(kinds[k]);
-                            out_lat_left[kinds[k]].delete(i); // 队列按索引删除
-                            i--;                              // 复查同索引
-                        end
-                    end
-                    for (int i = 0; i < out_lat_left[kinds[k]].size(); i++) begin
-                        if (out_lat_left[kinds[k]][i] > 0) begin
-                            out_lat_left[kinds[k]][i]--;
-                        end
-                    end
-                end
-            end
-
-            // 每个认领 kind 各采样一笔输出事务
-            auto_out_fire = (claims.size() > 0);
-            out_fire      = dut_protocol::is_out_handshake(vif, auto_out_fire);
-
+            tick++;
+            out_fire = claims.size() != 0;
             if (out_fire) begin
                 // 2 个以上不同 kind 同拍认领 = 疑似总线冲突（同 kind 的 '{2,2} 双输出合法）
                 multi_kind_claim = 1'b0;
@@ -163,7 +165,7 @@ class dut_monitor;
                     sample_outputs(out_txn);
                     out_txn.channel   = claims[c];
 
-                    if (mon2scb_mbx     != null) mon2scb_mbx.put(out_txn.clone());
+                    if (mon2scb_mbx     != null) mon2scb_mbx.put(out_txn);
                     if (mon2cov_out_mbx != null) mon2cov_out_mbx.put(out_txn);
                     `DUT_LOG_DBG(log, name, $sformatf("Sampled valid OUTPUT txn #%0d [ch=%s]: %s",
                                                       out_txn.txn_id, out_txn.channel, out_txn.sprint_outputs()));
@@ -172,7 +174,9 @@ class dut_monitor;
 
             // 内联扇出至全部 RM（须在 mon_step_ev 前完成，保证 RM 0ps 周期同步无竞争）
             foreach (rm_in_mbxs[i]) begin : rm_fanout
-                rm_in_mbxs[i].put(in_txn.clone());
+                if (i == rm_in_mbxs.size()-1 && (!in_fire || mon2cov_in_mbx == null))
+                    rm_in_mbxs[i].put(in_txn);
+                else rm_in_mbxs[i].put(in_txn.clone());
             end
 
             -> vif.mon_step_ev;

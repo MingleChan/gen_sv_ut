@@ -21,6 +21,7 @@ Fused Engineering Edition:
 from __future__ import annotations
 
 import argparse
+from core import flow
 import datetime
 import os
 import pathlib
@@ -144,6 +145,7 @@ class DutInfo:
     # Build metadata
     include_dirs: List[pathlib.Path] = field(default_factory=list)
     defines: List[str] = field(default_factory=list)
+    flow: dict = field(default_factory=dict)
 
 
 # ==============================================================================
@@ -967,6 +969,7 @@ class UtContextBuilder:
                 or (dut.has_rst_port and p.name == dut.rst_name)
             )
         ]
+        ctx["FLOW"] = flow.render(dut.flow, {p.name:p.direction for p in sig_ports if p.is_scalar})
         in_ports = [p for p in sig_ports if p.direction == "input"]
         out_ports = [p for p in sig_ports if p.direction == "output"]
         inout_ports = [p for p in sig_ports if p.direction == "inout"]
@@ -1288,11 +1291,12 @@ class UtContextBuilder:
         ]
 
         for p in in_ports:
-            drv_payload_lines.append(f"        vif.drv_cb.{p.name} <= txn.{p.name};")
+            guard = f'if (dut_protocol::SINK != "{p.name}") ' if p.is_scalar else ''
+            drv_payload_lines.append(f"        {guard}vif.drv_cb.{p.name} <= txn.{p.name};")
             if p.has_unpacked or p.is_custom_type:
                 drv_idle_lines.append(f"        vif.drv_cb.{p.name} <= vif.ut_zero_{p.name};")
             else:
-                drv_idle_lines.append(f"        vif.drv_cb.{p.name} <= '0;")
+                drv_idle_lines.append(f"        {guard}vif.drv_cb.{p.name} <= '0;")
 
         for p in inout_ports:
             drv_payload_lines.append(f"        vif.drv_cb.{p.name}_drv <= txn.{p.name}_drv;")
@@ -1722,6 +1726,8 @@ def parse_cli_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser.add_argument("--gui", action="store_true", default=False, help="Open the tkinter GUI after generation; with only -o <dir> (no -f/-m) reopen the GUI of an existing UT dir.")
     parser.add_argument("-I", dest="includes", action="append", default=[], help="RTL include search directory (repeatable).")
     parser.add_argument("-D", dest="defines", action="append", default=[], help="Preprocessor macro NAME[=VALUE] (repeatable).")
+    for role, direction in flow.ROLES.items():
+        parser.add_argument('--'+role.replace('_','-'), help=f'Scalar DUT {direction} for {role}')
     return parser.parse_args(argv)
 
 
@@ -1798,6 +1804,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             include_dirs=inc_dirs,
             defines=args.defines,
         )
+        dut_info.flow = {k:vars(args)[k] for k in flow.ROLES if vars(args)[k]}
         context, data_context = UtContextBuilder.build(dut_info)
         generated = TemplateEngine.render_tree(
             template_dir=tpl_dir,
