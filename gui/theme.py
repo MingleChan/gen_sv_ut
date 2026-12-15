@@ -286,6 +286,13 @@ def setup_style(root: tk.Tk, ui_family: Optional[str] = None) -> None:
     # 通道 C: 全局默认字体 + ttk.Style 逐类配置（Font 对象挂 root 保引用）
     root.option_add("*Font", base_font)
     style.configure(".", background=PAL["bg"], foreground=PAL["fg"], bordercolor=PAL["border"], font=base_font)
+    style.configure("TNotebook.Tab", padding=(18,7), font=bold_font)
+    style.map("TNotebook.Tab",background=[("selected", PAL["primary"])],
+              foreground=[("selected", "white")])
+    style.configure("Treeview",rowheight=base_font.metrics("linespace")+10,
+                    fieldbackground=PAL["card"],background=PAL["card"])
+    style.configure("Treeview.Heading", padding=(5,5), font=bold_font)
+    style.map("Treeview",background=[("selected",PAL["primary"])],foreground=[("selected","white")])
     style.configure("TFrame", background=PAL["bg"])
     style.configure("Card.TFrame", background=PAL["card"])
     style.configure("Head.TFrame", background=PAL["head"])

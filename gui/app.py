@@ -13,11 +13,11 @@ from typing import Any, Dict, List, Optional
 from . import config as C
 from . import patcher as P
 from . import sync as S
-from . import theme as T
+from . import workbench as W
 from .popups import PopupManager
 from .runner import MakeRunner
 from .theme import PAL, make_card, reinforce_style_fonts, setup_fonts, sym
-from .widgets import GridTable, OutputPanels, Row, ScrollableFrame, ToolTip, make_copy_text
+from .widgets import GridTable, OutputPanels, Row, ScrollableFrame, ToolTip
 
 
 class App:
@@ -27,11 +27,12 @@ class App:
         self.in_sigs, self.all_sigs = P.signal_names(self.dut)
         self.loading = False
         self._keep: List[Any] = []
-        self._user_resized = False
-        self._ignoring_cfg = True
-        self._expected_h: Optional[int] = None
-        self._cfg_token: Optional[str] = None
+        self.history, self.future = [], []
+        self.pending = None
         self.popups = PopupManager(root)
+        self.popups.dark = self.gui.get("dark_editor",False)
+        self.popups.inputs = self.in_sigs
+        self.popups.outputs = [p["name"] for p in self.dut["ports"] if p["direction"] != "input"]
         root.title(f"gen_sv_ut GUI - {self.dut['module']}")
         root.minsize(1060, 620)
         self._build()
@@ -39,18 +40,23 @@ class App:
             root,
             log_fn=self.log,
             term_fn=self.outputs.append_term,
-            on_busy=lambda busy: self.btn_run.state(["disabled"] if busy else ["!disabled"]),
+            on_busy=self._busy,
         )
         self._load()
+        self._refresh_run_cases()
         reinforce_style_fonts(root)
-        self._init_geometry()
-        root.bind("<Configure>", self._on_root_configure, add="+")
-        if self._cfg_token is not None:
-            try:
-                root.after_cancel(self._cfg_token)
-            except tk.TclError:
-                pass
-        self._cfg_token = root.after(200, self._arm_resize_watch)
+        w,h = self.gui.get("window", (1200,800))
+        root.geometry(f"{min(w,root.winfo_screenwidth())}x{min(h,root.winfo_screenheight()-75)}")
+        self.tables = [self.t_instr,self.t_stim,self.t_case]
+        for table in self.tables:
+            table.bind("<<RowsChanged>>",self._fit)
+        self.in_cond.trace_add("write",self._fit)
+        for key, action in [("<Control-s>",self.save_config), ("<Control-g>",self.on_generate),
+                            ("<Control-z>",self.undo), ("<Control-y>",lambda:self.undo(True)),
+                            ("<F5>",lambda:self.run_make("all")), ("<F6>",lambda:self.run_make("comp")),
+                            ("<F7>",lambda:self.run_make("sim")), ("<Shift-F5>",self.runner.cancel)]:
+            root.bind(key,lambda e,fn=action:fn())
+        self.check()
         root.protocol("WM_DELETE_WINDOW", self.on_close)
 
     @staticmethod
@@ -63,81 +69,87 @@ class App:
         dims = re.findall(r"\[[^\]]*\]", p.get("text", ""))
         return " ".join(dims) if dims else "1"
 
-    def _max_win_height(self) -> int:
-        sh = self.root.winfo_screenheight()
-        if sh <= 0:
-            sh = 900
-        return max(620, min(sh - 90, int(sh * 0.86)))
+    def toggle_output(self):
+        if self.outputs.winfo_manager():
+            self.outputs.pack_forget()
+            self.bottom.update_idletasks()
+            self.v_pane.sashpos(0, self.v_pane.winfo_height()-self.bottom.winfo_reqheight())
+        else:
+            self.outputs.pack(fill="both",expand=True)
+            self.bottom.update_idletasks()
+            self.v_pane.sashpos(0, max(160,self.v_pane.winfo_height()-self.bottom.winfo_reqheight()))
 
-    def _is_zoomed(self) -> bool:
+    def _busy(self, busy):
+        self.btn_run.state(["disabled"] if busy else ["!disabled"])
+        if not busy:
+            self.refresh_results()
+
+    def _fit(self, *_):
+        if not self.loading and hasattr(self,"tables"):
+            if self.pending:
+                self.root.after_cancel(self.pending)
+            self.pending = self.root.after(250,self.check)
+
+    def check(self):
+        if self.pending:
+            self.root.after_cancel(self.pending)
+            self.pending = None
+        state = [self.in_cond.get(), *(table.get_data() for table in self.tables)]
+        if not self.history or state != self.history[-1]:
+            self.history.append(state)
+            self.history = self.history[-30:]
+            self.future.clear()
+        _, instrs, stim, cases = state
+        note = []
+        text = ""
         try:
-            if self.root.state() == "zoomed":
-                return True
-        except tk.TclError:
-            pass
+            text, note = W.timing(instrs)
+            P.gen_stim_constraints(stim, set(self.in_sigs))
+            names = set()
+            kinds = set(self._kind_names())
+            for c in cases:
+                if (c.get('meta') or {}).get('origin') != 'external':
+                    name = P.case_names(c['name'])[1]
+                    if name in names:
+                        note.append(f"重复用例 {name}")
+                    names.add(name)
+                    if c["kind"] and c["kind"] not in kinds:
+                        note.append(f"{name} 请核对指令类型")
+                    if not re.search(r'\bcheck_\w+\s*=', P._mask_sv_comments(c['rm_code'] or '')):
+                        note.append(f"{name} 请核对 RM 比对掩码")
+        except (P.PatchError, ValueError) as ex:
+            note.append(str(ex))
+        self.timeline.configure(text=text)
+        self.diagnostics = note
+        self.status.configure(text=f"{len(instrs)} 指令    {len(stim)} 激励    {len(cases)} 用例     "
+                              + ((f"{len(note)} 条提示（点击查看）   "+note[0]) if note else "Ctrl+D 复制行     Ctrl+Z / Y 撤销 / 重做     Ctrl+S 保存     F5 编译运行"),
+                              foreground="#B45309" if note else PAL["muted"])
+
+    def undo(self, redo=False):
+        if self.popups._popups:
+            return self.log("请先关闭编辑窗口，再撤销或重做")
+        self.check()
+        if redo and self.future:
+            self.history.append(self.future.pop())
+        elif not redo and len(self.history)>1:
+            self.future.append(self.history.pop())
+        else:
+            return
+        self.loading = True
         try:
-            return bool(self.root.attributes("-zoomed"))
-        except tk.TclError:
-            return False
-
-    def _arm_resize_watch(self):
-        if self.root.winfo_exists():
-            self._expected_h = self.root.winfo_height()
-            self._ignoring_cfg = False
-
-    def _on_root_configure(self, event):
-        if event.widget is not self.root or self._ignoring_cfg:
-            return
-        if self._expected_h is not None and abs(event.height - self._expected_h) > 2:
-            self._user_resized = True
-
-    def _set_win_height(self, width: int, height: int):
-        self._ignoring_cfg = True
-        self._expected_h = height
-        self.root.geometry(f"{width}x{height}")
-        if self._cfg_token is not None:
-            try:
-                self.root.after_cancel(self._cfg_token)
-            except tk.TclError:
-                pass
-        self._cfg_token = self.root.after(150, self._arm_resize_watch)
-
-    def _init_geometry(self):
-        self.root.update_idletasks()
-        top_h = self.top_bar.winfo_reqheight() + 16
-        content_h = self.main.winfo_reqheight()
-        bot_h = self.bottom.winfo_reqheight() + 16
-        max_h = self._max_win_height()
-        max_scroll_h = max(220, max_h - top_h - bot_h)
-        init_scroll_h = min(max(content_h, 220), max_scroll_h)
-        self.scroll_area.canvas.configure(height=init_scroll_h)
-        self.root.update_idletasks()
-        win_w = max(self.root.winfo_reqwidth(), 1060)
-        win_h = min(max(top_h + init_scroll_h + bot_h, 620), max_h)
-        self._set_win_height(win_w, win_h)
-        self.scroll_area.refresh_scroll()
-
-    def _fit(self):
-        """Grow/shrink window up to screen cap when not manually resized, and sync middle scrollbar."""
-        if not self.root.winfo_ismapped():
-            return
-        self.root.update_idletasks()
-        if not self._user_resized and not self._is_zoomed():
-            cur_w, cur_h = self.root.winfo_width(), self.root.winfo_height()
-            cur_scroll_h = self.scroll_area.winfo_height()
-            content_h = self.main.winfo_reqheight()
-            if cur_scroll_h > 1:
-                desired_h = cur_h + (content_h - cur_scroll_h)
-                new_h = min(max(desired_h, 620), self._max_win_height())
-                if new_h != cur_h:
-                    self._set_win_height(cur_w, new_h)
-        self.scroll_area.refresh_scroll()
+            cond,*rows = self.history[-1]
+            self.in_cond.set(cond)
+            for table, data in zip(self.tables,rows):
+                table.set_data(data)
+        finally:
+            self.loading = False
+        self.check()
 
     def _on_row_added(self, msg: str, row: Row):
         self.log(msg)
         if not self.loading:
             target = row.del_btn or next(iter(row.widgets.values()), None)
-            self.root.after_idle(lambda w=target: self.scroll_area.see_widget(w))
+            self.root.after_idle(lambda w=target: self.pages[self.tabs.index("current")-1].see_widget(w) if w.winfo_exists() else None)
 
     # ------------------------------------------------------------ layout
     def _build(self):
@@ -149,18 +161,30 @@ class App:
         self.v_pane = ttk.PanedWindow(r, orient="vertical")
         self.v_pane.pack(side="top", fill="both", expand=True, padx=10, pady=(0, 10))
 
-        self.scroll_area = ScrollableFrame(self.v_pane)
-        self.main = self.scroll_area.inner
-        self._build_ports_card(self.main)
-        self._build_cond_card(self.main)
-        self._build_tables(self.main)
+        self.tabs = ttk.Notebook(self.v_pane)
+        pages = [ttk.Frame(self.tabs, padding=6) for _ in range(5)]
+        for page, name in zip(pages, ["DUT 端口", "指令与时序", "随机激励", "用例与 RM", "回归结果"]):
+            self.tabs.add(page, text=name)
+        self.port_tree = W.ports(self,pages[0])
+        self.pages = [ScrollableFrame(page) for page in pages[1:4]]
+        for area in self.pages:
+            area.pack(fill="both",expand=True)
+        self._build_tables(*(area.inner for area in self.pages))
+        self.timeline = ttk.Label(self.pages[0].inner, font="TkFixedFont", style="Card.TLabel",padding=10)
+        self.timeline.pack(fill="x")
+        ttk.Label(self.pages[0].inner, text="I 输入    O 输出    从包首拍 0 开始预览 16 拍    输入拍数为 0 时由 RM 构造参数决定").pack(anchor="w",pady=5)
+        self.refresh_results = W.results(self,pages[4])
 
         self.bottom = ttk.Frame(self.v_pane)
+        self.status = ttk.Label(self.bottom, padding=(6,4), width=1)
+        self.status.pack(fill="x")
+        self.status.bind("<Button-1>",lambda _: messagebox.showinfo("配置提示","\n".join(self.diagnostics),parent=r)
+                         if self.diagnostics else None)
         self._build_action_bar(self.bottom)
         self.outputs = OutputPanels(self.bottom)
         self.outputs.pack(fill="both", expand=True)
 
-        self.v_pane.add(self.scroll_area, weight=1)
+        self.v_pane.add(self.tabs, weight=1)
         self.v_pane.add(self.bottom, weight=0)
 
     def _build_header_card(self, parent):
@@ -190,24 +214,6 @@ class App:
             command=lambda: self.popups.edit_file(self.out_dir, "sim/Makefile", self.log),
         ).pack(side="left")
 
-    def _build_ports_card(self, parent):
-        c_ports = make_card(parent)
-        c_ports.pack(fill="x", pady=(0, 6))
-        boxes = ttk.Frame(c_ports, style="Card.TFrame")
-        boxes.pack(fill="x", padx=8, pady=8)
-        params = [(p["name"], self._param_val(p)) for p in self.dut["params"]]
-        ins = [(p["name"], self._port_width(p)) for p in self.dut["ports"] if p["direction"] == "input"]
-        outs = [(p["name"], self._port_width(p)) for p in self.dut["ports"] if p["direction"] != "input"]
-        specs = (
-            ("参数", params, "#E2E8F0", "#475569", "#0369A1"),
-            ("输入端口", ins, "#DBEAFE", "#1D4ED8", "#0F766E"),
-            ("输出端口", outs, "#DCFCE7", "#15803D", "#7C3AED"),
-        )
-        for i, (t, ls, bbg, bfg, rfg) in enumerate(specs):
-            px = (0, 4) if i == 0 else ((4, 0) if i == 2 else 4)
-            make_copy_text(boxes, t, ls, bbg, bfg, rfg).grid(row=0, column=i, sticky="nsew", padx=px)
-            boxes.columnconfigure(i, weight=1, uniform="info")
-
     def _build_cond_card(self, parent):
         c_cond = make_card(parent)
         c_cond.pack(fill="x", pady=(0, 6))
@@ -219,13 +225,15 @@ class App:
         self.in_cond = tk.StringVar()
         ttk.Entry(f_cond, textvariable=self.in_cond, font="TkFixedFont").pack(side="left", fill="x", expand=True)
 
+        ttk.Button(f_cond,text="撤销",command=self.undo).pack(side="left",padx=4)
+        ttk.Button(f_cond,text="重做",command=lambda:self.undo(True)).pack(side="left")
         self.mode = tk.StringVar()
         ttk.Label(f_cond, text="运行模式", style="CardTitle.TLabel").pack(side="left", padx=8)
         ttk.Combobox(f_cond, textvariable=self.mode, state="readonly", width=10,
                      values=("debug", "normal", "fast", "coverage")).pack(side="left")
         ttk.Button(f_cond, text="预览差异", command=self.preview).pack(side="left", padx=8)
 
-    def _build_tables(self, parent):
+    def _build_tables(self, parent, stim, cases):
         c_instr = make_card(parent)
         c_instr.pack(fill="x", pady=(0, 6))
         self.t_instr = GridTable(
@@ -243,12 +251,12 @@ class App:
             title="指令类型表", hint="悬停列名查看填写说明",
             on_add=lambda r: self._on_row_added("指令类型表: 新增一行", r),
             on_remove=lambda r: self.log("指令类型表: 删除一行"),
-            on_change=self._instr_changed, on_layout=self._fit,
+            on_layout=self._fit,
             unique=lambda s: s.strip(), first_label="指令类型名 ",
         )
         self.t_instr.pack(fill="x", padx=8, pady=6)
 
-        c_stim = make_card(parent)
+        c_stim = make_card(stim)
         c_stim.pack(fill="x", pady=(0, 6))
         self.t_stim = GridTable(
             c_stim,
@@ -269,7 +277,7 @@ class App:
         )
         self.t_stim.pack(fill="x", padx=8, pady=6)
 
-        c_case = make_card(parent)
+        c_case = make_card(cases)
         c_case.pack(fill="x", pady=(0, 2))
         self.t_case = GridTable(
             c_case,
@@ -302,6 +310,7 @@ class App:
         self.t_case.pack(fill="x", padx=8, pady=6)
 
     def _build_action_bar(self, parent):
+        self._build_cond_card(parent)
         c_bar = make_card(parent, bg=PAL["card_alt"])
         c_bar.pack(fill="x", pady=(0, 6))
         bar = ttk.Frame(c_bar, style="Action.TFrame")
@@ -309,12 +318,12 @@ class App:
         ttk.Button(bar, text=sym("⚡ ") + "生成代码", style="Primary.TButton",
                    command=self.on_generate).pack(side="left", padx=(0, 10))
         tk.Frame(bar, bg="#CBD5E1", width=1, height=22).pack(side="left", padx=(0, 10), fill="y")
-        ttk.Label(bar, text="执行", style="ActionTitle.TLabel").pack(side="left", padx=(0, 10))
+        ttk.Button(bar, text="收放日志", command=self.toggle_output).pack(side="left", padx=(0, 6))
 
         ttk.Label(bar, text="用例", style="Action.TLabel").pack(side="left", padx=(0, 4))
         self.run_case = tk.StringVar()
         self.cb_run = ttk.Combobox(
-            bar, textvariable=self.run_case, state="readonly", width=22,
+            bar, textvariable=self.run_case, state="readonly", width=16,
             font="TkFixedFont", postcommand=self._refresh_run_cases,
         )
         self.cb_run.pack(side="left", padx=(0, 10))
@@ -333,6 +342,8 @@ class App:
 
         ttk.Button(bar, text=sym("∿ ") + "查看波形",
                    command=lambda: self.run_make("gui")).pack(side="right")
+        for label, target in [("仿真","sim"), ("编译","comp")]:
+            ttk.Button(bar,text=label,command=lambda t=target:self.run_make(t)).pack(side="right",padx=2)
         self.btn_run = ttk.Button(bar, text=sym("▶ ") + "编译运行", style="Success.TButton",
                                   command=lambda: self.run_make("all"))
         self.btn_run.pack(side="right", padx=(0, 6))
@@ -364,10 +375,6 @@ class App:
 
     def _refresh_run_cases(self):
         self.cb_run.configure(values=self._case_tc_names())
-
-    def _instr_changed(self, row, key):
-        if not self.loading and hasattr(self, "t_case"):
-            self.t_case.refresh()
 
     def _stim_changed(self, row, key):
         if key == "typ":
@@ -413,8 +420,12 @@ class App:
                     return None
         return None
 
+    def _edited(self):
+        self.t_case.refresh()
+        self._fit()
+
     def edit_custom(self, case_row: Row):
-        self.popups.edit_custom(case_row, self.in_sigs, self.t_case.refresh, self.log, out_dir=self.out_dir)
+        self.popups.edit_custom(case_row, self.in_sigs, self._edited, self.log, out_dir=self.out_dir)
 
     def edit_rm(self, case_row: Row):
         kind = case_row.vars["kind"].get().strip()
@@ -426,7 +437,7 @@ class App:
             return
         if not kind and not (case_row.extra.get("rm_code") or "").strip() and not is_ext:
             return
-        self.popups.edit_rm(case_row, kind, instr, self.t_case.refresh, self.log, out_dir=self.out_dir)
+        self.popups.edit_rm(case_row, kind, instr, self._edited, self.log, out_dir=self.out_dir)
 
     def _confirm_shared_rm(self, tc_name: str, rm_cls: str, rm_rel: str, sharers: List[str]) -> bool:
         others = [s for s in sharers if s != tc_name]
@@ -454,17 +465,18 @@ class App:
             self.t_stim.set_data(g.get("stim", []))
             self.t_case.set_data(g.get("cases", []))
             run = g.get("run", {})
-            self.run_case.set(run.get("case", ""))
+            self.run_case.set(run.get("case") or "tc_sanity")
             self.seed.set(run.get("seed", ""))
             self.txn_num.set(run.get("txn_num", ""))
         finally:
             self.loading = False
-        self.log(f"已加载配置: {C.config_path(self.out_dir)}")
+        self.log(f"已加载工程 {self.dut['module']}")
         for m in sync_msgs:
             self.log(m)
 
     def _collect(self):
         g = self.gui
+        g["dark_editor"] = self.popups.dark
         g["mode"] = self.mode.get()
         g["in_cond"] = self.in_cond.get()
         g["instrs"] = self.t_instr.get_data()
@@ -482,26 +494,43 @@ class App:
             return False
 
     def preview(self):
+        self.popups.close_all(include_files=False)
         self._collect()
         def show(changes):
             window = tk.Toplevel(self.root)
             window.title("生成差异")
-            box = tk.Text(window, width=110, height=35, wrap="none")
+            if not changes:
+                ttk.Label(window,text="无变化",padding=24).pack()
+                return
+            pick = ttk.Combobox(window,values=list(changes),state="readonly")
+            pick.pack(fill="x",pady=6)
+            box = tk.Text(window,width=110,height=35,wrap="none",font="TkFixedFont")
+            for side, orient, view in [("right","vertical",box.yview),("bottom","horizontal",box.xview)]:
+                bar = ttk.Scrollbar(window,orient=orient,command=view)
+                bar.pack(side=side,fill="y" if side=="right" else "x")
+                box.configure(**{("y" if side=="right" else "x")+"scrollcommand":bar.set})
             box.pack(fill="both",expand=True)
-            for key,value in changes.items():
+            for tag,color in [("+","#D1FAE5"),("-","#FFE4E6"),("@","#DBEAFE")]:
+                box.tag_configure(tag,background=color)
+            def render(*_):
+                key = list(changes)[pick.current()]
                 path = self.out_dir/key
                 old = path.read_text(encoding="utf8") if path.is_file() else ""
-                box.insert("end","".join(difflib.unified_diff(old.splitlines(True),
-                           (value or "").splitlines(True), "old/"+key,"new/"+key)))
-            if not changes:
-                box.insert("end","无变化")
-            box.configure(state="disabled")
+                box.configure(state="normal")
+                box.delete("1.0","end")
+                for line in difflib.unified_diff(old.splitlines(),(changes[key] or "").splitlines(),lineterm=""):
+                    box.insert("end",line+"\\n",line[:1] if line.startswith(("+","-","@")) else ())
+                box.configure(state="disabled")
+            pick.bind("<<ComboboxSelected>>",render)
+            pick.current(0)
+            render()
         try:
             P.apply_all(self.out_dir,copy.deepcopy(self.cfg),lambda *_: True,preview=show)
         except (P.PatchError,OSError,ValueError) as ex:
             messagebox.showerror("预览失败",str(ex),parent=self.root)
 
     def on_generate(self):
+        self.popups.close_all()
         self._collect()
         self.log("开始生成代码...")
         try:
@@ -519,18 +548,16 @@ class App:
             self.log(m)
         S.update_snapshot(self.out_dir, self.cfg)
         self.save_config()
+        self.history.clear()
+        self.check()
         self.log("生成代码完成, 配置已保存")
 
     def run_make(self, target: str):
         self.runner.start(self.out_dir, target, self.run_case.get(), self.seed.get(), self.txn_num.get(), self.mode.get())
 
     def on_close(self):
-        if self._cfg_token is not None:
-            try:
-                self.root.after_cancel(self._cfg_token)
-            except tk.TclError:
-                pass
-            self._cfg_token = None
+        if self.root.state() == "normal":
+            self.gui["window"] = [self.root.winfo_width(), self.root.winfo_height()]
         self.popups.close_all()
         self.save_config()
         self.runner.stop()
@@ -548,31 +575,11 @@ def launch(out_dir, dut_info=None) -> int:
         print(f"[ERROR] Failed to read {C.CONFIG_NAME} in '{out}': {ex}", file=sys.stderr)
         return 1
     if dut_info is not None:
-        if cfg is None:
-            cfg = {
-                "gui": C.default_gui_cfg(),
-                "generated_tcs": [],
-                "file_hashes": {},
-                "file_stats": {},
-                "sync_meta": {
-                    "proto_snapshot": {"in_cond": "", "instrs": []},
-                    "proto_unparsed": {"instrs": False, "in_cond": False},
-                    "stim_snapshot": [],
-                },
-                "sync_version": S.SYNC_VERSION,
-            }
+        cfg = cfg or {"gui": C.default_gui_cfg()}
         cfg["dut"] = C.dut_to_dict(dut_info)
-        try:
-            C.save(out, cfg)
-        except OSError as ex:
-            print(f"[ERROR] Cannot write config: {ex}", file=sys.stderr)
-            return 1
-    elif cfg is None or "dut" not in cfg:
-        print(
-            f"[ERROR] '{out}' has no {C.CONFIG_NAME}; generate the UT environment first "
-            f"(python gen_sv_ut.py -f <dut> -o {out_dir} --gui).",
-            file=sys.stderr,
-        )
+    if not cfg or "dut" not in cfg:
+        print(f"[ERROR] No DUT metadata in '{out}'. Generate with python gen_sv_ut.py -f <dut> --gui.",
+              file=sys.stderr)
         return 1
     try:
         root = tk.Tk()

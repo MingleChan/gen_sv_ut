@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Reusable tkinter/ttk widgets: ToolTip, ScrollableFrame, GridTable, port/param list box, and split output panels."""
+"""Reusable tkinter/ttk widgets: ToolTip, ScrollableFrame, GridTable, and split output panels."""
 
 import copy
 import time
@@ -328,9 +328,10 @@ class GridTable(ttk.Frame):
                     )
                     for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
                         w.bind(ev, self._forward_wheel)
-                    row.widgets[key] = w
-                    self._fill(row, col)
             row.widgets[key] = w
+            if self._show_top and kind != "button":
+                w.bind("<Control-d>", lambda e, r=row: self.duplicate(r))
+                w.bind("<<Paste>>", self.paste)
             if self.unique and key == self.columns[0]["key"]:
                 if kind == "entry":
                     w.bind("<FocusOut>", lambda e, r=row: self._check_unique(r), add="+")
@@ -350,6 +351,30 @@ class GridTable(ttk.Frame):
                 self.after_idle(self.on_layout)
             self.refresh()
         return row
+
+    def duplicate(self, row):
+        values = {k:v.get() for k,v in row.vars.items()}
+        values.update(custom=row.extra.get("custom", []), rm_code=row.extra.get("rm_code", ""))
+        first = self.columns[0]["key"]
+        values[first] = values[first]+"_copy" if first == "name" else ""
+        self.extend([values])
+        self.rows[-1].widgets[first].focus_set()
+        return "break"
+
+    def paste(self, event):
+        try:
+            lines = self.clipboard_get().strip("\r\n").splitlines()
+        except tk.TclError:
+            return
+        if not lines or (len(lines)==1 and "\t" not in lines[0]):
+            return
+        keys = [c["key"] for c in self.columns if c["kind"] != "button"]
+        items = [s.split("\t") for s in lines if s.strip()]
+        if any(len(row)>len(keys) for row in items):
+            messagebox.showwarning("无法粘贴", "列数过多，请按表头顺序复制数据")
+        else:
+            self.extend([dict(zip(keys,row)) for row in items])
+        return "break"
 
     def _check_unique(self, row: Row):
         """Forbid duplicate values in the first column: clear the offending cell and warn."""
@@ -379,7 +404,8 @@ class GridTable(ttk.Frame):
     def _changed(self, row: Row, key: str):
         if self.on_change:
             self.on_change(row, key)
-        self.refresh()
+        self.refresh(row)
+        self.event_generate("<<RowsChanged>>")
 
     def remove_row(self, row: Row, ask: bool = True, _batch: bool = False):
         if ask and self.confirm_remove and not self.confirm_remove(row):
@@ -388,7 +414,7 @@ class GridTable(ttk.Frame):
             w.destroy()
         row.del_btn.destroy()
         self.rows.remove(row)
-        if self.on_remove:
+        if self.on_remove and not _batch:
             self.on_remove(row)
         if not _batch:
             self._relayout()
@@ -438,8 +464,8 @@ class GridTable(ttk.Frame):
                 row.widgets[col["key"]].grid(row=i + 1, column=j, padx=3, pady=2, sticky="ew")
             row.del_btn.grid(row=i + 1, column=len(self.columns), padx=(4, 0), pady=2)
 
-    def refresh(self):
-        for row in self.rows:
+    def refresh(self, changed=None):
+        for row in ([changed] if changed else self.rows):
             for col in self.columns:
                 if col["kind"] == "button":
                     w = row.widgets[col["key"]]
@@ -460,89 +486,15 @@ class GridTable(ttk.Frame):
     def set_data(self, data: List[Dict[str, Any]]):
         for row in list(self.rows):
             self.remove_row(row, ask=False, _batch=True)
+        self.extend(data)
+
+    def extend(self, data):
         for d in data:
             self.add_row(d, _batch=True)
         self._relayout()
         if self.on_layout:
             self.after_idle(self.on_layout)
         self.refresh()
-
-
-def make_copy_text(parent, title: str, lines, badge_bg: str, badge_fg: str, right_fg: str) -> tk.Frame:
-    """Styled read-only selectable/copyable port/param list with zebra striping & right-aligned 2nd col."""
-    box = make_card(parent, bg=PAL["card"])
-    hdr = ttk.Frame(box, style="Head.TFrame")
-    hdr.pack(fill="x")
-    ttk.Label(hdr, text=title, style="HeadTitle.TLabel").pack(side="left", padx=7, pady=3)
-    badge_txt = sym(f"{len(lines)} · 可滚动", f"{len(lines)} (可滚动)") if len(lines) > 10 else str(len(lines))
-    tk.Label(hdr, text=badge_txt, bg=badge_bg, fg=badge_fg, padx=6, pady=0,
-             font=get_font(hdr, "badge")).pack(side="right", padx=6, pady=3)
-    tk.Frame(box, bg="#E2E8F0", height=1).pack(fill="x")
-
-    inner = ttk.Frame(box, style="Card.TFrame")
-    inner.pack(fill="both", expand=True)
-    txt = tk.Text(
-        inner, height=min(max(len(lines), 1), 10), width=32, wrap="none", font="TkFixedFont",
-        bg="#FFFFFF", fg=PAL["fg"], relief="flat", bd=0, highlightthickness=0,
-        padx=6, pady=3, spacing1=1, spacing3=1, selectbackground="#BFDBFE", selectforeground="#1E3A5F",
-    )
-    txt.tag_configure("zebra", background=PAL["zebra"])
-    txt.tag_configure("meta", foreground=right_fg)
-    for idx, (a, b) in enumerate(lines):
-        if idx > 0:
-            txt.insert("end", "\n")
-        txt.insert("end", a)
-        if b:
-            txt.insert("end", "\t")
-            txt.insert("end", b, ("meta",))
-    for idx in range(1, len(lines), 2):
-        txt.tag_add("zebra", f"{idx + 1}.0", f"{idx + 1}.0 + 1 line")
-    txt.tag_raise("sel")
-
-    hsb = ttk.Scrollbar(inner, orient="horizontal", command=txt.xview)
-    txt.configure(xscrollcommand=hsb.set)
-    if len(lines) > 10:
-        vsb = ttk.Scrollbar(inner, orient="vertical", command=txt.yview)
-        txt.configure(yscrollcommand=vsb.set)
-        vsb.grid(row=0, column=1, sticky="ns")
-
-        def wheel(e):
-            n = -1 if (getattr(e, "num", 0) == 4 or getattr(e, "delta", 0) > 0) else 1
-            txt.yview_scroll(n, "units")
-            return "break"
-        for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
-            txt.bind(ev, wheel)
-    txt.grid(row=0, column=0, sticky="nsew")
-    hsb.grid(row=1, column=0, sticky="ew")
-    inner.columnconfigure(0, weight=1)
-    inner.rowconfigure(0, weight=1)
-
-    def on_key(e):
-        if (e.state & 0x4) and e.keysym.lower() in ("c", "insert"):
-            return None
-        return "break"
-    txt.bind("<Key>", on_key)
-    txt.bind("<Control-a>", lambda e: (txt.tag_add("sel", "1.0", "end"), "break")[1])
-
-    def copy_sel():
-        try:
-            s = txt.get("sel.first", "sel.last")
-        except tk.TclError:
-            s = txt.get("1.0", "end-1c")
-        txt.clipboard_clear()
-        txt.clipboard_append(s)
-    menu = tk.Menu(txt, tearoff=0)
-    menu.add_command(label="复制选中 (无选中则复制全部)", command=copy_sel)
-    txt.bind("<Button-3>", lambda e: menu.tk_popup(e.x_root, e.y_root))
-
-    def set_tab(_e=None):
-        w = txt.winfo_width() - 2 * (
-            int(txt.cget("borderwidth")) + int(txt.cget("highlightthickness")) + int(txt.cget("padx"))
-        ) - 2
-        if w > 20:
-            txt.configure(tabs=(w, "right"))
-    txt.bind("<Configure>", set_tab)
-    return box
 
 
 class OutputPanels(ttk.PanedWindow):
@@ -665,6 +617,8 @@ class OutputPanels(ttk.PanedWindow):
             elif "[warn]" in low or "warning:" in low:
                 tag = "warn"
             t.insert("end", line, (tag,) if tag else ())
+        if int(t.index("end-1c").split(".")[0]) > 12000:
+            t.delete("1.0","end-10001lines")
         if self.auto_scroll.get():
             t.see("end")
         t.configure(state="disabled")

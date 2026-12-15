@@ -2,13 +2,14 @@
 """Non-modal secondary popups (file editor, custom signals table, RM function editor)."""
 
 import pathlib
+import re
 import textwrap
 import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import patcher as P
-from .syntax import LANG_LABELS, SyntaxHighlighter, detect_lang
+from .syntax import LANG_LABELS, SYNTAX_COLORS, SyntaxHighlighter, detect_lang
 from .theme import PAL, get_font, make_card, sym
 from .widgets import GridTable, Row, ScrollableFrame, ToolTip
 
@@ -29,9 +30,10 @@ class PopupManager:
             return True
         return False
 
-    def close_all(self):
-        for _w, close in list(self._popups.values()):
-            close()
+    def close_all(self, *, include_files=True):
+        for key, (_, close) in list(self._popups.items()):
+            if include_files or not key or key[0] != "file":
+                close()
 
     def destroy_keys(self, keys):
         for key in keys:
@@ -61,6 +63,8 @@ class PopupManager:
             ttk.Label(top, text=LANG_LABELS[lang], style="Badge.TLabel").pack(side="right", padx=(0, 4), pady=4)
         tk.Frame(win, bg=PAL["border"], height=1).pack(fill="x")
 
+        tools = ttk.Frame(win)
+        tools.pack(fill="x",padx=8,pady=(6,0))
         fr = ttk.Frame(win, style="Card.TFrame")
         fr.pack(fill="both", expand=True, padx=8, pady=8)
         t = tk.Text(
@@ -73,18 +77,100 @@ class PopupManager:
         t.configure(yscrollcommand=vs.set, xscrollcommand=hs.set)
         vs.pack(side="right", fill="y")
         hs.pack(side="bottom", fill="x")
+        gutter = tk.Canvas(fr, width=48, bg=PAL["head"],highlightthickness=0)
+        gutter.pack(side="left",fill="y")
+        def lines(*args):
+            vs.set(*args)
+            gutter.delete("all")
+            idx = t.index("@0,0")
+            while (pos := t.dlineinfo(idx)) is not None:
+                gutter.create_text(42,pos[1]+pos[3]/2,anchor="e",font="TkFixedFont",
+                                   fill=PAL["muted"],text=idx.split('.')[0])
+                idx = t.index(idx+" +1line")
+        t.configure(yscrollcommand=lines)
         t.pack(side="left", fill="both", expand=True)
+        find, repl = ttk.Entry(tools,width=16), ttk.Entry(tools,width=16)
+        def search(replace=False):
+            word = find.get()
+            if not word:
+                return
+            if replace and t.tag_ranges("sel") and t.get("sel.first","sel.last")==word:
+                t.replace("sel.first","sel.last",repl.get())
+            start = t.search(word,"insert",stopindex="end") or t.search(word,"1.0",stopindex="end")
+            t.tag_remove("sel","1.0","end")
+            if start:
+                end = f"{start}+{len(word)}c"
+                t.tag_add("sel",start,end)
+                t.mark_set("insert",end)
+                t.see(start)
+            else:
+                win.bell()
+        for field, label, action in [(find,"查找",search),(repl,"替换",lambda:search(True))]:
+            field.pack(side="left")
+            ttk.Button(tools,text=label,command=action).pack(side="left",padx=(2,6))
+            field.bind("<Return>",lambda e,fn=action:fn())
+        win.bind("<Control-f>",lambda _:find.focus_set())
+        def indent(_):
+            prefix = re.match(r"[ \t]*",t.get("insert linestart","insert"))[0]
+            t.insert("insert","\n"+prefix)
+            t.see("insert")
+            return "break"
+        if lang=="sv":
+            t.bind("<Return>",indent)
+        if isinstance(key,tuple) and key[0]=="rm":
+            outs = getattr(self,"outputs",[])
+            inputs = getattr(self,"inputs",[])
+            signal = ttk.Combobox(tools,width=18,values=outs,state="readonly")
+            if outs:
+                signal.current(0)
+            signal.pack(side="left")
+            def check():
+                if name := signal.get():
+                    t.insert("insert",f"exp_txn.check_{name} = 1'b1;")
+                    t.focus_set()
+            ttk.Button(tools,text="插入检查",command=check).pack(side="left")
+            def complete(_):
+                m = re.search(r"(in_txn|exp_txn|win\[\d+\])\.(\w*)$",t.get("insert linestart","insert"))
+                if not m:
+                    return "break"
+                names = (outs+["check_"+n for n in outs] if m[1]=="exp_txn" else inputs)
+                options = [n for n in names if n.startswith(m[2])]
+                def fill(name):
+                    t.insert("insert",name[len(m[2]):])
+                if len(options)==1:
+                    fill(options[0])
+                elif options and (pos := t.bbox("insert")):
+                    menu = tk.Menu(t,tearoff=False)
+                    for name in options[:25]:
+                        menu.add_command(label=name,command=lambda n=name:fill(n))
+                    menu.tk_popup(t.winfo_rootx()+pos[0],t.winfo_rooty()+pos[1]+pos[3])
+                return "break"
+            t.bind("<Control-space>",complete)
+            ttk.Label(tools,text="  Ctrl+Space 补全").pack(side="left")
         t.insert("1.0", initial)
         t.edit_reset()
         t.edit_modified(False)
         if lang:
             t._highlighter = SyntaxHighlighter(t, lang)
 
+        dark = tk.BooleanVar(value=getattr(self,"dark",False))
+        def recolor():
+            self.dark = dark.get()
+            bg, fg = (PAL["term_bg"],PAL["term_fg"]) if self.dark else (PAL["card"],PAL["fg"])
+            t.configure(bg=bg,fg=fg,insertbackground=fg,selectforeground="white",selectbackground=PAL["primary"])
+            for tag, color in SYNTAX_COLORS.items():
+                if self.dark:
+                    color = "#" + "".join(f"{120+int(color[i:i+2],16)//2:02x}" for i in (1,3,5))
+                t.tag_configure("syn_"+tag,foreground=color)
+        ttk.Checkbutton(tools,text="深色",variable=dark,command=recolor).pack(side="right")
+        recolor()
+
         def close():
             content = t.get("1.0", "end-1c")
             self._popups.pop(key, None)
             win.destroy()
             on_close(content)
+        win.bind("<Control-s>",lambda _:close())
         btn_save.configure(command=close)
         win.protocol("WM_DELETE_WINDOW", close)
         self._popups[key] = (win, close)
@@ -336,6 +422,7 @@ class PopupManager:
             case_row.extra["custom"] = data
             on_saved()
             log_fn(f"用例 '{name}': 保存自定义信号 ({len(data)} 项)")
+        win.bind("<Control-s>",lambda _:close())
         btn_save.configure(command=close)
         win.protocol("WM_DELETE_WINDOW", close)
         self._popups[key] = (win, close)
