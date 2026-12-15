@@ -562,7 +562,6 @@ def launch(out_dir, dut_info=None) -> int:
                 "sync_version": S.SYNC_VERSION,
             }
         cfg["dut"] = C.dut_to_dict(dut_info)
-        S.update_snapshot(out, cfg)
         try:
             C.save(out, cfg)
         except OSError as ex:
@@ -571,7 +570,7 @@ def launch(out_dir, dut_info=None) -> int:
     elif cfg is None or "dut" not in cfg:
         print(
             f"[ERROR] '{out}' has no {C.CONFIG_NAME}; generate the UT environment first "
-            f"(python gen_sv_ut.py -f <dut> -m <top> -o {out_dir} --gui).",
+            f"(python gen_sv_ut.py -f <dut> -o {out_dir} --gui).",
             file=sys.stderr,
         )
         return 1

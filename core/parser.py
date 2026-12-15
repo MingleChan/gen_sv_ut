@@ -232,10 +232,33 @@ class SvRtlParser:
         return ",".join(ports),buses
 
     @classmethod
+    def _infer_top(cls, modules, text, path):
+        if not modules:
+            raise RuntimeError(f"No module found in {path}. Check -I and -D.")
+        if path.stem in modules:
+            return path.stem
+        if len(modules) == 1:
+            return next(iter(modules))
+        roots = set(modules)
+        for match in re.finditer(r"[A-Za-z_][\w$]*", text):
+            if match[0] not in roots:
+                continue
+            pos = match.end()
+            params = re.compile(r"\s*#\s*\(").match(text, pos)
+            if params:
+                _, pos = cls.extract_balanced(text, params.end()-1)
+            if re.compile(r"\s*[A-Za-z_][\w$]*\s*(?:\[[^]]+\]\s*)*\(").match(text, pos):
+                roots.remove(match[0])
+        if len(roots) == 1:
+            return roots.pop()
+        raise RuntimeError(f"Cannot infer top in {path}. Use -m <module> to select from: "
+                           + ", ".join(modules))
+
+    @classmethod
     def parse_file(
         cls,
         dut_file: pathlib.Path,
-        top_module: str,
+        top_module: Optional[str] = None,
         clk_override: Optional[str] = None,
         rst_override: Optional[str] = None,
         rst_pol_override: Optional[str] = None,
@@ -248,17 +271,20 @@ class SvRtlParser:
             defines=defines,
         )
 
-        # Match `module <top_module> ... endmodule`
-        mod_pat = re.compile(
-            rf"\b(?:macro)?module\s+(?:automatic\s+|static\s+)?{re.escape(top_module)}\b",
-            re.MULTILINE,
-        )
-        mod_match = mod_pat.search(clean_text)
+        # Mask string literals while preserving offsets into the original expressions.
+        masked = re.sub(r'"(?:\\.|[^"\\])*"', lambda m: " " * len(m[0]), clean_text)
+        modules = {}
+        for match in re.finditer(r"\b(?:macro)?module\s+(?:(?:automatic|static)\s+)?([A-Za-z_][\w$]*)", masked):
+            name = match[1]
+            if name in modules:
+                raise RuntimeError(f"Duplicate module '{name}' in {dut_file}")
+            modules[name] = match
+        if not top_module:
+            top_module = cls._infer_top(modules, masked, dut_file)
+        mod_match = modules.get(top_module)
         if not mod_match:
             raise RuntimeError(f"Module '{top_module}' not found in '{dut_file}'.")
-
-        end_pat = re.compile(r"\bendmodule\b")
-        end_match = end_pat.search(clean_text, mod_match.end())
+        end_match = re.compile(r"\bendmodule\b").search(masked, mod_match.end())
         if not end_match:
             raise RuntimeError(f"Matching 'endmodule' for '{top_module}' not found in '{dut_file}'.")
 

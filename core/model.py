@@ -114,3 +114,32 @@ class DutInfo:
     include_dirs: List[pathlib.Path] = field(default_factory=list)
     defines: List[str] = field(default_factory=list)
     interfaces: dict = field(default_factory=dict)
+
+
+def _port_text(p) -> str:
+    parts = [p.direction, p.data_type or "logic"]
+    if p.is_signed:
+        parts.append("signed")
+    if p.packed_dim:
+        parts.append(p.packed_dim)
+    parts.append(p.name)
+    if p.unpacked_dim:
+        parts.append(p.unpacked_dim)
+    return " ".join(parts)
+
+
+def dut_to_dict(d) -> dict:
+    """Convert gen_sv_ut.DutInfo into a JSON-serialisable dict (duck-typed, no import)."""
+    return {
+        "module": d.module_name,
+        "dut_file": str(pathlib.Path(d.dut_file).resolve()),
+        "clk_name": d.clk_name,
+        "has_clk_port": bool(d.has_clk_port),
+        "rst_name": d.rst_name,
+        "has_rst_port": bool(d.has_rst_port),
+        "params": [
+            {"kind": p.param_kind, "name": p.name, "text": p.decl_str(False)}
+            for p in d.params
+        ],
+        "ports": [{"name": p.name, "direction": p.direction, "text": _port_text(p)} for p in d.ports],
+    }

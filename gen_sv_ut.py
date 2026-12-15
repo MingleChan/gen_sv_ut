@@ -27,7 +27,7 @@ import re
 import sys
 from typing import List, Optional, Tuple
 
-from core.model import DutInfo, PortInfo, ParamInfo
+from core.model import dut_to_dict, DutInfo, PortInfo, ParamInfo
 from core.parser import SvPreprocessor, SvRtlParser
 from core.generator import UtContextBuilder
 from core.template import TemplateEngine
@@ -41,7 +41,7 @@ def parse_cli_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         description="Generate a pure SystemVerilog (non-UVM) module-level UT environment from RTL.",
     )
     parser.add_argument("-f", "--dut_file", default=None, help="Path to top-level Verilog/SV DUT file (required unless --gui reopens an existing -o dir).")
-    parser.add_argument("-m", "--top_module", default=None, help="Name of top-level DUT module (required unless --gui reopens an existing -o dir).")
+    parser.add_argument("-m", "--top_module", default=None, help="Override automatic module selection (file stem, sole module or unique root).")
     parser.add_argument("-o", "--out_dir", default=None, help="Output UT directory (default: ./ut_<top_module>).")
     parser.add_argument(
         "--force",
@@ -102,8 +102,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             print("[ERROR] --gui without -f/-m requires -o <existing UT dir>.", file=sys.stderr)
             return 1
         return _launch_gui(args.out_dir, None)
-    if not args.dut_file or not args.top_module:
-        print("[ERROR] -f/--dut_file and -m/--top_module are required (unless --gui -o <existing dir>).", file=sys.stderr)
+    if not args.dut_file:
+        print("[ERROR] -f/--dut_file is required (unless --gui -o <existing dir>).", file=sys.stderr)
         return 1
     dut_path = pathlib.Path(args.dut_file)
     if not dut_path.is_file():
@@ -116,16 +116,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"[ERROR] Include directory does not exist: '{d}'", file=sys.stderr)
             return 1
 
-    out_dir = pathlib.Path(args.out_dir) if args.out_dir else pathlib.Path(f"./ut_{args.top_module}")
     if args.update and args.force:
         print("Choose --update or --force",file=sys.stderr)
-        return 1
-    if out_dir.exists() and not (args.force or args.update or args.dry_run):
-        print(
-            f"[ERROR] Output directory already exists: '{out_dir}'. "
-            f"Pass --force to overwrite.",
-            file=sys.stderr,
-        )
         return 1
     tpl_dir = pathlib.Path(args.template_dir)
 
@@ -139,6 +131,14 @@ def main(argv: Optional[List[str]] = None) -> int:
             include_dirs=inc_dirs,
             defines=args.defines,
         )
+        out_dir = pathlib.Path(args.out_dir or f"ut_{dut_info.module_name}")
+        if out_dir.exists() and not (args.force or args.update or args.dry_run):
+            print(
+                f"[ERROR] Output directory already exists: '{out_dir}'. "
+                f"Pass --update to preserve edits or --force to overwrite.",
+                file=sys.stderr,
+            )
+            return 1
         state = out_dir/STATE
         old = json.loads(state.read_text(encoding="utf8")) if state.is_file() else {}
         pins = {p.name:p.direction+" "+p.sv_var_type()+p.unpacked_dim for p in dut_info.ports}
@@ -155,7 +155,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             out_dir=out_dir,
             context=context,
             data_context=data_context, contents=contents, force=args.force, preview=args.dry_run,
-            metadata=dict(created=context["GEN_TIMESTAMP"],ports=pins),
+            metadata=dict(created=context["GEN_TIMESTAMP"],ports=pins, dut=dut_to_dict(dut_info)),
         )
     except Exception as exc:
         print(f"[ERROR] Failed to generate UT environment: {exc}", file=sys.stderr)
