@@ -138,6 +138,27 @@ endclass : directed_stim
 // -----------------------------------------------------------------------------
 // 2. Boundary Stimulus (All-0 / All-1 / Min+1 / Max-1 / Signed MinNeg & MaxPos)
 // -----------------------------------------------------------------------------
+// Specialize once per width, independent of the number of fields.
+class dut_pattern #(int W = 1);
+    typedef logic [W-1:0] word_t;
+    static function word_t boundary(bit [2:0] sel, word_t original);
+        case (sel)
+            0: return '0;
+            1: return '1;
+            2: return W'(1);
+            3: return '1 - W'(1);
+            4: return W'(1) << (W-1);
+            5: return ~(W'(1) << (W-1));
+            default: return original;
+        endcase
+    endfunction
+
+    static function word_t toggle(int unsigned step);
+        word_t mask = W'(1) << ((step >> 1) % W);
+        return step[0] ? ~mask : mask;
+    endfunction
+endclass
+
 class boundary_stim extends dut_stim_base;
     function new(string name = "boundary_stim");
         super.new(name);

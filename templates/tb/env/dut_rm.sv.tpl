@@ -91,12 +91,14 @@ class dut_rm_base;
     // 单笔黄金计算（子类重写或在此填入算法）
     virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);
         exp_txn = init_exp_from_in(in_txn);
+        // USER_CODE_BEGIN: rm0
         // TODO [必改]: 填入 @@TOP_MODULE@@ 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
         // 提示: 1) check_<port> 默认为 1'b0（不比对），请对需校验的输出显式置位 exp_txn.check_<port> = 1'b1;
         //       2) 多输出不同延迟场景下，可克隆多份 exp_txn 分别设置 exp_txn.channel = "ch_name" 投递至 exp_mbx。
         // 参考写法:
         // exp_txn.result_o       = in_txn.a_i + in_txn.b_i;
         // exp_txn.check_result_o = 1'b1;
+        // USER_CODE_END: rm0
     endfunction
 
     virtual task run();
@@ -229,12 +231,14 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
     virtual function void calc_multicycle(string kind, const ref dut_txn win[$],
                                           int unsigned out_beat_idx, output dut_txn exp_txn);
         exp_txn = init_exp_from_in(win[0]);
+        // USER_CODE_BEGIN: rm1
         // TODO [必改-多拍]: 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
         // 参考写法 (kind 分支 + 多拍累加示例):
         // case (kind)
         //     "A": begin foreach (win[i]) exp_txn.sum_o += win[i].a_data_i; exp_txn.check_sum_o = 1'b1; end
         //     "B": begin foreach (win[i]) exp_txn.sum_o += win[i].b_data_i; exp_txn.check_sum_o = 1'b1; end
         // endcase
+        // USER_CODE_END: rm1
     endfunction
 
     virtual task run();

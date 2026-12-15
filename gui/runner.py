@@ -39,7 +39,7 @@ class MakeRunner:
                 pass
         self._after_id = self.root.after(80, self._pump)
 
-    def start(self, out_dir: pathlib.Path, target: str, tc: str, seed: str, txn_num: str):
+    def start(self, out_dir: pathlib.Path, target: str, tc: str, seed: str, txn_num: str, mode="debug", stall="0"):
         tc, seed, txn_num = tc.strip(), seed.strip(), txn_num.strip()
         if not tc:
             messagebox.showwarning("提示", "请先选择用例", parent=self.root)
@@ -58,7 +58,10 @@ class MakeRunner:
             messagebox.showinfo("提示", "上一次编译运行尚未结束", parent=self.root)
             return
 
-        cmd = ["make", target, f"TC={tc}"]
+        if not re.fullmatch(r"[0-9]{1,3}",stall) or int(stall)>100:
+            messagebox.showwarning("提示","反压百分比范围为 0 到 100",parent=self.root)
+            return
+        cmd = ["make", target, f"TC={tc}", f"MODE={mode}", f"EXTRA_ARGS=+STALL_PCT={stall}"]
         if seed:
             cmd.append(f"SEED={seed}")
         if target == "all" and txn_num:

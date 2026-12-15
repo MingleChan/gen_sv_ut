@@ -2,6 +2,9 @@
 """Patch GUI configuration into the generated UT sources (pure stdlib, no tkinter)."""
 
 import copy
+import json
+from core import flow
+from core.output import STATE, commit
 import pathlib
 import re
 import textwrap
@@ -27,15 +30,6 @@ def _read(p: pathlib.Path) -> str:
     if not p.is_file():
         raise PatchError(f"文件不存在: {p}")
     return p.read_text(encoding="utf-8").replace("\r\n", "\n")
-
-
-def _write(p: pathlib.Path, text: str) -> bool:
-    if p.is_file() and p.read_text(encoding="utf-8").replace("\r\n", "\n") == text:
-        return False
-    p.parent.mkdir(parents=True, exist_ok=True)
-    with open(p, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
-    return True
 
 
 def signal_names(dut: Dict[str, Any]) -> Tuple[List[str], List[str]]:
@@ -173,7 +167,7 @@ def gen_instr_table(instrs: List[Dict[str, Any]]) -> str:
 def gen_kind_head(instrs: List[Dict[str, Any]], in_names: List[str]) -> str:
     head = "    static function bit is_kind_head(string kind, dut_txn beat);\n"
     if not instrs:
-        return head + "        return 1'b0;\n    endfunction\n"
+        return head + "        return kind == \"default\" && beat.beat_valid;\n    endfunction\n"
     names = list(in_names)
     for n in in_names:
         names += [n + "_drv", n + "_oe"]
@@ -1036,6 +1030,7 @@ def apply_all(
     out_dir,
     cfg: Dict[str, Any],
     confirm_shared_rm: Optional[Callable[[str, str, str, List[str]], bool]] = None,
+    preview=None,
 ) -> List[str]:
     """Patch everything. Raises PatchError (nothing is written before validation & confirmations pass)."""
     out = pathlib.Path(out_dir)
@@ -1306,13 +1301,27 @@ def apply_all(
     # ---- 6. Prepare protocol / txn / pkg edits in memory before writing
     proto_fp = env_dir / "dut_protocol.sv"
     proto_new_txt: Optional[str] = None
-    if instrs_dirty or in_cond_dirty:
+    selected = gui.get("flow", {})
+    flow_dirty = selected != sync_meta.get("flow", {})
+    if instrs_dirty or in_cond_dirty or flow_dirty:
         pt = _read(proto_fp)
         if instrs_dirty and table_txt is not None and head_txt is not None:
             pt = _replace_function(pt, "get_instruction_table", table_txt)
             pt = _replace_function(pt, "is_kind_head", head_txt)
         if in_cond_dirty and hs_txt is not None:
             pt = _replace_function(pt, "is_in_handshake", hs_txt)
+        if flow_dirty:
+            block = flow.BLOCK.search(pt)
+            if not block:
+                raise PatchError("旧工程缺少 FLOW 区块，请先备份并升级工程")
+            pins = {p["name"]:p["direction"] for p in dut["ports"] if p.get("scalar") and p["name"] in all_sigs}
+            try:
+                new_block = flow.render(selected,pins)
+                if flow.render(json.loads(block[1]),pins) != block[0]:
+                    raise PatchError("FLOW 区块有手写修改，请先合并")
+            except ValueError as e:
+                raise PatchError(str(e)) from e
+            pt = pt[:block.start()] + new_block + pt[block.end():]
         proto_new_txt = pt
 
     txn_fp = env_dir / "dut_txn.sv"
@@ -1332,7 +1341,17 @@ def apply_all(
         tt = _patch_marked(tt, r"^[ \t]*constraint\s+c_user_custom\s*\{[^\n]*\n", cons, "        ", True)
         txn_new_txt = tt
 
-    # ---- 7. Write everything to disk
+    # Prepare a single recoverable batch, including removals and the package.
+    changes = {}
+    def _write(path, text):
+        if path.is_file() and _read(path) == text:
+            return False
+        changes[path.relative_to(out).as_posix()] = text
+        return True
+    if flow_dirty and (out/STATE).exists():
+        state = json.loads(_read(out/STATE))
+        state["flow"] = selected
+        _write(out/STATE,json.dumps(state,ensure_ascii=False,indent=2))
     msgs: List[str] = []
 
     if proto_new_txt is not None:
@@ -1365,7 +1384,6 @@ def apply_all(
         msgs.append(f"手写用例无改动，已跳过 {ext_untouched_cnt} 个")
 
     # Write GUI-managed testcases
-    tests_dir.mkdir(parents=True, exist_ok=True)
     for tc, txt in tcs.items():
         fp = tests_dir / f"{tc}.sv"
         changed = _write(fp, txt)
@@ -1377,10 +1395,10 @@ def apply_all(
         if old not in tcs:
             fp = tests_dir / f"{old}.sv"
             if fp.is_file() and TC_MARK in fp.read_text(encoding="utf-8"):
-                fp.unlink()
+                changes[fp.relative_to(out).as_posix()] = None
                 removed_tcs.append(old)
                 msgs.append(f"删除已移除的用例文件 tb/tests/{old}.sv")
-    cfg["generated_tcs"] = list(tcs.keys())
+
 
     # Update dut_pkg.sv includes (ONLY GUI-managed tcs; dedup by exact path AND basename)
     comment_re = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', re.S)
@@ -1402,6 +1420,12 @@ def apply_all(
     t = _patch_marked(t, r"^[ \t]*endpackage", inc, "    ", False)
     msgs.append(f"回写 tb/env/dut_pkg.sv (include {len(inc)} 个用例)" if _write(pkg_fp, t) else "dut_pkg.sv 无变化")
 
+    if preview is not None:
+        preview(changes)
+        return msgs
+    commit(out,changes)
+    cfg["generated_tcs"] = list(tcs)
+    sync_meta["flow"] = dict(selected)
     # ---- 8. Refresh snapshots in cfg so subsequent generates without edits are clean no-ops
     for meta, new_snap in ext_updated_snaps:
         meta["snapshot"] = new_snap

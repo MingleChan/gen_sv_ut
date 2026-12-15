@@ -11,6 +11,7 @@ CONFIG_NAME = "ut_gui_config.json"
 def default_gui_cfg() -> Dict[str, Any]:
     return {
         "in_cond": "",
+        "flow": {},
         "instrs": [],      # {name, beats, lat, cond}
         "stim": [],        # {sig, typ, val}
         "cases": [],       # {name, kind, custom:[{sig,val}], rm_code}
@@ -43,7 +44,7 @@ def dut_to_dict(d) -> Dict[str, Any]:
             {"kind": p.param_kind, "name": p.name, "text": p.decl_str(False)}
             for p in d.params
         ],
-        "ports": [{"name": p.name, "direction": p.direction, "text": _port_text(p)} for p in d.ports],
+        "ports": [{"name": p.name, "direction": p.direction, "text": _port_text(p), "scalar":p.is_scalar} for p in d.ports],
     }
 
 
@@ -71,5 +72,8 @@ def load(out_dir: pathlib.Path) -> Optional[Dict[str, Any]]:
 
 
 def save(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> None:
-    with open(config_path(out_dir), "w", encoding="utf-8", newline="\n") as f:
-        json.dump(cfg, f, ensure_ascii=False, indent=2)
+    from core.output import commit
+    text = json.dumps(cfg, ensure_ascii=False, indent=2)
+    path = config_path(out_dir)
+    if not path.exists() or path.read_text(encoding="utf8") != text:
+        commit(out_dir, {CONFIG_NAME:text}, backup=False)
