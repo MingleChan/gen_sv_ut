@@ -26,3 +26,23 @@ class Gui(unittest.TestCase):
         config.save(self.out,cfg)
         self.assertEqual(config.load(self.out)['gui']['flow'],cfg['gui']['flow'])
         self.generate('--update')
+
+    def test_roundtrip(self):
+        from gui import sync
+        self.generate()
+        info = SvRtlParser.parse_file(self.rtl,'elastic')
+        cfg = dict(dut=config.dut_to_dict(info),gui=config.default_gui_cfg())
+        cfg["gui"].update(in_cond="in_valid", instrs=[
+            dict(name="packet", beats="2", lat="2 4",cond="in_valid && din[0]"),
+            dict(name="single", beats="1", lat="1",cond="in_valid && !din[0]")],
+            stim=[dict(sig="din",typ="inside",val="0,[1:8]")],
+            cases=[dict(name="packet",kind="packet",custom=[],rm_code="")])
+        patcher.apply_all(self.out,cfg)
+        proto = (self.out/'tb/env/dut_protocol.sv').read_text(encoding='utf8')
+        rows, cond = sync.parse_protocol_file(proto,*patcher.signal_names(cfg['dut']))
+        self.assertEqual([r["name"] for r in rows],["packet","single"])
+        self.assertEqual(cond,"in_valid")
+        self.assertTrue((self.out/"tb/tests/tc_packet.sv").exists())
+        cfg["gui"]["cases"]=[]
+        patcher.apply_all(self.out,cfg)
+        self.assertFalse((self.out/"tb/tests/tc_packet.sv").exists())

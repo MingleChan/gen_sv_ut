@@ -155,7 +155,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 if previous.get(name) != pins.get(name):
                     print(f"[PORT] {name}: {previous.get(name)} -> {pins.get(name)}")
         contents = {}
-        context, data_context = UtContextBuilder.build(dut_info)
+        context, data_context = UtContextBuilder.build(dut_info,lazy=True)
         context["GEN_TIMESTAMP"] = old.get("created",context["GEN_TIMESTAMP"])
         generated = TemplateEngine.render_tree(
             template_dir=tpl_dir,

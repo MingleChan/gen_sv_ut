@@ -47,14 +47,7 @@ class ClassDef:
 
 
 # ------------------------------------------------------------------ low-level helpers
-def _mask_comments(text: str) -> str:
-    """Replace // and /* */ comment chars (except newlines) with spaces, keeping exact offsets & strings."""
-    def _repl(m: re.Match) -> str:
-        s = m.group(0)
-        if s.startswith('"'):
-            return s
-        return re.sub(r"[^\n]", " ", s)
-    return _COMMENT_OR_STR_RE.sub(_repl, text)
+_mask_comments = P._mask_sv_comments
 
 
 def _strip_comments(text: str) -> str:
@@ -78,33 +71,7 @@ def _read_norm(path: pathlib.Path) -> Optional[str]:
         return None
 
 
-def _extract_balanced(text: str, open_idx: int, open_ch: str = "{", close_ch: str = "}") -> Tuple[Optional[str], int]:
-    """Extract content inside balanced delimiters starting at open_idx, ignoring quoted strings."""
-    if open_idx < 0 or open_idx >= len(text) or text[open_idx] != open_ch:
-        return None, -1
-    depth = 0
-    in_str = False
-    i = open_idx
-    n = len(text)
-    while i < n:
-        ch = text[i]
-        if in_str:
-            if ch == "\\" and i + 1 < n:
-                i += 2
-                continue
-            if ch == '"':
-                in_str = False
-        else:
-            if ch == '"':
-                in_str = True
-            elif ch == open_ch:
-                depth += 1
-            elif ch == close_ch:
-                depth -= 1
-                if depth == 0:
-                    return text[open_idx + 1: i], i
-        i += 1
-    return None, -1
+_extract_balanced = P._extract_balanced_pair
 
 
 def _strip_hash_params(text: str) -> str:
@@ -127,43 +94,7 @@ def _strip_hash_params(text: str) -> str:
     return "".join(out)
 
 
-def _split_top_str(s: str, sep: str = ",") -> List[str]:
-    """Split on top-level `sep` (single char or multi-char op like '&&'), respecting ()[]{} and strings."""
-    parts: List[str] = []
-    depth = 0
-    in_str = False
-    cur: List[str] = []
-    i, n, m = 0, len(s), len(sep)
-    while i < n:
-        ch = s[i]
-        if in_str:
-            cur.append(ch)
-            if ch == "\\" and i + 1 < n:
-                cur.append(s[i + 1])
-                i += 2
-                continue
-            if ch == '"':
-                in_str = False
-            i += 1
-            continue
-        if ch == '"':
-            in_str = True
-            cur.append(ch)
-            i += 1
-            continue
-        if ch in "([{":
-            depth += 1
-        elif ch in ")]}":
-            depth = max(0, depth - 1)
-        if depth == 0 and s[i: i + m] == sep:
-            parts.append("".join(cur).strip())
-            cur = []
-            i += m
-            continue
-        cur.append(ch)
-        i += 1
-    parts.append("".join(cur).strip())
-    return parts
+_split_top_str = P._split_top
 
 
 def _strip_outer_parens(expr: str) -> str:
@@ -442,7 +373,7 @@ def parse_protocol_file(
                 def_cond = head_map["default"]
             elif single_cond is not None:
                 def_cond = single_cond
-            if def_cond is None:
+            if def_cond in (None,'kind == "default" && beat.beat_valid','kind == "default" && beat_valid'):
                 instrs = []
             else:
                 instrs[0]["cond"] = def_cond

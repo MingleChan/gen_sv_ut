@@ -1,10 +1,8 @@
-// =============================================================================
 // [文件功能]: 模块 @@TOP_MODULE@@ 的多通道自动比对计分板 (dut_scb)，按 txn.channel（默认 "default"）
 //            自动分桶维护独立的期望与实际 FIFO 队列，天然支持多输出异构流水线延迟独立比对。
 // [经典用法]: 单路输出无需设置 channel（自动走 "default"）；多路不同延迟输出只需在 RM 与 Monitor 中
 //            为对应事务赋予相同的 txn.channel（如 "fast_ch" / "slow_ch"）并置位对应 check_<port>。
 // [使用指南]: 已根据 DUT 输出端口自动生成逐字段十六进制差异对比表，并支持异步复位自动清空所有通道队列。
-// =============================================================================
 `ifndef @@TOP_MODULE_UPPER@@_DUT_SCB_SV
 `define @@TOP_MODULE_UPPER@@_DUT_SCB_SV
 
@@ -85,28 +83,24 @@ class dut_scb;
     endtask
 
     virtual task collect_exp_loop();
-        dut_txn      exp_txn;
-        dut_scb_chan ch_obj;
-        string       ch_key;
-        forever begin
-            exp_mbx.get(exp_txn);
-            ch_key = (exp_txn.channel.len() > 0) ? exp_txn.channel : "default";
-            ch_obj = get_chan(ch_key);
-            ch_obj.exp_q.push_back(exp_txn);
-            compare_channel(ch_key, ch_obj);
-        end
+        collect(exp_mbx,1);
     endtask
 
     virtual task collect_act_loop();
-        dut_txn      act_txn;
-        dut_scb_chan ch_obj;
-        string       ch_key;
+        collect(act_mbx,0);
+    endtask
+
+    protected task collect(mailbox #(dut_txn) source, bit expected);
+        dut_txn txn;
+        dut_scb_chan ch;
+        string key;
         forever begin
-            act_mbx.get(act_txn);
-            ch_key = (act_txn.channel.len() > 0) ? act_txn.channel : "default";
-            ch_obj = get_chan(ch_key);
-            ch_obj.act_q.push_back(act_txn);
-            compare_channel(ch_key, ch_obj);
+            source.get(txn);
+            key = txn.channel == "" ? "default" : txn.channel;
+            ch = get_chan(key);
+            if (expected) ch.exp_q.push_back(txn);
+            else ch.act_q.push_back(txn);
+            if (bypass_check || (ch.exp_q.size() && ch.act_q.size())) compare_channel(key,ch);
         end
     endtask
 

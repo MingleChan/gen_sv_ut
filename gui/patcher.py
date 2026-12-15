@@ -4,6 +4,7 @@
 import copy
 import json
 from core import flow
+from core.parser import SvRtlParser
 from core.output import STATE, commit
 import pathlib
 import re
@@ -59,20 +60,8 @@ def prefix_signals(expr: str, names, prefix: str) -> str:
     return re.sub(r"(?<![\w.'$`])[A-Za-z_][\w$]*", repl, expr)
 
 
-def _split_top(s: str, sep: str = ",") -> List[str]:
-    parts, depth, cur = [], 0, ""
-    for ch in s:
-        if ch in "([{":
-            depth += 1
-        elif ch in ")]}":
-            depth -= 1
-        if ch == sep and depth == 0:
-            parts.append(cur)
-            cur = ""
-        else:
-            cur += ch
-    parts.append(cur)
-    return [p.strip() for p in parts]
+def _split_top(s,sep=","):
+    return [s[i:j].strip() for i,j in SvRtlParser.spans(s,sep)]
 
 
 def _strip_outer(s: str, o: str, c: str) -> str:
@@ -256,29 +245,12 @@ def _mask_sv_comments(text: str) -> str:
     return _TXN_COMMENT_OR_STR_RE.sub(_repl, text)
 
 
-def _extract_balanced_brace(text: str, open_idx: int) -> Tuple[Optional[str], int]:
-    if open_idx < 0 or open_idx >= len(text) or text[open_idx] != "{":
-        return None, -1
-    depth, in_str, i, n = 0, False, open_idx, len(text)
-    while i < n:
-        ch = text[i]
-        if in_str:
-            if ch == "\\" and i + 1 < n:
-                i += 2
-                continue
-            if ch == '"':
-                in_str = False
-        else:
-            if ch == '"':
-                in_str = True
-            elif ch == "{":
-                depth += 1
-            elif ch == "}":
-                depth -= 1
-                if depth == 0:
-                    return text[open_idx + 1: i], i
-        i += 1
-    return None, -1
+def _extract_balanced_pair(text,open_idx,open_ch="{",close_ch="}"):
+    try:
+        value,end = SvRtlParser.extract_balanced(text,open_idx,open_ch,close_ch)
+        return value,end-1
+    except ValueError:
+        return None,-1
 
 
 def _has_top_level_op(s: str, ops: Tuple[str, ...]) -> bool:
@@ -324,7 +296,7 @@ def parse_simple_stim_stmt(stmt_masked: str, in_set) -> Optional[Dict[str, str]]
     if m_in:
         sig, brace_part = m_in.group(1), m_in.group(2)
         if sig in in_set:
-            inner, end = _extract_balanced_brace(brace_part, 0)
+            inner, end = _extract_balanced_pair(brace_part, 0)
             if inner is not None and end == len(brace_part) - 1 and inner.strip():
                 return {"sig": sig, "typ": "inside", "val": f"({inner.strip()})"}
         return None
@@ -333,7 +305,7 @@ def parse_simple_stim_stmt(stmt_masked: str, in_set) -> Optional[Dict[str, str]]
     if m_dist:
         sig, brace_part = m_dist.group(1), m_dist.group(2)
         if sig in in_set:
-            inner, end = _extract_balanced_brace(brace_part, 0)
+            inner, end = _extract_balanced_pair(brace_part, 0)
             if inner is not None and end == len(brace_part) - 1:
                 pairs: List[str] = []
                 for it in _split_top(inner, ","):
@@ -372,7 +344,7 @@ def _find_constraint_blocks(masked: str) -> List[Tuple[str, int, int]]:
         if not m:
             break
         brace_idx = m.end() - 1
-        inner, end_idx = _extract_balanced_brace(masked, brace_idx)
+        inner, end_idx = _extract_balanced_pair(masked, brace_idx)
         if inner is None:
             break
         out.append((m.group(1), brace_idx + 1, end_idx))
@@ -740,57 +712,8 @@ def gen_testcase(top: str, case: Dict[str, Any], instr: Dict[str, Any], in_sigs:
 
 
 # ------------------------------------------------------------------ in-place SV class/method patchers
-def _extract_balanced_pair(text: str, open_idx: int, open_ch: str, close_ch: str) -> Tuple[Optional[str], int]:
-    if open_idx < 0 or open_idx >= len(text) or text[open_idx] != open_ch:
-        return None, -1
-    depth, in_str, i, n = 0, False, open_idx, len(text)
-    while i < n:
-        ch = text[i]
-        if in_str:
-            if ch == "\\" and i + 1 < n:
-                i += 2
-                continue
-            if ch == '"':
-                in_str = False
-        else:
-            if ch == '"':
-                in_str = True
-            elif ch == open_ch:
-                depth += 1
-            elif ch == close_ch:
-                depth -= 1
-                if depth == 0:
-                    return text[open_idx + 1: i], i
-        i += 1
-    return None, -1
-
-
-def _split_top_spans(s: str, sep: str = ",") -> List[Tuple[int, int]]:
-    """Return [(start, end)] character offsets of top-level sep-delimited items in s."""
-    spans: List[Tuple[int, int]] = []
-    depth, in_str, start, i, n = 0, False, 0, 0, len(s)
-    while i < n:
-        ch = s[i]
-        if in_str:
-            if ch == "\\" and i + 1 < n:
-                i += 2
-                continue
-            if ch == '"':
-                in_str = False
-            i += 1
-            continue
-        if ch == '"':
-            in_str = True
-        elif ch in "([{":
-            depth += 1
-        elif ch in ")]}":
-            depth = max(0, depth - 1)
-        elif depth == 0 and ch == sep:
-            spans.append((start, i))
-            start = i + 1
-        i += 1
-    spans.append((start, n))
-    return spans
+def _split_top_spans(s,sep=","):
+    return list(SvRtlParser.spans(s,sep))
 
 
 def _find_class_span(raw_text: str, class_name: str) -> Optional[Tuple[int, int, int, int]]:

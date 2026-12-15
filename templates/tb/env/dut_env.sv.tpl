@@ -1,10 +1,8 @@
-// =============================================================================
 // [文件功能]: 模块 @@TOP_MODULE@@ 的顶层验证环境容器 (dut_env)：聚合 Driver、Monitor、RM 队列、
 //            Scoreboard 与 Coverage，运行期实时监听异步复位（触发即广播清空、释放后无缝恢复）。
 // [经典用法]: 由 base_test 例化管理；TC 在 build() 中调用唯一挂载 API add_rm(rm, kinds)——
 //            每个 RM 独立输入邮箱、共用 scb 通道化比对，输入扇出由 monitor 每拍内联完成。
 // [使用指南]: 架构级容器组件，一般无需直接修改；如需挂载额外 Agent/Sub-Env 可继承扩展。
-// =============================================================================
 `ifndef @@TOP_MODULE_UPPER@@_DUT_ENV_SV
 `define @@TOP_MODULE_UPPER@@_DUT_ENV_SV
 

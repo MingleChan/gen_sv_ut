@@ -19,22 +19,26 @@ def render(flow, pins):
     if len(set(flow.values())) != len(flow):
         raise ValueError('Each handshake pin must have a single role')
     sink = flow.get('out_ready') or flow.get('out_stall')
-    if sink and 'out_valid' not in flow:
-        raise ValueError('Output backpressure requires out_valid')
+    # Without an output-valid pin, sink backpressure freezes the whole pipeline.
+    enables = ('freeze',) if 'out_valid' in flow else ('freeze','out_ready','out_stall')
+
     def condition(*roles):
-        return ' && '.join(f"(vif.mon_cb.{flow[k]} === 1\'b{int(k.endswith(('valid','ready')))})"
+        return ' && '.join(f"(vif.mon_cb.{flow[k]} === 1'b{int(k.endswith(('valid','ready')))})"
                            for k in roles if k in flow) or "1'b1"
     drive = f"vif.drv_cb.{sink} <= {'!' if 'out_stall' in flow else ''}ready;" if sink else ''
     valid = f"txn.{flow['in_valid']} = 1'b1;" if 'in_valid' in flow else ''
     return f"""    // FLOW {json.dumps(flow,sort_keys=True)}
     localparam bit ELASTIC = {int('out_valid' in flow)};
-    localparam bit GATED = {int(any(k in flow for k in ('in_ready','in_stall','freeze','out_valid')))};
+    localparam bit GATED = {int(bool(flow))};
     localparam string SINK = "{sink or ''}";
     static function bit advancing(dut_vif_t vif);
-        return {condition('freeze')};
+        return {condition(*enables)};
     endfunction
     static function bit accepting(dut_vif_t vif);
         return advancing(vif) && {condition('in_ready','in_stall','in_valid')};
+    endfunction
+    static function bit present(dut_vif_t vif);
+        return {condition('out_valid')};
     endfunction
     static function bit retiring(dut_vif_t vif);
         return {condition('out_valid','out_ready','out_stall')};

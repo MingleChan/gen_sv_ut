@@ -1,11 +1,9 @@
-// =============================================================================
 // [文件功能]: 模块 @@TOP_MODULE@@ 的标准事务对象 (dut_txn)，自动映射全部输入（rand）与输出字段，
 //            内置全局递增 txn_id、时间戳及约束、拷贝、比对、格式化打印方法。
 // [经典用法]: 在激励发生器中例化并 randomize() 发送至 Driver；Monitor 采样总线生成事务送往
 //            RM 与 Scoreboard；亦可通过继承 dut_txn 扩展协议级高阶约束。
 // [使用指南]: 1. 请在 c_user_custom 约束块中根据设计合法输入空间补充业务约束；
 //            2. 若部分输出字段在特定模式下无需参与比对（掩码比对），可在 compare() 中定制。
-// =============================================================================
 `ifndef @@TOP_MODULE_UPPER@@_DUT_TXN_SV
 `define @@TOP_MODULE_UPPER@@_DUT_TXN_SV
 
@@ -25,9 +23,7 @@ class dut_txn;
     // Auto-Extracted DUT Output Fields (non-rand)
 @@TXN_OUT_DECLS@@
 
-    // -------------------------------------------------------------------------
     // Constraints
-    // -------------------------------------------------------------------------
     constraint c_default_handshake {
         // soft idle_cycles == 0;
         // idle_cycles inside {[0:16]};
@@ -41,9 +37,7 @@ class dut_txn;
         // addr_i[1:0] == 2'b00;
     }
 
-    // -------------------------------------------------------------------------
     // Lifecycle & Randomization Hooks
-    // -------------------------------------------------------------------------
     function new(string name = "dut_txn");
         txn_id    = ++global_id_alloc;
         timestamp = $realtime;
@@ -58,9 +52,7 @@ class dut_txn;
         // TODO [可选]: 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
     endfunction
 
-    // -------------------------------------------------------------------------
     // Deep Copy, Compare, and String Formatting Methods (OOP Virtual)
-    // -------------------------------------------------------------------------
     virtual function dut_txn clone();
         dut_txn c = new();
         c.copy(this);

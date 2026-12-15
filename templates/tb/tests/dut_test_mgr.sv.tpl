@@ -1,11 +1,9 @@
-// =============================================================================
 // [文件功能]: 去 case 化的轻量级用例注册表与运行时调度管理器 (dut_test_mgr)，配合抽象创建器
 //            dut_test_creator、模板注册代理 dut_test_registry#(T) 与宏 `DUT_REGISTER_TEST
 //            实现纯 SV 用例自注册、+TC=<name|all> 动态查找创建以及 +TXN_NUM=<int> 参数注入。
 // [经典用法]: tb_top 仅调用 dut_test_mgr::run_test(dut_if_inst)；后续扩展任意数量的新 TC 时，
 //            无需修改 tb_top.sv 或本文件，彻底消除冗长的 case-when 分支维护成本。
 // [使用指南]: 框架核心调度组件，无需用户手动修改；传入未注册 +TC 名称时将自动打印可用用例列表。
-// =============================================================================
 `ifndef @@TOP_MODULE_UPPER@@_DUT_TEST_MGR_SV
 `define @@TOP_MODULE_UPPER@@_DUT_TEST_MGR_SV
 

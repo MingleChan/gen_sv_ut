@@ -1,4 +1,3 @@
-// =============================================================================
 // [文件功能]: 模块 @@TOP_MODULE@@ 的集中式协议适配文件 (dut_protocol)，统一收口控制信号默认值、
 //            输入/输出有效握手判定条件与**声明式指令表**（一张表集中配置全部指令的数值维度）。
 // [经典用法]: 用户只需修改本文件与 dut_rm.sv 即可完成协议适配，无需改动 dut_if / dut_driver /
@@ -7,21 +6,18 @@
 //            2. 含自定义握手引脚的模块，按下方 [必改] 钩子填入实际端口名；
 //            3. 混合多类指令时只需两步：填一张指令表（钩子 1）+ 各指令 vld 包首判定（钩子 2），
 //               再在 TC 的 build() 中用 env.add_rm(rm, '{"kind"}) 一行声明 kind→RM 对应。
-// =============================================================================
 `ifndef @@TOP_MODULE_UPPER@@_DUT_PROTOCOL_SV
 `define @@TOP_MODULE_UPPER@@_DUT_PROTOCOL_SV
 
 class dut_protocol;
 @@FLOW@@
 
-    // -------------------------------------------------------------------------
     // 1. 声明式指令表：一行一条指令，集中全部数值维度【多指令时必改】
     //      name       : 指令类型名（= RM 期望/monitor 实际的 scb 比对通道名）
     //      in_beats   : N 采样窗口拍数（含 vld 首拍；1 = 单拍指令；0 = 跟随 dut_rm_multicycle 构造拍数）
     //      out_lat    : 每个输出拍各自的延迟列表 —— 第 b 个元素 = 包首拍 -> 该 ACT 输出拍的延迟拍数；
     //                   列表长度即单指令输出拍数 B（RM 逐拍发射 B 份期望，与 monitor 位置窗口逐拍对齐）；
     //                   多拍输出允许间距不等（如 '{2, 5} 表示第 2 个输出比第 1 个晚 3 拍）
-    // -------------------------------------------------------------------------
     typedef struct {
         string       name;
         int unsigned in_beats;
@@ -44,9 +40,7 @@ class dut_protocol;
         tbl = '{ '{"default", 0, '{0}} };  // 单指令默认: N=0 跟随 multicycle 构造拍数, 当拍输出
     endfunction
 
-    // -------------------------------------------------------------------------
     // 2. 指令类型判定（各指令看各的 vld 端口；同拍允许多个 kind 同时成立）【多指令时必改】
-    // -------------------------------------------------------------------------
     static function bit is_kind_head(string kind, dut_txn beat);
         // TODO [必改]: 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
         // case (kind)
@@ -57,9 +51,7 @@ class dut_protocol;
         return kind == "default" && beat.beat_valid;
     endfunction
 
-    // -------------------------------------------------------------------------
     // 3. 控制信号默认工作态规整（自动作用于随机、定向、边界、翻转等全部激励）
-    // -------------------------------------------------------------------------
     static function void apply_ctrl_defaults(dut_txn txn);
         // USER_CODE_BEGIN: protocol0
         // TODO [可选]: 若输入端口含 valid / en / ready 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
@@ -69,25 +61,19 @@ class dut_protocol;
         // USER_CODE_END: protocol0
     endfunction
 
-    // -------------------------------------------------------------------------
     // 4. 输入侧有效握手判定（仅在数据真正被 DUT 接收的有效拍返回 1'b1）
-    // -------------------------------------------------------------------------
     static function bit is_in_handshake(dut_vif_t vif);
         // TODO [必改]: 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
         return (vif.mon_cb.ut_slot_active === 1'b1);
     endfunction
 
-    // -------------------------------------------------------------------------
     // 5. 输出侧有效握手判定（auto_out_fire 由 monitor 按 kind 输出位置窗口自动 OR 计算得出）
-    // -------------------------------------------------------------------------
     static function bit is_out_handshake(dut_vif_t vif, bit auto_out_fire);
         // TODO [可选]: 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
         return auto_out_fire;
     endfunction
 
-    // -------------------------------------------------------------------------
     // 6. 派生访问器（由指令表自动推导，monitor / RM 内部调用，一般无需修改）
-    // -------------------------------------------------------------------------
     // 指令名列表（表驱动；空表兜底为单指令 "default"）
     static function void get_instruction_kinds(ref string kinds[$]);
         instr_cfg_t tbl[$];

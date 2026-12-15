@@ -1,4 +1,3 @@
-// =============================================================================
 // [文件功能]: 模块 @@TOP_MODULE@@ 的纯 SV UT 仿真顶层 (tb_top)，负责时钟复位产生、
 //            dut_if 与 DUT 参数化例化连接、Watchdog 超时保护以及委托 dut_test_mgr 启动测试。
 // [经典用法]: 仿真运行无需修改本文件以切换用例，直接通过仿真器命令行传入
@@ -6,29 +5,22 @@
 // [使用指南]: 1. 如需调整时钟频率或上电复位脉宽，可修改 CLK_PERIOD_NS / INIT_RST_HOLD_NS；
 //            2. 若 DUT 包含多时钟域或特殊电源/测试引脚，可在 u_dut 例化处补充静态绑定；
 //            3. 严禁在本文件中编写 case 分支例化具体 TC，所有用例均由 dut_test_mgr 自注册调度。
-// =============================================================================
 
 module tb_top;
     import dut_pkg::*;
 
-    // -------------------------------------------------------------------------
     // 1. Simulation Timing Parameters (DUT Parameters Imported from dut_pkg)
-    // -------------------------------------------------------------------------
     parameter real CLK_PERIOD_NS      = 10.0;
     parameter int  INIT_RST_HOLD_NS   = 35;
     parameter real DEFAULT_TIMEOUT_NS = 1000000.0; // Default 1ms (1,000,000 ns)
 
-    // -------------------------------------------------------------------------
     // 2. Clock Generation & Interface-Managed Asynchronous Reset Wire
-    // -------------------------------------------------------------------------
     logic @@CLK_NAME@@ = 1'b0;
     wire  @@RST_NAME@@;
 
     always #((CLK_PERIOD_NS / 2.0) * 1ns) @@CLK_NAME@@ = ~@@CLK_NAME@@;
 
-    // -------------------------------------------------------------------------
     // 3. Interface & DUT Instantiation
-    // -------------------------------------------------------------------------
     dut_if@@IF_PARAM_INST@@ dut_if_inst (
         .@@CLK_NAME@@(@@CLK_NAME@@)
     );
@@ -42,12 +34,12 @@ module tb_top;
     );
 
     // Instantiate SVA bind wrapper so single-top (-top tb_top) elaboration activates assertions
-    // TODO [可选]: 默认已注释 SVA 绑定例化；如需启用 SVA 断言检查，请取消下方 dut_sva_bind 例化注释
-    // dut_sva_bind u_dut_sva_bind();
+    // TODO [可选]: 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+`ifdef UT_ENABLE_SVA
+    dut_sva_bind u_dut_sva_bind();
+`endif
 
-    // -------------------------------------------------------------------------
     // 4. Power-On Reset & Test Manager Dispatch
-    // -------------------------------------------------------------------------
     initial begin
         bit pass_flag;
 
@@ -84,13 +76,11 @@ module tb_top;
         end
     end
 
-    // -------------------------------------------------------------------------
     // 5. Watchdog Timeout Protection (+TIMEOUT=<ns>, default 1ms = 1000000ns)
-    // -------------------------------------------------------------------------
     initial begin
         static longint unsigned timeout_ns  = DEFAULT_TIMEOUT_NS;
 
-        if ($value$plusargs("TIMEOUT=%f", timeout_ns)) begin
+        if ($value$plusargs("TIMEOUT=%d", timeout_ns)) begin
             $display("[TB_TOP] Runtime override +TIMEOUT=%0d ns", timeout_ns);
         end
 

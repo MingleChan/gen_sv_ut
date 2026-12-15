@@ -1,4 +1,3 @@
-// =============================================================================
 // [文件功能]: 模块 @@TOP_MODULE@@ 的参考模型库 (dut_rm)：抽象基类 dut_rm_base 及 3 种检测模板：
 //              1) dut_rm_comb       : 当拍检测（0-cycle 组合逻辑）
 //              2) dut_rm_pipe       : N-cycle 固定延时流水线（0ps 事件同步、可复位冻结）
@@ -6,7 +5,6 @@
 // [经典用法]: TC 在 build() 中通过 env.add_rm(rm, kinds) 挂载（kinds 空名单=全消费），继承模板类
 //            重写 calc_expected() / calc_multicycle() 填入黄金算法（或调用 DPI-C）。
 // [使用指南]: 按 @@TOP_MODULE@@ 的延时特性选择模板类，在下方 TODO 标记处实现期望值计算。
-// =============================================================================
 `ifndef @@TOP_MODULE_UPPER@@_DUT_RM_SV
 `define @@TOP_MODULE_UPPER@@_DUT_RM_SV
 
@@ -252,7 +250,7 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
             if (vif.is_reset_active()) continue;
 
             // 1. 消费本拍输入并推进各 kind 拼包窗口；窗口凑满时按剩余 out_lat 按到期拍排队
-            if (in_mbx.try_get(in_txn) && (!dut_protocol::GATED || in_txn.beat_valid)) begin
+            if (in_mbx.try_get(in_txn)) begin
                 foreach (kinds[k]) begin : per_kind
                     // 未认领的 kind 整体跳过（不开窗、不累加、不判满）
                     if (!accepts(kinds[k])) continue;
@@ -263,7 +261,7 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
                     end
 
                     if (win_q[kinds[k]].size() > 0 && is_window_complete(kinds[k], in_txn)) begin
-                        // 按指令表 out_lat 列表逐输出拍计算期望，扣除窗口凑满已消耗拍数 (size-1) 后入队倒计时
+                        // 按指令表 out_lat 列表逐输出拍计算期望，扣除窗口凑满已消耗拍数 (size-1) 后按到期拍入队
                         // 确保多包首重叠/背靠背交错或非升序 out_lat 时，EXP 与 monitor ACT 严格按到期拍对齐
                         lat_list = dut_protocol::get_instr_cfg(kinds[k]).out_lat;
                         if (lat_list.size() == 0) lat_list = '{0};

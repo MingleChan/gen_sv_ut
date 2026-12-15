@@ -48,7 +48,14 @@ class Update(unittest.TestCase):
         self.assertFalse((self.out/'b').exists())
 
     def test_invalid(self):
-        for args in [['--in-ready','din'],['--in-stall','absent'],['--out-ready','out_ready'],
+        for args in [['--in-ready','din'],['--in-stall','absent'],['--out-ready','out_ready','--out-stall','in_valid'],
                      ['--in-ready','out_ready'],['--in-ready','in_ready','--in-stall','out_valid']]:
             self.generate(*args,rc=1)
             self.assertFalse(self.out.exists())
+
+    def test_freeze(self):
+        self.generate('--out-stall','out_ready','--freeze','in_ready')
+        sv=(self.out/'tb/env/dut_protocol.sv').read_text(encoding='utf8')
+        self.assertIn("ELASTIC = 0",sv)
+        self.assertIn("(vif.mon_cb.in_ready === 1'b0) && (vif.mon_cb.out_ready === 1'b0)",sv)
+        self.assertIn('vif.drv_cb.out_ready <= !ready;',sv)

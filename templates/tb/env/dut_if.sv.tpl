@@ -1,4 +1,3 @@
-// =============================================================================
 // [文件功能]: 模块 @@TOP_MODULE@@ 的验证接口 (dut_if)，统一承载 DUT 同步信号、
 //            独立的 drv_cb / mon_cb 时钟块（规避边沿竞争）以及 0ns 硬件门控异步复位。
 // [经典用法]: 在 tb_top 中例化并通过 virtual interface (dut_vif_t) 注入验证环境；
@@ -6,16 +5,13 @@
 //            ut_enabled + ut_epoch 硬件门控确保复位瞬间 0ns 归零且旧写回不会在复位后复活。
 // [使用指南]: 1. 默认设置 input #1step 采样 skew 与 output #0 驱动 skew（Re-NBA 无竞争），门级后仿可按需调整；
 //            2. 若某些输入信号在复位期间需保持高电平（如特定低有效片选），请调整 drive_reset_values()。
-// =============================================================================
 
 interface dut_if @@IF_PARAM_DECL@@(
     input logic @@CLK_NAME@@
 );
 @@PKG_IMPORTS@@
 
-    // -------------------------------------------------------------------------
     // 1. Asynchronous Reset (Active-@@RST_POL@@), Epoch Counter & 0ns Hardware Gate
-    // -------------------------------------------------------------------------
     logic            @@RST_NAME@@ = @@RST_ACTIVE_VAL@@;
     longint unsigned ut_epoch     = 1; // Increments on every async reset assertion
     longint unsigned ut_drive_epoch;   // 2-state default 0 (!= ut_epoch until Driver activates)
@@ -42,18 +38,14 @@ interface dut_if @@IF_PARAM_DECL@@(
     wire ut_enabled = (@@RST_NAME@@ === @@RST_INACTIVE_VAL@@) && (ut_drive_epoch === ut_epoch);
     wire ut_slot_active = ut_enabled && (ut_valid_slot === 1'b1);
 
-    // -------------------------------------------------------------------------
     // 2. Auto-Extracted DUT Port Signals (0ns Reset-Gated + Inout Tri-State)
-    // -------------------------------------------------------------------------
 @@IF_SIGNAL_DECLS@@
 
     initial begin
 @@IF_ZERO_INIT_BODY@@
     end
 
-    // -------------------------------------------------------------------------
     // 3. Driver & Monitor Clocking Blocks (Race-Free Skew Configuration)
-    // -------------------------------------------------------------------------
     clocking drv_cb @(posedge @@CLK_NAME@@);
         default input #1step output #0;
         output ut_drive_epoch;
@@ -73,9 +65,7 @@ interface dut_if @@IF_PARAM_DECL@@(
     modport drv_mp (clocking drv_cb, input @@CLK_NAME@@, input ut_epoch, output @@RST_NAME@@);
     modport mon_mp (clocking mon_cb, input @@CLK_NAME@@, input ut_epoch, input  @@RST_NAME@@);
 
-    // -------------------------------------------------------------------------
     // 4. Asynchronous Reset Helper Tasks & Status Queries
-    // -------------------------------------------------------------------------
     function automatic bit is_reset_active();
         return (@@RST_NAME@@ === @@RST_ACTIVE_VAL@@);
     endfunction

@@ -19,13 +19,14 @@ class UtContextBuilder:
     """Constructs scalar `@@VAR_NAME@@` context and structured `@@FOR`/`@@IF` data."""
 
     @classmethod
-    def build(cls, dut: DutInfo) -> Tuple[Dict[str, str], Dict[str, Any]]:
+    def build(cls, dut: DutInfo, *, lazy=False) -> Tuple[Dict[str, str], Dict[str, Any]]:
         ctx: Dict[str, str] = {}
 
         # Basic metadata & clock/reset
         ctx["TOP_MODULE"] = dut.module_name
         ctx["TOP_MODULE_UPPER"] = dut.module_name.upper()
-        ctx["DUT_FILE_PATH"] = dut.dut_file.resolve().as_posix()
+        path = dut.dut_file.resolve().as_posix()
+        ctx["DUT_FILE_PATH"] = f'"{path}"' if any(c in path for c in ' #') else path
         ctx["GEN_TIMESTAMP"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         ctx["PKG_IMPORTS"] = (
             "\n".join(f"    {imp}" for imp in dut.pkg_imports)
@@ -101,7 +102,9 @@ class UtContextBuilder:
             if_sig_lines.append(f"    {p.sv_var_type()} ut_drv_{p.name}{unp};")
             if p.has_unpacked or p.is_custom_type:
                 if_sig_lines.append(f"    {p.sv_var_type()} ut_zero_{p.name}{unp};")
-                if not p.is_custom_type:
+                if p.is_custom_type and not p.has_unpacked:
+                    if_zero_init_lines.append(f"        ut_zero_{p.name} = {p.data_type}'('0);")
+                elif not p.is_custom_type:
                     if_zero_init_lines.append(f"        ut_zero_{p.name} = {p.zero_literal()};")
                 if_sig_lines.append(
                     f"    assign {p.name} = ut_enabled ? ut_drv_{p.name} : ut_zero_{p.name};"
@@ -190,8 +193,19 @@ class UtContextBuilder:
 
         # DUT instantiation connections in tb_top
         conn_lines: List[str] = []
+        members = {}
+        for name,(typ,fields) in dut.interfaces.items():
+            ctx["TB_INOUT_COMMENT_OR_LOGIC"] += f"\n    {typ} bus_{name}();"
+            conn_lines.append(f"        .{name}(bus_{name})")
+            members.update({flat:(name,field) for flat,field in fields.items()})
         for p in dut.ports:
-            if dut.has_clk_port and p.name == dut.clk_name:
+            if p.name in members:
+                bus,field = members[p.name]
+                left,right = f"bus_{bus}.{field}",f"dut_if_inst.{p.name}"
+                if p.direction == 'output':
+                    left,right = right,left
+                ctx["TB_INOUT_COMMENT_OR_LOGIC"] += f"\n    assign {left} = {right};"
+            elif dut.has_clk_port and p.name == dut.clk_name:
                 conn_lines.append(f"        .{p.name}({dut.clk_name})")
             elif dut.has_rst_port and p.name == dut.rst_name:
                 conn_lines.append(f"        .{p.name}({dut.rst_name})")
@@ -211,7 +225,8 @@ class UtContextBuilder:
         for p in sig_ports:
             unp = f" {p.unpacked_dim}" if p.unpacked_dim else ""
             sva_port_lines.append(f"    input {p.sv_var_type()} {p.name}{unp}")
-            sva_bind_lines.append(f"        .{p.name}({p.name})")
+            signal = ".".join(members[p.name]) if p.name in members else p.name
+            sva_bind_lines.append(f"        .{p.name}({signal})")
         ctx["SVA_PORT_DECLS"] = ",\n".join(sva_port_lines)
         ctx["SVA_BIND_CONNS"] = ",\n".join(sva_bind_lines)
 
@@ -264,70 +279,34 @@ class UtContextBuilder:
         sprint_out_lines: List[str] = []
         scb_diff_lines: List[str] = []
 
-        for p in in_ports:
+        def sprint(port,field):
+            fmt = "%p" if port.is_custom_type else "0x%0h"
+            def show(sub,indices):
+                label = field + "[%0d]"*len(indices)
+                args = ", ".join(indices+[f"this.{field}{sub}"])
+                return [f's = {{s, $sformatf("{label}={fmt} ", {args})}};']
+            return _expand_foreach(port,"this."+field,"        ",show)
+
+        for p in in_ports + inout_ports:
+            field = p.name
+            if p.direction == "inout":
+                field += "_drv"
+                txn_in_lines.append(f"    rand logic {p.name}_oe;")
+                constraint_lines.append(f"        soft {p.name}_oe == 1'b0;")
+                copy_lines.append(f"        this.{p.name}_oe = rhs.{p.name}_oe;")
+                sprint_in_lines.append(f'        s = {{s, $sformatf("{p.name}_oe=%0b ", this.{p.name}_oe)}};')
             unp = f" {p.unpacked_dim}" if p.unpacked_dim else ""
-            txn_in_lines.append(f"    rand {p.sv_var_type()} {p.name}{unp};")
+            txn_in_lines.append(f"    rand {p.sv_var_type()} {field}{unp};")
+            copy_lines.append(f"        this.{field} = rhs.{field};")
+            sprint_in_lines.extend(sprint(p,field))
+
+        for p in inout_ports + out_ports:
+            unp = f" {p.unpacked_dim}" if p.unpacked_dim else ""
+            txn_out_lines.append(f"    {p.sv_var_type()} {p.name}{unp};")
+            txn_out_lines.append(f"    bit check_{p.name} = 1'b0;")
             copy_lines.append(f"        this.{p.name} = rhs.{p.name};")
-            val_fmt = "%p" if p.is_custom_type else "0x%0h"
-            sprint_in_lines.extend(
-                _expand_foreach(
-                    p, f"this.{p.name}", "        ",
-                    lambda sub, idxs, nm=p.name, vf=val_fmt: [
-                        f's = {{s, $sformatf("{nm}' + ''.join('[%0d]' for _ in idxs) + f'={vf} ", '
-                        + (", ".join(idxs + [f"this.{nm}{sub}"])) + ")};"
-                    ],
-                )
-            )
-
-        for p in inout_ports:
-            unp = f" {p.unpacked_dim}" if p.unpacked_dim else ""
-            txn_in_lines.append(f"    rand {p.sv_var_type()} {p.name}_drv{unp};")
-            txn_in_lines.append(f"    rand logic {p.name}_oe;")
-            txn_out_lines.append(f"    {p.sv_var_type()} {p.name}{unp};")
-            txn_out_lines.append(f"    bit check_{p.name} = 1'b0;")
-            constraint_lines.append(f"        soft {p.name}_oe == 1'b0;")
-            copy_lines.append(f"        this.{p.name}_drv   = rhs.{p.name}_drv;")
-            copy_lines.append(f"        this.{p.name}_oe    = rhs.{p.name}_oe;")
-            copy_lines.append(f"        this.{p.name}       = rhs.{p.name};")
             copy_lines.append(f"        this.check_{p.name} = rhs.check_{p.name};")
-            sprint_in_lines.append(
-                f'        s = {{s, $sformatf("{p.name}_oe=%0b ", this.{p.name}_oe)}};'
-            )
-            sprint_in_lines.extend(
-                _expand_foreach(
-                    p, f"this.{p.name}_drv", "        ",
-                    lambda sub, idxs, nm=p.name: [
-                        f's = {{s, $sformatf("{nm}_drv' + ''.join('[%0d]' for _ in idxs) + '=0x%0h ", '
-                        + (", ".join(idxs + [f"this.{nm}_drv{sub}"])) + ")};"
-                    ],
-                )
-            )
-            sprint_out_lines.extend(
-                _expand_foreach(
-                    p, f"this.{p.name}", "        ",
-                    lambda sub, idxs, nm=p.name: [
-                        f's = {{s, $sformatf("{nm}' + ''.join('[%0d]' for _ in idxs) + '=0x%0h ", '
-                        + (", ".join(idxs + [f"this.{nm}{sub}"])) + ")};"
-                    ],
-                )
-            )
-
-        for p in out_ports:
-            unp = f" {p.unpacked_dim}" if p.unpacked_dim else ""
-            txn_out_lines.append(f"    {p.sv_var_type()} {p.name}{unp};")
-            txn_out_lines.append(f"    bit check_{p.name} = 1'b0;")
-            copy_lines.append(f"        this.{p.name}       = rhs.{p.name};")
-            copy_lines.append(f"        this.check_{p.name} = rhs.check_{p.name};")
-            val_fmt = "%p" if p.is_custom_type else "0x%0h"
-            sprint_out_lines.extend(
-                _expand_foreach(
-                    p, f"this.{p.name}", "        ",
-                    lambda sub, idxs, nm=p.name, vf=val_fmt: [
-                        f's = {{s, $sformatf("{nm}' + ''.join('[%0d]' for _ in idxs) + f'={vf} ", '
-                        + (", ".join(idxs + [f"this.{nm}{sub}"])) + ")};"
-                    ],
-                )
-            )
+            sprint_out_lines.extend(sprint(p,p.name))
 
         for p in out_ports + inout_ports:
             val_fmt = "%p" if p.is_custom_type else "0x%0h"
@@ -343,26 +322,18 @@ class UtContextBuilder:
             )
             compare_lines.append("        end")
 
-            scb_diff_lines.append(f"        if (!exp.check_{p.name}) begin")
-            scb_diff_lines.append(
-                f'            diff_s = {{diff_s, $sformatf("  [SKIP] %-20s | (check_{p.name}=0)\\n", "{p.name}")}};'
-            )
-            scb_diff_lines.append("        end else begin")
-            scb_diff_lines.extend(
-                _expand_foreach(
-                    p, f"exp.{p.name}", "            ",
-                    lambda sub, idxs, nm=p.name, vf=val_fmt: [
-                        f"if (exp.{nm}{sub} !== act.{nm}{sub})",
-                        f'    diff_s = {{diff_s, $sformatf("  [DIFF] %-20s | EXP: {vf} | ACT: {vf}\\n", '
-                        + (f'$sformatf("{nm}' + ''.join('[%0d]' for _ in idxs) + '", ' + ", ".join(idxs) + ')' if idxs else f'"{nm}"')
-                        + f", exp.{nm}{sub}, act.{nm}{sub})}};",
-                        "else",
-                        f'    diff_s = {{diff_s, $sformatf("  [ OK ] %-20s | EXP: {vf} | ACT: {vf}\\n", '
-                        + (f'$sformatf("{nm}' + ''.join('[%0d]' for _ in idxs) + '", ' + ", ".join(idxs) + ')' if idxs else f'"{nm}"')
-                        + f", exp.{nm}{sub}, act.{nm}{sub})}};",
-                    ],
-                )
-            )
+            def diff(sub,idxs):
+                name = f'"{p.name}"'
+                if idxs:
+                    label = p.name + '[%0d]'*len(idxs)
+                    name = f'$sformatf("{label}", {", ".join(idxs)})'
+                field = f"{p.name}{sub}"
+                return [f'diff_s = {{diff_s, $sformatf("  [%s] %-20s | EXP: {val_fmt} | ACT: {val_fmt}\\n", '
+                        f'exp.{field} !== act.{field} ? "DIFF" : " OK ", {name}, exp.{field}, act.{field})}};']
+
+            scb_diff_lines.append(f'        if (!exp.check_{p.name}) diff_s = {{diff_s, "  [SKIP] {p.name} (check=0)\\n"}};')
+            scb_diff_lines.append("        else begin")
+            scb_diff_lines.extend(_expand_foreach(p,f"exp.{p.name}","            ",diff))
             scb_diff_lines.append("        end")
 
         ctx["TXN_IN_RAND_DECLS"] = (
@@ -582,6 +553,12 @@ class UtContextBuilder:
         ctx["COV_OUT_COVERPOINTS_BODY"] = "\n\n".join(cov_out_lines)
 
         del cov_helper_lines, cov_in_lines, cov_out_lines
+        def structured():
+            return cls._structured(dut,in_ports,out_ports,inout_ports)
+        return ctx, structured if lazy else structured()
+
+    @staticmethod
+    def _structured(dut, in_ports, out_ports, inout_ports):
         # Structured data context for custom user templates using `@@FOR` / `@@IF` / `@@IFNOT`
         def _pdict(p: PortInfo) -> Dict[str, Any]:
             return {
@@ -610,4 +587,4 @@ class UtContextBuilder:
             "has_rst_port": dut.has_rst_port,
         }
 
-        return ctx, data_ctx
+        return data_ctx

@@ -1,10 +1,8 @@
-// =============================================================================
 // [文件功能]: 模块 @@TOP_MODULE@@ 的总线驱动器 (dut_driver)，实现闭环数据驱动线程。
 //            每笔事务驱动完成后通过 item_done_ev 通知激励发生器释放下一笔请求。
 // [经典用法]: 顺序运行数据驱动线程；支持仿真中途异步复位安全中止与恢复。
 // [使用指南]: 1. 已自动填充输入信号驱动，请核对 drive_payload() / drive_idle() 赋值体；
 //            2. 若协议包含多拍突发帧头/帧尾握手（如 AXI WLAST/TLAST），可扩展 drive_one_txn()。
-// =============================================================================
 `ifndef @@TOP_MODULE_UPPER@@_DUT_DRIVER_SV
 `define @@TOP_MODULE_UPPER@@_DUT_DRIVER_SV
 
@@ -62,9 +60,7 @@ class dut_driver;
         end
     endtask
 
-    // -------------------------------------------------------------------------
     // Closed-Loop Data Driver Thread (One Beat Per Transaction)
-    // -------------------------------------------------------------------------
     virtual task drive_data_loop();
         dut_txn txn;
         forever begin
@@ -99,9 +95,7 @@ class dut_driver;
         do @(vif.mon_cb); while (!dut_protocol::accepting(vif));
     endtask
 
-    // -------------------------------------------------------------------------
     // Protocol Delegation (Configured Centrally in dut_protocol.sv)
-    // -------------------------------------------------------------------------
     virtual task drive_payload(dut_txn txn);
 @@DRV_DRIVE_PAYLOAD_BODY@@
     endtask

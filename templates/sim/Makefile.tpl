@@ -37,6 +37,7 @@ TIMESCALE      := 1ns/1ps
 DPI_SRCS       :=
 
 # 4. 功能开关（0: 关闭, 1: 开启）
+PYTHON ?= python3
 MODE ?= normal
 ifeq ($(filter $(MODE),debug normal fast coverage),)
   $(error MODE must be debug, normal, fast or coverage)
@@ -116,7 +117,7 @@ endif
 # ==============================================================================
 # 目标规则
 # ==============================================================================
-.PHONY: all comp sim run regress wave gui cov_gui clean
+.PHONY: all comp sim run regress report wave gui cov_gui clean
 
 all: comp
 	@$(MAKE) --no-print-directory sim
@@ -127,7 +128,12 @@ ifeq ($(COV), 1)
 	@mkdir -p $(COV_DIR)
 	@rm -rf $(COV_DIR)/uvs.cdb $(COV_DIR)/.comp_base.cdb
 endif
+ifeq ($(MODE)$(WAVE)$(COV)$(strip $(DPI_SRCS)),fast00)
+	$(PYTHON) uvs_tools.py $(UVS) $(COMP_OPTS)
+else
+	@rm -f .uvs-key
 	$(UVS) $(COMP_OPTS)
+endif
 ifeq ($(COV), 1)
 	@cp -a $(COV_DIR)/uvs.cdb $(COV_DIR)/.comp_base.cdb
 endif
@@ -213,9 +219,12 @@ regress:
 	echo "========================================================================" | tee -a "$$SUMMARY_LOG"; \
 	if [ $$TOTAL_CNT -eq 0 ] || [ $$FAIL_CNT -ne 0 ]; then exit 1; fi
 
+report:
+	$(PYTHON) uvs_tools.py report "$(LOG_DIR)"
+
 gui:
 	@DB_PATH=$$(find . -maxdepth 1 -name '*.db' | head -n 1); \
-	if [ -z "$$DB_PATH" ] || [ -e "$WAVE_FILE" ]; then \
+	if [ -z "$$DB_PATH" ] || [ ! -e "$(WAVE_FILE)" ]; then \
 		echo "Error: 未找到设计库 (*.ddb) 或波形 ($(WAVE_FILE))"; \
 		echo "提示: 请先执行 make all TC=$(TC_CLEAN) SEED=$(SEED_CLEAN) WAVE=1"; \
 		exit 1; \
@@ -231,7 +240,7 @@ cov_gui:
 	fi; \
 	$(UVD) -ucdb $$COV_PATH &
 
-# 清理当前目录下除 Makefile 外的全部文件与目录（含隐藏文件）
+# 仅清理工具产物
 clean:
-	@rm -f ./uvsim ./log/comp.log ./log/sim_*.log ./log/regress_summary.log ./wave/wave_*.usdb
+	@rm -f ./.uvs-key ./log/report.html ./uvsim ./log/comp.log ./log/sim_*.log ./log/regress_summary.log ./wave/wave_*.usdb
 	@rm -rf ./cov/uvs.cdb ./cov/.comp_base.cdb ./cov/*/uvs.cdb

@@ -1,11 +1,9 @@
-// =============================================================================
 // [文件功能]: 所有测试用例的面向对象虚基类 (base_test)，标准定义 build()、connect()、
 //            run_stim()、wait_drain() 与 report() 生命周期阶段，并接收 +TXN_NUM 参数注入。
 // [经典用法]: 具体测试用例（如 tc_sanity）继承本类，在 build() 中按需定制
 //            RM 类型，在 run_stim() 中组合调用激励库或插入中途异步复位测试，
 //            或重写 customize_txn() 按用例定制每笔 txn 的控制信号。
 // [使用指南]: 新增测试用例请继承 base_test 并使用 `DUT_REGISTER_TEST(tc_name) 宏完成自注册。
-// =============================================================================
 `ifndef @@TOP_MODULE_UPPER@@_BASE_TEST_SV
 `define @@TOP_MODULE_UPPER@@_BASE_TEST_SV
 

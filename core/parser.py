@@ -51,13 +51,30 @@ class SvPreprocessor:
                 raise ValueError(f"Invalid -D macro definition '{d}'; expected NAME or NAME=VALUE")
             macros[name] = val if eq else "1"
 
+        functions = {}
+
         def _expand(line: str, active: Tuple[str, ...] = ()) -> str:
-            def _sub(m: re.Match) -> str:
-                m_name = m.group(1)
-                if m_name is None or macros.get(m_name) is None or m_name in active:
-                    return m.group(0)
-                return _expand(macros[m_name] or "", active + (m_name,))
-            return cls.MACRO_RE.sub(_sub, line)
+            if "\x60" not in line:
+                return line
+            parts, pos = [], 0
+            for token in cls.MACRO_RE.finditer(line):
+                name = token[1]
+                if token.start() < pos or not name or name not in macros or name in active:
+                    continue
+                end, body = token.end(), macros[name]
+                if body is None:
+                    if end == len(line) or line[end] != "(":
+                        continue
+                    args, end = SvRtlParser.extract_balanced(line,end)
+                    keys, body = functions[name]
+                    values = SvRtlParser.split_top_level(args)
+                    if len(keys) != len(values):
+                        raise ValueError(f"Invalid argument count for macro {name}")
+                    pairs = dict(zip(keys,values))
+                    body = re.sub(r'\b\w+\b',lambda m:pairs.get(m[0],m[0]),body).replace("\x60\x60","")
+                parts.extend((line[pos:token.start()],_expand(body,active+(name,))))
+                pos = end
+            return "".join(parts)+line[pos:]
 
         def _read(file_path: pathlib.Path, depth: int) -> str:
             if depth > 64:
@@ -96,7 +113,9 @@ class SvPreprocessor:
                     dm2 = re.fullmatch(rf"({cls.IDENT})(.*)", arg)
                     if dm2:
                         m_name, m_body = dm2.groups()
-                        # Ignore function-like macro expansion (keep object-like macros)
+                        if m_body.startswith("("):
+                            args, end = SvRtlParser.extract_balanced(m_body,0)
+                            functions[m_name] = (SvRtlParser.split_top_level(args),m_body[end:].strip())
                         macros[m_name] = None if m_body.startswith("(") else m_body.strip()
                 elif op == "undef":
                     sym = arg.split()[0] if arg else ""
@@ -137,59 +156,80 @@ class SvPreprocessor:
 class SvRtlParser:
     """Robust standard-library parser for ANSI and non-ANSI Verilog/SV modules."""
 
-    @staticmethod
-    def extract_balanced(text: str, open_idx: int, open_ch: str = "(", close_ch: str = ")") -> Tuple[str, int]:
+    @classmethod
+    def extract_balanced(cls, text: str, open_idx: int, open_ch: str = "(", close_ch: str = ")") -> Tuple[str, int]:
         """Extracts balanced content inside (...) starting at open_idx."""
-        if open_idx >= len(text) or text[open_idx] != open_ch:
+        if open_idx < 0 or open_idx >= len(text) or text[open_idx] != open_ch:
             raise ValueError(f"Expected '{open_ch}' at index {open_idx}")
         depth = 0
-        idx = open_idx
-        while idx < len(text):
-            ch = text[idx]
-            if ch == open_ch:
+        for token in cls.DELIMITERS.finditer(text,open_idx):
+            if token[0] == open_ch:
                 depth += 1
-            elif ch == close_ch:
+            elif token[0] == close_ch:
                 depth -= 1
                 if depth == 0:
-                    return text[open_idx + 1 : idx], idx + 1
-            idx += 1
-        raise ValueError(f"Unbalanced '{open_ch}...{close_ch}' in RTL source")
+                    return text[open_idx+1:token.start()],token.end()
+        raise ValueError(f"Unbalanced {open_ch} at offset {open_idx}")
 
-    @staticmethod
-    def split_top_level(text: str, sep: str = ",") -> List[str]:
-        """Splits text by `sep` while ignoring separators inside (), [], or {}."""
+    DELIMITERS = re.compile(r'"(?:\\.|[^"\\])*"|[][(){};,=]')
+
+    @classmethod
+    def spans(cls, text, sep=","):
+        start = depth = 0
+        tokens = cls.DELIMITERS if sep in (",",";","=") else re.compile(cls.DELIMITERS.pattern+"|"+re.escape(sep))
+        for token in tokens.finditer(text):
+            ch = token[0]
+            if ch in "([{":
+                depth += 1
+            elif ch in ")]}":
+                depth = max(0,depth-1)
+            elif ch == sep and not depth:
+                yield start,token.start()
+                start = token.end()
+        yield start,len(text)
+
+    @classmethod
+    def split_top_level(cls,text: str,sep: str = ",") -> List[str]:
         if sep not in text:
             return [text.strip()] if text.strip() else []
-        items: List[str] = []
-        buf: List[str] = []
-        paren = 0
-        brack = 0
-        brace = 0
-        for ch in text:
-            if ch == "(":
-                paren += 1
-            elif ch == ")":
-                paren = max(0, paren - 1)
-            elif ch == "[":
-                brack += 1
-            elif ch == "]":
-                brack = max(0, brack - 1)
-            elif ch == "{":
-                brace += 1
-            elif ch == "}":
-                brace = max(0, brace - 1)
+        return [item for i,j in cls.spans(text,sep) if (item := text[i:j].strip())]
 
-            if ch == sep and paren == 0 and brack == 0 and brace == 0:
-                piece = "".join(buf).strip()
-                if piece:
-                    items.append(piece)
-                buf = []
-            else:
-                buf.append(ch)
-        tail = "".join(buf).strip()
-        if tail:
-            items.append(tail)
-        return items
+    @classmethod
+    def _interfaces(cls, text, header):
+        """Flatten non-parameterized, locally declared interface.modport buses."""
+        if "." not in header:
+            return header, {}
+        ports, buses = [], {}
+        for item in cls.split_top_level(header):
+            m = re.fullmatch(r'(\w+)\s*\.\s*(\w+)\s+(\w+)',item)
+            if not m:
+                ports.append(item)
+                continue
+            typ, mode, pin = m.groups()
+            decl = re.search(rf'\binterface\s+{typ}\s*(?:\(\s*\))?\s*;(.*?)\bendinterface\b',text,re.S)
+            if not decl:
+                raise ValueError(f'{item}: include the portless interface declaration before generation')
+            body = decl[1]
+            mp = re.search(rf'\bmodport\s+{mode}\s*\(([^()]*)\)',body)
+            if not mp:
+                raise ValueError(f'{item}: missing or unsupported modport')
+            signals = {}
+            for stmt in body.split(';'):
+                if re.match(r'^\s*(?:logic|wire|bit|reg)\b',stmt):
+                    for member in cls._parse_ports("input "+stmt,''):
+                        signals[member.name] = member
+            members = {}
+            direction = None
+            for field in cls.split_top_level(mp[1]):
+                entry = re.fullmatch(r'(?:(input|output)\s+)?(\w+)',field)
+                if not entry or not (direction := entry[1] or direction) or entry[2] not in signals:
+                    raise ValueError(f'{item}: unsupported member {field}')
+                member = signals[entry[2]]
+                flat = pin+"__"+member.name
+                ports.append(f'{direction} {member.sv_var_type()} {flat} {member.unpacked_dim}')
+                members[flat] = member.name
+            buses[pin] = (typ,members)
+        return ",".join(ports),buses
 
     @classmethod
     def parse_file(
@@ -282,6 +322,7 @@ class SvRtlParser:
         body_params = cls._parse_body_params(body_str, has_hash_params=has_hash_params)
 
         # 5. Parse ANSI or Non-ANSI ports
+        port_header_str, interfaces = cls._interfaces(clean_text,port_header_str)
         ports = cls._parse_ports(port_header_str, body_str)
 
         if len({p.name for p in ports}) != len(ports):
@@ -315,7 +356,7 @@ class SvRtlParser:
         dut = DutInfo(
             module_name=top_module,
             dut_file=dut_file,
-            pkg_imports=pkg_imports,
+            pkg_imports=pkg_imports, interfaces=interfaces,
             params=params,
             ports=ports,
             include_dirs=list(include_dirs or []),
@@ -584,31 +625,8 @@ class SvRtlParser:
             clean_stmt = cls._clean_body_stmt(stmt)
             dir_m = re.match(r"^(input|output|inout)\b\s*(.*)$", clean_stmt)
             if dir_m:
-                p_dir = dir_m.group(1)
-                sub_items = cls.split_top_level(dir_m.group(2), ",")
-                if not sub_items:
-                    continue
-                prefix, first_name_tail = cls._split_prefix_and_decl(sub_items[0])
-                d_type, d_signed, d_packed = cls._parse_decl_prefix(prefix)
-                first_name, first_unpacked = cls._parse_name_and_unpacked(first_name_tail)
-                port_map[first_name] = PortInfo(
-                    name=first_name,
-                    direction=p_dir,
-                    data_type=d_type,
-                    is_signed=d_signed,
-                    packed_dim=d_packed,
-                    unpacked_dim=first_unpacked,
-                )
-                for extra in sub_items[1:]:
-                    e_name, e_unpacked = cls._parse_name_and_unpacked(extra)
-                    port_map[e_name] = PortInfo(
-                        name=e_name,
-                        direction=p_dir,
-                        data_type=d_type,
-                        is_signed=d_signed,
-                        packed_dim=d_packed,
-                        unpacked_dim=e_unpacked,
-                    )
+                for port in cls._parse_ports(clean_stmt, ""):
+                    port_map[port.name] = port
                 continue
 
             ref_m = re.match(r"^(reg|logic|wire)\b\s*(.*)$", clean_stmt)
@@ -646,92 +664,28 @@ class SvRtlParser:
         rst_override: Optional[str],
         rst_pol_override: Optional[str],
     ) -> None:
-        in_ports = [p for p in dut.ports if p.direction == "input"]
-        in_names = {p.name: p for p in in_ports}
+        members = {field for _,fields in dut.interfaces.values() for field in fields}
+        in_ports = [p for p in dut.ports if p.direction == "input" and p.name not in members]
+        scalar = {p.name.lower():p.name for p in reversed(in_ports) if p.is_scalar}
 
-        # 1. Clock detection
-        if clk_override:
-            dut.clk_name = clk_override
-            dut.has_clk_port = clk_override in in_names
-            if not dut.has_clk_port:
-                print(
-                    f"[WARN] Specified --clk '{clk_override}' not found in DUT input ports; "
-                    f"using it as TB-only clock.",
-                    file=sys.stderr,
-                )
-        else:
-            clk_exact = [
-                "clk", "clk_i", "i_clk", "clock", "aclk", "pclk", "hclk", "sclk", "sys_clk"
-            ]
-            found_clk: Optional[str] = None
-            for cand in clk_exact:
-                for p in in_ports:
-                    if p.is_scalar and p.name.lower() == cand:
-                        found_clk = p.name
-                        break
-                if found_clk:
-                    break
-            if not found_clk:
-                for p in in_ports:
-                    if p.is_scalar and re.search(r"(?:^|_)(?:clk|clock)(?:$|_)", p.name.lower()):
-                        found_clk = p.name
-                        break
-            if found_clk:
-                dut.clk_name = found_clk
-                dut.has_clk_port = True
-            else:
-                dut.clk_name = "tb_clk"
-                dut.has_clk_port = False
-                print(
-                    "[WARN] No clock port auto-detected in DUT; defaulting to TB clock 'tb_clk'. "
-                    "Use --clk <name> to override.",
-                    file=sys.stderr,
-                )
+        def detect(label, override, names, pattern, fallback):
+            pin = override or next((scalar[n] for n in names.split() if n in scalar), None)
+            if not pin:
+                pin = next((p.name for p in in_ports if p.is_scalar and p.name.lower() in scalar
+                            and re.search(pattern,p.name.lower())),fallback)
+            present = any(p.name == pin for p in in_ports)
+            if not present:
+                print(f"[WARN] Using TB-only {label} '{pin}'.", file=sys.stderr)
+            return pin,present
 
-        # 2. Reset & polarity detection
-        if rst_override:
-            dut.rst_name = rst_override
-            dut.has_rst_port = rst_override in in_names
-            if not dut.has_rst_port:
-                print(
-                    f"[WARN] Specified --rst '{rst_override}' not found in DUT input ports; "
-                    f"using it as TB-only reset.",
-                    file=sys.stderr,
-                )
-        else:
-            rst_exact = [
-                "rst_n", "rstn", "reset_n", "resetn", "aresetn", "presetn", "hresetn",
-                "rst_ni", "i_rst_n", "arst_n", "srst_n",
-                "rst", "reset", "rst_i", "i_rst", "arst", "srst",
-            ]
-            found_rst: Optional[str] = None
-            for cand in rst_exact:
-                for p in in_ports:
-                    if p.name == dut.clk_name or not p.is_scalar:
-                        continue
-                    if p.name.lower() == cand:
-                        found_rst = p.name
-                        break
-                if found_rst:
-                    break
-            if not found_rst:
-                for p in in_ports:
-                    if p.name == dut.clk_name or not p.is_scalar:
-                        continue
-                    if re.search(r"(?:^|_)(?:a?rst|a?reset)n?(?:_[nbil]|i)?$", p.name.lower()):
-                        found_rst = p.name
-                        break
-            if found_rst:
-                dut.rst_name = found_rst
-                dut.has_rst_port = True
-            else:
-                dut.rst_name = "tb_rst_n"
-                dut.has_rst_port = False
-                print(
-                    "[WARN] No reset port auto-detected in DUT; defaulting to active-low "
-                    "TB reset 'tb_rst_n'. Use --rst / --rst_pol to override.",
-                    file=sys.stderr,
-                )
+        dut.clk_name,dut.has_clk_port = detect("clock",clk_override,
+            "clk clk_i i_clk clock aclk pclk hclk sclk sys_clk",r"(?:^|_)(?:clk|clock)(?:$|_)","tb_clk")
+        scalar.pop(dut.clk_name.lower(),None)
+        dut.rst_name,dut.has_rst_port = detect("reset",rst_override,
+            "rst_n rstn reset_n resetn aresetn presetn hresetn rst_ni i_rst_n arst_n srst_n rst reset rst_i i_rst arst srst",
+            r"(?:^|_)(?:a?rst|a?reset)n?(?:_[nbil]|i)?$", "tb_rst_n")
+        if dut.clk_name == dut.rst_name:
+            raise ValueError("Clock and reset must be distinct")
 
         if rst_pol_override:
             dut.rst_pol = rst_pol_override.lower()

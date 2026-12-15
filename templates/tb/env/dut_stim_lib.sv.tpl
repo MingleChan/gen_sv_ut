@@ -1,19 +1,15 @@
-// =============================================================================
 // [文件功能]: 模块 @@TOP_MODULE@@ 的激励发生器基类及扩展激励库 (dut_stim_lib)，
 //            包含纯随机激励与 3 种工程常用激励子类：定向、边界值、翻转/Walking-1。
 // [经典用法]: 在测试用例 run_stim() 中例化任一激励类并调用 start()；所有激励类均严格遵循
 //            +TXN_NUM=<int> 数量配置，并与 Driver 形成闭环握手及中途异步复位自动恢复。
 // [使用指南]: 可在子类中重写 create_txn() 添加 inline randomize() with {...} 定制业务流量；
 //            TC 用例可通过重写 base_test::customize_txn() 按用例定制每笔 txn 的控制信号。
-// =============================================================================
 `ifndef @@TOP_MODULE_UPPER@@_DUT_STIM_LIB_SV
 `define @@TOP_MODULE_UPPER@@_DUT_STIM_LIB_SV
 
 typedef class base_test;
 
-// -----------------------------------------------------------------------------
 // Base Stimulus Generator (Closed-Loop Handshake + Mid-Sim Reset Resilient)
-// -----------------------------------------------------------------------------
 class dut_stim_base;
     string             name;
     int unsigned       txn_num = 100;
@@ -52,34 +48,15 @@ class dut_stim_base;
     // Send one transaction and block until Driver completes valid bus handshake
     // (Automatically recovers on mid-sim reset)
     virtual task send_txn(dut_txn txn);
-        bit              aborted_by_rst;
         longint unsigned req_epoch;
-        while (vif.is_reset_active()) begin
-            vif.wait_reset_release();
-        end
-
-        aborted_by_rst = 1'b0;
-        req_epoch      = vif.ut_epoch;
+        int unsigned before_count;
+        while (vif.is_reset_active()) vif.wait_reset_release();
+        req_epoch = vif.ut_epoch;
+        before_count = drv.driven_cnt;
         req_mbx.put(txn);
-
-        // Isolate disable fork inside a guard process so sibling threads (e.g. env.run()) are never killed!
-        fork
-            begin : wait_handshake_or_rst
-                fork
-                    begin
-                        @(drv.item_done_ev);
-                    end
-                    begin
-                        // Level-sensitive epoch check avoids missing zero-width reset pulses across delta cycles
-                        wait (vif.ut_epoch != req_epoch);
-                        aborted_by_rst = 1'b1;
-                    end
-                join_any
-                disable fork;
-            end
-        join
-
-        if (aborted_by_rst) begin
+        // Single outstanding request. Level-sensitive completion also catches delta resets.
+        wait (drv.driven_cnt != before_count || vif.ut_epoch != req_epoch);
+        if (vif.ut_epoch != req_epoch) begin
             log.warn(name, $sformatf("txn_id=%0d aborted by mid-sim async reset; waiting for release...", txn.txn_id));
             vif.wait_reset_release();
         end else begin
@@ -108,18 +85,14 @@ class dut_stim_base;
 
 endclass : dut_stim_base
 
-// -----------------------------------------------------------------------------
 // Baseline Constrained-Random Stimulus
-// -----------------------------------------------------------------------------
 class random_stim extends dut_stim_base;
     function new(string name = "random_stim");
         super.new(name);
     endfunction
 endclass : random_stim
 
-// -----------------------------------------------------------------------------
 // 1. Directed Stimulus (Deterministic Stepped Sequence)
-// -----------------------------------------------------------------------------
 class directed_stim extends dut_stim_base;
     function new(string name = "directed_stim");
         super.new(name);
@@ -135,9 +108,7 @@ class directed_stim extends dut_stim_base;
     endfunction
 endclass : directed_stim
 
-// -----------------------------------------------------------------------------
 // 2. Boundary Stimulus (All-0 / All-1 / Min+1 / Max-1 / Signed MinNeg & MaxPos)
-// -----------------------------------------------------------------------------
 // Specialize once per width, independent of the number of fields.
 class dut_pattern #(int W = 1);
     typedef logic [W-1:0] word_t;
@@ -179,9 +150,7 @@ class boundary_stim extends dut_stim_base;
     endfunction
 endclass : boundary_stim
 
-// -----------------------------------------------------------------------------
 // 3. Toggle / Walking-1 Stimulus (Rapid Bit-Toggle Coverage Closure)
-// -----------------------------------------------------------------------------
 class toggle_stim extends dut_stim_base;
     function new(string name = "toggle_stim");
         super.new(name);
