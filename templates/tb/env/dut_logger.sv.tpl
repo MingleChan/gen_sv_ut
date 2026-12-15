@@ -46,7 +46,7 @@ class dut_logger;
         string u_s     = "";
 
         while (i < s.len() && s[i] >= "0" && s[i] <= "9") begin
-            num_s = {num_s, s[i]};
+            num_s = {num_s, s.substr(i, i)};
             i++;
         end
         u_s = s.substr(i, s.len() - 1);

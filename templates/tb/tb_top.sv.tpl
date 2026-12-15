@@ -88,7 +88,7 @@ module tb_top;
     // 5. Watchdog Timeout Protection (+TIMEOUT=<ns>, default 1ms = 1000000ns)
     // -------------------------------------------------------------------------
     initial begin
-        longint unsigned timeout_ns  = DEFAULT_TIMEOUT_NS;
+        static longint unsigned timeout_ns  = DEFAULT_TIMEOUT_NS;
 
         if ($value$plusargs("TIMEOUT=%f", timeout_ns)) begin
             $display("[TB_TOP] Runtime override +TIMEOUT=%0d ns", timeout_ns);

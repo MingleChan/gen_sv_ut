@@ -81,6 +81,7 @@ class base_test;
             end
         end
         // Extra safety cycles for trailing assertions
+        if (idle_streak < 8) log.error(name, "DRAIN TIMEOUT");
         repeat (4) @(vif.mon_cb);
     endtask
 

@@ -166,6 +166,8 @@ class dut_env;
         if (sva_errs > 0) begin
             log.error(name, $sformatf("Detected %0d SVA assertion failure(s) during testcase execution!", sva_errs));
         end
+        if (!scb.bypass_check && (mon.has_pending_out_windows() || !scb.is_idle()))
+            log.error(name, "Pending monitor or scoreboard transactions at shutdown");
         scb_ok = scb.check_and_report();
         cov.report();
         log.report_summary();

@@ -3,14 +3,14 @@
 # DUT  : @@TOP_MODULE@@
 #
 # 常用命令:
-#   make                                  # 编译并跑默认用例 (TC=all)
+#   make                                  # 编译并跑默认用例 (TC=tc_sanity)
 #   make comp                             # 仅编译（生成可执行文件 uvsim）
 #   make run TC=tc_sanity WAVE=1          # 仅仿真冒烟用例并导出 USDB 波形
 #   make all TC=tc_random SEED=42 WAVE=1  # 编译+指定种子复现随机用例并打波形
 #   make regress                          # 多种子回归 + 收集覆盖率数据库
 #   make gui TC=tc_random SEED=42         # 用 UVD 打开指定用例的设计库与波形
 #   make cov_gui TC=tc_random SEED=42     # 用 UVD 打开指定用例的覆盖率数据库
-#   make clean                            # 清理除 Makefile 外的全部临时产物
+#   make clean                            # 仅清理已知仿真产物
 # ============================================================================
 # 1. DUT 与激励参数
 TOP      := @@TOP_MODULE@@
@@ -37,8 +37,14 @@ TIMESCALE      := 1ns/1ps
 DPI_SRCS       :=
 
 # 4. 功能开关（0: 关闭, 1: 开启）
-WAVE           ?= 1
-COV            ?= 0
+MODE ?= normal
+ifeq ($(filter $(MODE),debug normal fast coverage),)
+  $(error MODE must be debug, normal, fast or coverage)
+endif
+WAVE ?= $(if $(filter debug,$(MODE)),1,0)
+COV  ?= $(if $(filter coverage,$(MODE)),1,0)
+VERBOSITY ?= $(if $(filter debug,$(MODE)),DEBUG,$(if $(filter fast,$(MODE)),WARN,INFO))
+EXTRA_ARGS ?=
 
 # 5. 覆盖率指标与独立输出目录
 COV_METRICS    := stmt,cond,tgl,fsm,assert,group
@@ -89,6 +95,7 @@ endif
 # 仿真选项组装 (uvsim)
 # ==============================================================================
 SIM_OPTS := -logfile $(LOG_DIR)/sim_$(RUN_TAG).log
+SIM_OPTS += +VERBOSITY=$(VERBOSITY) $(EXTRA_ARGS)
 SIM_OPTS += +TC=$(TC_CLEAN)
 SIM_OPTS += +TXN_NUM=$(strip $(TXN_NUM))
 
@@ -111,7 +118,8 @@ endif
 # ==============================================================================
 .PHONY: all comp sim run regress wave gui cov_gui clean
 
-all: comp sim
+all: comp
+	@$(MAKE) --no-print-directory sim
 
 comp:
 	@mkdir -p $(LOG_DIR)
@@ -179,6 +187,7 @@ regress:
 		for sd in $(REGRESS_SEEDS); do \
 			TOTAL_CNT=$$((TOTAL_CNT + 1)); \
 			echo ">>> [$$TOTAL_CNT] Running TC=$$tc SEED=$$sd TXN_NUM=$(strip $(TXN_NUM))"; \
+			rm -f "$(LOG_DIR)/sim_$${tc}_$${sd}.log" || exit 1; \
 			$(MAKE) --no-print-directory sim \
 				TC="$$tc" \
 				SEED="$$sd" \
@@ -187,16 +196,14 @@ regress:
 				COV="$(REGRESS_COV)"; \
 			RC=$$?; \
 			LOG_FILE="$(LOG_DIR)/sim_$${tc}_$${sd}.log"; \
-			if [ $$RC -ne 0 ]; then \
-				STATUS="FAIL (exit=$$RC)"; \
-				FAIL_CNT=$$((FAIL_CNT + 1)); \
-			elif [ -f "$$LOG_FILE" ] && grep -Eq '$(FAIL_PATTERN)' "$$LOG_FILE"; then \
-				STATUS="FAIL (log error)"; \
-				FAIL_CNT=$$((FAIL_CNT + 1)); \
-			else \
-				STATUS="PASS"; \
-				PASS_CNT=$$((PASS_CNT + 1)); \
-			fi; \
+			if [ ! -s "$$LOG_FILE" ]; then STATUS=ERROR; \
+			elif grep -Eq 'WATCHDOG TIMEOUT|DRAIN TIMEOUT' "$$LOG_FILE"; then STATUS=TIMEOUT; \
+			elif grep -Eq '$(FAIL_PATTERN)|SIMULATION FAIL' "$$LOG_FILE"; then STATUS=FAIL; \
+			elif [ $$RC -ne 0 ]; then STATUS=ERROR; \
+			elif grep -q 'BYPASS_SCB UNCHECKED' "$$LOG_FILE"; then STATUS=UNCHECKED; \
+			elif [ "$$(grep -Ec '\[TB_TOP\] SIMULATION PASS +[|]' "$$LOG_FILE")" = 1 ]; then STATUS=PASS; \
+			else STATUS=ERROR; fi; \
+			if [ "$$STATUS" = PASS ]; then PASS_CNT=$$((PASS_CNT+1)); else FAIL_CNT=$$((FAIL_CNT+1)); fi; \
 			printf "  %-24s SEED=%-10s : %s\n" "$$tc" "$$sd" "$$STATUS" | tee -a "$$SUMMARY_LOG"; \
 		done; \
 	done; \
@@ -204,7 +211,7 @@ regress:
 	echo "  回归汇总: Total=$$TOTAL_CNT, PASS=$$PASS_CNT, FAIL=$$FAIL_CNT" | tee -a "$$SUMMARY_LOG"; \
 	echo "  报告路径: $$SUMMARY_LOG" | tee -a "$$SUMMARY_LOG"; \
 	echo "========================================================================" | tee -a "$$SUMMARY_LOG"; \
-	if [ $$FAIL_CNT -ne 0 ]; then exit 1; fi
+	if [ $$TOTAL_CNT -eq 0 ] || [ $$FAIL_CNT -ne 0 ]; then exit 1; fi
 
 gui:
 	@DB_PATH=$$(find . -maxdepth 1 -name '*.db' | head -n 1); \
@@ -226,4 +233,5 @@ cov_gui:
 
 # 清理当前目录下除 Makefile 外的全部文件与目录（含隐藏文件）
 clean:
-	@find . -mindepth 1 -maxdepth 1 ! -name '$(MAKEFILE_NAME)' -exec rm -rf {} +
+	@rm -f ./uvsim ./log/comp.log ./log/sim_*.log ./log/regress_summary.log ./wave/wave_*.usdb
+	@rm -rf ./cov/uvs.cdb ./cov/.comp_base.cdb ./cov/*/uvs.cdb
