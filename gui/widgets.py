@@ -194,6 +194,7 @@ class GridTable(ttk.Frame):
         self.on_add, self.on_remove, self.confirm_remove = on_add, on_remove, confirm_remove
         self.rows, self.index, self.editor = [], {}, None
         self.unique, self.first_label = unique, first_label
+        self.auto_height = not show_top
         self.top = ttk.Frame(self,style="Card.TFrame")
         if show_top:
             self.top.pack(fill="x",pady=(0,7))
@@ -211,6 +212,7 @@ class GridTable(ttk.Frame):
         tree.pack(fill="both",expand=True)
         tree.configure(yscrollcommand=y.set,xscrollcommand=x.set)
         tree.tag_configure('odd',background=PAL['zebra'])
+        tree.tag_configure('new',background=PAL['new_row'])
         tree.bind("<Double-1>", self.at)
         tree.bind("<ButtonRelease-1>",self.action)
         tree.bind("<Return>",lambda _:self.edit_selected())
@@ -303,6 +305,8 @@ class GridTable(ttk.Frame):
             w.bind("<<ComboboxSelected>>",lambda _:self.tree.focus_set())
         else:
             w = ttk.Entry(self.tree,textvariable=var,font="TkFixedFont")
+        if self.tree.tag_has("new", row.id):
+            w.configure(style="New."+w.winfo_class())
         self.editor = w
         x,y,width,height = bounds
         w.place(x=x,y=y,width=width,height=height)
@@ -335,9 +339,19 @@ class GridTable(ttk.Frame):
         row = self.add_row()
         if self.on_add:
             self.on_add(row)
-        self.tree.selection_set(row.id)
+        self.mark_new(row)
         self.after_idle(lambda:self.edit(row,0) if row.id in self.index else None)
         return row
+
+    def mark_new(self, row):
+        self.tree.item(row.id, tags=("new",))
+        self.tree.selection_set(row.id)
+        self.tree.focus(row.id)
+        self.tree.see(row.id)
+
+    def clear_marks(self):
+        for iid in self.tree.tag_has("new"):
+            self.tree.item(iid, tags=("odd" if self.tree.index(iid) % 2 else "even",))
 
     def add_row(self,values=None,_batch=False):
         values = values or {}
@@ -350,8 +364,8 @@ class GridTable(ttk.Frame):
                 var.trace_add("write",lambda *_,k=key:self.changed(row,k))
         self.rows.append(row)
         self.index[row.id] = row
-        self.tree.insert('', 'end',iid=row.id,tags=('odd' if len(self.rows)%2==0 else 'even',))
-        self.refresh(row)
+        self.tree.insert('', 'end', iid=row.id, values=self.values(row),
+                         tags=('odd' if len(self.rows)%2==0 else 'even',))
         if not _batch:
             self.layout()
         return row
@@ -376,7 +390,7 @@ class GridTable(ttk.Frame):
         else:
             data['sig'] = ''
         new = self.add_row(dict(data,custom=row.extra.get('custom',[]),rm_code=row.extra.get('rm_code','')))
-        self.tree.selection_set(new.id)
+        self.mark_new(new)
         self.edit(new,0)
         return 'break'
 
@@ -392,7 +406,7 @@ class GridTable(ttk.Frame):
         if any(len(row)>len(keys) for row in items):
             messagebox.showwarning("无法粘贴","列数过多，请按表头顺序复制数据")
         elif messagebox.askokcancel("粘贴表格",f"追加 {len(items)} 行？\n"+"\n".join(lines[:5]),parent=self):
-            self.extend([dict(zip(keys,row)) for row in items])
+            self.extend([dict(zip(keys,row)) for row in items], highlight=True)
         return "break"
 
     def delete(self):
@@ -414,13 +428,19 @@ class GridTable(ttk.Frame):
             for mode, name in v.trace_info():
                 v.trace_remove(mode,name)
 
+    def values(self, row):
+        return [c['text'](row) if 'text' in c else row.vars[c['key']].get() for c in self.columns]
+
     def refresh(self,changed=None):
         for r in ([changed] if changed else self.rows):
-            self.tree.item(r.id,values=[c['text'](r) if 'text' in c else r.vars[c['key']].get()
-                                         for c in self.columns])
+            self.tree.item(r.id, values=self.values(r))
 
     def get_data(self):
-        return [dict({k:v.get() for k,v in r.vars.items()},**copy.deepcopy(r.extra)) for r in self.rows]
+        data = [{k:v.get() for k,v in r.vars.items()} for r in self.rows]
+        if self.extras:
+            for item, row in zip(data, self.rows):
+                item.update(copy.deepcopy(row.extra))
+        return data
 
     def set_data(self,data):
         self.finish()
@@ -432,44 +452,70 @@ class GridTable(ttk.Frame):
         self.extend(data)
 
     def layout(self):
-        self.tree.configure(height=max(2,min(len(self.rows),5 if 'beats' in self.tree['columns'] else 12)))
+        if self.auto_height:
+            self.tree.configure(height=max(2,min(len(self.rows),12)))
         if self.on_layout:
-            self.after_idle(self.on_layout)
+            if self.auto_height:
+                self.after_idle(self.on_layout)
+            else:
+                self.on_layout()
 
-    def extend(self,data):
+    def extend(self, data, highlight=False):
+        start = len(self.rows)
         for d in data:
             self.add_row(d,_batch=True)
+        if highlight and len(self.rows) > start:
+            for row in self.rows[start+1:]:
+                self.tree.item(row.id, tags=("new",))
+            self.mark_new(self.rows[start])
         self.layout()
 
+    def sync_data(self, old, new):
+        """Reuse unchanged rows and their Tk variables, selection and scroll position."""
+        key = self.columns[0]["key"]
+        selected = {r.vars[key].get() for r in self.selected()}
+        rows = self.rows[:]
+        keep = {row.id for row, a, b in zip(rows, old, new) if a == b}
+        for row in rows:
+            if row.id not in keep:
+                self.tree.delete(row.id)
+                del self.index[row.id]
+                self.release(row)
+        self.rows.clear()
+        for i, values in enumerate(new):
+            if i < len(rows) and rows[i].id in keep:
+                self.rows.append(rows[i])
+            else:
+                row = self.add_row(values, _batch=True)
+                self.tree.move(row.id, "", i)
+                if values.get(key) in selected:
+                    self.tree.selection_add(row.id)
 
-class OutputPanels(ttk.PanedWindow):
-    """Draggable 35% light operation log + 65% dark compile/run terminal."""
+
+class OutputPanels(tk.PanedWindow):
+    """Keep both panes usable after switching views, including on narrow windows."""
 
     def __init__(self, master):
-        super().__init__(master, orient="horizontal")
-        self._sash_inited = False
+        super().__init__(master, orient="horizontal", bd=0, sashwidth=6, relief="flat")
         self.auto_scroll = tk.BooleanVar(value=True)
-        p_log, self.log_text = self._make_log_panel()
-        p_run, self.run_text = self._make_term_panel()
-        self.log_panel,self.run_panel=p_log,p_run
-        self.add(p_log, weight=35)
-        self.add(p_run, weight=65)
-        self.bind("<Configure>", self._init_sash)
+        self.log_panel, self.log_text = self._make_log_panel()
+        self.run_panel, self.run_text = self._make_term_panel()
+        self.select_view("双栏")
+        self.bind("<Map>", self._split)
 
-    def select_view(self,view):
+    def select_view(self, view):
         for child in self.panes():
             self.forget(child)
-        if view!="终端":
-            self.add(self.log_panel,weight=35)
-        if view!="操作":
-            self.add(self.run_panel,weight=65)
-        if view=="双栏":
-            self.after_idle(lambda:self.sashpos(0,int(self.winfo_width()*0.35)) if len(self.panes())==2 else None)
+        if view != "终端":
+            self.add(self.log_panel, minsize=200, stretch="always")
+        if view != "操作":
+            self.add(self.run_panel, minsize=200, stretch="always")
+        if view == "双栏":
+            self.after_idle(self._split)
 
-    def _init_sash(self, e):
-        if not self._sash_inited and e.width > 100 and len(self.panes())==2:
-            self._sash_inited = True
-            self.after_idle(lambda w=e.width: self.sashpos(0, int(w * 0.35)) if len(self.panes())==2 else None)
+    def _split(self, event=None):
+        if self.winfo_width() > 400 and len(self.panes()) == 2:
+            self.sash_place(0, int(self.winfo_width() * 0.4), 0)
 
     @staticmethod
     def clear_text(t: tk.Text):

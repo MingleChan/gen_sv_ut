@@ -66,6 +66,7 @@ def ports(app, page):
     app.checked=set()
     # Keep tree items and change their visibility instead of rebuilding all rows on search.
     cached={}
+    search_text = {row[0]: " ".join(map(str, row)).lower() for row in rows}
     def display(*_):
         needle=query.get().strip().lower()
         category=filt.get()
@@ -81,9 +82,8 @@ def ports(app, page):
             status=config.get(n,"未配置") if n in inputs else ("有检查" if n in app.checked else "未检查") if dr in ("output","inout") else "—"
             if category not in ("全部",dr,status):
                 continue
-            text=" ".join(map(str,row))
-            if needle and not (pattern.search(text) if pattern else
-                 fnmatch.fnmatchcase(n.lower(),needle) if "*" in needle or "?" in needle else needle in text.lower()):
+            if needle and not (pattern.search(search_text[n]) if pattern else
+                 fnmatch.fnmatchcase(n.lower(),needle) if "*" in needle or "?" in needle else needle in search_text[n]):
                 continue
             values=(*row[:5],status,row[6])
             if n not in cached:
@@ -134,7 +134,7 @@ def ports(app, page):
         if not names:
             app.log("请选择尚未配置的输入端口")
             return
-        app.t_stim.extend([dict(sig=n, typ="rand") for n in names])
+        app.t_stim.extend([dict(sig=n, typ="rand") for n in names], highlight=True)
         app.tabs.select(2)
 
     def sample():

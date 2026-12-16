@@ -118,7 +118,7 @@ def actions(a):
     stim.actions.append(("批量设置约束",lambda:constrain(a)))
     ttk.Button(stim.top,text="约束助手",command=lambda:constrain(a)).pack(side="left")
     def detail(grid,title,describe):
-        frame=ttk.Frame(grid.master.master,style="Card.TFrame",padding=10)
+        frame=ttk.Frame(a.pages[1 if grid is stim else 2].inner,style="Card.TFrame",padding=10)
         frame.pack(fill="x",pady=5)
         ttk.Label(frame,text=title,style="CardTitle.TLabel").pack(anchor="w")
         text=ttk.Label(frame,style="Card.TLabel",font="TkFixedFont",padding=(0,6),wraplength=780)
@@ -144,8 +144,21 @@ def actions(a):
         code = P._mask_sv_comments(r.extra.get("rm_code") or "")
         from .workbench import check_fields
         checks = check_fields(code)
-        overrides = ', '.join(f"{item['sig']} = {item['val']}" for item in r.extra.get("custom",[]))
-        return (f"{r.vars['name'].get()}    /    {kind}    /    {a.model_label(kind)}\n"
+        meta = r.extra.get("meta") or {}
+        sources = meta.get("custom_sources", {})
+        overrides = []
+        for item in r.extra.get("custom", []):
+            sig = item["sig"]
+            owner = sources.get(sig, {}).get("class")
+            label = f"{owner}." if owner and owner != meta.get("class_name") else ""
+            overrides.append(f"{label}{sig} = {item['val']}")
+        overrides = ", ".join(overrides)
+        source = ""
+        if meta.get("rm_def_class"):
+            source = f"    {meta['rm_def_class']}::{meta['rm_fn']}"
+        if meta.get("complex_custom"):
+            overrides += "  （含复杂逻辑，请核对源码）"
+        return (f"{r.vars['name'].get()}    /    {kind}    /    {a.model_label(kind, meta)}{source}\n"
                 f"用例覆盖    {overrides or '无'}\n"
                 f"直接启用    {', '.join(sorted(checks)) or '未识别'}\n"
                 f"待核对      {', '.join(n for n in a.popups.outputs if n not in checks) or '无'}")

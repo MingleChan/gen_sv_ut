@@ -88,10 +88,18 @@ def build(a):
     ttk.Label(cond,text="输入采样条件").pack(side="left",padx=5)
     button(cond,"应用到选中指令",lambda:gate(a),side="right")
     ttk.Entry(cond,textvariable=a.in_cond,font="TkFixedFont").pack(fill="x",expand=True)
-    a.pages = [ScrollableFrame(p) for p in pages[1:4]]
-    for area in a.pages:
-        area.pack(fill='both',expand=True)
-    a._build_tables(*(area.inner for area in a.pages))
+    a.pages = []
+    tables = []
+    for page, height in zip(pages[1:4], (210, 130, 155)):
+        split = tk.PanedWindow(page, orient="vertical", bd=0, sashwidth=6, relief="flat")
+        split.pack(fill="both", expand=True)
+        table = ttk.Frame(split)
+        detail = ScrollableFrame(split)
+        split.add(table, minsize=180, stretch="always")
+        split.add(detail, minsize=55, height=height, stretch="never")
+        tables.append(table)
+        a.pages.append(detail)
+    a._build_tables(*tables)
     a.timeline = W.Wave(a.pages[0].inner)
     a.timeline.pack(fill="x",pady=6)
     from .helpers import actions
@@ -112,8 +120,13 @@ def build(a):
     a.bottom = ttk.Frame(a.v_pane)
     statusbar = ttk.Frame(a.bottom)
     statusbar.pack(fill="x")
+    def show_output(view):
+        if not a.outputs.winfo_manager():
+            a.toggle_output()
+        a.outputs.select_view(view)
     for view in ("终端","操作","双栏"):
-        button(statusbar,view,lambda v=view:a.outputs.select_view(v),"Link.TButton","right")
+        button(statusbar,view,lambda v=view:show_output(v),"Link.TButton","right")
+    a.sync_button = button(statusbar,"同步代码",lambda:a.live.request(),"Link.TButton","right")
     a.status = ttk.Label(statusbar,width=1,padding=4,cursor="hand2")
     a.status.pack(fill="x",expand=True,side="left")
     a.status.bind("<Button-1>",lambda _:messagebox.showinfo("配置提示","\n".join(a.diagnostics),parent=r) if a.diagnostics else None)
@@ -206,7 +219,7 @@ def theme(a,dark):
     a.gui["dark"]=dark
     PAL.update(LIGHT)
     if dark:
-        PAL.update(bg="#181D27",card="#222A38",card_alt="#1F2633",head="#283245",zebra="#273142",
+        PAL.update(bg="#181D27",card="#222A38",card_alt="#1F2633",head="#283245",zebra="#273142",new_row="#175848",
                    border="#39465A",fg="#E0E8F6",title="#F1F5FF",muted="#A6B5CB",primary="#3169C9",success="#087C70")
     st=ttk.Style(a.root)
     for prefix,bg in [("",'bg'),('Card','card'),('Head','head'),('Action','card_alt')]:
@@ -219,6 +232,9 @@ def theme(a,dark):
         bg = PAL['head' if kind=='Treeview.Heading' else 'card']
         st.configure(kind,background=bg,fieldbackground=bg,foreground=PAL['fg'],bordercolor=PAL['border'],
                      lightcolor=bg,darkcolor=bg,arrowcolor=PAL['muted'],insertcolor=PAL['fg'])
+    for kind in ("TEntry", "TCombobox"):
+        st.configure("New."+kind, fieldbackground=PAL["new_row"])
+        st.map("New."+kind, fieldbackground=[("readonly",PAL["new_row"])])
     st.map("TButton",background=[("active",PAL["head"])])
     for kind in ['TCombobox','TEntry']:
         st.map(kind,fieldbackground=[('readonly',PAL['card_alt'])])
@@ -233,11 +249,13 @@ def theme(a,dark):
             w.configure(bg=PAL['card'],highlightbackground=PAL['border'])
         elif isinstance(w,ttk.Treeview):
             w.tag_configure('odd',background=PAL['zebra'])
+            w.tag_configure('new',background=PAL['new_row'])
         for child in w.winfo_children():
             paint(child)
     paint(a.root)
     for area in a.pages:
-        area.canvas.configure(bg=PAL["bg"])
+        area.master.configure(bg=PAL['border'])
+        area.canvas.configure(bg=PAL['bg'])
     a.outputs.log_text.configure(bg=PAL['card'],fg=PAL['fg'])
     st.configure("Horizontal.TProgressbar",background=PAL["primary"],troughcolor=PAL["head"],thickness=6,bordercolor=PAL["border"])
     st.configure("Link.TButton",background=PAL['head'],foreground=PAL['muted'])

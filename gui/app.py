@@ -60,6 +60,8 @@ class App:
                             ("<F7>",lambda:self.run_make("sim")), ("<Shift-F5>",self.cancel)]:
             root.bind(key,lambda e,fn=action:fn())
         self.check()
+        from .live import LiveSync
+        self.live = LiveSync(self)
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         if 0.2<self.gui.get("split",0)<0.9:
             def restore(event):
@@ -293,13 +295,29 @@ class App:
         results=[s for k,s in self.gui.get("last_regression",{}).items() if k.startswith(tc+"/")]
         return next((s for s in results if s!="PASS"),"PASS" if results else "未运行")
 
-    def model_label(self,kind):
+    def model_label(self,kind,meta=None):
+        if meta and meta.get("origin") == "external":
+            if meta.get("multi_rm"):
+                return "多个 RM"
+            if meta.get("rm_base"):
+                return meta["rm_base"].upper() + (f"  /  {meta['rm_param']}" if meta.get("rm_param") else "")
         r = self._row_instr(kind,quiet=True)
         return (P.infer_rm(r)[0].upper()+"  /  "+", ".join(map(str,r["lat"]))) if r else "—"
 
+    @staticmethod
+    def rm_status(row):
+        meta = row.extra.get("meta") or {}
+        if meta.get("multi_rm"):
+            return "多个 RM"
+        if meta.get("origin") == "external" and not meta.get("rm_file"):
+            return "待核对"
+        if row.extra.get("rm_code"):
+            return "共享 RM" if meta.get("rm_shared") else "已编辑"
+        return "待填写"
+
     def _build_tables(self, parent, stim, cases):
         c_instr = make_card(parent)
-        c_instr.pack(fill="x", pady=(0, 6))
+        c_instr.pack(fill="both", expand=True, pady=(0, 6))
         self.t_instr = GridTable(
             c_instr,
             [
@@ -318,10 +336,10 @@ class App:
             on_layout=self._fit,
             unique=lambda s: s.strip(), first_label="指令类型名 ",
         )
-        self.t_instr.pack(fill="x", padx=8, pady=6)
+        self.t_instr.pack(fill="both", expand=True, padx=8, pady=6)
 
         c_stim = make_card(stim)
-        c_stim.pack(fill="x", pady=(0, 6))
+        c_stim.pack(fill="both", expand=True, pady=(0, 6))
         self.t_stim = GridTable(
             c_stim,
             [
@@ -339,10 +357,10 @@ class App:
             on_change=self._stim_changed, on_layout=self._fit,
             unique=lambda s: s.strip(), first_label="信号 ",
         )
-        self.t_stim.pack(fill="x", padx=8, pady=6)
+        self.t_stim.pack(fill="both", expand=True, padx=8, pady=6)
 
         c_case = make_card(cases)
-        c_case.pack(fill="x", pady=(0, 2))
+        c_case.pack(fill="both", expand=True, pady=(0, 2))
         self.t_case = GridTable(
             c_case,
             [
@@ -351,7 +369,7 @@ class App:
                 {"key": "kind", "title": "指令类型", "kind": "combo", "width": 16, "values": self._kind_names,
                  "tip": "来自指令类型表第1列；据此推断RM类型(comb/pipe/multicycle)并生成build()"},
                 {"key":"model","title":"模型 / 输出拍","kind":"label","width":16,
-                 "text":lambda r:self.model_label(r.vars["kind"].get())},
+                 "text":lambda r:self.model_label(r.vars["kind"].get(), r.extra.get("meta"))},
                 {"key":"result","title":"最近回归","kind":"label","width":12,
                  "text":lambda r:self.last_result(r)},
                 {"key": "custom_btn", "title": "自定义信号", "kind": "button", "width": 14, "data_key": "custom",
@@ -361,7 +379,7 @@ class App:
                  "command": self.edit_custom},
                 {"key": "rm_btn", "title": "RM判定", "kind": "button", "width": 11,
                  "tip": "编辑RM的 calc_expected/calc_multicycle 整个函数；选择指令类型或已有RM代码时可点击",
-                 "text": lambda r: "已编辑" if r.extra["rm_code"] else "待填写",
+                 "text": self.rm_status,
                  "style_fn": lambda r: "Accent.TButton" if r.extra["rm_code"] else "TButton",
                  "enabled": lambda r: bool(
                      r.vars["kind"].get().strip()
@@ -375,7 +393,7 @@ class App:
             on_remove=self._case_removed, confirm_remove=self._confirm_case, on_layout=self._fit,
             unique=lambda s: re.sub("^tc_", "", s.strip().lower()), first_label="用例名 ",
         )
-        self.t_case.pack(fill="x", padx=8, pady=6)
+        self.t_case.pack(fill="both", expand=True, padx=8, pady=6)
 
     def log(self, msg: str):
         if not self.loading:
@@ -417,7 +435,7 @@ class App:
                 "手写用例不可自动删除",
                 f"用例 '{name}' 来自手写文件 {src}。\n"
                 "为防止误删同文件中的其他类或手写逻辑，GUI 不会自动删除该文件。\n\n"
-                "请手动编辑或删除对应源文件（重新打开 GUI 后将自动同步移除）。\n"
+                "请手动编辑或删除对应源文件（关闭编辑窗口后自动同步）。\n"
                 "是否立即打开该源文件进行编辑？",
                 parent=self.root,
             )
@@ -454,6 +472,9 @@ class App:
         kind = case_row.vars["kind"].get().strip()
         meta = case_row.extra.get("meta") or {}
         is_ext = (meta.get("origin") == "external")
+        if is_ext and (meta.get("multi_rm") or not meta.get("rm_file")):
+            self.log("无法唯一确定 RM 实现，请在源文件中核对绑定")
+            return self.popups.edit_file(self.out_dir, meta["source_file"], self.log)
         instr = self._row_instr(kind, quiet=is_ext) if kind else None
         if kind and instr is None and not is_ext:
             messagebox.showwarning("无法推断RM", f"指令类型表中找不到有效的指令 '{kind}'", parent=self.root)
@@ -478,7 +499,11 @@ class App:
 
     # ------------------------------------------------------------ state & run
     def _load(self):
-        sync_msgs = S.sync_from_code(self.out_dir, self.cfg)
+        if self.gui.get("draft") and self.cfg.get("file_hashes"):
+            # Keep saved drafts intact until the background conflict check.
+            sync_msgs = []
+        else:
+            sync_msgs = S.sync_from_code(self.out_dir, self.cfg)
         g = self.gui
         self.loading = True
         try:
@@ -515,6 +540,8 @@ class App:
         try:
             C.save(self.out_dir, self.cfg)
             self.saved = self.snapshot()
+            for table in self.tables:
+                table.clear_marks()
             self.check()
             return True
         except OSError as ex:
@@ -566,7 +593,7 @@ class App:
         if self.cfg.get("file_hashes"):
             _,_,changed,deleted,_ = S._detect_disk_changes(self.out_dir,self.cfg['file_hashes'],self.cfg.get('file_stats',{}))
             if changed or deleted:
-                messagebox.showwarning("检测到外部修改","请重新打开工程同步磁盘修改后再生成。\n"+"\n".join(sorted(changed | deleted)),parent=self.root)
+                messagebox.showwarning("检测到外部修改","请点击“同步代码”核对磁盘修改后再生成。\n"+"\n".join(sorted(changed | deleted)),parent=self.root)
                 return False
         self.log("开始生成代码...")
         try:
@@ -583,6 +610,7 @@ class App:
         for m in msgs:
             self.log(m)
         S.update_snapshot(self.out_dir, self.cfg)
+        self.live.notify("")
         self.gui.pop("draft",None)
         self.built=None
         self.run_state="已生成"

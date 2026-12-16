@@ -596,15 +596,12 @@ _BUILTIN_RM_CLASSES = frozenset({"dut_rm_base", "dut_rm_comb", "dut_rm_pipe", "d
 def infer_rm_for_case(
     instr: Optional[Dict[str, Any]], meta: Optional[Dict[str, Any]] = None
 ) -> Tuple[str, int, bool, str]:
-    """Return (rtype, n, multi_out, func_name), respecting external RM metadata when kind is empty."""
+    """Return (rtype, n, multi_out, func_name), preferring the actual binding for hand-written cases."""
     m = meta or {}
-    if instr is not None:
+    if instr is not None and not (m.get("origin") == "external" and m.get("rm_base")):
         rtype, n = infer_rm(instr)
         multi_out = len(instr["lat"]) > 1
         fn = rm_func_name(rtype, multi_out)
-        if m.get("origin") == "external" and m.get("rm_base") == rtype and m.get("rm_fn"):
-            fn = m["rm_fn"]
-            multi_out = (fn == "calc_pipe_expected")
         return rtype, n, multi_out, fn
     if m.get("origin") == "external" and m.get("rm_base") in ("comb", "pipe", "multicycle"):
         rtype = m["rm_base"]
@@ -762,18 +759,22 @@ def _find_class_span(raw_text: str, class_name: str) -> Optional[Tuple[int, int,
     return None
 
 
+def _mask_strings(masked: str) -> str:
+    return re.sub(r'"(?:\\.|[^"\\])*"', lambda m: " " * len(m[0]), masked)
+
+
 def _find_method_span(body_masked: str, func_name: str) -> Optional[Tuple[int, int, str]]:
-    """Return (start, end, inner_body) for `function ... <func_name>(...); ... endfunction` inside class body."""
+    """Use the same spans for reading and patching, including inline methods."""
     pat = re.compile(
-        r"^[ \t]*(?:(?:virtual|static|protected|local)\s+)*function\b[^\n;]*?\b"
+        r"(?<!\w)[ \t]*(?:(?:virtual|static|protected|local)\s+)*function\b[^;()]*?\b"
         + re.escape(func_name)
-        + r"\s*(?:\([^;]*\))?\s*;(.*?)^[ \t]*endfunction\b[^\n]*\n?",
-        re.M | re.S,
+        + r"\s*(?:\([^;]*\))?\s*;(.*?)\bendfunction\b(?:[ \t]*:[ \t]*\w+)?[ \t]*\n?",
+        re.S,
     )
-    m = pat.search(body_masked)
+    m = pat.search(_mask_strings(body_masked))
     if not m:
         return None
-    return m.start(), m.end(), m.group(1)
+    return m.start(), m.end(), body_masked[m.start(1):m.end(1)]
 
 
 def _leading_comment_start(text: str, pos: int) -> int:
@@ -801,14 +802,19 @@ def _patch_tc_customize_txn(
     body_masked = _mask_sv_comments(body_raw)
     m_span = _find_method_span(body_masked, "customize_txn")
 
-    if custom_lines:
+    if custom_lines or (m_span and not use_super):
         base_call = "        super.customize_txn(txn);" if use_super else "        dut_protocol::apply_ctrl_defaults(txn);"
-        new_fn = (
-            "    virtual function void customize_txn(dut_txn txn);\n"
-            f"{base_call}\n"
-            + "\n".join(custom_lines)
-            + "\n    endfunction\n"
-        )
+        if m_span and not use_super and "apply_ctrl_defaults" not in m_span[2]:
+            base_call = ""
+        header = "    virtual function void customize_txn(dut_txn txn);"
+        if m_span:
+            header = body_raw[m_span[0]:body_masked.index(";", m_span[0])+1]
+            arg = re.search(r"\bdut_txn\s+(\w+)\s*\)", _mask_sv_comments(header))
+            if not arg:
+                raise PatchError(f"无法确认 {class_name} 的 customize_txn 参数，请直接编辑 {rel_path}")
+            base_call = base_call.replace("(txn)", f"({arg[1]})")
+            custom_lines = [line.replace("txn.", arg[1]+".", 1) for line in custom_lines]
+        new_fn = "\n".join([header, base_call, *custom_lines, "    endfunction", ""])
         if m_span is not None:
             new_body = body_raw[:m_span[0]] + new_fn + body_raw[m_span[1]:]
         else:
@@ -835,6 +841,9 @@ def _patch_tc_customize_txn(
     return raw_text[:bstart] + new_body + raw_text[bend:]
 
 
+ADD_RM = re.compile(r"\b(?:this\s*\.\s*)?env\s*\.\s*add_rm\s*\(")
+
+
 def _patch_tc_build_kind(raw_text: str, class_name: str, new_kind: str, rel_path: str) -> str:
     """In-place update the `kinds` argument of the single `env.add_rm(...)` call in `class_name::build()`."""
     span = _find_class_span(raw_text, class_name)
@@ -850,7 +859,7 @@ def _patch_tc_build_kind(raw_text: str, class_name: str, new_kind: str, rel_path
     fn_raw = body_raw[fn_start:fn_end]
     fn_masked = body_masked[fn_start:fn_end]
 
-    calls = list(re.finditer(r"\b(?:this\.)?env\.add_rm\s*\(", fn_masked))
+    calls = list(ADD_RM.finditer(_mask_strings(fn_masked)))
     if len(calls) != 1:
         raise PatchError(f"类 {class_name} ({rel_path}) 的 build() 中存在 {len(calls)} 处 env.add_rm 调用，请直接编辑源文件")
     open_idx = calls[0].end() - 1
@@ -928,12 +937,16 @@ def _patch_rm_class_inplace(
 
 
 # ------------------------------------------------------------------ entry point
+def sv_files(directory):
+    return sorted(fp for fp in directory.rglob("*.sv*") if fp.suffix in (".sv", ".svh"))
+
+
 def _scan_external_test_names(tests_dir: pathlib.Path, gui_tc_set: Set[str]) -> Dict[str, str]:
-    """Scan tb/tests/**/*.sv for hand-written (non-TC_MARK) `DUT_REGISTER_TEST` names -> rel_path."""
+    """Scan SV sources and headers for hand-written (non-TC_MARK) `DUT_REGISTER_TEST` names -> rel_path."""
     found: Dict[str, str] = {}
     if not tests_dir.is_dir():
         return found
-    for fp in sorted(tests_dir.rglob("*.sv")):
+    for fp in sv_files(tests_dir):
         try:
             txt = fp.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
@@ -1068,7 +1081,7 @@ def apply_all(
         src_rel = meta.get("source_file") or ""
         cls_name = meta.get("class_name") or orig_name
         if not src_rel:
-            raise PatchError(f"手写用例 '{orig_name}' 缺少源文件路径信息，请重新打开 GUI 同步后再试")
+            raise PatchError(f"手写用例 '{orig_name}' 缺少源文件路径信息，请同步代码后再试")
 
         if name_changed:
             raise PatchError(
@@ -1120,7 +1133,12 @@ def apply_all(
                     f"手写用例 '{orig_name}' 的自定义信号 {', '.join(removed_inherited)} 来自父类 customize_txn()，"
                     "无法仅在子类删除；请直接编辑父类文件"
                 )
-            custom_lines = _validate_custom_lines(orig_name, cur_custom, in_sigs)
+            # Leave unchanged inherited signals live, so future parent edits
+            # still reach this case. Only materialize explicit child overrides.
+            inherited = meta.get("inherited_values", {})
+            lines = _validate_custom_lines(orig_name, cur_custom, in_sigs)
+            custom_lines = [line for line, item in zip(lines, cur_custom)
+                            if inherited.get(item["sig"]) != item["val"]]
             fp, buf = _get_buf(src_rel)
             ext_buffers[fp] = _patch_tc_customize_txn(
                 buf, cls_name, custom_lines, bool(meta.get("parent_has_custom")), src_rel
@@ -1128,6 +1146,8 @@ def apply_all(
             ext_patched_labels.setdefault(fp, []).append(f"{cls_name}::customize_txn")
 
         if rm_changed:
+            if meta.get("multi_rm"):
+                raise PatchError(f"手写用例 '{orig_name}' 存在多个 RM 绑定，请直接编辑 {src_rel}")
             rm_rel = meta.get("rm_file") or ""
             rm_def_cls = meta.get("rm_def_class") or ""
             if not rm_rel or not rm_def_cls:
@@ -1331,6 +1351,14 @@ def apply_all(
     cfg["generated_tcs"] = list(tcs)
     # ---- 8. Refresh snapshots in cfg so subsequent generates without edits are clean no-ops
     for meta, new_snap in ext_updated_snaps:
+        if (meta.get("snapshot") or {}).get("custom") != new_snap["custom"]:
+            inherited = meta.get("inherited_values", {})
+            meta["custom_sources"] = {
+                x["sig"]: (meta.get("parent_sources", {}).get(x["sig"], {})
+                           if inherited.get(x["sig"]) == x["val"] else
+                           {"class": meta["class_name"], "file": meta["source_file"]})
+                for x in new_snap["custom"]
+            }
         meta["snapshot"] = new_snap
     # Propagate shared RM changes to sibling external cases sharing the same modified (rm_file, rm_def_class)
     if modified_rm_codes:

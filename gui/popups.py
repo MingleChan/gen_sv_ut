@@ -523,6 +523,13 @@ class PopupManager:
         def on_row_removed(_row: Row):
             sync_list_state()
 
+        def owner(row):
+            sig = row.vars["sig"].get()
+            value = row.vars["val"].get()
+            if meta.get("inherited_values", {}).get(sig) == value:
+                return meta.get("parent_sources", {}).get(sig, {}).get("class", "父类")
+            return "当前用例"
+
         tbl = GridTable(
             scroll.inner,
             [
@@ -530,7 +537,8 @@ class PopupManager:
                  "tip": "dut_txn 的输入信号 (下拉选择)"},
                 {"key": "val", "title": "值", "kind": "entry", "width": 28, "weight": 1,
                  "tip": "SV 表达式/字面量，如 1'b1、'h5A、8'd10"},
-            ],
+            ] + ([{"key": "owner", "title": "来源", "kind": "label", "width": 18, "text": owner}]
+                 if is_ext else []),
             unique=lambda s: s.strip(), first_label="信号 ", show_top=False,
             on_add=on_row_added, on_remove=on_row_removed, on_layout=fit_popup,
         )

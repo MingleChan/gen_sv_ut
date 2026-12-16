@@ -69,7 +69,8 @@ PAL = {
     "primary_h": "#1D4ED8",
     "success": "#0F766E",
     "success_h": "#115E59",
-    "zebra": "#F8FAFC",
+    "zebra": "#EFF4FA",
+    "new_row": "#C1F4DF",
     "term_bg": "#1B212C",
     "term_fg": "#D8DEE9",
 }
