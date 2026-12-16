@@ -229,30 +229,105 @@ class Window(unittest.TestCase):
         t = next(w for w in walk(win) if isinstance(w, tk.Text))
         t.focus_force()
         self.tk.update()
-        for key, start, result in [("<Control-space>", "exp_txn.check_d", "exp_txn.check_dout"),
-                                   ("<Alt-slash>", "win[3].di", "win[3].din"),
-                                   ("<Control-space>", "in_t", "in_txn")]:
-            t.delete("1.0","end")
-            t.insert("insert", start)
-            t.event_generate(key)
+        from gui.widgets import ActionMenu
+        def menu():
+            return next((w for w in walk(win) if isinstance(w, ActionMenu)), None)
+
+        def enter(value):
+            t.delete("1.0", "end")
+            t.insert("insert", value)
+            self.tk.update()
+
+        def settle():
+            self.tk.update()
+            time.sleep(.17)
+            self.tk.update()
+
+        self.assertFalse(t.bind("<Control-space>"))
+        self.assertFalse(t.bind("<Alt-slash>"))
+        for start, result in [("exp_txn.check_d", "exp_txn.check_dout"),
+                              ("win[3].di", "win[3].din"), ("in_t", "in_txn")]:
+            enter(start)
+            t.event_generate("<Tab>")
             self.tk.update()
             self.assertEqual(t.get("1.0","end-1c"), result)
-        t.delete("1.0","end")
-        t.insert("insert", "in_txn.")
-        from gui.widgets import ActionMenu
-        t.event_generate("<Control-space>")
-        self.tk.update()
-        popup = next(w for w in walk(win) if isinstance(w, ActionMenu))
+
+        enter("in_txn.")
+        self.assertIsNone(menu())
+        settle()
+        popup = menu()
+        self.assertIsNotNone(popup)
+        self.assertIs(self.tk.focus_get(), t)
+        self.assertIsNone(self.tk.grab_current())
         self.assertEqual(popup.items[0][1], "输入")
-        popup.event_generate("<Down>")
+        t.event_generate("<Down>")
         self.tk.update()
         choice = popup.items[1][0]
-        popup.event_generate("<Return>")
+        t.event_generate("<Tab>")
         self.tk.update()
         self.assertEqual(t.get("1.0","end-1c"), "in_txn."+choice)
-        self.assertFalse(popup.winfo_exists())
-        self.assertFalse(self.errors, self.errors)
+        self.assertIsNone(menu())
+
+        enter("exp_txn.")
+        settle()
+        popup = menu()
+        self.assertIsNotNone(popup)
+        for key in "check":
+            t.event_generate("<KeyPress-"+key+">")
+            self.tk.update()
+        settle()
+        self.assertIs(menu(), popup)
+        self.assertEqual(popup.items, [("check_dout", "检查标志")])
+        self.assertEqual(t.get("1.0", "end-1c"), "exp_txn.check")
+        t.event_generate("<Return>")
+        settle()
+        self.assertIsNone(menu())
+        self.assertEqual(t.get("1.0","end-1c"), "exp_txn.check\n")
+        t.event_generate("<Tab>")
+        self.assertTrue(t.get("1.0","end-1c").endswith("\t"))
+
+        # Replace only the identifier under the cursor, in a single undo step.
+        enter("in_txn.di_old;")
+        t.mark_set("insert", "1.9")
+        t.event_generate("<Tab>")
+        self.tk.update()
+        self.assertEqual(t.get("1.0", "end-1c"), "in_txn.din;")
+        self.assertEqual(t.get("insert"), ";")
+        t.edit_undo()
+        self.tk.update()
+        self.assertEqual(t.get("1.0", "end-1c"), "in_txn.di_old;")
+
+        enter("in_txn.dix")
+        t.event_generate("<BackSpace>")
+        settle()
+        self.assertEqual(menu().items, [("din", "输入")])
+        t.event_generate("<Escape>")
+        self.tk.update()
+        self.assertIsNone(menu())
+        self.assertEqual(t.get("1.0", "end-1c"), "in_txn.di")
+
+        enter("exp_txn.")
+        settle()
+        self.assertIsNotNone(menu())
+        next(w for w in walk(win) if isinstance(w, ttk.Entry)).focus_force()
+        settle()
+        self.assertIsNone(menu())
+        t.focus_force()
+        self.tk.update()
+
+        for value in ("// in_txn.", "/* note\n in_txn.", '"exp_txn.', "other.di", "in_txn.unknown"):
+            enter(value)
+            settle()
+            self.assertIsNone(menu(), value)
+        for key in ("<Escape>", "<Left>"):
+            enter("in_txn.")
+            t.event_generate(key)
+            settle()
+            self.assertIsNone(menu())
+        enter("in_txn.")
         a.popups.close_all()
+        settle()
+        self.assertFalse(self.errors, self.errors)
 
     def test_action_menu(self):
         from gui.widgets import ActionMenu

@@ -20,9 +20,7 @@ class ActionMenu(tk.Toplevel):
         self.withdraw()
         self.overrideredirect(True)
         self.owner = owner
-        self.items = items
-        self.current = 0
-        self.first = 0
+        self.code = code
         if dark is None:
             dark = PAL["card"] == "#222A38"
         if dark:
@@ -37,48 +35,65 @@ class ActionMenu(tk.Toplevel):
         hint = tkfont.nametofont("TkSmallCaptionFont")
         self.step = max(font.metrics("linespace"), hint.metrics("linespace")) + 11
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
-        self.limit = min(len(items), 10, max(1, (sh-60)//self.step-1))
-        self.width = min(sw-24, max(238, font.measure(max((n for n,_,_ in items), key=len))+
-                                   hint.measure(max((h for _,h,_ in items), key=len))+66))
-        height = self.step*(self.limit+1)+8
-        c = self.canvas = tk.Canvas(self, bg=bg, width=self.width, height=height, bd=0, highlightthickness=0)
+        capacity = min(8 if code else len(items), 10, max(1, (sh-60)//self.step-1))
+        name_width = font.measure(max((item[0] for item in items), key=len))
+        hint_width = hint.measure(max((item[1] for item in items), key=len))
+        self.width = min(sw-24, max(320 if code else 238, name_width+hint_width+66))
+        c = self.canvas = tk.Canvas(self, bg=bg, width=self.width, bd=0, highlightthickness=0)
         c.pack(padx=1, pady=1)
         c.create_text(15, self.step//2, text=title, fill=muted, anchor="w", font=hint)
         self.counter = c.create_text(self.width-15, self.step//2, fill=muted, anchor="e", font=hint)
         c.create_line(12, self.step, self.width-12, self.step, fill=border)
         self.rows = []
-        for i in range(self.limit):
+        for i in range(capacity):
             top = self.step*(i+1)+4
             mid = top+self.step//2
             self.rows.append((
                 c.create_rectangle(5, top, self.width-5, top+self.step, outline=""),
                 c.create_text(15, mid, anchor="w", font=font),
                 c.create_text(self.width-15, mid, anchor="e", font=hint)))
-        self.paint()
-        if y+height+8 > sh:
-            y -= height + (self.step if code else 4)
-        self.geometry(f"+{max(0,min(x,sw-self.width-8))}+{max(0,y)}")
-        self.bind("<Escape>", lambda _: self.dismiss())
-        self.bind("<FocusOut>", lambda _: self.dismiss())
-        self.bind("<ButtonPress>", self.click)
+        self.set_items(x, y, items)
         c.bind("<Motion>", self.hover)
         for key, delta in [("<Down>",1),("<Up>",-1),("<Button-4>",-1),("<Button-5>",1)]:
             self.bind(key, lambda e, d=delta: self.move(d))
         self.bind("<MouseWheel>", lambda e: self.move(-1 if e.delta > 0 else 1))
-        for key in ("<Return>", "<Tab>"):
-            self.bind(key, lambda _: self.dismiss(True))
         self.deiconify()
         self.lift()
+        if code:
+            # Keep keyboard focus and the insertion cursor in the editor.
+            c.bind("<Button-1>", self.hover)
+            return
+        self.bind("<Escape>", lambda _: self.dismiss())
+        self.bind("<FocusOut>", lambda _: self.dismiss())
+        self.bind("<ButtonPress>", self.click)
+        for key in ("<Return>", "<Tab>"):
+            self.bind(key, lambda _: self.dismiss(True))
         self.update_idletasks()
         self.grab_set()
         self.focus_force()
 
+    def set_items(self, x, y, items):
+        self.items = items
+        self.current = self.first = 0
+        self.limit = min(len(items), len(self.rows))
+        height = self.step*(self.limit+1)+8
+        self.canvas.configure(height=height)
+        self.paint()
+        # Keep the popup on one side of the line as the list narrows.
+        extent = self.step*(len(self.rows)+1)+8 if self.code else height
+        if y+extent+8 > self.winfo_screenheight() and y >= height+self.step:
+            y -= height + (self.step if self.code else 4)
+        y = min(y, self.winfo_screenheight()-height-8)
+        self.geometry(f"+{max(0,min(x,self.winfo_screenwidth()-self.width-8))}+{max(0,y)}")
+
     def paint(self):
         c = self.canvas
-        if len(self.items) > self.limit:
-            c.itemconfigure(self.counter, text=f"{self.current+1} / {len(self.items)}")
+        count = f"{self.current+1} / {len(self.items)}" if self.code or len(self.items)>self.limit else ""
+        c.itemconfigure(self.counter, text=count)
         for i, (rect, label, hint) in enumerate(self.rows, self.first):
-            name, shortcut, _ = self.items[i]
+            if i >= len(self.items):
+                break
+            name, shortcut = self.items[i][:2]
             active = i == self.current
             c.itemconfigure(rect, fill=self.active if active else self.bg)
             color = self.danger if name == "删除选中行" else self.accent if active else self.fg

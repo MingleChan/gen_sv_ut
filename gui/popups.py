@@ -11,7 +11,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from . import patcher as P
 from .syntax import LANG_LABELS, SYNTAX_COLORS, SyntaxHighlighter, detect_lang
 from .theme import PAL, get_font, make_card, sym
-from .widgets import ActionMenu, GridTable, Row, ToolTip
+from .completion import RMCompletion
+from .widgets import GridTable, Row, ToolTip
 
 
 class PopupManager:
@@ -215,7 +216,11 @@ class PopupManager:
             ttk.Button(tools,text=label,width=0,command=action).pack(side="left",padx=(2,6))
             field.bind("<Return>",lambda e,fn=action:fn())
         win.bind("<Control-f>",lambda _:find.focus_set())
+        completion = None
+        dark = tk.BooleanVar(value=getattr(self,"dark",False))
         def indent(_):
+            if completion:
+                completion.hide()
             prefix = re.match(r"[ \t]*",t.get("insert linestart","insert"))[0]
             t.insert("insert","\n"+prefix)
             t.see("insert")
@@ -225,53 +230,11 @@ class PopupManager:
         if isinstance(key,tuple) and key[0]=="rm":
             outs = getattr(self,"outputs",[])
             inputs = getattr(self,"inputs",[])
-            kinds = {name: "输入" for name in inputs}
-            kinds.update({name: "输出" for name in outs})
-            kinds.update({"check_"+name: "检查标志" for name in outs})
             self.signals(fr,t,initial)
             gutter.pack_forget()
             gutter.pack(side="left",fill="y",before=t)
-            feedback = ttk.Label(tools, text="", width=22)
-
-            def complete(event=None):
-                t.focus_set()
-                line = t.get("insert linestart", "insert")
-                member = re.search(r"\b(in_txn|exp_txn|win\s*\[\s*\d+\s*\])\s*\.\s*(\w*)$", line)
-                if member:
-                    prefix = member[2]
-                    names = outs + ["check_"+n for n in outs] if member[1]=="exp_txn" else inputs
-                else:
-                    prefix = re.search(r"\w*$", line)[0]
-                    names = ["exp_txn", "win[0]" if "calc_multicycle" in initial else "in_txn"]
-                    names += inputs + outs + ["check_"+n for n in outs]
-                options = list(dict.fromkeys(n for n in names if n.startswith(prefix)))
-
-                def fill(name):
-                    t.insert("insert", name[len(prefix):])
-                    t.see("insert")
-                    feedback.configure(text="已补全 " + name)
-                    t.focus_set()
-
-                if not options:
-                    feedback.configure(text="无匹配，请检查前缀")
-                elif len(options) == 1:
-                    fill(options[0])
-                else:
-                    feedback.configure(text=f"{len(options)} 项   方向键选择 · Enter 确认 · Esc 取消")
-                    items = [(n, kinds.get(n, "事务"), lambda n=n: fill(n)) for n in options]
-                    t.see("insert")
-                    t.update_idletasks()
-                    x, y, _, h = t.bbox("insert") or (0, 0, 0, 0)
-                    ActionMenu(t, t.winfo_rootx()+x, t.winfo_rooty()+y+h+3,
-                               "RM 补全", items, dark=dark.get(), code=True)
-                return "break"
-
-            for shortcut in ("<Control-space>", "<Alt-slash>"):
-                t.bind(shortcut, complete)
-            button = ttk.Button(tools, text="补全   Ctrl+Space", style="Accent.TButton", command=complete)
-            button.pack(side="left", padx=(0, 10))
-            ToolTip(button, "补全事务字段和检查标志，也可按 Alt+/")
-            feedback.pack(side="left", fill="x", expand=True)
+            completion = RMCompletion(t, inputs, outs, "calc_multicycle" in initial, dark)
+            ttk.Label(tools, text="自动提示    Tab 补全    Esc 取消").pack(side="left", padx=8)
         from tkinter import simpledialog,font
         def goto(_):
             n=simpledialog.askinteger("跳转","行号",minvalue=1,parent=win)
@@ -331,8 +294,9 @@ class PopupManager:
         if lang:
             t._highlighter = SyntaxHighlighter(t, lang)
 
-        dark = tk.BooleanVar(value=getattr(self,"dark",False))
         def recolor():
+            if completion:
+                completion.hide()
             self.dark = dark.get()
             t.tag_configure("line",background="#2B394F" if self.dark else "#F1F5F9")
             bg, fg = (PAL["term_bg"],PAL["term_fg"]) if self.dark else ("#FFFFFF","#202938")

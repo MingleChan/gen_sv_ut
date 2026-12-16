@@ -57,7 +57,7 @@ _SV_CTX_TYPE = (
 )
 
 _SV_PATTERN = re.compile(
-    rf"(?P<comment>//[^\n]*|/\*[\s\S]*?\*/)"
+    rf"(?P<comment>//[^\n]*|/\*[\s\S]*?(?:\*/|\Z))"
     rf'|(?P<string>"(?:\\.|[^"\\\n])*")'
     rf"|(?P<macro>`[A-Za-z_]\w*|\$[A-Za-z_]\w*)"
     rf"|(?P<number>\b\d*'[sS]?[bBoOdDhH][0-9a-fA-F_xXzZ?]+|'[01xXzZ]\b|\b\d[\d_]*(?:\.[\d_]+)?\b)"
