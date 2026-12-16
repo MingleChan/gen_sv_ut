@@ -178,323 +178,268 @@ class ScrollableFrame(ttk.Frame):
 
 class Row:
     def __init__(self):
-        self.vars: Dict[str, tk.StringVar] = {}
-        self.widgets: Dict[str, Any] = {}
-        self.extra: Dict[str, Any] = {}
-        self.del_btn = None
+        self.vars = {}
+        self.extra = {}
+        self.id = str(id(self))
 
 
 class GridTable(ttk.Frame):
-    """Table with '+' button (optionally inline with title); header visible only while rows exist."""
-
-    _MIN_COL_W = 48
-
-    def __init__(
-        self, master, columns: List[Dict[str, Any]], extras: Optional[Dict[str, Any]] = None,
-        on_change: Optional[Callable] = None, on_add: Optional[Callable] = None,
-        on_remove: Optional[Callable] = None, confirm_remove: Optional[Callable] = None,
-        on_layout: Optional[Callable] = None, unique: Optional[Callable[[str], str]] = None,
-        first_label: str = "", title: str = "", hint: str = "", show_top: bool = True,
-    ):
-        super().__init__(master, style="Card.TFrame")
-        self.unique, self.first_label, self._warning = unique, first_label, False
-        self._show_top = show_top
-        self.on_layout = on_layout
+    """One transient editor shared by all rows and columns."""
+    def __init__(self, master, columns, extras=None, on_change=None, on_add=None,
+                 on_remove=None, confirm_remove=None, on_layout=None, unique=None,
+                 first_label="", title="", hint="", show_top=True):
+        super().__init__(master,style="Card.TFrame")
         self.columns, self.extras = columns, extras or {}
-        self.on_change, self.on_add, self.on_remove, self.confirm_remove = (
-            on_change, on_add, on_remove, confirm_remove,
-        )
-        self.rows: List[Row] = []
-        self._head: List[Any] = []
-        self._drag = None
+        self.on_change, self.on_layout = on_change, on_layout
+        self.on_add, self.on_remove, self.confirm_remove = on_add, on_remove, confirm_remove
+        self.rows, self.index, self.editor = [], {}, None
+        self.unique, self.first_label = unique, first_label
+        self.top = ttk.Frame(self,style="Card.TFrame")
         if show_top:
-            top = ttk.Frame(self, style="Card.TFrame")
-            top.pack(fill="x")
-            if title:
-                ttk.Label(top, text=title, style="CardTitle.TLabel").pack(side="left", padx=(0, 8))
-            self.add_btn = ttk.Button(top, text="+", width=2, style="Add.TButton", command=self.trigger_add)
-            self.add_btn.pack(side="left")
-            ToolTip(self.add_btn, "新增一行")
-            if hint:
-                ttk.Label(top, text=hint, style="CardMuted.TLabel").pack(side="right")
-        else:
-            self.add_btn = None
-        self.body = ttk.Frame(self, style="Card.TFrame")
-        self._body_shown = False
-        self._default_col_widths = [self._calc_initial_col_width(col) for col in columns]
-        self._col_widths = list(self._default_col_widths)
-        self._col_weights = [col.get("weight", 0) for col in columns]
-        for j in range(len(columns)):
-            self.body.columnconfigure(j, minsize=self._col_widths[j], weight=self._col_weights[j])
+            self.top.pack(fill="x",pady=(0,7))
+            ttk.Label(self.top,text=title,style="CardTitle.TLabel").pack(side="left",padx=(0,10))
+            for label, fn in [("+ 新增",self.trigger_add),("复制",self.duplicate),("删除",self.delete)]:
+                ttk.Button(self.top,text=label,width=6,command=fn).pack(side="left",padx=2)
+        tree = self.tree = ttk.Treeview(self,show="headings",columns=[c['key'] for c in columns],height=3)
+        for col in columns:
+            tree.heading(col['key'],text=col['title'],anchor="w")
+            tree.column(col['key'],width=col['width']*9,minwidth=min(136,col['width']*8),stretch=True)
+        y = ttk.Scrollbar(self,command=tree.yview)
+        x = ttk.Scrollbar(self,orient="horizontal",command=tree.xview)
+        x.pack(side="bottom",fill="x")
+        y.pack(side="right",fill="y")
+        tree.pack(fill="both",expand=True)
+        tree.configure(yscrollcommand=y.set,xscrollcommand=x.set)
+        tree.tag_configure('odd',background=PAL['zebra'])
+        tree.bind("<Double-1>", self.at)
+        tree.bind("<ButtonRelease-1>",self.action)
+        tree.bind("<Return>",lambda _:self.edit_selected())
+        tree.bind("<Delete>",lambda _:self.delete())
+        tree.bind("<Control-d>",lambda _:self.duplicate())
+        tree.bind("<<Paste>>",self.paste)
+        tree.bind("<Configure>",lambda _:self.finish())
+        for ev in ("<MouseWheel>","<Button-4>","<Button-5>","<Button-1>"):
+            tree.bind(ev,lambda _:self.finish())
+        tree.bind("<Button-3>",self.menu)
+        self.actions = []
+        self.tip = ttk.Label(self.top,text=hint,style="CardMuted.TLabel",width=1)
+        self.tip.pack(side="right",fill="x",expand=True,padx=10)
+        tree.bind("<Motion>",self.help)
+        self.hint = hint
+        tree.bind("<Leave>",lambda _:self.tip.configure(text=hint))
 
-    def _measure_font(self, font_obj, text: str, fallback_per_char: int = 8) -> int:
-        if isinstance(font_obj, tkfont.Font):
-            try:
-                return int(font_obj.measure(text))
-            except tk.TclError:
-                pass
-        try:
-            return int(tkfont.nametofont(str(font_obj)).measure(text))
-        except tk.TclError:
-            return len(text) * fallback_per_char
+    def help(self,e):
+        col = self.tree.identify_column(e.x)
+        if col:
+            self.tip.configure(text=self.columns[int(col[1:])-1].get('tip',''))
 
-    def _calc_initial_col_width(self, col: Dict[str, Any]) -> int:
-        kind = col["kind"]
-        chars = int(col.get("width", 12))
-        title_px = self._measure_font(get_font(self, "bold"), col.get("title", ""), 12) + 24
-        if kind == "button":
-            char_px = max(self._measure_font(get_font(self, "base"), "0", 8), 7)
-            px = chars * char_px + 22
-        else:
-            char_px = max(self._measure_font("TkFixedFont", "0", 8), 7)
-            pad = 34 if kind == "combo" else 20
-            px = chars * char_px + pad
-        if col.get("weight", 0) > 0:
-            # 自适应列保留适度下限，既能默认撑满卡片剩余宽度，又允许拖宽前面列时平滑让出空间
-            return max(title_px, min(px, 140), self._MIN_COL_W)
-        return max(title_px, px, self._MIN_COL_W)
+    def selected(self):
+        return [self.index[k] for k in self.tree.selection()]
 
-    def _start_resize(self, col_idx: int, bar: tk.Frame, event):
-        try:
-            cur_w = self.body.grid_bbox(col_idx, 0)[2]
-        except tk.TclError:
-            cur_w = 0
-        if cur_w <= 0:
-            cur_w = self._col_widths[col_idx]
-        self._drag = (col_idx, event.x_root, cur_w, bar)
-        bar.configure(bg=PAL["primary"])
+    def menu(self,e):
+        self.finish()
+        k = self.tree.identify_row(e.y)
+        if k and k not in self.tree.selection():
+            self.tree.selection_set(k)
+        menu = tk.Menu(self,tearoff=False)
+        for label,fn in [("新增",self.trigger_add),("编辑",self.edit_selected),
+                         ("复制行    Ctrl+D",self.duplicate),("粘贴多行",self.paste),
+                         ("删除选中行",self.delete),*self.actions]:
+            menu.add_command(label=label,command=fn)
+        menu.tk_popup(e.x_root,e.y_root)
 
-    def _do_resize(self, event):
-        if not self._drag:
+    def at(self,e,button=False):
+        k, col = self.tree.identify_row(e.y),self.tree.identify_column(e.x)
+        if col and self.tree.identify_region(e.x,e.y)=="separator" and not button:
+            i=int(col[1:])-1
+            self.tree.column(self.columns[i]["key"],width=self.columns[i]["width"]*9)
+            return "break"
+        if k and col:
+            i = int(col[1:])-1
+            if (self.columns[i]['kind']=='button') == button:
+                self.edit(self.index[k],i)
+
+    def action(self,e):
+        self.at(e,True)
+
+    def edit_selected(self):
+        if rows := self.selected():
+            self.edit(rows[0],0)
+
+    def finish(self,*_):
+        if self.editor:
+            w,self.editor = self.editor,None
+            w.destroy()
+
+    def edit(self,row,i):
+        self.finish()
+        col = self.columns[i]
+        if col['kind']=='button':
+            if col.get("enabled",lambda _:True)(row):
+                col['command'](row)
             return
-        col_idx, start_x, start_w, _bar = self._drag
-        new_w = max(self._MIN_COL_W, start_w + (event.x_root - start_x))
-        self._col_widths[col_idx] = new_w
-        if self._col_weights[col_idx] > 0:
-            self._col_weights[col_idx] = 0
-        self.body.columnconfigure(col_idx, minsize=new_w, weight=self._col_weights[col_idx])
-
-    def _end_resize(self, _event=None):
-        if not self._drag:
+        if col['kind']=='label':
             return
-        bar = self._drag[3]
-        self._drag = None
-        if bar.winfo_exists():
-            bar.configure(bg=PAL["border"])
+        key = col['key']
+        if key=='val' and 'typ' in row.vars and row.vars['typ'].get()=='rand':
+            return
+        self.tree.see(row.id)
+        self.tree.update_idletasks()
+        bounds = self.tree.bbox(row.id,key)
+        if not bounds:
+            return
+        if bounds[0]<0 or bounds[0]+bounds[2]>self.tree.winfo_width():
+            total=sum(self.tree.column(c["key"],"width") for c in self.columns)
+            left=sum(self.tree.column(c["key"],"width") for c in self.columns[:i])
+            self.tree.xview_moveto(left/max(total,1))
+            self.tree.update_idletasks()
+            bounds=self.tree.bbox(row.id,key)
+            if not bounds:
+                return
+        var = row.vars[key]
+        original = var.get()
+        if col['kind']=='combo':
+            w = ttk.Combobox(self.tree,textvariable=var,values=col['values'](),state='readonly')
+            w.bind("<<ComboboxSelected>>",lambda _:self.tree.focus_set())
+        else:
+            w = ttk.Entry(self.tree,textvariable=var,font="TkFixedFont")
+        self.editor = w
+        x,y,width,height = bounds
+        w.place(x=x,y=y,width=width,height=height)
+        w.selection_range(0,"end")
+        w.focus_set()
+        def next_field(_):
+            self.finish()
+            self.edit(row,(i+1)%len(self.columns))
+            return "break"
+        w.bind("<Tab>",next_field)
+        w.bind("<Escape>",lambda _:(var.set(original),self.tree.focus_set()))
+        w.bind("<Return>",lambda _:self.tree.focus_set())
+        def lost_focus(_):
+            if self.editor is w and not w.instate(["pressed"]):
+                self.finish()
+        w.bind("<FocusOut>",lost_focus)
+        if i==0 and self.unique:
+            def validate(*_):
+                if row.id not in self.index:
+                    return
+                name=self.unique(var.get())
+                if name and any(other!=row and self.unique(other.vars[key].get())==name for other in self.rows):
+                    var.set(original)
+                    messagebox.showwarning("重复",f"{self.first_label}{name} 已存在",parent=self)
+            w.bind("<Destroy>",validate)
+        w.bind("<<Paste>>", self.paste)
+        w.bind("<Control-d>",lambda _:self.duplicate())
 
-    def _reset_col_width(self, col_idx: int):
-        self._drag = None
-        self._col_widths[col_idx] = self._default_col_widths[col_idx]
-        self._col_weights[col_idx] = self.columns[col_idx].get("weight", 0)
-        self.body.columnconfigure(
-            col_idx, minsize=self._col_widths[col_idx], weight=self._col_weights[col_idx],
-        )
-
-    def _forward_wheel(self, event):
-        cur = self.master
-        while cur is not None:
-            if isinstance(cur, ScrollableFrame):
-                cur._on_wheel(event)
-                break
-            cur = getattr(cur, "master", None)
-        return "break"
-
-    def trigger_add(self) -> Row:
+    def trigger_add(self):
         row = self.add_row()
         if self.on_add:
             self.on_add(row)
+        self.tree.selection_set(row.id)
+        self.after_idle(lambda:self.edit(row,0) if row.id in self.index else None)
         return row
 
-    def add_row(self, values: Optional[Dict[str, Any]] = None, _batch: bool = False) -> Row:
+    def add_row(self,values=None,_batch=False):
         values = values or {}
         row = Row()
-        for k, dv in self.extras.items():
-            row.extra[k] = copy.deepcopy(values.get(k, dv))
-        for col in self.columns:
-            key, kind = col["key"], col["kind"]
-            if kind == "button":
-                w = ttk.Button(self.body, width=1,
-                               command=lambda r=row, c=col: c["command"](r))
-            else:
-                var = tk.StringVar(value=str(values.get(key, "")))
-                var.trace_add("write", lambda *a, r=row, k=key: self._changed(r, k))
-                row.vars[key] = var
-                if kind == "entry":
-                    w = ttk.Entry(self.body, textvariable=var, width=1, font="TkFixedFont")
-                else:
-                    w = ttk.Combobox(
-                        self.body, textvariable=var, state="readonly", width=1,
-                        font="TkFixedFont", postcommand=lambda r=row, c=col: self._fill(r, c),
-                    )
-                    for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
-                        w.bind(ev, self._forward_wheel)
-            row.widgets[key] = w
-            if self._show_top and kind != "button":
-                w.bind("<Control-d>", lambda e, r=row: self.duplicate(r))
-                w.bind("<<Paste>>", self.paste)
-            if self.unique and key == self.columns[0]["key"]:
-                if kind == "entry":
-                    w.bind("<FocusOut>", lambda e, r=row: self._check_unique(r), add="+")
-                    w.bind("<Return>", lambda e, r=row: self._check_unique(r), add="+")
-                elif kind == "combo":
-                    w.bind("<<ComboboxSelected>>", lambda e, r=row: self._check_unique(r), add="+")
-        row.del_btn = ttk.Button(self.body, text="-", width=2, style="Del.TButton",
-                                 command=lambda r=row: self.remove_row(r))
-        ToolTip(row.del_btn, "删除该行")
+        row.extra = {k:copy.deepcopy(values.get(k,v)) for k,v in self.extras.items()}
+        for c in self.columns:
+            if c['kind'] in ('entry','combo'):
+                key = c['key']
+                var = row.vars[key] = tk.StringVar(self,value=values.get(key,""))
+                var.trace_add("write",lambda *_,k=key:self.changed(row,k))
         self.rows.append(row)
-        for col in self.columns:
-            if self.on_change and col["kind"] != "button":
-                self.on_change(row, col["key"])
+        self.index[row.id] = row
+        self.tree.insert('', 'end',iid=row.id,tags=('odd' if len(self.rows)%2==0 else 'even',))
+        self.refresh(row)
         if not _batch:
-            self._relayout()
-            if self.on_layout:
-                self.after_idle(self.on_layout)
-            self.refresh()
+            self.layout()
         return row
 
-    def duplicate(self, row):
-        values = {k:v.get() for k,v in row.vars.items()}
-        values.update(custom=row.extra.get("custom", []), rm_code=row.extra.get("rm_code", ""))
-        first = self.columns[0]["key"]
-        values[first] = values[first]+"_copy" if first == "name" else ""
-        self.extend([values])
-        self.rows[-1].widgets[first].focus_set()
-        return "break"
+    def changed(self,row,key):
+        if row.id in self.index:
+            if self.on_change:
+                self.on_change(row,key)
+            self.refresh(row)
+            self.event_generate("<<RowsChanged>>")
 
-    def paste(self, event):
+    def duplicate(self):
+        if not (rows:=self.selected()):
+            return
+        row = rows[0]
+        data = {k:v.get() for k,v in row.vars.items()}
+        if 'name' in data:
+            names = {r.vars['name'].get() for r in self.rows}
+            data['name'] += '_copy'
+            while data['name'] in names:
+                data['name'] += '2'
+        else:
+            data['sig'] = ''
+        new = self.add_row(dict(data,custom=row.extra.get('custom',[]),rm_code=row.extra.get('rm_code','')))
+        self.tree.selection_set(new.id)
+        self.edit(new,0)
+        return 'break'
+
+    def paste(self,event=None):
         try:
             lines = self.clipboard_get().strip("\r\n").splitlines()
         except tk.TclError:
             return
-        if not lines or (len(lines)==1 and "\t" not in lines[0]):
+        if not lines or len(lines)==1 and "\t" not in lines[0]:
             return
-        keys = [c["key"] for c in self.columns if c["kind"] != "button"]
-        items = [s.split("\t") for s in lines if s.strip()]
+        keys = [c['key'] for c in self.columns if c['kind'] in ('entry','combo')]
+        items = [s.split('\t') for s in lines if s.strip()]
         if any(len(row)>len(keys) for row in items):
-            messagebox.showwarning("无法粘贴", "列数过多，请按表头顺序复制数据")
-        else:
+            messagebox.showwarning("无法粘贴","列数过多，请按表头顺序复制数据")
+        elif messagebox.askokcancel("粘贴表格",f"追加 {len(items)} 行？\n"+"\n".join(lines[:5]),parent=self):
             self.extend([dict(zip(keys,row)) for row in items])
         return "break"
 
-    def _check_unique(self, row: Row):
-        """Forbid duplicate values in the first column: clear the offending cell and warn."""
-        if self._warning or row not in self.rows:
-            return
-        var = row.vars[self.columns[0]["key"]]
-        val = self.unique(var.get())
-        if not val:
-            return
-        for o in self.rows:
-            if o is not row and self.unique(o.vars[self.columns[0]["key"]].get()) == val:
-                shown = var.get()
-                self._warning = True
-                try:
-                    var.set("")
-                    messagebox.showwarning(
-                        "重复", f"{self.first_label}'{shown}'已存在, 同一个表中不允许重复",
-                        parent=self.winfo_toplevel(),
-                    )
-                finally:
-                    self._warning = False
-                return
+    def delete(self):
+        self.finish()
+        for row in self.selected():
+            if self.confirm_remove and not self.confirm_remove(row):
+                continue
+            self.tree.delete(row.id)
+            self.rows.remove(row)
+            del self.index[row.id]
+            self.release(row)
+            if self.on_remove:
+                self.on_remove(row)
+        self.layout()
 
-    def _fill(self, row: Row, col: Dict[str, Any]):
-        row.widgets[col["key"]].configure(values=list(col["values"]()))
+    @staticmethod
+    def release(row):
+        for v in row.vars.values():
+            for mode, name in v.trace_info():
+                v.trace_remove(mode,name)
 
-    def _changed(self, row: Row, key: str):
-        if self.on_change:
-            self.on_change(row, key)
-        self.refresh(row)
-        self.event_generate("<<RowsChanged>>")
+    def refresh(self,changed=None):
+        for r in ([changed] if changed else self.rows):
+            self.tree.item(r.id,values=[c['text'](r) if 'text' in c else r.vars[c['key']].get()
+                                         for c in self.columns])
 
-    def remove_row(self, row: Row, ask: bool = True, _batch: bool = False):
-        if ask and self.confirm_remove and not self.confirm_remove(row):
-            return
-        for w in row.widgets.values():
-            w.destroy()
-        row.del_btn.destroy()
-        self.rows.remove(row)
-        if self.on_remove and not _batch:
-            self.on_remove(row)
-        if not _batch:
-            self._relayout()
-            if self.on_layout:
-                self.after_idle(self.on_layout)
-            self.refresh()
+    def get_data(self):
+        return [dict({k:v.get() for k,v in r.vars.items()},**copy.deepcopy(r.extra)) for r in self.rows]
 
-    def _relayout(self):
-        # A gridded frame keeps its old size after its last child is destroyed -> hide when empty.
-        if not self.rows:
-            for w in self._head:
-                w.destroy()
-            self._head = []
-            if self._body_shown:
-                self.body.pack_forget()
-                self._body_shown = False
-            return
-        if not self._body_shown:
-            self.body.pack(fill="x", expand=False, pady=(6, 0) if self._show_top else (0, 0))
-            self._body_shown = True
-        if not self._head:
-            for j, col in enumerate(self.columns):
-                self.body.columnconfigure(j, minsize=self._col_widths[j], weight=self._col_weights[j])
-                hcell = tk.Frame(self.body, bg=PAL["card"], bd=0, highlightthickness=0)
-                a = ttk.Label(hcell, text=col["title"], style="ColHead.TLabel", anchor="w")
-                ToolTip(a, col["tip"])
-                grip = tk.Frame(hcell, width=7, bg=PAL["card"], cursor="sb_h_double_arrow", bd=0)
-                grip.pack_propagate(False)
-                bar = tk.Frame(grip, width=1, bg=PAL["border"], bd=0)
-                bar.pack(side="right", fill="y", padx=(0, 2), pady=2)
-                for h in (grip, bar):
-                    h.bind("<Enter>", lambda _e, b=bar: b.configure(bg=PAL["primary"]))
-                    h.bind("<Leave>", lambda _e, b=bar: b.configure(bg=PAL["border"]) if not self._drag else None)
-                    h.bind("<ButtonPress-1>", lambda e, idx=j, b=bar: self._start_resize(idx, b, e))
-                    h.bind("<B1-Motion>", self._do_resize)
-                    h.bind("<ButtonRelease-1>", self._end_resize)
-                    h.bind("<Double-Button-1>", lambda _e, idx=j: self._reset_col_width(idx))
-                grip.pack(side="right", fill="y")
-                a.pack(side="left", fill="both", expand=True, padx=(3, 0))
-                hdr_h = max(a.winfo_reqheight(), 20)
-                hcell.configure(height=hdr_h)
-                hcell.pack_propagate(False)
-                hcell.grid(row=0, column=j, pady=(0, 2), sticky="ew")
-                self._head.append(hcell)
-        for i, row in enumerate(self.rows):
-            for j, col in enumerate(self.columns):
-                row.widgets[col["key"]].grid(row=i + 1, column=j, padx=3, pady=2, sticky="ew")
-            row.del_btn.grid(row=i + 1, column=len(self.columns), padx=(4, 0), pady=2)
-
-    def refresh(self, changed=None):
-        for row in ([changed] if changed else self.rows):
-            for col in self.columns:
-                if col["kind"] == "button":
-                    w = row.widgets[col["key"]]
-                    w.configure(text=col["text"](row))
-                    if "style_fn" in col:
-                        w.configure(style=col["style_fn"](row))
-                    en = col.get("enabled", lambda r: True)(row)
-                    w.state(["!disabled"] if en else ["disabled"])
-
-    def get_data(self) -> List[Dict[str, Any]]:
-        out = []
+    def set_data(self,data):
+        self.finish()
         for row in self.rows:
-            d = {k: v.get() for k, v in row.vars.items()}
-            d.update(copy.deepcopy(row.extra))
-            out.append(d)
-        return out
-
-    def set_data(self, data: List[Dict[str, Any]]):
-        for row in list(self.rows):
-            self.remove_row(row, ask=False, _batch=True)
+            self.release(row)
+        self.tree.delete(*self.tree.get_children())
+        self.rows.clear()
+        self.index.clear()
         self.extend(data)
 
-    def extend(self, data):
-        for d in data:
-            self.add_row(d, _batch=True)
-        self._relayout()
+    def layout(self):
+        self.tree.configure(height=max(2,min(len(self.rows),5 if 'beats' in self.tree['columns'] else 12)))
         if self.on_layout:
             self.after_idle(self.on_layout)
-        self.refresh()
+
+    def extend(self,data):
+        for d in data:
+            self.add_row(d,_batch=True)
+        self.layout()
 
 
 class OutputPanels(ttk.PanedWindow):
@@ -506,14 +451,25 @@ class OutputPanels(ttk.PanedWindow):
         self.auto_scroll = tk.BooleanVar(value=True)
         p_log, self.log_text = self._make_log_panel()
         p_run, self.run_text = self._make_term_panel()
+        self.log_panel,self.run_panel=p_log,p_run
         self.add(p_log, weight=35)
         self.add(p_run, weight=65)
         self.bind("<Configure>", self._init_sash)
 
+    def select_view(self,view):
+        for child in self.panes():
+            self.forget(child)
+        if view!="终端":
+            self.add(self.log_panel,weight=35)
+        if view!="操作":
+            self.add(self.run_panel,weight=65)
+        if view=="双栏":
+            self.after_idle(lambda:self.sashpos(0,int(self.winfo_width()*0.35)) if len(self.panes())==2 else None)
+
     def _init_sash(self, e):
-        if not self._sash_inited and e.width > 100:
+        if not self._sash_inited and e.width > 100 and len(self.panes())==2:
             self._sash_inited = True
-            self.after_idle(lambda w=e.width: self.sashpos(0, int(w * 0.35)))
+            self.after_idle(lambda w=e.width: self.sashpos(0, int(w * 0.35)) if len(self.panes())==2 else None)
 
     @staticmethod
     def clear_text(t: tk.Text):

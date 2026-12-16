@@ -16,8 +16,8 @@ from . import sync as S
 from . import workbench as W
 from .popups import PopupManager
 from .runner import MakeRunner
-from .theme import PAL, make_card, reinforce_style_fonts, setup_fonts, sym
-from .widgets import GridTable, OutputPanels, Row, ScrollableFrame, ToolTip
+from .theme import PAL, make_card, reinforce_style_fonts, setup_fonts
+from .widgets import GridTable, Row
 
 
 class App:
@@ -26,24 +26,27 @@ class App:
         self.dut, self.gui = cfg["dut"], cfg["gui"]
         self.in_sigs, self.all_sigs = P.signal_names(self.dut)
         self.loading = False
-        self._keep: List[Any] = []
         self.history, self.future = [], []
         self.pending = None
         self.popups = PopupManager(root)
         self.popups.dark = self.gui.get("dark_editor",False)
+        self.popups.rtl = self.dut.get("dut_file","")
         self.popups.inputs = self.in_sigs
         self.popups.outputs = [p["name"] for p in self.dut["ports"] if p["direction"] != "input"]
         root.title(f"gen_sv_ut GUI - {self.dut['module']}")
-        root.minsize(1060, 620)
+        root.minsize(900, 570)
         self._build()
         self.runner = MakeRunner(
             root,
             log_fn=self.log,
-            term_fn=self.outputs.append_term,
+            term_fn=self.issues.feed,
             on_busy=self._busy,
         )
         self._load()
         self._refresh_run_cases()
+        self.saved = self.snapshot()
+        if self.gui.get("draft"):
+            self.run_state="草稿已保存，待生成"
         reinforce_style_fonts(root)
         w,h = self.gui.get("window", (1200,800))
         root.geometry(f"{min(w,root.winfo_screenwidth())}x{min(h,root.winfo_screenheight()-75)}")
@@ -54,10 +57,16 @@ class App:
         for key, action in [("<Control-s>",self.save_config), ("<Control-g>",self.on_generate),
                             ("<Control-z>",self.undo), ("<Control-y>",lambda:self.undo(True)),
                             ("<F5>",lambda:self.run_make("all")), ("<F6>",lambda:self.run_make("comp")),
-                            ("<F7>",lambda:self.run_make("sim")), ("<Shift-F5>",self.runner.cancel)]:
+                            ("<F7>",lambda:self.run_make("sim")), ("<Shift-F5>",self.cancel)]:
             root.bind(key,lambda e,fn=action:fn())
         self.check()
         root.protocol("WM_DELETE_WINDOW", self.on_close)
+        if 0.2<self.gui.get("split",0)<0.9:
+            def restore(event):
+                if event.widget is root:
+                    root.after_idle(lambda:self.v_pane.sashpos(0,int(self.v_pane.winfo_height()*self.gui["split"])))
+                    root.unbind("<Map>",handler)
+            handler=root.bind("<Map>",restore,add="+")
 
     @staticmethod
     def _param_val(p) -> str:
@@ -79,10 +88,116 @@ class App:
             self.bottom.update_idletasks()
             self.v_pane.sashpos(0, max(160,self.v_pane.winfo_height()-self.bottom.winfo_reqheight()))
 
+    def sources(self):
+        # Reuse a simulation binary only for a known build in this session.
+        from hashlib import sha256
+        h=sha256(self.mode.get().encode())
+        try:
+            sim=self.out_dir/"sim"
+            sources=[sim/"Makefile",self.out_dir/"rtl/rtl.f",self.out_dir/"tb/tb.f"]
+            makefile=sources[0].read_text(encoding='utf8')
+            # Custom build rules may have dependencies not in the two file lists.
+            import json
+            from core.output import STATE, digest
+            generated=json.loads((self.out_dir/STATE).read_text(encoding="utf8"))
+            if generated.get("files",{}).get("sim/Makefile")!=digest(makefile):
+                return None
+            if re.search(r"(?m)^(?:DPI_SRCS|INC_DIRS)\s*[:+?]?=[ \t]*\S",makefile):
+                return None
+            if not all(re.search(r"(?m)^"+name+r"\s*:=\s*"+re.escape(value)+r"\s*$",makefile)
+                       for name,value in (("RTL_FILELIST","../rtl/rtl.f"),("TB_FILELIST","../tb/tb.f"))):
+                return None
+            roots=[sim]
+            for listing in sources[1:]:
+                for line in listing.read_text(encoding="utf8").splitlines():
+                    item=line.strip()
+                    if not item or item.startswith(("//","+define+")):
+                        continue
+                    if item.startswith("+incdir+"):
+                        roots.extend(sim/f for f in item[8:].split("+"))
+                    elif item.startswith(("+","-")) or "$" in item:
+                        return None
+                    else:
+                        sources.append(sim/item.strip('"'))
+            seen=set()
+            for f in sources:
+                f=f.resolve()
+                if f in seen:
+                    continue
+                seen.add(f)
+                data=f.read_bytes()
+                h.update(str(f).encode()+b'\0'+sha256(data).digest())
+                for text in re.findall(r'\x60include\s+([^\n]+)',P._mask_sv_comments(data.decode())):
+                    m=re.match(r'"([^"]+)"',text)
+                    if not m:
+                        return None
+                    paths={(d/m[1]).resolve() for d in [f.parent,*roots] if (d/m[1]).is_file()}
+                    if len(paths)!=1:
+                        return None
+                    sources.extend(paths)
+            return h.digest()
+        except (OSError,ValueError):
+            return None
+
+    def current_build(self,signature=None):
+        return bool(getattr(self,"built",None) and self.built==(signature or self.sources())
+                    and self.binary_stamp()==self.binary and self.binary)
+
+    def binary_stamp(self):
+        try:
+            f=(self.out_dir/'sim/uvsim').stat()
+            return f.st_size,f.st_mtime_ns
+        except OSError:
+            return None
+
+    def prepare(self):
+        if self.runner.proc:
+            return False
+        self.popups.close_all()
+        if self.snapshot()!=self.saved or self.gui.get("draft"):
+            if not self.on_generate():
+                return False
+        self.before_build = self.sources()
+        return True
+
+    def cancel(self):
+        self.retries.clear()
+        self.runner.cancel()
+
+    def next_retry(self):
+        if self.retries and not self.runner.proc:
+            tc,seed=self.retries.pop(0)
+            self.run_case.set(tc)
+            self.seed.set(seed)
+            self.mode.set("debug")
+            self.before_build=self.sources()
+            self.runner.start(self.out_dir,"all",tc,seed,self.txn_num.get(),"debug")
+
     def _busy(self, busy):
         self.btn_run.state(["disabled"] if busy else ["!disabled"])
-        if not busy:
+        target=self.runner.target
+        if busy:
+            self.passed=self.unchecked=False
+            self.run_state=f"执行中   {target}"
+            if target in ("all","comp","regress"):
+                self.built=None
+        else:
+            if target=="regress":
+                self.reg_total=0
             self.refresh_results()
+            self.t_case.refresh()
+            if self.retries:
+                self.root.after_idle(self.next_retry)
+            if self.runner.rc:
+                self.run_state=f"{target} 失败   ({self.runner.rc})"
+            elif target in ("sim","all"):
+                self.run_state="仿真通过" if self.passed and not self.unchecked else "结束，未确认通过"
+            else:
+                self.run_state=f"{target} 完成"
+            if not self.runner.rc and target in ("all","comp"):
+                self.built=getattr(self,"before_build",None)
+                self.binary=self.binary_stamp()
+        self.state.configure(text=self.run_state if self.saved==self.snapshot() else "有未保存修改")
 
     def _fit(self, *_):
         if not self.loading and hasattr(self,"tables"):
@@ -90,11 +205,21 @@ class App:
                 self.root.after_cancel(self.pending)
             self.pending = self.root.after(250,self.check)
 
+    def snapshot(self):
+        return [self.in_cond.get(), *(table.get_data() for table in (self.t_instr,self.t_stim,self.t_case))]
+
     def check(self):
         if self.pending:
             self.root.after_cancel(self.pending)
             self.pending = None
-        state = [self.in_cond.get(), *(table.get_data() for table in self.tables)]
+        state = self.snapshot()
+        if self.history:
+            # Reuse untouched rows across undo snapshots, especially long hand-written RMs.
+            for group in range(1,4):
+                old=self.history[-1][group]
+                for i,(before,after) in enumerate(zip(old,state[group])):
+                    if before==after:
+                        state[group][i]=before
         if not self.history or state != self.history[-1]:
             self.history.append(state)
             self.history = self.history[-30:]
@@ -119,11 +244,18 @@ class App:
                         note.append(f"{name} 请核对 RM 比对掩码")
         except (P.PatchError, ValueError) as ex:
             note.append(str(ex))
-        self.timeline.configure(text=text)
+        self.timeline.specs = P.validate_instrs(instrs) if text else []
+        self.timeline.draw()
+        if instrs!=getattr(self,"previous_instrs",None):
+            self.previous_instrs=instrs
+            self.t_case.refresh()
+        self.stim_detail()
+        self.case_detail()
+        self.update_overview(state,note)
         self.diagnostics = note
         self.status.configure(text=f"{len(instrs)} 指令    {len(stim)} 激励    {len(cases)} 用例     "
                               + ((f"{len(note)} 条提示（点击查看）   "+note[0]) if note else "Ctrl+D 复制行     Ctrl+Z / Y 撤销 / 重做     Ctrl+S 保存     F5 编译运行"),
-                              foreground="#B45309" if note else PAL["muted"])
+                              foreground=("#FFC879" if self.gui.get("dark") else "#B45309") if note else PAL["muted"])
 
     def undo(self, redo=False):
         if self.popups._popups:
@@ -147,91 +279,23 @@ class App:
 
     def _on_row_added(self, msg: str, row: Row):
         self.log(msg)
-        if not self.loading:
-            target = row.del_btn or next(iter(row.widgets.values()), None)
-            self.root.after_idle(lambda w=target: self.pages[self.tabs.index("current")-1].see_widget(w) if w.winfo_exists() else None)
 
-    # ------------------------------------------------------------ layout
     def _build(self):
-        r = self.root
-        self.top_bar = ttk.Frame(r)
-        self.top_bar.pack(side="top", fill="x", padx=10, pady=(10, 6))
-        self._build_header_card(self.top_bar)
+        from .desk import build
+        build(self)
 
-        self.v_pane = ttk.PanedWindow(r, orient="vertical")
-        self.v_pane.pack(side="top", fill="both", expand=True, padx=10, pady=(0, 10))
+    def last_result(self,row):
+        meta=row.extra.get("meta") or {}
+        try:
+            tc=meta.get("reg_name") or P.case_names(row.vars["name"].get())[1]
+        except P.PatchError:
+            return "—"
+        results=[s for k,s in self.gui.get("last_regression",{}).items() if k.startswith(tc+"/")]
+        return next((s for s in results if s!="PASS"),"PASS" if results else "未运行")
 
-        self.tabs = ttk.Notebook(self.v_pane)
-        pages = [ttk.Frame(self.tabs, padding=6) for _ in range(5)]
-        for page, name in zip(pages, ["DUT 端口", "指令与时序", "随机激励", "用例与 RM", "回归结果"]):
-            self.tabs.add(page, text=name)
-        self.port_tree = W.ports(self,pages[0])
-        self.pages = [ScrollableFrame(page) for page in pages[1:4]]
-        for area in self.pages:
-            area.pack(fill="both",expand=True)
-        self._build_tables(*(area.inner for area in self.pages))
-        self.timeline = ttk.Label(self.pages[0].inner, font="TkFixedFont", style="Card.TLabel",padding=10)
-        self.timeline.pack(fill="x")
-        ttk.Label(self.pages[0].inner, text="I 输入    O 输出    从包首拍 0 开始预览 16 拍    输入拍数为 0 时由 RM 构造参数决定").pack(anchor="w",pady=5)
-        self.refresh_results = W.results(self,pages[4])
-
-        self.bottom = ttk.Frame(self.v_pane)
-        self.status = ttk.Label(self.bottom, padding=(6,4), width=1)
-        self.status.pack(fill="x")
-        self.status.bind("<Button-1>",lambda _: messagebox.showinfo("配置提示","\n".join(self.diagnostics),parent=r)
-                         if self.diagnostics else None)
-        self._build_action_bar(self.bottom)
-        self.outputs = OutputPanels(self.bottom)
-        self.outputs.pack(fill="both", expand=True)
-
-        self.v_pane.add(self.tabs, weight=1)
-        self.v_pane.add(self.bottom, weight=0)
-
-    def _build_header_card(self, parent):
-        c_hdr = make_card(parent)
-        c_hdr.pack(fill="x")
-        hdr = ttk.Frame(c_hdr, style="Card.TFrame")
-        hdr.pack(fill="x", padx=8, pady=7)
-        ttk.Label(hdr, text="UT 工程", style="Badge.TLabel").pack(side="left", padx=(0, 8))
-        ttk.Label(hdr, text="路径", style="CardMuted.TLabel").pack(side="left", padx=(0, 4))
-        v_dir = tk.StringVar(value=str(self.out_dir))
-        self._keep.append(v_dir)
-        ttk.Entry(hdr, textvariable=v_dir, state="readonly", font="TkFixedFont").pack(
-            side="left", fill="x", expand=True, padx=(0, 10),
-        )
-        ttk.Label(hdr, text="Module", style="CardMuted.TLabel").pack(side="left", padx=(0, 4))
-        v_mod = tk.StringVar(value=self.dut["module"])
-        self._keep.append(v_mod)
-        ttk.Entry(hdr, textvariable=v_mod, state="readonly", style="Mod.TEntry", width=18).pack(
-            side="left", padx=(0, 10),
-        )
-        ttk.Button(
-            hdr, text=sym("✎ ") + "编辑 rtl/rtl.f",
-            command=lambda: self.popups.edit_file(self.out_dir, "rtl/rtl.f", self.log),
-        ).pack(side="left", padx=(0, 5))
-        ttk.Button(
-            hdr, text=sym("⚙ ") + "编辑 sim/Makefile",
-            command=lambda: self.popups.edit_file(self.out_dir, "sim/Makefile", self.log),
-        ).pack(side="left")
-
-    def _build_cond_card(self, parent):
-        c_cond = make_card(parent)
-        c_cond.pack(fill="x", pady=(0, 6))
-        f_cond = ttk.Frame(c_cond, style="Card.TFrame")
-        f_cond.pack(fill="x", padx=8, pady=6)
-        lbl_cond = ttk.Label(f_cond, text="输入采样条件", style="CardTitle.TLabel", width=12)
-        lbl_cond.pack(side="left", padx=(0, 6))
-        ToolTip(lbl_cond, "直接写输入端口名（如 vld_i === 1'b1），生成代码时自动补 vif.mon_cb. 并以 && 追加到 is_in_handshake")
-        self.in_cond = tk.StringVar()
-        ttk.Entry(f_cond, textvariable=self.in_cond, font="TkFixedFont").pack(side="left", fill="x", expand=True)
-
-        ttk.Button(f_cond,text="撤销",command=self.undo).pack(side="left",padx=4)
-        ttk.Button(f_cond,text="重做",command=lambda:self.undo(True)).pack(side="left")
-        self.mode = tk.StringVar()
-        ttk.Label(f_cond, text="运行模式", style="CardTitle.TLabel").pack(side="left", padx=8)
-        ttk.Combobox(f_cond, textvariable=self.mode, state="readonly", width=10,
-                     values=("debug", "normal", "fast", "coverage")).pack(side="left")
-        ttk.Button(f_cond, text="预览差异", command=self.preview).pack(side="left", padx=8)
+    def model_label(self,kind):
+        r = self._row_instr(kind,quiet=True)
+        return (P.infer_rm(r)[0].upper()+"  /  "+", ".join(map(str,r["lat"]))) if r else "—"
 
     def _build_tables(self, parent, stim, cases):
         c_instr = make_card(parent)
@@ -286,6 +350,10 @@ class App:
                  "tip": "用例名: 转小写并加 tc_ 前缀作为文件名/类名/注册名"},
                 {"key": "kind", "title": "指令类型", "kind": "combo", "width": 16, "values": self._kind_names,
                  "tip": "来自指令类型表第1列；据此推断RM类型(comb/pipe/multicycle)并生成build()"},
+                {"key":"model","title":"模型 / 输出拍","kind":"label","width":16,
+                 "text":lambda r:self.model_label(r.vars["kind"].get())},
+                {"key":"result","title":"最近回归","kind":"label","width":12,
+                 "text":lambda r:self.last_result(r)},
                 {"key": "custom_btn", "title": "自定义信号", "kind": "button", "width": 14, "data_key": "custom",
                  "tip": "对应 customize_txn：点击弹窗配置该用例固定的输入信号值，关闭窗口自动保存",
                  "text": lambda r: f"自定义信号 ({len(r.extra['custom'])})",
@@ -293,7 +361,7 @@ class App:
                  "command": self.edit_custom},
                 {"key": "rm_btn", "title": "RM判定", "kind": "button", "width": 11,
                  "tip": "编辑RM的 calc_expected/calc_multicycle 整个函数；选择指令类型或已有RM代码时可点击",
-                 "text": lambda r: ("RM判定" + sym(" ●", "*")) if r.extra["rm_code"] else "RM判定",
+                 "text": lambda r: "已编辑" if r.extra["rm_code"] else "待填写",
                  "style_fn": lambda r: "Accent.TButton" if r.extra["rm_code"] else "TButton",
                  "enabled": lambda r: bool(
                      r.vars["kind"].get().strip()
@@ -309,46 +377,6 @@ class App:
         )
         self.t_case.pack(fill="x", padx=8, pady=6)
 
-    def _build_action_bar(self, parent):
-        self._build_cond_card(parent)
-        c_bar = make_card(parent, bg=PAL["card_alt"])
-        c_bar.pack(fill="x", pady=(0, 6))
-        bar = ttk.Frame(c_bar, style="Action.TFrame")
-        bar.pack(fill="x", padx=8, pady=6)
-        ttk.Button(bar, text=sym("⚡ ") + "生成代码", style="Primary.TButton",
-                   command=self.on_generate).pack(side="left", padx=(0, 10))
-        tk.Frame(bar, bg="#CBD5E1", width=1, height=22).pack(side="left", padx=(0, 10), fill="y")
-        ttk.Button(bar, text="收放日志", command=self.toggle_output).pack(side="left", padx=(0, 6))
-
-        ttk.Label(bar, text="用例", style="Action.TLabel").pack(side="left", padx=(0, 4))
-        self.run_case = tk.StringVar()
-        self.cb_run = ttk.Combobox(
-            bar, textvariable=self.run_case, state="readonly", width=16,
-            font="TkFixedFont", postcommand=self._refresh_run_cases,
-        )
-        self.cb_run.pack(side="left", padx=(0, 10))
-
-        ttk.Label(bar, text="随机种子", style="Action.TLabel").pack(side="left", padx=(0, 4))
-        self.seed = tk.StringVar()
-        e_seed = ttk.Entry(bar, textvariable=self.seed, width=12, font="TkFixedFont")
-        e_seed.pack(side="left", padx=(0, 10))
-        ToolTip(e_seed, "整数；留空则使用 Makefile 中的默认 SEED")
-
-        ttk.Label(bar, text="激励笔数", style="Action.TLabel").pack(side="left", padx=(0, 4))
-        self.txn_num = tk.StringVar()
-        e_txn = ttk.Entry(bar, textvariable=self.txn_num, width=9, font="TkFixedFont")
-        e_txn.pack(side="left", padx=(0, 10))
-        ToolTip(e_txn, "正整数；对应 Makefile 的 TXN_NUM，留空则使用默认值")
-
-        ttk.Button(bar, text=sym("∿ ") + "查看波形",
-                   command=lambda: self.run_make("gui")).pack(side="right")
-        for label, target in [("仿真","sim"), ("编译","comp")]:
-            ttk.Button(bar,text=label,command=lambda t=target:self.run_make(t)).pack(side="right",padx=2)
-        self.btn_run = ttk.Button(bar, text=sym("▶ ") + "编译运行", style="Success.TButton",
-                                  command=lambda: self.run_make("all"))
-        self.btn_run.pack(side="right", padx=(0, 6))
-
-    # ------------------------------------------------------------ callbacks
     def log(self, msg: str):
         if not self.loading:
             self.outputs.log(msg)
@@ -376,14 +404,9 @@ class App:
     def _refresh_run_cases(self):
         self.cb_run.configure(values=self._case_tc_names())
 
-    def _stim_changed(self, row, key):
-        if key == "typ":
-            w = row.widgets["val"]
-            if row.vars["typ"].get() == "rand":
-                row.vars["val"].set("")
-                w.state(["disabled"])
-            else:
-                w.state(["!disabled"])
+    def _stim_changed(self,row,key):
+        if key == "typ" and row.vars["typ"].get()=="rand":
+            row.vars["val"].set("")
 
     def _confirm_case(self, row) -> bool:
         name = row.vars["name"].get() or "(未命名)"
@@ -486,8 +509,13 @@ class App:
 
     def save_config(self) -> bool:
         self._collect()
+        if self.snapshot()!=self.saved:
+            self.gui["draft"]=True
+            self.run_state="草稿已保存，待生成"
         try:
             C.save(self.out_dir, self.cfg)
+            self.saved = self.snapshot()
+            self.check()
             return True
         except OSError as ex:
             self.log(f"保存配置失败: {ex}")
@@ -530,8 +558,16 @@ class App:
             messagebox.showerror("预览失败",str(ex),parent=self.root)
 
     def on_generate(self):
+        if self.runner.proc is not None:
+            self.log("任务运行中，暂停生成")
+            return False
         self.popups.close_all()
         self._collect()
+        if self.cfg.get("file_hashes"):
+            _,_,changed,deleted,_ = S._detect_disk_changes(self.out_dir,self.cfg['file_hashes'],self.cfg.get('file_stats',{}))
+            if changed or deleted:
+                messagebox.showwarning("检测到外部修改","请重新打开工程同步磁盘修改后再生成。\n"+"\n".join(sorted(changed | deleted)),parent=self.root)
+                return False
         self.log("开始生成代码...")
         try:
             msgs = P.apply_all(self.out_dir, self.cfg, confirm_shared_rm=self._confirm_shared_rm)
@@ -547,19 +583,39 @@ class App:
         for m in msgs:
             self.log(m)
         S.update_snapshot(self.out_dir, self.cfg)
-        self.save_config()
+        self.gui.pop("draft",None)
+        self.built=None
+        self.run_state="已生成"
+        self.saved=self.snapshot()
+        if not self.save_config():
+            return False
         self.history.clear()
+        self.future.clear()
         self.check()
-        self.log("生成代码完成, 配置已保存")
+        self.log("生成代码完成")
+        return True
 
     def run_make(self, target: str):
-        self.runner.start(self.out_dir, target, self.run_case.get(), self.seed.get(), self.txn_num.get(), self.mode.get())
+        if target in ("all","comp","sim"):
+            if not self.prepare():
+                return
+            if target=="all" and self.current_build(self.before_build):
+                self.log("当前会话的编译输入和可执行文件未变，直接仿真")
+                target="sim"
+            elif target=="sim" and not self.current_build(self.before_build):
+                self.log("无法确认已有编译产物与当前工程一致，将先编译")
+                target="all"
+        self.runner.start(self.out_dir,target,self.run_case.get() if target in ("sim","all","gui") else "",
+                          self.seed.get() if target in ("sim","all","gui") else "",self.txn_num.get(),self.mode.get())
 
     def on_close(self):
         if self.root.state() == "normal":
+            self.gui["split"]=round(self.v_pane.sashpos(0)/max(1,self.v_pane.winfo_height()),3)
             self.gui["window"] = [self.root.winfo_width(), self.root.winfo_height()]
         self.popups.close_all()
-        self.save_config()
+        if not self.save_config():
+            if not messagebox.askyesno("保存失败","关闭并放弃未保存的草稿？",parent=self.root):
+                return
         self.runner.stop()
         self.root.destroy()
 
@@ -582,7 +638,8 @@ def launch(out_dir, dut_info=None) -> int:
               file=sys.stderr)
         return 1
     try:
-        root = tk.Tk()
+        from .launcher import desktop
+        root = desktop()
     except tk.TclError as ex:
         print(f"[ERROR] Cannot open display for tkinter: {ex}", file=sys.stderr)
         return 1

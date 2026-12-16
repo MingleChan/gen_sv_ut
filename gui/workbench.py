@@ -1,10 +1,14 @@
 """Views backed by the live editor rows. No separate project settings."""
 import re
+import webbrowser
+import fnmatch
+from .helpers import bits
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 
 from . import patcher as P
 from .theme import PAL
+from .timing import Wave, timing
 
 
 def table(parent, columns, height=8):
@@ -31,6 +35,10 @@ def role(name):
     return ''
 
 
+def check_fields(text):
+    return set(re.findall(r"\bcheck_(\w+)\s*=(?!=)\s*(?:1'b1|1|'1)\s*;",text))
+
+
 def ports(app, page):
     d = app.dut
     head = ttk.Frame(page)
@@ -43,26 +51,72 @@ def ports(app, page):
     ttk.Label(head, text="搜索   Ctrl+F  ").pack(side="right")
     bar = ttk.Frame(page)
     bar.pack(side="bottom", fill="x", pady=5)
-    tree = table(page, {"名称":240, "方向":90, "维度 / 参数值":150, "用途建议":115, "声明":360})
-    rows = [(p['name'], '参数', app._param_val(p), '', p['text']) for p in d['params']]
-    rows += [(p['name'], p['direction'], app._port_width(p),
-              role(p['name']) if p['name'] in app.all_sigs else '时钟 / 复位', p['text']) for p in d['ports']]
-
+    params = {p['name']:app._param_val(p) for p in d['params']}
+    app.widths = {p['name']:bits(p,params) for p in d['ports']}
+    filt=tk.StringVar(value="全部")
+    ttk.Combobox(head,textvariable=filt,values=["全部","input","output","inout","未配置","未检查"],width=7,state="readonly").pack(side="left",padx=5)
+    tree = table(page, {"名称":165, "方向":80, "位宽":75, "维度 / 参数值":132, "用途建议":103, "状态":100,"声明":260})
+    rows = [(n,'参数','',v,'','',p['text']) for p in d['params'] for n,v in [(p['name'],params[p['name']])]]
+    data=set(app.all_sigs)
+    inputs=set(app.in_sigs)
+    rows += [(n,p['direction'],app.widths[n] or "?",app._port_width(p),
+              role(n) if n in data else '时钟 / 复位','',p['text']) for p in d['ports'] for n in [p['name']]]
+    tree.tag_configure("input",foreground="#287DC1")
+    tree.tag_configure("output",foreground="#0D9488")
+    app.checked=set()
+    # Keep tree items and change their visibility instead of rebuilding all rows on search.
+    cached={}
     def display(*_):
-        tree.delete(*tree.get_children())
-        needle = query.get().lower()
+        needle=query.get().strip().lower()
+        category=filt.get()
+        try:
+            pattern=re.compile(needle[1:],re.I) if needle.startswith('/') else None
+        except re.error:
+            return
+        config={r.vars['sig'].get():r.vars['typ'].get() for r in app.t_stim.rows} if hasattr(app,'t_stim') else {}
+        chosen=set(selected()) if tree.selection() else set()
+        visible=[]
         for row in rows:
-            if needle in ' '.join(row).lower():
-                tree.insert('', 'end', values=row)
-
+            n,dr=row[:2]
+            status=config.get(n,"未配置") if n in inputs else ("有检查" if n in app.checked else "未检查") if dr in ("output","inout") else "—"
+            if category not in ("全部",dr,status):
+                continue
+            text=" ".join(map(str,row))
+            if needle and not (pattern.search(text) if pattern else
+                 fnmatch.fnmatchcase(n.lower(),needle) if "*" in needle or "?" in needle else needle in text.lower()):
+                continue
+            values=(*row[:5],status,row[6])
+            if n not in cached:
+                cached[n]=(tree.insert("", "end",values=values,tags=(dr,)),values)
+            iid,old=cached[n]
+            if values!=old:
+                tree.item(iid,values=values)
+                cached[n]=(iid,values)
+            visible.append(iid)
+        tree.set_children("",*visible)
+        if chosen:
+            shown=set(visible)
+            tree.selection_set([cached[n][0] for n in chosen if cached[n][0] in shown])
+    app.refresh_ports=display
+    def debounce(*_):
+        if getattr(tree,"timer",None):
+            tree.after_cancel(tree.timer)
+        tree.timer=tree.after(120,display)
+    def search_now(text):
+        query.set(text)
+        tree.after_cancel(tree.timer)
+        tree.timer=None
+        display()
+    app.search_ports=search_now
+    filt.trace_add("write",display)
     def sort(col, reverse=False):
-        rows.sort(key=lambda r: r[col].lower(), reverse=reverse)
+        rows.sort(key=lambda r: str(r[col]).lower(), reverse=reverse)
         tree.heading(col, command=lambda: sort(col, not reverse))
         display()
 
     for i, key in enumerate(tree['columns']):
         tree.heading(key, command=lambda i=i: sort(i))
-    query.trace_add('write', display)
+    query.trace_add('write', debounce)
     display()
 
     def selected():
@@ -100,7 +154,24 @@ def ports(app, page):
     menu = tk.Menu(tree, tearoff=False)
     menu.add_command(label="复制选中行（无选择时复制全部）",command=copy_rows)
     menu.add_command(label="加入激励表",command=add)
-    tree.bind("<Button-3>",lambda e:menu.tk_popup(e.x_root,e.y_root))
+    def context(e):
+        key=tree.identify_row(e.y)
+        if not key:
+            return
+        if key not in tree.selection():
+            tree.selection_set(key)
+        n=tree.set(key,'名称')
+        menu.delete(2,'end')
+        from .desk import copy as put
+        menu.add_command(label="复制声明",command=lambda:put(tree,tree.set(key,'声明')))
+        expr=("in_txn." if n in inputs else "exp_txn.")+n
+        menu.add_command(label="复制 "+expr,command=lambda:put(tree,expr))
+        if tree.set(key,'方向') in ('output','inout'):
+            menu.add_command(label="复制检查赋值",command=lambda:put(tree,f"exp_txn.check_{n} = 1'b1;"))
+        menu.add_command(label="搜索信号引用",command=lambda:app.popups.search_project(app.out_dir,n))
+        menu.add_command(label="定位 RTL 声明",command=lambda:app.popups.show_source(d['dut_file'],needle=n))
+        menu.tk_popup(e.x_root,e.y_root)
+    tree.bind("<Button-3>",context)
     tree.bind("<Control-a>",lambda _:tree.selection_set(tree.get_children()))
     tree.bind("<Control-c>", copy)
     app.root.bind("<Control-f>", lambda _: (app.tabs.select(0), search.focus_set()))
@@ -110,41 +181,40 @@ def ports(app, page):
     return tree
 
 
-def timing(rows):
-    """Two adjacent starts at T and T+1, with the same bus assumed."""
-    instrs = P.validate_instrs(rows)
-    at = {}
-    for r in instrs:
-        for t in r['lat']:
-            at.setdefault(t, set()).add(r['name'])
-    warnings = []
-    lines = []
-    for r in instrs:
-        n, beats, out = r['name'], r['beats'], r['lat']
-        if min(out) < beats-1:
-            warnings.append(f"{n} 输出早于输入收齐")
-        if any(len(at[t])>1 for t in out):
-            warnings.append(f"{n} 与其他指令同时发出时可能同拍输出")
-        prior = sorted({k for t in out for k in at.get(t+1, ())})
-        if prior:
-            warnings.append(f"{'/'.join(prior)} 后一拍发 {n} 可能同拍输出")
-        data = [("I" if t < beats else "·")+("O"*min(2,out.count(t)) if t in out else " ")
-                for t in range(16)]
-        lines.append(f"{n:16} "+' '.join(data)+"   "+' '.join(map(str,out)))
-    header = "指令             "+' '.join(f"{i:<2}" for i in range(16))+"   全部输出延迟"
-    return '\n'.join([header]+lines), warnings
-
-
 def results(app, page):
     bar = ttk.Frame(page)
     bar.pack(fill="x", pady=6)
     seeds = tk.StringVar(value=app.gui.get("seeds","101 102 103 104 105"))
     ttk.Label(bar,text="种子列表  ").pack(side="left")
-    ttk.Entry(bar,textvariable=seeds, width=28).pack(side="left")
+    entry=ttk.Entry(bar,textvariable=seeds,width=18)
+    entry.pack(side="left")
+    def more():
+        from tkinter import simpledialog
+        first=simpledialog.askinteger("连续种子","起始种子",parent=page,minvalue=0,initialvalue=101)
+        if first is None:
+            return
+        count=simpledialog.askinteger("连续种子","数量",parent=page,minvalue=1,maxvalue=1000,initialvalue=10)
+        if count:
+            seeds.set(" ".join(map(str,range(first,first+count))))
+    ttk.Button(bar,text="连续",width=0,command=more).pack(side="left")
     seeds.trace_add("write",lambda *_:app.gui.update(seeds=seeds.get()))
-    def run():
-        app.runner.start(app.out_dir, 'regress', '', '', app.txn_num.get(), app.mode.get(),
-                         cases=app._case_tc_names(), seeds=seeds.get().split())
+    rows=[]
+    filter_by=tk.StringVar(value="全部")
+    app.retries=[]
+    def run(names=None):
+        if not re.fullmatch(r"[0-9]+(?:\s+[0-9]+)*",seeds.get().strip()):
+            return messagebox.showwarning("回归种子","请输入空格分隔的整数",parent=page)
+        if not app.prepare():
+            return
+        chosen=names or app._case_tc_names()
+        counts=seeds.get().split()
+        app.reg_total=len(chosen)*len(counts)
+        app.reg_count=0
+        app.progress.configure(value=0)
+        app.runner.start(app.out_dir,'regress','','',app.txn_num.get(),app.mode.get(),
+                         cases=chosen,seeds=counts)
+
+    app.regress=run
 
     def rerun():
         if tree.selection():
@@ -154,38 +224,78 @@ def results(app, page):
             app.mode.set("debug")
             app.run_make("all")
 
-    for title, action in [("全部回归",run), ("调试选中项",rerun), ("生成报告",lambda:app.run_make("report")),
-                          ("停止",lambda:app.runner.cancel())]:
-        ttk.Button(bar,text=title,command=action).pack(side="left",padx=4)
-    label = ttk.Label(page)
-    label.pack(side="bottom",anchor="w",pady=4)
-    tree = table(page, {"用例":300,"种子":140,"结果":140,"日志":360})
-    tree.tag_configure("pass",foreground=PAL["success"])
-    tree.tag_configure("fail",foreground="#C24132")
-    def refresh():
-        tree.delete(*tree.get_children())
-        f = app.out_dir/'sim/log/regress_summary.log'
-        if not f.exists():
-            label.configure(text="暂无回归记录。回归使用当前磁盘上的用例，请先生成代码。")
+    def retry():
+        if app.runner.proc:
             return
-        data = f.read_text(encoding='utf8',errors='replace')
-        rows = re.findall(r'^\s*(\w+)\s+SEED=(\d+)\s*:\s*(\w+)',data,re.M)
-        for case, seed, status in rows:
-            tree.insert('', 'end',values=(case,seed,status,f"sim_{case}_{seed}.log"),
-                        tags=('pass' if status=='PASS' else 'fail',))
-        label.configure(text=f"最近回归    {sum(r[2]=='PASS' for r in rows)} / {len(rows)} 通过     双击查看日志")
+        failed=[(tc,seed) for tc,seed,result in rows if result!="PASS"]
+        if not failed:
+            return app.log("没有失败记录")
+        if app.prepare():
+            app.retries=failed
+            app.next_retry()
 
+    def report():
+        path = app.out_dir/'sim/log/report.html'
+        if path.is_file():
+            webbrowser.open(path.as_uri())
+        else:
+            app.log("请先生成报告")
+
+    for title, action in [("全部回归",run),("调试选中项",rerun),("重跑失败项",retry),("停止",lambda:app.cancel())]:
+        ttk.Button(bar,text=title,command=action,width=0).pack(side="left",padx=3)
+    footer=ttk.Frame(page)
+    footer.pack(side='bottom',fill='x',pady=4)
+    for title,fn in [("生成报告",lambda:app.run_make("report")),("打开报告",report)]:
+        ttk.Button(footer,text=title,command=fn,width=0).pack(side="right",padx=2)
+    ttk.Combobox(footer,textvariable=filter_by,width=11,state='readonly',
+                 values=["全部","仅失败","PASS","FAIL","TIMEOUT","ERROR","UNCHECKED"]).pack(side="left")
+    label = ttk.Label(footer,width=1)
+    label.pack(side="left",fill='x',expand=True,padx=6)
+    app.progress=ttk.Progressbar(page)
+    app.progress.pack(fill='x',pady=(0,5))
+    tree = table(page, {"用例":220,"种子":95,"结果":130,"上次":120,"日志":320})
+    tree.tag_configure("pass",foreground="#109B81")
+    tree.tag_configure("fail",foreground="#DC5239")
+    def display(*_):
+        tree.delete(*tree.get_children())
+        previous=app.gui.get('previous_regression',{})
+        for case,seed,status in rows:
+            if filter_by.get() not in ("全部",status) and not (filter_by.get()=="仅失败" and status!="PASS"):
+                continue
+            tree.insert('', 'end',values=(case,seed,status,previous.get(case+'/'+seed,"—"),f"sim_{case}_{seed}.log"),
+                        tags=('pass' if status=='PASS' else 'fail',))
+    filter_by.trace_add("write",display)
+    def refresh():
+        f=app.out_dir/'sim/log/regress_summary.log'
+        data=f.read_text(encoding='utf8',errors='replace') if f.is_file() else ""
+        rows[:]=re.findall(r'^\s*(\w+)\s+SEED=(\d+)\s*:\s*(\w+)',data,re.M)
+        snapshot={tc+'/'+sd:status for tc,sd,status in rows}
+        stamp=f.stat().st_mtime_ns if f.is_file() else None
+        if rows and app.gui.get("summary_stamp")!=stamp:
+            app.gui["previous_regression"]=app.gui.get("last_regression",{})
+            app.gui["last_regression"]=snapshot
+            app.gui["summary_stamp"]=stamp
+        display()
+        passed=sum(r[2]=='PASS' for r in rows)
+        label.configure(text=f"最近回归    {passed} / {len(rows)} 通过     双击查看日志" if rows else "暂无回归记录")
+        if not getattr(app,'reg_total',0):
+            app.progress.configure(maximum=max(1,len(rows)),value=len(rows))
+    app.reg_total=0
     def log(_):
         if tree.selection():
             f = app.out_dir/'sim/log'/tree.set(tree.selection()[0],'日志')
             if f.is_file():
+                from .diagnostics import issues
                 win = tk.Toplevel(app.root)
                 win.title(f.name)
                 box = tk.Text(win, bg=PAL['term_bg'],fg=PAL['term_fg'])
                 box.pack(fill='both',expand=True)
                 with f.open('rb') as stream:
                     stream.seek(max(0,f.stat().st_size-500000))
-                    box.insert('end',stream.read().decode('utf8','replace'))
+                    text=stream.read().decode('utf8','replace')
+                    box.insert('end',text)
+                    app.issues.last=list(issues(text.splitlines()))
+                    app.issues.display()
                 box.see('end')
                 box.configure(state='disabled')
     tree.bind('<Double-1>', log)

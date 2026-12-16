@@ -76,7 +76,8 @@ class MakeRunner:
             cmd.append(f"SEED={seed}")
         if target in ("all","sim","regress") and txn_num:
             cmd.append(f"TXN_NUM={txn_num}")
-        shown = " ".join(cmd)
+        import shlex
+        shown = subprocess.list2cmdline(cmd) if os.name=="nt" else shlex.join(cmd)
         self.log_fn(f"执行: {shown} (cwd={sim})")
         self.term_fn(f"\n$ {shown}\n")
         try:
@@ -89,6 +90,7 @@ class MakeRunner:
             self.log_fn(f"执行失败: {ex}")
             return
         if target != "gui":
+            self.target = target
             self.proc = proc
             self.on_busy(True)
 
@@ -118,6 +120,7 @@ class MakeRunner:
                     self.term_fn(f"[make {target} 结束, 返回码 {rc}]\n")
                     self.log_fn(f"make {target} 结束, 返回码 {rc}")
                     if target != "gui":
+                        self.rc = int(rc)
                         self.proc = None
                         self.on_busy(False)
                 else:

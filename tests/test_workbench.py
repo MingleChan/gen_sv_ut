@@ -6,6 +6,30 @@ import test_generator
 
 
 class Views(unittest.TestCase):
+    def test_exclusive(self):
+        from gui.timing import timing
+        a=dict(name="A",beats="1",lat="2",cond="beat.beat_valid && opcode_i == 1'b0")
+        b=dict(a,name="B",cond="beat.beat_valid && opcode_i == 1'b1")
+        self.assertFalse(timing([a,b])[1])
+        self.assertTrue(timing([a,dict(b,lat="1")])[1])
+        self.assertTrue(timing([a,dict(b,cond="opcode_i == 1 || enable")])[1])
+        self.assertFalse(timing([dict(a,cond="flag"),dict(b,cond="!flag")])[1])
+
+    def test_log(self):
+        from gui.diagnostics import issues,difference
+        rows=list(issues(["[SCB MISMATCH][ch=ADD] RM txn_id=71 (@ 0)",
+                          "Trigger Input Snapshot : { a=1 b=3 }",
+                          "[DIFF] result_o      | EXP: 0x104 | ACT: 0x004",
+                          "ERROR: ../tb/tests/a.sv:42 wrong field"]))
+        self.assertEqual(rows[0],("ADD  #71","result_o","0x104","0x004","0x100   [8]","{ a=1 b=3 }"))
+        self.assertEqual(rows[1][1:3],("../tb/tests/a.sv","42"))
+        self.assertIn("未知",difference("0x0","0xX"))
+
+    def test_width(self):
+        from gui.helpers import bits
+        self.assertEqual(bits(dict(text="input [W-1:0] d [0:3]"),{"W":"16"}),64)
+        self.assertIsNone(bits(dict(text="input [UNKNOWN:0] d"),{}))
+
     def test_timing(self):
         from gui.workbench import timing
         text, warns = timing([dict(name='A', beats='3', lat='1 4'), dict(name='B',beats='1',lat='3')])
@@ -84,4 +108,60 @@ class Desktop(unittest.TestCase):
             while win.runner.proc is not None and time.monotonic()<deadline:
                 root.update()
             self.assertIsNone(win.runner.proc)
+        win.outputs.select_view("终端")
+        self.assertEqual(len(win.outputs.panes()),1)
+        win.outputs.select_view("双栏")
+        self.assertEqual(len(win.outputs.panes()),2)
+        log.write_text("  tc_demo SEED=6 : FAIL\n  tc_demo SEED=7 : PASS\n  tc_demo SEED=8 : ERROR\n")
+        win.refresh_results()
+        with patch.object(win.runner,"start") as cmd:
+            next(w for w in walk(root) if isinstance(w,ttk.Button) and w['text']=='重跑失败项').invoke()
+            self.assertEqual(cmd.call_args.args[2:4],('tc_demo','6'))
+            win.next_retry()
+            self.assertEqual(cmd.call_args.args[2:4],('tc_demo','8'))
+            self.assertEqual(cmd.call_count,2)
+        from gui.desk import theme
+        theme(win,True)
+        theme(win,False)
+        win.search_ports("d*")
+        self.assertEqual(len(win.port_tree.get_children()),2)
+        win.search_ports("")
+        self.assertEqual(len(win.port_tree.get_children()),6)
+        win.tabs.select(1)
+        root.update()
+        win.timeline.offset.set('1')
+        self.assertTrue(win.timeline.events)
+        win.t_instr.tree.selection_set(win.t_instr.rows[0].id)
+        win.t_instr.duplicate()
+        win.t_instr.finish()
+        self.assertEqual(len(win.t_instr.rows),2)
+        win.t_instr.delete()
+        self.assertEqual(len(win.t_instr.rows),1)
+        win.popups.search_project(win.out_dir,"dout")
+        win.popups.show_source(self.rtl,needle="din")
+        win.issues.feed("[SCB MISMATCH][ch=ALU] RM txn_id=3\n[DIFF] dout | EXP: 0x11 | ACT: 0x01\n")
+        win.issues.feed("[make sim 结束, 返回码 1]\n")
+        self.assertEqual(win.issues.last[0][4],"0x10   [4]")
+        binary=self.out/"sim/uvsim"
+        binary.write_bytes(b"mock")
+        win.built=win.sources()
+        win.binary=win.binary_stamp()
+        self.assertTrue(win.current_build())
+        with patch.object(win.runner,"start") as start:
+            win.run_make("all")
+            self.assertEqual(start.call_args.args[1],"sim")
+        make=self.out/"sim/Makefile"
+        original=make.read_bytes()
+        make.write_bytes(original+b"\n# custom\n")
+        self.assertIsNone(win.sources())
+        make.write_bytes(original)
+        self.rtl.write_text(self.rtl.read_text()+"\n// change")
+        self.assertFalse(win.current_build())
+        with patch.object(win.runner,'start') as start:
+            win.run_make("sim")
+            self.assertEqual(start.call_args.args[1],"all")
+        with patch('tkinter.messagebox.showerror'), patch.object(win.runner,'start') as start:
+            win.t_instr.rows[0].vars["lat"].set("-2")
+            win.run_make("all")
+            start.assert_not_called()
         self.assertFalse(errors,errors)

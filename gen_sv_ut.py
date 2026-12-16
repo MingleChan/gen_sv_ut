@@ -40,7 +40,7 @@ def parse_cli_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         prog="gen_sv_ut.py",
         description="Generate a pure SystemVerilog (non-UVM) module-level UT environment from RTL.",
     )
-    parser.add_argument("-f", "--dut_file", default=None, help="Path to top-level Verilog/SV DUT file (required unless --gui reopens an existing -o dir).")
+    parser.add_argument("-f", "--dut_file", default=None, help="Path to Verilog/SV DUT file. Omit with --gui to open the picker or reopen -o.")
     parser.add_argument("-m", "--top_module", default=None, help="Override automatic module selection (file stem, sole module or unique root).")
     parser.add_argument("-o", "--out_dir", default=None, help="Output UT directory (default: ./ut_<top_module>).")
     parser.add_argument(
@@ -57,7 +57,7 @@ def parse_cli_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser.add_argument("--clk", default=None, help="Override clock signal name.")
     parser.add_argument("--rst", default=None, help="Override reset signal name.")
     parser.add_argument("--rst_pol", choices=["high", "low"], default=None, help="Override reset active polarity.")
-    parser.add_argument("--gui", action="store_true", default=False, help="Open the tkinter GUI after generation; with only -o <dir> (no -f/-m) reopen the GUI of an existing UT dir.")
+    parser.add_argument("--gui", action="store_true", default=False, help="Open the DUT picker, open the GUI after -f generation, or reopen an existing project with -o.")
     parser.add_argument("-I", dest="includes", action="append", default=[], help="RTL include search directory (repeatable).")
     parser.add_argument("-D", dest="defines", action="append", default=[], help="Preprocessor macro NAME[=VALUE] (repeatable).")
     parser.add_argument('--update', action='store_true', help='Preserve user blocks and reject conflicting edits')
@@ -99,8 +99,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parse_cli_args(argv)
     if args.gui and not args.dut_file and not args.top_module:
         if not args.out_dir:
-            print("[ERROR] --gui without -f/-m requires -o <existing UT dir>.", file=sys.stderr)
-            return 1
+            from gui.launcher import start
+            return start()
         return _launch_gui(args.out_dir, None)
     if not args.dut_file:
         print("[ERROR] -f/--dut_file is required (unless --gui -o <existing dir>).", file=sys.stderr)

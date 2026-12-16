@@ -13,6 +13,12 @@
 | 回归、清理、报告 | tests/regress.sh | GNU Make 4.4.1 和模拟 UVS 进程，覆盖五种状态、陈旧日志、保留手写文件及 HTML 生成 |
 | UVS、UVD | benchmarks/uvs.py | Windows 本机没有 UVS，尚未实测 |
 
+## 工作台复测
+
+Windows 隐藏窗口执行 `python benchmarks/gui.py`。一次实测中，10,000 个端口按 `data_99` 筛选显示 111 个匹配项耗时 86.4 ms，载入 1,000 行激励耗时 51.2 ms，追加 500 行耗时 24.6 ms，校验 1,500 行耗时 24.7 ms。该基准直接调用筛选和表格逻辑，排除键入防抖、剪贴板对话框和桌面合成耗时，结果随主机变化。
+
+设置 `$env:UT_TEST_TK='1'` 后运行 `python -m unittest discover -s tests`。工作台测试包含互斥条件、相邻拍冲突、参数位宽、检查差异、错误行号、过滤恢复、日志切换、按失败用例及种子重跑、修改 RTL 或 Makefile 后拒绝复用。进程与可执行产物由测试模拟。Windows 本地 21 项测试全部通过。示例 ALU 工程通过带 SVA 绑定的静态编译检查，未运行 UVS。
+
 ## 单入口版本复测（a032200）
 
 Windows 同机运行 `python benchmarks/generate.py --sizes 10 100 1000 --runs 5`，旧版通过 `--root` 指向 9f3400d。两版使用同样的显式模块名及输出目录。下表比较整轮重构的累计效果。

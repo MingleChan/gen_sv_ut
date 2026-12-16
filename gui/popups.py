@@ -41,6 +41,111 @@ class PopupManager:
             if ent is not None:
                 ent[0].destroy()
 
+    def show_source(self,path,line=1,needle=None):
+        path=pathlib.Path(path)
+        try:
+            code=path.read_text(encoding="utf8",errors="replace")
+        except OSError as exc:
+            return messagebox.showerror("无法读取",str(exc),parent=self.root)
+        win=tk.Toplevel(self.root)
+        win.title(f"{path}  ·  只读")
+        text=tk.Text(win,font="TkFixedFont",width=105,wrap='none')
+        for axis,side in [('y','right'),('x','bottom')]:
+            bar=ttk.Scrollbar(win,orient='vertical' if axis=='y' else 'horizontal',command=getattr(text,axis+'view'))
+            bar.pack(side=side,fill=axis)
+            text.configure(**{axis+'scrollcommand':bar.set})
+        text.pack(fill="both",expand=True)
+        text.insert("1.0",code)
+        pos=(text.search(needle,"1.0") if needle else None) or f"{line}.0"
+        text.tag_configure("match",background="#FFE597",foreground="#172033")
+        text.tag_add("match",pos+" linestart",pos+" lineend")
+        text.configure(state="disabled")
+        text.see(pos)
+
+    def search_project(self,root,initial=""):
+        win=tk.Toplevel(self.root)
+        win.title("搜索工程  /  双击定位")
+        bar=ttk.Frame(win,padding=6)
+        bar.pack(fill="x")
+        q=tk.StringVar(value=initial)
+        results=tk.Listbox(win,font="TkFixedFont",width=96,height=22)
+        results.pack(fill="both",expand=True)
+        hits=[]
+        def search(*_):
+            hits.clear()
+            results.delete(0,'end')
+            needle=q.get().strip()
+            if not needle:
+                return
+            files=[root/'sim/Makefile',pathlib.Path(self.rtl)]
+            for area in ('tb','rtl'):
+                files.extend(f for f in (root/area).rglob('*') if f.suffix in ('.v','.sv','.svh','.vh','.f'))
+            for path in files:
+                try:
+                    with path.open(encoding="utf8",errors="replace") as fp:
+                        for i,line in enumerate(fp,1):
+                            if needle in line:
+                                results.insert('end',f"{path.name}:{i}    {line.strip()[:180]}")
+                                hits.append((path,i))
+                                if len(hits)>=500:
+                                    return
+                except OSError:
+                    continue
+        ttk.Button(bar,text="搜索",command=search).pack(side="right")
+        field=ttk.Entry(bar,textvariable=q)
+        field.pack(fill="x",expand=True)
+        field.bind("<Return>",search)
+        field.focus_set()
+        results.bind("<Double-1>",lambda _:self.show_source(*hits[results.curselection()[0]]) if results.curselection() else None)
+        search()
+
+    def signals(self,parent,t,initial):
+        pane=ttk.Frame(parent,width=210,padding=5)
+        pane.pack(side="left",fill="y",before=t)
+        pane.pack_propagate(False)
+        q=tk.StringVar()
+        ttk.Label(pane,text="信号   /   双击插入").pack(anchor="w")
+        ttk.Entry(pane,textvariable=q).pack(fill="x",pady=4)
+        source=tk.StringVar(value="win[0]" if "calc_multicycle" in initial else "in_txn")
+        if source.get()=="win[0]":
+            ttk.Combobox(pane,textvariable=source,values=[f"win[{i}]" for i in range(16)]).pack(fill="x")
+        signals=tk.Listbox(pane,selectmode="extended",exportselection=False,font="TkFixedFont",
+                           bg=PAL["card"],fg=PAL["fg"],borderwidth=0)
+        visible=[]
+        def update(*_):
+            visible.clear()
+            signals.delete(0,'end')
+            for prefix,names in [('IN',self.inputs),('OUT',self.outputs)]:
+                for name in names:
+                    if q.get().lower() in name.lower():
+                        visible.append((prefix,name))
+                        signals.insert('end',f"{prefix:<4} {name}")
+        def insert(_):
+            if signals.curselection():
+                kind,n=visible[signals.curselection()[0]]
+                t.insert('insert',(source.get() if kind=='IN' else "exp_txn")+"."+n)
+                t.focus_set()
+        def masks():
+            body=P._mask_sv_comments(t.get('1.0','end'))
+            lines=[]
+            for idx in signals.curselection():
+                kind,n=visible[idx]
+                if kind=="OUT" and not re.search(rf"\bcheck_{re.escape(n)}\b",body):
+                    lines.append(f"exp_txn.check_{n} = 1'b1;")
+            if lines:
+                t.insert('insert',"\n    ".join(lines))
+                t.focus_set()
+            else:
+                messagebox.showinfo("插入检查","请选中尚未引用检查掩码的输出信号",parent=parent)
+        ttk.Button(pane,text="插入选中输出的检查",command=masks).pack(side="bottom",fill="x")
+        sb=ttk.Scrollbar(pane,command=signals.yview)
+        signals.configure(yscrollcommand=sb.set)
+        sb.pack(side="right",fill="y")
+        signals.pack(fill="both",expand=True)
+        signals.bind("<Double-1>",insert)
+        q.trace_add('write',update)
+        update()
+
     def open_text(self, title: str, initial: str, on_close: Callable[[str], None],
                   tip: str = "", key: Any = None, lang: str = "",
                   extra_btn: Optional[Tuple[str, Callable[[], None]]] = None):
@@ -48,13 +153,13 @@ class PopupManager:
             return
         win = tk.Toplevel(self.root)
         win.title(title)
-        win.geometry("880x620")
+        win.geometry(f"{min(1240,win.winfo_screenwidth()-50)}x{min(650,win.winfo_screenheight()-90)}")
         win.configure(bg=PAL["bg"])
 
         top = ttk.Frame(win, style="Head.TFrame")
         top.pack(fill="x")
         ttk.Label(top, text=tip or f"{title}（关闭窗口或点击右侧按钮自动保存）",
-                  style="Tip.TLabel").pack(side="left", fill="x", expand=True)
+                  style="Tip.TLabel",width=1).pack(side="left", fill="x", expand=True)
         btn_save = ttk.Button(top, text=sym("✓ ") + "保存并关闭", style="Primary.TButton")
         btn_save.pack(side="right", padx=8, pady=4)
         if extra_btn is not None:
@@ -89,7 +194,7 @@ class PopupManager:
                 idx = t.index(idx+" +1line")
         t.configure(yscrollcommand=lines)
         t.pack(side="left", fill="both", expand=True)
-        find, repl = ttk.Entry(tools,width=16), ttk.Entry(tools,width=16)
+        find, repl = ttk.Entry(tools,width=12), ttk.Entry(tools,width=12)
         def search(replace=False):
             word = find.get()
             if not word:
@@ -107,7 +212,7 @@ class PopupManager:
                 win.bell()
         for field, label, action in [(find,"查找",search),(repl,"替换",lambda:search(True))]:
             field.pack(side="left")
-            ttk.Button(tools,text=label,command=action).pack(side="left",padx=(2,6))
+            ttk.Button(tools,text=label,width=0,command=action).pack(side="left",padx=(2,6))
             field.bind("<Return>",lambda e,fn=action:fn())
         win.bind("<Control-f>",lambda _:find.focus_set())
         def indent(_):
@@ -120,15 +225,9 @@ class PopupManager:
         if isinstance(key,tuple) and key[0]=="rm":
             outs = getattr(self,"outputs",[])
             inputs = getattr(self,"inputs",[])
-            signal = ttk.Combobox(tools,width=18,values=outs,state="readonly")
-            if outs:
-                signal.current(0)
-            signal.pack(side="left")
-            def check():
-                if name := signal.get():
-                    t.insert("insert",f"exp_txn.check_{name} = 1'b1;")
-                    t.focus_set()
-            ttk.Button(tools,text="插入检查",command=check).pack(side="left")
+            self.signals(fr,t,initial)
+            gutter.pack_forget()
+            gutter.pack(side="left",fill="y",before=t)
             def complete(_):
                 m = re.search(r"(in_txn|exp_txn|win\[\d+\])\.(\w*)$",t.get("insert linestart","insert"))
                 if not m:
@@ -147,6 +246,59 @@ class PopupManager:
                 return "break"
             t.bind("<Control-space>",complete)
             ttk.Label(tools,text="  Ctrl+Space 补全").pack(side="left")
+        from tkinter import simpledialog,font
+        def goto(_):
+            n=simpledialog.askinteger("跳转","行号",minvalue=1,parent=win)
+            if n:
+                t.mark_set("insert",f"{n}.0")
+                t.see("insert")
+            return "break"
+        def comment(_):
+            first,last=t.tag_ranges("sel") or (t.index("insert"),)*2
+            lo=int(str(first).split('.')[0])
+            hi=int(str(last).split('.')[0])
+            if hi>lo and str(last).endswith('.0'):
+                hi-=1
+            prefix="//" if lang=="sv" else "#"
+            code=t.get(f"{lo}.0",f"{hi}.end").split("\n")
+            remove=all(line.startswith(prefix) for line in code)
+            t.replace(f"{lo}.0",f"{hi}.end","\n".join(line[len(prefix):] if remove else prefix+line for line in code))
+            t.tag_add("sel",f"{lo}.0",f"{hi}.end")
+            return "break"
+        fixed=font.nametofont("TkFixedFont").copy()
+        t.configure(font=fixed)
+        def zoom(e):
+            fixed.configure(size=min(24,max(7,fixed.cget('size')+(1 if e.delta>0 else -1))))
+            lines(*t.yview())
+            return "break"
+        def highlight(_=None):
+            t.tag_remove("line","1.0","end")
+            t.tag_add("line","insert linestart","insert lineend+1c")
+            t.tag_lower("line")
+            t.tag_remove("braces","1.0","end")
+            pos=t.index("insert")
+            for idx in (pos,t.index("insert-1c")):
+                char=t.get(idx)
+                if char not in ("(",")","[","]","{","}"):
+                    continue
+                pairs="()[]{}"
+                step=1 if pairs.index(char)%2==0 else -1
+                other=pairs[pairs.index(char)+step]
+                text=t.get(idx,idx+"+4096c") if step==1 else t.get(idx+"-4096c",idx+"+1c")[::-1]
+                depth=0
+                for offset,c in enumerate(text):
+                    depth+=(c==char)-(c==other)
+                    if depth==0:
+                        t.tag_add("braces",idx)
+                        t.tag_add("braces",f"{idx}{step*offset:+d}c")
+                        break
+                break
+        t.tag_configure("braces",background="#136AA3",foreground="white")
+        t.bind("<Control-MouseWheel>",zoom)
+        t.bind("<Control-g>",goto)
+        t.bind("<Control-slash>",comment)
+        for ev in ("<KeyRelease>","<ButtonRelease-1>"):
+            t.bind(ev,highlight)
         t.insert("1.0", initial)
         t.edit_reset()
         t.edit_modified(False)
@@ -156,7 +308,8 @@ class PopupManager:
         dark = tk.BooleanVar(value=getattr(self,"dark",False))
         def recolor():
             self.dark = dark.get()
-            bg, fg = (PAL["term_bg"],PAL["term_fg"]) if self.dark else (PAL["card"],PAL["fg"])
+            t.tag_configure("line",background="#2B394F" if self.dark else "#F1F5F9")
+            bg, fg = (PAL["term_bg"],PAL["term_fg"]) if self.dark else ("#FFFFFF","#202938")
             t.configure(bg=bg,fg=fg,insertbackground=fg,selectforeground="white",selectbackground=PAL["primary"])
             for tag, color in SYNTAX_COLORS.items():
                 if self.dark:
@@ -246,7 +399,7 @@ class PopupManager:
             tip_txt = f"手写来源: {src_rel}{inh} | 对应 customize_txn()，关闭自动保存"
         else:
             tip_txt = "对应 customize_txn()，关闭窗口自动保存"
-        ttk.Label(top, text=tip_txt, style="Tip.TLabel").pack(side="left", fill="x", expand=True)
+        ttk.Label(top, text=tip_txt, style="Tip.TLabel",width=1).pack(side="left", fill="x", expand=True)
         btn_save = ttk.Button(top, text=sym("✓ ") + "保存并关闭", style="Primary.TButton")
         btn_save.pack(side="right", padx=8, pady=4)
         if is_ext and src_rel and out_dir is not None:
@@ -365,8 +518,7 @@ class PopupManager:
 
         def on_row_added(row: Row):
             sync_list_state()
-            target = row.del_btn or next(iter(row.widgets.values()), None)
-            win.after_idle(lambda w=target: scroll.see_widget(w))
+            win.after_idle(lambda: scroll.see_widget(tbl))
 
         def on_row_removed(_row: Row):
             sync_list_state()
