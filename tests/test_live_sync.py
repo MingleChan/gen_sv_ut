@@ -173,6 +173,7 @@ class Window(unittest.TestCase):
         self.tk = tk.Tk()
         self.addCleanup(self.tk.destroy)
         app.setup_fonts(self.tk)
+        self.cfg["gui"].update(page=3, split=0.25)
         self.win = app.App(self.tk, self.out, self.cfg)
         self.addCleanup(self.win.runner.stop)
         self.errors = []
@@ -186,6 +187,102 @@ class Window(unittest.TestCase):
             time.sleep(0.01)
         self.assertFalse(self.errors, self.errors)
         self.assertTrue(predicate())
+
+    def test_startup_and_native_grab(self):
+        a = self.win
+        self.assertEqual(a.tabs.index("current"), 5)
+        self.assertGreater(a.v_pane.sashpos(0)/a.v_pane.winfo_height(), .66)
+        self.assertIn("+20+20", self.tk.geometry())
+        # Like tk_messageBox, a Tcl-only window isn't in Tkinter's widget map.
+        self.tk.tk.call("toplevel", ".__tk__messagebox")
+        self.tk.update()
+        self.tk.tk.call("grab", "set", ".__tk__messagebox")
+        try:
+            self.assertTrue(a.live.busy())
+            a.live.request()
+            self.assertFalse(a.live.job)
+        finally:
+            self.tk.tk.call("destroy", ".__tk__messagebox")
+        self.wait_until(lambda: not a.live.manual)
+
+    def test_popup_and_completion(self):
+        import tkinter as tk
+        from tkinter import ttk
+        def walk(parent):
+            for child in parent.winfo_children():
+                yield child
+                yield from walk(child)
+
+        a = self.win
+        row = a.t_case.rows[0]
+        a.edit_custom(row)
+        win = a.popups._popups["custom", id(row)][0]
+        bar = next(w for w in walk(win) if isinstance(w, ttk.Scrollbar) and str(w["orient"])=="horizontal")
+        for size in ("650x320", "650x620", "570x330"):
+            win.geometry(size)
+            self.tk.update()
+            distance = win.winfo_rooty() + win.winfo_height() - bar.winfo_rooty() - bar.winfo_height()
+            self.assertTrue(0 <= distance < 35, distance)
+        a.popups.close_all()
+        a.edit_rm(row)
+        win = a.popups._popups["rm", id(row)][0]
+        t = next(w for w in walk(win) if isinstance(w, tk.Text))
+        t.focus_force()
+        self.tk.update()
+        for key, start, result in [("<Control-space>", "exp_txn.check_d", "exp_txn.check_dout"),
+                                   ("<Alt-slash>", "win[3].di", "win[3].din"),
+                                   ("<Control-space>", "in_t", "in_txn")]:
+            t.delete("1.0","end")
+            t.insert("insert", start)
+            t.event_generate(key)
+            self.tk.update()
+            self.assertEqual(t.get("1.0","end-1c"), result)
+        t.delete("1.0","end")
+        t.insert("insert", "in_txn.")
+        with patch.object(tk.Menu, "tk_popup") as popup:
+            t.event_generate("<Control-space>")
+            self.tk.update()
+            popup.assert_called_once()
+        self.assertFalse(self.errors, self.errors)
+        a.popups.close_all()
+
+    def test_log_jump(self):
+        import tkinter as tk
+        a = self.win
+        d = a.issues
+        d.feed("\n$ make sim\n")
+        d.feed("WARNING: test.sv:2\n[SCB MISMATCH][ch=A] RM txn_id=5\n")
+        line = "[DIFF] dout | EXP: 0x11 | ACT: 0x21\n"
+        d.feed(line+"middle\n"+line)
+        d.feed("[make sim 结束, 返回码 1]\n")
+        d.only.set(True)
+        d.display()
+        self.assertEqual(len(d.tree["columns"]),5)
+        d.tree.focus(d.tree.get_children()[-1])
+        a.outputs.select_view("操作")
+        self.tk.update()
+        d.jump()
+        self.tk.update()
+        t = a.outputs.run_text
+        self.assertEqual(t.index("issue.first"),"7.0")
+        self.assertEqual(t.get("issue.first","issue.last"),line.strip())
+        self.assertTrue(t.winfo_ismapped())
+        path = self.out/"sample.log"
+        path.write_text("some text\n"+line+line)
+        d.load_log(path)
+        original_box = d.log_box
+        d.tree.focus(d.tree.get_children()[-1])
+        d.jump()
+        self.tk.update()
+        latest = [w for w in self.tk.winfo_children() if isinstance(w,tk.Toplevel)][-1]
+        text = next(w for w in latest.winfo_children() if isinstance(w,tk.Text))
+        self.assertIs(text, original_box)
+        self.assertEqual(text.index("issue.first"),"3.0")
+        latest.destroy()
+        d.jump()
+        self.tk.update()
+        self.assertEqual(d.log_box.index("issue.first"), "3.0")
+        self.assertFalse(self.errors, self.errors)
 
     def test_layout(self):
         from gui.desk import theme
@@ -210,7 +307,14 @@ class Window(unittest.TestCase):
             self.assertTrue(table.tree.bbox(row.id))
             self.assertTrue(table.tree.tag_has("new", row.id))
             self.assertEqual(table.tree.selection(), (row.id,))
+            if table is win.t_instr:
+                table.editor.insert(0, "NEW")
+                self.assertEqual(row.vars["name"].get(), "NEW")
             table.finish()
+            if table is win.t_instr:
+                self.assertEqual(row.vars["name"].get(), "NEW")
+                row.vars["name"].set("UPDATED")
+                self.assertEqual(table.tree.set(row.id, "name"), "UPDATED")
         for dark in (True, False):
             theme(win, dark)
             self.assertNotEqual(win.t_stim.tree.tag_configure("new", "background"),

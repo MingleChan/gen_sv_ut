@@ -33,3 +33,33 @@ class Cache(unittest.TestCase):
             compile_fast(cmd)
             self.assertEqual(run.call_count,5)
             self.assertFalse(Path('.uvs-key').exists())
+
+    def test_merged_coverage(self):
+        self.generate()
+        report = runpy.run_path(str(self.out/"sim/uvs_tools.py"))["report"]
+        folder = self.out/"sim/log"
+        folder.mkdir(exist_ok=True)
+        (folder/"regress_summary.log").write_text("tc_a SEED=1 : PASS\nall SEED=2 : PASS\n")
+        (folder/"sim_all_2.log").write_text("[TEST_MGR] Running ALL 2 registered testcases sequentially...\n")
+        a = folder/"regress_tc_a_1.bins"
+        b = folder/"regress_all_2.bins"
+        page = folder/"report.html"
+        def run():
+            report(folder)
+            return page.read_text(encoding="utf8")
+        def block(mask):
+            return f"BEGIN 3\nIN cp_valid 4 {mask}\nOUT cp_word 8 0f\nOUT cp_corner 3 7\nEND\n"
+        a.write_text(block(3))
+        self.assertIn("总覆盖率 N/A", run())
+        b.write_text(block(6))
+        self.assertIn("总覆盖率 N/A", run())
+        b.write_text(block(6)+block("c"))
+        result = run()
+        self.assertIn("总覆盖率 83.33%", result)
+        self.assertIn("IN 100.00% · OUT 75.00%", result)
+        b.write_text(block(3)*2)
+        self.assertIn("总覆盖率 66.67%", run())
+        b.write_text(block(3)+block(4).replace("cp_valid","cp_other"))
+        self.assertIn("总覆盖率 N/A", run())
+        b.write_text(block(3)+block(4)[:-4])
+        self.assertIn("总覆盖率 N/A", run())

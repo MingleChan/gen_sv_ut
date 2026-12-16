@@ -3,6 +3,7 @@
 
 import copy
 import time
+import weakref
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import messagebox, ttk
@@ -176,6 +177,24 @@ class ScrollableFrame(ttk.Frame):
             self.canvas.yview_moveto(target_top / sr_h)
 
 
+class Cell:
+    """Keep unedited values in Python. Only open editors need Tcl traces."""
+    __slots__ = ("table", "iid", "key", "value")
+
+    def __init__(self, table, iid, key, value):
+        self.table = weakref.ref(table)
+        self.iid, self.key, self.value = iid, key, str(value)
+
+    def get(self):
+        return self.value
+
+    def set(self, value):
+        self.value = str(value)
+        table = self.table()
+        if table and self.iid in table.index:
+            table.changed(table.index[self.iid], self.key)
+
+
 class Row:
     def __init__(self):
         self.vars = {}
@@ -298,8 +317,14 @@ class GridTable(ttk.Frame):
             bounds=self.tree.bbox(row.id,key)
             if not bounds:
                 return
-        var = row.vars[key]
-        original = var.get()
+        original = row.vars[key].get()
+        var = row.vars[key] = tk.StringVar(self, value=original)
+        trace = var.trace_add("write", lambda *_: self.changed(row, key))
+
+        def detach(_):
+            var.trace_remove("write", trace)
+            row.vars[key] = Cell(self, row.id, key, var.get())
+
         if col['kind']=='combo':
             w = ttk.Combobox(self.tree,textvariable=var,values=col['values'](),state='readonly')
             w.bind("<<ComboboxSelected>>",lambda _:self.tree.focus_set())
@@ -332,6 +357,7 @@ class GridTable(ttk.Frame):
                     var.set(original)
                     messagebox.showwarning("重复",f"{self.first_label}{name} 已存在",parent=self)
             w.bind("<Destroy>",validate)
+        w.bind("<Destroy>", detach, add="+")
         w.bind("<<Paste>>", self.paste)
         w.bind("<Control-d>",lambda _:self.duplicate())
 
@@ -360,8 +386,7 @@ class GridTable(ttk.Frame):
         for c in self.columns:
             if c['kind'] in ('entry','combo'):
                 key = c['key']
-                var = row.vars[key] = tk.StringVar(self,value=values.get(key,""))
-                var.trace_add("write",lambda *_,k=key:self.changed(row,k))
+                row.vars[key] = Cell(self, row.id, key, values.get(key, ""))
         self.rows.append(row)
         self.index[row.id] = row
         self.tree.insert('', 'end', iid=row.id, values=self.values(row),
@@ -417,16 +442,9 @@ class GridTable(ttk.Frame):
             self.tree.delete(row.id)
             self.rows.remove(row)
             del self.index[row.id]
-            self.release(row)
             if self.on_remove:
                 self.on_remove(row)
         self.layout()
-
-    @staticmethod
-    def release(row):
-        for v in row.vars.values():
-            for mode, name in v.trace_info():
-                v.trace_remove(mode,name)
 
     def values(self, row):
         return [c['text'](row) if 'text' in c else row.vars[c['key']].get() for c in self.columns]
@@ -444,8 +462,6 @@ class GridTable(ttk.Frame):
 
     def set_data(self,data):
         self.finish()
-        for row in self.rows:
-            self.release(row)
         self.tree.delete(*self.tree.get_children())
         self.rows.clear()
         self.index.clear()
@@ -471,7 +487,7 @@ class GridTable(ttk.Frame):
         self.layout()
 
     def sync_data(self, old, new):
-        """Reuse unchanged rows and their Tk variables, selection and scroll position."""
+        """Reuse unchanged rows, selection and scroll position."""
         key = self.columns[0]["key"]
         selected = {r.vars[key].get() for r in self.selected()}
         rows = self.rows[:]
@@ -480,7 +496,6 @@ class GridTable(ttk.Frame):
             if row.id not in keep:
                 self.tree.delete(row.id)
                 del self.index[row.id]
-                self.release(row)
         self.rows.clear()
         for i, values in enumerate(new):
             if i < len(rows) and rows[i].id in keep:
@@ -497,6 +512,7 @@ class OutputPanels(tk.PanedWindow):
 
     def __init__(self, master):
         super().__init__(master, orient="horizontal", bd=0, sashwidth=6, relief="flat")
+        self.term_offset = 0
         self.auto_scroll = tk.BooleanVar(value=True)
         self.log_panel, self.log_text = self._make_log_panel()
         self.run_panel, self.run_text = self._make_term_panel()
@@ -517,8 +533,9 @@ class OutputPanels(tk.PanedWindow):
         if self.winfo_width() > 400 and len(self.panes()) == 2:
             self.sash_place(0, int(self.winfo_width() * 0.4), 0)
 
-    @staticmethod
-    def clear_text(t: tk.Text):
+    def clear_text(self, t: tk.Text):
+        if t is self.run_text:
+            self.term_offset += int(t.index("end-1c").split(".")[0])
         t.configure(state="normal")
         t.delete("1.0", "end")
         t.configure(state="disabled")
@@ -620,6 +637,7 @@ class OutputPanels(tk.PanedWindow):
                 tag = "warn"
             t.insert("end", line, (tag,) if tag else ())
         if int(t.index("end-1c").split(".")[0]) > 12000:
+            self.term_offset += int(t.index("end-10001lines").split(".")[0]) - 1
             t.delete("1.0","end-10001lines")
         if self.auto_scroll.get():
             t.see("end")

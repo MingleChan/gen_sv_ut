@@ -49,7 +49,7 @@ class App:
             self.run_state="草稿已保存，待生成"
         reinforce_style_fonts(root)
         w,h = self.gui.get("window", (1200,800))
-        root.geometry(f"{min(w,root.winfo_screenwidth())}x{min(h,root.winfo_screenheight()-75)}")
+        root.geometry(f"{min(w,root.winfo_screenwidth()-40)}x{min(h,root.winfo_screenheight()-75)}+20+20")
         self.tables = [self.t_instr,self.t_stim,self.t_case]
         for table in self.tables:
             table.bind("<<RowsChanged>>",self._fit)
@@ -62,13 +62,11 @@ class App:
         self.check()
         from .live import LiveSync
         self.live = LiveSync(self)
+        root.bind("<Destroy>", self._destroy, add="+")
         root.protocol("WM_DELETE_WINDOW", self.on_close)
-        if 0.2<self.gui.get("split",0)<0.9:
-            def restore(event):
-                if event.widget is root:
-                    root.after_idle(lambda:self.v_pane.sashpos(0,int(self.v_pane.winfo_height()*self.gui["split"])))
-                    root.unbind("<Map>",handler)
-            handler=root.bind("<Map>",restore,add="+")
+        # Older configs may have saved a collapsed workspace or a stale tab.
+        self.gui.pop("split", None)
+        self.gui.pop("page", None)
 
     @staticmethod
     def _param_val(p) -> str:
@@ -80,6 +78,12 @@ class App:
         dims = re.findall(r"\[[^\]]*\]", p.get("text", ""))
         return " ".join(dims) if dims else "1"
 
+    def fit_output(self):
+        height = self.v_pane.winfo_height()
+        if height > 1:
+            bottom = min(self.bottom.winfo_reqheight(), max(155, int(height * .28)), 210)
+            self.v_pane.sashpos(0, max(0, height - bottom))
+
     def toggle_output(self):
         if self.outputs.winfo_manager():
             self.outputs.pack_forget()
@@ -88,7 +92,7 @@ class App:
         else:
             self.outputs.pack(fill="both",expand=True)
             self.bottom.update_idletasks()
-            self.v_pane.sashpos(0, max(160,self.v_pane.winfo_height()-self.bottom.winfo_reqheight()))
+            self.fit_output()
 
     def sources(self):
         # Reuse a simulation binary only for a known build in this session.
@@ -636,9 +640,14 @@ class App:
         self.runner.start(self.out_dir,target,self.run_case.get() if target in ("sim","all","gui") else "",
                           self.seed.get() if target in ("sim","all","gui") else "",self.txn_num.get(),self.mode.get())
 
+    def _destroy(self, event):
+        if event.widget is self.root:
+            if self.pending:
+                self.root.after_cancel(self.pending)
+            self.live.close()
+
     def on_close(self):
         if self.root.state() == "normal":
-            self.gui["split"]=round(self.v_pane.sashpos(0)/max(1,self.v_pane.winfo_height()),3)
             self.gui["window"] = [self.root.winfo_width(), self.root.winfo_height()]
         self.popups.close_all()
         if not self.save_config():

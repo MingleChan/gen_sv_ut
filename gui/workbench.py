@@ -285,19 +285,7 @@ def results(app, page):
         if tree.selection():
             f = app.out_dir/'sim/log'/tree.set(tree.selection()[0],'日志')
             if f.is_file():
-                from .diagnostics import issues
-                win = tk.Toplevel(app.root)
-                win.title(f.name)
-                box = tk.Text(win, bg=PAL['term_bg'],fg=PAL['term_fg'])
-                box.pack(fill='both',expand=True)
-                with f.open('rb') as stream:
-                    stream.seek(max(0,f.stat().st_size-500000))
-                    text=stream.read().decode('utf8','replace')
-                    box.insert('end',text)
-                    app.issues.last=list(issues(text.splitlines()))
-                    app.issues.display()
-                box.see('end')
-                box.configure(state='disabled')
+                app.issues.load_log(f)
     tree.bind('<Double-1>', log)
     app.result_tree = tree
     refresh()

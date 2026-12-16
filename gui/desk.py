@@ -145,14 +145,19 @@ def build(a):
     a.outputs = OutputPanels(a.bottom)
     a.outputs.pack(fill="both",expand=True)
     for t in (a.outputs.run_text,a.outputs.log_text):
-        t.configure(height=6)
+        t.configure(height=3)
     a.v_pane.add(tabs,weight=1)
     a.v_pane.add(a.bottom,weight=0)
+
+    def initial_split(event):
+        if event.height > 1:
+            a.v_pane.unbind("<Configure>", binding)
+            a.v_pane.after_idle(a.fit_output)
+    binding = a.v_pane.bind("<Configure>", initial_split, add="+")
     from .diagnostics import Diagnostics
     a.issues = Diagnostics(a,pages[6])
     def select(*_):
         current = tabs.index("current")
-        a.gui['page'] = current
         for i,b in a.nav.items():
             b.configure(style='Active.TButton' if i==current else 'Nav.TButton')
         if current==0:
@@ -160,7 +165,7 @@ def build(a):
         if current==5 and hasattr(a,'tables'):
             a.check()
     tabs.bind("<<NotebookTabChanged>>",select)
-    tabs.select(a.gui.get("page",5))
+    tabs.select(5)
     def update(state,notes):
         cond,ins,stim,cases = state
         checked = set()

@@ -40,12 +40,10 @@ class LiveSync:
         self.notice = ""
         self.blocked = False
         self.timer = app.root.after(self.interval, self.poll)
-        app.root.bind("<Destroy>", self.close, add="+")
 
-    def close(self, event):
-        if event.widget is self.app.root:
-            self.app.root.after_cancel(self.timer)
-            self.pool.shutdown(wait=False)
+    def close(self):
+        self.app.root.after_cancel(self.timer)
+        self.pool.shutdown(wait=False)
 
     def request(self):
         for table in self.app.tables:
@@ -66,7 +64,10 @@ class LiveSync:
 
     def busy(self):
         a = self.app
-        return a.runner.proc or a.popups._popups or a.root.grab_current() or any(t.editor for t in a.tables)
+        # Tk's native dialogs (e.g. .__tk__messagebox) have no Python
+        # widget. grab_current() tries to resolve the name and raises KeyError.
+        return bool(a.runner.proc or a.popups._popups or a.root.tk.call("grab", "current", a.root._w)
+                    or any(t.editor for t in a.tables))
 
     def poll(self):
         a = self.app

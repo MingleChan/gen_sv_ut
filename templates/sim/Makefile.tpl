@@ -98,6 +98,9 @@ endif
 SIM_OPTS := -logfile $(LOG_DIR)/sim_$(RUN_TAG).log
 SIM_OPTS += +VERBOSITY=$(VERBOSITY) $(EXTRA_ARGS)
 SIM_OPTS += +TC=$(TC_CLEAN)
+ifeq ($(REGRESS_BINS),1)
+  SIM_OPTS += +UT_BIN_FILE=$(LOG_DIR)/regress_$(RUN_TAG).bins
+endif
 SIM_OPTS += +TXN_NUM=$(strip $(TXN_NUM))
 
 ifneq ($(SEED_CLEAN),)
@@ -193,9 +196,9 @@ regress:
 		for sd in $(REGRESS_SEEDS); do \
 			TOTAL_CNT=$$((TOTAL_CNT + 1)); \
 			echo ">>> [$$TOTAL_CNT] Running TC=$$tc SEED=$$sd TXN_NUM=$(strip $(TXN_NUM))"; \
-			rm -f "$(LOG_DIR)/sim_$${tc}_$${sd}.log" || exit 1; \
+			rm -f "$(LOG_DIR)/sim_$${tc}_$${sd}.log" "$(LOG_DIR)/regress_$${tc}_$${sd}.bins" || exit 1; \
 			$(MAKE) --no-print-directory sim \
-				TC="$$tc" \
+				TC="$$tc" REGRESS_BINS=1 \
 				SEED="$$sd" \
 				TXN_NUM="$(strip $(TXN_NUM))" \
 				WAVE="$(REGRESS_WAVE)" \
@@ -242,5 +245,5 @@ cov_gui:
 
 # 仅清理工具产物
 clean:
-	@rm -f ./.uvs-key ./log/report.html ./uvsim ./log/comp.log ./log/sim_*.log ./log/regress_summary.log ./wave/wave_*.usdb
+	@rm -f ./.uvs-key ./log/report.html ./log/regress_*.bins ./uvsim ./log/comp.log ./log/sim_*.log ./log/regress_summary.log ./wave/wave_*.usdb
 	@rm -rf ./cov/uvs.cdb ./cov/.comp_base.cdb ./cov/*/uvs.cdb

@@ -15,6 +15,10 @@ class dut_cov;
     int unsigned         sampled_in_cnt  = 0;
     int unsigned         sampled_out_cnt = 0;
 
+    string bin_file;
+    bit collect_bins;
+@@COV_HIT_DECLS@@
+
 @@COV_HELPERS_BODY@@
 
     covergroup cg_in;
@@ -47,6 +51,7 @@ class dut_cov;
         this.log             = log;
         this.sample_in_txn   = new();
         this.sample_out_txn  = new();
+        collect_bins = $value$plusargs("UT_BIN_FILE=%s", bin_file);
         this.cg_in           = new();
         this.cg_out          = new();
     endfunction
@@ -71,6 +76,9 @@ class dut_cov;
             sample_in_txn = txn;
             sampled_in_cnt++;
             cg_in.sample();
+            if (collect_bins) begin
+@@COV_IN_HITS@@
+            end
         end
     endtask
 
@@ -81,6 +89,9 @@ class dut_cov;
             sample_out_txn = txn;
             sampled_out_cnt++;
             cg_out.sample();
+            if (collect_bins) begin
+@@COV_OUT_HITS@@
+            end
         end
     endtask
 
@@ -89,6 +100,17 @@ class dut_cov;
         $display("  [COVERAGE SUMMARY] IN Sampled: %0d (%0.2f%%) | OUT Sampled: %0d (%0.2f%%)",
                  sampled_in_cnt, cg_in.get_inst_coverage(),
                  sampled_out_cnt, cg_out.get_inst_coverage());
+        if (collect_bins) begin
+            int fd;
+            // +TC=all creates a fresh collector for each test in this process.
+            fd = $fopen(bin_file, "a");
+            if (fd != 0) begin
+                $fdisplay(fd, "BEGIN @@COV_POINT_COUNT@@");
+@@COV_HIT_REPORT@@
+                $fdisplay(fd, "END");
+                $fclose(fd);
+            end else $warning("Cannot write coverage bins: %s", bin_file);
+        end
         $display("------------------------------------------------------------------------");
     endfunction
 

@@ -16,14 +16,14 @@ class Views(unittest.TestCase):
         self.assertFalse(timing([dict(a,cond="flag"),dict(b,cond="!flag")])[1])
 
     def test_log(self):
-        from gui.diagnostics import issues,difference
+        from gui.diagnostics import issues
         rows=list(issues(["[SCB MISMATCH][ch=ADD] RM txn_id=71 (@ 0)",
                           "Trigger Input Snapshot : { a=1 b=3 }",
                           "[DIFF] result_o      | EXP: 0x104 | ACT: 0x004",
                           "ERROR: ../tb/tests/a.sv:42 wrong field"]))
-        self.assertEqual(rows[0],("ADD  #71","result_o","0x104","0x004","0x100   [8]","{ a=1 b=3 }"))
+        self.assertEqual(rows[0],("ADD  #71","result_o","0x104","0x004","{ a=1 b=3 }",2))
         self.assertEqual(rows[1][1:3],("../tb/tests/a.sv","42"))
-        self.assertIn("未知",difference("0x0","0xX"))
+        self.assertEqual(rows[1][-1],3)
 
     def test_width(self):
         from gui.helpers import bits
@@ -141,7 +141,7 @@ class Desktop(unittest.TestCase):
         win.popups.show_source(self.rtl,needle="din")
         win.issues.feed("[SCB MISMATCH][ch=ALU] RM txn_id=3\n[DIFF] dout | EXP: 0x11 | ACT: 0x01\n")
         win.issues.feed("[make sim 结束, 返回码 1]\n")
-        self.assertEqual(win.issues.last[0][4],"0x10   [4]")
+        self.assertEqual(win.issues.last[0][:4],("ALU  #3","dout","0x11","0x01"))
         binary=self.out/"sim/uvsim"
         binary.write_bytes(b"mock")
         win.built=win.sources()

@@ -454,6 +454,64 @@ class UtContextBuilder:
         # Decoupled input (`cg_in`) & output (`cg_out`) functional coverage coverpoints & helpers
         cov_helper_lines: List[str] = []
 
+        # get_inst_coverage() has no per-bin query. Collect the generated
+        # points in parallel during regression so runs can be unioned.
+        hit_decls, hit_report = [], []
+
+        def _track_bins(ports, direction, txn):
+            sample = []
+
+            def point(label, size):
+                mask = f"hits_{len(hit_report)}"
+                hit_decls.append(f"    bit [7:0] {mask};")
+                hit_report.append(f'                $fdisplay(fd, "{direction} {label} %0d %0h", {size}, {mask});')
+                return mask
+
+            for p in ports:
+                if p.is_custom_type:
+                    continue
+                value = f"{txn}.{p.name}"
+                label = f"cp_{p.name}"
+                if p.has_unpacked:
+                    mask = point(label+"_arr", 4)
+                    sample.append(f"{mask}[classify_{p.name}({txn})] = 1;")
+                elif p.is_scalar:
+                    mask = point(label, 4)
+                    prev = f"prev_{mask}"
+                    hit_decls.append(f"    logic {prev} = 1'bx;")
+                    sample.extend([
+                        f"if (!$isunknown({value})) {mask}[{value}] = 1;",
+                        f"if ({prev} === 1'b0 && {value} === 1'b1) {mask}[2] = 1;",
+                        f"if ({prev} === 1'b1 && {value} === 1'b0) {mask}[3] = 1;",
+                        f"{prev} = {value};",
+                    ])
+                else:
+                    # auto_bin_max=8 partitions a power-of-two range by its
+                    # high bits. Flip the sign bit for signed ordering.
+                    width = f"$bits({value})"
+                    count = f"({width} < 3 ? (1 << {width}) : 8)"
+                    mask = point(label, count)
+                    shift = f"({width} > 3 ? {width} - 3 : 0)"
+                    index = f"int'($unsigned({value}) >> {shift})"
+                    if p.is_signed or p.data_type in ("byte", "shortint", "int", "longint", "integer"):
+                        index += f" ^ ({count} >> 1)"
+                    sample.append(f"if (!$isunknown({value})) {mask}[{index}] = 1;")
+                    corner = point(label+"_corner", 5 if p.is_signed else 3)
+                    if p.is_signed:
+                        sample.append(f"{corner}[classify_signed_{p.name}({txn})] = 1;")
+                    else:
+                        sample.append(f"if (!$isunknown({value})) {corner}[{value} == '0 ? 0 : ({value} == '1 ? 2 : 1)] = 1;")
+            if not sample:
+                mask = point("cp_handshake_seen", 1)
+                sample.append(f"{mask}[0] = 1;")
+            ctx[f"COV_{direction}_HITS"] = "\n".join("                "+line for line in sample)
+
+        _track_bins(in_ports, "IN", "sample_in_txn")
+        _track_bins(out_ports, "OUT", "sample_out_txn")
+        ctx["COV_HIT_DECLS"] = "\n".join(hit_decls)
+        ctx["COV_HIT_REPORT"] = "\n".join(hit_report)
+        ctx["COV_POINT_COUNT"] = str(len(hit_report))
+
         def _build_cov_group(ports_grp: List[PortInfo], sample_var: str) -> List[str]:
             grp_lines: List[str] = []
             has_real_cp = False
