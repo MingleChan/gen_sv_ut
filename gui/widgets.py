@@ -12,6 +12,107 @@ from typing import Any, Callable, Dict, List, Optional
 from .theme import PAL, get_font, make_card, sym
 
 
+class ActionMenu(tk.Toplevel):
+    """Short-lived menu with aligned shortcuts, also used for editor completions."""
+
+    def __init__(self, owner, x, y, title, items, *, dark=None, code=False):
+        super().__init__(owner)
+        self.withdraw()
+        self.overrideredirect(True)
+        self.owner = owner
+        self.items = items
+        self.current = 0
+        self.first = 0
+        if dark is None:
+            dark = PAL["card"] == "#222A38"
+        if dark:
+            bg, fg, border, muted = "#202B3C", "#E8EFFA", "#445471", "#ADBDD3"
+            self.active, self.accent, self.danger = "#304C72", "#96D5FF", "#FFA59D"
+        else:
+            bg, fg, border, muted = "#FFFFFF", "#1C304A", "#CAD6E6", "#566B84"
+            self.active, self.accent, self.danger = "#E7F1FF", "#1559AA", "#BC3535"
+        self.bg, self.fg, self.muted = bg, fg, muted
+        self.configure(bg=border)
+        font = tkfont.nametofont("TkFixedFont" if code else "TkDefaultFont")
+        hint = tkfont.nametofont("TkSmallCaptionFont")
+        self.step = max(font.metrics("linespace"), hint.metrics("linespace")) + 11
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        self.limit = min(len(items), 10, max(1, (sh-60)//self.step-1))
+        self.width = min(sw-24, max(238, font.measure(max((n for n,_,_ in items), key=len))+
+                                   hint.measure(max((h for _,h,_ in items), key=len))+66))
+        height = self.step*(self.limit+1)+8
+        c = self.canvas = tk.Canvas(self, bg=bg, width=self.width, height=height, bd=0, highlightthickness=0)
+        c.pack(padx=1, pady=1)
+        c.create_text(15, self.step//2, text=title, fill=muted, anchor="w", font=hint)
+        self.counter = c.create_text(self.width-15, self.step//2, fill=muted, anchor="e", font=hint)
+        c.create_line(12, self.step, self.width-12, self.step, fill=border)
+        self.rows = []
+        for i in range(self.limit):
+            top = self.step*(i+1)+4
+            mid = top+self.step//2
+            self.rows.append((
+                c.create_rectangle(5, top, self.width-5, top+self.step, outline=""),
+                c.create_text(15, mid, anchor="w", font=font),
+                c.create_text(self.width-15, mid, anchor="e", font=hint)))
+        self.paint()
+        if y+height+8 > sh:
+            y -= height + (self.step if code else 4)
+        self.geometry(f"+{max(0,min(x,sw-self.width-8))}+{max(0,y)}")
+        self.bind("<Escape>", lambda _: self.dismiss())
+        self.bind("<FocusOut>", lambda _: self.dismiss())
+        self.bind("<ButtonPress>", self.click)
+        c.bind("<Motion>", self.hover)
+        for key, delta in [("<Down>",1),("<Up>",-1),("<Button-4>",-1),("<Button-5>",1)]:
+            self.bind(key, lambda e, d=delta: self.move(d))
+        self.bind("<MouseWheel>", lambda e: self.move(-1 if e.delta > 0 else 1))
+        for key in ("<Return>", "<Tab>"):
+            self.bind(key, lambda _: self.dismiss(True))
+        self.deiconify()
+        self.lift()
+        self.update_idletasks()
+        self.grab_set()
+        self.focus_force()
+
+    def paint(self):
+        c = self.canvas
+        if len(self.items) > self.limit:
+            c.itemconfigure(self.counter, text=f"{self.current+1} / {len(self.items)}")
+        for i, (rect, label, hint) in enumerate(self.rows, self.first):
+            name, shortcut, _ = self.items[i]
+            active = i == self.current
+            c.itemconfigure(rect, fill=self.active if active else self.bg)
+            color = self.danger if name == "删除选中行" else self.accent if active else self.fg
+            c.itemconfigure(label, text=name, fill=color)
+            c.itemconfigure(hint, text=shortcut, fill=self.accent if active else self.muted)
+
+    def move(self, delta):
+        self.current = (self.current + delta) % len(self.items)
+        self.first = min(self.current, max(self.first, self.current-self.limit+1))
+        self.paint()
+        return "break"
+
+    def hover(self, event):
+        row = (event.y_root-self.canvas.winfo_rooty()-4)//self.step-1
+        if 0 <= row < self.limit and 0 <= event.x_root-self.canvas.winfo_rootx() < self.width:
+            if self.current != self.first+row:
+                self.current = self.first+row
+                self.paint()
+            return True
+        return False
+
+    def click(self, event):
+        return self.dismiss(self.hover(event))
+
+    def dismiss(self, invoke=False):
+        if self.winfo_exists():
+            self.grab_release()
+            self.destroy()
+            self.owner.focus_set()
+            if invoke:
+                self.items[self.current][2]()
+        return "break"
+
+
 class ToolTip:
     def __init__(self, widget, text: str):
         self.widget, self.text, self.tw = widget, text, None
@@ -262,12 +363,11 @@ class GridTable(ttk.Frame):
         k = self.tree.identify_row(e.y)
         if k and k not in self.tree.selection():
             self.tree.selection_set(k)
-        menu = tk.Menu(self,tearoff=False)
-        for label,fn in [("新增",self.trigger_add),("编辑",self.edit_selected),
-                         ("复制行    Ctrl+D",self.duplicate),("粘贴多行",self.paste),
-                         ("删除选中行",self.delete),*self.actions]:
-            menu.add_command(label=label,command=fn)
-        menu.tk_popup(e.x_root,e.y_root)
+        items = [("新增一行", "", self.trigger_add), ("编辑", "Enter", self.edit_selected),
+                 ("复制行", "Ctrl+D", self.duplicate), ("粘贴多行", "Ctrl+V", self.paste)]
+        items.extend((label, "", fn) for label, fn in self.actions)
+        items.append(("删除选中行", "Delete", self.delete))
+        ActionMenu(self.tree, e.x_root, e.y_root, f"表格操作   ·   已选 {len(self.selected())} 行", items)
 
     def at(self,e,button=False):
         k, col = self.tree.identify_row(e.y),self.tree.identify_column(e.x)

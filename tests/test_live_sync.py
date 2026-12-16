@@ -239,12 +239,41 @@ class Window(unittest.TestCase):
             self.assertEqual(t.get("1.0","end-1c"), result)
         t.delete("1.0","end")
         t.insert("insert", "in_txn.")
-        with patch.object(tk.Menu, "tk_popup") as popup:
-            t.event_generate("<Control-space>")
-            self.tk.update()
-            popup.assert_called_once()
+        from gui.widgets import ActionMenu
+        t.event_generate("<Control-space>")
+        self.tk.update()
+        popup = next(w for w in walk(win) if isinstance(w, ActionMenu))
+        self.assertEqual(popup.items[0][1], "输入")
+        popup.event_generate("<Down>")
+        self.tk.update()
+        choice = popup.items[1][0]
+        popup.event_generate("<Return>")
+        self.tk.update()
+        self.assertEqual(t.get("1.0","end-1c"), "in_txn."+choice)
+        self.assertFalse(popup.winfo_exists())
         self.assertFalse(self.errors, self.errors)
         a.popups.close_all()
+
+    def test_action_menu(self):
+        from gui.widgets import ActionMenu
+        from gui.desk import theme
+        a = self.win
+        a.tabs.select(1)
+        self.tk.focus_force()
+        self.tk.update()
+        tree = a.t_instr.tree
+        palettes = []
+        for dark in (True, False):
+            theme(a, dark)
+            tree.event_generate("<Button-3>", x=10, y=12)
+            self.tk.update()
+            menu = next(w for w in tree.winfo_children() if isinstance(w, ActionMenu))
+            palettes.append(menu.bg)
+            menu.event_generate("<Escape>")
+            self.tk.update()
+            self.assertFalse(menu.winfo_exists())
+        self.assertNotEqual(*palettes)
+        self.assertFalse(self.errors, self.errors)
 
     def test_log_jump(self):
         import tkinter as tk

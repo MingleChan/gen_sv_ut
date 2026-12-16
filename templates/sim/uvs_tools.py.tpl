@@ -1,4 +1,4 @@
-"""Optional fast builds and regression reports. Run from sim/."""
+"""Fast builds, regression scheduling and reports. Run from sim/."""
 import hashlib
 import html
 import os
@@ -67,6 +67,104 @@ def compile_fast(command):
     subprocess.run(command,check=True)
     if key and exe.is_file():
         stamp.write_text(key)
+
+
+def verdict(path, rc, pattern):
+    if not path.is_file() or not path.stat().st_size:
+        return "ERROR"
+    # Preserve the Makefile's extended grep expression syntax.
+    failed = subprocess.run(["grep", "-Eq", pattern + "|SIMULATION FAIL", str(path)]).returncode
+    passes = 0
+    unchecked = False
+    with path.open(errors="replace") as stream:
+        for line in stream:
+            if "WATCHDOG TIMEOUT" in line or "DRAIN TIMEOUT" in line:
+                return "TIMEOUT"
+            unchecked |= "BYPASS_SCB UNCHECKED" in line
+            if re.search(r"\[TB_TOP\] SIMULATION PASS +[|]", line):
+                passes += 1
+    if failed == 0:
+        return "FAIL"
+    if rc or failed != 1:
+        return "ERROR"
+    if unchecked:
+        return "UNCHECKED"
+    return "PASS" if passes == 1 else "ERROR"
+
+
+def regress(make, folder, top, jobs, cases, seeds, wave, cov, count, pattern):
+    from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+    from itertools import product
+    from tempfile import TemporaryFile
+
+    if not jobs.isdecimal() or not 1 <= int(jobs) <= 64:
+        sys.exit("REGRESS_JOBS 必须是 1 到 64 的整数")
+    cases, seeds = cases.split(), seeds.split()
+    if (not cases or not seeds or any(not re.fullmatch(r"[a-zA-Z_]\w*", c) for c in cases)
+            or any(not s.isdecimal() for s in seeds)):
+        sys.exit("请指定有效的回归用例和整数种子")
+    # Repeated pairs would write the same artifacts.
+    cases, seeds = dict.fromkeys(cases), dict.fromkeys(seeds)
+    total = len(cases) * len(seeds)
+    jobs = int(jobs)
+    folder = Path(folder)
+    summary = folder / "regress_summary.log"
+    header = f"  DUT: {top} | UVS 回归开始 (WAVE={wave}, COV={cov}, JOBS={jobs}, TASKS={total})"
+    print(header)
+    summary.write_text(header + "\n", encoding="utf8")
+
+    def simulate(tc, seed):
+        tag = f"{tc}_{seed}"
+        log = folder / f"sim_{tag}.log"
+        try:
+            log.unlink(missing_ok=True)
+            (folder / f"regress_{tag}.bins").unlink(missing_ok=True)
+            cmd = [make, "--no-print-directory", "sim", f"TC={tc}", f"SEED={seed}",
+                   "REGRESS_BINS=1", f"TXN_NUM={count}", f"WAVE={wave}", f"COV={cov}"]
+            if jobs == 1:
+                return verdict(log, subprocess.run(cmd).returncode, pattern)
+            # Avoid interleaving unrelated scoreboard snapshots in the GUI.
+            # The simulator writes the full log via -logfile for every run.
+            with TemporaryFile() as output:
+                rc = subprocess.run(cmd, stdout=output, stderr=subprocess.STDOUT).returncode
+                status = verdict(log, rc, pattern)
+                if status == "ERROR":
+                    output.seek(max(0, output.tell() - 4096))
+                    print(f"[{tag}] {output.read().decode('utf8', 'replace')}", file=sys.stderr)
+                return status
+        except OSError as exc:
+            print(f"{tag}: {exc}", file=sys.stderr)
+            return "ERROR"
+
+    results = {}
+    # Retain completed results if the process group is stopped mid-run.
+    pairs = product(cases, seeds)
+    with summary.open("a", encoding="utf8", buffering=1) as progress, ThreadPoolExecutor(max_workers=jobs) as pool:
+        pending = {}
+        while len(results) < total:
+            # Only queue active slots, even for large seed sweeps.
+            while len(pending) < jobs and (pair := next(pairs, None)):
+                pending[pool.submit(simulate, *pair)] = pair
+            done, _ = wait(pending, return_when=FIRST_COMPLETED)
+            for task in done:
+                pair = pending.pop(task)
+                tc, seed = pair
+                results[pair] = task.result()
+                line = f"  {tc:<24} SEED={seed:<10} : {results[pair]}"
+                print(line, file=progress)
+                print(line)
+
+    passed = sum(status == "PASS" for status in results.values())
+    footer = f"  回归汇总: Total={total}, PASS={passed}, FAIL={total-passed}"
+    ordered = summary.with_suffix(".tmp")
+    with ordered.open("w", encoding="utf8") as stream:
+        print(header, file=stream)
+        for tc, seed in product(cases, seeds):
+            print(f"  {tc:<24} SEED={seed:<10} : {results[tc, seed]}", file=stream)
+        print(footer, file=stream)
+    ordered.replace(summary)
+    print(footer, "  报告路径: " + str(summary), sep="\n")
+    return int(passed != total)
 
 
 def merge_points(total, points):
@@ -144,16 +242,20 @@ def report(folder):
 
         bars = ' '.join(f'<meter max="100" value="{v}"></meter> {v}%' for v in coverage)
         rows.append(f'<tr><td><a href="{path.name}">{tc}</a><td>{seed}<td>{result}<td>{bars}{bin_note}<td>{reason}')
+    planned = re.search(r"JOBS=\d+, TASKS=(\d+)\)", summary)
+    runs = int(planned[1]) if planned else len(rows)
     page = ('<!doctype html><meta charset="utf-8"><title>UVS regression</title>'
             '<style>body{font:16px system-ui;margin:3em}td,th{padding:.6em;text-align:left}'
             'tr:nth-child(even){background:#eef4fa}</style><h1>UVS regression</h1>'
-            + coverage_summary(merged, valid, len(rows))
+            + coverage_summary(merged, valid, runs)
             + '<table><tr><th>Case<th>Seed<th>Verdict<th>Functional coverage (IN / OUT)<th>First error')
     (folder/'report.html').write_text(page+''.join(rows)+'</table>',encoding='utf8')
 
 
 if __name__ == '__main__':
-    if sys.argv[1]=='report':
+    if sys.argv[1]=='regress':
+        sys.exit(regress(*sys.argv[2:]))
+    elif sys.argv[1]=='report':
         report(Path(sys.argv[2]))
     else:
         compile_fast(sys.argv[1:])

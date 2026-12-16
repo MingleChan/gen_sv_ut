@@ -11,7 +11,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from . import patcher as P
 from .syntax import LANG_LABELS, SYNTAX_COLORS, SyntaxHighlighter, detect_lang
 from .theme import PAL, get_font, make_card, sym
-from .widgets import GridTable, Row, ToolTip
+from .widgets import ActionMenu, GridTable, Row, ToolTip
 
 
 class PopupManager:
@@ -225,10 +225,12 @@ class PopupManager:
         if isinstance(key,tuple) and key[0]=="rm":
             outs = getattr(self,"outputs",[])
             inputs = getattr(self,"inputs",[])
+            kinds = {name: "输入" for name in inputs}
+            kinds.update({name: "输出" for name in outs})
+            kinds.update({"check_"+name: "检查标志" for name in outs})
             self.signals(fr,t,initial)
             gutter.pack_forget()
             gutter.pack(side="left",fill="y",before=t)
-            menu = tk.Menu(t, tearoff=False)
             feedback = ttk.Label(tools, text="", width=22)
 
             def complete(event=None):
@@ -255,19 +257,20 @@ class PopupManager:
                 elif len(options) == 1:
                     fill(options[0])
                 else:
-                    feedback.configure(text=f"{len(options)} 项，输入前缀筛选")
-                    menu.delete(0, "end")
-                    for name in options[:25]:
-                        menu.add_command(label=name, command=lambda n=name: fill(n))
+                    feedback.configure(text=f"{len(options)} 项   方向键选择 · Enter 确认 · Esc 取消")
+                    items = [(n, kinds.get(n, "事务"), lambda n=n: fill(n)) for n in options]
                     t.see("insert")
                     t.update_idletasks()
                     x, y, _, h = t.bbox("insert") or (0, 0, 0, 0)
-                    menu.tk_popup(t.winfo_rootx()+x, t.winfo_rooty()+y+h)
+                    ActionMenu(t, t.winfo_rootx()+x, t.winfo_rooty()+y+h+3,
+                               "RM 补全", items, dark=dark.get(), code=True)
                 return "break"
 
             for shortcut in ("<Control-space>", "<Alt-slash>"):
                 t.bind(shortcut, complete)
-            ttk.Button(tools, text="补全  Ctrl+Space / Alt+/", width=0, command=complete).pack(side="left")
+            button = ttk.Button(tools, text="补全   Ctrl+Space", style="Accent.TButton", command=complete)
+            button.pack(side="left", padx=(0, 10))
+            ToolTip(button, "补全事务字段和检查标志，也可按 Alt+/")
             feedback.pack(side="left", fill="x", expand=True)
         from tkinter import simpledialog,font
         def goto(_):

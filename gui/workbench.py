@@ -8,6 +8,7 @@ from tkinter import ttk, messagebox
 
 from . import patcher as P
 from .theme import PAL
+from .widgets import ActionMenu, ToolTip
 from .timing import Wave, timing
 
 
@@ -151,9 +152,6 @@ def ports(app, page):
         if ids:
             tree.clipboard_clear()
             tree.clipboard_append('\n'.join('\t'.join(map(str,tree.item(i,'values'))) for i in ids))
-    menu = tk.Menu(tree, tearoff=False)
-    menu.add_command(label="复制选中行（无选择时复制全部）",command=copy_rows)
-    menu.add_command(label="加入激励表",command=add)
     def context(e):
         key=tree.identify_row(e.y)
         if not key:
@@ -161,16 +159,17 @@ def ports(app, page):
         if key not in tree.selection():
             tree.selection_set(key)
         n=tree.set(key,'名称')
-        menu.delete(2,'end')
         from .desk import copy as put
-        menu.add_command(label="复制声明",command=lambda:put(tree,tree.set(key,'声明')))
         expr=("in_txn." if n in inputs else "exp_txn.")+n
-        menu.add_command(label="复制 "+expr,command=lambda:put(tree,expr))
+        items = [("复制信号名", "Ctrl+C", copy), ("复制选中行", "", copy_rows),
+                 ("复制声明", "", lambda: put(tree, tree.set(key, "声明"))),
+                 ("复制事务字段", expr.split(".")[0], lambda: put(tree, expr))]
         if tree.set(key,'方向') in ('output','inout'):
-            menu.add_command(label="复制检查赋值",command=lambda:put(tree,f"exp_txn.check_{n} = 1'b1;"))
-        menu.add_command(label="搜索信号引用",command=lambda:app.popups.search_project(app.out_dir,n))
-        menu.add_command(label="定位 RTL 声明",command=lambda:app.popups.show_source(d['dut_file'],needle=n))
-        menu.tk_popup(e.x_root,e.y_root)
+            items.append(("复制检查赋值", "check_", lambda: put(tree, f"exp_txn.check_{n} = 1'b1;")))
+        items.extend([("加入激励表", "", add),
+                      ("搜索信号引用", "", lambda: app.popups.search_project(app.out_dir,n)),
+                      ("定位 RTL 声明", "", lambda: app.popups.show_source(d['dut_file'],needle=n))])
+        ActionMenu(tree, e.x_root, e.y_root, "端口操作", items)
     tree.bind("<Button-3>",context)
     tree.bind("<Control-a>",lambda _:tree.selection_set(tree.get_children()))
     tree.bind("<Control-c>", copy)
@@ -197,22 +196,37 @@ def results(app, page):
         if count:
             seeds.set(" ".join(map(str,range(first,first+count))))
     ttk.Button(bar,text="连续",width=0,command=more).pack(side="left")
+    jobs = tk.StringVar(value=str(app.gui.get("regress_jobs", 1)))
+    ttk.Label(bar, text="并行数").pack(side="left", padx=(8, 3))
+    spin = ttk.Spinbox(bar, from_=1, to=64, textvariable=jobs, width=3)
+    spin.pack(side="left")
+    ToolTip(spin, "同时运行的仿真任务数（1 到 64），请考虑 CPU、内存及 UVS 许可数量")
     seeds.trace_add("write",lambda *_:app.gui.update(seeds=seeds.get()))
     rows=[]
     filter_by=tk.StringVar(value="全部")
     app.retries=[]
     def run(names=None):
+        if app.runner.proc is not None:
+            return app.log("请等待当前任务结束")
         if not re.fullmatch(r"[0-9]+(?:\s+[0-9]+)*",seeds.get().strip()):
             return messagebox.showwarning("回归种子","请输入空格分隔的整数",parent=page)
+        if not re.fullmatch(r"[1-9][0-9]?", jobs.get()) or int(jobs.get()) > 64:
+            return messagebox.showwarning("并行数", "请输入 1 到 64 的整数", parent=page)
+        workers = int(jobs.get())
+        if workers > 1:
+            path = app.out_dir / "sim" / "Makefile"
+            if not path.is_file() or "REGRESS_JOBS" not in path.read_text(errors="replace"):
+                return messagebox.showwarning("并行回归", "请先更新工程的 Makefile 和 uvs_tools.py", parent=page)
+        app.gui["regress_jobs"] = workers
         if not app.prepare():
             return
-        chosen=names or app._case_tc_names()
-        counts=seeds.get().split()
+        chosen=list(dict.fromkeys(names or app._case_tc_names()))
+        counts=list(dict.fromkeys(seeds.get().split()))
         app.reg_total=len(chosen)*len(counts)
         app.reg_count=0
-        app.progress.configure(value=0)
+        app.progress.configure(value=0, maximum=max(1, app.reg_total))
         app.runner.start(app.out_dir,'regress','','',app.txn_num.get(),app.mode.get(),
-                         cases=chosen,seeds=counts)
+                         cases=chosen,seeds=counts,jobs=workers)
 
     app.regress=run
 
@@ -241,12 +255,16 @@ def results(app, page):
         else:
             app.log("请先生成报告")
 
-    for title, action in [("全部回归",run),("调试选中项",rerun),("重跑失败项",retry),("停止",lambda:app.cancel())]:
-        ttk.Button(bar,text=title,command=action,width=0).pack(side="left",padx=3)
+    ttk.Button(bar, text="全部回归", command=run, style="Primary.TButton", width=0).pack(side="left", padx=6)
+    ttk.Button(bar, text="停止", command=app.cancel, width=0).pack(side="left")
+    actions = ttk.Frame(page)
+    actions.pack(fill="x", pady=(0, 4))
+    for title, action in [("调试选中项",rerun),("重跑失败项",retry)]:
+        ttk.Button(actions,text=title,command=action,width=0).pack(side="left",padx=3)
     footer=ttk.Frame(page)
     footer.pack(side='bottom',fill='x',pady=4)
     for title,fn in [("生成报告",lambda:app.run_make("report")),("打开报告",report)]:
-        ttk.Button(footer,text=title,command=fn,width=0).pack(side="right",padx=2)
+        ttk.Button(actions,text=title,command=fn,width=0).pack(side="right",padx=2)
     ttk.Combobox(footer,textvariable=filter_by,width=11,state='readonly',
                  values=["全部","仅失败","PASS","FAIL","TIMEOUT","ERROR","UNCHECKED"]).pack(side="left")
     label = ttk.Label(footer,width=1)

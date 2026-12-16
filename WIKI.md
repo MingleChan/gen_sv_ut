@@ -215,10 +215,11 @@ make gui TC=tc_alu_mix SEED=42
 工作台 **回归管理** 支持种子列表、状态筛选及结果对比。在 **测试用例** 中选择已配置检查的用例，执行 **回归选中用例**。命令行按用例与种子的全部组合运行。
 
 ```bash
-make regress REGRESS_TCS="tc_alu_mix" REGRESS_SEEDS="101 102 103" TXN_NUM=1000
+make regress REGRESS_JOBS=3 REGRESS_TCS="tc_alu_mix" REGRESS_SEEDS="101 102 103" TXN_NUM=1000
 make report
 ```
 
+- 在 **回归管理** 设置并行数或指定 `REGRESS_JOBS`（默认 1，最多 64）。一次编译后，每个用例和种子的组合占一个任务。请按可用内存和仿真许可数调整。已有工程需同步更新 `sim/Makefile` 和 `sim/uvs_tools.py`。
 - `REGRESS_TCS` 接受空格分隔的用例名。默认 `all` 在每个种子下串行运行全部已注册用例，包括 `tc_sanity`。需要逐用例统计时应显式列出名称。
 - 默认种子为 101 至 105。回归单独使用 `REGRESS_WAVE=0`、`REGRESS_COV=1`。`make report` 根据本轮日志生成 `log/report.html`。
 - 报告顶部列出整轮回归的总功能覆盖率、IN 和 OUT。每个自动生成的覆盖点先合并所有用例与种子的命中 bin，再对各覆盖点等权平均。重复命中只算一次。该统计不含手写覆盖点、交叉覆盖与代码覆盖率。数据不完整时显示 `N/A`，详见[旧工程升级步骤](docs/usage.md#coverage)。

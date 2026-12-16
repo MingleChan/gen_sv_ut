@@ -41,7 +41,7 @@ class MakeRunner:
                 pass
         self._after_id = self.root.after(80, self._pump)
 
-    def start(self, out_dir: pathlib.Path, target: str, tc: str, seed: str, txn_num: str, mode="debug", *, cases=(), seeds=()):
+    def start(self, out_dir: pathlib.Path, target: str, tc: str, seed: str, txn_num: str, mode="debug", *, cases=(), seeds=(), jobs=1):
         tc, seed, txn_num = tc.strip(), seed.strip(), txn_num.strip()
         if target == "regress":
             if not cases or not seeds or any(not re.fullmatch(r"[0-9]+", x) for x in seeds):
@@ -71,7 +71,7 @@ class MakeRunner:
         if tc:
             cmd.append(f"TC={tc}")
         if target == "regress":
-            cmd.extend(["REGRESS_TCS="+" ".join(cases), "REGRESS_SEEDS="+" ".join(seeds)])
+            cmd.extend([f"REGRESS_JOBS={jobs}", "REGRESS_TCS="+" ".join(cases), "REGRESS_SEEDS="+" ".join(seeds)])
         if seed:
             cmd.append(f"SEED={seed}")
         if target in ("all","sim","regress") and txn_num:

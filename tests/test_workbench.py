@@ -97,11 +97,14 @@ class Desktop(unittest.TestCase):
         self.assertIn('ALU', (self.out/'tb/env/dut_protocol.sv').read_text(encoding="utf8"))
         import io
         import time
+        spin = next(w for w in walk(root) if isinstance(w, ttk.Spinbox) and str(w["to"]) in ("64", "64.0"))
+        spin.set("3")
         with patch("gui.runner.subprocess.Popen") as start:
             start.return_value.stdout = io.StringIO("simulated\n")
             start.return_value.wait.return_value = 0
             next(w for w in walk(root) if isinstance(w,ttk.Button) and w['text']=='全部回归').invoke()
             cmd = start.call_args.args[0]
+            self.assertIn("REGRESS_JOBS=3",cmd)
             self.assertIn("REGRESS_SEEDS=101 102 103 104 105",cmd)
             self.assertIn("tc_demo",next(k for k in cmd if k.startswith("REGRESS_TCS=")))
             deadline = time.monotonic()+2

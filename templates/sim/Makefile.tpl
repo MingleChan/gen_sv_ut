@@ -21,6 +21,7 @@ TXN_NUM  ?= 100
 
 # 2. 回归配置（支持 用例列表 x 种子列表 组合回归）
 REGRESS_TCS    := all
+REGRESS_JOBS   ?= 1
 REGRESS_SEEDS  := 101 102 103 104 105
 REGRESS_WAVE   := 0
 REGRESS_COV    := 1
@@ -114,7 +115,8 @@ ifeq ($(WAVE), 1)
 endif
 
 ifeq ($(COV), 1)
-  SIM_OPTS += -cov $(COV_METRICS) +covdir=$(COV_DIR)/uvs.cdb
+  SIM_CDB := $(COV_DIR)/$(RUN_TAG)/uvs.cdb
+  SIM_OPTS += -cov $(COV_METRICS) +covdir=$(SIM_CDB)
 endif
 
 # ==============================================================================
@@ -166,61 +168,22 @@ ifeq ($(COV), 1)
 		exit 1; \
 	fi
 	@mkdir -p $(COV_DIR)/$(RUN_TAG)
-	@rm -rf $(COV_DIR)/uvs.cdb
-	@cp -a $(COV_DIR)/.comp_base.cdb $(COV_DIR)/uvs.cdb
+	@rm -rf $(SIM_CDB)
+	@cp -a $(COV_DIR)/.comp_base.cdb $(SIM_CDB)
 endif
-	@set +e; \
-	echo "$(SIM_EXEC) $(SIM_OPTS)"; \
-	$(SIM_EXEC) $(SIM_OPTS); \
-	SIM_RC=$$?; \
-	if [ "$(COV)" = "1" ] && [ -e "$(COV_DIR)/uvs.cdb" ]; then \
-		rm -rf $(COV_DIR)/$(RUN_TAG)/uvs.cdb; \
-		mv -f $(COV_DIR)/uvs.cdb $(COV_DIR)/$(RUN_TAG)/uvs.cdb; \
-	fi; \
-	exit $$SIM_RC
+	$(SIM_EXEC) $(SIM_OPTS)
 
 # 一次编译，按 REGRESS_TCS x REGRESS_SEEDS 执行多用例多种子回归
 regress:
+	@case "$(REGRESS_JOBS)" in [1-9]|[1-5][0-9]|6[0-4]) ;; *) echo "REGRESS_JOBS 必须是 1 到 64 的整数"; exit 2;; esac
 	@$(MAKE) --no-print-directory comp \
 		WAVE="$(REGRESS_WAVE)" \
 		COV="$(REGRESS_COV)" \
 		DEFINES="$(DEFINES)" \
 		INC_DIRS="$(INC_DIRS)"
-	@SUMMARY_LOG="$(LOG_DIR)/regress_summary.log"; \
-	: > "$$SUMMARY_LOG"; \
-	PASS_CNT=0; FAIL_CNT=0; TOTAL_CNT=0; \
-	echo "========================================================================" | tee -a "$$SUMMARY_LOG"; \
-	echo "  DUT: $(TOP) | UVS 回归开始 (WAVE=$(REGRESS_WAVE), COV=$(REGRESS_COV))" | tee -a "$$SUMMARY_LOG"; \
-	echo "========================================================================" | tee -a "$$SUMMARY_LOG"; \
-	for tc in $(REGRESS_TCS); do \
-		for sd in $(REGRESS_SEEDS); do \
-			TOTAL_CNT=$$((TOTAL_CNT + 1)); \
-			echo ">>> [$$TOTAL_CNT] Running TC=$$tc SEED=$$sd TXN_NUM=$(strip $(TXN_NUM))"; \
-			rm -f "$(LOG_DIR)/sim_$${tc}_$${sd}.log" "$(LOG_DIR)/regress_$${tc}_$${sd}.bins" || exit 1; \
-			$(MAKE) --no-print-directory sim \
-				TC="$$tc" REGRESS_BINS=1 \
-				SEED="$$sd" \
-				TXN_NUM="$(strip $(TXN_NUM))" \
-				WAVE="$(REGRESS_WAVE)" \
-				COV="$(REGRESS_COV)"; \
-			RC=$$?; \
-			LOG_FILE="$(LOG_DIR)/sim_$${tc}_$${sd}.log"; \
-			if [ ! -s "$$LOG_FILE" ]; then STATUS=ERROR; \
-			elif grep -Eq 'WATCHDOG TIMEOUT|DRAIN TIMEOUT' "$$LOG_FILE"; then STATUS=TIMEOUT; \
-			elif grep -Eq '$(FAIL_PATTERN)|SIMULATION FAIL' "$$LOG_FILE"; then STATUS=FAIL; \
-			elif [ $$RC -ne 0 ]; then STATUS=ERROR; \
-			elif grep -q 'BYPASS_SCB UNCHECKED' "$$LOG_FILE"; then STATUS=UNCHECKED; \
-			elif [ "$$(grep -Ec '\[TB_TOP\] SIMULATION PASS +[|]' "$$LOG_FILE")" = 1 ]; then STATUS=PASS; \
-			else STATUS=ERROR; fi; \
-			if [ "$$STATUS" = PASS ]; then PASS_CNT=$$((PASS_CNT+1)); else FAIL_CNT=$$((FAIL_CNT+1)); fi; \
-			printf "  %-24s SEED=%-10s : %s\n" "$$tc" "$$sd" "$$STATUS" | tee -a "$$SUMMARY_LOG"; \
-		done; \
-	done; \
-	echo "========================================================================" | tee -a "$$SUMMARY_LOG"; \
-	echo "  回归汇总: Total=$$TOTAL_CNT, PASS=$$PASS_CNT, FAIL=$$FAIL_CNT" | tee -a "$$SUMMARY_LOG"; \
-	echo "  报告路径: $$SUMMARY_LOG" | tee -a "$$SUMMARY_LOG"; \
-	echo "========================================================================" | tee -a "$$SUMMARY_LOG"; \
-	if [ $$TOTAL_CNT -eq 0 ] || [ $$FAIL_CNT -ne 0 ]; then exit 1; fi
+	@$(PYTHON) -u uvs_tools.py regress "$(MAKE)" "$(LOG_DIR)" "$(TOP)" \
+		"$(REGRESS_JOBS)" "$(REGRESS_TCS)" "$(REGRESS_SEEDS)" \
+		"$(REGRESS_WAVE)" "$(REGRESS_COV)" "$(strip $(TXN_NUM))" '$(FAIL_PATTERN)'
 
 report:
 	$(PYTHON) uvs_tools.py report "$(LOG_DIR)"
