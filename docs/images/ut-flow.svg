@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 300" width="1040" height="300" role="img" aria-labelledby="title desc">
+  <title id="title">模块级 UT 的激励、采样与比对</title>
+  <desc id="desc">激励驱动 DUT。采样输入经参考模型生成期望值，DUT 在指定输出拍的实际值按启用字段与期望值比较。</desc>
+  <defs>
+    <marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#657c97"/></marker>
+    <style>
+      text{font-family:"Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#162e48;text-anchor:middle;font-size:18px;font-weight:600}
+      .sub{font-size:15px;font-weight:400;fill:#455e78}
+      .tag{font-size:15px;fill:#366494;letter-spacing:1px}
+      .wire{stroke:#657c97;stroke-width:2;fill:none;marker-end:url(#tip)}
+    </style>
+  </defs>
+  <rect width="1040" height="300" fill="#f6f8fc" rx="12"/>
+  <g stroke="#c1d0df" fill="white">
+    <rect x="26" y="109" width="166" height="82" rx="7"/>
+    <rect x="263" y="34" width="196" height="82" rx="7"/>
+    <rect x="263" y="184" width="196" height="82" rx="7"/>
+    <rect x="538" y="34" width="196" height="82" rx="7" fill="#e5edff" stroke="#9cb6ef"/>
+    <rect x="538" y="184" width="196" height="82" rx="7" fill="#def5ef" stroke="#82cdbd"/>
+    <rect x="810" y="89" width="205" height="122" rx="7" fill="#16334f" stroke="none"/>
+  </g>
+  <g class="wire">
+    <path d="M192 150H227V75H260"/><path d="M227 150V225H260"/>
+    <path d="M459 75H535"/><path d="M459 225H535"/>
+    <path d="M734 75H772V121H807"/><path d="M734 225H772V179H807"/>
+  </g>
+  <circle cx="227" cy="150" r="4" fill="#657c97"/>
+  <text x="109" y="144">输入激励</text><text x="109" y="170" class="sub">随机约束 · 用例覆盖</text>
+  <text x="361" y="69">被测模块 DUT</text><text x="361" y="95" class="sub">执行 RTL 运算</text>
+  <text x="361" y="219">输入采样</text><text x="361" y="245" class="sub">识别包首 · 采集输入</text>
+  <text x="636" y="69">输出采样</text><text x="636" y="95" class="sub">按延迟表采集实际值</text>
+  <text x="636" y="219">参考模型 RM</text><text x="636" y="245" class="sub">按规格计算期望值</text>
+  <text x="911" y="57" class="tag">实际值 ACT</text>
+  <text x="911" y="255" class="tag" style="fill:#087568">期望值 EXP</text>
+  <text x="912" y="129" style="fill:white">按指令通道比对</text>
+  <text x="912" y="160" class="sub" style="fill:#d5e7fb">仅检查启用字段</text>
+  <text x="912" y="185" class="sub" style="fill:#d5e7fb">记录差异与未匹配项</text>
+</svg>

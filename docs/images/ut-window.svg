@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 326" width="1040" height="326" role="img" aria-labelledby="title desc">
+  <title id="title">三拍输入、两次输出的采样窗口</title>
+  <desc id="desc">包首位于 T0。连续输入位于 T0 至 T2。两次输出分别位于 T2 和 T5。序号从零开始。</desc>
+  <defs>
+    <style>
+      text{font-family:"Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#193752;font-size:17px;text-anchor:middle}
+      .row{text-anchor:start;font-weight:600}
+      .tick{font:600 17px monospace}
+      .out{fill:#09675b;font:600 16px monospace}
+      .data{fill:#204e9a;font:600 17px monospace}
+    </style>
+    <path id="clk" d="M0 100h56V74h56v26"/>
+    <path id="grid" d="M0 24V260" stroke="#aabdd2" stroke-dasharray="4 5"/>
+  </defs>
+  <rect width="1040" height="326" rx="12" fill="#f6f8fc"/>
+  <rect x="216" y="15" width="336" height="245" fill="#e9effc" rx="6"/>
+  <g transform="translate(272 0)">
+    <use href="#grid"/><use href="#grid" x="112"/><use href="#grid" x="224"/><use href="#grid" x="336"/><use href="#grid" x="448"/><use href="#grid" x="560"/><use href="#grid" x="672"/>
+    <g class="tick">
+      <text x="0" y="46" class="tick">T0</text><text x="112" y="46" class="tick">T1</text><text x="224" y="46" class="tick">T2</text><text x="336" y="46" class="tick">T3</text><text x="448" y="46" class="tick">T4</text><text x="560" y="46" class="tick">T5</text><text x="672" y="46" class="tick">T6</text>
+    </g>
+    <g stroke="#4e6782" stroke-width="2" fill="none">
+      <use href="#clk" x="-56"/><use href="#clk" x="56"/><use href="#clk" x="168"/><use href="#clk" x="280"/><use href="#clk" x="392"/><use href="#clk" x="504"/><use href="#clk" x="616"/>
+      <path d="M-56 149H-33V123H56V149H728" stroke="#275fbd" stroke-width="2.5"/>
+    </g>
+    <path d="M-56 186H728M-56 238H728" stroke="#9cadc0" stroke-width="2"/>
+    <g stroke="#5483d6" fill="#d6e5ff">
+      <path d="M-56 186l8-18h96l8 18-8 18h-96Z"/>
+      <path d="M56 186l8-18h96l8 18-8 18H64Z"/>
+      <path d="M168 186l8-18h96l8 18-8 18h-96Z"/>
+    </g>
+    <text x="0" y="192" class="data">win[0]</text><text x="112" y="192" class="data">win[1]</text><text x="224" y="192" class="data">win[2]</text>
+    <g stroke="#1b9582" fill="#d3f3e9">
+      <rect x="173" y="220" width="102" height="36" rx="5"/><rect x="509" y="220" width="102" height="36" rx="5"/>
+    </g>
+    <text x="224" y="244" class="out">OUT[0]</text><text x="560" y="244" class="out">OUT[1]</text>
+    <path d="M0 261V298M224 260V278H0M560 260V298H0" stroke="#167d72" stroke-width="1.5" fill="none"/>
+    <circle cx="224" cy="278" r="3" fill="#167d72"/><circle cx="560" cy="298" r="3" fill="#167d72"/>
+    <text x="252" y="284" class="out">+2</text><text x="588" y="304" class="out">+5</text>
+  </g>
+  <text x="30" y="46" class="row">相对采样拍</text><text x="30" y="94" class="row">CLK</text>
+  <text x="30" y="142" class="row">包首判定</text><text x="30" y="192" class="row">输入窗口</text>
+  <text x="30" y="244" class="row">输出采样</text><text x="30" y="294" class="row">相对包首延迟</text>
+</svg>
