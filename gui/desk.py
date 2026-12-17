@@ -19,9 +19,9 @@ def build(a):
     style = ttk.Style(r)
     style.layout('Pages.TNotebook.Tab',[])
     style.configure("Pages.TNotebook",tabmargins=0,borderwidth=0)
-    head = ttk.Frame(r,padding=(9,8),style='Card.TFrame')
+    head = ttk.Frame(a.view,padding=(9,8),style='Card.TFrame')
     head.pack(fill='x')
-    body = ttk.Frame(r)
+    body = ttk.Frame(a.view)
     body.pack(fill='both',expand=True)
     rail = ttk.Frame(body,padding=(7,10))
     rail.pack(side='left',fill='y')
@@ -38,7 +38,8 @@ def build(a):
         else:
             rail.pack(side="left",fill="y",before=a.v_pane)
         a.gui["rail"] = bool(rail.winfo_manager())
-    button(head,"导航",toggle)
+    from .launcher import project_menu
+    project_menu(head, a, toggle)
     title = ttk.Label(head,text=a.dut["module"],style="CardTitle.TLabel",width=13)
     title.pack(side="left",padx=6)
     ToolTip(title,str(a.out_dir))
@@ -57,18 +58,16 @@ def build(a):
     ttk.Separator(rail).pack(fill='x',pady=10)
     for label,rel in [("RTL 文件列表","rtl/rtl.f"),("Makefile","sim/Makefile"),("默认 RM","tb/env/dut_rm.sv")]:
         ttk.Button(rail,text=label,style='Nav.TButton',command=lambda f=rel:a.popups.edit_file(a.out_dir,f,a.log)).pack(fill='x')
-    from .launcher import start
-    ttk.Button(rail,text="打开工程…",style="Nav.TButton",command=lambda:start(r)).pack(fill='x')
     ttk.Button(rail,text="切换主题",command=lambda:theme(a,not a.gui.get("dark"))).pack(side='bottom',fill='x')
-    r.bind("<Control-b>",toggle)
-    r.bind("<Control-j>",lambda _:a.toggle_output())
+    a.window_actions["<Control-b>"] = toggle
+    a.window_actions["<Control-j>"] = lambda _:a.toggle_output()
     if not a.gui.get("rail",True):
         toggle()
     def zoom(e):
         change = 1 if e.delta>0 else -1
         adjust_fonts(a,change)
         return 'break'
-    r.bind("<Control-MouseWheel>",zoom)
+    a.window_actions["<Control-MouseWheel>"] = zoom
     def compact(event):
         if event.widget is not r or getattr(a,"last_width",None)==event.width:
             return
@@ -77,7 +76,7 @@ def build(a):
             rail.pack_forget()
         elif event.width>=1100 and not rail.winfo_manager() and a.gui.get('rail',True):
             rail.pack(side="left",fill="y",before=a.v_pane)
-    r.bind("<Configure>",compact,add="+")
+    a.window_actions["<Configure>"] = compact
     a.in_cond = tk.StringVar()
     a.mode = tk.StringVar()
     a.run_case,a.seed,a.txn_num = tk.StringVar(),tk.StringVar(),tk.StringVar()
@@ -117,7 +116,7 @@ def build(a):
     button(tools,"复制工程路径",lambda:copy(r,str(a.out_dir)))
     button(tools,"复制生成命令",lambda:copy(r,'python gen_sv_ut.py -f "'+a.dut['dut_file']+'" -m '+a.dut["module"]))
     button(tools,"搜索源文件",lambda:a.popups.search_project(a.out_dir))
-    r.bind("<Control-Shift-F>",lambda _:a.popups.search_project(a.out_dir))
+    a.window_actions["<Control-Shift-F>"] = lambda _:a.popups.search_project(a.out_dir)
     summary = W.table(overview,{"检查项":164,"当前配置":440,"操作":150})
     summary.bind("<Double-1>",lambda _:tabs.select(a.jump[summary.focus()]) if summary.focus() else None)
     a.bottom = ttk.Frame(a.v_pane)
@@ -206,7 +205,6 @@ def build(a):
             a.jump[key]=idx
     a.update_overview = update
     a.run_state = "已加载工程"
-    theme(a,a.gui.get('dark',False))
 
 
 def copy(root,s):
@@ -240,6 +238,10 @@ def theme(a,dark):
     for kind in ("TEntry", "TCombobox"):
         st.configure("New."+kind, fieldbackground=PAL["new_row"])
         st.map("New."+kind, fieldbackground=[("readonly",PAL["new_row"])])
+    st.configure("Project.TMenubutton", padding=(10, 5), background=PAL["head"], foreground=PAL["fg"],
+                 arrowcolor=PAL["fg"], bordercolor=PAL["border"], lightcolor=PAL["head"], darkcolor=PAL["head"])
+    st.map("Project.TMenubutton", background=[("active", PAL["primary"])],
+           foreground=[("active", "white")], arrowcolor=[("active", "white")])
     st.map("TButton",background=[("active",PAL["head"])])
     for kind in ['TCombobox','TEntry']:
         st.map(kind,fieldbackground=[('readonly',PAL['card_alt'])])

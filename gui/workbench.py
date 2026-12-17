@@ -115,6 +115,10 @@ def ports(app, page):
         tree.after_cancel(tree.timer)
         tree.timer=None
         display()
+    def cancel_search(_):
+        if getattr(tree, "timer", None):
+            tree.after_cancel(tree.timer)
+    tree.bind("<Destroy>", cancel_search, add="+")
     app.search_ports=search_now
     filt.trace_add("write",display)
     def sort(col, reverse=False):
@@ -178,7 +182,7 @@ def ports(app, page):
     tree.bind("<Button-3>",context)
     tree.bind("<Control-a>",lambda _:tree.selection_set(tree.get_children()))
     tree.bind("<Control-c>", copy)
-    app.root.bind("<Control-f>", lambda _: (app.tabs.select(0), search.focus_set()))
+    app.window_actions["<Control-f>"] = lambda _: (app.tabs.select(0), search.focus_set())
     for label, action in [("复制名称",copy), ("加入激励表",add), ("设置采样条件",sample)]:
         ttk.Button(bar, text=label, command=action).pack(side="left", padx=3)
     ttk.Label(bar, text="按列名排序    Ctrl / Shift 多选    用途仅供参考").pack(side="right")

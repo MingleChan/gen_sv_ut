@@ -95,6 +95,45 @@ def _launch_gui(out_dir, dut_info) -> int:
     return launch_gui(out_dir, dut_info)
 
 
+def generate(args):
+    """Render a validated CLI or picker request without starting a GUI."""
+    dut_path = pathlib.Path(args.dut_file)
+    inc_dirs = [pathlib.Path(p) for p in args.includes]
+    tpl_dir = pathlib.Path(args.template_dir)
+    dut_info = SvRtlParser.parse_file(
+        dut_file=dut_path,
+        top_module=args.top_module,
+        clk_override=args.clk,
+        rst_override=args.rst,
+        rst_pol_override=args.rst_pol,
+        include_dirs=inc_dirs,
+        defines=args.defines,
+    )
+    out_dir = pathlib.Path(args.out_dir or f"ut_{dut_info.module_name}")
+    if out_dir.exists() and not (args.force or args.update or args.dry_run):
+        raise FileExistsError(f"Output directory already exists: '{out_dir}'. "
+                              "Pass --update to preserve edits or --force to overwrite.")
+    state = out_dir/STATE
+    old = json.loads(state.read_text(encoding="utf8")) if state.is_file() else {}
+    pins = {p.name:p.direction+" "+p.sv_var_type()+p.unpacked_dim for p in dut_info.ports}
+    previous = old.get("ports",{})
+    if previous:
+        for name in sorted(previous.keys() | pins.keys()):
+            if previous.get(name) != pins.get(name):
+                print(f"[PORT] {name}: {previous.get(name)} -> {pins.get(name)}")
+    contents = {}
+    context, data_context = UtContextBuilder.build(dut_info,lazy=True)
+    context["GEN_TIMESTAMP"] = old.get("created",context["GEN_TIMESTAMP"])
+    generated = TemplateEngine.render_tree(
+        template_dir=tpl_dir,
+        out_dir=out_dir,
+        context=context,
+        data_context=data_context, contents=contents, force=args.force, preview=args.dry_run,
+        metadata=dict(created=context["GEN_TIMESTAMP"],ports=pins, dut=dut_to_dict(dut_info)),
+    )
+    return out_dir, dut_info, generated, contents, context
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     args = parse_cli_args(argv)
     if args.gui and not args.dut_file and not args.top_module:
@@ -119,44 +158,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.update and args.force:
         print("Choose --update or --force",file=sys.stderr)
         return 1
-    tpl_dir = pathlib.Path(args.template_dir)
-
     try:
-        dut_info = SvRtlParser.parse_file(
-            dut_file=dut_path,
-            top_module=args.top_module,
-            clk_override=args.clk,
-            rst_override=args.rst,
-            rst_pol_override=args.rst_pol,
-            include_dirs=inc_dirs,
-            defines=args.defines,
-        )
-        out_dir = pathlib.Path(args.out_dir or f"ut_{dut_info.module_name}")
-        if out_dir.exists() and not (args.force or args.update or args.dry_run):
-            print(
-                f"[ERROR] Output directory already exists: '{out_dir}'. "
-                f"Pass --update to preserve edits or --force to overwrite.",
-                file=sys.stderr,
-            )
-            return 1
-        state = out_dir/STATE
-        old = json.loads(state.read_text(encoding="utf8")) if state.is_file() else {}
-        pins = {p.name:p.direction+" "+p.sv_var_type()+p.unpacked_dim for p in dut_info.ports}
-        previous = old.get("ports",{})
-        if previous:
-            for name in sorted(previous.keys() | pins.keys()):
-                if previous.get(name) != pins.get(name):
-                    print(f"[PORT] {name}: {previous.get(name)} -> {pins.get(name)}")
-        contents = {}
-        context, data_context = UtContextBuilder.build(dut_info,lazy=True)
-        context["GEN_TIMESTAMP"] = old.get("created",context["GEN_TIMESTAMP"])
-        generated = TemplateEngine.render_tree(
-            template_dir=tpl_dir,
-            out_dir=out_dir,
-            context=context,
-            data_context=data_context, contents=contents, force=args.force, preview=args.dry_run,
-            metadata=dict(created=context["GEN_TIMESTAMP"],ports=pins, dut=dut_to_dict(dut_info)),
-        )
+        out_dir, dut_info, generated, contents, context = generate(args)
     except Exception as exc:
         print(f"[ERROR] Failed to generate UT environment: {exc}", file=sys.stderr)
         return 1

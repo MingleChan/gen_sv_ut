@@ -53,3 +53,41 @@ def save(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> None:
     path = config_path(out_dir)
     if not path.exists() or path.read_text(encoding="utf8") != text:
         commit(out_dir, {CONFIG_NAME:text}, backup=False)
+
+
+def recent_path():
+    """User-specific history, separate from generated and versioned project files."""
+    import os
+    base = os.environ.get("APPDATA" if os.name == "nt" else "XDG_CONFIG_HOME")
+    return (pathlib.Path(base) if base else pathlib.Path.home()/".config") / "gen_sv_ut" / "recent.json"
+
+
+def recent_projects():
+    try:
+        items = json.loads(recent_path().read_text(encoding="utf8"))
+    except (OSError, ValueError):
+        return []
+    if not isinstance(items, list):
+        return []
+    paths = (pathlib.Path(item) for item in items if isinstance(item, str) and item)
+    return list(dict.fromkeys(p for p in paths if p.is_absolute()))[:8]
+
+
+def remember_project(out_dir):
+    """Only record successful opens. A read-only settings directory is harmless."""
+    import tempfile
+    tmp = None
+    try:
+        path = recent_path()
+        paths = list(dict.fromkeys([out_dir.resolve(), *recent_projects()]))[:8]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf8") as f:
+            tmp = pathlib.Path(f.name)
+            json.dump(list(map(str, paths)), f, ensure_ascii=False)
+        tmp.replace(path)
+    except OSError:
+        if tmp:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass

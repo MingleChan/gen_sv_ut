@@ -4,7 +4,6 @@
 import copy
 import pathlib
 import re
-import sys
 import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import Any, Dict, List, Optional
@@ -19,8 +18,19 @@ from .theme import PAL, make_card, reinforce_style_fonts, setup_fonts
 from .widgets import GridTable, Row
 
 
+def sync_project(out_dir, cfg):
+    """Read SV files without touching Tk, including when loading in a worker."""
+    if cfg["gui"].get("draft") and cfg.get("file_hashes"):
+        # Keep saved drafts intact until the background conflict check.
+        classes, _ = S.build_class_index(out_dir)
+        cfg.setdefault("sync_meta", {})["builtin_cases"] = S.builtin_cases(classes)
+        return []
+    return S.sync_from_code(out_dir, cfg)
+
+
 class App:
-    def __init__(self, root: tk.Tk, out_dir: pathlib.Path, cfg: Dict[str, Any]):
+    def __init__(self, root: tk.Tk, out_dir: pathlib.Path, cfg: Dict[str, Any], *,
+                 messages=None, staged=False):
         self.root, self.out_dir, self.cfg = root, out_dir, cfg
         self.dut, self.gui = cfg["dut"], cfg["gui"]
         self.in_sigs, self.all_sigs = P.signal_names(self.dut)
@@ -34,8 +44,22 @@ class App:
         self.popups.params = [p["name"] for p in self.dut.get("params", [])]
         self.popups.inputs = self.in_sigs
         self.popups.outputs = [p["name"] for p in self.dut["ports"] if p["direction"] != "input"]
-        root.title(f"gen_sv_ut GUI - {self.dut['module']}")
-        root.minsize(900, 570)
+        # Prepare a replacement off screen. The active project owns the root
+        # and its shortcuts until the new project has been built successfully.
+        self.view = ttk.Frame(root)
+        self.window_actions = {}
+        self.bindings = []
+        self.view.bind("<Destroy>", self._destroy)
+        try:
+            self._initialize(messages)
+        except Exception:
+            self.view.destroy()
+            raise
+        if not staged:
+            self.mount()
+
+    def _initialize(self, messages):
+        root = self.root
         self._build()
         self.popups.widths = self.widths
         self.runner = MakeRunner(
@@ -44,14 +68,15 @@ class App:
             term_fn=self.issues.feed,
             on_busy=self._busy,
         )
-        self._load()
+        self._load(messages)
         self.tables = [self.t_instr,self.t_stim,self.t_case]
         self.saved = self.snapshot()
         if self.gui.get("draft"):
             self.run_state="草稿已保存，待生成"
         reinforce_style_fonts(root)
-        w,h = self.gui.get("window", (1200,800))
-        root.geometry(f"{min(w,root.winfo_screenwidth()-40)}x{min(h,root.winfo_screenheight()-75)}+20+20")
+        self.window_size = tuple(map(int, self.gui.get("window", (1200, 800))))
+        if len(self.window_size) != 2 or min(self.window_size) <= 0:
+            raise ValueError("窗口尺寸无效")
         for table in self.tables:
             table.bind("<<RowsChanged>>",self._fit)
         self.in_cond.trace_add("write",self._fit)
@@ -59,15 +84,29 @@ class App:
                             ("<Control-z>",self.undo), ("<Control-y>",lambda:self.undo(True)),
                             ("<F5>",lambda:self.run_make("all")), ("<F6>",lambda:self.run_make("comp")),
                             ("<F7>",lambda:self.run_make("sim")), ("<Shift-F5>",self.cancel)]:
-            root.bind(key,lambda e,fn=action:fn())
+            self.window_actions[key] = lambda e, fn=action: fn()
         self.check()
-        from .live import LiveSync
-        self.live = LiveSync(self)
-        root.bind("<Destroy>", self._destroy, add="+")
-        root.protocol("WM_DELETE_WINDOW", self.on_close)
         # Older configs may have saved a collapsed workspace or a stale tab.
         self.gui.pop("split", None)
         self.gui.pop("page", None)
+
+    def mount(self):
+        from .desk import theme
+        from .live import LiveSync
+
+        root = self.root
+        if not getattr(root, "current_app", None):
+            root.minsize(900, 570)
+            w, h = self.window_size
+            root.geometry(f"{min(w,root.winfo_screenwidth()-40)}x{min(h,root.winfo_screenheight()-75)}+20+20")
+            root.protocol("WM_DELETE_WINDOW", lambda: root.current_app.on_close())
+        root.current_app = self
+        root.title(f"gen_sv_ut GUI - {self.dut['module']}")
+        self.bindings = [(key, root.bind(key, action, add="+"))
+                         for key, action in self.window_actions.items()]
+        self.live = LiveSync(self)
+        theme(self, self.gui.get("dark", False))
+        self.view.pack(fill="both", expand=True)
 
     @staticmethod
     def _param_val(p) -> str:
@@ -160,7 +199,8 @@ class App:
     def prepare(self):
         if self.runner.proc:
             return False
-        self.popups.close_all()
+        if not self.popups.close_all():
+            return False
         if self.snapshot()!=self.saved or self.gui.get("draft"):
             if not self.on_generate():
                 return False
@@ -172,6 +212,8 @@ class App:
         self.runner.cancel()
 
     def next_retry(self):
+        if not self.view.winfo_exists():
+            return
         available = set(self._case_tc_names())
         self.retries[:] = [item for item in self.retries if item[0] in available]
         if self.retries and not self.runner.proc:
@@ -545,14 +587,9 @@ class App:
         )
 
     # ------------------------------------------------------------ state & run
-    def _load(self):
-        if self.gui.get("draft") and self.cfg.get("file_hashes"):
-            # Keep saved drafts intact until the background conflict check.
-            sync_msgs = []
-            classes, _ = S.build_class_index(self.out_dir)
-            self.cfg.setdefault("sync_meta", {})["builtin_cases"] = S.builtin_cases(classes)
-        else:
-            sync_msgs = S.sync_from_code(self.out_dir, self.cfg)
+    def _load(self, sync_msgs):
+        if sync_msgs is None:
+            sync_msgs = sync_project(self.out_dir, self.cfg)
         g = self.gui
         self.loading = True
         try:
@@ -615,7 +652,8 @@ class App:
         if self.runner.proc is not None:
             self.log("任务运行中，暂停生成")
             return False
-        self.popups.close_all()
+        if not self.popups.close_all():
+            return False
         self._collect()
         if self.cfg.get("file_hashes"):
             _,_,changed,deleted,_ = S._detect_disk_changes(self.out_dir,self.cfg['file_hashes'],self.cfg.get('file_stats',{}))
@@ -668,46 +706,31 @@ class App:
                           self.seed.get() if target in ("sim","all","gui") else "",self.txn_num.get(),self.mode.get())
 
     def _destroy(self, event):
-        if event.widget is self.root:
-            if self.pending:
-                self.root.after_cancel(self.pending)
+        if self.pending:
+            self.root.after_cancel(self.pending)
+        for key, binding in self.bindings:
+            self.root.unbind(key, binding)
+        if hasattr(self, "live"):
             self.live.close()
+        if hasattr(self, "runner"):
+            self.runner.stop()
 
-    def on_close(self):
+    def save_before_close(self):
         if self.root.state() == "normal":
             self.gui["window"] = [self.root.winfo_width(), self.root.winfo_height()]
-        self.popups.close_all()
-        if not self.save_config():
-            if not messagebox.askyesno("保存失败","关闭并放弃未保存的草稿？",parent=self.root):
+        if not self.popups.close_all():
+            return False
+        return self.save_config()
+
+    def on_close(self):
+        if getattr(self.root, "project_loading", False):
+            return
+        if not self.save_before_close():
+            if not messagebox.askyesno("保存失败","关闭并放弃未保存的修改？",parent=self.root):
                 return
-        self.runner.stop()
         self.root.destroy()
 
 
 def launch(out_dir, dut_info=None) -> int:
-    out = pathlib.Path(out_dir).resolve()
-    if not out.is_dir():
-        print(f"[ERROR] UT directory does not exist: '{out_dir}'", file=sys.stderr)
-        return 1
-    try:
-        cfg = C.load(out)
-    except (OSError, ValueError) as ex:
-        print(f"[ERROR] Failed to read {C.CONFIG_NAME} in '{out}': {ex}", file=sys.stderr)
-        return 1
-    if dut_info is not None:
-        cfg = cfg or {"gui": C.default_gui_cfg()}
-        cfg["dut"] = C.dut_to_dict(dut_info)
-    if not cfg or "dut" not in cfg:
-        print(f"[ERROR] No DUT metadata in '{out}'. Generate with python gen_sv_ut.py -f <dut> --gui.",
-              file=sys.stderr)
-        return 1
-    try:
-        from .launcher import desktop
-        root = desktop()
-    except tk.TclError as ex:
-        print(f"[ERROR] Cannot open display for tkinter: {ex}", file=sys.stderr)
-        return 1
-    setup_fonts(root)
-    App(root, out, cfg)
-    root.mainloop()
-    return 0
+    from .launcher import start
+    return start(out_dir, dut_info)

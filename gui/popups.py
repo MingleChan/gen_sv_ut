@@ -37,7 +37,9 @@ class PopupManager:
     def close_all(self, *, include_files=True):
         for key, (_, close) in list(self._popups.items()):
             if include_files or not key or key[0] != "file":
-                close()
+                if close() is False:
+                    return False
+        return True
 
     def destroy_keys(self, keys):
         for key in keys:
@@ -329,9 +331,10 @@ class PopupManager:
 
         def close():
             content = t.get("1.0", "end-1c")
+            if on_close(content) is False:
+                return False
             self._popups.pop(key, None)
             win.destroy()
-            on_close(content)
         win.bind("<Control-s>",lambda _:close())
         btn_save.configure(command=close)
         win.protocol("WM_DELETE_WINDOW", close)
@@ -364,8 +367,9 @@ class PopupManager:
                     f.write(content)
                 log_fn(f"保存 {rel}")
             except OSError as ex:
-                messagebox.showerror("写入失败", str(ex), parent=owner or self.root)
+                messagebox.showerror("写入失败", str(ex), parent=self._popups[key][0])
                 log_fn(f"保存 {rel} 失败: {ex}")
+                return False
         self.open_text(f"编辑 {rel}", text, save, key=key, lang=detect_lang(rel), owner=owner)
 
     def _max_custom_height(self) -> int:
