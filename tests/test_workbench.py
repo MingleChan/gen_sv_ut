@@ -90,8 +90,10 @@ class Desktop(unittest.TestCase):
             next(w for w in walk(root) if isinstance(w,ttk.Button) and w['text']=='调试选中项').invoke()
             self.assertEqual(start.call_args.args[1:],("all","tc_demo","5","","debug"))
         with patch('tkinter.messagebox.showerror',side_effect=AssertionError):
+            before = {p: p.read_bytes() for p in self.out.rglob("*.sv")}
             win.preview()
             root.update()
+            self.assertEqual({p: p.read_bytes() for p in self.out.rglob("*.sv")}, before)
             win.on_generate()
         self.assertTrue(config.config_path(self.out).exists())
         self.assertIn('ALU', (self.out/'tb/env/dut_protocol.sv').read_text(encoding="utf8"))

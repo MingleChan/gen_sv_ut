@@ -2,7 +2,6 @@
 """Main window coordinator and entry point for gen_sv_ut tkinter GUI (stdlib only)."""
 
 import copy
-import difflib
 import pathlib
 import re
 import sys
@@ -556,34 +555,11 @@ class App:
     def preview(self):
         self.popups.close_all(include_files=False)
         self._collect()
+
         def show(changes):
-            window = tk.Toplevel(self.root)
-            window.title("生成差异")
-            if not changes:
-                ttk.Label(window,text="无变化",padding=24).pack()
-                return
-            pick = ttk.Combobox(window,values=list(changes),state="readonly")
-            pick.pack(fill="x",pady=6)
-            box = tk.Text(window,width=110,height=35,wrap="none",font="TkFixedFont")
-            for side, orient, view in [("right","vertical",box.yview),("bottom","horizontal",box.xview)]:
-                bar = ttk.Scrollbar(window,orient=orient,command=view)
-                bar.pack(side=side,fill="y" if side=="right" else "x")
-                box.configure(**{("y" if side=="right" else "x")+"scrollcommand":bar.set})
-            box.pack(fill="both",expand=True)
-            for tag,color in [("+","#D1FAE5"),("-","#FFE4E6"),("@","#DBEAFE")]:
-                box.tag_configure(tag,background=color)
-            def render(*_):
-                key = list(changes)[pick.current()]
-                path = self.out_dir/key
-                old = path.read_text(encoding="utf8") if path.is_file() else ""
-                box.configure(state="normal")
-                box.delete("1.0","end")
-                for line in difflib.unified_diff(old.splitlines(),(changes[key] or "").splitlines(),lineterm=""):
-                    box.insert("end",line+"\\n",line[:1] if line.startswith(("+","-","@")) else ())
-                box.configure(state="disabled")
-            pick.bind("<<ComboboxSelected>>",render)
-            pick.current(0)
-            render()
+            from .diff_preview import DiffPreview, snapshot
+            DiffPreview(self.root, snapshot(self.out_dir, changes))
+
         try:
             P.apply_all(self.out_dir,copy.deepcopy(self.cfg),lambda *_: True,preview=show)
         except (P.PatchError,OSError,ValueError) as ex:
