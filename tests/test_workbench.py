@@ -6,13 +6,13 @@ import test_generator
 
 
 class Views(unittest.TestCase):
-    def test_exclusive(self):
+    def test_no_inferred_output_conflicts(self):
         from gui.timing import timing
         a=dict(name="A",beats="1",lat="2",cond="beat.beat_valid && opcode_i == 1'b0")
         b=dict(a,name="B",cond="beat.beat_valid && opcode_i == 1'b1")
         self.assertFalse(timing([a,b])[1])
-        self.assertTrue(timing([a,dict(b,lat="1")])[1])
-        self.assertTrue(timing([a,dict(b,cond="opcode_i == 1 || enable")])[1])
+        self.assertFalse(timing([a,dict(b,lat="1")])[1])
+        self.assertFalse(timing([a,dict(b,cond="opcode_i == 1 || enable")])[1])
         self.assertFalse(timing([dict(a,cond="flag"),dict(b,cond="!flag")])[1])
 
     def test_log(self):
@@ -35,7 +35,7 @@ class Views(unittest.TestCase):
         text, warns = timing([dict(name='A', beats='3', lat='1 4'), dict(name='B',beats='1',lat='3')])
         self.assertIn('1 4', text)
         self.assertTrue(any('早于' in w for w in warns))
-        self.assertTrue(any('同拍' in w for w in warns))
+        self.assertFalse(any('同拍' in w for w in warns))
         self.assertFalse(timing([dict(name='A',beats='1',lat='2 2')])[1])
 
 

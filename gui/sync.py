@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from . import patcher as P
 
-SYNC_VERSION = 3
+SYNC_VERSION = 4
 
 _COMMENT_OR_STR_RE = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', re.S)
 
@@ -960,6 +960,12 @@ def snapshot_hashes(out_dir: pathlib.Path, cfg: Optional[Dict[str, Any]] = None)
     return hashes
 
 
+def builtin_cases(classes):
+    # Template tests are runnable but must never enter the editable cases table.
+    return [c.registered_name for c in classes.values()
+            if c.rel_path.startswith("tb/tests/") and c.registered_name == "tc_sanity"]
+
+
 def update_snapshot(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> None:
     """Refresh cfg['file_hashes'], cfg['file_stats'], and cfg['sync_version'] from current disk state."""
     hashes, stats = snapshot_state(out_dir)
@@ -1071,7 +1077,7 @@ def sync_from_code(out_dir: pathlib.Path, cfg: Dict[str, Any], *, detected=None,
     saved_hashes: Dict[str, str] = dict(cfg.get("file_hashes") or {})
     saved_stats: Dict[str, Any] = dict(cfg.get("file_stats") or {})
     has_saved = bool(saved_hashes)
-    schema_current = (cfg.get("sync_version") == SYNC_VERSION)
+    schema_current = (cfg.get("sync_version") == SYNC_VERSION and "builtin_cases" in cfg.get("sync_meta", {}))
 
     cur_hashes, cur_stats, changed_or_added, deleted, loaded_texts = detected or _detect_disk_changes(
         out, saved_hashes, saved_stats
@@ -1173,6 +1179,13 @@ def sync_from_code(out_dir: pathlib.Path, cfg: Dict[str, Any], *, detected=None,
                 pass
 
         classes, _idx_hashes = build_class_index(out, preloaded=loaded_texts, hashes=cur_hashes, cache=cache)
+        sync_meta["builtin_cases"] = builtin_cases(classes)
+        pkg = loaded_texts.get("tb/env/dut_pkg.sv", "")
+        if "tb/tests/tc_sanity.sv" in deleted and not pkg:
+            pkg = _read_norm(out / "tb/env/dut_pkg.sv") or ""
+        if ('tb/tests/tc_sanity.sv' not in cur_hashes and
+                re.search(r'^\s*`include\s+"tc_sanity\.sv"', P._mask_sv_comments(pkg), re.M)):
+            msgs.append("tb/env/dut_pkg.sv 仍引用已删除的 tc_sanity.sv，请核对 include 后再编译")
         reg_count_in_file: Dict[str, int] = {}
         for cdef in classes.values():
             if cdef.rel_path.startswith("tb/tests/") and cdef.registered_name:
@@ -1186,7 +1199,7 @@ def sync_from_code(out_dir: pathlib.Path, cfg: Dict[str, Any], *, detected=None,
                 continue
             if not cdef.registered_name:
                 continue
-            if cdef.registered_name.lower() == "tc_sanity":
+            if cdef.registered_name == "tc_sanity":
                 continue
             reg_key = cdef.registered_name
             disk_reg[reg_key] = cdef

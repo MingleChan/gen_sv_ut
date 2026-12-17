@@ -80,7 +80,7 @@ def constrain(a):
         field.configure(state="disabled" if k=="rand" else "normal")
         try:
             shown="'h"+s[2:] if k=="fixed" and re.fullmatch(r"0x[\da-fA-F]+",s) else s
-            lines=P.gen_stim_constraints([dict(sig=sigs[0],typ=k,val=shown)],set(a.in_sigs))
+            lines=P.gen_stim_constraints([dict(sig=sigs[0],typ=k,val=shown)],a.input_set)
             if k=='fixed' and re.fullmatch(r"\d+|0x[\da-fA-F]+",s):
                 v=int(s,16 if s.startswith('0x') else 10)
                 lines.append(f"DEC  {v}     HEX  {v:X}     BIN  {v:b}")
@@ -100,12 +100,10 @@ def constrain(a):
         if k=='fixed' and re.fullmatch(r'0x[\da-fA-F]+',s):
             s="'h"+s[2:]
         try:
-            P.gen_stim_constraints([dict(sig=n,typ=k,val=s) for n in sigs],set(a.in_sigs))
+            P.gen_stim_constraints([dict(sig=n,typ=k,val=s) for n in sigs],a.input_set)
         except P.PatchError as ex:
             return messagebox.showerror('约束有误',str(ex),parent=win)
-        for r in rows:
-            r.vars["typ"].set(k)
-            r.vars["val"].set(s)
+        a.t_stim.update_rows((r, dict(typ=k, val=s)) for r in rows)
         win.destroy()
     for v in (typ,val):
         v.trace_add('write',preview)
@@ -138,18 +136,17 @@ def actions(a):
         return update
     def stimulus(r):
         d={k:v.get() for k,v in r.vars.items()}
-        return f"{d['sig']}    {a.widths.get(d['sig']) or '?'} bit\n\n"+"\n".join(P.gen_stim_constraints([d],set(a.in_sigs)))
+        return f"{d['sig']}    {a.widths.get(d['sig']) or '?'} bit\n\n"+"\n".join(P.gen_stim_constraints([d],a.input_set))
     def model(r):
         kind = r.vars['kind'].get()
-        code = P._mask_sv_comments(r.extra.get("rm_code") or "")
-        from .workbench import check_fields
-        checks = check_fields(code)
+        from .workbench import rm_checks
+        checks = rm_checks(r.extra.get("rm_code") or "")[1]
         meta = r.extra.get("meta") or {}
-        sources = meta.get("custom_sources", {})
         overrides = []
         for item in r.extra.get("custom", []):
             sig = item["sig"]
-            owner = sources.get(sig, {}).get("class")
+            owner = (meta.get("parent_sources", {}).get(sig, {}).get("class")
+                     if meta.get("inherited_values", {}).get(sig) == item["val"] else None)
             label = f"{owner}." if owner and owner != meta.get("class_name") else ""
             overrides.append(f"{label}{sig} = {item['val']}")
         overrides = ", ".join(overrides)
@@ -188,3 +185,44 @@ def actions(a):
         cases.actions.append((title,lambda k=act:case(k)))
         if act in ("all","regress"):
             ttk.Button(cases.top,text=title,width=0,command=lambda k=act:case(k)).pack(side="left",padx=2)
+
+
+def stim_buttons(app):
+    """Action columns share one Treeview, regardless of row count."""
+    from .signals import literal, patterns, popup, ask_value
+
+    def choose(row, action):
+        name = row.vars["sig"].get()
+        if name not in app.input_set:
+            return app.log("请先选择有效输入信号")
+        width = app.widths.get(name)
+
+        def apply(typ, val):
+            app.record_history()
+            app.t_stim.update_rows([(row, dict(typ=typ, val=val))])
+            app.record_history()
+
+        def custom():
+            val = ask_value(app.root, name, width)
+            if val:
+                apply("fixed", val)
+
+        if action == "随机":
+            apply("rand", "")
+        elif action in ("0", "1"):
+            apply("fixed", literal(width, int(action)))
+        else:
+            presets = [(label, "fixed", v) for label, v in patterns(width)]
+            if width == 1:
+                presets += [(f"有效率 {i}%", "dist", f"0:{100-i}, 1:{i}") for i in (10, 50, 90)]
+            elif width:
+                presets.append(("边界值随机", "inside", f"0, 1, {width}'h{2**width-1:x}"))
+            items = [(label, value[:18], lambda t=typ, v=value: apply(t, v))
+                     for label, typ, value in presets]
+            items += [("指定值…", "", custom), ("高级约束…", "", lambda: constrain(app))]
+            popup(app.t_stim.tree, name, items)
+
+    return [dict(key=key, title=title, width=width, kind="button", text=lambda _, k=label:k,
+                 command=lambda r, k=label:choose(r,k))
+            for key,title,label,width in (("zero","置 0","0",6), ("one","置 1","1",6),
+                                          ("rand","随机","随机",7), ("more","更多","更多 ▾",8))]

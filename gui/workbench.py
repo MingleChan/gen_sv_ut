@@ -2,6 +2,7 @@
 import re
 import webbrowser
 import fnmatch
+from functools import lru_cache
 from .helpers import bits
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -9,7 +10,7 @@ from tkinter import ttk, messagebox
 from . import patcher as P
 from .theme import PAL
 from .widgets import ActionMenu, ToolTip
-from .timing import Wave, timing
+from .timing import Wave, timing, completion_notes
 
 
 def table(parent, columns, height=8):
@@ -38,6 +39,12 @@ def role(name):
 
 def check_fields(text):
     return set(re.findall(r"\bcheck_(\w+)\s*=(?!=)\s*(?:1'b1|1|'1)\s*;",text))
+
+
+@lru_cache(maxsize=256)
+def rm_checks(raw):
+    code = P._mask_sv_comments(raw)
+    return bool(re.search(r"\bcheck_\w+\s*=", code)), frozenset(check_fields(code))
 
 
 def ports(app, page):
@@ -131,7 +138,7 @@ def ports(app, page):
 
     def add():
         existing = {r['sig'] for r in app.t_stim.get_data()}
-        names = [n for n in selected() if n in app.in_sigs and n not in existing]
+        names = [n for n in selected() if n in inputs and n not in existing]
         if not names:
             app.log("请选择尚未配置的输入端口")
             return
@@ -139,13 +146,11 @@ def ports(app, page):
         app.tabs.select(2)
 
     def sample():
+        from .conditions import SamplingDialog
         names = selected()
-        if len(names) != 1 or names[0] not in app.in_sigs:
-            return app.log("请选择一个输入信号")
-        expr = names[0]+" === 1'b1"
-        prev = app.in_cond.get().strip()
-        app.in_cond.set(f"({prev}) && ({expr})" if prev else expr)
-        app.tabs.select(1)
+        if not names or not inputs.issuperset(names):
+            return app.log("请选择一个或多个输入信号，不含时钟和复位")
+        return SamplingDialog(app, names=names)
 
     def copy_rows():
         ids = tree.selection() or tree.get_children()
@@ -166,7 +171,7 @@ def ports(app, page):
                  ("复制事务字段", expr.split(".")[0], lambda: put(tree, expr))]
         if tree.set(key,'方向') in ('output','inout'):
             items.append(("复制检查赋值", "check_", lambda: put(tree, f"exp_txn.check_{n} = 1'b1;")))
-        items.extend([("加入激励表", "", add),
+        items.extend([("加入激励表", "", add), ("设置采样条件", "", sample),
                       ("搜索信号引用", "", lambda: app.popups.search_project(app.out_dir,n)),
                       ("定位 RTL 声明", "", lambda: app.popups.show_source(d['dut_file'],needle=n))])
         ActionMenu(tree, e.x_root, e.y_root, "端口操作", items)
@@ -174,7 +179,7 @@ def ports(app, page):
     tree.bind("<Control-a>",lambda _:tree.selection_set(tree.get_children()))
     tree.bind("<Control-c>", copy)
     app.root.bind("<Control-f>", lambda _: (app.tabs.select(0), search.focus_set()))
-    for label, action in [("复制名称",copy), ("加入激励表",add), ("追加采样条件",sample)]:
+    for label, action in [("复制名称",copy), ("加入激励表",add), ("设置采样条件",sample)]:
         ttk.Button(bar, text=label, command=action).pack(side="left", padx=3)
     ttk.Label(bar, text="按列名排序    Ctrl / Shift 多选    用途仅供参考").pack(side="right")
     return tree
@@ -220,7 +225,10 @@ def results(app, page):
         app.gui["regress_jobs"] = workers
         if not app.prepare():
             return
-        chosen=list(dict.fromkeys(names or app._case_tc_names()))
+        available = app._case_tc_names()
+        chosen = list(dict.fromkeys(names or available))
+        if not chosen or not set(chosen).issubset(available):
+            return app.log("没有可运行的用例，或选中的用例已失效")
         counts=list(dict.fromkeys(seeds.get().split()))
         app.reg_total=len(chosen)*len(counts)
         app.reg_count=0
@@ -233,6 +241,8 @@ def results(app, page):
     def rerun():
         if tree.selection():
             row = tree.selection()[0]
+            if tree.set(row, '用例') not in app._case_tc_names():
+                return app.log("该历史用例已失效")
             app.run_case.set(tree.set(row,'用例'))
             app.seed.set(tree.set(row,'种子'))
             app.mode.set("debug")
@@ -277,8 +287,9 @@ def results(app, page):
     def display(*_):
         tree.delete(*tree.get_children())
         previous=app.gui.get('previous_regression',{})
+        category = filter_by.get()
         for case,seed,status in rows:
-            if filter_by.get() not in ("全部",status) and not (filter_by.get()=="仅失败" and status!="PASS"):
+            if category not in ("全部",status) and not (category=="仅失败" and status!="PASS"):
                 continue
             tree.insert('', 'end',values=(case,seed,status,previous.get(case+'/'+seed,"—"),f"sim_{case}_{seed}.log"),
                         tags=('pass' if status=='PASS' else 'fail',))
@@ -293,6 +304,11 @@ def results(app, page):
             app.gui["previous_regression"]=app.gui.get("last_regression",{})
             app.gui["last_regression"]=snapshot
             app.gui["summary_stamp"]=stamp
+        app.result_by_case = {}
+        for key, status in app.gui.get("last_regression", {}).items():
+            tc = key.partition("/")[0]
+            if app.result_by_case.get(tc, "PASS") == "PASS":
+                app.result_by_case[tc] = status
         display()
         passed=sum(r[2]=='PASS' for r in rows)
         label.configure(text=f"最近回归    {passed} / {len(rows)} 通过     双击查看日志" if rows else "暂无回归记录")

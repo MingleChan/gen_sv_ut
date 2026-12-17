@@ -134,11 +134,8 @@ class LiveSync:
                     a.cfg[key] = candidate[key]
             a.built = None
             a.saved = incoming
-            if 3 in changed:
-                cases = a._case_tc_names()
-                a.cb_run.configure(values=cases)
-                if a.run_case.get() not in cases:
-                    a.run_case.set("tc_sanity")
+            # A built-in test may change without altering any editable rows.
+            a._refresh_run_cases()
         finally:
             a.loading = False
         if changed:

@@ -24,6 +24,7 @@ class App:
         self.root, self.out_dir, self.cfg = root, out_dir, cfg
         self.dut, self.gui = cfg["dut"], cfg["gui"]
         self.in_sigs, self.all_sigs = P.signal_names(self.dut)
+        self.input_set = set(self.in_sigs)
         self.loading = False
         self.history, self.future = [], []
         self.pending = None
@@ -36,6 +37,7 @@ class App:
         root.title(f"gen_sv_ut GUI - {self.dut['module']}")
         root.minsize(900, 570)
         self._build()
+        self.popups.widths = self.widths
         self.runner = MakeRunner(
             root,
             log_fn=self.log,
@@ -43,14 +45,13 @@ class App:
             on_busy=self._busy,
         )
         self._load()
-        self._refresh_run_cases()
+        self.tables = [self.t_instr,self.t_stim,self.t_case]
         self.saved = self.snapshot()
         if self.gui.get("draft"):
             self.run_state="草稿已保存，待生成"
         reinforce_style_fonts(root)
         w,h = self.gui.get("window", (1200,800))
         root.geometry(f"{min(w,root.winfo_screenwidth()-40)}x{min(h,root.winfo_screenheight()-75)}+20+20")
-        self.tables = [self.t_instr,self.t_stim,self.t_case]
         for table in self.tables:
             table.bind("<<RowsChanged>>",self._fit)
         self.in_cond.trace_add("write",self._fit)
@@ -171,6 +172,8 @@ class App:
         self.runner.cancel()
 
     def next_retry(self):
+        available = set(self._case_tc_names())
+        self.retries[:] = [item for item in self.retries if item[0] in available]
         if self.retries and not self.runner.proc:
             tc,seed=self.retries.pop(0)
             self.run_case.set(tc)
@@ -180,7 +183,7 @@ class App:
             self.runner.start(self.out_dir,"all",tc,seed,self.txn_num.get(),"debug")
 
     def _busy(self, busy):
-        self.btn_run.state(["disabled"] if busy else ["!disabled"])
+        self.btn_run.state(["disabled"] if busy or not self._case_tc_names() else ["!disabled"])
         target=self.runner.target
         if busy:
             self.passed=self.unchecked=False
@@ -212,52 +215,73 @@ class App:
             self.pending = self.root.after(250,self.check)
 
     def snapshot(self):
-        return [self.in_cond.get(), *(table.get_data() for table in (self.t_instr,self.t_stim,self.t_case))]
+        return [self.in_cond.get(), *(table.snapshot() for table in self.tables)]
 
     def check(self):
         if self.pending:
             self.root.after_cancel(self.pending)
             self.pending = None
+        state = self.record_history()
+        self.validate_state(state)
+
+    def record_history(self):
         state = self.snapshot()
-        if self.history:
-            # Reuse untouched rows across undo snapshots, especially long hand-written RMs.
-            for group in range(1,4):
-                old=self.history[-1][group]
-                for i,(before,after) in enumerate(zip(old,state[group])):
-                    if before==after:
-                        state[group][i]=before
         if not self.history or state != self.history[-1]:
             self.history.append(state)
             self.history = self.history[-30:]
             self.future.clear()
+        return state
+
+    def validate_state(self, state):
         _, instrs, stim, cases = state
-        note = []
-        text = ""
-        try:
-            text, note = W.timing(instrs)
-            P.gen_stim_constraints(stim, set(self.in_sigs))
+        previous = getattr(self, "_checked", [None]*4)
+        self._checked = state
+        schedule_changed = False
+        if instrs is not previous[1]:
+            if self.conditions.row and self.conditions.row.id not in self.t_instr.index:
+                self.conditions.close()
+            schedule = [(r["name"], r["beats"], r["lat"]) for r in instrs]
+            schedule_changed = schedule != getattr(self, "_schedule", None)
+            if schedule_changed:
+                self._schedule = schedule
+                try:
+                    self.timeline.specs = P.validate_instrs(instrs)
+                    self._timing_notes = W.completion_notes(self.timeline.specs)
+                except (P.PatchError, ValueError) as ex:
+                    self.timeline.specs = []
+                    self._timing_notes = [str(ex)]
+                self.timeline.draw()
+                self.t_case.refresh()
+        if stim is not previous[2]:
+            self._stim_notes = []
+            try:
+                P.gen_stim_constraints(stim, self.input_set)
+            except (P.PatchError, ValueError) as ex:
+                self._stim_notes.append(str(ex))
+            self.stim_detail()
+        if cases is not previous[3] or schedule_changed:
+            self._case_notes = []
             names = set()
             kinds = set(self._kind_names())
             for c in cases:
-                if (c.get('meta') or {}).get('origin') != 'external':
+                if (c.get('meta') or {}).get('origin') == 'external':
+                    continue
+                try:
                     name = P.case_names(c['name'])[1]
-                    if name in names:
-                        note.append(f"重复用例 {name}")
-                    names.add(name)
-                    if c["kind"] and c["kind"] not in kinds:
-                        note.append(f"{name} 请核对指令类型")
-                    if not re.search(r'\bcheck_\w+\s*=', P._mask_sv_comments(c['rm_code'] or '')):
-                        note.append(f"{name} 请核对 RM 比对掩码")
-        except (P.PatchError, ValueError) as ex:
-            note.append(str(ex))
-        self.timeline.specs = P.validate_instrs(instrs) if text else []
-        self.timeline.draw()
-        if instrs!=getattr(self,"previous_instrs",None):
-            self.previous_instrs=instrs
-            self.t_case.refresh()
-        self.stim_detail()
-        self.case_detail()
-        self.update_overview(state,note)
+                except P.PatchError as ex:
+                    self._case_notes.append(str(ex))
+                    continue
+                if name in names:
+                    self._case_notes.append(f"重复用例 {name}")
+                names.add(name)
+                if c["kind"] and c["kind"] not in kinds:
+                    self._case_notes.append(f"{name} 请核对指令类型")
+                if not W.rm_checks(c["rm_code"] or "")[0]:
+                    self._case_notes.append(f"{name} 请核对 RM 比对掩码")
+            self.case_detail()
+            self._refresh_run_cases()
+        note = self._timing_notes + self._stim_notes + self._case_notes
+        self.update_overview(state, cases is not previous[3])
         self.diagnostics = note
         self.status.configure(text=f"{len(instrs)} 指令    {len(stim)} 激励    {len(cases)} 用例     "
                               + ((f"{len(note)} 条提示（点击查看）   "+note[0]) if note else "Ctrl+D 复制行     Ctrl+Z / Y 撤销 / 重做     Ctrl+S 保存     F5 编译运行"),
@@ -274,11 +298,18 @@ class App:
         else:
             return
         self.loading = True
+        active = self.conditions.row
+        row_index = self.t_instr.rows.index(active) if active in self.t_instr.rows else None
         try:
             cond,*rows = self.history[-1]
             self.in_cond.set(cond)
             for table, data in zip(self.tables,rows):
-                table.set_data(data)
+                current = table.snapshot()
+                if current != data:
+                    table.finish()
+                    table.sync_data(current, data)
+            if row_index is not None and active.id not in self.t_instr.index and row_index < len(self.t_instr.rows):
+                self.conditions.open(self.t_instr.rows[row_index])
         finally:
             self.loading = False
         self.check()
@@ -296,8 +327,7 @@ class App:
             tc=meta.get("reg_name") or P.case_names(row.vars["name"].get())[1]
         except P.PatchError:
             return "—"
-        results=[s for k,s in self.gui.get("last_regression",{}).items() if k.startswith(tc+"/")]
-        return next((s for s in results if s!="PASS"),"PASS" if results else "未运行")
+        return self.result_by_case.get(tc, "未运行")
 
     def model_label(self,kind,meta=None):
         if meta and meta.get("origin") == "external":
@@ -331,7 +361,8 @@ class App:
                  "tip": "该指令的输入拍数N (含vld首拍)；1=单拍指令，N>1=多拍拼包"},
                 {"key": "lat", "title": "输出延迟", "kind": "entry", "width": 16,
                  "tip": "每个输出拍相对包首拍的延迟拍数，多个值用空格隔开，如 '2 5' 表示两个输出拍；0=当拍输出"},
-                {"key": "cond", "title": "指令判定条件", "kind": "entry", "width": 40, "weight": 1,
+                {"key": "cond", "title": "指令判定条件", "kind": "entry",
+                 "command":lambda row:self.conditions.open(row), "width": 40, "weight": 1,
                  "tip": "包首拍判定条件(is_kind_head)，直接写端口名，如 a_vld_i === 1'b1；写回时自动加 beat. 前缀并整体加括号"},
             ],
             title="指令类型表", hint="悬停列名查看填写说明",
@@ -342,18 +373,22 @@ class App:
         )
         self.t_instr.pack(fill="both", expand=True, padx=8, pady=6)
 
+        from .helpers import stim_buttons
         c_stim = make_card(stim)
         c_stim.pack(fill="both", expand=True, pady=(0, 6))
         self.t_stim = GridTable(
             c_stim,
             [
-                {"key": "sig", "title": "信号名", "kind": "combo", "width": 20, "values": lambda: self.in_sigs,
+                {"key": "sig", "title": "信号名", "kind": "combo", "width": 17, "values": lambda: self.in_sigs,
                  "tip": "dut_txn 的输入信号 (下拉选择)"},
                 {"key": "typ", "title": "随机类型", "kind": "combo", "width": 10, "values": lambda: P.RANDOM_TYPES,
                  "tip": "fixed: 固定值；dist: 带权重分布；inside: 取值集合/范围；rand: 完全随机(无约束)"},
-                {"key": "val", "title": "信号值范围", "kind": "entry", "width": 40, "weight": 1,
+                {"key": "val", "title": "信号值范围", "kind": "entry", "width": 25, "weight": 1,
                  "tip": "fixed: 任意SV字面量('ha/'d8/'b1/1'b1)；dist: (0:10,1:90) 值:权重；"
                         "inside: (1,2,5,[8:10])；rand: 不可输入"},
+                {"key":"bits", "title":"位宽", "kind":"label", "width":6,
+                 "text":lambda r: self.widths.get(r.vars["sig"].get()) or "—"},
+                *stim_buttons(self),
             ],
             title="激励配置表",
             on_add=lambda r: self._on_row_added("激励配置表: 新增一行", r),
@@ -407,24 +442,28 @@ class App:
         return [r.vars["name"].get().strip() for r in self.t_instr.rows if r.vars["name"].get().strip()]
 
     def _case_tc_names(self) -> List[str]:
-        out = ["tc_sanity"]
+        out = dict.fromkeys(self.cfg.get("sync_meta", {}).get("builtin_cases", []))
         for r in self.t_case.rows:
             meta = r.extra.get("meta") or {}
             if meta.get("origin") == "external":
                 tc = (meta.get("reg_name") or r.vars["name"].get()).strip()
                 if tc and tc not in out:
-                    out.append(tc)
+                    out[tc] = None
                 continue
             try:
                 tc = P.case_names(r.vars["name"].get())[1]
-                if tc not in out:
-                    out.append(tc)
+                if tc != "tc_sanity" and tc not in out:
+                    out[tc] = None
             except P.PatchError:
                 pass
-        return out
+        return list(out)
 
     def _refresh_run_cases(self):
-        self.cb_run.configure(values=self._case_tc_names())
+        cases = self._case_tc_names()
+        self.cb_run.configure(values=cases)
+        if self.run_case.get() not in cases:
+            self.run_case.set(cases[0] if cases else "")
+        self.btn_run.state(["!disabled" if cases and not self.runner.proc else "disabled"])
 
     def _stim_changed(self,row,key):
         if key == "typ" and row.vars["typ"].get()=="rand":
@@ -455,22 +494,26 @@ class App:
         self.popups.destroy_keys([("custom", id(row)), ("rm", id(row))])
 
     def _row_instr(self, kind: str, quiet: bool = False) -> Optional[Dict[str, Any]]:
-        for r in self.t_instr.get_data():
-            if r["name"].strip() == kind:
-                try:
-                    return P.validate_instrs([r])[0]
-                except P.PatchError as ex:
-                    if not quiet:
-                        messagebox.showwarning("指令类型表有误", str(ex), parent=self.root)
-                    return None
+        if getattr(self, "_instr_revision", None) != self.t_instr.revision:
+            self._instr_revision = self.t_instr.revision
+            self._instr_index = {r["name"].strip():r for r in self.t_instr.snapshot()}
+        if kind in self._instr_index:
+            r = self._instr_index[kind]
+            try:
+                return P.validate_instrs([r])[0]
+            except P.PatchError as ex:
+                if not quiet:
+                    messagebox.showwarning("指令类型表有误", str(ex), parent=self.root)
+                return None
         return None
 
-    def _edited(self):
-        self.t_case.refresh()
-        self._fit()
+    def _edited(self, row):
+        self.t_case.invalidate(row)
+        self.t_case.refresh(row)
+        self.check()
 
     def edit_custom(self, case_row: Row):
-        self.popups.edit_custom(case_row, self.in_sigs, self._edited, self.log, out_dir=self.out_dir)
+        self.popups.edit_custom(case_row, self.in_sigs, lambda: self._edited(case_row), self.log, out_dir=self.out_dir)
 
     def edit_rm(self, case_row: Row):
         kind = case_row.vars["kind"].get().strip()
@@ -485,7 +528,7 @@ class App:
             return
         if not kind and not (case_row.extra.get("rm_code") or "").strip() and not is_ext:
             return
-        self.popups.edit_rm(case_row, kind, instr, self._edited, self.log, out_dir=self.out_dir)
+        self.popups.edit_rm(case_row, kind, instr, lambda: self._edited(case_row), self.log, out_dir=self.out_dir)
 
     def _confirm_shared_rm(self, tc_name: str, rm_cls: str, rm_rel: str, sharers: List[str]) -> bool:
         others = [s for s in sharers if s != tc_name]
@@ -506,6 +549,8 @@ class App:
         if self.gui.get("draft") and self.cfg.get("file_hashes"):
             # Keep saved drafts intact until the background conflict check.
             sync_msgs = []
+            classes, _ = S.build_class_index(self.out_dir)
+            self.cfg.setdefault("sync_meta", {})["builtin_cases"] = S.builtin_cases(classes)
         else:
             sync_msgs = S.sync_from_code(self.out_dir, self.cfg)
         g = self.gui
@@ -517,7 +562,7 @@ class App:
             self.t_stim.set_data(g.get("stim", []))
             self.t_case.set_data(g.get("cases", []))
             run = g.get("run", {})
-            self.run_case.set(run.get("case") or "tc_sanity")
+            self.run_case.set(run.get("case") or "")
             self.seed.set(run.get("seed", ""))
             self.txn_num.set(run.get("txn_num", ""))
         finally:
@@ -537,6 +582,7 @@ class App:
         g["run"] = {"case": self.run_case.get(), "seed": self.seed.get(), "txn_num": self.txn_num.get()}
 
     def save_config(self) -> bool:
+        self._refresh_run_cases()
         self._collect()
         if self.snapshot()!=self.saved:
             self.gui["draft"]=True
@@ -585,6 +631,7 @@ class App:
             return
         # Sync updated external metadata snapshots & propagated shared RM code back to live table rows
         for row, c in zip(self.t_case.rows, self.gui.get("cases", [])):
+            self.t_case.invalidate(row)
             row.extra["meta"] = copy.deepcopy(c.get("meta") or {})
             row.extra["rm_code"] = c.get("rm_code", "")
         self.t_case.refresh()
@@ -605,6 +652,9 @@ class App:
         return True
 
     def run_make(self, target: str):
+        if target in ("all", "sim", "gui") and self.run_case.get() not in self._case_tc_names():
+            self._refresh_run_cases()
+            return self.log("所选用例已失效，请选择可用用例")
         if target in ("all","comp","sim"):
             if not self.prepare():
                 return

@@ -10,10 +10,11 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import patcher as P
 from .syntax import LANG_LABELS, SYNTAX_COLORS, SyntaxHighlighter, detect_lang
-from .theme import PAL, get_font, make_card, sym
+from .theme import PAL, sym
 from .completion import RMCompletion
 from .rm_symbols import project_macros
-from .widgets import GridTable, Row, ToolTip
+from .widgets import Row
+from .signals import Overrides
 
 
 class PopupManager:
@@ -390,70 +391,15 @@ class PopupManager:
             ).pack(side="right", padx=(0, 4), pady=4)
         tk.Frame(win, bg=PAL["border"], height=1).pack(fill="x")
 
-        card = make_card(win)
-        card.pack(fill="both", expand=True, padx=10, pady=10)
-
-        card_hdr = ttk.Frame(card, style="Card.TFrame")
-        card_hdr.pack(fill="x", padx=8, pady=(8, 6))
-        ttk.Label(card_hdr, text="自定义信号列表", style="CardTitle.TLabel").pack(side="left", padx=(0, 8))
-        add_btn = ttk.Button(card_hdr, text="+", width=2, style="Add.TButton")
-        add_btn.pack(side="left")
-        ToolTip(add_btn, "新增一行")
-
-        badge_lbl = tk.Label(
-            card_hdr, text="共 0 项", bg="#F1F5F9", fg="#475569",
-            padx=7, pady=1, font=get_font(card_hdr, "badge"),
-        )
-        badge_lbl.pack(side="right")
-        tk.Frame(card, bg="#E2E8F0", height=1).pack(fill="x", padx=8)
-
-        # The tree already has both scrollbars. Give it the full viewport
-        # so its horizontal scrollbar stays at the bottom at any window size.
-        area = ttk.Frame(card, style="Card.TFrame")
-        area.pack(fill="both", expand=True, padx=8, pady=(6, 8))
-        empty_lbl = ttk.Label(area, text="暂无自定义信号，点击上方 + 新增", style="CardMuted.TLabel")
-
-        def sync_list_state():
-            if not win.winfo_exists():
-                return
-            badge_lbl.configure(text=f"共 {len(tbl.rows)} 项")
-            if tbl.rows:
-                empty_lbl.pack_forget()
-                tbl.pack(fill="both", expand=True)
-            else:
-                tbl.pack_forget()
-                empty_lbl.pack(anchor="w", padx=3, pady=(10, 6))
-
-        def owner(row):
-            sig = row.vars["sig"].get()
-            value = row.vars["val"].get()
-            if meta.get("inherited_values", {}).get(sig) == value:
-                return meta.get("parent_sources", {}).get(sig, {}).get("class", "父类")
-            return "当前用例"
-
-        tbl = GridTable(
-            area,
-            [
-                {"key": "sig", "title": "信号名", "kind": "combo", "width": 22, "values": lambda: in_sigs,
-                 "tip": "dut_txn 的输入信号 (下拉选择)"},
-                {"key": "val", "title": "值", "kind": "entry", "width": 28, "weight": 1,
-                 "tip": "SV 表达式/字面量，如 1'b1、'h5A、8'd10"},
-            ] + ([{"key": "owner", "title": "来源", "kind": "label", "width": 18, "text": owner}]
-                 if is_ext else []),
-            unique=lambda s: s.strip(), first_label="信号 ", show_top=False,
-            on_add=lambda _: sync_list_state(), on_layout=sync_list_state,
-        )
-        add_btn.configure(command=tbl.trigger_add)
-        tbl.set_data(case_row.extra["custom"])
-        sync_list_state()
-
+        editor = Overrides(win, in_sigs, self.widths, case_row.extra["custom"], meta)
+        editor.pack(fill="both", expand=True, padx=10, pady=8)
         win.update_idletasks()
-        width = min(max(win.winfo_reqwidth(), 600), win.winfo_screenwidth()-40)
-        height = min(max(win.winfo_reqheight(), 300), self._max_custom_height())
+        width = min(max(win.winfo_reqwidth(), 740), win.winfo_screenwidth()-40)
+        height = min(max(win.winfo_reqheight(), 350), self._max_custom_height())
         win.geometry(f"{width}x{height}")
 
         def close():
-            data = [d for d in tbl.get_data() if d["sig"] or d["val"]]
+            data = editor.data()
             self._popups.pop(key, None)
             win.destroy()
             case_row.extra["custom"] = data

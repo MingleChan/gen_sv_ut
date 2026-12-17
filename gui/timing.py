@@ -1,64 +1,18 @@
-"""Conservative conflict checks and a fixed-cycle schedule viewer."""
-import re
+"""Fixed-cycle schedule viewer and input completion checks."""
 import tkinter as tk
 from tkinter import ttk
 from . import patcher as P
 from .theme import PAL
 
 
-def facts(expr):
-    # Only infer necessary conditions of simple conjunctions. Never strip an OR.
-    if re.search(r"\||\?|/\*|//",expr):
-        return {}
-    result = {}
-    for part in expr.split("&&"):
-        m = re.fullmatch(r"\s*(!?)\s*(?:beat\.)?([a-zA-Z_]\w*)(?:\s*===?\s*(\d+)(?:'([bhd])([0-9a-f]+))?)?\s*",part,re.I)
-        if not m:
-            continue
-        neg, key, value, radix, digits = m.groups()
-        if neg and value:
-            continue
-        if radix:
-            try:
-                v = int(digits,dict(b=2,h=16,d=10)[radix.lower()])
-                if v.bit_length()>int(value):
-                    continue
-            except ValueError:
-                continue
-        else:
-            v = int(value) if value else (0 if neg else 'nonzero')
-        result[key] = v
-    return result
-
-
-def exclusive(a,b):
-    for k in a.keys() & b.keys():
-        x,y = a[k],b[k]
-        if x!=y and ('nonzero' not in (x,y) or 0 in (x,y)):
-            return True
-    return False
+def completion_notes(specs):
+    return [f"{r['name']} 输出早于输入收齐" for r in specs if min(r["lat"]) < r["beats"] - 1]
 
 
 def timing(rows):
     specs = P.validate_instrs(rows)
-    constraints = {r['name']:facts(r['cond']) for r in specs}
-    at,notes,lines = {},[],[]
-    for r in specs:
-        for t in r['lat']:
-            at.setdefault(t,set()).add(r['name'])
-    for r in specs:
-        name,beats,out = r['name'],r['beats'],r['lat']
-        if min(out)<beats-1:
-            notes.append(f"{name} 输出早于输入收齐")
-        peers = {other for t in out for other in at[t] if other>name and
-                 not exclusive(constraints[name],constraints[other])}
-        if peers:
-            notes.append(f"{name} 与 {'/'.join(sorted(peers))} 若同时启动，可能同拍输出")
-        prior = {k for t in out for k in at.get(t+1,())}
-        if prior:
-            notes.append(f"{'/'.join(sorted(prior))} 后一拍发 {name} 可能同拍输出")
-        lines.append(name+"  "+" ".join(map(str,out)))
-    return "\n".join(lines),notes
+    lines = [r["name"]+"  "+" ".join(map(str, r["lat"])) for r in specs]
+    return "\n".join(lines), completion_notes(specs)
 
 
 class Wave(ttk.Frame):

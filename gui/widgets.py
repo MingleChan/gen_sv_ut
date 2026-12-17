@@ -255,7 +255,7 @@ class ScrollableFrame(ttk.Frame):
             return
         if isinstance(w, (ttk.Scrollbar, tk.Scrollbar)):
             return
-        if isinstance(w, tk.Text):
+        if isinstance(w, (tk.Text, ttk.Treeview)):
             try:
                 top_f, bot_f = w.yview()
                 if top_f > 0.0 or bot_f < 1.0:
@@ -305,6 +305,8 @@ class Cell:
         return self.value
 
     def set(self, value):
+        if self.value == str(value):
+            return
         self.value = str(value)
         table = self.table()
         if table and self.iid in table.index:
@@ -316,6 +318,7 @@ class Row:
         self.vars = {}
         self.extra = {}
         self.id = str(id(self))
+        self.snapshot = None
 
 
 class GridTable(ttk.Frame):
@@ -328,6 +331,8 @@ class GridTable(ttk.Frame):
         self.on_change, self.on_layout = on_change, on_layout
         self.on_add, self.on_remove, self.confirm_remove = on_add, on_remove, confirm_remove
         self.rows, self.index, self.editor = [], {}, None
+        self.revision = 0
+        self._snapshot = None
         self.unique, self.first_label = unique, first_label
         self.auto_height = not show_top
         self.top = ttk.Frame(self,style="Card.TFrame")
@@ -339,7 +344,8 @@ class GridTable(ttk.Frame):
         tree = self.tree = ttk.Treeview(self,show="headings",columns=[c['key'] for c in columns],height=3)
         for col in columns:
             tree.heading(col['key'],text=col['title'],anchor="w")
-            tree.column(col['key'],width=col['width']*9,minwidth=min(136,col['width']*8),stretch=True)
+            tree.column(col['key'], width=col['width']*9, minwidth=min(136,col['width']*8),
+                        stretch=col['kind'] != "button", anchor="center" if col['kind']=="button" else "w")
         y = ttk.Scrollbar(self,command=tree.yview)
         x = ttk.Scrollbar(self,orient="horizontal",command=tree.xview)
         x.pack(side="bottom",fill="x")
@@ -348,7 +354,7 @@ class GridTable(ttk.Frame):
         tree.configure(yscrollcommand=y.set,xscrollcommand=x.set)
         tree.tag_configure('odd',background=PAL['zebra'])
         tree.tag_configure('new',background=PAL['new_row'])
-        tree.bind("<Double-1>", self.at)
+        tree.bind("<Double-1>", self.double_click)
         tree.bind("<ButtonRelease-1>",self.action)
         tree.bind("<Return>",lambda _:self.edit_selected())
         tree.bind("<Delete>",lambda _:self.delete())
@@ -363,11 +369,16 @@ class GridTable(ttk.Frame):
         self.tip.pack(side="right",fill="x",expand=True,padx=10)
         tree.bind("<Motion>",self.help)
         self.hint = hint
-        tree.bind("<Leave>",lambda _:self.tip.configure(text=hint))
+        tree.bind("<Leave>", self.leave)
+
+    def leave(self, e):
+        self._hover = None
+        self.tip.configure(text=self.hint)
 
     def help(self,e):
         col = self.tree.identify_column(e.x)
-        if col:
+        if col and col != getattr(self, "_hover", None):
+            self._hover = col
             self.tip.configure(text=self.columns[int(col[1:])-1].get('tip',''))
 
     def selected(self):
@@ -384,19 +395,19 @@ class GridTable(ttk.Frame):
         items.append(("删除选中行", "Delete", self.delete))
         ActionMenu(self.tree, e.x_root, e.y_root, f"表格操作   ·   已选 {len(self.selected())} 行", items)
 
-    def at(self,e,button=False):
-        k, col = self.tree.identify_row(e.y),self.tree.identify_column(e.x)
-        if col and self.tree.identify_region(e.x,e.y)=="separator" and not button:
-            i=int(col[1:])-1
+    def double_click(self, e):
+        self.finish()
+        if self.tree.identify_region(e.x,e.y) == "separator":
+            i = int(self.tree.identify_column(e.x)[1:])-1
             self.tree.column(self.columns[i]["key"],width=self.columns[i]["width"]*9)
             return "break"
-        if k and col:
-            i = int(col[1:])-1
-            if (self.columns[i]['kind']=='button') == button:
-                self.edit(self.index[k],i)
 
-    def action(self,e):
-        self.at(e,True)
+    def action(self, e):
+        if e.state & 5 or self.tree.identify_region(e.x,e.y) != "cell":
+            return
+        k = self.tree.identify_row(e.y)
+        if k in self.index and self.tree.selection() == (k,):
+            self.edit(self.index[k], int(self.tree.identify_column(e.x)[1:])-1)
 
     def edit_selected(self):
         if rows := self.selected():
@@ -410,7 +421,7 @@ class GridTable(ttk.Frame):
     def edit(self,row,i):
         self.finish()
         col = self.columns[i]
-        if col['kind']=='button':
+        if col['kind']=='button' or 'command' in col:
             if col.get("enabled",lambda _:True)(row):
                 col['command'](row)
             return
@@ -419,9 +430,11 @@ class GridTable(ttk.Frame):
         key = col['key']
         if key=='val' and 'typ' in row.vars and row.vars['typ'].get()=='rand':
             return
-        self.tree.see(row.id)
-        self.tree.update_idletasks()
         bounds = self.tree.bbox(row.id,key)
+        if not bounds:
+            self.tree.see(row.id)
+            self.tree.update_idletasks()
+            bounds = self.tree.bbox(row.id,key)
         if not bounds:
             return
         if bounds[0]<0 or bounds[0]+bounds[2]>self.tree.winfo_width():
@@ -441,7 +454,8 @@ class GridTable(ttk.Frame):
             row.vars[key] = Cell(self, row.id, key, var.get())
 
         if col['kind']=='combo':
-            w = ttk.Combobox(self.tree,textvariable=var,values=col['values'](),state='readonly')
+            w = ttk.Combobox(self.tree, textvariable=var, state='readonly',
+                             postcommand=lambda: w.configure(values=col['values']()))
             w.bind("<<ComboboxSelected>>",lambda _:self.tree.focus_set())
         else:
             w = ttk.Entry(self.tree,textvariable=var,font="TkFixedFont")
@@ -454,7 +468,8 @@ class GridTable(ttk.Frame):
         w.focus_set()
         def next_field(_):
             self.finish()
-            self.edit(row,(i+1)%len(self.columns))
+            editable = [j for j,c in enumerate(self.columns) if c['kind'] in ('entry','combo')]
+            self.edit(row, next((j for j in editable if j>i), editable[0]))
             return "break"
         w.bind("<Tab>",next_field)
         w.bind("<Escape>",lambda _:(var.set(original),self.tree.focus_set()))
@@ -466,6 +481,8 @@ class GridTable(ttk.Frame):
         if i==0 and self.unique:
             def validate(*_):
                 if row.id not in self.index:
+                    return
+                if original == var.get():
                     return
                 name=self.unique(var.get())
                 if name and any(other!=row and self.unique(other.vars[key].get())==name for other in self.rows):
@@ -491,8 +508,11 @@ class GridTable(ttk.Frame):
         self.tree.see(row.id)
 
     def clear_marks(self):
-        for iid in self.tree.tag_has("new"):
-            self.tree.item(iid, tags=("odd" if self.tree.index(iid) % 2 else "even",))
+        marked = set(self.tree.tag_has("new"))
+        if marked:
+            for i, row in enumerate(self.rows):
+                if row.id in marked:
+                    self.tree.item(row.id, tags=("odd" if i % 2 else "even",))
 
     def add_row(self,values=None,_batch=False):
         values = values or {}
@@ -503,6 +523,7 @@ class GridTable(ttk.Frame):
                 key = c['key']
                 row.vars[key] = Cell(self, row.id, key, values.get(key, ""))
         self.rows.append(row)
+        self.invalidate(row)
         self.index[row.id] = row
         self.tree.insert('', 'end', iid=row.id, values=self.values(row),
                          tags=('odd' if len(self.rows)%2==0 else 'even',))
@@ -510,8 +531,35 @@ class GridTable(ttk.Frame):
             self.layout()
         return row
 
+    def invalidate(self, row=None):
+        self.revision += 1
+        self._snapshot = None
+        if row:
+            row.snapshot = None
+
+    def snapshot(self):
+        # Read-only undo state. Reuse unchanged tables and unchanged row dictionaries.
+        if self._snapshot is None:
+            for row in self.rows:
+                if row.snapshot is None:
+                    row.snapshot = {k: v.get() for k, v in row.vars.items()}
+                    row.snapshot.update(copy.deepcopy(row.extra))
+            self._snapshot = [row.snapshot for row in self.rows]
+        return self._snapshot
+
+    def update_rows(self, updates):
+        """Apply a completed preset as one event, including multi-row edits."""
+        self.finish()
+        for row, fields in updates:
+            for key, value in fields.items():
+                row.vars[key].value = str(value)
+            self.invalidate(row)
+            self.refresh(row)
+        self.event_generate("<<RowsChanged>>")
+
     def changed(self,row,key):
         if row.id in self.index:
+            self.invalidate(row)
             if self.on_change:
                 self.on_change(row,key)
             self.refresh(row)
@@ -551,14 +599,17 @@ class GridTable(ttk.Frame):
 
     def delete(self):
         self.finish()
+        removed = set()
         for row in self.selected():
             if self.confirm_remove and not self.confirm_remove(row):
                 continue
             self.tree.delete(row.id)
-            self.rows.remove(row)
+            removed.add(row.id)
             del self.index[row.id]
             if self.on_remove:
                 self.on_remove(row)
+        self.rows[:] = [r for r in self.rows if r.id not in removed]
+        self.invalidate()
         self.layout()
 
     def values(self, row):
@@ -579,6 +630,7 @@ class GridTable(ttk.Frame):
         self.finish()
         self.tree.delete(*self.tree.get_children())
         self.rows.clear()
+        self.invalidate()
         self.index.clear()
         self.extend(data)
 
@@ -605,6 +657,7 @@ class GridTable(ttk.Frame):
         """Reuse unchanged rows, selection and scroll position."""
         key = self.columns[0]["key"]
         selected = {r.vars[key].get() for r in self.selected()}
+        position = self.tree.yview()[0]
         rows = self.rows[:]
         keep = {row.id for row, a, b in zip(rows, old, new) if a == b}
         for row in rows:
@@ -612,6 +665,7 @@ class GridTable(ttk.Frame):
                 self.tree.delete(row.id)
                 del self.index[row.id]
         self.rows.clear()
+        self.invalidate()
         for i, values in enumerate(new):
             if i < len(rows) and rows[i].id in keep:
                 self.rows.append(rows[i])
@@ -620,6 +674,7 @@ class GridTable(ttk.Frame):
                 self.tree.move(row.id, "", i)
                 if values.get(key) in selected:
                     self.tree.selection_add(row.id)
+        self.tree.yview_moveto(position)
 
 
 class OutputPanels(tk.PanedWindow):

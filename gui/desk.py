@@ -6,7 +6,6 @@ from tkinter import ttk, font, messagebox
 from . import workbench as W
 from .widgets import OutputPanels, ScrollableFrame, ToolTip
 from .theme import PAL
-from . import patcher as P
 
 
 def button(parent,label,fn,style="TButton",side="left"):
@@ -86,7 +85,7 @@ def build(a):
     cond = ttk.Frame(pages[1])
     cond.pack(fill="x",pady=(0,8))
     ttk.Label(cond,text="输入采样条件").pack(side="left",padx=5)
-    button(cond,"应用到选中指令",lambda:gate(a),side="right")
+    button(cond,"点选信号",lambda:a.conditions.open(),side="right")
     ttk.Entry(cond,textvariable=a.in_cond,font="TkFixedFont").pack(fill="x",expand=True)
     a.pages = []
     tables = []
@@ -102,6 +101,10 @@ def build(a):
     a._build_tables(*tables)
     a.timeline = W.Wave(a.pages[0].inner)
     a.timeline.pack(fill="x",pady=6)
+    from .conditions import ConditionEditor, merge_instructions
+    a.conditions = ConditionEditor(a)
+    button(a.t_instr.top, "合并到输入采样条件", lambda: merge_instructions(a))
+    a.t_instr.actions.append(("合并到输入采样条件", lambda: merge_instructions(a)))
     from .helpers import actions
     actions(a)
     a.refresh_results = W.results(a,pages[4])
@@ -166,18 +169,20 @@ def build(a):
             a.check()
     tabs.bind("<<NotebookTabChanged>>",select)
     tabs.select(5)
-    def update(state,notes):
+    def update(state, cases_changed):
         cond,ins,stim,cases = state
-        checked = set()
-        for case in cases:
-            code = P._mask_sv_comments(case.get("rm_code") or "")
-            checked.update(W.check_fields(code))
-        a.checked = checked
+        if cases_changed:
+            a.checked = set()
+            for case in cases:
+                a.checked.update(W.rm_checks(case.get("rm_code") or "")[1])
+        checked = a.checked
         a.state.configure(text="有未保存修改" if state!=a.saved else a.run_state)
         a.heading.configure(text=f"{a.dut['module']}     /     {a.out_dir}")
         sizes=[len(a.dut['ports']),len(ins),len(stim),len(cases)]
         for i,num in enumerate(sizes):
             a.nav[i].configure(text=f"{labels[i]}    {num}")
+        if tabs.index("current") != 5:
+            return
         summary.delete(*summary.get_children())
         a.jump={}
         rtl = Path(a.dut['dut_file'])
@@ -207,16 +212,6 @@ def build(a):
 def copy(root,s):
     root.clipboard_clear()
     root.clipboard_append(s)
-
-
-def gate(a):
-    rows = a.t_instr.selected()
-    if not rows:
-        return a.log("请先选择一条或多条指令")
-    for r in rows:
-        v = r.vars['cond']
-        if "beat.beat_valid" not in v.get():
-            v.set(f"beat.beat_valid && ({v.get()})" if v.get().strip() else "beat.beat_valid")
 
 
 LIGHT = PAL.copy()
