@@ -1,29 +1,19 @@
-"""Non-modal, Tab-only member completion for the RM editor."""
+"""Non-modal, Tab-only completion for the RM editor."""
 
-from bisect import bisect_left
 import re
 
+from .rm_symbols import RMNames
 from .widgets import ActionMenu
-
-
-_MEMBER = re.compile(r"\b(in_txn|exp_txn|win\s*\[\s*\d+\s*\])\s*\.\s*(\w*)$")
-_TOKEN = re.compile(r'//|/\*|\*/|"(?:\\.|[^"\\])*"?')
 
 
 class RMCompletion:
     delay = 120
 
-    def __init__(self, text, inputs, outputs, multicycle, dark):
+    def __init__(self, text, inputs, outputs, multicycle, dark, *, macros=(), params=(), rtype=""):
         self.text, self.dark = text, dark
         self.timer = self.menu = self.context = None
         self.accepted = None
-        # Sorted (name, kind) tuples let a prefix lookup reuse the same
-        # labels without scanning every port or building per-item callbacks.
-        self.inputs = sorted({(n, "输入") for n in inputs})
-        self.outputs = sorted({(n, "输出") for n in outputs} |
-                              {("check_"+n, "检查标志") for n in outputs})
-        transactions = [("exp_txn", "事务"), ("win[0]" if multicycle else "in_txn", "事务")]
-        self.all_names = sorted(self.inputs + self.outputs + transactions)
+        self.names = RMNames(inputs, outputs, multicycle, macros, params, rtype)
 
         # Observe the edit before SyntaxHighlighter clears the modified flag.
         text.bind("<<Modified>>", self.changed, add="+")
@@ -64,7 +54,7 @@ class RMCompletion:
         if t.focus_get() is not t or accepted == t.index("insert"):
             return
         self.cancel()
-        if not re.match(r"[\w.]", t.get("insert-1c", "insert")):
+        if not re.match(r"[\w.$`:]", t.get("insert-1c", "insert")):
             self.hide()
             return
         self.timer = t.after(self.delay, self.refresh, t.index("insert"))
@@ -73,38 +63,10 @@ class RMCompletion:
         t = self.text
         if t.tag_ranges("sel") or t.focus_get() is not t:
             return
-        line = t.get("insert linestart", "insert")
-        # Existing multi-line comments have syntax tags. Check the current
-        # line too, since Tab may arrive before the highlighter runs.
-        if {"syn_comment", "syn_string"}.intersection(t.tag_names("insert-1c")):
-            return
-        block = False
-        for match in _TOKEN.finditer(line):
-            token = match[0]
-            if block:
-                block = token != "*/"
-            elif token == "/*":
-                block = True
-            elif token == "//" or (token.startswith('"') and (len(token)==1 or not token.endswith('"'))):
-                return
-        if block:
-            return
-        member = _MEMBER.search(line)
-        if member:
-            names = self.outputs if member[1] == "exp_txn" else self.inputs
-            prefix = member[2]
-        else:
-            word = re.search(r"\b[a-zA-Z_]\w*$", line)
-            if not word or line[:word.start()].rstrip().endswith((".", "$", "`")):
-                return
-            names, prefix = self.all_names, word[0]
-        start = bisect_left(names, (prefix,))
-        stop = bisect_left(names, (prefix+"\U0010ffff",))
-        if start < stop and names[start][0] == prefix:
-            start += 1
-        if start == stop:
-            return
-        return t.index(f"insert-{len(prefix)}c"), prefix, names[start:stop]
+        result = self.names.lookup(t.get("1.0", "insert"))
+        if result:
+            prefix, items = result
+            return t.index(f"insert-{len(prefix)}c"), prefix, items
 
     def refresh(self, cursor):
         self.timer = None
@@ -151,7 +113,7 @@ class RMCompletion:
                 name = items[selected][0]
         self.hide()
         t = self.text
-        suffix = re.match(r"\w*", t.get("insert", "insert lineend"))[0]
+        suffix = re.match(r"[\w$]*", t.get("insert", "insert lineend"))[0]
         t.edit_separator()
         t.replace("insert", f"insert+{len(suffix)}c", name[len(prefix):])
         self.accepted = t.index("insert")

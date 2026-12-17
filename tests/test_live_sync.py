@@ -252,6 +252,33 @@ class Window(unittest.TestCase):
             self.tk.update()
             self.assertEqual(t.get("1.0","end-1c"), result)
 
+        # Fast Tab uses the live buffer even before syntax highlighting or debounce.
+        for code, end in [
+            ("int local_total;\nlocal_to", "tal"),
+            ("function void f(dut_txn src, ref dut_txn dst); dst.check_", "dout"),
+            ("win[beat + 1].di", "n"),
+            ("`def", "ine"),
+            ("`define MAX_BEATS 4\n`MAX_B", "EATS"),
+            ("`define MAX_BEATS 4\n`ifdef MAX_B", "EATS"),
+            ("$clo", "g2"),
+            ("dut_protocol::get_instr_c", "fg"),
+        ]:
+            enter(code)
+            t.event_generate("<Tab>")
+            self.tk.update()
+            self.assertEqual(t.get("1.0", "end-1c"), code + end)
+            t.edit_undo()
+            self.tk.update()
+            self.assertEqual(t.get("1.0", "end-1c"), code)
+
+        enter("`define CLAMP(x) (x)\n`CLA")
+        settle()
+        self.assertEqual(menu().items, [("CLAMP", "宏")])
+        t.event_generate("<Tab>")
+        self.tk.update()
+        self.assertEqual(t.get("2.0", "end-1c"), "`CLAMP")
+        self.assertIsNone(menu())
+
         enter("in_txn.")
         self.assertIsNone(menu())
         settle()

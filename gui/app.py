@@ -31,6 +31,7 @@ class App:
         self.popups = PopupManager(root)
         self.popups.dark = self.gui.get("dark_editor",False)
         self.popups.rtl = self.dut.get("dut_file","")
+        self.popups.params = [p["name"] for p in self.dut.get("params", [])]
         self.popups.inputs = self.in_sigs
         self.popups.outputs = [p["name"] for p in self.dut["ports"] if p["direction"] != "input"]
         root.title(f"gen_sv_ut GUI - {self.dut['module']}")

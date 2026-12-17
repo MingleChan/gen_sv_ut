@@ -12,6 +12,7 @@ from . import patcher as P
 from .syntax import LANG_LABELS, SYNTAX_COLORS, SyntaxHighlighter, detect_lang
 from .theme import PAL, get_font, make_card, sym
 from .completion import RMCompletion
+from .rm_symbols import project_macros
 from .widgets import GridTable, Row, ToolTip
 
 
@@ -149,7 +150,8 @@ class PopupManager:
 
     def open_text(self, title: str, initial: str, on_close: Callable[[str], None],
                   tip: str = "", key: Any = None, lang: str = "",
-                  extra_btn: Optional[Tuple[str, Callable[[], None]]] = None):
+                  extra_btn: Optional[Tuple[str, Callable[[], None]]] = None,
+                  macros=(), rtype=""):
         if self._reuse(key):
             return
         win = tk.Toplevel(self.root)
@@ -233,7 +235,8 @@ class PopupManager:
             self.signals(fr,t,initial)
             gutter.pack_forget()
             gutter.pack(side="left",fill="y",before=t)
-            completion = RMCompletion(t, inputs, outs, "calc_multicycle" in initial, dark)
+            completion = RMCompletion(t, inputs, outs, "calc_multicycle" in initial, dark,
+                                      macros=macros, params=getattr(self, "params", ()), rtype=rtype)
             ttk.Label(tools, text="自动提示    Tab 补全    Esc 取消").pack(side="left", padx=8)
         from tkinter import simpledialog,font
         def goto(_):
@@ -498,5 +501,6 @@ class PopupManager:
             on_saved()
             log_fn(f"用例 '{base}': 保存 RM判定 ({fn})")
         self.open_text(
-            f"RM判定 - {base} / {kind or '全部'}", cur, save, tip, key=key, lang="sv", extra_btn=extra_btn
+            f"RM判定 - {base} / {kind or '全部'}", cur, save, tip, key=key, lang="sv",
+            extra_btn=extra_btn, macros=project_macros(out_dir, rm_file, rm_def_cls), rtype=rtype
         )
