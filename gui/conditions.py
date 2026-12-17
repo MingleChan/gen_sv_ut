@@ -3,6 +3,7 @@ import re
 import tkinter as tk
 from tkinter import ttk, messagebox
 
+from .dialogs import dialog_body, place_dialog, preview_box
 from .signals import SignalList, ask_value, literal
 
 
@@ -67,12 +68,10 @@ class ConditionEditor(ttk.Frame):
         if self.row is None:
             return
         rows = self.app.t_instr.selected()
-        if len(rows) == 1 and rows[0] is not self.row:
-            self.open(rows[0], focus=False)
-        elif self.row.id not in self.app.t_instr.index:
+        if len(rows) != 1 or rows[0] is not self.row:
             self.close()
 
-    def open(self, row=None, focus=True):
+    def open(self, row=None):
         a = self.app
         pane = a.pages[0].master
         if self.previous_height is None and pane.winfo_ismapped():
@@ -98,7 +97,7 @@ class ConditionEditor(ttk.Frame):
             self.lists[key] = SignalList(self, order,
                 {"信号名 · 点击插入":180, "位宽":52, "= 1":55, "= 0":55, "全 1":58, "指定值":76},
                 lambda n: (n, a.widths.get(n) or "?", "= 1", "= 0", "全 1", "指定值…"),
-                self.click, height=5)
+                self.click, buttons=("= 1", "= 0", "全 1", "指定值"), height=5)
         for view in self.lists.values():
             view.pack_forget()
         self.lists[key].pack(fill="x")
@@ -106,8 +105,7 @@ class ConditionEditor(ttk.Frame):
         self.entry.selection_clear()
         self.entry.icursor("end")
         self.entry.xview_moveto(1)
-        if focus:
-            self.entry.focus_set()
+        self.entry.focus_set()
 
     def close(self):
         self.row = None
@@ -170,38 +168,29 @@ class SamplingDialog(tk.Toplevel):
         self.names = names
         self.op = tk.StringVar(self, "||")
         self.mode = tk.StringVar(self, "")
-        self.title("设置输入采样条件")
-        x = max(0, min(app.root.winfo_rootx()+80, self.winfo_screenwidth()-610))
-        y = max(0, min(app.root.winfo_rooty()+70, self.winfo_screenheight()-640))
-        self.geometry(f"+{x}+{y}")
-        self.transient(app.root)
-        self.grab_set()
-        self.bind("<Escape>", lambda _: self.destroy())
-        box = ttk.Frame(self, padding=12)
-        box.pack(fill="both", expand=True)
+        subtitle = (f"已选 {len(names)} 个输入" if names else
+                    f"已选 {len(parts)} 条指令    跳过 {parts.count('')} 条空条件")
+        box = dialog_body(self, "设置输入采样条件", subtitle, self.apply)
         if names:
             self.values = {n:literal(app.widths.get(n), 1) for n in names}
-            top = ttk.Frame(box)
+            top = ttk.Frame(box, style="Card.TFrame")
             top.pack(fill="x")
-            ttk.Label(top, text=f"已选 {len(names)} 个输入", style="CardTitle.TLabel").pack(side="left")
+            ttk.Label(top, text="输入信号", style="CardTitle.TLabel").pack(side="left")
             for v in (1, 0):
                 ttk.Button(top, text=f"全部置 {v}", command=lambda x=v:self.set_all(x)).pack(side="right")
             self.list = SignalList(box, names,
                 {"输入信号":155, "位宽":55, "比较值":110, "高":45, "低":45, "指定值":70},
                 lambda n:(n, app.widths.get(n) or "?", self.values[n], "1", "0", "指定值…"),
-                self.choose, height=min(len(names), 7))
+                self.choose, buttons=("高", "低", "指定值"), editable=("比较值",), height=min(len(names), 7))
             self.list.pack(fill="x")
-        else:
-            ttk.Label(box, text=f"已选 {len(parts)} 条指令    跳过 {parts.count('')} 条空条件",
-                      style="CardTitle.TLabel").pack(anchor="w")
         for label, var, choices in [
             ("组内条件", self.op, [("任一满足  ||", "||"), ("全部满足  &&", "&&")]),
             ("写入方式", self.mode, [("替换", ""), ("与原条件相或", "||"), ("与原条件相与", "&&")])]:
             if var is self.mode and not self.old:
                 continue
-            line = ttk.Frame(box)
+            line = ttk.Frame(box, style="Card.TFrame")
             line.pack(fill="x", pady=5)
-            ttk.Label(line, text=label).pack(side="left")
+            ttk.Label(line, text=label, style="CardTitle.TLabel").pack(side="left")
             for text, value in choices:
                 ttk.Radiobutton(line, text=text, variable=var, value=value,
                                 command=self.preview).pack(side="left", padx=7)
@@ -209,14 +198,20 @@ class SamplingDialog(tk.Toplevel):
             old = ttk.Entry(box, font="TkFixedFont")
             old.insert(0, self.old)
             old.configure(state="readonly")
-            ttk.Label(box, text="原条件").pack(anchor="w")
+            ttk.Label(box, text="原条件", style="CardTitle.TLabel").pack(anchor="w")
             old.pack(fill="x")
-        ttk.Label(box, text="合并预览 · 可直接编辑").pack(anchor="w", pady=4)
-        self.result = tk.Text(box, width=64, height=4, font="TkFixedFont", wrap="word", undo=True)
-        self.result.pack(fill="both", expand=True)
+        ttk.Label(box, text="合并预览 · 可直接编辑", style="CardTitle.TLabel").pack(anchor="w", pady=(6,0))
+        self.result = preview_box(box, 4, editable=True)
         self.preview()
-        ttk.Button(box, text="应用", style="Primary.TButton", command=self.apply).pack(side="right", pady=6)
-        ttk.Button(box, text="取消", command=self.destroy).pack(side="right", padx=6)
+        if names:
+            # Reserve space for the editable preview on small screens and at large font sizes.
+            self.update_idletasks()
+            tree = self.list.tree
+            row_height = int(ttk.Style(self).lookup("Treeview", "rowheight") or 24)
+            excess = self.winfo_reqheight() - (self.winfo_screenheight()-90)
+            if excess > 0:
+                tree.configure(height=max(1, int(tree["height"]) - (excess+row_height-1)//row_height))
+        place_dialog(self, app.root, modal=True)
 
     def choose(self, name, col):
         width = self.app.widths.get(name)

@@ -229,6 +229,13 @@ class Window(unittest.TestCase):
         t = next(w for w in walk(win) if isinstance(w, tk.Text))
         t.focus_force()
         self.tk.update()
+        split = next(w for w in walk(win) if isinstance(w, tk.PanedWindow))
+        sidebar = next(w for w in walk(split) if isinstance(w, tk.Listbox))
+        old_width = sidebar.winfo_width()
+        split.sash_place(0, 370, 0)
+        self.tk.update()
+        self.assertGreater(sidebar.winfo_width(), old_width+50)
+        self.assertGreater(t.winfo_width(), 150)
         from gui.widgets import ActionMenu
         def menu():
             return next((w for w in walk(win) if isinstance(w, ActionMenu)), None)
@@ -309,7 +316,18 @@ class Window(unittest.TestCase):
         t.event_generate("<Return>")
         settle()
         self.assertIsNone(menu())
-        self.assertEqual(t.get("1.0","end-1c"), "exp_txn.check\n")
+        self.assertEqual(t.get("1.0","end-1c"), "exp_txn.check_dout")
+        enter("    in_txn.")
+        settle()
+        t.event_generate("<Down>")
+        self.tk.update()
+        choice = menu().items[1][0]
+        t.event_generate("<Return>")
+        self.tk.update()
+        self.assertEqual(t.get("1.0","end-1c"), "    in_txn."+choice)
+        self.assertIsNone(menu())
+        t.event_generate("<Return>")
+        self.assertEqual(t.get("1.0","end-1c"), "    in_txn."+choice+"\n    ")
         t.event_generate("<Tab>")
         self.assertTrue(t.get("1.0","end-1c").endswith("\t"))
 

@@ -1,10 +1,12 @@
 """Searchable, bounded Treeviews used by conditions and per-case overrides."""
 import re
 import tkinter as tk
-from tkinter import ttk, simpledialog, messagebox
+from tkinter import ttk, messagebox
 
+from .dialogs import dialog_body, place_dialog
 from .theme import PAL
 from .widgets import ActionMenu
+from .table_controls import CellControls
 
 
 def literal(width, number):
@@ -16,14 +18,35 @@ def literal(width, number):
 
 
 def ask_value(owner, name, width, initial=""):
-    value = simpledialog.askstring("指定值", f"{name}  ·  {width or '?'} bit\n十进制数或 SV 表达式",
-                                   initialvalue=initial, parent=owner)
-    if value and value.strip():
-        value = value.strip()
+    parent = owner.winfo_toplevel()
+    previous = parent.grab_current()
+    win = tk.Toplevel(parent)
+    result = None
+
+    def accept(*_):
+        nonlocal result
+        value = entry.get().strip()
+        if not value:
+            return
         try:
-            return literal(width, int(value)) if re.fullmatch("[0-9]+", value) else value
+            result = literal(width, int(value)) if re.fullmatch("[0-9]+", value) else value
         except ValueError as ex:
-            messagebox.showwarning("数值越界", str(ex), parent=owner)
+            return messagebox.showwarning("数值越界", str(ex), parent=win)
+        win.destroy()
+
+    box = dialog_body(win, "指定值", f"{name}   /   {width or '?'} bit", accept)
+    ttk.Label(box, text="十进制数或 SV 表达式", style="CardTitle.TLabel").pack(anchor="w")
+    entry = ttk.Entry(box, font="TkFixedFont", width=46)
+    entry.pack(fill="x", pady=(6,0))
+    entry.insert(0, initial)
+    entry.selection_range(0, "end")
+    entry.bind("<Return>", accept)
+    place_dialog(win, parent, modal=True)
+    entry.focus_set()
+    win.wait_window()
+    if previous and previous.winfo_exists():
+        previous.grab_set()
+    return result
 
 
 def patterns(width):
@@ -41,13 +64,14 @@ class SignalList(ttk.Frame):
     """Bound the number of Tcl items even for designs with many thousands of ports."""
     size = 100
 
-    def __init__(self, parent, names, columns, describe, action, *, configured=None, height=5):
+    def __init__(self, parent, names, columns, describe, action, *, buttons, editable=(), configured=None, height=5):
         super().__init__(parent)
         self.names = list(names)
         self.search_names = [n.lower() for n in self.names]
         self.describe, self.action, self.configured = describe, action, configured
         self.page = 0
         self.columns = list(columns)
+        self.editable = editable
         bar = ttk.Frame(self)
         bar.pack(fill="x", pady=3)
         self.query = tk.StringVar(self)
@@ -67,15 +91,17 @@ class SignalList(ttk.Frame):
         for key, width in columns.items():
             tree.heading(key, text=key, anchor="w")
             tree.column(key, width=width, minwidth=min(width, 75), stretch=width >= 100)
-        tree.tag_configure("configured", foreground=PAL["primary"])
+        tree.tag_configure("configured", foreground="#93C5FD" if PAL["card"]=="#222A38" else PAL["primary"])
         tree.tag_configure("odd", background=PAL["zebra"])
         x = ttk.Scrollbar(self, orient="horizontal", command=tree.xview)
         y = ttk.Scrollbar(self, command=tree.yview)
         x.pack(side="bottom", fill="x")
         y.pack(side="right", fill="y")
         tree.pack(fill="both", expand=True)
-        tree.configure(xscrollcommand=x.set, yscrollcommand=y.set)
         tree.bind("<ButtonRelease-1>", self.click)
+        tree.bind("<Double-1>", lambda e: self.click(e, editing=True))
+        self.controls = CellControls(tree, x, y, {key:"menu" if key=="更多" else "button"
+                                                for key in buttons}, action)
         self.query.trace_add("write", self.filter)
         self.filter()
 
@@ -101,6 +127,7 @@ class SignalList(ttk.Frame):
             self.tree.insert("", "end", iid=name)
             self.refresh(name, i)
         self.tree.yview_moveto(0)
+        self.controls.request()
         self.prev.state(["disabled" if not start else "!disabled"])
         self.next.state(["disabled" if start+self.size >= len(self.matches) else "!disabled"])
         self.update_count()
@@ -120,14 +147,16 @@ class SignalList(ttk.Frame):
         if self.configured is not None and name in self.configured:
             tags.append("configured")
         self.tree.item(name, values=self.describe(name), tags=tags)
+        self.controls.request()
 
-    def click(self, event):
+    def click(self, event, editing=False):
         if event.state & 5 or self.tree.identify_region(event.x, event.y) != "cell":
             return
         name = self.tree.identify_row(event.y)
         if name:
             column = self.columns[int(self.tree.identify_column(event.x)[1:])-1]
-            self.action(name, column)
+            if editing == (column in self.editable):
+                self.action(name, column)
 
 
 class Overrides(ttk.Frame):
@@ -147,8 +176,9 @@ class Overrides(ttk.Frame):
         ttk.Button(bar, text="撤销", width=5, command=self.undo).pack(side="right")
         ttk.Button(bar, text="重做", width=5, command=lambda: self.undo(True)).pack(side="right")
         self.signals = SignalList(self, dict.fromkeys([*self.values, *names]),
-            {"输入信号":165, "位宽":54, "当前值":143, "来源":108, "置 0":48, "置 1":48, "更多":56, "清除":56},
-            self.describe, self.click, configured=self.values, height=13)
+            {"输入信号":165, "位宽":54, "当前值":143, "来源":108, "置 0":48, "置 1":48, "更多":68, "清除":56},
+            self.describe, self.click, buttons=("置 0","置 1","更多","清除"), editable=("当前值",),
+            configured=self.values, height=13)
         self.signals.pack(fill="both", expand=True)
         tree = self.signals.tree
         for event in ("<Configure>", "<MouseWheel>", "<Button-4>", "<Button-5>", "<Button-1>"):
@@ -168,7 +198,7 @@ class Overrides(ttk.Frame):
         source = "默认" if val is None else "当前用例"
         if val is not None and val == self.inherited.get(n):
             source = self.sources.get(n, {}).get("class", "父类")
-        return n, self.widths.get(n) or "?", val or "点击输入", source, "0", "1", "更多 ▾", "清除" if val else ""
+        return n, self.widths.get(n) or "?", val or "双击输入", source, "0", "1", "更多", "清除" if val else ""
 
     def write(self, changes, *, record=True):
         old = {n:self.values.get(n) for n, v in changes.items() if self.values.get(n) != v}

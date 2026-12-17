@@ -222,12 +222,17 @@ def theme(a,dark):
         PAL.update(bg="#181D27",card="#222A38",card_alt="#1F2633",head="#283245",zebra="#273142",new_row="#175848",
                    border="#39465A",fg="#E0E8F6",title="#F1F5FF",muted="#A6B5CB",primary="#3169C9",success="#087C70")
     st=ttk.Style(a.root)
+    from .table_controls import control_styles
+    control_styles(st, dark)
     for prefix,bg in [("",'bg'),('Card','card'),('Head','head'),('Action','card_alt')]:
         for widget in ['TFrame','TLabel']:
             st.configure((prefix+'.' if prefix else '')+widget,background=PAL[bg],foreground=PAL['fg'])
     for label in ("CardMuted","CardTitle","ColHead","HeadTitle","Badge","Tip"):
         st.configure(label+".TLabel",background=PAL['card'] if label.startswith('Card') else PAL['head'],
                      foreground=PAL['muted' if label=='CardMuted' else 'title'])
+    st.configure("TRadiobutton", background=PAL["card"], foreground=PAL["fg"],
+                 indicatorbackground=PAL["card"], indicatorforeground=PAL["primary"])
+    st.map("TRadiobutton", background=[("active", PAL["card_alt"])])
     for kind in ('TNotebook','TPanedwindow','TCheckbutton','TButton','Treeview.Heading','Treeview','TCombobox','TSpinbox','TEntry'):
         bg = PAL['head' if kind=='Treeview.Heading' else 'card']
         st.configure(kind,background=bg,fieldbackground=bg,foreground=PAL['fg'],bordercolor=PAL['border'],
@@ -247,7 +252,10 @@ def theme(a,dark):
     def paint(w):
         if isinstance(w,tk.Frame):
             w.configure(bg=PAL['card'],highlightbackground=PAL['border'])
+        elif isinstance(w, tk.PanedWindow) and not isinstance(w, ttk.Panedwindow):
+            w.configure(bg=PAL["border"])
         elif isinstance(w,ttk.Treeview):
+            w.tag_configure('configured', foreground="#93C5FD" if dark else PAL["primary"])
             w.tag_configure('odd',background=PAL['zebra'])
             w.tag_configure('new',background=PAL['new_row'])
         for child in w.winfo_children():

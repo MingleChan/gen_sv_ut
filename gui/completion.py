@@ -1,4 +1,4 @@
-"""Non-modal, Tab-only completion for the RM editor."""
+"""Non-modal Tab and Enter completion for the RM editor."""
 
 import re
 
@@ -84,7 +84,7 @@ class RMCompletion:
         if self.menu:
             self.menu.set_items(x, y, items)
         else:
-            self.menu = ActionMenu(t, x, y, "RM 补全   ·   Tab", items, dark=self.dark.get(), code=True)
+            self.menu = ActionMenu(t, x, y, "RM 补全   ·   Tab / Enter", items, dark=self.dark.get(), code=True)
         self.context = (start, prefix)
 
     def move(self, delta):

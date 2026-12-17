@@ -3,6 +3,7 @@ import re
 import tkinter as tk
 from tkinter import ttk, messagebox
 from . import patcher as P
+from .dialogs import dialog_body, place_dialog, preview_box
 
 
 def bits(port,params):
@@ -22,26 +23,24 @@ def bits(port,params):
         return None
 
 
-def constrain(a):
-    rows = a.t_stim.selected()
+def constrain(a, row=None):
+    rows = [row] if row is not None else a.t_stim.selected()
     if not rows:
         return a.log("请先选择一行或多行激励")
     win = tk.Toplevel(a.root)
-    win.title("约束助手")
-    win.transient(a.root)
-    win.grab_set()
-    box = ttk.Frame(win,padding=16)
-    box.pack(fill="both",expand=True)
     sigs=[r.vars['sig'].get() for r in rows]
     widths={a.widths.get(n) for n in sigs}
     width=next(iter(widths)) if len(widths)==1 else None
-    ttk.Label(box,text=f"选中 {len(rows)} 行   /   {width or '混合或未知'} bit",style="Badge.TLabel").pack(anchor='w')
+    selection = sigs[0] if len(rows)==1 else f"已选 {len(rows)} 行"
+    box = dialog_body(win, "约束助手", f"{selection}   /   {width or '混合或未知'} bit",
+                      lambda: apply(), "应用到选中行")
+    ttk.Label(box, text="随机类型与取值", style="CardTitle.TLabel").pack(anchor="w")
     typ=tk.StringVar(value=rows[0].vars['typ'].get() or 'fixed')
     val=tk.StringVar(value=rows[0].vars['val'].get())
     ttk.Combobox(box,textvariable=typ,values=P.RANDOM_TYPES,state='readonly').pack(fill='x',pady=6)
     field=ttk.Entry(box,textvariable=val,width=44,font='TkFixedFont')
     field.pack(fill='x')
-    bar=ttk.Frame(box)
+    bar=ttk.Frame(box, style="Card.TFrame")
     bar.pack(fill='x',pady=6)
     def preset(k,s):
         typ.set(k)
@@ -51,17 +50,16 @@ def constrain(a):
         choices += [("边界","inside",f"0, 1, {2**width-1}"),("交替","fixed",f"{width}'b"+('10'*width)[:width])]
     for title,k,s in choices:
         ttk.Button(bar,text=title,width=0,command=lambda k=k,s=s:preset(k,s)).pack(side="left",padx=2)
-    view=ttk.Label(box,wraplength=420,justify="left")
-    view.pack(fill='x',pady=8)
-    pair=ttk.Frame(box)
+    pair=ttk.Frame(box,style="Card.TFrame")
+    pair.pack(fill="x", pady=4)
     left,right=ttk.Entry(pair,width=10),ttk.Entry(pair,width=10)
-    pair_label=ttk.Label(pair)
+    pair_label=ttk.Label(pair, style="Card.TLabel")
     left.pack(side="left")
     pair_label.pack(side="left",padx=5)
     right.pack(side="left")
     def append():
         x,y=left.get().strip(),right.get().strip()
-        if not x:
+        if typ.get() not in ("dist","inside") or not x:
             return
         if typ.get()=="dist" and not y:
             return
@@ -69,14 +67,21 @@ def constrain(a):
         val.set(", ".join(filter(None,[val.get().strip().strip("()"),item])))
         left.delete(0,'end')
         right.delete(0,'end')
-    ttk.Button(pair,text="追加一项",command=append).pack(side='right')
+    add = ttk.Button(pair,text="追加一项",command=append)
+    add.pack(side="right")
+    ttk.Label(box, text="约束预览", style="CardTitle.TLabel").pack(anchor="w", pady=(8,0))
+    view = preview_box(box, 6)
+    def show(text):
+        view.configure(state="normal")
+        view.delete("1.0", "end")
+        view.insert("1.0", text)
+        view.configure(state="disabled")
+
     def preview(*_):
         k,s=typ.get(),val.get().strip()
-        if k in ("dist","inside"):
-            pair.pack(fill="x",before=view,pady=4)
-            pair_label.configure(text="至" if k=="inside" else "权重")
-        else:
-            pair.pack_forget()
+        for widget in (left, right, add):
+            widget.state(["!disabled" if k in ("dist", "inside") else "disabled"])
+        pair_label.configure(text="权重" if k=="dist" else "至")
         field.configure(state="disabled" if k=="rand" else "normal")
         try:
             shown="'h"+s[2:] if k=="fixed" and re.fullmatch(r"0x[\da-fA-F]+",s) else s
@@ -90,9 +95,9 @@ def constrain(a):
                     total=sum(int(w) for _,w in pairs)
                     if total:
                         lines.extend(f"{x}    {int(w)/total:.1%}" for x,w in pairs)
-            view.configure(text='\n'.join(lines))
+            show('\n'.join(lines))
         except (P.PatchError,ValueError) as ex:
-            view.configure(text=str(ex))
+            show(str(ex))
     def apply():
         k,s=typ.get(),val.get().strip()
         if k=='rand':
@@ -108,7 +113,8 @@ def constrain(a):
     for v in (typ,val):
         v.trace_add('write',preview)
     preview()
-    ttk.Button(box,text="应用到选中行",command=apply,style="Primary.TButton").pack(fill="x")
+    place_dialog(win, a.root, modal=True)
+    return win
 
 
 def actions(a):
@@ -219,10 +225,10 @@ def stim_buttons(app):
                 presets.append(("边界值随机", "inside", f"0, 1, {width}'h{2**width-1:x}"))
             items = [(label, value[:18], lambda t=typ, v=value: apply(t, v))
                      for label, typ, value in presets]
-            items += [("指定值…", "", custom), ("高级约束…", "", lambda: constrain(app))]
+            items += [("指定值…", "", custom), ("高级约束…", "", lambda: constrain(app, row))]
             popup(app.t_stim.tree, name, items)
 
-    return [dict(key=key, title=title, width=width, kind="button", text=lambda _, k=label:k,
+    return [dict(key=key, title=title, width=width, kind="button", menu=key=="more", text=lambda _, k=label:k,
                  command=lambda r, k=label:choose(r,k))
             for key,title,label,width in (("zero","置 0","0",6), ("one","置 1","1",6),
-                                          ("rand","随机","随机",7), ("more","更多","更多 ▾",8))]
+                                          ("rand","随机","随机",7), ("more","更多","更多",8))]

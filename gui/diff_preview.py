@@ -6,6 +6,7 @@ from difflib import SequenceMatcher
 import tkinter as tk
 from tkinter import font, ttk
 
+from .dialogs import place_dialog
 from .theme import PAL
 from .widgets import ToolTip
 
@@ -191,10 +192,12 @@ class CodePane(ttk.Frame):
 class DiffPreview(tk.Toplevel):
     def __init__(self, parent, files):
         super().__init__(parent)
+        self.withdraw()
         self.title("预览差异")
         self.bind("<Escape>", lambda _: self.destroy())
         if not files:
             ttk.Label(self, text="无变化，当前文件与生成结果一致。", padding=26).pack()
+            place_dialog(self, parent)
             return
         self.files = files
         self.current = None
@@ -209,7 +212,6 @@ class DiffPreview(tk.Toplevel):
         self.code_font.configure(size=max(10, self.code_font.cget("size")))
         for key, delta in (("plus", 1), ("equal", 1), ("minus", -1)):
             self.bind(f"<Control-{key}>", lambda _, n=delta: self.zoom(n))
-        self.geometry(f"{width}x{min(820, self.winfo_screenheight()-100)}")
         self.minsize(760, 360)
 
         head = ttk.Frame(self, style="Card.TFrame", padding=(14, 10))
@@ -276,6 +278,7 @@ class DiffPreview(tk.Toplevel):
         self.tree.bind("<<TreeviewSelect>>", self.select)
         self.bind("<<ThemeChanged>>", self.recolor)
         first = next(iter(files))
+        place_dialog(self, parent, width=width, height=min(820, self.winfo_screenheight()-100))
         self.tree.selection_set(first)
         self.tree.focus(first)
         self.select()

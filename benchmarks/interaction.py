@@ -55,8 +55,9 @@ def main(count):
             def preset(i):
                 tree = app.t_stim.tree
                 x,y,w,h = tree.bbox(app.t_stim.rows[0].id, "one" if i%2 else "zero")
-                for event in ("<Button-1>", "<ButtonRelease-1>"):
-                    tree.event_generate(event, x=x+w//2, y=y+h//2)
+                target = tree.winfo_containing(tree.winfo_rootx()+x+w//2, tree.winfo_rooty()+y+h//2)
+                for event in ("<Enter>", "<Button-1>", "<ButtonRelease-1>", "<Leave>"):
+                    target.event_generate(event, x=target.winfo_width()//2, y=target.winfo_height()//2)
             measure("quick preset", preset)
             assert app.t_stim.rows[0].vars["val"].get() == "32'd0"
             from gui.signals import Overrides

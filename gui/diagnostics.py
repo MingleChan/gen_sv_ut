@@ -59,7 +59,9 @@ class Diagnostics:
 
     def viewer(self, title, text, line=None):
         from .theme import PAL
+        from .dialogs import place_dialog
         win = tk.Toplevel(self.app.root)
+        win.withdraw()
         win.title(title)
         box = tk.Text(win, bg=PAL["term_bg"], fg=PAL["term_fg"], font="TkFixedFont", width=105)
         bar = ttk.Scrollbar(win, command=box.yview)
@@ -68,6 +70,7 @@ class Diagnostics:
         box.pack(fill="both", expand=True)
         box.insert("1.0", text)
         box.configure(state="disabled")
+        place_dialog(win, self.app.root)
         if line is None:
             box.see("end")
         else:

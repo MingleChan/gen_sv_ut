@@ -15,6 +15,7 @@ from .completion import RMCompletion
 from .rm_symbols import project_macros
 from .widgets import Row
 from .signals import Overrides
+from .dialogs import place_dialog
 
 
 class PopupManager:
@@ -44,13 +45,14 @@ class PopupManager:
             if ent is not None:
                 ent[0].destroy()
 
-    def show_source(self,path,line=1,needle=None):
+    def show_source(self,path,line=1,needle=None,owner=None):
         path=pathlib.Path(path)
         try:
             code=path.read_text(encoding="utf8",errors="replace")
         except OSError as exc:
-            return messagebox.showerror("无法读取",str(exc),parent=self.root)
+            return messagebox.showerror("无法读取",str(exc),parent=owner or self.root)
         win=tk.Toplevel(self.root)
+        win.withdraw()
         win.title(f"{path}  ·  只读")
         text=tk.Text(win,font="TkFixedFont",width=105,wrap='none')
         for axis,side in [('y','right'),('x','bottom')]:
@@ -63,10 +65,12 @@ class PopupManager:
         text.tag_configure("match",background="#FFE597",foreground="#172033")
         text.tag_add("match",pos+" linestart",pos+" lineend")
         text.configure(state="disabled")
+        place_dialog(win, owner or self.root)
         text.see(pos)
 
     def search_project(self,root,initial=""):
         win=tk.Toplevel(self.root)
+        win.withdraw()
         win.title("搜索工程  /  双击定位")
         bar=ttk.Frame(win,padding=6)
         bar.pack(fill="x")
@@ -98,14 +102,14 @@ class PopupManager:
         field=ttk.Entry(bar,textvariable=q)
         field.pack(fill="x",expand=True)
         field.bind("<Return>",search)
+        place_dialog(win, self.root)
         field.focus_set()
-        results.bind("<Double-1>",lambda _:self.show_source(*hits[results.curselection()[0]]) if results.curselection() else None)
+        results.bind("<Double-1>",lambda _:self.show_source(*hits[results.curselection()[0]], owner=win) if results.curselection() else None)
         search()
 
     def signals(self,parent,t,initial):
-        pane=ttk.Frame(parent,width=210,padding=5)
-        pane.pack(side="left",fill="y",before=t)
-        pane.pack_propagate(False)
+        pane=ttk.Frame(parent,padding=5)
+        parent.add(pane, width=230, minsize=150, stretch="never")
         q=tk.StringVar()
         ttk.Label(pane,text="信号   /   双击插入").pack(anchor="w")
         ttk.Entry(pane,textvariable=q).pack(fill="x",pady=4)
@@ -142,7 +146,9 @@ class PopupManager:
                 messagebox.showinfo("插入检查","请选中尚未引用检查掩码的输出信号",parent=parent)
         ttk.Button(pane,text="插入选中输出的检查",command=masks).pack(side="bottom",fill="x")
         sb=ttk.Scrollbar(pane,command=signals.yview)
-        signals.configure(yscrollcommand=sb.set)
+        horizontal = ttk.Scrollbar(pane, orient="horizontal", command=signals.xview)
+        horizontal.pack(side="bottom", fill="x")
+        signals.configure(yscrollcommand=sb.set, xscrollcommand=horizontal.set)
         sb.pack(side="right",fill="y")
         signals.pack(fill="both",expand=True)
         signals.bind("<Double-1>",insert)
@@ -151,13 +157,13 @@ class PopupManager:
 
     def open_text(self, title: str, initial: str, on_close: Callable[[str], None],
                   tip: str = "", key: Any = None, lang: str = "",
-                  extra_btn: Optional[Tuple[str, Callable[[], None]]] = None,
-                  macros=(), rtype=""):
+                  extra_btn: Optional[Tuple[str, Callable[[tk.Toplevel], None]]] = None,
+                  macros=(), rtype="", owner=None):
         if self._reuse(key):
             return
         win = tk.Toplevel(self.root)
+        win.withdraw()
         win.title(title)
-        win.geometry(f"{min(1240,win.winfo_screenwidth()-50)}x{min(650,win.winfo_screenheight()-90)}")
         win.configure(bg=PAL["bg"])
 
         top = ttk.Frame(win, style="Head.TFrame")
@@ -167,15 +173,22 @@ class PopupManager:
         btn_save = ttk.Button(top, text=sym("✓ ") + "保存并关闭", style="Primary.TButton")
         btn_save.pack(side="right", padx=8, pady=4)
         if extra_btn is not None:
-            ttk.Button(top, text=extra_btn[0], command=extra_btn[1]).pack(side="right", padx=(0, 4), pady=4)
+            ttk.Button(top, text=extra_btn[0], command=lambda: extra_btn[1](win)).pack(side="right", padx=(0, 4), pady=4)
         if lang in LANG_LABELS:
             ttk.Label(top, text=LANG_LABELS[lang], style="Badge.TLabel").pack(side="right", padx=(0, 4), pady=4)
         tk.Frame(win, bg=PAL["border"], height=1).pack(fill="x")
 
         tools = ttk.Frame(win)
         tools.pack(fill="x",padx=8,pady=(6,0))
-        fr = ttk.Frame(win, style="Card.TFrame")
-        fr.pack(fill="both", expand=True, padx=8, pady=8)
+        is_rm = isinstance(key,tuple) and key[0]=="rm"
+        if is_rm:
+            split = tk.PanedWindow(win, orient="horizontal", sashwidth=7, sashcursor="sb_h_double_arrow",
+                                   bg=PAL["border"], bd=0, relief="flat")
+            split.pack(fill="both", expand=True, padx=8, pady=8)
+            fr = ttk.Frame(split, style="Card.TFrame")
+        else:
+            fr = ttk.Frame(win, style="Card.TFrame")
+            fr.pack(fill="both", expand=True, padx=8, pady=8)
         t = tk.Text(
             fr, wrap="none", font="TkFixedFont", undo=True, bg="#FFFFFF", fg=PAL["fg"],
             relief="solid", bd=1, highlightbackground=PAL["border"], highlightthickness=0,
@@ -221,7 +234,9 @@ class PopupManager:
         win.bind("<Control-f>",lambda _:find.focus_set())
         completion = None
         dark = tk.BooleanVar(value=getattr(self,"dark",False))
-        def indent(_):
+        def indent(event):
+            if completion and completion.menu is not None and completion.accept(event):
+                return "break"
             if completion:
                 completion.hide()
             prefix = re.match(r"[ \t]*",t.get("insert linestart","insert"))[0]
@@ -230,15 +245,15 @@ class PopupManager:
             return "break"
         if lang=="sv":
             t.bind("<Return>",indent)
-        if isinstance(key,tuple) and key[0]=="rm":
+            t.bind("<KP_Enter>",indent)
+        if is_rm:
             outs = getattr(self,"outputs",[])
             inputs = getattr(self,"inputs",[])
-            self.signals(fr,t,initial)
-            gutter.pack_forget()
-            gutter.pack(side="left",fill="y",before=t)
+            self.signals(split,t,initial)
+            split.add(fr, minsize=300, stretch="always")
             completion = RMCompletion(t, inputs, outs, "calc_multicycle" in initial, dark,
                                       macros=macros, params=getattr(self, "params", ()), rtype=rtype)
-            ttk.Label(tools, text="自动提示    Tab 补全    Esc 取消").pack(side="left", padx=8)
+            ttk.Label(tools, text="自动提示    Tab / Enter 补全    Esc 取消").pack(side="left", padx=8)
         from tkinter import simpledialog,font
         def goto(_):
             n=simpledialog.askinteger("跳转","行号",minvalue=1,parent=win)
@@ -321,21 +336,22 @@ class PopupManager:
         btn_save.configure(command=close)
         win.protocol("WM_DELETE_WINDOW", close)
         self._popups[key] = (win, close)
+        place_dialog(win, owner or self.root, width=1240, height=650)
         t.focus_set()
 
-    def edit_file(self, out_dir: pathlib.Path, rel: str, log_fn: Callable[[str], None]):
+    def edit_file(self, out_dir: pathlib.Path, rel: str, log_fn: Callable[[str], None], owner=None):
         key = ("file", rel)
         if self._reuse(key):
             return
         path = out_dir / rel
         if not path.is_file():
-            messagebox.showerror("文件不存在", str(path), parent=self.root)
+            messagebox.showerror("文件不存在", str(path), parent=owner or self.root)
             log_fn(f"打开 {rel} 失败: 文件不存在")
             return
         try:
             text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
         except (OSError, UnicodeDecodeError) as ex:
-            messagebox.showerror("读取失败", str(ex), parent=self.root)
+            messagebox.showerror("读取失败", str(ex), parent=owner or self.root)
             return
         log_fn(f"打开 {rel}")
 
@@ -348,9 +364,9 @@ class PopupManager:
                     f.write(content)
                 log_fn(f"保存 {rel}")
             except OSError as ex:
-                messagebox.showerror("写入失败", str(ex), parent=self.root)
+                messagebox.showerror("写入失败", str(ex), parent=owner or self.root)
                 log_fn(f"保存 {rel} 失败: {ex}")
-        self.open_text(f"编辑 {rel}", text, save, key=key, lang=detect_lang(rel))
+        self.open_text(f"编辑 {rel}", text, save, key=key, lang=detect_lang(rel), owner=owner)
 
     def _max_custom_height(self) -> int:
         sh = self.root.winfo_screenheight()
@@ -369,6 +385,7 @@ class PopupManager:
         is_ext = (meta.get("origin") == "external")
         src_rel = meta.get("source_file") or ""
         win = tk.Toplevel(self.root)
+        win.withdraw()
         win.title(f"自定义信号 - {name}")
         win.minsize(560, 300)
         win.configure(bg=PAL["bg"])
@@ -387,7 +404,7 @@ class PopupManager:
         if is_ext and src_rel and out_dir is not None:
             ttk.Button(
                 top, text="打开源文件",
-                command=lambda: self.edit_file(out_dir, src_rel, log_fn),
+                command=lambda: self.edit_file(out_dir, src_rel, log_fn, owner=win),
             ).pack(side="right", padx=(0, 4), pady=4)
         tk.Frame(win, bg=PAL["border"], height=1).pack(fill="x")
 
@@ -396,7 +413,7 @@ class PopupManager:
         win.update_idletasks()
         width = min(max(win.winfo_reqwidth(), 740), win.winfo_screenwidth()-40)
         height = min(max(win.winfo_reqheight(), 350), self._max_custom_height())
-        win.geometry(f"{width}x{height}")
+        place_dialog(win, self.root, width=width, height=height)
 
         def close():
             data = editor.data()
@@ -439,7 +456,7 @@ class PopupManager:
             )
         extra_btn = None
         if is_ext and rm_file and out_dir is not None:
-            extra_btn = ("打开源文件", lambda: self.edit_file(out_dir, rm_file, log_fn))
+            extra_btn = ("打开源文件", lambda win: self.edit_file(out_dir, rm_file, log_fn, owner=win))
         log_fn(f"打开用例 '{base}' 的 RM判定 ({fn})")
 
         def save(content: str):

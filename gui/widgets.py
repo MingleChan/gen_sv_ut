@@ -9,6 +9,7 @@ from tkinter import font as tkfont
 from tkinter import messagebox, ttk
 from typing import Any, Callable, Dict, List, Optional
 
+from .table_controls import CellControls
 from .theme import PAL, get_font, make_card, sym
 
 
@@ -351,7 +352,6 @@ class GridTable(ttk.Frame):
         x.pack(side="bottom",fill="x")
         y.pack(side="right",fill="y")
         tree.pack(fill="both",expand=True)
-        tree.configure(yscrollcommand=y.set,xscrollcommand=x.set)
         tree.tag_configure('odd',background=PAL['zebra'])
         tree.tag_configure('new',background=PAL['new_row'])
         tree.bind("<Double-1>", self.double_click)
@@ -370,6 +370,16 @@ class GridTable(ttk.Frame):
         tree.bind("<Motion>",self.help)
         self.hint = hint
         tree.bind("<Leave>", self.leave)
+        keys = {c["key"]:i for i,c in enumerate(columns)}
+        controls = {c["key"]:("menu" if c.get("menu") else c["kind"])
+                    for c in columns if c["kind"] in ("button","combo")}
+
+        def enabled(iid, key):
+            check = columns[keys[key]].get("enabled")
+            return not check or check(self.index[iid])
+
+        self.controls = CellControls(tree, x, y, controls,
+                                     lambda iid,key:self.edit(self.index[iid],keys[key]), enabled)
 
     def leave(self, e):
         self._hover = None
@@ -400,14 +410,19 @@ class GridTable(ttk.Frame):
         if self.tree.identify_region(e.x,e.y) == "separator":
             i = int(self.tree.identify_column(e.x)[1:])-1
             self.tree.column(self.columns[i]["key"],width=self.columns[i]["width"]*9)
+            self.controls.request()
             return "break"
+        self.action(e, editing=True)
 
-    def action(self, e):
+    def action(self, e, editing=False):
         if e.state & 5 or self.tree.identify_region(e.x,e.y) != "cell":
             return
         k = self.tree.identify_row(e.y)
         if k in self.index and self.tree.selection() == (k,):
-            self.edit(self.index[k], int(self.tree.identify_column(e.x)[1:])-1)
+            i = int(self.tree.identify_column(e.x)[1:])-1
+            kind = self.columns[i]["kind"]
+            if (editing and kind in ("entry", "combo")) or (not editing and kind=="button"):
+                self.edit(self.index[k], i)
 
     def edit_selected(self):
         if rows := self.selected():
@@ -464,6 +479,7 @@ class GridTable(ttk.Frame):
         self.editor = w
         x,y,width,height = bounds
         w.place(x=x,y=y,width=width,height=height)
+        w.lift()
         w.selection_range(0,"end")
         w.focus_set()
         def next_field(_):
@@ -616,6 +632,7 @@ class GridTable(ttk.Frame):
         return [c['text'](row) if 'text' in c else row.vars[c['key']].get() for c in self.columns]
 
     def refresh(self,changed=None):
+        self.controls.request()
         for r in ([changed] if changed else self.rows):
             self.tree.item(r.id, values=self.values(r))
 
@@ -635,6 +652,7 @@ class GridTable(ttk.Frame):
         self.extend(data)
 
     def layout(self):
+        self.controls.request()
         if self.auto_height:
             self.tree.configure(height=max(2,min(len(self.rows),12)))
         if self.on_layout:
@@ -675,6 +693,7 @@ class GridTable(ttk.Frame):
                 if values.get(key) in selected:
                     self.tree.selection_add(row.id)
         self.tree.yview_moveto(position)
+        self.controls.request()
 
 
 class OutputPanels(tk.PanedWindow):

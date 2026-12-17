@@ -69,6 +69,9 @@ class QuickEdit(unittest.TestCase):
         t.set_data([dict(name="A"), dict(name="B", cond="beat.din == 16'd1")])
         r, b = t.rows
         self.click(t.tree, r.id, "cond")
+        self.assertIsNone(a.conditions.row)
+        self.assertEqual(t.tree.selection(), (r.id,))
+        self.click(t.tree, r.id, "cond")
         editor = a.conditions
         self.assertIs(editor.row, r)
         self.click(editor.lists[True].tree, "in_valid", "= 1")
@@ -81,6 +84,7 @@ class QuickEdit(unittest.TestCase):
         editor.entry.delete(0, 1)
         self.click(t.tree, b.id, "name", state=4)
         self.assertEqual(len(t.selected()), 2)
+        self.assertIsNone(editor.row)
         self.assertIsNone(t.editor)
         dlg = conditions.merge_instructions(a)
         dlg.apply()
@@ -145,7 +149,119 @@ class QuickEdit(unittest.TestCase):
         menu.dismiss(True)
         self.assertEqual(t.get_data()[1]["val"], "0:10, 1:90")
         self.click(t.tree, t.rows[0].id, "val")
+        self.assertIsNone(t.editor)
+        self.click(t.tree, t.rows[0].id, "val")
         self.assertIsNotNone(t.editor)
+
+    def control(self, table, iid, key):
+        self.root.update()
+        return next(w for w in table.controls.pool[key] if w.winfo_ismapped() and w.item == iid)
+
+    def press(self, widget):
+        for sequence in ("<Enter>", "<Button-1>", "<ButtonRelease-1>"):
+            widget.event_generate(sequence, x=widget.winfo_width()//2, y=widget.winfo_height()//2)
+        self.root.update()
+
+    def test_visible_controls_follow_scrolling(self):
+        from tkinter import ttk
+        a = self.a
+        a.tabs.select(2)
+        t = a.t_stim
+        t.set_data([dict(sig="din", typ="rand") for _ in range(300)])
+        tree = t.tree
+        first, last = t.rows[0].id, t.rows[-1].id
+        self.root.focus_force()
+        arrow = self.control(t, first, "typ")
+        self.assertEqual(arrow["style"], "Arrow.TLabel")
+        self.assertIsNone(t.editor)
+        self.press(arrow)
+        self.assertEqual(tree.selection(), (first,))
+        self.assertIsNone(t.editor)
+        self.press(arrow)
+        self.assertIsInstance(t.editor, ttk.Combobox)
+        self.assertIs(t.editor, self.root.focus_get())
+        t.finish()
+        tree.yview_moveto(1)
+        button = self.control(t, last, "one")
+        self.assertIsInstance(button, ttk.Button)
+        self.assertLess(len(t.controls.pool["one"]), 30)
+        self.assertEqual(tree.identify_row(button.winfo_y()+button.winfo_height()//2), last)
+        self.press(button)
+        self.assertEqual(tree.selection(), (last,))
+        self.assertEqual(t.rows[-1].vars["val"].get(), "16'd1")
+        self.assertEqual(t.rows[0].vars["val"].get(), "")
+        tree.yview_moveto(0)
+        self.assertTrue(self.control(t, first, "sig"))
+        tree.column("val", minwidth=tree.winfo_width()+200, width=tree.winfo_width()+200)
+        self.root.update()
+        tree.xview_moveto(1)
+        more = self.control(t, first, "more")
+        self.assertEqual(tree.identify_column(more.winfo_x()+more.winfo_width()//2), "#8")
+        self.assertFalse(any(w.winfo_ismapped() for w in t.controls.pool["sig"]))
+        a.tabs.select(3)
+        row = a.t_case.add_row(dict(name="example"))
+        self.assertTrue(self.control(a.t_case, row.id, "kind"))
+
+    def test_advanced_constraints_from_menu(self):
+        import tkinter as tk
+        from tkinter import ttk
+        from gui.widgets import ActionMenu
+        self.a.tabs.select(2)
+        t = self.a.t_stim
+        pairs = ", ".join(f"{i}:1" for i in range(75))
+        t.set_data([dict(sig="in_valid", typ="rand"), dict(sig="din", typ="dist", val=pairs)])
+        for _ in range(2):
+            self.press(self.control(t, t.rows[1].id, "more"))
+            menu = self.root.grab_current()
+            self.assertIsInstance(menu, ActionMenu)
+            menu.current = next(i for i, item in enumerate(menu.items) if item[0].startswith("高级约束"))
+            menu.dismiss(True)
+            self.root.update()
+            win = self.root.grab_current()
+            self.assertEqual(win.title(), "约束助手")
+            children = [child for frame in win.winfo_children() for child in frame.winfo_children()]
+            apply = next(w for w in children if isinstance(w, ttk.Button) and w["text"]=="应用到选中行")
+            self.assertTrue(apply.winfo_ismapped())
+            self.assertLess(apply.winfo_rooty()+apply.winfo_height(), win.winfo_screenheight())
+            view = next(w for child in children for w in child.winfo_children() if isinstance(w, tk.Text))
+            self.assertIn("74    1.3%", view.get("1.0", "end"))
+            self.assertLess(view.yview()[1], 1)
+            apply.invoke()
+            self.assertFalse(win.winfo_exists())
+            self.assertEqual(t.rows[0].vars["typ"].get(), "rand")
+
+    def test_child_value_dialog(self):
+        from tkinter import ttk
+        dlg = conditions.SamplingDialog(self.a, names=["din"])
+        dlg.geometry("+65+75")
+        self.root.update()
+        centers = []
+        def confirm():
+            child = self.root.grab_current()
+            if child is dlg:
+                return
+            try:
+                for window in (child, dlg):
+                    centers.append((window.winfo_rootx()+window.winfo_width()//2,
+                                    window.winfo_rooty()+window.winfo_height()//2))
+                field = next(w for f in child.winfo_children() for w in f.winfo_children()
+                             if isinstance(w, ttk.Entry))
+                field.delete(0, "end")
+                field.insert(0, "17")
+                field.focus_force()
+                field.event_generate("<Return>")
+            finally:
+                if child.winfo_exists():
+                    child.destroy()
+        button = self.control(dlg.list, "din", "指定值")
+        self.root.after(50, confirm)
+        button.invoke()
+        self.assertIs(self.root.grab_current(), dlg)
+        self.assertEqual(len(centers), 2)
+        for child, parent in zip(*centers):
+            self.assertAlmostEqual(child, parent, delta=3)
+        self.assertEqual(dlg.values["din"], "16'd17")
+        dlg.destroy()
 
     def test_overrides(self):
         a = self.a
@@ -158,6 +274,8 @@ class QuickEdit(unittest.TestCase):
         self.assertEqual(view.tree.get_children()[0], "din")
         self.click(view.tree, "din", "置 1")
         self.assertEqual(editor.values["din"], "16'd1")
+        self.click(view.tree, "din", "当前值")
+        self.assertIsNone(editor.field)
         self.click(view.tree, "din", "当前值")
         editor.field.delete(0, "end")
         editor.field.insert(0, "16'h1234")
@@ -172,6 +290,10 @@ class QuickEdit(unittest.TestCase):
         view.only.set(True)
         view.query.set("valid")
         self.assertEqual(view.tree.get_children(), ("in_valid",))
+        self.assertTrue(self.control(view, "in_valid", "置 1"))
+        view.query.set("no_matches")
+        self.root.update()
+        self.assertFalse(any(w.winfo_ismapped() for w in view.controls.pool["置 1"]))
         close()
         self.assertEqual(a.snapshot()[3][0]["custom"][-1], dict(sig="in_valid", val="1'b0"))
 
