@@ -39,3 +39,14 @@ grep -F "conflict" conflict.log
 "$exe" -f dut.sv -o ut --force >force.log
 grep -F "outside block" ut/.ut-backup-*/"$rm_file"
 echo "CentOS 7 update and migration smoke checks passed"
+"$exe" sync increment >doc.json
+sed -i 's/"in_cond": ""/"in_cond": "in_valid"/' doc.json
+"$exe" draft increment doc.json >draft.json
+grep -F '"draft": true' draft.json
+"$exe" patch increment >preview.log
+grep -F "Preview: 1 SV files" preview.log
+"$exe" patch increment --apply >patch.log
+grep -F "vif.mon_cb.in_valid" increment/tb/env/dut_protocol.sv
+"$exe" patch increment --apply >noop.log
+grep -F "Written: 0 SV files" noop.log
+echo "CentOS 7 workbench smoke checks passed"

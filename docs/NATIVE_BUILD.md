@@ -1,6 +1,6 @@
 # 编译原生预览版
 
-P4 原生 CLI 支持新建、预览、增量更新和旧工程迁移，默认模板内嵌在可执行文件中。生成时无需 Python 或 Qt。生产入口仍为 gen_sv_ut.py。对照测试使用 Python 3.12 以上，构建需要 CMake 3.23 以上。
+P5 原生 CLI 支持新建、预览、增量更新、旧工程迁移、SV 反向同步、草稿与代码回写。默认模板内嵌在可执行文件中。上述操作无需 Python 或 Qt。生产入口仍为 gen_sv_ut.py。对照测试使用 Python 3.12 以上，构建需要 CMake 3.23 以上。
 
 ## 本机开发
 
@@ -13,7 +13,7 @@ ctest --test-dir .work/release -C Release --output-on-failure
 cmake --install .work/release --config Release --prefix .work/install
 ```
 
-确认 CTest 列出 model_parity、parser_parity、parser_edges、generation_parity、transactions 和 update_parity。缺少合适的 Python 时只运行三项 CLI 测试和独立事务测试。发布构建可通过 -DBUILD_TESTING=OFF 关闭测试。
+确认 CTest 列出 model_parity、parser_parity、parser_edges、generation_parity、transactions、update_parity 和 workbench_parity。缺少合适的 Python 时只运行三项 CLI 测试和独立事务测试。发布构建可通过 -DBUILD_TESTING=OFF 关闭测试。
 
 ## CentOS 7
 
@@ -111,3 +111,49 @@ python3 native/tests/update.py .work/release/gen_sv_ut
 ```
 
 `transactions` 在测试进程内通过回调注入失败，发布 CLI 不提供故障注入开关。`update_parity` 对照 Python 的更新、迁移、预览及原件保护。CI 在独立 CentOS 7 容器执行 `native/tests/el7_runtime.sh`。状态解析采用内置 [nlohmann/json 3.12.0](https://github.com/nlohmann/json/releases/tag/v3.12.0)，安装时附 MIT 许可，无额外动态库。
+
+## P5 同步、草稿与回写
+
+原生核心入口为 `native/core/workbench.hpp` 的 `svut::edit_project`。CLI 可直接试用。以下示例在仓库根目录运行，输出目录须为新目录。将编辑文档保存到工程外，避免重定向截断工程内的 `ut_gui_config.json`。
+
+```sh
+exe=.work/install/bin/gen_sv_ut
+ut=.work/increment-p5
+"$exe" -f examples/increment.sv -o "$ut"
+"$exe" sync "$ut" > .work/edit.json
+```
+
+用 UTF-8 文本编辑器打开 `.work/edit.json`。只改顶层 `gui` 对象中的编辑字段。例如把 `gui.in_cond` 从空字符串改为 `in_valid`，保留 `_revision` 和用例的 `meta`。先预览再应用。
+
+```sh
+"$exe" patch "$ut" .work/edit.json
+"$exe" patch "$ut" .work/edit.json --apply
+"$exe" sync "$ut" > .work/after.json
+```
+
+如需先保存草稿，在应用之前选用以下流程。保存会改变配置版本，后续使用工程内草稿或最新返回的文档。不要复用保存前的文档。
+
+```sh
+"$exe" draft "$ut" .work/edit.json > .work/saved.json
+"$exe" patch "$ut"
+"$exe" patch "$ut" --apply
+```
+
+| 编辑字段 | 内容 |
+|---|---|
+| `gui.in_cond` | 输入采样条件，保留工具的有效槽位检查 |
+| `gui.instrs` | 每行含 `name`、`beats`、`lat`、`cond`，数值使用字符串，多输出延迟用空格分隔 |
+| `gui.stim` | 每行含 `sig`、`typ`、`val`。类型支持 `fixed`、`rand`、`inside`、`dist`，如 `(0:10,1:90)` |
+| `gui.cases` | 新建行可写 `{"name":"quick","kind":"","custom":[],"rm_code":""}`。每条自定义赋值含 `sig` 和 `val`。空 RM 代码使用默认实现 |
+| `gui.run` | 保留用例、种子和事务数。P5 不启动仿真 |
+
+### 外部修改与安全边界
+
+- `sync` 默认只读，扫描 `tb/env` 和 `tb/tests` 下的 `.sv`、`.svh`。从状态或配置读取 DUT，输出版本 4 的 JSON 文档。诊断发往标准错误。`sync --save` 写入配置。命令按次扫描，桌面自动监听留到 Qt 阶段。
+- `draft` 只写配置，标记 `gui.draft`。草稿与磁盘改动分属不同字段时可合并。若同时改了同一字段，先备份草稿并核对 SV。`sync --accept-disk` 只读预览采用磁盘值的结果，加 `--save` 才保存。整个用例表视作一个字段。
+- 文档版本覆盖工程配置、状态和 SV 内容。文档过期会拒写。外部 SV 修改后，先重新 `sync` 并核对文档，或用 `sync --save` 更新已保存的基线。不要并发编辑工程。
+- `patch` 默认只显示 SV 差异，数量不含配置。加 `--apply` 后先在内存重新解析拟写内容，再用 P4 事务提交 SV 和配置。变更的 SV 原件进入备份。成功后清除草稿标记，保留原来的 `.ut-state.json` 生成基准。
+- 只对带独立生成标记、注册名和文件名匹配的托管用例进行整文件生成或删除。未改动的用例沿用原文件。手写用例可编辑能确定归属的绑定、简单赋值和 RM。重命名、删除手写用例、移除继承信号或改写复杂控制流需直接编辑 SV。共享或内置 RM 的预览列出受影响的用例，确认后在应用命令上追加 `--allow-shared-rm`。内置算法应保留函数签名、初始化和已有用户块标记。
+- 反向解析面向本工程模板和常见手写形式。动态指令表、条件约束等可能无法映射到表格。遇到解析警告先检查源文件。回读检查不能代替 SV 编译或 EDA 仿真。
+
+运行 `ctest --test-dir .work/release -R 'workbench_parity|transactions' --output-on-failure` 可单独检查回写和事务保护。安装 pyslang 后额外检查生成用例及删除用例后的工程。

@@ -2,6 +2,8 @@
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
 
+#include "core/workbench.hpp"
+#include <fstream>
 #include <ctime>
 #include <iostream>
 #include <stdexcept>
@@ -13,6 +15,9 @@ namespace fs = std::filesystem;
 
 constexpr auto usage = R"(Usage: gen_sv_ut -f FILE [options]
        gen_sv_ut migrate SOURCE TARGET [--apply]
+       gen_sv_ut sync DIR [--save] [--accept-disk]
+       gen_sv_ut draft DIR DOCUMENT.json
+       gen_sv_ut patch DIR [DOCUMENT.json] [--apply] [--allow-shared-rm]
 Generate or update a pure SystemVerilog module-level UT project.
 
   -f, --dut_file FILE       DUT Verilog/SystemVerilog source
@@ -31,6 +36,8 @@ Generate or update a pure SystemVerilog module-level UT project.
       --version             Show version
 
 Migration previews protocol and RM hooks by default. --apply writes to TARGET.
+sync exports an editable JSON document. draft saves only the configuration.
+patch previews SV changes by default. --apply writes the project and config.
 Use gen_sv_ut.py for the GUI during migration.
 )";
 
@@ -131,12 +138,54 @@ int migrate(const std::vector<string>& args) {
     return 0;
 }
 
+int workbench(const std::vector<string>& args) {
+    if (args.size()<2 || args[1].starts_with('-')) throw std::invalid_argument("Project directory required");
+    const auto dir=sv::path_from_utf8(args[1]);
+    EditRequest request;
+    using Action=EditAction;
+    const auto action=request.action=args[0]=="sync" ? Action::sync :
+        args[0]=="draft" ? Action::draft : Action::patch;
+    request.write=action==Action::draft;
+    for (std::size_t i=2; i<args.size(); ++i) {
+        const auto& arg=args[i];
+        if ((action==Action::sync && arg=="--save") || (action==Action::patch && arg=="--apply"))
+            request.write=true;
+        else if (action==Action::sync && arg=="--accept-disk") request.accept_disk=true;
+        else if (action==Action::patch && arg=="--allow-shared-rm") request.allow_shared_rm=true;
+        else if (action!=Action::sync && !arg.starts_with('-') && !request.document) {
+            std::ifstream input(sv::path_from_utf8(arg),std::ios::binary);
+            if (!input) throw std::runtime_error("Cannot read document: "+arg);
+            request.document=string(std::istreambuf_iterator<char>(input),{});
+        } else throw std::invalid_argument("Invalid "+args[0]+" argument: "+arg);
+    }
+    const auto result=edit_project(dir,request);
+    for (const auto& w : result.warnings) std::cerr << "[WARN] " << w << '\n';
+    for (const auto& s : result.shared) std::cerr << "[SHARED RM] " << s << '\n';
+    if (!result.backup.empty()) std::cerr << "[INFO] Backup: " << sv::utf8(result.backup) << '\n';
+    if (action!=Action::patch) std::cout << result.document << '\n';
+    else {
+        if (!request.write) {
+            ProjectTree tree(dir);
+            for (const auto& [key,next] : result.changes) {
+                const auto old=tree.text(key);
+                unified_diff(std::cout,old.value_or(""),next.value_or(""),old?"old/"+key:"/dev/null",
+                             next?"new/"+key:"/dev/null");
+            }
+        }
+        std::cout << "[INFO] " << (request.write ? "Written: " : "Preview: ")
+                  << result.changes.size() << " SV files\n";
+    }
+    return 0;
+}
+
 int run(const std::vector<string>& args) {
     for (const auto& arg : args) {
         if (arg == "-h" || arg == "--help") { std::cout << usage; return 0; }
         if (arg == "--version") { std::cout << "gen_sv_ut " SVUT_VERSION "\n"; return 0; }
     }
     try {
+        if (!args.empty() && (args.front()=="sync" || args.front()=="draft" || args.front()=="patch"))
+            return workbench(args);
         if (!args.empty() && args.front() == "migrate") return migrate(args);
         auto request = parse_args(args);
         if (request.source.empty()) throw std::runtime_error("-f/--dut_file is required");

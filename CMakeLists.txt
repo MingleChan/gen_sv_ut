@@ -24,6 +24,13 @@ add_library(svut_core STATIC
     native/core/update.cpp
     native/core/migrate.cpp
     native/core/digest.cpp
+    native/core/workbench/code.cpp
+    native/core/workbench/defaults.cpp
+    native/core/workbench/protocol.cpp
+    native/core/workbench/stim.cpp
+    native/core/workbench/resolve.cpp
+    native/core/workbench/patch.cpp
+    native/core/workbench/sync.cpp
 )
 target_include_directories(svut_core PUBLIC native PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 option(SVUT_NO_RENAMEAT2 "Exercise the fallback for older Linux kernels" OFF)
@@ -62,6 +69,8 @@ if(BUILD_TESTING)
     target_link_libraries(parser_probe PRIVATE svut_core)
     find_package(Python3 3.12 COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME workbench_parity COMMAND "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/native/tests/workbench.py" $<TARGET_FILE:gen_sv_ut>)
         add_test(NAME update_parity COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/native/tests/update.py" $<TARGET_FILE:gen_sv_ut>)
         add_test(NAME generation_parity COMMAND "${Python3_EXECUTABLE}"

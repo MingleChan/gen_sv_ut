@@ -72,6 +72,25 @@ fs::path relative_file(const string& key) {
     return rel;
 }
 
+std::vector<string> source_names(const fs::path& root) {
+    std::vector<string> names;
+    if (!directory(root / "tb")) return names;
+    for (const auto sub : {"tb/env","tb/tests"}) {
+        if (!directory(root / sub)) continue;
+        for (const auto& item : fs::recursive_directory_iterator(root / sub)) {
+            const auto& path = item.path();
+            const auto status = checked(path);
+            if (fs::is_directory(status)) continue;
+            if (path.extension() != ".sv" && path.extension() != ".svh") continue;
+            if (!fs::is_regular_file(status)) throw runtime_error("Invalid SV source: " + utf8(path));
+            const auto key = path.lexically_relative(root).generic_u8string();
+            names.emplace_back(key.begin(),key.end());
+        }
+    }
+    std::sort(names.begin(),names.end());
+    return names;
+}
+
 FileImage read_file(const fs::path& path) {
     const auto status = checked(path);
     if (!fs::exists(status)) return {};
@@ -200,6 +219,11 @@ ProjectTree::ProjectTree(const fs::path& root) {
     exists_ = check_root(root_);
 }
 
+const std::vector<string>& ProjectTree::track_sources() {
+    if (!sources_) sources_ = source_names(root_);
+    return *sources_;
+}
+
 FileImage ProjectTree::text(const string& name) {
     auto it = before_.find(name);
     if (it == before_.end()) {
@@ -237,6 +261,7 @@ void ProjectTree::set(const string& name, FileImage replacement) {
 
 void ProjectTree::verify() const {
     if (check_root(root_) != exists_) throw runtime_error("Project directory changed: " + utf8(root_));
+    if (sources_ && source_names(root_) != *sources_) throw runtime_error("SV source set changed");
     for (const auto& [key, original] : before_)
         if (snapshot(root_, key) != original) throw runtime_error("File changed during generation: " + key);
 }

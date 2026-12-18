@@ -1,0 +1,27 @@
+#pragma once
+#include "core/transaction.hpp"
+#include <vector>
+
+namespace svut {
+enum class EditAction { sync, draft, patch };
+
+struct EditRequest {
+    EditAction action = EditAction::sync;
+    // The JSON returned by sync, with edits confined to gui.
+    FileImage document;
+    bool write = false;
+    bool accept_disk = false;
+    bool allow_shared_rm = false;
+};
+
+struct EditResult {
+    std::string document;
+    std::vector<std::string> warnings, shared;
+    Images changes;
+    std::filesystem::path backup;
+};
+
+// No UI dependencies. A preview never commits. The caller may replay a
+// reviewed document with write=true; all revisions are checked again.
+EditResult edit_project(const std::filesystem::path& root, const EditRequest& request);
+} // namespace svut

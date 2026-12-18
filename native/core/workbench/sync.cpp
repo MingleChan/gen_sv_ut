@@ -1,0 +1,262 @@
+#include "core/workbench/detail.hpp"
+#include "core/regions.hpp"
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#else
+#include <sys/stat.h>
+#endif
+
+namespace svut::wb {
+namespace {
+namespace fs = std::filesystem;
+
+J document(const string& raw) {
+    vector<Names> keys;
+    auto j=J::parse(raw,[&](int depth, J::parse_event_t event, J& v) {
+        using Event=J::parse_event_t;
+        if (depth>128) fail("Excessive JSON nesting");
+        if (event==Event::object_start) keys.emplace_back();
+        if (event==Event::object_end) keys.pop_back();
+        if (event==Event::key && !keys.back().insert(v.get<string>()).second) fail("Duplicate JSON key");
+        return true;
+    });
+    if (!j.is_object()) fail("Expected a JSON object");
+    return j;
+}
+
+J stamp(const fs::path& path) {
+#ifdef _WIN32
+    WIN32_FILE_ATTRIBUTE_DATA attr{};
+    if (!GetFileAttributesExW(path.c_str(),GetFileExInfoStandard,&attr)) fail("Cannot stat "+sv::utf8(path));
+    const auto t=attr.ftLastWriteTime;
+    const auto ticks=(static_cast<int64_t>(t.dwHighDateTime)<<32)+t.dwLowDateTime;
+    return J::array({(ticks-116444736000000000LL)*100,(static_cast<uint64_t>(attr.nFileSizeHigh)<<32)+attr.nFileSizeLow});
+#else
+    struct stat s{};
+    if (::stat(path.c_str(),&s)) fail("Cannot stat "+sv::utf8(path));
+    return J::array({s.st_mtim.tv_sec*1000000000LL+s.st_mtim.tv_nsec,s.st_size});
+#endif
+}
+
+J hashes_of(const Files& files) {
+    J hashes=J::object();
+    for (const auto& [path,text] : files) hashes[path]=sha256(text);
+    return hashes;
+}
+
+// Keep the editor's order even when filenames sort differently. A missing
+// registration disappears, and new registrations follow in scan order.
+string case_key(const J& row) {
+    const auto name=val(row,"name");
+    if (row.value("meta",J::object()).value("origin","")=="external") return "external:"+name;
+    const auto key=lower(name);
+    return key.starts_with("tc_") ? key : "tc_"+key;
+}
+
+Disk scan(const Files& files, const Index& index, const Signals& signals, const J& preferred) {
+    Disk disk;
+    for (const auto key : {proto,txn,pkg}) if (!files.contains(key)) fail(string("Missing SV source: ")+key);
+    parse_protocol(disk,files,signals);
+    disk.meta["builtin_cases"]=index.sanity;
+    auto found=cases(index,signals,models(disk.gui.at("instrs"),false));
+    std::map<string,size_t> by_name;
+    for (size_t i=0; i<found.size(); ++i) by_name.emplace(case_key(found.at(i)),i);
+    auto ordered=J::array();
+    auto take=[&](J& row) {
+        if (row.at("meta").at("origin")=="gui") disk.managed.push_back("tc_"+val(row,"name"));
+        ordered.push_back(std::move(row));
+    };
+    for (const auto& row : preferred) {
+        auto it=by_name.find(case_key(row));
+        if (it!=by_name.end()) { take(found.at(it->second)); by_name.erase(it); }
+    }
+    for (auto& row : found) if (!row.is_null()) take(row);
+    disk.meta["cases_snapshot"]=ordered;
+    disk.gui["cases"]=std::move(ordered);
+    return disk;
+}
+
+J visible(J value) {
+    if (value.is_array()) for (auto& row : value) if (row.is_object()) row.erase("meta");
+    return value;
+}
+
+void validate_gui(const J& gui) {
+    if (!gui.is_object() || !gui.at("in_cond").is_string()) fail("Invalid gui.in_cond");
+    for (auto field : {"instrs","stim","cases"}) {
+        if (!gui.at(field).is_array()) fail(string("Expected array: gui.")+field);
+        for (const auto& row : gui.at(field)) if (!row.is_object()) fail(string("Invalid row in ")+field);
+    }
+}
+
+bool parsed(const Disk& disk, const string& key) {
+    if (key=="cases") return true;
+    if (key=="stim") return !disk.meta.value("stim_unparsed",false);
+    return disk.meta.at("proto_unparsed").at(key)==false;
+}
+
+// A draft is relative to the disk snapshots, not to a later background
+// scan. Merge disjoint tabs; never auto-resolve competing edits to a tab.
+J reconcile(const J& old, const Disk& disk, bool external, bool accept, EditResult& result) {
+    J gui=old.value("gui",J::object());
+    const auto meta=old.value("sync_meta",J::object());
+    const auto protocol=meta.value("proto_snapshot",J::object());
+    const bool legacy=old.value("file_hashes",J::object()).empty();
+    const bool draft=gui.value("draft",false);
+    if (!gui.contains("run")) gui["run"]={{"case",""},{"seed",""},{"txn_num",""}};
+    for (const string key : {"in_cond","instrs","stim","cases"}) {
+        const auto& from=disk.gui.at(key);
+        if (!parsed(disk,key)) {
+            result.warnings.push_back("Unrecognized SV for "+key+"; automatic replacement disabled");
+            if (!gui.contains(key)) gui[key]=from;
+            continue;
+        }
+        const bool group=key=="instrs" || key=="in_cond";
+        const auto& src=group ? protocol : meta;
+        const auto snapshot=group ? key : key+"_snapshot";
+        if (!gui.contains(key)) { gui[key]=from; continue; }
+        const auto saved=visible(gui.at(key)), current=visible(from);
+        if (saved==current) { gui[key]=from; continue; }
+        const auto has_value=[](const J& v){ return v.is_string() ? !v.get_ref<const string&>().empty() : !v.empty(); };
+        if (legacy && has_value(saved) && !has_value(current) && !accept) {
+            // Carry forward a config-only edit as a draft on schema upgrade.
+            // Otherwise the very next sync would discard it.
+            gui["draft"]=true;
+            continue;
+        }
+        if (draft || (legacy && has_value(saved))) {
+            if (src.contains(snapshot)) {
+                auto base=visible(src.at(snapshot));
+                if (current==base) continue;
+                if (saved==base) { gui[key]=from; continue; }
+            } else if (!external && !accept) {
+                gui["draft"]=true;
+                continue;
+            }
+            if (!accept) fail("Draft conflicts with disk: "+key+". Review before sync --accept-disk");
+            result.warnings.push_back("Accepted disk changes to "+key);
+        }
+        gui[key]=from;
+    }
+    validate_gui(gui);
+    return gui;
+}
+
+string revision(const FileImage& cfg, const FileImage& state, const J& hashes) {
+    return sha256(sha256(cfg.value_or(""))+sha256(state.value_or(""))+hashes.dump());
+}
+} // namespace
+
+EditResult edit(ProjectTree& tree, const EditRequest& req) {
+    if (!tree.exists()) fail("Missing project");
+    const auto raw=tree.text(config), state=tree.text(state_file);
+    J old=raw ? document(*raw) : J::object();
+    if (old.value("sync_version",0)>4) fail("Unsupported newer workbench schema");
+    J dut=old.value("dut",J::object());
+    if (state) {
+        validate_state(*state);
+        dut=document(*state).at("dut");
+    }
+    if (!dut.contains("ports") || !dut.at("ports").is_array() || val(dut,"module").empty())
+        fail("Missing DUT metadata in .ut-state.json or ut_gui_config.json");
+    Files files;
+    J stats=J::object();
+    for (const auto& key : tree.track_sources()) {
+        auto path=tree.root()/sv::path_from_utf8(key);
+        stats[key]=stamp(path);
+        auto contents=tree.text(key);
+        if (!contents || stats.at(key)!=stamp(path)) fail("File changed during scan: "+key);
+        files.emplace(key,std::move(*contents));
+    }
+    auto hashes=hashes_of(files);
+    const auto rev=revision(raw,state,hashes);
+    const auto previous=old.value("file_hashes",J::object());
+    const bool external=!previous.empty() && previous!=hashes;
+    const Signals signals(dut);
+    const Index index(files);
+    const auto saved=old.value("sync_meta",J::object());
+    auto disk=scan(files,index,signals,saved.contains("cases_snapshot") ? saved.at("cases_snapshot") :
+                   old.value("gui",J::object()).value("cases",J::array()));
+    EditResult result;
+    J gui;
+    if (req.document) {
+        auto doc=document(*req.document);
+        if (val(doc,"_revision")!=rev) fail("Stale document: config, DUT or SV changed. Sync again");
+        gui=doc.at("gui");
+        validate_gui(gui);
+    } else {
+        if (req.action==EditAction::draft) fail("A draft needs a sync document");
+        if (req.action==EditAction::patch && external)
+            fail("SV changed since the last save. Review sync before patching");
+        gui=reconcile(old,disk,external,req.accept_disk,result);
+    }
+    if (index.sanity.empty() && files.at(pkg).find("\"tc_sanity.sv\"")!=string::npos)
+        result.warnings.push_back("Check the tc_sanity.sv include in dut_pkg.sv");
+    if (req.action==EditAction::draft) gui["draft"]=true;
+    if (req.action==EditAction::patch) {
+        auto next=files;
+        patch_protocol(next,signals,gui,disk);
+        patch_cases(next,signals,gui,disk,index,val(dut,"module"),result);
+        if (req.write && !result.shared.empty() && !req.allow_shared_rm)
+            fail("Shared RM confirmation required (--allow-shared-rm): "+join(result.shared,", "));
+        // Re-read the proposed sources in memory. Refresh the actual owning
+        // class, dependent children, hashes and all shared-model snapshots.
+        const Index after(next);
+        auto updated=scan(next,after,signals,gui.at("cases"));
+        for (const string key : {"in_cond","instrs","stim","cases"}) {
+            if (!parsed(updated,key)) {
+                if (gui.at(key)!=disk.gui.at(key)) fail("Cannot read back "+key);
+                continue;
+            }
+            gui[key]=updated.gui.at(key);
+        }
+        disk=std::move(updated);
+        for (const auto& [key,text] : next) {
+            if (!files.contains(key) || files.at(key)!=text) {
+                tree.set(key,text);
+                stats.erase(key); // mtime belongs to the staged inode, not the old file
+            }
+        }
+        for (const auto& [key,_] : files) if (!next.contains(key)) {
+            tree.set(key,std::nullopt);
+            stats.erase(key);
+        }
+        hashes=hashes_of(next);
+        gui.erase("draft");
+        result.changes=tree.changes();
+    }
+    J cfg=old;
+    cfg["dut"]=dut;
+    cfg["sync_version"]=4;
+    cfg["file_hashes"]=hashes;
+    cfg["file_stats"]=stats;
+    cfg["sync_meta"]=disk.meta;
+    cfg["generated_tcs"]=disk.managed;
+    cfg["gui"]=gui;
+    cfg.erase("_revision");
+    auto persisted=raw;
+    if (req.write) {
+        // Statistics are an optional read cache. Don't rewrite a project
+        // solely to refresh missing stat hints after a successful patch.
+        auto compare=old;
+        compare["file_stats"]=stats;
+        if (cfg!=compare) {
+            persisted=cfg.dump(2);
+            tree.set(config,*persisted);
+        }
+        if (tree.changes().empty()) tree.verify();
+        else result.backup=tree.commit(!result.changes.empty() || req.accept_disk);
+    } else tree.verify();
+    cfg["_revision"]=revision(persisted,state,hashes);
+    result.document=cfg.dump(2);
+    return result;
+}
+} // namespace svut::wb
+
+namespace svut {
+EditResult edit_project(const std::filesystem::path& root, const EditRequest& request) {
+    ProjectTree tree(root);
+    return wb::edit(tree,request);
+}
+} // namespace svut

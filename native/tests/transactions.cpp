@@ -81,6 +81,17 @@ void inject(const fs::path& root) {
 }
 
 void races(const fs::path& root) {
+    fs::create_directories(root / "tb/tests/sub");
+    ProjectTree workbench(root);
+    require(workbench.track_sources().empty(), "Unexpected initial SV files");
+    workbench.set("ut_gui_config.json", "{}");
+    rejects([&] {
+        workbench.commit(true, [&](auto step, const auto&) {
+            if (step == "stage") std::ofstream(root / "tb/tests/sub/new.svh") << "class c; endclass";
+        });
+    }, "SV source set changed");
+    require(!fs::exists(root / "ut_gui_config.json") && ProjectTree(root).track_sources().size()==1,
+            "Concurrent source addition lost or stale workbench config committed");
     for (const string key : {"../outside", "/absolute", "folder/../a", "a\\b", ".ut-backup-old/file",
                              ".ut-state.json/f", ".ut-write-lock/old", "a//b", ".", ""})
         rejects([&] { ProjectTree(root).set(key, "x"); }, key.starts_with(".ut-") ? "Reserved" : "Unsafe");
