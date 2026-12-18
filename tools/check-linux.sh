@@ -48,7 +48,12 @@ if [[ -n "$exe" ]]; then
             [[ "$header" == *X86-64* && "$header" == *ELF64* ]] || fail 'Expected x86-64 ELF64'
             info 'Direct dependencies and symbol versions for the specified ELF only'
             LC_ALL=C readelf -dW -- "$exe" | grep NEEDED || :
-            LC_ALL=C readelf -VW -- "$exe" | grep -oE '(GLIBCXX|GLIBC|CXXABI)_[0-9.]+' | sort -Vu
+            abi_checker=$(dirname -- "${BASH_SOURCE[0]}")/check-el7-abi.sh
+            if [[ -r "$abi_checker" ]]; then
+                bash "$abi_checker" "$exe" || fail 'EL7 ABI check failed'
+            else
+                warn 'Missing check-el7-abi.sh. Check ABI limits separately.'
+            fi
         elif present readelf; then
             fail 'Cannot read ELF header'
         else

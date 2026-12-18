@@ -1,6 +1,6 @@
 # gen_sv_ut 原生版 Linux 执行机检查清单
 
-基于 refactor/performance 的 e9dca22。此表用于 C++20 与 Qt 6 Widgets 方案的部署准备。原生包尚未发布，尚无实测最低 glibc 或内存要求。
+基于 refactor/performance 的 e9dca22。此表用于 C++20 与 Qt 6 Widgets 方案的部署准备。执行机基线为 CentOS 7 x86_64、glibc 2.17、GLIBCXX 最高 3.4.19。文件系统和 EDA 环境已由用户确认。原生包尚未发布，以下容量为估计值。
 
 ## 一、在目标账户和实际作业环境预检
 
@@ -14,11 +14,11 @@ bash tools/check-linux.sh sim .
 bash tools/check-linux.sh all . ./gen_sv_ut
 ```
 
-检查器需要 Bash。脚本不会启动传入的 ELF、生成工程、调用 UVS 或申请许可证。退出码 0 表示未发现所查阻塞项，1 表示存在阻塞项，2 表示参数错误。CHECK 项需要复核。静态检查仅列出指定 ELF 的直接依赖和版本信息，不能证明完整发布包可运行。
+将 tools/check-linux.sh 与 tools/check-el7-abi.sh 放在同一目录。检查器需要 Bash，传入 ELF 时建议提供 GNU readelf，以检查 [EL7 版本上限](COMPATIBILITY.md)。脚本不会启动传入的 ELF、生成工程、调用 UVS 或申请许可证。退出码 0 表示未发现所查阻塞项，1 表示存在阻塞项，2 表示参数错误。CHECK 项需要复核。静态检查仅列出指定 ELF 的直接依赖和版本信息，不能证明完整发布包可运行。
 
 ## 二、所有模式
 
-- [ ] 记录发行版、架构、内核、glibc 版本和作业资源限制。首批目标为 Linux x86_64、glibc 环境。记录最老的实际执行机作为构建与验收候选基线。
+- [ ] 记录发行版、架构、内核、glibc 版本和作业资源限制。在 EL7 上验收，保留系统运行库。
 - [ ] 确认可读 RTL、include 和外部模板。程序可执行，安装目录允许执行。输出目录可写、可进入，空间与配额允许同时保留原件、暂存和备份。确认 UTF-8 和中文路径。
 - [ ] 对 NFS 等共享目录，用临时工程验证重命名、文件变更检测和恢复。避免多进程同时更新同一工程。
 - [ ] Windows 生成后转移至 Linux 时，核对 rtl/rtl.f 中 DUT 与 +incdir+ 的绝对路径、文件名大小写和空格。
