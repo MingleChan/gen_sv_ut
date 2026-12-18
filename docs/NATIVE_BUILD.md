@@ -41,7 +41,7 @@ cmake --install .work/desktop --config Release --prefix .work/install
 .work/install/bin/gen_sv_ut_gui .work/increment-gui
 ```
 
-也可直接启动 `gen_sv_ut_gui`，按 Ctrl+O 选择已有工程根目录。F5 重新读取，Ctrl+F 筛选表格，点击列标题切换排序。上下拖动表格下方的分隔条可调整详情区。工程包含草稿时显示草稿状态，读取失败时保留上次成功打开的内容。桌面版目前只读，编辑与回写仍可使用下文的 P5 CLI。原有 `--gui` 入口仍由 Python 提供。
+也可直接启动 `gen_sv_ut_gui`，按 Ctrl+O 选择已有工程根目录。F5 重新读取，Ctrl+F 筛选表格，点击列标题切换排序。上下拖动表格下方的分隔条可调整详情区。工程包含草稿时显示草稿状态，读取失败时保留上次成功打开的内容。桌面版与下文的 P5 CLI 共用同步和回写核心。原有 `--gui` 入口仍由 Python 提供。
 
 `SVUT_GUI` 默认关闭。开启后生成独立的桌面程序，CLI 仍无需 Qt。安装命令不会收集 Qt 动态库和平台插件，运行时需要兼容的 Qt 环境。当前 Debian 开发构建无法直接用于 CentOS 7。Windows 可使用 windows-x64 预设及匹配 MSVC 的 Qt 开发包。
 
@@ -50,6 +50,27 @@ cmake --install .work/desktop --config Release --prefix .work/install
 ```sh
 SVUT_SCREENSHOT="$PWD/.work/desktop.png" xvfb-run -a -s "-screen 0 1600x1000x24" \
     .work/desktop/desktop_test "$PWD/.work/desktop/gen_sv_ut" "$PWD/examples/increment.sv"
+```
+
+## P6b 编辑和回写
+
+打开已有工程后，双击或按 F2 编辑指令、激励、用例名、指令绑定和运行设置。端口、模块参数、内置用例及手写用例名保持只读。输入采样条件在指令页单独填写，留空恢复默认。编辑器在提交单元格后检查名称、重复项、拍数和信号，预览时再由核心检查约束和代码归属。复杂表达式仍需编译验证。
+
+| 操作 | 使用方法 |
+|---|---|
+| 新增与删除 | Insert 新增，Delete 删除选中行。可多选。删除只作用于界面，确认回写后才会删除对应的托管文件 |
+| 复制与追加 | 选中行按 Ctrl+C，Ctrl+V 将制表符分隔的行追加到表尾。复制用例时保留信号覆盖和 RM 代码，粘贴后须改为唯一名称。外部表格粘贴用例时使用名称和指令两列 |
+| 撤销与重做 | 使用工具栏或 Ctrl+Z 和平台重做快捷键，保留最近 80 步。批量粘贴、删除各算一步。重新加载和成功回写会重置历史 |
+| 信号与 RM | 选择单个可配置用例，点击“信号 / RM”。每行填写一个 `信号 = 表达式`，不写分号。可填入与指令匹配的模板。输入采样、首拍条件、覆盖和 RM 编辑器支持 Ctrl+Space 补全 |
+| 保存草稿 | Ctrl+S 只写入配置，可保留未完成的表格。更换工程、重新加载和关闭前会提示放弃尚未保存的改动 |
+| 预览与回写 | Ctrl+Enter 显示 SV 差异，确认后更新配置与 SV。共享 RM 需另勾选确认。取消不会写盘。即使没有 SV 差异，确认也会保存配置并清除草稿标记 |
+
+工作台监听配置、状态及 SV 文件，收到事件后等待 350 毫秒合并检查，每 15 秒在后台复查。没有本地编辑时自动刷新。有未保存的编辑时保留界面内容并提示冲突，核心拒绝过期写入。用“复制配置”把当前 JSON 文档保存到工程外，再重新加载并核对变更。冲突文档中的旧版本号不能直接提交。已保存草稿与磁盘发生同字段冲突时，先备份配置，按 P5 的 `sync --accept-disk` 流程核对。
+
+运行以下命令对比同一台 Linux 主机上的 Qt 和 Tk 表格交互。需要 Python 3.12、Tk、Qt Test 和 Xvfb。脚本使用临时工程。
+
+```sh
+xvfb-run -a -s "-screen 0 1600x1000x24" python3 native/tests/bench_desktop.py .work/desktop
 ```
 
 ## 可选 Qt 试验
@@ -173,7 +194,7 @@ ut=.work/increment-p5
 
 ### 外部修改与安全边界
 
-- `sync` 默认只读，扫描 `tb/env` 和 `tb/tests` 下的 `.sv`、`.svh`。从状态或配置读取 DUT，输出版本 4 的 JSON 文档。诊断发往标准错误。`sync --save` 写入配置。命令按次扫描，桌面自动监听留到 Qt 阶段。
+- `sync` 默认只读，扫描 `tb/env` 和 `tb/tests` 下的 `.sv`、`.svh`。从状态或配置读取 DUT，输出版本 4 的 JSON 文档。诊断发往标准错误。`sync --save` 写入配置。CLI 按次扫描，Qt 工作台会监听文件变化。
 - `draft` 只写配置，标记 `gui.draft`。草稿与磁盘改动分属不同字段时可合并。若同时改了同一字段，先备份草稿并核对 SV。`sync --accept-disk` 只读预览采用磁盘值的结果，加 `--save` 才保存。整个用例表视作一个字段。
 - 文档版本覆盖工程配置、状态和 SV 内容。文档过期会拒写。外部 SV 修改后，先重新 `sync` 并核对文档，或用 `sync --save` 更新已保存的基线。不要并发编辑工程。
 - `patch` 默认只显示 SV 差异，数量不含配置。加 `--apply` 后先在内存重新解析拟写内容，再用 P4 事务提交 SV 和配置。变更的 SV 原件进入备份。成功后清除草稿标记，保留原来的 `.ut-state.json` 生成基准。

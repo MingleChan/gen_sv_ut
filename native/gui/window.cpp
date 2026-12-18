@@ -1,30 +1,26 @@
 #include "gui/window.hpp"
-#include "core/workbench.hpp"
-#include "core/sv_text.hpp"
+#include "gui/editor.hpp"
 #include <QtWidgets>
-#include <QtConcurrentRun>
 
 namespace svut::desktop {
 namespace {
-enum Page { Ports, Instructions, Stimulus, Cases, Regression, Overview, Issues, Parameters };
 const QStringList pages{"DUT 端口","指令时序","随机激励","测试用例","回归管理","工程概览","问题定位","模块参数"};
-struct Row { QStringList cells; QString detail; };
-struct Result { QJsonObject data; QStringList warnings; QString error; };
+struct Row {
+    QStringList cells;
+    QString detail;
+    QString search=cells.join(' ').toCaseFolded();
+};
 
-Result readProject(const QString& folder) {
-    Result result;
-    try {
-        const auto edit=edit_project(sv::path_from_utf8(folder.toStdString()),{});
-        const auto doc=QJsonDocument::fromJson(QByteArray::fromStdString(edit.document));
-        if (!doc.isObject()) throw std::runtime_error("Invalid workbench document");
-        result.data=doc.object();
-        for (const auto& warning : edit.warnings) result.warnings << QString::fromStdString(warning);
-    } catch (const std::exception& e) {
-        result.error=QString::fromUtf8(e.what());
-    }
-    return result;
+Row caseRow(const QJsonObject& item) {
+    const auto meta=item["meta"].toObject();
+    const auto custom=caseSummary(item);
+    auto code=item["rm_code"].toString();
+    if (code.isEmpty()) code="未配置自定义 RM 代码";
+    return {{item["name"].toString(),item["kind"].toString(),meta["origin"]=="external"?"手写":"托管",
+             QString(custom).replace("\n",", ")},
+            QStringList{meta["source_file"].toString(),meta["rm_file"].toString(),
+                        custom,code}.join("\n").trimmed()};
 }
-
 QLabel* label(const QString& name) {
     auto w=new QLabel;
     w->setObjectName(name);
@@ -34,11 +30,40 @@ QLabel* label(const QString& name) {
 }
 }
 
+class Change final : public QUndoCommand {
+    std::function<void(bool)> apply;
+public:
+    explicit Change(std::function<void(bool)> fn):apply(std::move(fn)) {}
+    void undo() override { apply(false); }
+    void redo() override { apply(true); }
+};
+
 class Rows final : public QAbstractTableModel {
     QStringList headers;
     QList<Row> items;
 public:
     using QAbstractTableModel::QAbstractTableModel;
+    std::function<bool(int,int)> editable;
+    std::function<void(int,int,QString)> commit;
+    Qt::ItemFlags flags(const QModelIndex& index) const override {
+        auto flags=QAbstractTableModel::flags(index);
+        if (index.isValid() && editable && editable(index.row(),index.column())) flags|=Qt::ItemIsEditable;
+        return flags;
+    }
+    bool setData(const QModelIndex& index,const QVariant& value,int role) override {
+        if (role!=Qt::EditRole || !(flags(index)&Qt::ItemIsEditable)) return false;
+        commit(index.row(),index.column(),value.toString().trimmed());
+        return true;
+    }
+    bool matches(int row,const QString& needle) const {
+        return items.at(row).search.contains(needle);
+    }
+    void updateRow(int row,Row item) {
+        items[row]=std::move(item);
+        if (items[row].detail.isEmpty()) for (int i=0;i<headers.size();++i)
+            items[row].detail+=headers.at(i)+"    "+items.at(row).cells.value(i)+"\n";
+        emit dataChanged(index(row,0),index(row,headers.size()-1));
+    }
     int rowCount(const QModelIndex& p={}) const override { return p.isValid()?0:items.size(); }
     int columnCount(const QModelIndex& p={}) const override { return p.isValid()?0:headers.size(); }
     QVariant headerData(int i,Qt::Orientation o,int role) const override {
@@ -48,7 +73,7 @@ public:
     QVariant data(const QModelIndex& index,int role) const override {
         if (!index.isValid()) return {};
         const auto& item=items.at(index.row());
-        if (role==Qt::DisplayRole) return item.cells.value(index.column());
+        if (role==Qt::DisplayRole || role==Qt::EditRole) return item.cells.value(index.column());
         if (role==Qt::UserRole) return item.detail;
         return {};
     }
@@ -60,10 +85,25 @@ public:
     }
 };
 
+// Cache one folded string per row to avoid converting every cell to a
+// QVariant and running a regular expression on each keystroke.
+class Search final : public QSortFilterProxyModel {
+    QString needle;
+public:
+    using QSortFilterProxyModel::QSortFilterProxyModel;
+    void search(const QString& text) {
+        needle=text.toCaseFolded();
+        invalidateFilter();
+    }
+    bool filterAcceptsRow(int row,const QModelIndex&) const override {
+        return needle.isEmpty() || static_cast<Rows*>(sourceModel())->matches(row,needle);
+    }
+};
+
 Window::Window() {
     setWindowTitle("gen_sv_ut  ·  验证工作台");
-    resize(1140,740);
-    setMinimumSize(760,510);
+    resize(1180,810);
+    setMinimumSize(790,550);
     auto shell=new QWidget;
     setCentralWidget(shell);
     auto layout=new QHBoxLayout(shell);
@@ -84,7 +124,7 @@ Window::Window() {
     nav->setAccessibleName("工作区导航");
     rail->addWidget(nav,1);
     auto mode=label("mode");
-    mode->setText("   只读预览    /    Qt 6");
+    mode->setText("   验证工作台    /    Qt 6");
     rail->addWidget(mode);
 
     auto body=new QVBoxLayout;
@@ -97,6 +137,12 @@ Window::Window() {
     module->setText("验证工作台");
     module->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     bar->addWidget(module,1);
+    save=new QPushButton("保存草稿");
+    save->setObjectName("draft");
+    preview=new QPushButton("预览回写");
+    preview->setObjectName("preview");
+    bar->addWidget(save);
+    bar->addWidget(preview);
     reload=new QPushButton("重新加载");
     reload->setShortcut(QKeySequence::Refresh);
     reload->setEnabled(false);
@@ -131,14 +177,12 @@ Window::Window() {
     body->addWidget(split,1);
     table=new QTableView;
     rows=new Rows(this);
-    proxy=new QSortFilterProxyModel(this);
+    proxy=new Search(this);
     proxy->setSourceModel(rows);
-    proxy->setFilterKeyColumn(-1);
-    proxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
     table->setModel(proxy);
-    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table->setSelectionMode(QAbstractItemView::SingleSelection);
+    table->setSelectionMode(QAbstractItemView::ExtendedSelection);
     table->setAlternatingRowColors(true);
     table->setShowGrid(false);
     table->setWordWrap(false);
@@ -165,6 +209,7 @@ Window::Window() {
     status->setMaximumHeight(58);
     body->addWidget(status);
 
+    initEditing(body);
     setStyleSheet(R"(
         QWidget { background:#f4f7fa; color:#192f47; font-size:14px; }
         #side, QListWidget, #brand, #mode { background:#142942; color:#d6e1ed; border:none; }
@@ -182,9 +227,11 @@ Window::Window() {
             selection-background-color:#cdece9; selection-color:#103745;
         }
         QPushButton { padding:7px 15px; }
+        #editorTools { border:none; spacing:4px; }
+        #editorTools QPushButton { padding:5px 9px; }
         QPushButton:hover { background:#e2ecf2; }
-        #open { background:#08756f; border-color:#08756f; color:white; }
-        #open:hover { background:#09605e; }
+        #open, #preview:enabled { background:#08756f; border-color:#08756f; color:white; }
+        #open:hover, #preview:hover:enabled { background:#09605e; }
         QPushButton:disabled { color:#8c9cad; }
         QLineEdit:focus, QPushButton:focus, QTableView:focus { border:1px solid #168d89; }
         QTableView { alternate-background-color:#f6f9fb; padding:0; }
@@ -202,54 +249,18 @@ Window::Window() {
         filter->setFocus(); filter->selectAll();
     });
     connect(filter,&QLineEdit::textChanged,this,[this](const QString& text){
-        proxy->setFilterFixedString(text);
+        proxy->search(text);
         table->selectRow(0);
         refreshDetails();
     });
     connect(table->selectionModel(),&QItemSelectionModel::currentRowChanged,this,&Window::refreshDetails);
+    connect(table->selectionModel(),&QItemSelectionModel::selectionChanged,this,&Window::updateActions);
     nav->setCurrentRow(Ports);
-}
-
-void Window::openProject(const QString& folder) {
-    if (busy || folder.isEmpty()) return;
-    const QString dir=QDir(folder).absolutePath();
-    busy=true;
-    open->setEnabled(false);
-    reload->setEnabled(false);
-    status->setText("正在读取工程…");
-    auto watch=new QFutureWatcher<Result>(this);
-    connect(watch,&QFutureWatcher<Result>::finished,this,[this,dir,watch]{
-        auto result=watch->result();
-        watch->deleteLater();
-        busy=false;
-        open->setEnabled(true);
-        if (result.error.isEmpty()) {
-            const bool changed=root!=dir;
-            root=dir;
-            document=result.data;
-            warnings=result.warnings;
-            const auto name=document.value("dut")["module"].toString();
-            module->setText(name);
-            module->setToolTip(name.toHtmlEscaped());
-            setWindowTitle(name+"  ·  gen_sv_ut");
-            path->setText(QDir::toNativeSeparators(root));
-            path->setToolTip(path->text().toHtmlEscaped());
-            status->setText(QString("%1   ·   %2 个 SV 源文件   ·   %3 条同步提示")
-                .arg(document.value("gui")["draft"].toBool()?"已载入草稿":"已同步")
-                .arg(document["file_hashes"].toObject().size()).arg(warnings.size()));
-            if (changed && nav->currentRow()!=Ports) nav->setCurrentRow(Ports);
-            else showPage(nav->currentRow());
-        } else {
-            status->setText("读取失败  ·  "+result.error);
-        }
-        status->setToolTip(status->text().toHtmlEscaped());
-        reload->setEnabled(!root.isEmpty());
-    });
-    watch->setFuture(QtConcurrent::run(readProject,dir));
 }
 
 void Window::showPage(int page) {
     if (page<0) return;
+    delegate->page=page;
     heading->setText(pages.at(page));
     table->setAccessibleName(heading->text());
     filter->clear();
@@ -260,6 +271,10 @@ void Window::showPage(int page) {
     const auto dut=document["dut"].toObject(), gui=document["gui"].toObject();
     const auto meta=document["sync_meta"].toObject();
     const auto sampling=gui["in_cond"].toString();
+    sample->setVisible(page==Instructions && !root.isEmpty());
+    sample->setText(sampling);
+    delegate->kinds.clear();
+    for (QJsonValue v : gui["instrs"].toArray()) delegate->kinds<<v["name"].toString();
     const auto add=[&](QStringList cells,QString detail={}) {
         if (detail.isEmpty()) {
             for (int i=0;i<cells.size();++i)
@@ -285,11 +300,12 @@ void Window::showPage(int page) {
         break;
     case Instructions:
         columns={"指令","输入拍数","输出延迟","首拍条件"};
-        hint="输入采样    "+(sampling.isEmpty()?QString("默认采样条件"):sampling);
+        hint="多输出延迟用空格分隔，条件中直接使用输入信号名";
         for (QJsonValue v : gui["instrs"].toArray())
             add({v["name"].toString(),v["beats"].toString(),v["lat"].toString(),v["cond"].toString()});
         break;
     case Stimulus:
+        hint="类型可填 fixed、rand、inside 或 dist，例如 (0:10,1:90)";
         columns={"信号","约束类型","取值"};
         for (QJsonValue v : gui["stim"].toArray())
             add({v["sig"].toString(),v["typ"].toString(),v["val"].toString()});
@@ -299,27 +315,14 @@ void Window::showPage(int page) {
         hint="选择用例查看参考模型代码和信号覆盖";
         for (QJsonValue name : meta["builtin_cases"].toArray())
             add({name.toString(),"","内置",""});
-        for (QJsonValue v : gui["cases"].toArray()) {
-            QStringList custom;
-            for (QJsonValue a : v["custom"].toArray())
-                custom << a["sig"].toString()+" = "+a["val"].toString();
-            const auto m=v["meta"].toObject();
-            auto code=v["rm_code"].toString();
-            if (code.isEmpty()) code="未配置自定义 RM 代码";
-            add({v["name"].toString(),v["kind"].toString(),
-                 m["origin"].toString()=="external"?"手写":"托管",custom.join(", ")},
-                QStringList{m["source_file"].toString(),m["rm_file"].toString(),
-                            custom.join("\n"),code}.join("\n").trimmed());
-        }
+        for (QJsonValue v : gui["cases"].toArray()) values.append(caseRow(v.toObject()));
         break;
     case Regression:
         columns={"用例","种子","事务数"};
         hint="工程保存的运行设置，仿真调度尚未接入";
-        if (!gui["run"].toObject().isEmpty()) {
+        if (!root.isEmpty()) {
             const auto run=gui["run"].toObject();
-            if (!run["case"].toString().isEmpty() || !run["seed"].toString().isEmpty() ||
-                !run["txn_num"].toString().isEmpty())
-                add({run["case"].toString(),run["seed"].toString(),run["txn_num"].toString()});
+            add({run["case"].toString(),run["seed"].toString(),run["txn_num"].toString()});
         }
         break;
     case Overview:
@@ -345,6 +348,8 @@ void Window::showPage(int page) {
     rows->replace(std::move(columns),std::move(values));
     table->selectRow(0);
     refreshDetails();
+    updateActions();
+    updateValidation();
 }
 
 void Window::refreshDetails() {
@@ -353,5 +358,275 @@ void Window::refreshDetails() {
     if (current.isValid()) details->setPlainText(current.data(Qt::UserRole).toString());
     else if (root.isEmpty()) details->setPlainText("打开工程后可浏览 DUT 端口、指令、激励和测试用例。");
     else details->setPlainText(rows->rowCount()?"没有匹配的记录":"当前工程没有此类记录");
+}
+
+void Window::initEditing(QVBoxLayout* body) {
+    history=new QUndoStack(this);
+    history->setUndoLimit(80);
+    delegate=new Delegate(table);
+    table->setItemDelegate(delegate);
+    auto tools=new QToolBar;
+    tools->setObjectName("editorTools");
+    body->insertWidget(4,tools);
+    auto button=[&](QString title,QString name) {
+        auto b=new QPushButton(title);
+        b->setObjectName(name);
+        tools->addWidget(b);
+        return b;
+    };
+    add=button("新增","add");
+    remove=button("删除","remove");
+    auto copy=button("复制","copy");
+    paste=button("粘贴","paste");
+    edit=button("信号 / RM","editCase");
+    tools->addSeparator();
+    auto undo=history->createUndoAction(this,"撤销");
+    auto redo=history->createRedoAction(this,"重做");
+    undo->setShortcuts(QKeySequence::Undo);
+    redo->setShortcuts(QKeySequence::Redo);
+    tools->addAction(undo);
+    tools->addAction(redo);
+    tools->addSeparator();
+    save->setShortcut(QKeySequence::Save);
+    preview->setShortcut(QKeySequence("Ctrl+Return"));
+    auto snapshot=button("复制配置","copyConfig");
+    snapshot->setToolTip("复制完整 JSON 文档，便于在冲突时保留本地编辑");
+    connect(snapshot,&QPushButton::clicked,this,[this]{
+        if (!root.isEmpty()) {
+            QApplication::clipboard()->setText(QString::fromUtf8(QJsonDocument(document).toJson()));
+            report("工程配置已复制到剪贴板");
+        }
+    });
+    sample=new QLineEdit;
+    sample->setObjectName("sampling");
+    sample->setPlaceholderText("输入采样条件    留空使用默认条件");
+    body->insertWidget(5,sample);
+    validation=label("validation");
+    validation->setStyleSheet("color:#a12c1a");
+    body->insertWidget(6,validation);
+
+    // The stack emits cleanChanged during destruction, after the central
+    // widget may be gone. Tie the callback to the status label's lifetime.
+    connect(history,&QUndoStack::cleanChanged,status,[this](bool clean){
+        setWindowModified(!clean);
+        report(clean?"无未保存的编辑":"有未保存的编辑    Ctrl+S 保存草稿    Ctrl+Enter 预览回写");
+    });
+    connect(sample,&QLineEdit::editingFinished,this,[this]{
+        if (nav->currentRow()==Instructions) change(Instructions,"in_cond",sample->text().trimmed());
+    });
+    connect(add,&QPushButton::clicked,this,[this]{ alterRows(false,false); });
+    connect(remove,&QPushButton::clicked,this,[this]{ alterRows(true,false); });
+    connect(paste,&QPushButton::clicked,this,[this]{ alterRows(false,true); });
+    connect(copy,&QPushButton::clicked,this,&Window::copyRows);
+    connect(edit,&QPushButton::clicked,this,&Window::caseEditor);
+    auto shortcut=[this](const QKeySequence& key,QPushButton* button) {
+        auto action=new QShortcut(key,table);
+        action->setContext(Qt::WidgetShortcut);
+        connect(action,&QShortcut::activated,button,&QPushButton::click);
+    };
+    shortcut(QKeySequence::Delete,remove);
+    shortcut(QKeySequence(Qt::Key_Insert),add);
+    shortcut(QKeySequence::Paste,paste);
+    shortcut(QKeySequence::Copy,copy);
+    connect(save,&QPushButton::clicked,this,[this]{
+        save->setFocus();
+        perform(Operation::Draft,root);
+    });
+    connect(preview,&QPushButton::clicked,this,[this]{
+        preview->setFocus();
+        if (validation->text().isEmpty()) perform(Operation::Preview,root);
+    });
+
+    rows->editable=[this](int row,int col) {
+        const int page=nav->currentRow(), i=row-offset();
+        if (busy || root.isEmpty() || i<0 || col>=fields(page).size()) return false;
+        if (page!=Cases) return true;
+        const QJsonValue item=document.value("gui")["cases"].toArray().at(i);
+        const auto m=item["meta"].toObject();
+        return m["origin"]!="external" || (col==1 && !m["multi_kind"].toBool() &&
+               !m["multi_rm"].toBool() && !m["rm_inherited_from_tc"].toBool());
+    };
+    rows->commit=[this](int r,int c,const QString& text){ editCell(r,c,text); };
+    watcher=new QFileSystemWatcher(this);
+    debounce=new QTimer(this);
+    debounce->setSingleShot(true);
+    auto schedule=[this]{ debounce->start(350); };
+    connect(watcher,&QFileSystemWatcher::fileChanged,this,schedule);
+    connect(watcher,&QFileSystemWatcher::directoryChanged,this,schedule);
+    auto timer=new QTimer(this);
+    timer->start(15000);
+    for (auto t : {timer,debounce})
+        connect(t,&QTimer::timeout,this,[this]{ perform(Operation::Poll,root); });
+}
+
+int Window::offset() const {
+    return nav->currentRow()==Cases?document.value("sync_meta")["builtin_cases"].toArray().size():0;
+}
+
+void Window::updateActions() {
+    const int page=nav->currentRow();
+    const bool active=!root.isEmpty();
+    const bool canAdd=active && page>=Instructions && page<=Cases;
+    add->setEnabled(canAdd);
+    paste->setEnabled(canAdd);
+    const auto selection=table->selectionModel()->selectedRows();
+    bool deletable=canAdd && !selection.isEmpty();
+    bool configurable=false;
+    if (page==Cases) {
+        const auto cases=document.value("gui")["cases"].toArray();
+        for (const auto& index : selection) {
+            const int i=proxy->mapToSource(index).row()-offset();
+            configurable=selection.size()==1 && i>=0 && i<cases.size();
+            if (i<0 || i>=cases.size() || cases.at(i)["meta"]["origin"]=="external") deletable=false;
+        }
+    }
+    edit->setEnabled(configurable);
+    remove->setEnabled(deletable);
+    save->setEnabled(active);
+    findChild<QPushButton*>("copyConfig")->setEnabled(active);
+}
+
+void Window::updateValidation() {
+    const auto message=validate(document.value("gui").toObject(),delegate->inputs);
+    validation->setText(message);
+    validation->setVisible(!message.isEmpty());
+    preview->setEnabled(!root.isEmpty() && message.isEmpty());
+}
+
+void Window::change(int page,const QString& key,const QJsonValue& next,int changedRow) {
+    const auto before=document.value("gui")[key];
+    if (before==next) return;
+    history->push(new Change([this,page,key,before,next,changedRow](bool forward){
+        const auto value=forward?next:before;
+        auto gui=document.value("gui").toObject();
+        gui[key]=value;
+        document["gui"]=gui;
+        if (nav->currentRow()!=page) nav->setCurrentRow(page);
+        else if (key=="in_cond") sample->setText(value.toString());
+        else if (changedRow>=0) {
+            const auto item=page==Regression?value.toObject():value.toArray().at(changedRow).toObject();
+            QStringList cells;
+            for (const auto& k : fields(page)) cells<<item[k].toString();
+            rows->updateRow(changedRow+offset(),page==Cases?caseRow(item):Row{cells,{}});
+            refreshDetails();
+        } else {
+            showPage(page);
+            return;
+        }
+        updateValidation();
+    }));
+}
+
+void Window::editCell(int row,int col,const QString& text) {
+    const auto page=nav->currentRow();
+    const auto key=fieldKey(page), field=fields(page).at(col);
+    const auto old=document.value("gui")[key];
+    if (page==Regression) {
+        auto data=old.toObject();
+        data[field]=text;
+        change(page,key,data,row);
+    } else {
+        const int i=row-offset();
+        auto data=old.toArray();
+        auto item=data.at(i).toObject();
+        item[field]=text;
+        if (page==Stimulus && field=="typ" && text=="rand") item["val"]="";
+        data[i]=item;
+        change(page,key,data,i);
+    }
+}
+
+void Window::copyRows() {
+    auto selection=table->selectionModel()->selectedRows();
+    std::sort(selection.begin(),selection.end(),[](const auto& a,const auto& b){return a.row()<b.row();});
+    QStringList lines;
+    QJsonArray copies;
+    const int page=nav->currentRow();
+    for (const auto& index : selection) {
+        QStringList cells;
+        const int n=page==Cases?2:proxy->columnCount();
+        for (int c=0;c<n;++c) cells<<index.siblingAtColumn(c).data().toString();
+        lines<<cells.join('\t');
+        if (page==Cases) {
+            const int i=proxy->mapToSource(index).row()-offset();
+            if (i<0) continue;
+            auto data=document.value("gui")["cases"].toArray().at(i).toObject();
+            data.remove("meta");
+            copies.append(data);
+        }
+    }
+    if (lines.isEmpty()) return;
+    auto mime=new QMimeData;
+    mime->setText(lines.join('\n'));
+    if (copies.size()==lines.size()) mime->setData("application/x-svut-cases",QJsonDocument(copies).toJson());
+    QApplication::clipboard()->setMimeData(mime);
+}
+
+void Window::alterRows(bool erase,bool fromClipboard) {
+    const int page=nav->currentRow();
+    const auto key=fieldKey(page);
+    const auto keys=fields(page);
+    auto data=document.value("gui")[key].toArray();
+    int target=data.size();
+    if (erase) {
+        QList<int> indices;
+        for (const auto& index : table->selectionModel()->selectedRows()) {
+            const int i=proxy->mapToSource(index).row()-offset();
+            if (i<0 || data.at(i)["meta"]["origin"]=="external") return;
+            indices<<i;
+        }
+        if (indices.empty()) return;
+        std::sort(indices.begin(),indices.end(),std::greater<int>());
+        target=indices.last();
+        for (auto i : indices) data.removeAt(i);
+    } else if (fromClipboard) {
+        const auto mime=QApplication::clipboard()->mimeData();
+        if (!mime) return;
+        const auto copied=QJsonDocument::fromJson(mime->data("application/x-svut-cases")).array();
+        if (page==Cases && !copied.isEmpty()) {
+            for (QJsonValue row : copied) {
+                auto item=row.toObject();
+                item.remove("meta");
+                data.append(item);
+            }
+        } else {
+            for (const auto& line : mime->text().split('\n',Qt::SkipEmptyParts)) {
+                if (line.trimmed().isEmpty()) continue;
+                const auto parts=line.split('\t');
+                if (parts.size()>keys.size()) { report("粘贴失败，请按表格列顺序使用制表符分隔"); return; }
+                QJsonObject item;
+                for (int i=0;i<keys.size();++i) item[keys[i]]=parts.value(i).trimmed();
+                if (page==Cases) { item["custom"]=QJsonArray{}; item["rm_code"]=""; }
+                data.append(item);
+            }
+        }
+    } else {
+        QJsonObject item;
+        for (const auto& k : keys) item[k]="";
+        if (page==Instructions) { item["beats"]="1"; item["lat"]="0"; }
+        if (page==Stimulus) item["typ"]="rand";
+        if (page==Cases) { item["custom"]=QJsonArray{}; item["rm_code"]=""; }
+        data.append(item);
+    }
+    change(page,key,data);
+    if (rows->rowCount()) {
+        const auto index=proxy->index(std::min<int>(target+offset(),rows->rowCount()-1),0);
+        table->selectRow(index.row());
+        table->scrollTo(index);
+        if (!erase && !fromClipboard) table->edit(index);
+    }
+}
+
+void Window::caseEditor() {
+    const auto selected=table->selectionModel()->selectedRows();
+    if (selected.size()!=1) return;
+    const int i=proxy->mapToSource(selected.first()).row()-offset();
+    auto data=document.value("gui")["cases"].toArray();
+    if (i<0 || i>=data.size()) return;
+    auto item=data.at(i).toObject();
+    if (editCase(this,item,document)) {
+        data[i]=item;
+        change(Cases,"cases",data,i);
+    }
 }
 } // namespace svut::desktop

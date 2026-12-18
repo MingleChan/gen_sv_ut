@@ -4,10 +4,51 @@
 #include <QAbstractItemModelTester>
 
 #define CHECK(condition) do { if (!(condition)) { qCritical() << __LINE__ << #condition; return 1; } } while(false)
+// Same workload and timing boundaries as bench_desktop.py.
+int benchmark(const QString& root) {
+    svut::desktop::Window window;
+    window.show();
+    window.openProject(root);
+    CHECK(QTest::qWaitFor([&]{return !window.loading();},30000));
+    auto nav=window.findChild<QListWidget*>();
+    auto table=window.findChild<QTableView*>();
+    auto model=table->model();
+    nav->setCurrentRow(0);
+    QApplication::processEvents();
+    CHECK(nav->currentRow()==0 && window.isVisible() && table->isVisible() && window.windowHandle()->isExposed());
+    auto filter=window.findChild<QLineEdit*>();
+    const int count=model->rowCount();
+    CHECK(count>=100 && model->index(0,0).data().toString()=="data_0");
+    CHECK(model->index(count-1,0).data().toString()=="data_"+QString::number(count-1));
+    auto measure=[](const char* name,auto fn) {
+        QList<double> ms;
+        for (int i=0;i<21;++i) {
+            QElapsedTimer clock;
+            clock.start();
+            fn(i);
+            QApplication::processEvents();
+            QApplication::sendPostedEvents(nullptr,QEvent::UpdateRequest);
+            ms<<clock.nsecsElapsed()/1e6;
+        }
+        std::sort(ms.begin(),ms.end());
+        qInfo()<<"Qt"<<name<<ms[10]<<ms[19];
+    };
+    measure("filter",[&](int i){filter->setText("data_"+QString::number(i%10));});
+    CHECK(model->rowCount()==1);
+    nav->setCurrentRow(2);
+    QApplication::processEvents();
+    CHECK(nav->currentRow()==2 && table->isVisible() && model->rowCount()==count);
+    measure("edit",[&](int i){model->setData(model->index(0,2),QString::number(i+1));});
+    CHECK(model->index(0,2).data().toString()=="21");
+    CHECK(window.findChild<QPushButton*>("preview")->isEnabled());
+    return 0;
+}
+
 
 int main(int argc,char** argv) {
     QApplication app(argc,argv);
     const auto args=app.arguments();
+    if (args.size()==3 && args.at(1)=="--bench") return benchmark(args.at(2));
     CHECK(args.size()==3);
     QTemporaryDir tmp;
     CHECK(tmp.isValid());
@@ -67,5 +108,124 @@ int main(int argc,char** argv) {
     nav->setCurrentRow(4);
     CHECK(model->index(0,1).data().toString()=="42");
     CHECK(!window.grab().isNull());
+    auto button=[&](const char* name){ return window.findChild<QPushButton*>(name); };
+    auto content=[](const QString& file){
+        QFile f(file);
+        if (!f.open(QIODevice::ReadOnly)) return QByteArray();
+        return f.readAll();
+    };
+    auto history=window.findChild<QUndoStack*>();
+    auto sample=window.findChild<QLineEdit*>("sampling");
+    const auto proto=root+"/tb/env/dut_protocol.sv";
+    const auto original=content(proto);
+    nav->setCurrentRow(1);
+    CHECK(model->setData(model->index(0,1),"-1"));
+    CHECK(!button("preview")->isEnabled());
+    history->undo();
+    CHECK(button("preview")->isEnabled() && history->isClean());
+    history->redo();
+    CHECK(!button("preview")->isEnabled());
+    history->undo();
+    sample->setText("din[1]");
+    emit sample->editingFinished();
+    QApplication::clipboard()->setText("sub\t1\t0\tdin[0]\nmul\t1\t1\t!din[0]");
+    button("paste")->click();
+    CHECK(model->rowCount()==3);
+    table->sortByColumn(0,Qt::AscendingOrder);
+    table->selectRow(1);
+    CHECK(model->index(1,0).data().toString()=="mul");
+    button("remove")->click();
+    CHECK(model->rowCount()==2 && model->index(1,0).data().toString()=="sub");
+    history->undo();
+    CHECK(model->rowCount()==3);
+    nav->setCurrentRow(2);
+    table->edit(model->index(0,0));
+    auto editor=table->findChild<QLineEdit*>();
+    CHECK(editor && editor->completer() && editor->completer()->model()->rowCount()==2);
+    QTest::keyClick(editor,Qt::Key_Escape);
+    CHECK(model->setData(model->index(0,2),"3"));
+    nav->setCurrentRow(3);
+    CHECK(!model->flags(model->index(0,0)).testFlag(Qt::ItemIsEditable));
+    table->selectRow(1);
+    CHECK(model->setData(model->index(1,1),"add"));
+    CHECK(button("editCase")->isEnabled());
+    bool edited=false;
+    QTimer::singleShot(0,[&]{
+        auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
+        if (!dialog) return;
+        auto code=dialog->findChild<QPlainTextEdit*>("rmCode");
+        for (auto b : dialog->findChildren<QPushButton*>())
+            if (b->text()=="填入模板") b->click();
+        edited=code && code->toPlainText().contains("function void calc_expected");
+        if (edited) code->setPlainText(code->toPlainText().replace("endfunction","    exp_txn.dout = in_txn.din;\nendfunction"));
+        dialog->findChild<QPlainTextEdit*>("custom")->setPlainText("din = 2");
+        dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+        if (dialog->isVisible()) dialog->reject();
+    });
+    button("editCase")->click();
+    CHECK(edited && model->index(1,3).data().toString().contains("din = 2"));
+    button("copy")->click();
+    button("paste")->click();
+    CHECK(model->rowCount()==3 && !button("preview")->isEnabled());
+    history->undo();
+    CHECK(model->rowCount()==2 && button("preview")->isEnabled());
+    button("draft")->click();
+    CHECK(wait() && history->isClean() && content(proto)==original);
+    CHECK(QJsonDocument::fromJson(content(cfg.fileName())).object().value("gui")["draft"].toBool());
+    const auto testcase=root+"/tb/tests/tc_sample.sv";
+    auto review=[&](bool accept) {
+        bool found=false;
+        QTimer timer;
+        QObject::connect(&timer,&QTimer::timeout,&window,[&]{
+            auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
+            if (!dialog) return;
+            auto diff=dialog->findChild<QPlainTextEdit*>("diff");
+            found=diff && diff->toPlainText().contains("tc_sample.sv");
+            if (found && accept) dialog->findChild<QPushButton*>("apply")->click();
+            else dialog->reject();
+        });
+        timer.start(10);
+        button("preview")->click();
+        const bool ok=wait();
+        if (!found) qWarning()<<status->text();
+        return ok && found;
+    };
+    CHECK(review(false) && !QFile::exists(testcase) && content(proto)==original);
+    CHECK(review(true));
+    CHECK(content(testcase).contains("exp_txn.dout = in_txn.din;"));
+    CHECK(content(proto).contains("vif.mon_cb.din[1]"));
+    CHECK(!QJsonDocument::fromJson(content(cfg.fileName())).object().value("gui")["draft"].toBool());
+    nav->setCurrentRow(1);
+    auto external=[&](char from,char to){
+        auto bytes=content(proto);
+        bytes.replace(QByteArray("vif.mon_cb.din[")+from+"]",QByteArray("vif.mon_cb.din[")+to+"]");
+        QFile file(proto);
+        return file.open(QIODevice::WriteOnly) && file.write(bytes)==bytes.size();
+    };
+    CHECK(external('1','2'));
+    CHECK(QTest::qWaitFor([&]{return sample->text()=="din[2]";},5000));
+    CHECK(model->setData(model->index(0,1),"4"));
+    CHECK(external('2','3'));
+    CHECK(QTest::qWaitFor([&]{return status->text().contains("磁盘");},5000));
+    CHECK(model->index(0,1).data().toString()=="4");
+    auto saved=content(cfg.fileName());
+    button("draft")->click();
+    CHECK(wait() && status->text().contains("Stale") && saved==content(cfg.fileName()));
+    CHECK(!history->isClean());
+    button("copyConfig")->click();
+    CHECK(QJsonDocument::fromJson(QApplication::clipboard()->text().toUtf8()).object()
+          .value("gui")["instrs"].toArray().at(0)["beats"]=="4");
+    // Leave the undo stack dirty to exercise shutdown after discarding edits.
+    const auto beforeClose=content(proto);
+    bool discarded=false;
+    QTimer::singleShot(0,[&]{
+        if (auto box=qobject_cast<QMessageBox*>(app.activeModalWidget())) {
+            discarded=true;
+            box->button(QMessageBox::Discard)->click();
+        }
+    });
+    CHECK(window.close() && discarded && !window.isVisible());
+    CHECK(saved==content(cfg.fileName()) && beforeClose==content(proto));
+
     return 0;
 }

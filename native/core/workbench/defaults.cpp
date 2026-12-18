@@ -1,3 +1,4 @@
+#include "core/rm_template.hpp"
 #include "core/workbench/detail.hpp"
 
 namespace svut::wb {
@@ -34,3 +35,18 @@ virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);
 endfunction)sv";
 }
 } // namespace svut::wb
+
+namespace svut {
+std::string rm_template(const std::string& instructions, const std::string& testcase) {
+    const auto row=wb::J::parse(testcase);
+    const auto kind=wb::val(row,"kind");
+    const auto meta=row.value("meta",wb::J::object());
+    auto fn=wb::val(meta,"rm_fn");
+    if (fn.empty()) {
+        const auto models=wb::models(wb::J::parse(instructions),false);
+        if (!kind.empty() && !models.contains(kind)) wb::fail("Invalid instruction: "+kind);
+        fn=kind.empty()?wb::Model{}.fn:models.at(kind).fn;
+    }
+    return wb::default_code(fn,kind);
+}
+}
