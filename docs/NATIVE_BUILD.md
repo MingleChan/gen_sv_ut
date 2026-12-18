@@ -1,6 +1,6 @@
 # 编译原生预览版
 
-P1 提供 CLI 入口和数据模型。仅支持 --help、-h 和 --version，其他调用返回 2。生产工程仍使用 gen_sv_ut.py。核心和 CLI 无 Qt 依赖，测试对照使用 Python 3.12 以上。CMake 最低 3.23。
+P2 已实现核心数据模型和 RTL 解析器。发布入口目前仅支持 --help、-h 和 --version，其他调用返回 2。生产工程仍使用 gen_sv_ut.py。核心和 CLI 无 Qt 依赖，测试对照使用 Python 3.12 以上。CMake 最低 3.23。
 
 ## 本机开发
 
@@ -13,7 +13,7 @@ ctest --test-dir .work/release -C Release --output-on-failure
 cmake --install .work/release --config Release --prefix .work/install
 ```
 
-确认 CTest 列出 model_parity。缺少合适的 Python 时只运行三项 CLI 测试。发布构建可通过 -DBUILD_TESTING=OFF 关闭测试。
+确认 CTest 列出 model_parity、parser_parity、parser_edges。缺少合适的 Python 时只运行三项 CLI 测试。发布构建可通过 -DBUILD_TESTING=OFF 关闭测试。
 
 ## CentOS 7
 
@@ -24,7 +24,7 @@ export PATH=/opt/rh/devtoolset-10/root/usr/bin:$PATH
 cmake --preset el7
 cmake --build .work/el7
 ctest --test-dir .work/el7 --output-on-failure
-bash tools/check-el7-abi.sh .work/el7/gen_sv_ut .work/el7/model_probe
+bash tools/check-el7-abi.sh .work/el7/gen_sv_ut .work/el7/model_probe .work/el7/parser_probe
 cmake --install .work/el7 --prefix .work/centos7
 ```
 
@@ -39,3 +39,14 @@ xvfb-run -a .work/qt/qt_probe
 ```
 
 Debian 13 Qt 6.8.2 的 QtCore 导入 GLIBC_2.35 等超限符号。该库不能用于 CentOS 7 发布。需要在目标 ABI 下另建 Qt、xcb 插件及相应依赖，并在 EL7 复测。
+
+## P2 解析验证
+
+parser_probe 只用于开发测试，未包含在安装目标中。首个参数是 DUT 文件路径。其余选项可以是 -m、-I、-D、--clk、--rst、--rst_pol 及 -E。-E 输出预处理文本，默认以 NUL 分隔字段，供 Python 对照测试读取。以下命令适用于 Linux Release 构建。
+
+```sh
+.work/release/parser_probe examples/bus.sv -E
+.work/release/parser_probe examples/demo_alu.sv -m demo_alu | tr '\0' '\n'
+python3 native/tests/parser_parity.py .work/release/parser_probe
+python3 native/tests/parser_edges.py .work/release/parser_probe
+```

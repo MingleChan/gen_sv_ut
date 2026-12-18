@@ -9,7 +9,13 @@ else()
     add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-add_library(svut_core STATIC native/core/model.cpp)
+add_library(svut_core STATIC
+    native/core/model.cpp
+    native/core/sv_text.cpp
+    native/core/preprocessor.cpp
+    native/core/declarations.cpp
+    native/core/parser.cpp
+)
 target_include_directories(svut_core PUBLIC native)
 add_executable(gen_sv_ut native/cli/main.cpp)
 target_compile_definitions(gen_sv_ut PRIVATE SVUT_VERSION="${PROJECT_VERSION}-dev")
@@ -31,8 +37,14 @@ if(BUILD_TESTING)
     set_tests_properties(cli_reject PROPERTIES WILL_FAIL TRUE)
     add_executable(model_probe native/tests/model_probe.cpp)
     target_link_libraries(model_probe PRIVATE svut_core)
+    add_executable(parser_probe native/tests/parser_probe.cpp)
+    target_link_libraries(parser_probe PRIVATE svut_core)
     find_package(Python3 3.12 COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME parser_edges COMMAND "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/native/tests/parser_edges.py" $<TARGET_FILE:parser_probe>)
+        add_test(NAME parser_parity COMMAND "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/native/tests/parser_parity.py" $<TARGET_FILE:parser_probe>)
         add_test(NAME model_parity COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/native/tests/parity.py" $<TARGET_FILE:model_probe>)
     endif()

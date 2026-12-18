@@ -1,6 +1,6 @@
 # 原生迁移进度
 
-**P1 已完成，停在 P2 之前。建议下一轮切换到 Extra High。** 工作分支 refactor/native，参考提交 e9dca22。尚未切换生产入口或改动测试、模板、示例。原生 CLI 预览版仅支持帮助和版本查询。
+**P2 已完成，停在 P3 之前。建议下一轮切换到 High。** 工作分支 refactor/native，参考提交 e9dca22。尚未切换生产入口或改动测试、模板、示例。原生 CLI 预览版仅支持帮助和版本查询。
 
 ## 验证记录
 
@@ -29,6 +29,16 @@ EL7 构建参考为 quay.io/pypa/manylinux2014_x86_64@sha256:87d00d62fe5a878c2ac
 
 Qt 6.8.2 在 Debian 13 的 Xvfb/xcb 环境通过窗口试验，但该发行版 QtCore 超过 EL7 上限。EL7 的 Qt 专用构建和桌面验收仍待完成。Windows x64 已有构建配置，尚未在 Windows 上执行。新增 CI 尚未远端运行。
 
+## P2 原生解析器
+
+入口为 `native/core/parser.hpp` 的 `svut::preprocess` 和 `svut::parse_file`。返回值分别为预处理文本和完整 DutInfo。每次调用独立建立宏表。ParseOptions 的 warn 回调接收含 [WARN] 前缀、不含末尾换行的警告。调用者需显式设置回调以展示警告。解析失败抛出 ParseError。核心不依赖 Python、Qt 或第三方解析库。
+
+- 对照 Python 参考实现的 59 个场景逐个比较预处理文本、完整 DUT 字段、退出码和诊断。118 次比较全部一致，含 21 项预期解析失败与一个 10,000 数据端口用例。
+- Debian 13 Release、Debian 13 ASan/UBSan、EL7 Release 均通过 6 项 CTest。EL7 解析探针最高导入 GLIBC_2.14、GLIBCXX_3.4.18、CXXABI_1.3.5。独立 CentOS 7.9 容器成功解析 4 个仓库示例及 10,002 个总端口的合成输入。
+- parser_edges 单独验证有意修正的行为。属性扫描跳过字符串及 @(*)，避免跨模块误删。缺失 endmodule 时不会借用下一个模块的结束符。缺失文件与目录输入返回可读错误。
+- 维持当前工具的轻量 SV 子集。仅展开同一预处理文本中无参数、无外部端口的简单 interface.modport。保留 64 层 include 上限，原生宏展开另设 256 层嵌套保护。未支持完整 SystemVerilog 语义展开。
+- 本机临时计时使用 Python 3.12.14 与 GCC 14.2 Release，按 benchmarks/generate.py 构造 32 位交替输入输出，加 clk 和 rst_n。仅调用各自 parse_file，含读取与预处理，各预热一次，11 次取中位数。100、1,000、10,000 个数据端口分别为 Python 0.754、8.662、86.521 ms 和原生 0.066、0.833、10.457 ms。未计进程启动、渲染和工程写入，数据不代表完整生成性能。
+
 ## 下一步
 
-P2 从 core/parser.py 开始，在原生核心中实现预处理、顶层识别、端口及参数解析和诊断。保留 interface 展开名称与原始成员的映射。通过现有样例和异常输入对照 Python，进入 P3 前按 [迁移计划](MIGRATION_PLAN.md) 停下交接。
+P3 使用 High。先接入 ParseOptions 与 CLI 参数，再迁移 core/generator.py、core/template.py 和 TODO 收集。保持模板路径、用户模板覆盖及嵌套指令，验证生成内容与 SV 静态检查。P4 实现写入保护之前，原生入口不能静默覆盖现有工程。进入 P4 前按 [迁移计划](MIGRATION_PLAN.md) 暂停交接。

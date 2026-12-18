@@ -37,10 +37,10 @@ jobs:
               cmake --preset el7 -B /build
               cmake --build /build
               ctest --test-dir /build --output-on-failure
-              bash tools/check-el7-abi.sh /build/gen_sv_ut /build/model_probe
+              bash tools/check-el7-abi.sh /build/gen_sv_ut /build/model_probe /build/parser_probe
             '
       - name: Launch on a clean CentOS 7 runtime
         run: |
-          docker run --rm --network none -v "$PWD/.work/el7:/build:ro" \
+          docker run --rm --network none -v "$PWD/.work/el7:/build:ro" -v "$PWD/examples:/examples:ro" \
             quay.io/centos/centos@sha256:e4ca2ed0202e76be184e75fb26d14bf974193579039d5573fb2348664deef76e \
-            /build/gen_sv_ut --version
+            bash -ec '/build/gen_sv_ut --version && /build/parser_probe /examples/bus.sv >/dev/null'
