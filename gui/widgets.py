@@ -372,7 +372,7 @@ class GridTable(ttk.Frame):
         tree.bind("<Leave>", self.leave)
         keys = {c["key"]:i for i,c in enumerate(columns)}
         controls = {c["key"]:("menu" if c.get("menu") else c["kind"])
-                    for c in columns if c["kind"] in ("button","combo")}
+                    for c in columns if c["kind"] == "button"}
 
         def enabled(iid, key):
             check = columns[keys[key]].get("enabled")
