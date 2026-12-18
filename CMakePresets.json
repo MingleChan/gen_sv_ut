@@ -1,0 +1,25 @@
+{
+  "version": 4,
+  "configurePresets": [
+    {
+      "name": "release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/.work/${presetName}",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"}
+    },
+    {
+      "name": "el7",
+      "inherits": "release",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "/opt/rh/devtoolset-10/root/usr/bin/g++",
+        "CMAKE_CXX_FLAGS": "-march=x86-64"
+      }
+    },
+    {
+      "name": "windows-x64",
+      "inherits": "release",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64"
+    }
+  ]
+}

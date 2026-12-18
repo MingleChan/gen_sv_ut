@@ -1,0 +1,46 @@
+name: native
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            preset: release
+          - os: windows-2022
+            preset: windows-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cmake --preset ${{ matrix.preset }}
+      - run: cmake --build .work/${{ matrix.preset }} --config Release
+      - run: ctest --test-dir .work/${{ matrix.preset }} -C Release --output-on-failure
+      - run: cmake --install .work/${{ matrix.preset }} --config Release --prefix .work/install
+  centos7:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test with EL7 toolchain
+        run: |
+          mkdir -p .work/el7
+          python3 -m pip install --target .work/tools cmake==3.31.6 ninja==1.11.1.4
+          docker run --rm --network none -v "$PWD:/src:ro" -v "$PWD/.work/el7:/build" -w /src \
+            quay.io/pypa/manylinux2014_x86_64@sha256:87d00d62fe5a878c2ac82a1b6dd025b930ff665db6204298eff11f5d13cd0c35 \
+            bash -ec '
+              export PATH=/src/.work/tools/cmake/data/bin:/src/.work/tools/bin:/opt/rh/devtoolset-10/root/usr/bin:/opt/python/cp312-cp312/bin:$PATH
+              cmake --preset el7 -B /build
+              cmake --build /build
+              ctest --test-dir /build --output-on-failure
+              bash tools/check-el7-abi.sh /build/gen_sv_ut /build/model_probe
+            '
+      - name: Launch on a clean CentOS 7 runtime
+        run: |
+          docker run --rm --network none -v "$PWD/.work/el7:/build:ro" \
+            quay.io/centos/centos@sha256:e4ca2ed0202e76be184e75fb26d14bf974193579039d5573fb2348664deef76e \
+            /build/gen_sv_ut --version

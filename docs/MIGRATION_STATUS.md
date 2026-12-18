@@ -1,6 +1,6 @@
 # 原生迁移进度
 
-**P0 已完成，停在 P1 之前。建议下一轮切换到 Medium。** 工作分支 refactor/native，参考提交 e9dca22。尚未切换生产入口或改动测试、模板、示例。当前 C++ 代码仅用于兼容性试验。
+**P1 已完成，停在 P2 之前。建议下一轮切换到 Extra High。** 工作分支 refactor/native，参考提交 e9dca22。尚未切换生产入口或改动测试、模板、示例。原生 CLI 预览版仅支持帮助和版本查询。
 
 ## 验证记录
 
@@ -23,6 +23,12 @@ python3 benchmarks/fixed.py -n 10000
 
 EL7 构建参考为 quay.io/pypa/manylinux2014_x86_64@sha256:87d00d62fe5a878c2ac82a1b6dd025b930ff665db6204298eff11f5d13cd0c35，编译器路径 /opt/rh/devtoolset-10/root/usr/bin/g++。云端 Docker 的 vfs 存储驱动逐层复制会超出磁盘容量，本次使用同一镜像合并后的文件系统 svut-p0-el7:local，需显式设置编译器 PATH。独立运行镜像为 quay.io/centos/centos@sha256:e4ca2ed0202e76be184e75fb26d14bf974193579039d5573fb2348664deef76e。两个容器共享宿主机内核。详见 [复测命令](COMPATIBILITY.md)。
 
+## P1 构建与模型
+
+[构建说明](NATIVE_BUILD.md)。使用 CMake 3.31.6 和 Ninja，Debian 13 GCC 14.2 与 EL7 GCC 10.2.1 各通过 4 项 CTest。对照 3 个参数、128 个端口，共 876 行。干净的 CentOS 7.9 容器通过 CLI 和模型探针启动验证。CLI 导入最高 GLIBC_2.2.5、GLIBCXX_3.4.9，模型探针最高 GLIBC_2.14、GLIBCXX_3.4.11、CXXABI_1.3.5。
+
+Qt 6.8.2 在 Debian 13 的 Xvfb/xcb 环境通过窗口试验，但该发行版 QtCore 超过 EL7 上限。EL7 的 Qt 专用构建和桌面验收仍待完成。Windows x64 已有构建配置，尚未在 Windows 上执行。新增 CI 尚未远端运行。
+
 ## 下一步
 
-先完成 P1 的 CMake/Ninja 工程、无 Qt 核心与 CLI 骨架，逐项验证 core/model.py 对应的数据模型和文本输出。构建配置区分 Linux EL7 与 Windows x64。尽早试验独立 Qt 6 最小窗口，检查旧平台的工具链、X11 和插件要求。GCC 10 只验证了探针使用的特性，后续若需更新的 C++20 能力，优先升级面向 EL7 的构建工具链，保持执行机 ABI 不变。进入 P2 前按 [迁移计划](MIGRATION_PLAN.md) 再停下交接。
+P2 从 core/parser.py 开始，在原生核心中实现预处理、顶层识别、端口及参数解析和诊断。保留 interface 展开名称与原始成员的映射。通过现有样例和异常输入对照 Python，进入 P3 前按 [迁移计划](MIGRATION_PLAN.md) 停下交接。
