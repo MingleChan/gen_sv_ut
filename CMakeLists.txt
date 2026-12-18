@@ -9,18 +9,28 @@ else()
     add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
+include(cmake/embed.cmake)
 add_library(svut_core STATIC
     native/core/model.cpp
     native/core/sv_text.cpp
     native/core/preprocessor.cpp
     native/core/declarations.cpp
     native/core/parser.cpp
+    native/core/generator.cpp
+    native/core/template.cpp
+    native/core/project.cpp
+    native/core/digest.cpp
 )
-target_include_directories(svut_core PUBLIC native)
+target_include_directories(svut_core PUBLIC native PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+option(SVUT_PORTABLE_SHA "Disable runtime selection of hardware SHA-256" OFF)
+if(SVUT_PORTABLE_SHA)
+    target_compile_definitions(svut_core PRIVATE SVUT_PORTABLE_SHA)
+endif()
 add_executable(gen_sv_ut native/cli/main.cpp)
 target_compile_definitions(gen_sv_ut PRIVATE SVUT_VERSION="${PROJECT_VERSION}-dev")
 target_link_libraries(gen_sv_ut PRIVATE svut_core)
 install(TARGETS gen_sv_ut RUNTIME DESTINATION bin)
+install(FILES native/third_party/PicoSHA2-LICENSE.txt DESTINATION licenses)
 
 option(SVUT_QT_PROBE "Build a standalone Qt Widgets compatibility probe" OFF)
 if(SVUT_QT_PROBE)
@@ -41,6 +51,8 @@ if(BUILD_TESTING)
     target_link_libraries(parser_probe PRIVATE svut_core)
     find_package(Python3 3.12 COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME generation_parity COMMAND "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/native/tests/generation.py" $<TARGET_FILE:gen_sv_ut>)
         add_test(NAME parser_edges COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/native/tests/parser_edges.py" $<TARGET_FILE:parser_probe>)
         add_test(NAME parser_parity COMMAND "${Python3_EXECUTABLE}"

@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -m pip install pyslang==12.2.0
+        if: runner.os == 'Linux'
       - run: cmake --preset ${{ matrix.preset }}
       - run: cmake --build .work/${{ matrix.preset }} --config Release
       - run: ctest --test-dir .work/${{ matrix.preset }} -C Release --output-on-failure
@@ -43,4 +45,9 @@ jobs:
         run: |
           docker run --rm --network none -v "$PWD/.work/el7:/build:ro" -v "$PWD/examples:/examples:ro" \
             quay.io/centos/centos@sha256:e4ca2ed0202e76be184e75fb26d14bf974193579039d5573fb2348664deef76e \
-            bash -ec '/build/gen_sv_ut --version && /build/parser_probe /examples/bus.sv >/dev/null'
+            bash -ec '
+              /build/gen_sv_ut --version
+              /build/parser_probe /examples/bus.sv >/dev/null
+              /build/gen_sv_ut -f /examples/demo_alu.sv -o /tmp/ut
+              test -s /tmp/ut/tb/tb_top.sv && test -s /tmp/ut/.ut-state.json
+            '

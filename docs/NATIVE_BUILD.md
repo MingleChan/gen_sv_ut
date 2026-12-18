@@ -1,6 +1,6 @@
 # 编译原生预览版
 
-P2 已实现核心数据模型和 RTL 解析器。发布入口目前仅支持 --help、-h 和 --version，其他调用返回 2。生产工程仍使用 gen_sv_ut.py。核心和 CLI 无 Qt 依赖，测试对照使用 Python 3.12 以上。CMake 最低 3.23。
+P3 原生 CLI 已可从 RTL 创建新工程，默认模板内嵌在可执行文件中。生成时无需 Python 或 Qt。生产入口仍为 gen_sv_ut.py。对照测试使用 Python 3.12 以上，构建需要 CMake 3.23 以上。
 
 ## 本机开发
 
@@ -13,7 +13,7 @@ ctest --test-dir .work/release -C Release --output-on-failure
 cmake --install .work/release --config Release --prefix .work/install
 ```
 
-确认 CTest 列出 model_parity、parser_parity、parser_edges。缺少合适的 Python 时只运行三项 CLI 测试。发布构建可通过 -DBUILD_TESTING=OFF 关闭测试。
+确认 CTest 列出 model_parity、parser_parity、parser_edges 和 generation_parity。缺少合适的 Python 时只运行三项 CLI 测试。发布构建可通过 -DBUILD_TESTING=OFF 关闭测试。
 
 ## CentOS 7
 
@@ -50,3 +50,24 @@ parser_probe 只用于开发测试，未包含在安装目标中。首个参数�
 python3 native/tests/parser_parity.py .work/release/parser_probe
 python3 native/tests/parser_edges.py .work/release/parser_probe
 ```
+
+## P3 新建工程
+
+在仓库根目录运行以下命令。Windows 使用安装目录内对应的 gen_sv_ut.exe。每次生成都要指定尚不存在的目录，省略 -o 时默认为当前目录下的 ut_<模块名>。
+
+```sh
+.work/install/bin/gen_sv_ut --help
+.work/install/bin/gen_sv_ut -f examples/demo_alu.sv -o .work/demo-new
+.work/install/bin/gen_sv_ut -f examples/demo_alu.sv -t templates -o .work/demo-external
+```
+
+-t 选用指定目录下的整套模板。支持 @@VAR@@、FOR、IF 和 IFNOT，嵌套上限 256 层。可重复传入 -I 和 -D，支持 -m、--clk、--rst、--rst_pol。原生版本会拒绝已有目录、--update、--force、--dry-run 和 --gui。需要这些功能时继续使用 gen_sv_ut.py。生成工程内的 sim/uvs_tools.py 和对应的 Makefile 功能仍需要 Python，计划在 P7 迁移。
+
+安装 pyslang 12.2.0 后 generation_parity 会自动增加 10 组 SV 静态检查。未安装时仅跳过该部分。可从 Linux 开发环境单独复测生成与端到端耗时。
+
+```sh
+python3 native/tests/generation.py .work/release/gen_sv_ut
+python3 native/tests/bench_generate.py .work/release/gen_sv_ut --runs 7
+```
+
+状态文件使用 SHA-256。native/third_party 中的 [PicoSHA2 v1.0.1](https://github.com/okdshin/PicoSHA2/tree/v1.0.1) 保留 MIT 许可，调整为 32 位运算字并增加整块输入接口。安装包包含其许可证。GCC x86_64 构建在 CPU 具备 SHA、SSSE3 和 SSE4.1 时调用 Jeffrey Walton 公开到公有领域的 [SHA-Intrinsics](https://github.com/noloader/SHA-Intrinsics/blob/master/sha256-x86.c) 分块函数。可选指令仅用于该函数。其他 CPU 和 MSVC 使用通用实现。可在 CMake 配置时加 -DSVUT_PORTABLE_SHA=ON 强制验证通用路径。

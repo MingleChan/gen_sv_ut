@@ -1,17 +1,152 @@
-#include <iostream>
-#include <string_view>
+#include "core/parser.hpp"
+#include "core/project.hpp"
+#include "core/sv_text.hpp"
 
-int main(int argc, char** argv) {
-    const std::string_view arg = argc == 2 ? argv[1] : "";
-    if (arg == "--version") {
-        std::cout << "gen_sv_ut " SVUT_VERSION "\n";
-        return 0;
-    }
-    if (arg == "--help" || arg == "-h") {
-        std::cout << "Usage: gen_sv_ut [--help | --version]\n"
-                     "Native preview. Use gen_sv_ut.py for RTL generation and GUI.\n";
-        return 0;
-    }
-    std::cerr << "Unsupported invocation. See gen_sv_ut --help.\n";
-    return 2;
+#include <ctime>
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+using namespace svut;
+using std::string;
+namespace fs = std::filesystem;
+
+constexpr auto usage = R"(Usage: gen_sv_ut -f FILE [options]
+Generate a pure SystemVerilog module-level UT project in a new directory.
+
+  -f, --dut_file FILE       DUT Verilog/SystemVerilog source
+  -m, --top_module NAME     Override top module selection
+  -o, --out_dir DIR         New output directory (default: ut_<module>)
+  -t, --template_dir DIR    Use an external .tpl tree instead of embedded templates
+  -I DIR                    Include directory (repeatable)
+  -D NAME[=VALUE]           Preprocessor definition (repeatable)
+      --clk NAME            Clock signal
+      --rst NAME            Reset signal
+      --rst_pol low|high    Reset active polarity
+  -h, --help                Show help
+      --version             Show version
+
+Use gen_sv_ut.py for existing projects, previews and GUI during migration.
+)";
+
+string timestamp() {
+    const auto now = std::time(nullptr);
+    std::tm local{};
+#ifdef _WIN32
+    if (localtime_s(&local, &now)) throw std::runtime_error("Local time unavailable");
+#else
+    if (!localtime_r(&now, &local)) throw std::runtime_error("Local time unavailable");
+#endif
+    char result[32];
+    if (!std::strftime(result, sizeof(result), "%Y-%m-%d %H:%M:%S", &local))
+        throw std::runtime_error("Cannot format timestamp");
+    return result;
 }
+
+struct Request {
+    ParseOptions options;
+    fs::path source, output, templates;
+};
+
+Request parse_args(const std::vector<string>& args) {
+    Request request;
+    auto& opts = request.options;
+    opts.warn = [](const string& warning) { std::cerr << warning << '\n'; };
+    for (std::size_t i = 0; i < args.size(); ++i) {
+        const auto& arg = args[i];
+        if (arg == "--force" || arg == "--update" || arg == "--dry-run" || arg == "--gui")
+            throw std::invalid_argument(arg + " requires gen_sv_ut.py during migration");
+        const auto split = arg.starts_with("--") ? arg.find('=') : std::size_t(2);
+        const auto key = arg.substr(0, split);
+        string value;
+        if (!arg.starts_with('-')) throw std::invalid_argument("Unexpected argument: " + arg);
+        if (split < arg.size()) value = arg.substr(split + (arg.starts_with("--") ? 1 : 0));
+        else if (i + 1 < args.size() && !args[i+1].starts_with('-')) value = args[++i];
+        if (value.empty()) throw std::invalid_argument("Unknown or incomplete option: " + arg);
+        if (key == "-f" || key == "--dut_file") request.source = sv::path_from_utf8(value);
+        else if (key == "-m" || key == "--top_module") opts.top_module = value;
+        else if (key == "-o" || key == "--out_dir") request.output = sv::path_from_utf8(value);
+        else if (key == "-t" || key == "--template_dir") request.templates = sv::path_from_utf8(value);
+        else if (key == "-D") opts.defines.push_back(value);
+        else if (key == "-I") opts.include_dirs.push_back(sv::path_from_utf8(value));
+        else if (key == "--clk") opts.clk_override = value;
+        else if (key == "--rst") opts.rst_override = value;
+        else if (key == "--rst_pol") {
+            if (value != "low" && value != "high") throw std::invalid_argument("--rst_pol expects low or high");
+            opts.rst_pol_override = value;
+        } else throw std::invalid_argument("Unknown option: " + key);
+    }
+    while (!request.output.empty() && !request.output.has_filename() && request.output != request.output.root_path())
+        request.output = request.output.parent_path();
+    return request;
+}
+
+void report(const DutInfo& d, const fs::path& output, const Files& files, const Checklist& todos) {
+    const string bar(72, '=');
+    auto truth = [](bool flag) { return flag ? "True" : "False"; };
+    std::cout << "[INFO] Written: " << files.size() + 1 << " files\n" << bar
+              << "\n[INFO] Successfully generated pure-SV UT environment for '" << d.module_name << "'"
+              << "\n[INFO] Output directory : " << sv::utf8(fs::canonical(output))
+              << "\n[INFO] Clock signal     : " << d.clk_name << " (in_dut=" << truth(d.has_clk_port) << ")"
+              << "\n[INFO] Reset signal     : " << d.rst_name << " (active-" << d.rst_pol << ", "
+              << (d.rst_pol == "low" ? "negedge" : "posedge") << ", in_dut=" << truth(d.has_rst_port) << ")"
+              << "\n[INFO] Parsed summary   : " << d.params.size() << " param(s), " << d.ports.size()
+              << " port(s), " << files.size() << " file(s) generated.\n";
+    if (!todos.required.empty()) {
+        std::cout << string(72, '-') << "\n[MUST-DO 必改项 (" << todos.required.size()
+                  << ")] 请优先核对并填充以下核心协议与算法位置:\n";
+        for (const auto& todo : todos.required) std::cout << todo << '\n';
+    }
+    if (!todos.optional.empty()) {
+        std::cout << string(72, '-') << "\n[OPTIONAL 可选项 (" << todos.optional.size()
+                  << ")] 按需扩展的高级钩子:\n";
+        for (const auto& todo : todos.optional) std::cout << todo << '\n';
+    }
+    std::cout << bar << '\n';
+}
+
+int run(const std::vector<string>& args) {
+    for (const auto& arg : args) {
+        if (arg == "-h" || arg == "--help") { std::cout << usage; return 0; }
+        if (arg == "--version") { std::cout << "gen_sv_ut " SVUT_VERSION "\n"; return 0; }
+    }
+    try {
+        auto request = parse_args(args);
+        if (request.source.empty()) throw std::runtime_error("-f/--dut_file is required");
+        if (!fs::is_regular_file(request.source))
+            throw std::runtime_error("DUT file does not exist: '" + sv::utf8(request.source) + "'");
+        for (const auto& path : request.options.include_dirs)
+            if (!fs::is_directory(path))
+                throw std::runtime_error("Include directory does not exist: '" + sv::utf8(path) + "'");
+        const auto dut = parse_file(request.source, request.options);
+        auto& output = request.output;
+        if (output.empty()) output = sv::path_from_utf8("ut_" + dut.module_name);
+        if (fs::exists(fs::symlink_status(output)))
+            throw std::runtime_error("Output directory already exists: '" + sv::utf8(output) + "'");
+        const auto created = timestamp();
+        const auto files = render_templates(dut, build_context(dut, created), request.templates);
+        const auto todos = collect_todos(files);
+        publish_new(output, files, state_json(dut, created, files));
+        report(dut, output, files, todos);
+        return 0;
+    } catch (const std::invalid_argument& e) {
+        std::cerr << "[ERROR] " << e.what() << '\n';
+        return 2;
+    } catch (const std::exception& e) {
+        std::cerr << "[ERROR] " << e.what() << '\n';
+        return 1;
+    }
+}
+} // namespace
+
+#ifdef _WIN32
+int wmain(int argc, wchar_t** argv) {
+    std::vector<std::string> args;
+    for (int i = 1; i < argc; ++i) args.push_back(svut::sv::utf8(argv[i]));
+    return run(args);
+}
+#else
+int main(int argc, char** argv) {
+    return run({argv + 1, argv + argc});
+}
+#endif
