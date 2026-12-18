@@ -1,6 +1,6 @@
 # 编译原生预览版
 
-P5 原生 CLI 支持新建、预览、增量更新、旧工程迁移、SV 反向同步、草稿与代码回写。默认模板内嵌在可执行文件中。上述操作无需 Python 或 Qt。生产入口仍为 gen_sv_ut.py。对照测试使用 Python 3.12 以上，构建需要 CMake 3.23 以上。
+原生 CLI 支持新建、预览、增量更新、旧工程迁移、SV 反向同步、草稿与代码回写。默认模板内嵌在可执行文件中。上述操作无需 Python 或 Qt。生产入口仍为 gen_sv_ut.py。对照测试使用 Python 3.12 以上，构建需要 CMake 3.23 以上。
 
 ## 本机开发
 
@@ -26,6 +26,30 @@ cmake --build .work/el7
 ctest --test-dir .work/el7 --output-on-failure
 bash tools/check-el7-abi.sh .work/el7/gen_sv_ut .work/el7/model_probe .work/el7/parser_probe
 cmake --install .work/el7 --prefix .work/centos7
+```
+
+## P6a Qt 工作台
+
+安装 Qt 6.2 或更新版本的 Widgets、Concurrent 开发包，测试还需 Qt Test 与 offscreen 平台插件。Qt 不在默认搜索路径时，可把 Qt 安装前缀传给 `-DCMAKE_PREFIX_PATH`。以下 Linux 命令在仓库根目录执行，示例工程使用新目录。
+
+```sh
+cmake --preset release -B .work/desktop -DSVUT_GUI=ON
+cmake --build .work/desktop --config Release
+ctest --test-dir .work/desktop -C Release --output-on-failure
+cmake --install .work/desktop --config Release --prefix .work/install
+.work/install/bin/gen_sv_ut -f examples/increment.sv -o .work/increment-gui
+.work/install/bin/gen_sv_ut_gui .work/increment-gui
+```
+
+也可直接启动 `gen_sv_ut_gui`，按 Ctrl+O 选择已有工程根目录。F5 重新读取，Ctrl+F 筛选表格，点击列标题切换排序。上下拖动表格下方的分隔条可调整详情区。工程包含草稿时显示草稿状态，读取失败时保留上次成功打开的内容。桌面版目前只读，编辑与回写仍可使用下文的 P5 CLI。原有 `--gui` 入口仍由 Python 提供。
+
+`SVUT_GUI` 默认关闭。开启后生成独立的桌面程序，CLI 仍无需 Qt。安装命令不会收集 Qt 动态库和平台插件，运行时需要兼容的 Qt 环境。当前 Debian 开发构建无法直接用于 CentOS 7。Windows 可使用 windows-x64 预设及匹配 MSVC 的 Qt 开发包。
+
+除 CTest 的无显示器测试外，可在 Linux 下通过 Xvfb 验证 xcb 窗口和中文显示。去掉 `SVUT_SCREENSHOT` 可关闭截图。
+
+```sh
+SVUT_SCREENSHOT="$PWD/.work/desktop.png" xvfb-run -a -s "-screen 0 1600x1000x24" \
+    .work/desktop/desktop_test "$PWD/.work/desktop/gen_sv_ut" "$PWD/examples/increment.sv"
 ```
 
 ## 可选 Qt 试验

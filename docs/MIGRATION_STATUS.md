@@ -1,6 +1,6 @@
 # 原生迁移进度
 
-**P5 已完成。进入 P6a 前暂停，建议切换到 Medium。** 工作分支 refactor/native，参考提交 e9dca22。原生 CLI 预览版可新建、预览、更新和迁移工程，支持 SV 反向同步、保存草稿及回写。生产入口仍为 gen_sv_ut.py，原有测试、模板和示例保持不变。
+**P6a 已完成。进入 P6b 前暂停，建议切换到 High。** 工作分支 refactor/native，参考提交 e9dca22。原生 CLI 预览版可新建、预览、更新和迁移工程，支持 SV 反向同步、保存草稿及回写。生产入口仍为 gen_sv_ut.py，原有测试、模板和示例保持不变。
 
 ## 验证记录
 
@@ -79,6 +79,13 @@ Qt 6.8.2 在 Debian 13 的 Xvfb/xcb 环境通过窗口试验，但该发行版 Q
 - 验证父类和工厂返回的 RM、super 调用顺序、子类赋值覆盖、共享 RM 确认、同一个 RM 的矛盾编辑、伪造标记、旧配置升级、过期文档和草稿冲突。写回内置 RM 后增加 RTL 输出并执行 `--update`，用户算法和新端口均保留。事务测试增加暂存期间新增嵌套 `.svh` 文件时的拒写检查。
 - 轻量反向解析限于模板和常见手写形式。CLI 每次主动扫描，自动监听与界面交互留给 Qt 阶段。尚未验收 Windows、真实执行机内核、真实 UVS/UVD 和远端 CI。
 
+## P6a Qt 工作台基础界面
+
+[构建与验证](NATIVE_BUILD.md#p6a-qt-工作台)。开启 `SVUT_GUI` 构建独立的 `gen_sv_ut_gui`。Qt 6 Widgets 主窗口沿用七个工作区并新增模块参数页。Qt Concurrent 在后台调用 P5 的只读同步接口。表格采用 QAbstractTableModel、QSortFilterProxyModel 和 QTableView，支持筛选、排序及行详情。打开失败时保留当前工程。回归管理只展示保存的设置，问题定位显示同步提示。
+
+- Debian 13、GCC 14.2、Qt 6.8.2 Release 通过 11 项 CTest。桌面测试使用原生 CLI 生成中文路径工程，检查导航、模型一致性、筛选、排序、缩放、草稿加载、只读保护与失败恢复。另在 Xvfb 下通过 xcb 窗口测试，检查了中文截图。已安装的 GUI 在 offscreen 下完成启动冒烟检查，CLI 动态依赖不含 Qt。
+- Ubuntu CI 已加入桌面构建和测试，远端未运行。Windows 尚未实测。当前 Debian Qt 超出 EL7 ABI 上限，CentOS 7 的 Qt 库、插件及真实显示环境仍待验收。P5 的 EL7 CLI 保持不变。原有 Python 入口、测试、模板和示例未修改。
+
 ## 下一步
 
-按 [迁移计划](MIGRATION_PLAN.md) 在 P5 结束后暂停。切换到 Medium 并确认进入 P6a 后，搭建 Qt 6 Widgets 主窗口、导航、通用布局与基础表格。P6b 再接入完整编辑交互、校验、撤销、补全、差异和性能对照。
+按 [迁移计划](MIGRATION_PLAN.md) 在 P6a 结束后暂停。切换到 High 并确认继续 P6b 后，接入编辑交互、校验、撤销、补全、差异预览和性能对照。仿真调度留到 P7。
