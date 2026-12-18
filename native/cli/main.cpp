@@ -4,6 +4,12 @@
 #include "core/sv_text.hpp"
 
 #include "core/workbench.hpp"
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 #include <fstream>
 #include <ctime>
 #include <iostream>
@@ -15,6 +21,7 @@ using std::string;
 namespace fs = std::filesystem;
 
 constexpr auto usage = R"(Usage: gen_sv_ut -f FILE [options]
+       gen_sv_ut --gui [-o PROJECT] [--check-gui]
        gen_sv_ut migrate SOURCE TARGET [--apply]
        gen_sv_ut uvs {compile COMMAND ... | regress MAKE LOG TOP JOBS CASES SEEDS WAVE COV COUNT PATTERN | report LOG}
        gen_sv_ut sync DIR [--save] [--accept-disk]
@@ -33,6 +40,8 @@ Generate or update a pure SystemVerilog module-level UT project.
       --rst_pol low|high    Reset active polarity
       --update              Preserve edits and reject regeneration conflicts
       --force               Replace generated files, backing up originals
+      --gui                 Open the bundled workbench after generation
+      --check-gui           With --gui, verify window startup then exit
       --dry-run             Print port changes and unified diffs without writing
   -h, --help                Show help
       --version             Show version
@@ -40,7 +49,7 @@ Generate or update a pure SystemVerilog module-level UT project.
 Migration previews protocol and RM hooks by default. --apply writes to TARGET.
 sync exports an editable JSON document. draft saves only the configuration.
 patch previews SV changes by default. --apply writes the project and config.
-Use gen_sv_ut.py for the GUI during migration.
+The desktop executable must be beside this executable.
 )";
 
 string timestamp() {
@@ -57,10 +66,24 @@ string timestamp() {
     return result;
 }
 
+fs::path desktop_path() {
+#ifdef _WIN32
+    std::wstring path(32768, L'\0');
+    const auto size = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+    if (!size || size >= path.size()) throw std::runtime_error("Cannot locate executable");
+    path.resize(size);
+    const auto gui = fs::path(path).parent_path() / "gen_sv_ut_gui.exe";
+#else
+    const auto gui = fs::read_symlink("/proc/self/exe").parent_path() / "gen_sv_ut_gui";
+#endif
+    if (!fs::is_regular_file(gui)) throw std::runtime_error("Desktop executable missing: " + sv::utf8(gui));
+    return gui;
+}
+
 struct Request {
     ParseOptions options;
     fs::path source, output, templates;
-    bool update = false, force = false, preview = false;
+    bool update = false, force = false, preview = false, gui = false, check_gui = false;
 };
 
 Request parse_args(const std::vector<string>& args) {
@@ -72,8 +95,8 @@ Request parse_args(const std::vector<string>& args) {
         if (arg == "--force") { request.force = true; continue; }
         if (arg == "--update") { request.update = true; continue; }
         if (arg == "--dry-run") { request.preview = true; continue; }
-        if (arg == "--gui")
-            throw std::invalid_argument(arg + " requires gen_sv_ut.py during migration");
+        if (arg == "--gui") { request.gui = true; continue; }
+        if (arg == "--check-gui") { request.check_gui = true; continue; }
         const auto split = arg.starts_with("--") ? arg.find('=') : std::size_t(2);
         const auto key = arg.substr(0, split);
         string value;
@@ -194,6 +217,19 @@ int run(const std::vector<string>& args) {
             return workbench(args);
         if (!args.empty() && args.front() == "migrate") return migrate(args);
         auto request = parse_args(args);
+        if (request.check_gui && !request.gui) throw std::invalid_argument("--check-gui requires --gui");
+        sim::Args launch;
+        if (request.gui) {
+            if (request.preview) throw std::invalid_argument("Choose --gui or --dry-run");
+            launch.push_back(sv::utf8(desktop_path()));
+            if (request.check_gui) launch.push_back("--self-test");
+            if (request.source.empty()) {
+                if (request.update || request.force || !request.options.top_module.empty())
+                    throw std::invalid_argument("Generation options require -f");
+                if (!request.output.empty()) launch.push_back(sv::utf8(fs::absolute(request.output)));
+                return sim::execute(launch);
+            }
+        }
         if (request.source.empty()) throw std::runtime_error("-f/--dut_file is required");
         if (!fs::is_regular_file(request.source))
             throw std::runtime_error("DUT file does not exist: '" + sv::utf8(request.source) + "'");
@@ -213,6 +249,11 @@ int run(const std::vector<string>& args) {
         std::cout << "[INFO] " << (request.preview ? "Preview" : "Written") << ": "
                   << tree.changes().size() << " files\n";
         if (!request.preview) report(dut, output, plan.file_count, plan.todos);
+        if (request.gui) {
+            launch.push_back(sv::utf8(fs::absolute(output)));
+            std::cout.flush();
+            return sim::execute(launch);
+        }
         return 0;
     } catch (const std::invalid_argument& e) {
         std::cerr << "[ERROR] " << e.what() << '\n';

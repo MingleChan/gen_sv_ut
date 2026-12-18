@@ -1,7 +1,9 @@
 #include "core/workbench/detail.hpp"
 #include "core/regions.hpp"
 #ifdef _WIN32
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <windows.h>
 #else
 #include <sys/stat.h>

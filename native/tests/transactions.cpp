@@ -103,6 +103,13 @@ void races(const fs::path& root) {
     ProjectTree tree(root);
     tree.set("a", "first");
     tree.set("z", "second");
+    rejects([&] {
+        tree.commit(true, [&](auto step, const auto& key) {
+            if (step == "stage" && key == "a")
+                std::ofstream(root / ".ut-write-lock/new/a") << "already staged";
+        });
+    }, "Cannot stage");
+    require(ProjectTree(root).text("a") == "changed", "Staging collision modified project");
     fs::create_directory(root / ".ut-write-lock");
     rejects([&] { tree.commit(); }, "busy");
     require(fs::remove(root / ".ut-write-lock"), "Removed another writer's lock");

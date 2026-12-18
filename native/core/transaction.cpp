@@ -9,7 +9,9 @@
 #include <stdexcept>
 #include <vector>
 #ifdef _WIN32
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <windows.h>
 #elif defined(__linux__)
 #include <fcntl.h>
@@ -117,15 +119,27 @@ FileImage snapshot(const fs::path& root, const string& key) {
 
 void write_new(const fs::path& file, const string& text) {
 #ifdef _WIN32
-    std::FILE* handle = nullptr;
-    _wfopen_s(&handle, file.c_str(), L"wbx");
+    // Legacy msvcrt can ignore fopen's 'x'. CREATE_NEW must fail even for
+    // a different spelling of the same path on a case-insensitive volume.
+    HANDLE handle = CreateFileW(file.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                                FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (handle == INVALID_HANDLE_VALUE) throw runtime_error("Cannot stage " + utf8(file));
+    std::size_t offset = 0;
+    while (offset < text.size()) {
+        const auto chunk = static_cast<DWORD>(std::min<std::size_t>(text.size() - offset, 1 << 20));
+        DWORD written = 0;
+        if (!WriteFile(handle, text.data() + offset, chunk, &written, nullptr) || !written) break;
+        offset += written;
+    }
+    if (!CloseHandle(handle) || offset != text.size())
+        throw runtime_error("Cannot write " + utf8(file));
 #else
     auto* handle = std::fopen(file.c_str(), "wbx");
-#endif
     if (!handle) throw runtime_error("Cannot stage " + utf8(file));
     const auto written = std::fwrite(text.data(), 1, text.size(), handle);
     if (std::fclose(handle) || written != text.size())
         throw runtime_error("Cannot write " + utf8(file));
+#endif
 }
 
 // Never replace a file created after the last check. EL7 kernels may not

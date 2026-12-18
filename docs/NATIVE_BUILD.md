@@ -13,7 +13,7 @@ ctest --test-dir .work/release -C Release --output-on-failure
 cmake --install .work/release --config Release --prefix .work/install
 ```
 
-确认 CTest 列出 model_parity、parser_parity、parser_edges、generation_parity、transactions、update_parity、simulation_parity 和 workbench_parity。缺少合适的 Python 时仍可运行三项 CLI 测试和独立事务测试。开启 Qt 时还会运行 desktop，Unix 下增加 simulation_gui。发布构建可通过 -DBUILD_TESTING=OFF 关闭测试。
+确认 CTest 列出 model_parity、parser_parity、parser_edges、generation_parity、transactions、update_parity、simulation_parity 和 workbench_parity。缺少合适的 Python 时仍可运行三项 CLI 测试和独立事务测试。开启 Qt 时还会运行 desktop、gui_launch 和 gui_invalid_project，Unix 下增加 simulation_gui。发布构建可通过 -DBUILD_TESTING=OFF 关闭测试。
 
 ## CentOS 7
 
@@ -41,7 +41,7 @@ cmake --install .work/desktop --config Release --prefix .work/install
 .work/install/bin/gen_sv_ut_gui .work/increment-gui
 ```
 
-也可直接启动 `gen_sv_ut_gui`，按 Ctrl+O 选择已有工程根目录。F5 重新读取，Ctrl+F 筛选表格，点击列标题切换排序。上下拖动表格下方的分隔条可调整详情区。工程包含草稿时显示草稿状态，读取失败时保留上次成功打开的内容。桌面版与下文的 P5 CLI 共用同步和回写核心。原有 `--gui` 入口仍由 Python 提供。
+也可直接启动 `gen_sv_ut_gui`，按 Ctrl+O 选择已有工程根目录。F5 重新读取，Ctrl+F 筛选表格，点击列标题切换排序。上下拖动表格下方的分隔条可调整详情区。工程包含草稿时显示草稿状态，读取失败时保留上次成功打开的内容。桌面版与下文的 P5 CLI 共用同步和回写核心。原生 CLI 可通过 `--gui` 启动同目录工作台。预览包的构建和验证见 [P8a 打包](NATIVE_PACKAGING.md)。
 
 `SVUT_GUI` 默认关闭。开启后生成独立的桌面程序，CLI 仍无需 Qt。安装命令不会收集 Qt 动态库和平台插件，运行时需要兼容的 Qt 环境。当前 Debian 开发构建无法直接用于 CentOS 7。Windows 可使用 windows-x64 预设及匹配 MSVC 的 Qt 开发包。
 
@@ -106,7 +106,7 @@ python3 native/tests/parser_edges.py .work/release/parser_probe
 .work/install/bin/gen_sv_ut -f examples/demo_alu.sv -t templates -o .work/demo-external
 ```
 
--t 选用指定目录下的整套模板。支持 @@VAR@@、FOR、IF 和 IFNOT，嵌套上限 256 层。可重复传入 -I 和 -D，支持 -m、--clk、--rst、--rst_pol。已有工程的操作见下节。--gui 继续使用 gen_sv_ut.py。原生默认模板的 Makefile 使用 gen_sv_ut 执行缓存、回归和报告。显式外部模板按提供的内容渲染。
+-t 选用指定目录下的整套模板。支持 @@VAR@@、FOR、IF 和 IFNOT，嵌套上限 256 层。可重复传入 -I 和 -D，支持 -m、--clk、--rst、--rst_pol。已有工程的操作见下节。--gui 可独立使用、与 -o 打开已有工程或在成功生成后打开工程。原生默认模板的 Makefile 使用 gen_sv_ut 执行缓存、回归和报告。显式外部模板按提供的内容渲染。
 
 安装 pyslang 12.2.0 后 generation_parity 会自动增加 10 组 SV 静态检查。未安装时仅跳过该部分。可从 Linux 开发环境单独复测生成与端到端耗时。
 

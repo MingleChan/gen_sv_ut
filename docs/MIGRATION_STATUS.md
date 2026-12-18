@@ -1,6 +1,6 @@
 # 原生迁移进度
 
-**P7 已完成。下一阶段 P8a 建议保持 High。** 工作分支 refactor/native，参考提交 e9dca22。原生 CLI 预览版可新建、预览、更新和迁移工程，支持 SV 反向同步、保存草稿及回写。生产入口仍为 gen_sv_ut.py，原有测试、模板和示例保持不变。
+**P8a 已生成双平台预览包，现场验收未完成。P8b 前暂停。** 工作分支 refactor/native，参考提交 e9dca22。原生 CLI 预览版可新建、预览、更新和迁移工程，支持 SV 反向同步、保存草稿及回写。生产入口仍为 gen_sv_ut.py，原有测试、模板和示例保持不变。
 
 ## 验证记录
 
@@ -11,7 +11,7 @@
 | 固定延迟 | Icarus 12，延迟 2 拍，10,000 次比对通过 |
 | Debian 13 默认 g++ 14.2 编译探针 | 需要 GLIBC_2.34、GLIBCXX_3.4.32、CXXABI_1.3.9，检查器拒绝，CentOS 7.9 容器实测无法加载 |
 | EL7 devtoolset-10 的 g++ 10.2.1 编译同一探针 | 最高导入 GLIBC_2.14、GLIBCXX_3.4.11、CXXABI_1.3.5，静态检查通过，独立 CentOS 7.9 容器成功输出示例.sv |
-| 仍待验收 | 原生产品、Qt 6 和插件、Windows、实际执行机内核、真实 UVS/UVD 与许可 |
+| 仍待验收 | Windows 真机与 MSVC、实际 EL7 执行机、中文输入法、真实 UVS/UVD 与许可、分发授权 |
 
 运行基线的命令如下，依赖仅用于开发和验证。
 
@@ -120,6 +120,32 @@ Qt 6.8.2 在 Debian 13 的 Xvfb/xcb 环境通过窗口试验，但该发行版 Q
 - 覆盖缓存参数变更、嵌套头文件等长同时间戳修改、uvsim 替换、编译失败、动态 include、重复任务去重、并行波形与覆盖率隔离、日志判定和报告转义。中途停止的两任务回归保留一条已完成记录，报告显示有效数据 1/2、总覆盖率 N/A。旧工程升级保留旧脚本并备份 Makefile，重复更新写入 0 个文件。
 - 未实测真实 UVS/UVD、许可证和目标机内核。Windows 的构建、进程树终止和带 POSIX 工具的 Makefile 环境仍待验证。当前 Debian Qt 不能作为 EL7 发布库。远端 CI 未运行。
 
+## P8a 双平台预览包
+
+[构建与复测](NATIVE_PACKAGING.md) · [运行说明](NATIVE_PACKAGE.md)。从 6bc6c35 继续。打包输出在 `.work/dist`，二进制不提交。Qt 动态链接，源码归档单独放在压缩包旁。CLI 的 `--gui` 通过绝对路径启动同目录工作台，不经 shell。`--check-gui` 运行窗口与工程加载自检。独立启动工作台可打开已有工程，新工程通过 CLI 生成。未移植 Python 的独立 DUT 选择器。
+
+| 文件 | 字节 | SHA-256 |
+|---|---:|---|
+| gen_sv_ut-preview-linux-x86_64-el7.tar.gz | 11,359,246 | `7cb75dc85b11be6572bc3c5557fd323771983dd928b284a2cd1fe94b4ae2bec6` |
+| gen_sv_ut-preview-windows-x64-mingw.zip | 14,132,629 | `a2a13fa72bda5fb958013e6159889b233e34af517958af1a53c96e4b6328f61c` |
+
+- EL7 原生编译 Qt 6.5.3 Widgets 及 xcb 插件。系统 libstdc++ 保持不变。9 个 ELF 的最高导入为 GLIBC_2.16、GLIBCXX_3.4.19、CXXABI_1.3.7。仅 CLI 最高为 GLIBC_2.15、GLIBCXX_3.4.18、CXXABI_1.3.5。复核最终安装的两个可执行文件与打包输入逐字节一致。
+- 隔离 CentOS 7.9 运行容器使用 glibc 2.17 和 libstdc++-4.8.5-44.el7。无桌面依赖时通过 CLI 自检及 el7_runtime.sh。补齐系统桌面运行包后通过 ldd -r、私有 Qt 加载及 Xvfb/xcb 工程读取、绘制自检。EL7 构建容器还在 X11 下通过解压包重定位、桌面交互及仿真面板测试。容器共享 Linux 6.18.64 内核。
+- Windows 使用 Debian 13 MinGW-w64 GCC 14 POSIX 交叉构建和官方 Qt 6.8.3 MinGW 组件。裁剪随包 MinGW 运行库的调试信息，ZIP 从 21.31 MB 降到 14.13 MB。检查 PE32+ x64、控制台及 GUI 子系统、非系统 DLL 的导入与导出。Wine 10 下实测中文和空格安装路径，工程路径另含 &。通过生成、无变化更新、同步、工作台加载、无效工程拒绝、desktop_test 及 transaction_test。旧 msvcrt 对独占文件标志报告警告，改为 CreateFileW 的 CREATE_NEW 后重测通过，包括暂存碰撞拒写和 28 个回滚故障点。
+- 复核解压清单中 Linux 123 个文件、Windows 152 个文件的 SHA-256。直接读取最终 ZIP 内 9 个 PE，核实 5,901 个随包 DLL 导入符号。重新裁剪 3 个 MinGW 运行库会更新 PE 时间戳和校验字段，归档校验值只对应本次产物。
+- Debian 与 EL7 各通过 15 项 CTest。Debian 对照生成 368 个文件，12 组 pyslang 检查均为 0 错误、0 警告。原有测试 68 项通过，无跳过。模拟 UVS 回归通过，Icarus 延迟两拍比对 10,000 次通过。
+
+### 万端口 CLI 对照
+
+在同一 Debian 13 主机、编译结束后运行 `python3 native/tests/bench_package.py <解压目录>/bin/gen_sv_ut`。同一份 10,000 个数据端口另加 clk、rst_n 的输入。两端各预热一轮后交替运行 7 轮，每次启动新进程，计入启动至退出，标准输出丢弃。新建后立即对各自工程做无变化更新，验证 SV 体积和更新前后各文件大小、时间戳。取耗时和 wait4 返回的每个子进程峰值 RSS 各自的中位数。两种生成器各用本身默认模板，原生端已按 P7 去除 Python 辅助脚本。结果不含仿真或 GUI。
+
+| 操作 | Python ms | EL7 CLI ms | 耗时比 | Python 峰值 MiB | EL7 CLI 峰值 MiB |
+|---|---:|---:|---:|---:|---:|
+| 新建 | 747.44 | 241.77 | 3.09× | 70.98 | 45.82 |
+| 无变化更新 | 826.92 | 396.85 | 2.08× | 94.16 | 65.77 |
+
 ## 下一步
 
-按 [迁移计划](MIGRATION_PLAN.md) 进入 P8a 时建议保持 High。准备双平台发布包、Qt 及平台插件，检查运行依赖与许可证，在干净环境验收并收集实际执行机和 EDA 测试结果。P8a 结束后、进入 P8b 前暂停，建议切换至 Extra High 做最终审查。
+P8a 现场验收尚未完成。Windows 真机、MSVC 包、文件占用与进程树取消、真实执行机内核和中文输入法、UVS/UVD 及许可证均待验证。Windows CI 已增加 Qt 构建和解压包复测，未运行远端任务。需要复核老版本 Qt 和 EL7 的安全维护、第三方授权和源码交付。当前保留生产入口。
+
+按 [迁移计划](MIGRATION_PLAN.md) 在 P8b 前暂停，建议切换至 Extra High。下一阶段审查剩余行为差异、数据保护、部署依赖与现场证据，明确发布条件、阻塞项及回退办法，形成发布决策。
