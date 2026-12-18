@@ -2,6 +2,30 @@
 
 namespace svut::sv {
 
+unsigned utf8_length(View bytes, std::size_t i) {
+    const auto c = static_cast<unsigned char>(bytes[i]);
+    if (c < 0x80) return 1;
+    const unsigned n = c < 0xc2 || c > 0xf4 ? 0 : c < 0xe0 ? 2 : c < 0xf0 ? 3 : 4;
+    bool valid = n && i + n <= bytes.size();
+    for (unsigned j = 1; valid && j < n; ++j)
+        valid = (bytes[i + j] & 0xc0) == 0x80;
+    if (valid) {
+        const auto b = static_cast<unsigned char>(bytes[i + 1]);
+        valid = !(c == 0xe0 && b < 0xa0) && !(c == 0xed && b >= 0xa0)
+             && !(c == 0xf0 && b < 0x90) && !(c == 0xf4 && b >= 0x90);
+    }
+    return valid ? n : 0;
+}
+
+void check_utf8(View bytes, const std::string& name) {
+    for (std::size_t i = 0; i < bytes.size();) {
+        if (static_cast<unsigned char>(bytes[i]) < 0x80) { ++i; continue; }
+        const auto n = utf8_length(bytes, i);
+        if (!n) throw std::runtime_error("Invalid UTF-8 in " + name + " at byte " + std::to_string(i));
+        i += n;
+    }
+}
+
 std::string normalized(View text) {
     std::string out;
     out.reserve(text.size());

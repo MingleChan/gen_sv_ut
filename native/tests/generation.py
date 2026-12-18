@@ -118,11 +118,11 @@ def main(tmp):
     existing = tmp / "demo_alu"
     (existing / "manual").write_text("preserve")
     before = snapshot(existing)
-    for flag in ([], ["--force"], ["--update"], ["--dry-run"]):
+    for flag in ([], ["--force", "--update"], ["--gui"]):
         run(tmp, "-f", ROOT / "examples/demo_alu.sv", "-o", existing, *flag, success=False)
         assert before == snapshot(existing)
 
-    # Force a file/directory collision after several successful writes.
+    # Detect a file/directory collision before publishing the tree.
     conflict = custom / "sub.tpl"
     conflict.write_text("collision")
     run(tmp, "-f", rtl, *extra, "-t", custom, "-o", "collision", success=False)

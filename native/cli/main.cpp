@@ -12,21 +12,26 @@ using std::string;
 namespace fs = std::filesystem;
 
 constexpr auto usage = R"(Usage: gen_sv_ut -f FILE [options]
-Generate a pure SystemVerilog module-level UT project in a new directory.
+       gen_sv_ut migrate SOURCE TARGET [--apply]
+Generate or update a pure SystemVerilog module-level UT project.
 
   -f, --dut_file FILE       DUT Verilog/SystemVerilog source
   -m, --top_module NAME     Override top module selection
-  -o, --out_dir DIR         New output directory (default: ut_<module>)
+  -o, --out_dir DIR         Output directory (default: ut_<module>)
   -t, --template_dir DIR    Use an external .tpl tree instead of embedded templates
   -I DIR                    Include directory (repeatable)
   -D NAME[=VALUE]           Preprocessor definition (repeatable)
       --clk NAME            Clock signal
       --rst NAME            Reset signal
       --rst_pol low|high    Reset active polarity
+      --update              Preserve edits and reject regeneration conflicts
+      --force               Replace generated files, backing up originals
+      --dry-run             Print port changes and unified diffs without writing
   -h, --help                Show help
       --version             Show version
 
-Use gen_sv_ut.py for existing projects, previews and GUI during migration.
+Migration previews protocol and RM hooks by default. --apply writes to TARGET.
+Use gen_sv_ut.py for the GUI during migration.
 )";
 
 string timestamp() {
@@ -46,6 +51,7 @@ string timestamp() {
 struct Request {
     ParseOptions options;
     fs::path source, output, templates;
+    bool update = false, force = false, preview = false;
 };
 
 Request parse_args(const std::vector<string>& args) {
@@ -54,7 +60,10 @@ Request parse_args(const std::vector<string>& args) {
     opts.warn = [](const string& warning) { std::cerr << warning << '\n'; };
     for (std::size_t i = 0; i < args.size(); ++i) {
         const auto& arg = args[i];
-        if (arg == "--force" || arg == "--update" || arg == "--dry-run" || arg == "--gui")
+        if (arg == "--force") { request.force = true; continue; }
+        if (arg == "--update") { request.update = true; continue; }
+        if (arg == "--dry-run") { request.preview = true; continue; }
+        if (arg == "--gui")
             throw std::invalid_argument(arg + " requires gen_sv_ut.py during migration");
         const auto split = arg.starts_with("--") ? arg.find('=') : std::size_t(2);
         const auto key = arg.substr(0, split);
@@ -78,20 +87,21 @@ Request parse_args(const std::vector<string>& args) {
     }
     while (!request.output.empty() && !request.output.has_filename() && request.output != request.output.root_path())
         request.output = request.output.parent_path();
+    if (request.update && request.force) throw std::runtime_error("Choose --update or --force");
     return request;
 }
 
-void report(const DutInfo& d, const fs::path& output, const Files& files, const Checklist& todos) {
+void report(const DutInfo& d, const fs::path& output, std::size_t count, const Checklist& todos) {
     const string bar(72, '=');
     auto truth = [](bool flag) { return flag ? "True" : "False"; };
-    std::cout << "[INFO] Written: " << files.size() + 1 << " files\n" << bar
+    std::cout << bar
               << "\n[INFO] Successfully generated pure-SV UT environment for '" << d.module_name << "'"
               << "\n[INFO] Output directory : " << sv::utf8(fs::canonical(output))
               << "\n[INFO] Clock signal     : " << d.clk_name << " (in_dut=" << truth(d.has_clk_port) << ")"
               << "\n[INFO] Reset signal     : " << d.rst_name << " (active-" << d.rst_pol << ", "
               << (d.rst_pol == "low" ? "negedge" : "posedge") << ", in_dut=" << truth(d.has_rst_port) << ")"
               << "\n[INFO] Parsed summary   : " << d.params.size() << " param(s), " << d.ports.size()
-              << " port(s), " << files.size() << " file(s) generated.\n";
+              << " port(s), " << count << " file(s) generated.\n";
     if (!todos.required.empty()) {
         std::cout << string(72, '-') << "\n[MUST-DO 必改项 (" << todos.required.size()
                   << ")] 请优先核对并填充以下核心协议与算法位置:\n";
@@ -105,12 +115,29 @@ void report(const DutInfo& d, const fs::path& output, const Files& files, const 
     std::cout << bar << '\n';
 }
 
+void apply(const ProjectTree& project) {
+    const auto backup = project.commit();
+    if (!backup.empty()) std::cout << "[INFO] Backup: " << sv::utf8(backup) << '\n';
+}
+
+int migrate(const std::vector<string>& args) {
+    if ((args.size() != 3 && args.size() != 4) || (args.size() == 4 && args[3] != "--apply"))
+        throw std::invalid_argument("Usage: gen_sv_ut migrate SOURCE TARGET [--apply]");
+    ProjectTree source(sv::path_from_utf8(args[1])), target(sv::path_from_utf8(args[2]));
+    plan_migration(source, target);
+    preview(target, std::cout, true);
+    if (args.size() == 4) apply(target);
+    std::cout << "Only protocol and RM hooks considered. Review custom tests, constraints, includes and other edits separately.\n";
+    return 0;
+}
+
 int run(const std::vector<string>& args) {
     for (const auto& arg : args) {
         if (arg == "-h" || arg == "--help") { std::cout << usage; return 0; }
         if (arg == "--version") { std::cout << "gen_sv_ut " SVUT_VERSION "\n"; return 0; }
     }
     try {
+        if (!args.empty() && args.front() == "migrate") return migrate(args);
         auto request = parse_args(args);
         if (request.source.empty()) throw std::runtime_error("-f/--dut_file is required");
         if (!fs::is_regular_file(request.source))
@@ -121,13 +148,16 @@ int run(const std::vector<string>& args) {
         const auto dut = parse_file(request.source, request.options);
         auto& output = request.output;
         if (output.empty()) output = sv::path_from_utf8("ut_" + dut.module_name);
-        if (fs::exists(fs::symlink_status(output)))
-            throw std::runtime_error("Output directory already exists: '" + sv::utf8(output) + "'");
-        const auto created = timestamp();
-        const auto files = render_templates(dut, build_context(dut, created), request.templates);
-        const auto todos = collect_todos(files);
-        publish_new(output, files, state_json(dut, created, files));
-        report(dut, output, files, todos);
+        ProjectTree tree(output);
+        if (tree.exists() && !request.force && !request.update && !request.preview)
+            throw std::runtime_error("Output directory already exists: '" + sv::utf8(output) + "'. Use --update or --force.");
+        const auto plan = plan_generation(tree, dut, timestamp(), request.templates, request.force);
+        for (const auto& change : plan.port_changes) std::cout << change << '\n';
+        if (request.preview) preview(tree, std::cout);
+        else apply(tree);
+        std::cout << "[INFO] " << (request.preview ? "Preview" : "Written") << ": "
+                  << tree.changes().size() << " files\n";
+        if (!request.preview) report(dut, output, plan.file_count, plan.todos);
         return 0;
     } catch (const std::invalid_argument& e) {
         std::cerr << "[ERROR] " << e.what() << '\n';

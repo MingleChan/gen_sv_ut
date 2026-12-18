@@ -1,0 +1,34 @@
+#pragma once
+#include <filesystem>
+#include <functional>
+#include <map>
+#include <optional>
+#include <string>
+#include <string_view>
+
+namespace svut {
+inline constexpr char state_file[] = ".ut-state.json";
+
+// A disengaged value denotes an absent file or a planned deletion.
+// Original bytes stay intact for optimistic checks, including line endings.
+using FileImage = std::optional<std::string>;
+using Images = std::map<std::string, FileImage>;
+using Checkpoint = std::function<void(std::string_view, const std::string&)>;
+
+class ProjectTree {
+public:
+    explicit ProjectTree(const std::filesystem::path& root);
+    const std::filesystem::path& root() const { return root_; }
+    bool exists() const { return exists_; }
+    const Images& changes() const { return changes_; }
+    FileImage text(const std::string& name);
+    void set(const std::string& name, FileImage replacement);
+    void verify() const;
+    // Returns the retained backup directory, or an empty path.
+    std::filesystem::path commit(bool backup = true, const Checkpoint& checkpoint = {}) const;
+private:
+    std::filesystem::path root_;
+    bool exists_;
+    Images before_, changes_;
+};
+} // namespace svut

@@ -1,0 +1,138 @@
+#include "core/transaction.hpp"
+
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <random>
+#include <stdexcept>
+
+namespace {
+namespace fs = std::filesystem;
+using svut::ProjectTree;
+using std::string;
+
+void require(bool condition, const string& why) {
+    if (!condition) throw std::runtime_error(why);
+}
+
+template<class Run>
+void rejects(Run run, const string& reason) {
+    try { run(); }
+    catch (const std::exception& e) {
+        require(string(e.what()).find(reason) != string::npos, e.what());
+        return;
+    }
+    throw std::runtime_error("Expected rejection: " + reason);
+}
+
+struct Temp {
+    fs::path root = fs::temp_directory_path() / ("svut-test-" + std::to_string(std::random_device{}()));
+    Temp() { require(fs::create_directory(root), "Already exists"); }
+    ~Temp() { std::error_code ec; fs::remove_all(root, ec); }
+};
+
+struct Snapshot {
+    std::map<fs::path, std::pair<string, fs::file_time_type>> files;
+    explicit Snapshot(const fs::path& root) {
+        for (const auto& item : fs::recursive_directory_iterator(root)) {
+            auto& record = files[item.path().lexically_relative(root)];
+            if (item.is_directory()) continue;
+            std::ifstream in(item.path(), std::ios::binary);
+            record.first.assign(std::istreambuf_iterator<char>(in), {});
+            record.second = item.last_write_time();
+        }
+    }
+};
+
+void inject(const fs::path& root) {
+    std::ofstream(root / "a", std::ios::binary) << "A\r\n";
+    std::ofstream(root / "b") << "B";
+    std::ofstream(root / svut::state_file) << "before";
+    std::ofstream(root / "unrelated") << "unchanged";
+    const Snapshot initial(root);
+    ProjectTree plan(root);
+    plan.set("a", "changed");
+    plan.set("b", std::nullopt);
+    plan.set("new/dir/file", "new");
+    plan.set(svut::state_file, "after");
+    int faults = 0;
+    for (bool backup : {false, true}) {
+        for (int n = 0; n < 14; ++n) {
+            int i = 0;
+            rejects([&] {
+                plan.commit(backup, [&](auto, const auto&) {
+                    if (i++ == n) throw std::runtime_error("injected");
+                });
+            }, "injected");
+            require(Snapshot(root).files == initial.files, "Incomplete rollback at " + std::to_string(n));
+            ++faults;
+        }
+    }
+    string last;
+    auto saved = plan.commit(true, [&](auto step, const auto& key) {
+        if (step == "done") last = key;
+    });
+    require(last == svut::state_file, "State must be last");
+    const Snapshot backup(saved);
+    for (auto name : {"a", "b", svut::state_file})
+        require(backup.files.at(name) == initial.files.at(name), "Incorrect backup");
+    require(!fs::exists(root / "b") && ProjectTree(root).text("new/dir/file") == "new", "Incorrect change");
+    std::cout << faults << " injected errors restored original bytes and file timestamps\n";
+}
+
+void races(const fs::path& root) {
+    for (const string key : {"../outside", "/absolute", "folder/../a", "a\\b", ".ut-backup-old/file",
+                             ".ut-state.json/f", ".ut-write-lock/old", "a//b", ".", ""})
+        rejects([&] { ProjectTree(root).set(key, "x"); }, key.starts_with(".ut-") ? "Reserved" : "Unsafe");
+    ProjectTree stale(root);
+    stale.set("a", "replacement");
+    stale.text("unrelated");
+    std::ofstream(root / "unrelated") << "edited";
+    rejects([&] { stale.commit(); }, "changed");
+    ProjectTree tree(root);
+    tree.set("a", "first");
+    tree.set("z", "second");
+    fs::create_directory(root / ".ut-write-lock");
+    rejects([&] { tree.commit(); }, "busy");
+    require(fs::remove(root / ".ut-write-lock"), "Removed another writer's lock");
+    rejects([&] {
+        tree.commit(true, [&](auto step, const auto& key) {
+            if (step == "replace" && key == "z") std::ofstream(root / "z") << "concurrent";
+        });
+    }, "changed");
+    require(ProjectTree(root).text("z") == "concurrent" && ProjectTree(root).text("a") == "changed",
+            "Concurrent write lost");
+    ProjectTree conflict(root);
+    conflict.set("a", "new");
+    rejects([&] {
+        conflict.commit(true, [&](auto step, const auto&) {
+            if (step == "install") std::ofstream(root / "a") << "external";
+        });
+    }, "Rollback incomplete");
+    require(ProjectTree(root).text("a") == "external", "Rollback overwrote external change");
+    bool found = false;
+    for (const auto& entry : fs::directory_iterator(root))
+        if (entry.path().filename().string().starts_with(".ut-backup-") &&
+            ProjectTree(entry.path()).text("a") == "changed") found = true;
+    require(found, "No recovery copy after rollback conflict");
+}
+} // namespace
+
+int main() try {
+    Temp temp;
+    ProjectTree fresh(temp.root / "fresh");
+    fresh.set("one", "first");
+    fresh.set("two", "second");
+    rejects([&] {
+        fresh.commit(true, [](auto, const auto& key) {
+            if (key == "two") throw std::runtime_error("staging error");
+        });
+    }, "staging error");
+    require(fs::is_empty(temp.root), "Staging files leaked");
+    inject(temp.root);
+    races(temp.root);
+    return 0;
+} catch (const std::exception& e) {
+    std::cerr << e.what() << '\n';
+    return 1;
+}

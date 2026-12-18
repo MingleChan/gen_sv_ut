@@ -44,10 +44,9 @@ jobs:
       - name: Launch on a clean CentOS 7 runtime
         run: |
           docker run --rm --network none -v "$PWD/.work/el7:/build:ro" -v "$PWD/examples:/examples:ro" \
+            -v "$PWD/native/tests/el7_runtime.sh:/smoke.sh:ro" \
             quay.io/centos/centos@sha256:e4ca2ed0202e76be184e75fb26d14bf974193579039d5573fb2348664deef76e \
             bash -ec '
-              /build/gen_sv_ut --version
               /build/parser_probe /examples/bus.sv >/dev/null
-              /build/gen_sv_ut -f /examples/demo_alu.sv -o /tmp/ut
-              test -s /tmp/ut/tb/tb_top.sv && test -s /tmp/ut/.ut-state.json
+              bash /smoke.sh /build/gen_sv_ut /examples
             '

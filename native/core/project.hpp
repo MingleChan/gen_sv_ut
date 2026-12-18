@@ -1,5 +1,7 @@
 #pragma once
 #include "core/generator.hpp"
+#include "core/transaction.hpp"
+#include <iosfwd>
 
 namespace svut {
 struct Checklist {
@@ -8,6 +10,18 @@ struct Checklist {
 
 std::string sha256(std::string_view bytes);
 Checklist collect_todos(const Files& files);
-std::string state_json(const DutInfo& dut, const std::string& created, const Files& files);
-void publish_new(const std::filesystem::path& root, const Files& files, const std::string& state);
+std::string state_json(const DutInfo& dut, const std::string& created, const Files& digests);
+
+struct Generation {
+    Checklist todos;
+    std::size_t file_count;
+    std::vector<std::string> port_changes;
+};
+
+Generation plan_generation(ProjectTree& tree, const DutInfo& dut, const std::string& timestamp,
+                           const std::filesystem::path& templates, bool force);
+void plan_migration(ProjectTree& source, ProjectTree& target);
+void preview(ProjectTree& tree, std::ostream& out, bool migration = false);
+void unified_diff(std::ostream& out, std::string_view old_text, std::string_view new_text,
+                  const std::string& old_name, const std::string& new_name);
 } // namespace svut

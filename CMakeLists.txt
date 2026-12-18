@@ -19,9 +19,17 @@ add_library(svut_core STATIC
     native/core/generator.cpp
     native/core/template.cpp
     native/core/project.cpp
+    native/core/transaction.cpp
+    native/core/diff.cpp
+    native/core/update.cpp
+    native/core/migrate.cpp
     native/core/digest.cpp
 )
 target_include_directories(svut_core PUBLIC native PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+option(SVUT_NO_RENAMEAT2 "Exercise the fallback for older Linux kernels" OFF)
+if(SVUT_NO_RENAMEAT2)
+    target_compile_definitions(svut_core PRIVATE SVUT_NO_RENAMEAT2)
+endif()
 option(SVUT_PORTABLE_SHA "Disable runtime selection of hardware SHA-256" OFF)
 if(SVUT_PORTABLE_SHA)
     target_compile_definitions(svut_core PRIVATE SVUT_PORTABLE_SHA)
@@ -30,7 +38,7 @@ add_executable(gen_sv_ut native/cli/main.cpp)
 target_compile_definitions(gen_sv_ut PRIVATE SVUT_VERSION="${PROJECT_VERSION}-dev")
 target_link_libraries(gen_sv_ut PRIVATE svut_core)
 install(TARGETS gen_sv_ut RUNTIME DESTINATION bin)
-install(FILES native/third_party/PicoSHA2-LICENSE.txt DESTINATION licenses)
+install(FILES native/third_party/PicoSHA2-LICENSE.txt native/third_party/JSON-LICENSE.txt DESTINATION licenses)
 
 option(SVUT_QT_PROBE "Build a standalone Qt Widgets compatibility probe" OFF)
 if(SVUT_QT_PROBE)
@@ -45,12 +53,17 @@ if(BUILD_TESTING)
     add_test(NAME cli_version COMMAND gen_sv_ut --version)
     add_test(NAME cli_reject COMMAND gen_sv_ut -f nonexistent.sv)
     set_tests_properties(cli_reject PROPERTIES WILL_FAIL TRUE)
+    add_executable(transaction_test native/tests/transactions.cpp)
+    target_link_libraries(transaction_test PRIVATE svut_core)
+    add_test(NAME transactions COMMAND transaction_test)
     add_executable(model_probe native/tests/model_probe.cpp)
     target_link_libraries(model_probe PRIVATE svut_core)
     add_executable(parser_probe native/tests/parser_probe.cpp)
     target_link_libraries(parser_probe PRIVATE svut_core)
     find_package(Python3 3.12 COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME update_parity COMMAND "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/native/tests/update.py" $<TARGET_FILE:gen_sv_ut>)
         add_test(NAME generation_parity COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/native/tests/generation.py" $<TARGET_FILE:gen_sv_ut>)
         add_test(NAME parser_edges COMMAND "${Python3_EXECUTABLE}"

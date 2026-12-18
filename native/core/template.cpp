@@ -170,6 +170,7 @@ string read_template(const fs::path& path) {
     std::ifstream input(path, std::ios::binary);
     if (!input) throw runtime_error("Cannot read template " + sv::utf8(path));
     string text(std::istreambuf_iterator<char>{input}, {});
+    sv::check_utf8(text, sv::utf8(path));
     if (text.find('\r') != string::npos) {
         std::size_t write = 0;
         for (std::size_t i = 0; i < text.size(); ++i) {

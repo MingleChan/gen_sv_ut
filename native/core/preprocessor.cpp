@@ -27,16 +27,8 @@ std::string source_text(const fs::path& file) try {
             if (c == '\r' && i < bytes.size() && bytes[i] == '\n') ++i;
             continue;
         }
-        const unsigned n = c < 0xc2 || c > 0xf4 ? 0 : c < 0xe0 ? 2 : c < 0xf0 ? 3 : 4;
-        bool valid = n && i + n <= bytes.size();
-        for (unsigned j = 1; valid && j < n; ++j)
-            valid = (bytes[i + j] & 0xc0) == 0x80;
-        if (valid) {
-            const auto b = static_cast<unsigned char>(bytes[i + 1]);
-            valid = !(c == 0xe0 && b < 0xa0) && !(c == 0xed && b >= 0xa0)
-                 && !(c == 0xf0 && b < 0x90) && !(c == 0xf4 && b >= 0x90);
-        }
-        if (!valid) { ++i; continue; }
+        const auto n = utf8_length(bytes, i);
+        if (!n) { ++i; continue; }
         for (unsigned j = 0; j < n; ++j) bytes[out++] = bytes[i++];
     }
     bytes.resize(out);

@@ -25,6 +25,8 @@ inline View trim(View text) {
     if (start == View::npos) return {};
     return text.substr(start, text.find_last_not_of(spaces) - start + 1);
 }
+unsigned utf8_length(View bytes, std::size_t i);
+void check_utf8(View bytes, const std::string& name);
 std::string normalized(View text);
 std::size_t skip_space(View text, std::size_t pos);
 View identifier(View text, std::size_t pos = 0);

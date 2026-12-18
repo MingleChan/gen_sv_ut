@@ -2,15 +2,11 @@
 #include "core/sv_text.hpp"
 
 #include <algorithm>
-#include <cstdio>
-#include <stdexcept>
 
 namespace svut {
 namespace {
 using std::string;
 using std::string_view;
-using std::runtime_error;
-namespace fs = std::filesystem;
 
 string quote(string_view s) {
     constexpr char hex[] = "0123456789abcdef";
@@ -50,24 +46,9 @@ string items(const Range& range, int indent, Format format) {
     return result;
 }
 
-void write_new(const fs::path& file, const string& text) {
-#ifdef _WIN32
-    std::FILE* handle = nullptr;
-    _wfopen_s(&handle, file.c_str(), L"wbx");
-#else
-    auto* handle = std::fopen(file.c_str(), "wbx");
-#endif
-    if (!handle) throw runtime_error("Cannot create " + sv::utf8(file));
-    const auto written = std::fwrite(text.data(), 1, text.size(), handle);
-    if (std::fclose(handle) || written != text.size()) {
-        std::error_code ignored;
-        fs::remove(file, ignored);
-        throw runtime_error("Cannot write " + sv::utf8(file));
-    }
-}
 } // namespace
 
-string state_json(const DutInfo& dut, const string& created, const Files& files) {
+string state_json(const DutInfo& dut, const string& created, const Files& digests) {
     const auto summary = dut.summary();
     const auto pins = items(dut.ports, 2, [](const PortInfo& p) {
         return quote(p.name) + ": " + quote(p.direction + " " + p.sv_var_type() + p.unpacked_dim);
@@ -80,8 +61,8 @@ string state_json(const DutInfo& dut, const string& created, const Files& files)
         return "{\n        \"name\": " + quote(p.name) + ",\n        \"direction\": " + quote(p.direction) +
             ",\n        \"text\": " + quote(p.text) + "\n      }";
     });
-    const auto hashes = items(files, 2, [](const auto& file) {
-        return quote(file.first) + ": " + quote(sha256(file.second));
+    const auto hashes = items(digests, 2, [](const auto& file) {
+        return quote(file.first) + ": " + quote(file.second);
     });
     return "{\n  \"created\": " + quote(created) + ",\n  \"ports\": {" + pins + "},\n  \"dut\": {"
         "\n    \"module\": " + quote(summary.module) +
@@ -130,36 +111,4 @@ Checklist collect_todos(const Files& files) {
     return list;
 }
 
-void publish_new(const fs::path& root, const Files& files, const string& state) {
-    for (const auto& [key, _] : files) {
-        const auto relative = sv::path_from_utf8(key);
-        if (relative.has_root_path() || relative.empty() || key == ".ut-state.json")
-            throw runtime_error("Invalid output path " + key);
-        for (const auto& part : relative)
-            if (part == ".." || part == ".") throw runtime_error("Unsafe output path " + key);
-    }
-    if (!root.parent_path().empty()) fs::create_directories(root.parent_path());
-    if (!fs::create_directory(root)) throw runtime_error("Output directory already exists: " + sv::utf8(root));
-    // Claim a new directory exclusively. On failure only undo our own writes.
-    std::vector<fs::path> created{root};
-    try {
-        for (const auto& [key, text] : files) {
-            const auto relative = sv::path_from_utf8(key);
-            auto parent = root;
-            for (const auto& part : relative.parent_path()) {
-                parent /= part;
-                if (fs::create_directory(parent)) created.push_back(parent);
-                else if (fs::is_symlink(parent)) throw runtime_error("Unsafe directory " + sv::utf8(parent));
-            }
-            auto target = root / relative;
-            write_new(target, text);
-            created.push_back(std::move(target));
-        }
-        write_new(root / ".ut-state.json", state);
-    } catch (...) {
-        std::error_code ignored;
-        for (auto it = created.rbegin(); it != created.rend(); ++it) fs::remove(*it, ignored);
-        throw;
-    }
-}
 } // namespace svut
