@@ -1,3 +1,4 @@
+#include "gui/simulation.hpp"
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
 #include <QtWidgets>
@@ -123,6 +124,12 @@ Window::Window() {
     nav->addItems(pages);
     nav->setAccessibleName("工作区导航");
     rail->addWidget(nav,1);
+    auto simulateButton=new QPushButton("仿真与回归");
+    simulateButton->setObjectName("simulate");
+    rail->addWidget(simulateButton);
+    connect(simulateButton,&QPushButton::clicked,this,[this]{
+        if (!busy && !root.isEmpty()) simulate(this,root,document,!history->isClean());
+    });
     auto mode=label("mode");
     mode->setText("   验证工作台    /    Qt 6");
     rail->addWidget(mode);
@@ -319,7 +326,7 @@ void Window::showPage(int page) {
         break;
     case Regression:
         columns={"用例","种子","事务数"};
-        hint="工程保存的运行设置，仿真调度尚未接入";
+        hint="编辑默认运行设置，点击左侧“仿真与回归”启动 make";
         if (!root.isEmpty()) {
             const auto run=gui["run"].toObject();
             add({run["case"].toString(),run["seed"].toString(),run["txn_num"].toString()});
@@ -483,6 +490,7 @@ void Window::updateActions() {
     edit->setEnabled(configurable);
     remove->setEnabled(deletable);
     save->setEnabled(active);
+    findChild<QPushButton*>("simulate")->setEnabled(active);
     findChild<QPushButton*>("copyConfig")->setEnabled(active);
 }
 

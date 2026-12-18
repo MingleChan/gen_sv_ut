@@ -50,3 +50,27 @@ grep -F "vif.mon_cb.in_valid" increment/tb/env/dut_protocol.sv
 "$exe" patch increment --apply >noop.log
 grep -F "Written: 0 SV files" noop.log
 echo "CentOS 7 workbench smoke checks passed"
+
+# No Python or make required for this native-helper smoke test. Exercise
+# actual GNU make separately in simulation_parity on the EL7 build image.
+test ! -e increment/sim/uvs_tools.py
+cd increment/sim
+cat >fake-compiler <<'EOF'
+#!/bin/sh
+touch uvsim
+chmod +x uvsim
+EOF
+cat >fake-make <<'EOF'
+#!/bin/sh
+tag=${3#TC=}_${4#SEED=}
+echo '[TB_TOP] SIMULATION PASS  | DUT: increment' > "log/sim_$tag.log"
+printf 'BEGIN 2\nIN pin 4 3\nOUT pout 4 3\nEND\n' > "log/regress_$tag.bins"
+EOF
+chmod +x fake-compiler fake-make
+"$exe" uvs compile ./fake-compiler -filelist ../tb/tb.f
+"$exe" uvs compile ./fake-compiler -filelist ../tb/tb.f | grep -F 'reusing uvsim'
+"$exe" uvs regress ./fake-make log increment 2 "tc_a tc_b" "1 2" 0 0 100 "TEST_FAIL"
+grep -F 'Total=4, PASS=4, FAIL=0' log/regress_summary.log
+"$exe" uvs report log
+grep -q '50.00%' log/report.html
+echo "CentOS 7 native simulation smoke checks passed"

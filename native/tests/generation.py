@@ -8,6 +8,7 @@ import io
 import json
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 import tempfile
 from unittest.mock import patch
@@ -30,10 +31,27 @@ def snapshot(root):
             for p in root.rglob("*") if p.is_file()}
 
 
+def native_reference(tmp):
+    """Render the original Python generator with only the P7 Makefile changes."""
+    tpl = tmp/"native-reference"
+    if not tpl.exists():
+        shutil.copytree(ROOT/"templates", tpl)
+        (tpl/"sim/uvs_tools.py.tpl").unlink()
+        make = tpl/"sim/Makefile.tpl"
+        body = make.read_text(encoding="utf8").replace("PYTHON ?= python3", "SVUT ?= gen_sv_ut")
+        for old, new in [("uvs_tools.py $(UVS)", "compile $(UVS)"),
+                         ("-u uvs_tools.py regress", "regress"), ("uvs_tools.py report", "report")]:
+            body = body.replace("$(PYTHON) "+old, '"$(SVUT)" uvs '+new)
+        make.write_text(body, encoding="utf8", newline="\n")
+    return ["-t", str(tpl)]
+
+
 def compare(tmp, key, rtl, extra=(), lint=False):
     dest, ref = tmp / key, tmp / (key + "_ref")
     args = ["-f", str(rtl), *map(str, extra)]
     actual = run(tmp, *args, "-o", dest)
+    if "-t" not in args and "--template_dir" not in args:
+        args.extend(native_reference(tmp))
     files = snapshot(dest)
     state = json.loads(files[".ut-state.json"])
     created = datetime.datetime.strptime(state["created"], "%Y-%m-%d %H:%M:%S")

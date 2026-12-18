@@ -1,6 +1,6 @@
 # 原生迁移进度
 
-**P6b 已完成。进入 P7 前暂停，建议保持 High。** 工作分支 refactor/native，参考提交 e9dca22。原生 CLI 预览版可新建、预览、更新和迁移工程，支持 SV 反向同步、保存草稿及回写。生产入口仍为 gen_sv_ut.py，原有测试、模板和示例保持不变。
+**P7 已完成。下一阶段 P8a 建议保持 High。** 工作分支 refactor/native，参考提交 e9dca22。原生 CLI 预览版可新建、预览、更新和迁移工程，支持 SV 反向同步、保存草稿及回写。生产入口仍为 gen_sv_ut.py，原有测试、模板和示例保持不变。
 
 ## 验证记录
 
@@ -111,6 +111,15 @@ Qt 6.8.2 在 Debian 13 的 Xvfb/xcb 环境通过窗口试验，但该发行版 Q
 
 万行筛选和编辑校验的中位耗时分别下降约 39% 和 60%。100 和 1,000 行的筛选仍以 Tk 更快。本次只测表格交互，不能据此估算完整应用或仿真的加速倍数。
 
+## P7 原生仿真与回归
+
+[部署与复测](NATIVE_BUILD.md#p7-原生仿真与回归)。原生默认工程由 23 个文件变为 22 个，Makefile 调用 `gen_sv_ut uvs` 执行快速编译、回归调度和 HTML 报告，无需 Python。命令行运行时将可执行文件加入 PATH 或设置 SVUT。Qt 工作台提供“仿真与回归”面板，使用同目录 CLI，支持实时输出、取消和打开日志目录或报告。保留原有 templates、tests、benchmarks、examples 和 Python 实现。外部模板按用户提供的内容渲染，可能自带 Python 依赖。
+
+- Debian 13 Release 启用 Qt，13 项 CTest 通过。Xvfb/xcb 另验证运行面板的参数检查、编译失败、回归参数、中文输出和取消忽略 SIGTERM 的子进程。原 Python 测试在 Xvfb 下 68 项通过，无跳过。模拟 UVS 回归通过，Icarus 延迟 2 拍，10,000 次比对通过。生成对照用 Python 引擎及只调整 P7 差异的参考模板，368 个文件匹配，12 组 pyslang 检查 0 错误、0 警告。
+- EL7 GCC 10.2.1 Release 通过 11 项 CTest。CLI 最高导入 GLIBC_2.15、GLIBCXX_3.4.18 和 CXXABI_1.3.5。独立 CentOS 7.9 运行容器通过既有冒烟测试，并用模拟编译器和模拟 make 检查缓存命中、双并发四任务回归和 HTML 报告。EL7 构建容器另用实际 GNU Make 执行生成的 Makefile。
+- 覆盖缓存参数变更、嵌套头文件等长同时间戳修改、uvsim 替换、编译失败、动态 include、重复任务去重、并行波形与覆盖率隔离、日志判定和报告转义。中途停止的两任务回归保留一条已完成记录，报告显示有效数据 1/2、总覆盖率 N/A。旧工程升级保留旧脚本并备份 Makefile，重复更新写入 0 个文件。
+- 未实测真实 UVS/UVD、许可证和目标机内核。Windows 的构建、进程树终止和带 POSIX 工具的 Makefile 环境仍待验证。当前 Debian Qt 不能作为 EL7 发布库。远端 CI 未运行。
+
 ## 下一步
 
-按用户要求在 P7 前暂停。建议保持 High。P7 将迁移仿真调度、取消、编译缓存、多用例回归、日志与报告，验证 Makefile 兼容性并消除发布环境的 Python 依赖。Windows、CentOS 7 专用 Qt 及插件、真实 UVS/UVD 和远端 CI 尚未验收。
+按 [迁移计划](MIGRATION_PLAN.md) 进入 P8a 时建议保持 High。准备双平台发布包、Qt 及平台插件，检查运行依赖与许可证，在干净环境验收并收集实际执行机和 EDA 测试结果。P8a 结束后、进入 P8b 前暂停，建议切换至 Extra High 做最终审查。

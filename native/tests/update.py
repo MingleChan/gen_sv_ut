@@ -9,7 +9,7 @@ import re
 import shutil
 import tempfile
 
-from generation import ROOT, generate, run
+from generation import ROOT, generate, run, native_reference
 from core.migrate import migrate
 from gui import config
 
@@ -54,10 +54,10 @@ def updates(tmp, rtl):
     out, ref = tmp / "工程 space", tmp / "ref"
     args = ["-f", str(rtl), "-o"]
     initial = tmp / "absent" / "project"
-    assert "Preview: 23" in run(tmp, *args, initial, "--dry-run").stdout
+    assert "Preview: 22" in run(tmp, *args, initial, "--dry-run").stdout
     assert not initial.parent.exists()
     with contextlib.redirect_stdout(io.StringIO()):
-        assert generate([*args, str(ref)]) == 0
+        assert generate([*native_reference(tmp), *args, str(ref)]) == 0
     cfg = config.load(ref)
     cfg["gui"]["in_cond"] = "保留手工设置"
     config.save(ref, cfg)
@@ -75,7 +75,7 @@ def updates(tmp, rtl):
         backups = set(out.glob(".ut-backup-*"))
         stdout, stderr = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-            code = generate([*args, str(ref), *opts])
+            code = generate([*native_reference(tmp), *args, str(ref), *opts])
         native = run(tmp, *args, out, *opts, success=not fail)
         assert code == native.returncode
         if not fail:

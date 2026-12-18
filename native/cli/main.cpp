@@ -1,3 +1,4 @@
+#include "sim/sim.hpp"
 #include "core/parser.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
@@ -15,6 +16,7 @@ namespace fs = std::filesystem;
 
 constexpr auto usage = R"(Usage: gen_sv_ut -f FILE [options]
        gen_sv_ut migrate SOURCE TARGET [--apply]
+       gen_sv_ut uvs {compile COMMAND ... | regress MAKE LOG TOP JOBS CASES SEEDS WAVE COV COUNT PATTERN | report LOG}
        gen_sv_ut sync DIR [--save] [--accept-disk]
        gen_sv_ut draft DIR DOCUMENT.json
        gen_sv_ut patch DIR [DOCUMENT.json] [--apply] [--allow-shared-rm]
@@ -179,6 +181,10 @@ int workbench(const std::vector<string>& args) {
 }
 
 int run(const std::vector<string>& args) {
+    if (!args.empty() && args.front()=="uvs") {
+        try { return sim::run({args.begin()+1,args.end()}); }
+        catch (const std::exception& e) { std::cerr << "[ERROR] " << e.what() << '\n'; return 1; }
+    }
     for (const auto& arg : args) {
         if (arg == "-h" || arg == "--help") { std::cout << usage; return 0; }
         if (arg == "--version") { std::cout << "gen_sv_ut " SVUT_VERSION "\n"; return 0; }

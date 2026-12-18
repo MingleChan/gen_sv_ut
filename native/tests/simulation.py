@@ -1,0 +1,186 @@
+"""P7 regression tests. Run only in temporary projects with mock UVS processes."""
+import os
+from pathlib import Path
+import shutil
+import signal
+import time
+import subprocess
+import sys
+import tempfile
+
+from generation import EXE, ROOT, run
+
+REFERENCE = ROOT/"templates/sim/uvs_tools.py.tpl"
+
+
+def invoke(folder, *args, ok=True, **env):
+    p = subprocess.run(args, cwd=folder, text=True, encoding="utf8", stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, env={**os.environ, **env}, timeout=40)
+    if (p.returncode == 0) != ok:
+        raise AssertionError((args, p.returncode, p.stdout[-3000:]))
+    return p.stdout
+
+
+def executable(path, body):
+    path.write_text("#!/bin/sh\nset -eu\n" + body + "\n", encoding="utf8")
+    path.chmod(0o755)
+
+
+def reports(sim):
+    folder = sim/"log"
+    folder.mkdir(exist_ok=True)
+    (folder/"regress_summary.log").write_text("JOBS=1, TASKS=1)\n all SEED=1 : FAIL\n")
+    (folder/"sim_all_1.log").write_text("[TEST_MGR] Running ALL 2 registered testcases\n"
+        "[ERROR] <script>alert('x')</script> & mismatch\n[COVERAGE SUMMARY] IN 50.25% OUT 50.00%\n")
+    bits = folder/"regress_all_1.bins"
+    block = "BEGIN 2\nIN pin 4 3\nOUT pin 4 3\nEND\n"
+    for other in (block.replace("IN pin 4 3", "IN pin 4 6"), "", block.replace("pin", "other"),
+                  block.replace("4 3", "4 FF"), block[:-4], block.replace("OUT", "IN")):
+        bits.write_text(block+other)
+        invoke(sim, sys.executable, REFERENCE, "report", "log")
+        expected = (folder/"report.html").read_bytes()
+        (folder/"report.html").unlink()
+        invoke(sim, EXE, "uvs", "report", "log")
+        html = (folder/"report.html").read_bytes()
+        assert html == expected.replace(b"\r\n", b"\n")
+        assert b"<script>" not in html and b"&lt;script&gt;" in html
+    print("HTML and coverage matched for multiple collectors, missing, malformed and incompatible bins")
+
+
+def cache(sim):
+    executable(sim/"compiler", """echo compile >>builds
+test ! -f fail || exit 7
+echo '#!/bin/sh' > uvsim
+chmod +x uvsim""")
+    stamp = sim/".uvs-key"
+
+    def build(n, *extra, ok=True):
+        invoke(sim, "make", "comp", "MODE=fast", "UVS=./compiler", *extra,
+               ok=ok, SVUT=str(EXE), PYTHON="false")
+        assert len((sim/"builds").read_text().splitlines()) == n
+
+    build(1)
+    build(1)
+    build(2, "DEFINES=OPT")
+    build(2, "DEFINES=OPT")
+    deps = sim.parent/"tb/env"
+    child = deps/"sub.svh"
+    child.write_text("// first\n")
+    with (deps/"dut_txn.sv").open("a") as stream:
+        stream.write('\n`include "sub.svh"\n')
+    build(3)
+    build(3)
+    original = child.stat()
+    child.write_text("// other\n")
+    os.utime(child, ns=(original.st_atime_ns, original.st_mtime_ns))
+    build(4)
+    with (sim/"uvsim").open("a") as stream:
+        stream.write("# replaced\n")
+    build(5)
+    (sim/"fail").touch()
+    build(6, "DEFINES=FAIL", ok=False)
+    assert not stamp.exists()
+    (sim/"fail").unlink()
+    build(7)
+    child.write_text("`include HEADER_MACRO\n")
+    build(8)
+    build(9)
+    assert not stamp.exists()
+    print("Cache hit, command change, nested headers, replacement, failure and unresolved include passed")
+
+
+def regress(tmp, sim):
+    # Use the unchanged shell test with the generated native Makefile. Its
+    # second cp gets an inert placeholder, and PYTHON=false prevents fallback.
+    fixtures = tmp/"templates/sim"
+    fixtures.mkdir(parents=True)
+    shutil.copyfile(sim/"Makefile", fixtures/"Makefile.tpl")
+    (fixtures/"uvs_tools.py.tpl").touch()
+    out = invoke(tmp, "bash", ROOT/"tests/regress.sh", PYTHON="false", SVUT=str(EXE))
+    assert "Regression status tests passed" in out
+    executable(sim/"uvsim", """echo '[TB_TOP] SIMULATION PASS  | DUT: x' > "$2"
+echo 'custom_bad' >> "$2"
+case "$SCENARIO" in
+  double) echo '[TB_TOP] SIMULATION PASS  |' >> "$2";;
+  fail) echo 'SIMULATION FAIL' >> "$2";;
+  timeout) echo 'DRAIN TIMEOUT' >> "$2";;
+  nonzero) exit 3;;
+esac""")
+    args = ["make", "log", "increment", "2", "alpha beta alpha", "1 2 1", "0", "0", "50"]
+    for scenario, pattern, verdict in [("ok", "bad$", "FAIL"), ("ok", "NEVER", "PASS"),
+        ("double", "NEVER", "ERROR"), ("fail", "NEVER", "FAIL"), ("timeout", "NEVER", "TIMEOUT"),
+        ("nonzero", "NEVER", "ERROR"), ("ok", "[", "ERROR")]:
+        expected = None
+        for helper in ([sys.executable, REFERENCE], [EXE, "uvs"]):
+            invoke(sim, *helper, "regress", *args, pattern, ok=verdict=="PASS",
+                   SCENARIO=scenario, SVUT=str(EXE))
+            data = (sim/"log/regress_summary.log").read_bytes()
+            assert data.count(b": "+verdict.encode()) == 4
+            if expected is not None:
+                assert data == expected
+            expected = data
+    for i, value in [(3,"65"), (4,"../bad"), (5,"1 -2")]:
+        bad = args.copy()
+        bad[i] = value
+        invoke(sim, EXE, "uvs", "regress", *bad, "FAIL", ok=False)
+    print("Verdicts, return codes, ordering, concurrency, waves, isolation and invalid options passed")
+
+
+def interrupted(sim):
+    executable(sim/"uvsim", """case "$2" in
+  *alpha*) echo '[TB_TOP] SIMULATION PASS  | DUT: x' > "$2";;
+  *) touch started; sleep 30;;
+esac""")
+    summary = sim/"log/regress_summary.log"
+    args = [EXE, "uvs", "regress", "make", "log", "increment", "1", "alpha beta", "1",
+            "0", "0", "50", "FAIL"]
+    proc = subprocess.Popen(args, cwd=sim, start_new_session=True, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(200):
+            if (sim/"started").exists():
+                break
+            assert proc.poll() is None
+            time.sleep(.025)
+        assert (sim/"started").exists()
+    finally:
+        if proc.poll() is None:
+            os.killpg(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=5)
+    data = summary.read_text(encoding="utf8")
+    assert "TASKS=2" in data and data.count(": PASS") == 1 and "Total=" not in data
+    (sim/"log/regress_alpha_1.bins").write_text("BEGIN 2\nIN i 1 1\nOUT o 1 1\nEND\n")
+    invoke(sim, EXE, "uvs", "report", "log")
+    html = (sim/"log/report.html").read_text(encoding="utf8")
+    assert "总覆盖率 N/A" in html and "1/2" in html
+    print("Interrupted sweep preserved progress and rejected partial coverage")
+
+
+def main(tmp):
+    out = tmp/"中文 UT"
+    run(tmp, "-f", ROOT/"examples/increment.sv", "-o", out)
+    sim = out/"sim"
+    assert not list(out.rglob("*.py"))
+    assert "PYTHON" not in (sim/"Makefile").read_text(encoding="utf8")
+    reports(sim)
+    if os.name == "posix":
+        cache(sim)
+        regress(tmp, sim)
+        interrupted(sim)
+    legacy = tmp/"legacy"
+    base = ["-f",ROOT/"examples/increment.sv","-o",legacy]
+    run(tmp, *base, "-t", ROOT/"templates")
+    helper = legacy/"sim/uvs_tools.py"
+    original = helper.read_bytes()
+    make = legacy/"sim/Makefile"
+    before = make.read_bytes()
+    run(tmp, *base, "--update")
+    assert make.read_bytes() == (sim/"Makefile").read_bytes()
+    assert original == helper.read_bytes()
+    assert any(p.read_bytes()==before for p in legacy.glob(".ut-backup-*/sim/Makefile"))
+    assert "Written: 0" in run(tmp, *base, "--update").stdout
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        main(Path(tmp))

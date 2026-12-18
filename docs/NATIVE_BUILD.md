@@ -13,7 +13,7 @@ ctest --test-dir .work/release -C Release --output-on-failure
 cmake --install .work/release --config Release --prefix .work/install
 ```
 
-确认 CTest 列出 model_parity、parser_parity、parser_edges、generation_parity、transactions、update_parity 和 workbench_parity。缺少合适的 Python 时只运行三项 CLI 测试和独立事务测试。发布构建可通过 -DBUILD_TESTING=OFF 关闭测试。
+确认 CTest 列出 model_parity、parser_parity、parser_edges、generation_parity、transactions、update_parity、simulation_parity 和 workbench_parity。缺少合适的 Python 时仍可运行三项 CLI 测试和独立事务测试。开启 Qt 时还会运行 desktop，Unix 下增加 simulation_gui。发布构建可通过 -DBUILD_TESTING=OFF 关闭测试。
 
 ## CentOS 7
 
@@ -106,7 +106,7 @@ python3 native/tests/parser_edges.py .work/release/parser_probe
 .work/install/bin/gen_sv_ut -f examples/demo_alu.sv -t templates -o .work/demo-external
 ```
 
--t 选用指定目录下的整套模板。支持 @@VAR@@、FOR、IF 和 IFNOT，嵌套上限 256 层。可重复传入 -I 和 -D，支持 -m、--clk、--rst、--rst_pol。已有工程的操作见下节。--gui 继续使用 gen_sv_ut.py。生成工程内的 sim/uvs_tools.py 和对应的 Makefile 功能仍需要 Python，计划在 P7 迁移。
+-t 选用指定目录下的整套模板。支持 @@VAR@@、FOR、IF 和 IFNOT，嵌套上限 256 层。可重复传入 -I 和 -D，支持 -m、--clk、--rst、--rst_pol。已有工程的操作见下节。--gui 继续使用 gen_sv_ut.py。原生默认模板的 Makefile 使用 gen_sv_ut 执行缓存、回归和报告。显式外部模板按提供的内容渲染。
 
 安装 pyslang 12.2.0 后 generation_parity 会自动增加 10 组 SV 静态检查。未安装时仅跳过该部分。可从 Linux 开发环境单独复测生成与端到端耗时。
 
@@ -202,3 +202,35 @@ ut=.work/increment-p5
 - 反向解析面向本工程模板和常见手写形式。动态指令表、条件约束等可能无法映射到表格。遇到解析警告先检查源文件。回读检查不能代替 SV 编译或 EDA 仿真。
 
 运行 `ctest --test-dir .work/release -R 'workbench_parity|transactions' --output-on-failure` 可单独检查回写和事务保护。安装 pyslang 后额外检查生成用例及删除用例后的工程。
+
+## P7 原生仿真与回归
+
+原生默认模板生成的工程使用 GNU Make、POSIX shell、grep、常用 Unix 文件工具及现有 UVS/UVD 环境。无需 Python。请在执行机将对应平台的 `gen_sv_ut` 放入 PATH，或把环境变量 `SVUT` 指向它的绝对路径。Qt 界面会自动指定同目录下的 CLI。将工程移到另一台机器时，检查 `rtl/rtl.f` 中的 RTL 路径和工具路径。仅在可信工程中运行 Makefile。
+
+以下命令在已有工程的 `sim` 目录执行，按实际工具位置替换第一行。按许可证和机器资源调整并发数。
+
+```sh
+export SVUT=/opt/gen_sv_ut/bin/gen_sv_ut
+make comp MODE=fast
+make sim TC=tc_sanity SEED=42 TXN_NUM=100
+make all MODE=debug TC=tc_sanity SEED=42
+make regress REGRESS_TCS="tc_sanity" REGRESS_SEEDS="101 102 103" REGRESS_JOBS=2 REGRESS_COV=1
+make report
+```
+
+- 保留 `all`、`comp`、`sim`、`run`、`regress`、`report`、`gui`、`cov_gui` 和 `clean`。在同一工程同时启动多个独立编译或回归会争用输出，请用一次回归中的并发选项调度。波形及覆盖率的编译开关必须与运行匹配。
+- `MODE=fast` 在关闭波形、覆盖率且未指定 DPI 源时启用 `gen_sv_ut uvs compile`。键包含编译器路径、大小及修改时间、参数、文件列表、源码与递归字面量 include 内容。命中还要求 uvsim 仍可执行且文件标识匹配。动态或歧义 include、未支持的文件列表选项会退回编译。外部环境或许可配置变化后，执行普通 `make comp` 强制重编。
+- `gen_sv_ut uvs regress` 按用例与种子组合分配 1 到 64 个并发槽位，重复项只运行一次。默认 `all` 由仿真器在同一进程中运行全部注册用例。要跨用例并发时显式传入空格分隔的注册名。每组有单独的日志、波形及覆盖率数据库。运行中按完成顺序刷新 `log/regress_summary.log`，全部结束后按输入顺序发布。仅全部 PASS 时返回成功。失败、超时、未检查和运行异常分别标记 FAIL、TIMEOUT、UNCHECKED 和 ERROR。
+- `gen_sv_ut uvs report log` 生成 `log/report.html`，包括日志链接、首条错误、各次采样覆盖率和自动覆盖点的合并命中率。各点的 bin 按位取并集，再对覆盖点等权平均。缺失记录、块数不匹配或数据不一致时显示 N/A。该值不含手写覆盖点、cross 和代码覆盖率。
+- Qt 的“仿真与回归”面板在工程的 sim 目录运行 make，显示实时输出并保留最近 5,000 个文本块。面板的参数供本次执行使用，默认值来自“回归管理”。未回写的编辑和草稿不会参与仿真。Linux 停止操作先通知整个进程组，1.2 秒后强制结束仍在运行的组成员。Windows 采用 taskkill 结束进程树，仍待实机验证。已完成任务的汇总可用于检查中断现场。
+
+### 升级和复测
+
+对原生 P6b 或 Python 生成的旧工程，先用同一套 RTL 参数执行原生 `--update --dry-run`。检查 Makefile 差异后运行 `--update`。原有未修改 Makefile 会备份并升级，手改冲突需要人工核对。旧的 `sim/uvs_tools.py` 保留在磁盘上，升级后的 Makefile 不调用它。显式使用 `-t templates` 会选择仓库的 Python 参考模板，可能重新引入 Python 依赖。
+
+```sh
+ctest --test-dir .work/desktop -R 'simulation|desktop' --output-on-failure
+xvfb-run -a .work/desktop/simulation_gui_test
+```
+
+上述测试使用临时工程及模拟编译器和仿真进程。商业仿真器、实际许可证、UVD 窗口和目标机进程管理需在实际执行环境验收。
