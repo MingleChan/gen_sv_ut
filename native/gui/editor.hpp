@@ -7,6 +7,7 @@ enum Page { Ports, Instructions, Stimulus, Cases, Regression, Overview, Issues, 
 QString fieldKey(int page);
 QStringList fields(int page);
 QStringList portNames(const QJsonObject& dut, bool inputsOnly);
+bool validConstraint(const QJsonObject& row);
 QString validate(const QJsonObject& gui, const QStringList& inputs);
 QString caseSummary(const QJsonObject& item);
 bool editCase(QWidget* owner, QJsonObject& item, const QJsonObject& document);
@@ -15,6 +16,7 @@ void completeExpression(QLineEdit* editor, const QStringList& names);
 class Delegate final : public QStyledItemDelegate {
 public:
     explicit Delegate(QObject* owner): QStyledItemDelegate(owner) {}
+    void paint(QPainter*,const QStyleOptionViewItem&,const QModelIndex&) const override;
     int page=Ports;
     QStringList inputs, kinds;
     QWidget* createEditor(QWidget* parent,const QStyleOptionViewItem& opt,

@@ -15,6 +15,7 @@ class QVBoxLayout;
 
 namespace svut::desktop {
 class Rows;
+class TimingView;
 class Search;
 class Delegate;
 enum class Operation { Open, Poll, Draft, Preview, Apply };
@@ -41,7 +42,22 @@ private:
     void copyRows();
     void caseEditor();
     int offset() const;
+    void resizeEvent(QResizeEvent*) override;
+    void updateLayout();
+    void appearance();
+    void updateVersion();
+    void initProjectMenu(QPushButton* button);
+    void signalsMenu();
+    void followSelection();
+    QWidget *sidebar, *inspector, *sampleBox, *codeBox;
+    QLabel *objectNameLabel, *context, *version, *info, *caption;
+    QPushButton *follow, *themeButton;
+    TimingView* timing;
+    QPlainTextEdit* code;
+    int theme=0, fontSize=14;
+    bool compact=false, collapsed=false, hideInfo=false;
     QString root;
+    bool filtering=false;
     bool busy=false, polling=false;
     QJsonObject document;
     QStringList warnings;

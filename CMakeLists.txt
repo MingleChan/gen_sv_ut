@@ -97,13 +97,25 @@ endif()
 option(SVUT_GUI "Build the Qt desktop workbench" OFF)
 if(SVUT_GUI)
     find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Concurrent)
-    add_library(svut_desktop STATIC native/gui/window.cpp native/gui/editor.cpp native/gui/project_io.cpp native/gui/simulation.cpp)
+    add_library(svut_desktop STATIC
+        native/gui/projects.cpp
+        native/gui/workspace.cpp
+        native/gui/studio.cpp
+        native/gui/window.cpp
+        native/gui/editor.cpp
+        native/gui/project_io.cpp
+        native/gui/simulation.cpp)
     target_link_libraries(svut_desktop PUBLIC svut_core Qt6::Widgets PRIVATE Qt6::Concurrent)
     qt_add_executable(gen_sv_ut_gui WIN32 native/gui/main.cpp)
     target_link_libraries(gen_sv_ut_gui PRIVATE svut_desktop)
     install(TARGETS gen_sv_ut_gui RUNTIME DESTINATION bin)
     if(BUILD_TESTING)
         find_package(Qt6 REQUIRED COMPONENTS Test)
+        add_executable(project_tools_test native/tests/project_tools.cpp)
+        target_link_libraries(project_tools_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(project_tools_test gen_sv_ut)
+        add_test(NAME project_tools COMMAND project_tools_test "${PROJECT_SOURCE_DIR}/examples/increment.sv")
+        set_tests_properties(project_tools PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
         add_executable(desktop_test native/tests/desktop.cpp)
         target_link_libraries(desktop_test PRIVATE svut_desktop Qt6::Test)
         add_test(NAME gui_launch COMMAND gen_sv_ut --gui --check-gui)

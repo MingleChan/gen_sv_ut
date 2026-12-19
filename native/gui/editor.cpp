@@ -1,3 +1,4 @@
+#include "gui/studio.hpp"
 #include "gui/editor.hpp"
 #include "core/rm_template.hpp"
 #include <QtWidgets>
@@ -34,6 +35,31 @@ QStringList portNames(const QJsonObject& dut,bool inputsOnly) {
     return names;
 }
 
+bool validConstraint(const QJsonObject& item) {
+    const auto type=item["typ"].toString(), value=item["val"].toString();
+    return type=="rand" || ((type=="fixed" || type=="inside" || type=="dist") &&
+        !value.trimmed().isEmpty() && !value.contains(';'));
+}
+
+void Delegate::paint(QPainter* painter,const QStyleOptionViewItem& opt,const QModelIndex& idx) const {
+    const bool selected=opt.state.testFlag(QStyle::State_Selected);
+    const auto& palette=opt.palette;
+    if (selected) {
+        painter->fillRect(opt.rect,palette.highlight());
+        if (!idx.column()) painter->fillRect(opt.rect.left(),opt.rect.top(),3,opt.rect.height(),palette.highlightedText());
+    } else if (opt.features.testFlag(QStyleOptionViewItem::Alternate))
+        painter->fillRect(opt.rect,palette.alternateBase());
+    auto rect=opt.rect.adjusted(10,0,-7,0);
+    const auto text=idx.data().toString();
+    painter->setPen(selected?palette.highlightedText().color():palette.text().color());
+    painter->drawText(rect,Qt::AlignLeft|Qt::AlignVCenter|Qt::TextSingleLine,
+                      opt.fontMetrics.elidedText(text,Qt::ElideRight,rect.width()));
+    if (opt.state.testFlag(QStyle::State_HasFocus)) {
+        painter->setPen(palette.highlightedText().color());
+        painter->drawRect(opt.rect.adjusted(0,0,-1,-1));
+    }
+}
+
 QString validate(const QJsonObject& gui,const QStringList& inputs) {
     static const QRegularExpression id("^[a-zA-Z_][a-zA-Z0-9_]*$");
     static const QRegularExpression tc("^[a-z][a-z0-9_]*$");
@@ -55,12 +81,11 @@ QString validate(const QJsonObject& gui,const QStringList& inputs) {
     i=0;
     for (QJsonValue item : gui["stim"].toArray()) {
         ++i;
-        const auto name=item["sig"].toString(), type=item["typ"].toString(), val=item["val"].toString();
+        const auto name=item["sig"].toString();
         if (!allowed.contains(name) || used.contains(name))
             return QString("激励第 %1 行需要未重复的输入信号").arg(i);
         used.insert(name);
-        if (type!="rand" && ((type!="fixed" && type!="inside" && type!="dist") ||
-            val.trimmed().isEmpty() || val.contains(';')))
+        if (!validConstraint(item.toObject()))
             return QString("激励第 %1 行类型或取值无效").arg(i);
     }
     i=0;
@@ -183,6 +208,25 @@ bool editCase(QWidget* owner,QJsonObject& item,const QJsonObject& document) {
     layout->addWidget(custom);
     const auto inputs=portNames(document["dut"].toObject(),true);
     new Completion(custom,inputs);
+    if (!custom->isReadOnly() && !inputs.empty()) {
+        auto assign=new QHBoxLayout;
+        auto signal=new QComboBox;
+        signal->setEditable(true);
+        signal->addItems(inputs);
+        signal->setInsertPolicy(QComboBox::NoInsert);
+        auto value=new QLineEdit;
+        value->setPlaceholderText("数值或 SV 表达式");
+        auto insert=new QPushButton("添加覆盖");
+        assign->addWidget(signal);
+        assign->addWidget(value,1);
+        assign->addWidget(insert);
+        layout->addLayout(assign);
+        QObject::connect(insert,&QPushButton::clicked,&dialog,[=]{
+            if (value->text().trimmed().isEmpty()) return value->setFocus();
+            custom->appendPlainText(signal->currentText()+" = "+value->text().trimmed());
+            value->clear();
+        });
+    }
     auto bar=new QHBoxLayout;
     bar->addWidget(new QLabel(meta["rm_shared"].toBool()?"共享 RM    回写时需确认":"RM 判定代码    Ctrl+Space 补全"));
     bar->addStretch();
@@ -191,6 +235,7 @@ bool editCase(QWidget* owner,QJsonObject& item,const QJsonObject& document) {
     layout->addLayout(bar);
     auto code=new QPlainTextEdit;
     code->setObjectName("rmCode");
+    highlightSv(code);
     code->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     code->setPlainText(item.value("rm_code").toString());
     code->setPlaceholderText("留空使用默认实现");

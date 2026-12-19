@@ -161,6 +161,13 @@ void Window::perform(Operation op,const QString& dir) {
         }
         const bool changed=root!=dir;
         root=dir;
+        if (changed) {
+            QSettings settings("SVUT","Studio");
+            auto recent=settings.value("projects").toStringList();
+            recent.removeAll(root);
+            recent.prepend(root);
+            settings.setValue("projects",recent.mid(0,10));
+        }
         document=result.data;
         warnings=result.warnings;
         if (op==Operation::Draft) history->setClean();
