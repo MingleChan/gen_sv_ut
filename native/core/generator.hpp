@@ -16,6 +16,7 @@ inline bool control(const DutInfo& dut, const PortInfo& port) {
 Context build_context(const DutInfo& dut, const std::string& timestamp);
 Files render_templates(const DutInfo& dut, const Context& context,
                        const std::filesystem::path& template_dir = {});
+std::string builtin_makefile(const std::string& module);
 std::string render_template(std::string_view source, const DutInfo& dut, const Context& context);
 
 } // namespace svut

@@ -11,6 +11,7 @@ endif()
 
 include(cmake/embed.cmake)
 add_library(svut_core STATIC
+    native/sim/inputs.cpp
     native/core/model.cpp
     native/core/sv_text.cpp
     native/core/preprocessor.cpp
@@ -147,6 +148,11 @@ if(SVUT_GUI)
             add_dependencies(simulation_gui_test gen_sv_ut)
             add_test(NAME simulation_gui COMMAND simulation_gui_test "${PROJECT_SOURCE_DIR}/examples/increment.sv")
             set_tests_properties(simulation_gui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+            add_executable(simulation_reuse_test native/tests/simulation_reuse.cpp)
+            target_link_libraries(simulation_reuse_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(simulation_reuse_test gen_sv_ut)
+            add_test(NAME simulation_reuse COMMAND simulation_reuse_test "${PROJECT_SOURCE_DIR}/examples/increment.sv")
+            set_tests_properties(simulation_reuse PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 75)
         endif()
         set_tests_properties(desktop PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
     endif()

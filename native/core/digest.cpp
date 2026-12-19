@@ -1,5 +1,7 @@
 #include "core/project.hpp"
 #include "third_party/picosha2.h"
+#include <array>
+#include <fstream>
 
 #if !defined(SVUT_PORTABLE_SHA) && defined(__x86_64__) && defined(__GNUC__) && !defined(_MSC_VER)
 #include <cpuid.h>
@@ -26,11 +28,10 @@ auto compressor() -> decltype(&portable) {
 #endif
     return portable;
 }
-} // namespace
 
-std::string sha256(std::string_view bytes) {
+// Only the last chunk may have a partial block.
+void append(picosha2::hash256_one_by_one& hash, std::string_view bytes) {
     static const auto compress = compressor();
-    picosha2::hash256_one_by_one hash;
     while (bytes.size() >= 64) {
         const auto blocks = std::min<std::size_t>(bytes.size() / 64, 1u << 24);
         const auto count = static_cast<word_t>(blocks * 64);
@@ -38,6 +39,28 @@ std::string sha256(std::string_view bytes) {
         bytes.remove_prefix(count);
     }
     if (!bytes.empty()) hash.process(bytes.begin(), bytes.end());
+}
+} // namespace
+
+std::string sha256(std::string_view bytes) {
+    picosha2::hash256_one_by_one hash;
+    append(hash, bytes);
+    hash.finish();
+    return picosha2::get_hash_hex_string(hash);
+}
+
+std::string sha256_file(const std::filesystem::path& path) {
+    std::ifstream stream(path, std::ios::binary);
+    if (!stream) throw std::runtime_error("Cannot read file for digest");
+    picosha2::hash256_one_by_one hash;
+    std::array<char, 64 * 1024> buffer;
+    for (;;) {
+        stream.read(buffer.data(), buffer.size());
+        append(hash, {buffer.data(), static_cast<std::size_t>(stream.gcount())});
+        if (stream.bad() || (stream.fail() && !stream.eof()))
+            throw std::runtime_error("Cannot complete file digest");
+        if (stream.eof()) break;
+    }
     hash.finish();
     return picosha2::get_hash_hex_string(hash);
 }

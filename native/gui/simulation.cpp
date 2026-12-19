@@ -1,5 +1,9 @@
 #include "gui/diagnostics.hpp"
 #include "gui/studio.hpp"
+#include "sim/sim.hpp"
+#include "core/project.hpp"
+#include "core/sv_text.hpp"
+#include <QtConcurrentRun>
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
 #include <tlhelp32.h>
@@ -25,10 +29,40 @@ class Choice final : public QComboBox {
     }
 };
 
+struct Build {
+    std::string inputs, binary;
+    std::string key() const {
+        return inputs.empty() || binary.empty() ? std::string{} : inputs+binary;
+    }
+};
+
+// Only infer the command for the exact bundled normal-mode recipe. Any
+// custom rules or untracked compile switches must go back through make all.
+Build inspectBuild(const QString& root) try {
+    using namespace svut::sim;
+    const auto dir=root+"/sim/";
+    QFile state(root+"/.ut-state.json"), make(dir+"Makefile");
+    if (!state.open(QIODevice::ReadOnly) || !make.open(QIODevice::ReadOnly)) return {};
+    const auto metadata=QJsonDocument::fromJson(state.readAll());
+    const auto name=metadata["dut"]["module"].toString().toStdString();
+    const auto recipe=make.readAll().toStdString();
+    if (name.empty() || recipe!=builtin_makefile(name) ||
+        metadata["files"]["sim/Makefile"].toString().toStdString()!=sha256(recipe) ||
+        QFileInfo::exists(dir+"GNUmakefile")) return {};
+#ifndef Q_OS_WIN
+    if (QFileInfo::exists(dir+"makefile")) return {};
+#endif
+    const auto cwd=sv::path_from_utf8(dir.toStdString());
+    const auto key=fingerprint(cwd,{"uvs","-filelist","../rtl/rtl.f","-filelist","../tb/tb.f"});
+    if (key.empty()) return {};
+    return {key,executable_id(cwd/"uvsim")};
+} catch (const std::exception&) { return {}; }
+
 class Session final : public QDialog {
 public:
     using QDialog::QDialog;
     QProcess process;
+    QFutureWatcher<Build>* checking=nullptr;
     bool stopping=false;
     qint64 group=0;
 #ifdef Q_OS_WIN
@@ -85,7 +119,7 @@ public:
         }
     }
     void reject() override {
-        if (process.state()==QProcess::NotRunning && !stopping) QDialog::reject();
+        if (!checking && process.state()==QProcess::NotRunning && !stopping) QDialog::reject();
     }
 };
 
@@ -231,8 +265,11 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
     checks->addWidget(cov);
     settings->addLayout(checks);
     settings->addStretch();
+    const auto noticeText=hint->text();
     auto update=[=]{
         const auto t=target->currentText();
+        hint->setText(t=="sim" ? (pending ? "使用磁盘 SV，未回写的编辑不参与仿真。 " : "使用磁盘 SV。 ")+
+                      QString("仅复用已核实的编译产物，无法确认时先编译。") : noticeText);
         const bool reg=t=="regress", single=t=="all" || t=="sim" || t=="gui" || t=="cov_gui";
         auto show=[](bool enabled,QList<QWidget*> widgets){
             for (auto w:widgets) { w->setEnabled(enabled); w->setVisible(enabled); }
@@ -314,7 +351,12 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         state->style()->unpolish(state);
         state->style()->polish(state);
     };
+    Build compiling;
+    QStringList afterCompile;
     auto finish=[&](QString text){
+        compiling={};
+        afterCompile.clear();
+        if (text!="执行完成") last.normalBuild.clear();
         dialog.stopping=false;
         dialog.group=0;
 #ifdef Q_OS_WIN
@@ -333,6 +375,41 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         cancel->setEnabled(false);
         page->setEnabled(QFileInfo::exists(html));
     };
+    auto check=[&](auto done){
+        auto watch=new QFutureWatcher<Build>(&dialog);
+        dialog.checking=watch;
+        cancel->setEnabled(true);
+        state->setText("正在核对编译输入和产物…");
+        QObject::connect(watch,&QFutureWatcher<Build>::finished,&dialog,[&,watch,done]{
+            watch->deleteLater();
+            if (dialog.checking!=watch) return;
+            dialog.checking=nullptr;
+            cancel->setEnabled(false);
+            done(watch->result());
+        });
+        watch->setFuture(QtConcurrent::run(inspectBuild,root));
+    };
+    auto launch=[&](const QStringList& args,QString note=QString()){
+        // The displayed command must match the actual target, including
+        // fallback to all. Never pass the display string through a shell.
+        auto display=args;
+        for (auto& arg:display) if (arg.contains(' ')) {
+            arg.insert(arg.indexOf('=')+1,'"');
+            arg+='"';
+        }
+        const auto cmd="make "+display.join(" ");
+        if (last.command.isEmpty()) {
+            last.command=cmd;
+            output->begin();
+        } else {
+            last.command+=" && "+cmd;
+            output->feed("$ "+cmd+"\n");
+        }
+        if (!note.isEmpty()) output->feed(note+"\n");
+        decoder.resetState();
+        state->setText("运行中    make "+args.first());
+        proc.start("make",args);
+    };
     QObject::connect(&proc,&QProcess::readyReadStandardOutput,&dialog,drain);
     QObject::connect(&proc,&QProcess::errorOccurred,&dialog,[&](QProcess::ProcessError error){
         if (error==QProcess::FailedToStart) {
@@ -342,6 +419,28 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
     });
     QObject::connect(&proc,&QProcess::finished,&dialog,[&](int rc,QProcess::ExitStatus how){
         drain();
+        if (!dialog.stopping && how==QProcess::NormalExit && !rc && !compiling.inputs.empty()) {
+            dialog.group=0;
+#ifdef Q_OS_WIN
+            dialog.release(false);
+#endif
+            output->feed("\n");
+            if (!last.failed) {
+                check([&](const Build& built) {
+                    if (built.inputs!=compiling.inputs || built.binary.empty() || built.binary==compiling.binary) {
+                        output->feed("编译期间输入发生变化，或未生成新的可执行文件。请核对后重新编译。\n");
+                        output->finish();
+                        return finish("编译核验失败");
+                    }
+                    compiling={};
+                    last.normalBuild=built.key();
+                    if (!afterCompile.isEmpty()) return launch(afterCompile);
+                    output->finish();
+                    finish("执行完成");
+                });
+                return;
+            }
+        }
         output->finish();
         if (dialog.stopping) return;
         if (how==QProcess::CrashExit) {
@@ -365,6 +464,14 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         cancel->setEnabled(true);
     });
     QObject::connect(cancel,&QPushButton::clicked,&dialog,[&]{
+        if (dialog.checking) {
+            // The worker owns only a path. Its eventual result must never
+            // start make after a cancellation, even if another run has begun.
+            dialog.checking=nullptr;
+            if (last.command.isEmpty()) output->begin();
+            output->finish();
+            return finish("已停止");
+        }
         const auto id=dialog.group;
         if (id<=0) return;
         dialog.stopping=true;
@@ -387,7 +494,7 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         });
     });
     QObject::connect(start,&QPushButton::clicked,&dialog,[&]{
-        if (proc.state()!=QProcess::NotRunning || dialog.stopping) return;
+        if (dialog.checking || proc.state()!=QProcess::NotRunning || dialog.stopping) return;
         const auto t=target->currentText();
         QStringList args{t,"MODE="+mode->currentText()};
         auto append=[&](QString key,QString value,QString pattern,bool optional=false){
@@ -412,29 +519,47 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
                 <<"REGRESS_WAVE="+QString::number(wave->isChecked())
                 <<"REGRESS_COV="+QString::number(cov->isChecked());
         }
-        decoder.resetState();
         auto history=std::move(last.history);
+        auto proof=std::move(last.normalBuild);
         last={};
         last.history=std::move(history);
-        // Shell-safe display of the validated arguments. QProcess still
-        // receives the original list, including whitespace in assignments.
-        auto display=args;
-        for (auto& arg:display) if (arg.contains(' ')) {
-            arg.insert(arg.indexOf('=')+1,'"');
-            arg+='"';
-        }
-        last.command="make "+display.join(" ");
         if (tc->isEnabled()) {
             last.testcase=tc->currentText().simplified();
             last.seed=seed->text().simplified();
         }
-        output->begin();
         links(false);
         setup->setEnabled(false);
         start->setEnabled(false);
         highlightStatus(false);
-        state->setText("运行中    make "+t);
-        proc.start("make",args);
+        if (t!="all" && t!="sim" && t!="comp") return launch(args);
+
+        // Fast mode always goes through the native compiler cache. Wave and
+        // coverage builds also require databases we cannot certify here.
+        const auto fallback=[&,args,t]{
+            auto command=args;
+            if (t=="sim") command[0]="all";
+            launch(command,t=="sim" ? "先由 make all 核对编译产物。" : "");
+        };
+        if (mode->currentText()!="normal") return fallback();
+        const auto env=proc.processEnvironment();
+        for (auto var : {"MAKEFLAGS","MFLAGS","GNUMAKEFLAGS","MAKEFILES","WAVE","COV","DEFINES"})
+            if (!env.value(var).isEmpty()) return fallback();
+
+        check([&,args,t,proof=std::move(proof),fallback](const Build& current) {
+            if (current.inputs.empty()) return fallback();
+            auto next=args;
+            if (t!="comp") {
+                next[0]="sim";
+                if (!proof.empty() && proof==current.key()) {
+                    last.normalBuild=proof;
+                    return launch(next,"已核对本次会话的编译输入和可执行文件，直接仿真。");
+                }
+                afterCompile=next;
+            }
+            compiling=current;
+            next[0]="comp";
+            launch(next,t=="sim" ? "未找到匹配的编译产物，先编译再仿真。" : "");
+        });
     });
     dialog.exec();
     return jump;

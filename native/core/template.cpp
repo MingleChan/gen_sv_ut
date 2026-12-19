@@ -201,6 +201,13 @@ std::string render_template(std::string_view source, const DutInfo& dut, const C
     return std::move(out);
 }
 
+std::string builtin_makefile(const std::string& module) {
+    for (const auto& source : builtins)
+        if (source.name == "sim/Makefile")
+            return render_template(source.text, DutInfo{}, {{"TOP_MODULE", module}});
+    throw runtime_error("Missing built-in Makefile");
+}
+
 Files render_templates(const DutInfo& dut, const Context& context, const std::filesystem::path& root) {
     Files files;
     auto render = [&](const string& key, string_view text) {

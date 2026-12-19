@@ -9,6 +9,8 @@
 | gen_sv_ut-preview-linux-x86_64-el7.tar.gz | 11,515,693 | `5f389d1c494f2d7ec1a89f9aff3bc79da5cb1e1d1a44072f88c1195aceb13013` |
 | gen_sv_ut-preview-windows-x64-mingw.zip | 14,289,981 | `dbc0278580613ad3d65324382bacd8ed2ef6388ba6e922c661b8dbf6f4812b3a` |
 
+> 后续进展见 [R1 仿真复用修复](SIMULATION_REUSE.md)。以下记录对应已冻结的 G4 包，保留当时的验证结果及发布决定。
+
 ## 影响决策的行为差异
 
 ### 1. 修改 RTL 后可能执行旧版本

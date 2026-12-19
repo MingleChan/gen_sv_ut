@@ -12,6 +12,7 @@ struct Issue {
 struct RunRecord {
     QString command, state, tail, testcase, seed;
     QStringList history;
+    std::string normalBuild; // Valid only for this project's last verified normal build.
     QList<QStringList> outcomes;
     QList<Issue> issues;
     QString channel, inputs;

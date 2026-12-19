@@ -9,6 +9,7 @@ struct Checklist {
 };
 
 std::string sha256(std::string_view bytes);
+std::string sha256_file(const std::filesystem::path& path);
 Checklist collect_todos(const Files& files);
 std::string state_json(const DutInfo& dut, const std::string& created, const Files& digests);
 

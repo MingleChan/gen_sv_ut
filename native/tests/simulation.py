@@ -47,6 +47,57 @@ def reports(sim):
     print("HTML and coverage matched for multiple collectors, missing, malformed and incompatible bins")
 
 
+def freshness(sim, rtl):
+    """Even with identical file sizes and mtimes, the executable and tool must still match."""
+    exe, tool, stamp = sim/"uvsim", sim/"compiler", sim/".uvs-key"
+    executable(tool, """echo built >> attempts
+test ! -f noop || exit 0
+printf '#!/bin/sh\\necho version=A\\n' > uvsim
+chmod +x uvsim
+sleep 0.03
+# compiler A""")
+
+    def replace(path, old, new):
+        stat = path.stat()
+        data = path.read_bytes()
+        assert old in data and len(old) == len(new)
+        path.write_bytes(data.replace(old, new))
+        os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+
+    def make(target, builds, ok=True):
+        text = invoke(sim, "make", target, "MODE=fast", "UVS=./compiler", SVUT=str(EXE), ok=ok)
+        assert len((sim/"attempts").read_text().splitlines()) == builds
+        return text
+
+    assert "version=A" in make("all", 1)
+    assert "reusing uvsim" in make("all", 1)
+    print("Cache validation:", "local revision" if stamp.stat().st_size == 128 else "content digest")
+    replace(exe, b"version=A", b"version=B")
+    assert "version=B" in make("sim", 1)  # Explicit command-line sim remains simulation only.
+    assert "version=A" in make("all", 2)
+    replace(tool, b"compiler A", b"compiler B")
+    make("all", 3)
+    with (sim/"Makefile").open("a") as out:
+        out.write("\n# changed recipe\n")
+    make("all", 4)
+    # A full-digest-only record must also work on filesystems without a local revision.
+    stamp.write_bytes(stamp.read_bytes()[:64])
+    assert "reusing uvsim" in make("all", 4)
+    stamp.write_bytes(stamp.read_bytes()+b"x")
+    make("all", 5)
+    # Exercise the streaming digest across the 64 KiB chunk boundary.
+    with exe.open("ab") as out:
+        out.write(b"#"+b"x"*65536+b"A\n")
+    make("all", 6)
+    replace(rtl, b"din +", b"din -")
+    (sim/"noop").touch()
+    result = make("all", 7, ok=False)
+    assert "fresh executable" in result and "version=A" not in result and not stamp.exists()
+    (sim/"noop").unlink()
+    make("all", 8)
+    print("Same-stat executable/tool changes, Makefile, damaged stamp, no-op compiler and raw make sim passed")
+
+
 def cache(sim):
     executable(sim/"compiler", """echo compile >>builds
 test ! -f fail || exit 7
@@ -164,6 +215,10 @@ def main(tmp):
     assert "PYTHON" not in (sim/"Makefile").read_text(encoding="utf8")
     reports(sim)
     if os.name == "posix":
+        local = tmp/"increment.sv"
+        shutil.copyfile(ROOT/"examples/increment.sv", local)
+        run(tmp, "-f", local, "-o", tmp/"freshness")
+        freshness(tmp/"freshness/sim", local)
         cache(sim)
         regress(tmp, sim)
         interrupted(sim)

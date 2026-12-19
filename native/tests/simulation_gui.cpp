@@ -81,7 +81,7 @@ bool exercise(QDialog* panel,const QString& root) {
     if (!wait() || output->blockCount()>5000 || !output->toPlainText().contains("end-of-log") ||
         diag->topLevelItemCount()!=1 || results->topLevelItemCount()!=0) return false;
     qInfo()<<"30000 lines, elapsed ms"<<elapsed.elapsed()<<"blocks"<<output->blockCount();
-    target->setCurrentText("sim");
+    target->setCurrentText("gui");
     start->click();
     if (!QTest::qWaitFor([&]{return output->toPlainText().contains("running-child");},5000))
         return false;
@@ -128,7 +128,7 @@ regress:
 report:
 	@awk 'BEGIN {for(i=0;i<30000;i++) print "output",i}'
 	@printf 'Warning: truncated log test\nend-of-log'
-sim:
+gui:
 	@trap '' TERM; echo running-child; sleep 2; echo alive >survived
 )make");
     file.close();
