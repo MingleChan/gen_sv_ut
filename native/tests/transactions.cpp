@@ -1,6 +1,11 @@
 #include "core/transaction.hpp"
 
 #include <filesystem>
+#ifdef __unix__
+#include <cstdlib>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 #include <fstream>
 #include <iostream>
 #include <random>
@@ -80,6 +85,53 @@ void inject(const fs::path& root) {
     std::cout << faults << " injected errors restored original bytes and file timestamps\n";
 }
 
+#ifdef __unix__
+// Leave no opportunity for destructors or exception rollback in the writer.
+// A surviving lock must prevent a second writer from obscuring the evidence.
+void interrupted(bool backup, std::string_view point) {
+    Temp temp;
+    const auto& root = temp.root;
+    std::ofstream(root / "a.sv") << "original";
+    std::ofstream(root / svut::state_file) << "previous";
+    const auto pid = fork();
+    require(pid >= 0, "Cannot fork test writer");
+    if (pid == 0) {
+        try {
+            ProjectTree writer(root);
+            writer.set("a.sv", "replacement");
+            writer.set(svut::state_file, "updated");
+            writer.commit(backup, [&](auto step, const auto& key) {
+                if (step == point && key == "a.sv") std::_Exit(87);
+            });
+        } catch (...) { std::_Exit(88); }
+        std::_Exit(89);
+    }
+    int status = 0;
+    require(waitpid(pid, &status, 0) == pid && WIFEXITED(status) && WEXITSTATUS(status) == 87,
+            "Interrupted writer missed checkpoint " + string(point));
+    const auto lock = root / ".ut-write-lock";
+    require(fs::is_directory(lock), "Interrupted writer lost its lock");
+    ProjectTree retry(root);
+    require(retry.text(svut::state_file) == "previous", "State advanced before publication");
+    if (point == "install" || point == "done") {
+        auto originals = lock / "old";
+        if (backup) {
+            originals.clear();
+            for (const auto& entry : fs::directory_iterator(root))
+                if (entry.path().filename().string().starts_with(".ut-backup-")) originals = entry.path();
+        }
+        require(!originals.empty() && ProjectTree(originals).text("a.sv") == "original",
+                "Original missing from recovery directory");
+        require(point == "install" ? !retry.text("a.sv") : retry.text("a.sv") == "replacement",
+                "Unexpected intermediate file");
+    } else require(retry.text("a.sv") == "original", "Original changed during staging");
+    const Snapshot evidence(root);
+    retry.set("a.sv", "another change");
+    rejects([&] { retry.commit(); }, "busy");
+    require(Snapshot(root).files == evidence.files, "Retry changed interrupted write");
+}
+#endif
+
 void races(const fs::path& root) {
     fs::create_directories(root / "tb/tests/sub");
     ProjectTree workbench(root);
@@ -149,6 +201,11 @@ int main() try {
     require(fs::is_empty(temp.root), "Staging files leaked");
     inject(temp.root);
     races(temp.root);
+#ifdef __unix__
+    for (bool backup : {false, true})
+        for (auto step : {"stage", "replace", "install", "done"}) interrupted(backup, step);
+    std::cout << "8 abrupt exits retained originals and blocked a subsequent writer\n";
+#endif
     return 0;
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

@@ -83,6 +83,8 @@ if(BUILD_TESTING)
             "${PROJECT_SOURCE_DIR}/native/tests/workbench.py" $<TARGET_FILE:gen_sv_ut>)
         add_test(NAME update_parity COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/native/tests/update.py" $<TARGET_FILE:gen_sv_ut>)
+        add_test(NAME cutover COMMAND "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/native/tests/cutover.py" $<TARGET_FILE:gen_sv_ut>)
         add_test(NAME generation_parity COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/native/tests/generation.py" $<TARGET_FILE:gen_sv_ut>)
         add_test(NAME parser_edges COMMAND "${Python3_EXECUTABLE}"

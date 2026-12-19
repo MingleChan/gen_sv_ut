@@ -1,11 +1,11 @@
-"""Run with xvfb-run -a python3 native/tests/compare_desktop.py BASE BUILD [PAIRS]."""
+"""Compare two desktop builds on the same X11 display and project."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
 import re
 from statistics import median
 import subprocess
-import sys
 import tempfile
 
 from bench_desktop import ROOT, default_gui_cfg
@@ -48,8 +48,15 @@ def run(builds, count, pairs):
 
 
 if __name__ == "__main__":
-    builds = [Path(s).resolve() for s in sys.argv[1:3]]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("build", type=Path, nargs=2)
+    parser.add_argument("pairs", type=int, nargs="?", default=7)
+    parser.add_argument("--rows", type=int, nargs="+", default=[100, 1000, 10000])
+    args = parser.parse_args()
+    if min(args.pairs, *args.rows) < 1:
+        parser.error("Pair and row counts must be positive")
+    builds = [path.resolve() for path in args.build]
     for build in builds:
         print(build, digest(build/"desktop_test"))
-    for size in (100, 1000, 10000):
-        run(builds, size, int(sys.argv[3]) if len(sys.argv) > 3 else 7)
+    for size in args.rows:
+        run(builds, size, args.pairs)
