@@ -1,5 +1,5 @@
 #include <optional>
-#include "gui/simulation.hpp"
+#include "gui/diagnostics.hpp"
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
 #include <QtWidgets>
@@ -168,7 +168,7 @@ public:
     void search(const QString& text) {
         active=!text.isEmpty();
         needle.setPattern(text.toCaseFolded());
-        invalidateFilter();
+        invalidateRowsFilter();
     }
     bool filterAcceptsRow(int row,const QModelIndex&) const override {
         return !active || static_cast<Rows*>(sourceModel())->matches(row,needle);
@@ -230,7 +230,34 @@ Window::Window() {
     bar->addWidget(simulateButton);
     simulateButton->setShortcut(QKeySequence("Ctrl+J"));
     connect(simulateButton,&QPushButton::clicked,this,[this]{
-        if (!busy && !root.isEmpty()) simulate(this,root,document,!history->isClean());
+        if (busy || root.isEmpty()) return;
+        if (auto w=focusWidget()) w->clearFocus();
+        if (!lastRun) lastRun=std::make_shared<RunRecord>();
+        busy=true;
+        ++generation;
+        const auto jump=simulate(this,root,document,stale || !history->isClean(),lastRun);
+        busy=false;
+        if (jump.target==Jump::Preview) return preview->click();
+        if (!lastRun->state.isEmpty()) report(lastRun->state);
+        if (jump.target==Jump::None) return;
+        nav->setCurrentRow(Cases);
+        filter->clear();
+        for (int r=0;r<proxy->rowCount();++r) {
+            const auto idx=proxy->index(r,0);
+            auto name=idx.data().toString();
+            if (idx.siblingAtColumn(2).data().toString()=="托管") {
+                name=name.toLower();
+                if (!name.startsWith("tc_")) name.prepend("tc_");
+            }
+            if (name!=jump.testcase) continue;
+            table->setCurrentIndex(idx);
+            table->selectRow(r);
+            table->scrollTo(idx);
+            if (jump.target==Jump::Timing) followSelection();
+            return;
+        }
+        table->setCurrentIndex({});
+        report("当前配置找不到对应的用例    "+jump.testcase);
     });
     auto rule=new QFrame;
     rule->setFixedHeight(1);
@@ -866,17 +893,26 @@ void Window::updateValidation() {
 }
 
 void Window::change(int page,const QString& key,const QJsonValue& next,int changedRow) {
-    const auto before=document.value("gui")[key];
+    // A stimulus cell edit stores just the affected row in the undo stack.
+    // Whole-page operations still own their complete before/after arrays.
+    const bool single=page==Stimulus && changedRow>=0;
+    const auto before=single?document.value("gui")[key].toArray().at(changedRow):document.value("gui")[key];
     if (before==next) return;
-    history->push(new Change([this,page,key,before,next,changedRow](bool forward){
+    history->push(new Change([this,page,key,before,next,changedRow,single](bool forward){
         const auto value=forward?next:before;
-        auto gui=document.value("gui").toObject();
-        gui[key]=value;
+        auto gui=document.take("gui").toObject();
+        if (single) {
+            // Release the document's reference before updating the array.
+            // Qt still detaches if a worker or a batch edit owns a snapshot.
+            auto data=gui.take(key).toArray();
+            data[changedRow]=value;
+            gui[key]=data;
+        } else gui[key]=value;
         document["gui"]=gui;
         if (nav->currentRow()!=page) nav->setCurrentRow(page);
         else if (key=="in_cond") sample->setText(value.toString());
         else if (changedRow>=0) {
-            const auto item=page==Regression?value.toObject():value.toArray().at(changedRow).toObject();
+            const auto item=page==Regression || single?value.toObject():value.toArray().at(changedRow).toObject();
             QStringList cells;
             for (const auto& k : fields(page)) cells<<item[k].toString();
             rows->updateRow(changedRow+offset(),page==Cases?caseRow(item):Row{cells,{}});
@@ -887,11 +923,8 @@ void Window::change(int page,const QString& key,const QJsonValue& next,int chang
         }
         // With a valid previous document, changing just the constraint on
         // an unchanged pin cannot affect uniqueness or the other pages.
-        if (page==Stimulus && changedRow>=0 && validation->text().isEmpty()) {
-            const auto item=value.toArray().at(changedRow).toObject();
-            const auto old=(forward?before:next).toArray().at(changedRow);
-            if (item["sig"]==old["sig"] && validConstraint(item)) return;
-        }
+        if (single && validation->text().isEmpty() && before["sig"]==next["sig"] &&
+            validConstraint(value.toObject())) return;
         updateValidation();
     }));
 }
@@ -899,6 +932,12 @@ void Window::change(int page,const QString& key,const QJsonValue& next,int chang
 void Window::editCell(int row,int col,const QString& text) {
     const auto page=nav->currentRow();
     const auto key=fieldKey(page), field=fields(page).at(col);
+    if (page==Stimulus) {
+        auto item=document.value("gui")[key].toArray().at(row).toObject();
+        item[field]=text;
+        if (field=="typ" && text=="rand") item["val"]="";
+        return change(page,key,item,row);
+    }
     const auto old=document.value("gui")[key];
     if (page==Regression) {
         auto data=old.toObject();
@@ -909,7 +948,6 @@ void Window::editCell(int row,int col,const QString& text) {
         auto data=old.toArray();
         auto item=data.at(i).toObject();
         item[field]=text;
-        if (page==Stimulus && field=="typ" && text=="rand") item["val"]="";
         data[i]=item;
         change(page,key,data,i);
     }

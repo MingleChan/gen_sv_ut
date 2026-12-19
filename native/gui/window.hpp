@@ -1,5 +1,7 @@
 #pragma once
 #include <QMainWindow>
+#include <memory>
+#include <functional>
 #include <QJsonObject>
 
 class QLabel;
@@ -18,7 +20,10 @@ class Rows;
 class TimingView;
 class Search;
 class Delegate;
-enum class Operation { Open, Poll, Draft, Preview, Apply };
+struct Pending;
+struct Recovery;
+struct RunRecord;
+enum class Operation { Open, Poll, Draft, Preview, Restore, Apply };
 class Window final : public QMainWindow {
 public:
     Window();
@@ -27,8 +32,13 @@ public:
     QString project() const { return root; }
 private:
     void closeEvent(QCloseEvent* event) override;
-    bool discardChanges();
-    void perform(Operation operation,const QString& dir);
+    bool discardChanges(std::function<void()> saved);
+    void perform(Operation operation,const QString& dir,std::shared_ptr<Pending> pending={},
+                 std::function<void()> completed={});
+    std::shared_ptr<Recovery> recovery;
+    std::shared_ptr<RunRecord> lastRun;
+    bool stale=false;
+    quint64 generation=0;
     void monitor();
     void report(const QString& text);
     void showPage(int page);

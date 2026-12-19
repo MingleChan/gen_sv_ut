@@ -150,7 +150,7 @@ string revision(const FileImage& cfg, const FileImage& state, const J& hashes) {
 }
 } // namespace
 
-EditResult edit(ProjectTree& tree, const EditRequest& req) {
+EditResult edit(ProjectTree& tree, const EditRequest& req, bool prepare=false) {
     if (!tree.exists()) fail("Missing project");
     const auto raw=tree.text(config), state=tree.text(state_file);
     J old=raw ? document(*raw) : J::object();
@@ -238,7 +238,7 @@ EditResult edit(ProjectTree& tree, const EditRequest& req) {
     cfg["gui"]=gui;
     cfg.erase("_revision");
     auto persisted=raw;
-    if (req.write) {
+    if (req.write || prepare) {
         // Statistics are an optional read cache. Don't rewrite a project
         // solely to refresh missing stat hints after a successful patch.
         auto compare=old;
@@ -247,7 +247,7 @@ EditResult edit(ProjectTree& tree, const EditRequest& req) {
             persisted=cfg.dump(2);
             tree.set(config,*persisted);
         }
-        if (tree.changes().empty()) tree.verify();
+        if (prepare || tree.changes().empty()) tree.verify();
         else result.backup=tree.commit(!result.changes.empty() || req.accept_disk);
     } else tree.verify();
     cfg["_revision"]=revision(persisted,state,hashes);
@@ -257,6 +257,11 @@ EditResult edit(ProjectTree& tree, const EditRequest& req) {
 } // namespace svut::wb
 
 namespace svut {
+EditResult plan_edit(ProjectTree& tree, const EditRequest& request) {
+    if (request.write) throw std::invalid_argument("Cannot write while preparing a review");
+    return wb::edit(tree,request,true);
+}
+
 EditResult edit_project(const std::filesystem::path& root, const EditRequest& request) {
     ProjectTree tree(root);
     return wb::edit(tree,request);

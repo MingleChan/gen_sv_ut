@@ -25,6 +25,8 @@ public:
     // Remember the set as well as individual snapshots, so additions
     // during an open workbench transaction are also detected.
     const std::vector<std::string>& track_sources();
+    // Exact snapshot, including original line endings. Stable for the lifetime of the tree.
+    const FileImage& bytes(const std::string& name);
     FileImage text(const std::string& name);
     void set(const std::string& name, FileImage replacement);
     void verify() const;

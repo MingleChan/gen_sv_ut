@@ -1,0 +1,153 @@
+#include "gui/window.hpp"
+#include "core/workbench.hpp"
+#include "core/sv_text.hpp"
+#include <QtWidgets>
+#include <QTest>
+
+#define CHECK(x) do { if (!(x)) { qCritical()<<__LINE__<<#x; return 1; } } while (false)
+namespace {
+bool write(const QString& path,const QByteArray& bytes) {
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write(bytes)==bytes.size();
+}
+QByteArray read(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    return file.readAll();
+}
+
+bool inspect(svut::desktop::Window& window,const QString& evidence,bool approve,
+             std::function<void()> trigger) {
+    bool verified=false;
+    QTimer check;
+    QObject::connect(&check,&QTimer::timeout,&window,[&]{
+        auto dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if (!dialog) return;
+        check.stop();
+        auto impact=dialog->findChild<QPlainTextEdit*>("impact");
+        if (evidence=="in_cond") impact=dialog->findChild<QPlainTextEdit*>("diff");
+        auto confirm=dialog->findChild<QCheckBox*>("confirmImpact");
+        auto apply=dialog->findChild<QPushButton*>("apply");
+        if (impact && impact->toPlainText().contains(evidence) && confirm && confirm->isVisible()
+            && !confirm->isChecked() && apply && !apply->isEnabled()) {
+            const auto shots=qEnvironmentVariable("SVUT_G3_SHOTS");
+            if (!shots.isEmpty()) {
+                if (evidence=="tc_two") dialog->findChild<QListWidget*>("changedFiles")->setCurrentRow(1);
+                dialog->grab().save(shots+(evidence=="in_cond"?"/conflict.png":
+                    dialog->windowTitle().contains("恢复")?"/shared-restore.png":"/shared.png"));
+            }
+            confirm->click();
+            verified=apply->isEnabled();
+        }
+        if (approve && verified) apply->click();
+        else dialog->reject();
+    });
+    check.start(10);
+    trigger();
+    return QTest::qWaitFor([&]{return !window.loading();},10000) && verified;
+}
+}
+int main(int argc,char** argv) {
+    QApplication app(argc,argv);
+    QTemporaryDir temp;
+    const auto args=app.arguments();
+    CHECK(temp.isValid() && args.size()==3);
+    auto a=temp.filePath("shared"), b=temp.filePath("conflict");
+    for (const auto& root:{a,b}) CHECK(QProcess::execute(args[1],{"-f",args[2],"-o",root})==0);
+    const auto parent=a+"/tb/tests/shared.sv";
+    const auto original=QByteArray(R"sv(class shared_rm extends dut_rm_pipe #(3);
+    virtual function void calc_pipe_expected(dut_txn t, int i, ref dut_txn e);
+        e.check_dout = 1'b1;
+    endfunction
+endclass
+class common_test extends base_test;
+    virtual function void build();
+        shared_rm rm;
+        super.build();
+        this.env.add_rm(rm, '{"ALU"});
+    endfunction
+endclass
+class tc_one extends common_test;
+    @DUT_REGISTER_TEST(tc_one)
+endclass
+class tc_two extends common_test;
+    @DUT_REGISTER_TEST(tc_two)
+endclass
+)sv").replace('@',char(96)).replace("\n","\r\n");
+    CHECK(write(parent,original));
+    svut::desktop::Window window;
+    window.show();
+    window.openProject(a);
+    const auto wait=[&]{return QTest::qWaitFor([&]{return !window.loading();},10000);};
+    CHECK(wait() && window.project()==a);
+    auto nav=window.findChild<QListWidget*>();
+    auto table=window.findChild<QTableView*>();
+    nav->setCurrentRow(3);
+    CHECK(table->model()->rowCount()==3);
+    table->selectRow(1);
+    bool edited=false;
+    QTimer::singleShot(0,[&]{
+        auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
+        if (!dialog) return;
+        auto code=dialog->findChild<QPlainTextEdit*>("rmCode");
+        edited=code && !code->isReadOnly() && code->toPlainText().contains("1'b1");
+        if (!edited) return dialog->reject();
+        code->setPlainText(code->toPlainText().replace("1'b1","1'b0"));
+        dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+        if (dialog->isVisible()) dialog->reject();
+    });
+    window.findChild<QPushButton*>("editCase")->click();
+    CHECK(edited);
+    auto preview=[&]{window.findChild<QPushButton*>("preview")->click();};
+    CHECK(inspect(window,"tc_two",false,preview) && read(parent)==original);
+    CHECK(inspect(window,"tc_two",true,preview) && read(parent).contains("1'b0"));
+    const auto backups=QDir(a).entryList({".ut-backup-*"},QDir::Dirs|QDir::Hidden);
+    CHECK(backups.size()==1);
+    const auto backup=a+"/"+backups[0]+"/tb/tests/shared.sv";
+    auto undo=window.findChild<QAction*>("restore");
+    auto status=window.findChild<QLabel*>("status");
+    CHECK(read(backup)==original && write(backup,"// tampered"));
+    undo->trigger();
+    CHECK(wait() && status->text().contains("备份文件") && read(parent).contains("1'b0"));
+    CHECK(write(backup,original));
+    CHECK(inspect(window,"tc_two",true,[&]{undo->trigger();}));
+    CHECK(read(parent)==original && !QFile::exists(a+"/ut_gui_config.json"));
+
+    // Edit the same field independently in a saved draft and on disk.
+    const auto root=svut::sv::path_from_utf8(b.toStdString());
+    auto sync=svut::edit_project(root,{});
+    auto doc=QJsonDocument::fromJson(QByteArray::fromStdString(sync.document)).object();
+    auto gui=doc["gui"].toObject();
+    gui["in_cond"]="in_valid";
+    doc["gui"]=gui;
+    svut::EditRequest request;
+    request.action=svut::EditAction::draft;
+    request.document=QJsonDocument(doc).toJson().toStdString();
+    request.write=true;
+    svut::edit_project(root,request);
+    const auto cfg=b+"/ut_gui_config.json", proto=b+"/tb/env/dut_protocol.sv";
+    const auto saved=read(cfg), updated=read(proto).replace("return (vif.mon_cb.ut_slot_active === 1'b1);",
+            "return (vif.mon_cb.ut_slot_active === 1'b1) && (vif.mon_cb.din[1]);");
+    CHECK(write(proto,updated));
+    auto open=[&]{window.openProject(b);};
+    CHECK(inspect(window,"in_cond",false,open) && window.project()==a && saved==read(cfg));
+    CHECK(inspect(window,"in_cond",true,open) && window.project()==b && saved!=read(cfg));
+    CHECK(read(proto)==updated && read(parent)==original);
+    CHECK(QJsonDocument::fromJson(read(cfg)).object().value("gui")["in_cond"]=="din[1]");
+    nav->setCurrentRow(4);
+    CHECK(table->model()->setData(table->model()->index(0,1),"876"));
+    auto choose=[&](QMessageBox::StandardButton decision){
+        QTimer::singleShot(0,[decision]{
+            if (auto box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                box->button(decision)->click();
+        });
+    };
+    const auto beforeClose=read(cfg);
+    choose(QMessageBox::Cancel);
+    CHECK(!window.close() && window.isVisible() && read(cfg)==beforeClose);
+    choose(QMessageBox::Save);
+    CHECK(!window.close() && wait() && !window.isVisible());
+    const auto stored=QJsonDocument::fromJson(read(cfg)).object().value("gui");
+    CHECK(stored["draft"].toBool() && stored["run"]["seed"]=="876" && read(proto)==updated);
+    return 0;
+}

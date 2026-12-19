@@ -1,92 +1,72 @@
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
 #include "core/workbench.hpp"
-#include "core/project.hpp"
+#include "gui/review.hpp"
 #include "core/sv_text.hpp"
 #include <QtWidgets>
 #include <QtConcurrentRun>
-#include <sstream>
 
 namespace svut::desktop {
 namespace {
 struct Result {
     QJsonObject data;
-    QStringList warnings, shared;
-    QString error, diff, backup;
-    int files=0;
+    QStringList warnings;
+    QString error, backup;
+    std::shared_ptr<Pending> plan;
+    std::shared_ptr<Recovery> undo;
 };
 
-Result process(const QString& folder,Operation op,const QJsonObject& document) {
+Result process(const QString& folder,Operation op,const QJsonObject& document,
+               std::shared_ptr<Pending> plan,std::shared_ptr<Recovery> recovery) {
     Result result;
     try {
         const auto dir=sv::path_from_utf8(folder.toStdString());
         EditRequest request;
-        if (op==Operation::Draft || op==Operation::Preview || op==Operation::Apply) {
+        if (op==Operation::Draft || op==Operation::Preview) {
             request.action=op==Operation::Draft?EditAction::draft:EditAction::patch;
-            request.write=op!=Operation::Preview;
-            request.allow_shared_rm=op==Operation::Apply;
+            request.write=op==Operation::Draft;
             const QJsonObject input{{"gui",document["gui"]},{"_revision",document["_revision"]}};
             request.document=QJsonDocument(input).toJson(QJsonDocument::Compact).toStdString();
+        }
+        if (op==Operation::Preview || op==Operation::Restore) {
+            result.plan=std::make_shared<Pending>(dir);
+            if (op==Operation::Preview) result.plan->prepare(request);
+            else if (recovery) result.plan->restore(*recovery);
+            else throw std::runtime_error("没有可恢复的写入");
+            return result;
+        }
+        if (op==Operation::Apply) {
+            // The tree owns both the reviewed bytes and the original snapshots.
+            // No re-planning or second choice of shared RM targets at commit.
+            plan->undo->backup=plan->tree.commit();
+            result.undo=plan->undo;
+            result.backup=QString::fromStdString(sv::utf8(result.undo->backup));
+            if (plan->kind!=Pending::Restore) {
+                result.data=plan->data;
+                result.warnings=plan->warnings;
+                return result;
+            }
         }
         const auto edit=edit_project(dir,request);
         const auto doc=QJsonDocument::fromJson(QByteArray::fromStdString(edit.document));
         if (!doc.isObject()) throw std::runtime_error("Invalid workbench document");
         result.data=doc.object();
-        result.files=edit.changes.size();
-        result.backup=QString::fromStdString(sv::utf8(edit.backup));
         for (const auto& w : edit.warnings) result.warnings << QString::fromStdString(w);
-        for (const auto& s : edit.shared) result.shared << QString::fromStdString(s);
-        if (op==Operation::Preview) {
-            ProjectTree tree(dir);
-            std::ostringstream out;
-            const auto hashes=document["file_hashes"].toObject();
-            for (const auto& [key,next] : edit.changes) {
-                const auto before=tree.text(key);
-                const auto hash=hashes.value(QString::fromStdString(key));
-                if (before ? sha256(*before)!=hash.toString().toStdString() : !hash.isUndefined())
-                    throw std::runtime_error("Source changed during preview: "+key);
-                unified_diff(out,before.value_or(""),next.value_or(""),before?"old/"+key:"/dev/null",
-                             next?"new/"+key:"/dev/null");
+    } catch (const std::exception& e) {
+        result.error=QString::fromUtf8(e.what());
+        if (op==Operation::Open && result.error.startsWith("Draft conflicts with disk")) {
+            try {
+                result.plan=std::make_shared<Pending>(sv::path_from_utf8(folder.toStdString()));
+                EditRequest accept;
+                accept.accept_disk=true;
+                result.plan->prepare(accept);
+                result.error.clear();
+            } catch (const std::exception& problem) {
+                result.error=QString::fromUtf8(problem.what());
             }
-            tree.verify();
-            result.diff=QString::fromStdString(out.str());
         }
-    } catch (const std::exception& e) { result.error=QString::fromUtf8(e.what()); }
-    return result;
-}
-
-bool review(QWidget* owner,const Result& result) {
-    QDialog dialog(owner);
-    dialog.setWindowTitle("回写预览");
-    dialog.resize(900,640);
-    auto layout=new QVBoxLayout(&dialog);
-    layout->addWidget(new QLabel(QString("将更新 %1 个 SV 文件，并保存工程配置").arg(result.files)));
-    auto diff=new QPlainTextEdit;
-    diff->setObjectName("diff");
-    diff->setReadOnly(true);
-    diff->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    diff->setLineWrapMode(QPlainTextEdit::NoWrap);
-    diff->setPlainText(result.diff.isEmpty()?"没有 SV 内容变化":result.diff);
-    layout->addWidget(diff);
-    auto buttons=new QDialogButtonBox(QDialogButtonBox::Cancel);
-    auto apply=buttons->addButton("确认回写",QDialogButtonBox::AcceptRole);
-    apply->setObjectName("apply");
-    apply->setAutoDefault(false);
-    if (!result.shared.empty()) {
-        auto list=new QPlainTextEdit;
-        list->setPlainText(result.shared.join("\n"));
-        list->setReadOnly(true);
-        list->setMaximumHeight(95);
-        layout->addWidget(list);
-        auto confirm=new QCheckBox("确认修改以上共享 RM 及受影响的用例");
-        layout->addWidget(confirm);
-        apply->setEnabled(false);
-        QObject::connect(confirm,&QCheckBox::toggled,apply,&QPushButton::setEnabled);
     }
-    layout->addWidget(buttons);
-    QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);
-    QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
-    return dialog.exec()==QDialog::Accepted;
+    return result;
 }
 }
 
@@ -95,19 +75,28 @@ void Window::report(const QString& text) {
     status->setToolTip(text.toHtmlEscaped());
 }
 
-bool Window::discardChanges() {
+bool Window::discardChanges(std::function<void()> saved) {
     if (auto focus=focusWidget()) focus->clearFocus();
-    return history->isClean() || QMessageBox::question(this,"未保存的编辑",
-        "放弃当前未保存的编辑？",QMessageBox::Discard|QMessageBox::Cancel,
-        QMessageBox::Cancel)==QMessageBox::Discard;
+    if (history->isClean()) return true;
+    QMessageBox box(QMessageBox::Question,"未保存的编辑","要保留当前编辑吗？",
+                    QMessageBox::Save|QMessageBox::Discard|QMessageBox::Cancel,this);
+    box.setInformativeText("保存草稿只更新配置，磁盘上的 SV 保持不变。");
+    box.button(QMessageBox::Save)->setText("保存草稿");
+    box.button(QMessageBox::Discard)->setText("放弃编辑");
+    box.button(QMessageBox::Cancel)->setText("取消");
+    box.setDefaultButton(QMessageBox::Cancel);
+    const auto decision=box.exec();
+    if (decision==QMessageBox::Save) perform(Operation::Draft,root,{},std::move(saved));
+    return decision==QMessageBox::Discard;
 }
 void Window::closeEvent(QCloseEvent* event) {
-    if (busy || !discardChanges()) event->ignore();
+    if (busy || !discardChanges([this]{close();})) event->ignore();
     else event->accept();
 }
 void Window::openProject(const QString& folder) {
-    if (!busy && !folder.isEmpty() && discardChanges())
-        perform(Operation::Open,QDir(folder).absolutePath());
+    if (busy || folder.isEmpty()) return;
+    auto open=[this,dir=QDir(folder).absolutePath()]{perform(Operation::Open,dir);};
+    if (discardChanges(open)) open();
 }
 
 void Window::monitor() {
@@ -122,7 +111,8 @@ void Window::monitor() {
     watcher->addPaths(paths);
 }
 
-void Window::perform(Operation op,const QString& dir) {
+void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pending,
+                     std::function<void()> completed) {
     const bool poll=op==Operation::Poll;
     if (busy || dir.isEmpty()) return;
     const auto revision=document.value("_revision");
@@ -130,19 +120,25 @@ void Window::perform(Operation op,const QString& dir) {
         if (polling || QApplication::activeModalWidget()) return;
         polling=true;
     } else {
+        ++generation;
         busy=true;
         centralWidget()->setEnabled(false);
         report(op==Operation::Open?"正在读取工程…":"正在检查工程…");
     }
     auto watch=new QFutureWatcher<Result>(this);
-    connect(watch,&QFutureWatcher<Result>::finished,this,[this,dir,op,poll,revision,watch]{
+    connect(watch,&QFutureWatcher<Result>::finished,this,[this,dir,op,poll,revision,watch,pending,completed,epoch=generation]{
         const auto result=watch->result();
         watch->deleteLater();
         if (poll) {
             polling=false;
-            if (busy || dir!=root || revision!=document.value("_revision") || QApplication::activeModalWidget()) return;
-            if (result.error.isEmpty() && result.data.value("_revision")==revision) return;
+            if (busy || epoch!=generation || dir!=root || revision!=document.value("_revision") || QApplication::activeModalWidget()) return;
+            if (result.error.isEmpty() && result.data.value("_revision")==revision) {
+                if (stale) { stale=false; updateVersion(); report("磁盘与已载入的版本一致"); }
+                return;
+            }
             if (!history->isClean() || table->findChild<QLineEdit*>() || sample->hasFocus()) {
+                stale=true;
+                updateVersion();
                 report("磁盘已变化，保留当前编辑。请复制未保存的内容后重新加载，过期版本无法回写。");
                 return;
             }
@@ -150,18 +146,30 @@ void Window::perform(Operation op,const QString& dir) {
             centralWidget()->setEnabled(true);
             busy=false;
         }
+        if (result.undo) recovery=result.undo;
         if (!result.error.isEmpty()) {
-            report("操作失败  ·  "+result.error);
+            const bool outdated=result.error.contains("Stale") || result.error.contains("changed") ||
+                result.error.contains("conflicts with disk");
+            if (dir==root && (outdated || result.undo)) { stale=true; updateVersion(); }
+            if (result.undo) report("文件已恢复，重新读取失败。按 F5 核对工程    "+result.error);
+            else if (outdated) report("磁盘版本冲突，未写入。请复制配置后按 F5 核对    "+result.error);
+            else report("操作失败  ·  "+result.error);
             return;
         }
-        if (op==Operation::Preview) {
-            report("已取消回写，文件未改变");
-            if (review(this,result)) perform(Operation::Apply,dir);
+        if (result.plan) {
+            busy=true;
+            const bool approved=result.plan->review(this);
+            busy=false;
+            if (approved) perform(Operation::Apply,dir,result.plan);
+            else report("已关闭审阅，文件未改变");
             return;
         }
+        stale=false;
         const bool changed=root!=dir;
         root=dir;
         if (changed) {
+            lastRun.reset();
+            recovery=result.undo;
             QSettings settings("SVUT","Studio");
             auto recent=settings.value("projects").toStringList();
             recent.removeAll(root);
@@ -182,7 +190,10 @@ void Window::perform(Operation op,const QString& dir) {
         path->setText(QDir::toNativeSeparators(root));
         path->setToolTip(path->text().toHtmlEscaped());
         QString state=document.value("gui")["draft"].toBool()?"已载入草稿":"已同步";
-        if (op==Operation::Apply) state=QString("已回写 %1 个 SV 文件").arg(result.files);
+        if (op==Operation::Apply)
+            state=pending->kind==Pending::Restore?"已恢复上次写入前的版本":
+                  pending->kind==Pending::Resolve?"已解决草稿冲突":
+                  QString("已回写 %1 个文件").arg(pending->files.size());
         if (op==Operation::Draft) state="草稿已保存，SV 未修改";
         report(QString("%1   ·   %2 个 SV 源文件   ·   %3 条同步提示")
             .arg(state).arg(document["file_hashes"].toObject().size()).arg(warnings.size())+
@@ -191,7 +202,8 @@ void Window::perform(Operation op,const QString& dir) {
         if (changed && nav->currentRow()!=Ports) nav->setCurrentRow(Ports);
         else showPage(nav->currentRow());
         monitor();
+        if (completed) completed();
     });
-    watch->setFuture(QtConcurrent::run(process,dir,op,document));
+    watch->setFuture(QtConcurrent::run(process,dir,op,document,pending,recovery));
 }
 } // namespace svut::desktop

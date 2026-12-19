@@ -238,14 +238,18 @@ const std::vector<string>& ProjectTree::track_sources() {
     return *sources_;
 }
 
-FileImage ProjectTree::text(const string& name) {
+const FileImage& ProjectTree::bytes(const string& name) {
     auto it = before_.find(name);
     if (it == before_.end()) {
         auto image = snapshot(root_, name);
         if (image) sv::check_utf8(*image, name);
         it = before_.emplace(name, std::move(image)).first;
     }
-    auto bytes = it->second;
+    return it->second;
+}
+
+FileImage ProjectTree::text(const string& name) {
+    auto bytes = this->bytes(name);
     if (bytes && bytes->find('\r') != string::npos) {
         std::size_t n = 0;
         for (std::size_t i = 0; i < bytes->size(); ++i) {

@@ -1,4 +1,6 @@
 #include "gui/window.hpp"
+#include "gui/review.hpp"
+#include "core/sv_text.hpp"
 #include "gui/studio.hpp"
 #include <QtWidgets>
 #include <QtConcurrentRun>
@@ -245,6 +247,15 @@ void Window::initProjectMenu(QPushButton* button) {
     });
     auto active=menu->addSection("当前工程");
     auto rtl=[this]{return document.value("dut")["dut_file"].toString();};
+    auto restore=menu->addAction("审阅并恢复上次回写…",this,[this]{
+        if (!history->isClean()) return report("恢复前请先复制未保存的编辑，再重新加载工程。");
+        perform(Operation::Restore,root);
+    });
+    restore->setObjectName("restore");
+    auto backup=menu->addAction("打开上次备份目录",this,[this]{
+        if (recovery) QDesktopServices::openUrl(QUrl::fromLocalFile(
+            QString::fromStdString(sv::utf8(recovery->backup))));
+    });
     menu->addAction("复制工程路径",this,[this]{QApplication::clipboard()->setText(root);});
     menu->addAction("复制生成命令",this,[this,rtl]{
         QApplication::clipboard()->setText("gen_sv_ut -f "+quoted(rtl())+" -m "+quoted(module->text()));
@@ -267,11 +278,11 @@ void Window::initProjectMenu(QPushButton* button) {
         box->insertWidget(box->indexOf(button),shortcut);
         connect(shortcut,&QPushButton::clicked,this,edit);
     }
-    connect(menu,&QMenu::aboutToShow,this,[this,menu,active]{
+    connect(menu,&QMenu::aboutToShow,this,[this,menu,active,restore,backup]{
         bool needsProject=false;
         for (auto a:menu->actions()) {
             if (a==active) needsProject=true;
-            if (needsProject) a->setEnabled(!root.isEmpty());
+            if (needsProject) a->setEnabled(!root.isEmpty() && ((a!=restore && a!=backup) || recovery));
         }
     });
 }

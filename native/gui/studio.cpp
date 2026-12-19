@@ -103,8 +103,31 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         QMenu { border:1px solid %4; padding:5px }
         QMenu::item { padding:6px 20px }
         QMenu::item:selected, QPushButton:hover, QToolButton:hover { background:%7; color:%6 }
-        #simulate:enabled { background:#5449dc; color:white; border-color:#5449dc; padding:7px 13px }
-        #simulate:hover:enabled { background:#4537c7 }
+        #runStatus { font-weight:bold; color:%6 }
+        #runStatus[problem="true"] { color:%12 }
+        #activity QCheckBox::indicator:unchecked {
+            width:12px; height:12px; border:1px solid %5; border-radius:3px; background:%2 }
+        #activity QCheckBox::indicator:checked { width:14px; height:14px }
+        #cancel:enabled { color:%12; border-color:%12 }
+        #activity QScrollBar:vertical { background:transparent; width:11px; margin:1px }
+        #activity QScrollBar:horizontal { background:transparent; height:11px; margin:1px }
+        #activity QScrollBar::handle { background:#88788ba9; border-radius:4px; min-width:24px; min-height:24px }
+        #activity QScrollBar::handle:hover { background:#8f97c5 }
+        #activity QScrollBar::add-line, #activity QScrollBar::sub-line { width:0; height:0; border:none }
+        #activity QScrollBar::add-page, #activity QScrollBar::sub-page { background:transparent }
+        #activity QComboBox::drop-down { border:none; width:22px }
+        #activity QTreeView::item:selected { background:%7; color:%6 }
+        #activity QHeaderView::section { padding:5px 7px }
+        #settings { background:%3; border-radius:9px }
+        #settings QLabel { background:transparent }
+        #settings QCheckBox { background:%3 }
+        QScrollArea { border:none }
+        QTreeView { border:1px solid %4; border-radius:6px; selection-background-color:%7; selection-color:%6 }
+        QTreeView::item { padding:4px 6px }
+        QTreeView::item:hover { background:%7 }
+        #positive { color:%15; font-weight:bold }
+        #simulate:enabled, #start:enabled, #apply:enabled { background:#5449dc; color:white; border-color:#5449dc; padding:7px 13px }
+        #simulate:hover:enabled, #start:hover:enabled, #apply:hover:enabled { background:#4537c7 }
         #editorTools { border:none; spacing:3px }
         #editorTools QPushButton, #editorTools QToolButton { padding:4px 8px; border:none; color:%5 }
         #editorTools QPushButton:hover, #editorTools QToolButton:hover { color:%6 }
@@ -116,11 +139,11 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         QSplitter::handle:hover { background:%7 }
         QPlainTextEdit { padding:9px }
         #rowDetails { background:%3; border:0; padding:12px }
-        #rmCode, #caseCode { background:#151e2e; color:#e1e9f8; border:none;
+        #rmCode, #caseCode, #diff, #console, #evidence, #sourceView { background:#151e2e; color:#e1e9f8; border:none;
             selection-background-color:#423986; selection-color:white; padding:15px }
         QToolTip { background:%3; color:%1; border:1px solid %4 }
     )css").arg(fg,bg,side,line,muted,accent,selected).arg(size).arg(size-1).arg(size+7).arg(size+2)
-        .arg(dark?"#ff999f":"#ac2939",dark?"#ffca74":"#985006",dark?"#818da5":"#8290aa");
+        .arg(dark?"#ff999f":"#ac2939",dark?"#ffca74":"#985006",dark?"#818da5":"#8290aa",dark?"#68d8b8":"#087459");
     w->setStyleSheet(css);
 }
 

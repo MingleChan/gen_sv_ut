@@ -27,6 +27,12 @@ void Window::updateLayout() {
     if(auto b=findChild<QPushButton*>("toggleInfo")) b->setEnabled(!small || collapsed);
 }
 void Window::updateVersion() {
+    if (stale) {
+        version->setStyleSheet(theme==1?"color:#ff999f":"color:#ac2939");
+        version->setText("●  磁盘有变化");
+        version->setToolTip("先复制当前配置，再按 F5 核对磁盘版本。未保存的内容仍在窗口中。");
+        return;
+    }
     version->setStyleSheet(!history->isClean() || document.value("gui")["draft"].toBool()?
         (theme==1?"color:#ffca74":"color:#b55a0b"):(theme==1?"color:#68d8b8":"color:#087459"));
     version->setText(root.isEmpty()?"":!history->isClean()?"●  未保存":

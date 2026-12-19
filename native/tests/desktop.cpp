@@ -170,6 +170,17 @@ int main(int argc,char** argv) {
     CHECK(button("preview")->isEnabled());
     history->undo();
     CHECK(history->isClean() && model->index(0,2).data().toString()=="1");
+    CHECK(model->setData(model->index(0,2),"8"));
+    CHECK(model->setData(model->index(0,1),"rand"));
+    CHECK(model->index(0,2).data().toString().isEmpty());
+    nav->setCurrentRow(0);
+    history->undo();
+    CHECK(nav->currentRow()==2 && model->index(0,2).data().toString()=="8");
+    history->redo();
+    CHECK(model->index(0,1).data().toString()=="rand" && model->index(0,2).data().toString().isEmpty());
+    history->undo();
+    history->undo();
+    CHECK(history->isClean() && model->index(0,2).data().toString()=="1");
     button("follow")->click();
     CHECK(nav->currentRow()==0 && table->currentIndex().data().toString()=="din");
     nav->setCurrentRow(1);
@@ -228,7 +239,14 @@ int main(int argc,char** argv) {
     CHECK(wait() && history->isClean() && content(proto)==original);
     CHECK(QJsonDocument::fromJson(content(cfg.fileName())).object().value("gui")["draft"].toBool());
     const auto testcase=root+"/tb/tests/tc_sample.sv";
-    auto review=[&](bool accept) {
+    auto write=[](const QString& path,const QByteArray& bytes) {
+        QFile file(path);
+        return file.open(QIODevice::WriteOnly) && file.write(bytes)==bytes.size();
+    };
+    auto restore=window.findChild<QAction*>("restore");
+    CHECK(restore);
+    const auto draft=content(cfg.fileName());
+    auto review=[&](bool accept,bool restoring=false,bool race=false) {
         bool found=false;
         QTimer timer;
         QObject::connect(&timer,&QTimer::timeout,&window,[&]{
@@ -236,17 +254,46 @@ int main(int argc,char** argv) {
             if (!dialog) return;
             auto diff=dialog->findChild<QPlainTextEdit*>("diff");
             found=diff && diff->toPlainText().contains("tc_sample.sv");
+            auto list=dialog->findChild<QListWidget*>("changedFiles");
+            found=found && list && list->count()>=3;
+            if (found) {
+                list->setCurrentRow(1);
+                found=!diff->extraSelections().empty() && !diff->toPlainText().contains("+++ new/ut_gui_config.json");
+                if (restoring) {
+                    auto apply=dialog->findChild<QPushButton*>("apply");
+                    auto confirm=dialog->findChild<QCheckBox*>("confirmImpact");
+                    found=found && !apply->isEnabled() && confirm->isVisible();
+                    confirm->click();
+                }
+                const auto shots=qEnvironmentVariable("SVUT_G3_SHOTS");
+                if (!shots.isEmpty()) dialog->grab().save(shots+(restoring?"/restore.png":"/review.png"));
+                if (race) found=found && write(proto,original+"// other editor\n");
+            }
             if (found && accept) dialog->findChild<QPushButton*>("apply")->click();
             else dialog->reject();
         });
         timer.start(10);
-        button("preview")->click();
+        if (restoring) restore->trigger();
+        else button("preview")->click();
         const bool ok=wait();
         if (!found) qWarning()<<status->text();
         return ok && found;
     };
     CHECK(review(false) && !QFile::exists(testcase) && content(proto)==original);
+    CHECK(review(true,false,true));
+    CHECK(status->text().contains("冲突") && !QFile::exists(testcase) && content(cfg.fileName())==draft);
+    CHECK(content(proto)==original+"// other editor\n" && write(proto,original));
     CHECK(review(true));
+    const auto patched=content(proto);
+    CHECK(review(false,true) && content(proto)==patched);
+    CHECK(review(true,true) && content(proto)==original && content(cfg.fileName())==draft);
+    CHECK(!QFile::exists(testcase));
+    CHECK(review(true,true) && content(proto)==patched);
+    const auto generated=content(testcase);
+    CHECK(write(testcase,generated+"// concurrent edit\n"));
+    restore->trigger();
+    CHECK(wait() && status->text().contains("Stale") && content(testcase).endsWith("// concurrent edit\n"));
+    CHECK(write(testcase,generated));
     CHECK(content(testcase).contains("exp_txn.dout = in_txn.din;"));
     CHECK(content(proto).contains("vif.mon_cb.din[1]"));
     CHECK(!QJsonDocument::fromJson(content(cfg.fileName())).object().value("gui")["draft"].toBool());

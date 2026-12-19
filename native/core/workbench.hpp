@@ -21,6 +21,10 @@ struct EditResult {
     std::filesystem::path backup;
 };
 
+// Stage a reviewable transaction without writing. The caller must obtain
+// consent for result.shared before committing this exact tree.
+EditResult plan_edit(ProjectTree& tree, const EditRequest& request);
+
 // No UI dependencies. A preview never commits. The caller may replay a
 // reviewed document with write=true; all revisions are checked again.
 EditResult edit_project(const std::filesystem::path& root, const EditRequest& request);
