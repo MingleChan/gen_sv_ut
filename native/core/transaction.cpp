@@ -74,20 +74,62 @@ fs::path relative_file(const string& key) {
     return rel;
 }
 
+#ifdef __MINGW32__
+// MinGW's directory iterator can report an empty directory beyond MAX_PATH
+// even when file reads succeed. Never accept a partial source inventory.
+template<class Visit>
+void scan_sources(const fs::path& start, Visit visit) {
+    std::vector<fs::path> pending{start};
+    while (!pending.empty()) {
+        const auto dir = std::move(pending.back());
+        pending.pop_back();
+        if (!directory(dir)) throw runtime_error("SV directory disappeared: " + utf8(dir));
+        auto mask = dir / L"*";
+        mask.make_preferred();
+        WIN32_FIND_DATAW entry;
+        struct Search {
+            HANDLE handle;
+            ~Search() { if (handle != INVALID_HANDLE_VALUE) FindClose(handle); }
+        } search{FindFirstFileW(mask.c_str(), &entry)};
+        if (search.handle == INVALID_HANDLE_VALUE) {
+            const auto error = GetLastError();
+            if (error == ERROR_FILE_NOT_FOUND && directory(dir)) continue;
+            throw fs::filesystem_error("FindFirstFileW", dir, std::error_code(error, std::system_category()));
+        }
+        do {
+            const std::wstring_view name(entry.cFileName);
+            if (name == L"." || name == L"..") continue;
+            const auto path = dir / name;
+            const auto status = checked(path);
+            if (fs::is_directory(status)) pending.push_back(path);
+            else visit(path, status);
+        } while (FindNextFileW(search.handle, &entry));
+        const auto error = GetLastError();
+        if (error != ERROR_NO_MORE_FILES)
+            throw fs::filesystem_error("FindNextFileW", dir, std::error_code(error, std::system_category()));
+    }
+}
+#endif
+
 std::vector<string> source_names(const fs::path& root) {
     std::vector<string> names;
     if (!directory(root / "tb")) return names;
+    const auto collect = [&](const fs::path& path, fs::file_status status) {
+        if (path.extension() != ".sv" && path.extension() != ".svh") return;
+        if (!fs::is_regular_file(status)) throw runtime_error("Invalid SV source: " + utf8(path));
+        const auto key = path.lexically_relative(root).generic_u8string();
+        names.emplace_back(key.begin(),key.end());
+    };
     for (const auto sub : {"tb/env","tb/tests"}) {
         if (!directory(root / sub)) continue;
+#ifdef __MINGW32__
+        scan_sources(root / sub, collect);
+#else
         for (const auto& item : fs::recursive_directory_iterator(root / sub)) {
-            const auto& path = item.path();
-            const auto status = checked(path);
-            if (fs::is_directory(status)) continue;
-            if (path.extension() != ".sv" && path.extension() != ".svh") continue;
-            if (!fs::is_regular_file(status)) throw runtime_error("Invalid SV source: " + utf8(path));
-            const auto key = path.lexically_relative(root).generic_u8string();
-            names.emplace_back(key.begin(),key.end());
+            const auto status = checked(item.path());
+            if (!fs::is_directory(status)) collect(item.path(), status);
         }
+#endif
     }
     std::sort(names.begin(),names.end());
     return names;

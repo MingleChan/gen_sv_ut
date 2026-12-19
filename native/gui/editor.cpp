@@ -196,7 +196,7 @@ QString caseSummary(const QJsonObject& item) {
 bool editCase(QWidget* owner,QJsonObject& item,const QJsonObject& document) {
     QDialog dialog(owner);
     dialog.setWindowTitle("用例设置  ·  "+item["name"].toString());
-    dialog.resize(840,630);
+    sizeForScreen(dialog,840,630);
     auto layout=new QVBoxLayout(&dialog);
     auto custom=new QPlainTextEdit;
     custom->setObjectName("custom");

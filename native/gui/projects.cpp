@@ -54,7 +54,7 @@ void editSource(QWidget* parent,const QString& path,int line=1) {
     file.close();
     FileDialog dialog(parent);
     dialog.setWindowTitle(QDir::toNativeSeparators(path));
-    dialog.resize(940,690);
+    sizeForScreen(dialog,940,690);
     auto layout=new QVBoxLayout(&dialog);
     auto editor=dialog.editor=new QPlainTextEdit;
     editor->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
@@ -96,7 +96,7 @@ struct Hit {QString path; int line; QString text;};
 void searchSource(QWidget* parent,const QString& root,const QString& rtl) {
     QDialog dialog(parent);
     dialog.setWindowTitle("搜索工程源文件");
-    dialog.resize(840,570);
+    sizeForScreen(dialog,840,570);
     auto layout=new QVBoxLayout(&dialog);
     auto query=new QLineEdit;
     query->setPlaceholderText("输入关键字，回车搜索，双击结果定位");

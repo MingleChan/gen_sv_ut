@@ -1,0 +1,137 @@
+// Run on a real screen or Xvfb with QT_SCALE_FACTOR and optional SVUT_CAPTURE_DIR.
+#include "gui/window.hpp"
+#include <QtWidgets>
+#include <QTest>
+
+#define CHECK(c) do { if (!(c)) { qCritical()<<__LINE__<<#c; return 1; } } while(false)
+
+int main(int argc,char** argv) {
+    QTemporaryDir tmp;
+    CHECK(tmp.isValid());
+#ifdef Q_OS_UNIX
+    qputenv("XDG_CONFIG_HOME",QFile::encodeName(tmp.path()));
+#endif
+    QApplication app(argc,argv);
+    const auto args=app.arguments();
+    const bool measure=args.size()==4 && args.last()=="--measure";
+    CHECK(args.size()==3 || measure);
+    const auto root=tmp.filePath("验证 工程");
+    CHECK(QProcess::execute(args[1],{"-f",args[2],"-o",root})==0);
+    const QByteArray draft=R"json({"gui":{
+        "draft":true,"in_cond":"in_valid",
+        "instrs":[{"name":"inc","beats":"1","cond":"in_valid","lat":"2"}],
+        "stim":[{"sig":"in_valid","typ":"fixed","val":"1"},{"sig":"din","typ":"rand","val":""}],
+        "cases":[{"name":"inc_demo","kind":"inc","custom":[{"sig":"din","val":"41"}],
+        "rm_code":"virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);\n    exp_txn = init_exp_from_in(in_txn);\n    exp_txn.dout = in_txn.din + 1'b1;\n    exp_txn.check_dout = 1'b1;\nendfunction\n"}],
+        "run":{"case":"tc_inc_demo","seed":"42","txn_num":"100"}}})json";
+    QFile cfg(root+"/ut_gui_config.json");
+    CHECK(cfg.open(QIODevice::WriteOnly) && cfg.write(draft)==draft.size());
+    cfg.close();
+    const auto output=qEnvironmentVariable("SVUT_CAPTURE_DIR");
+    CHECK(output.isEmpty() || QDir().mkpath(output));
+    const auto screen=app.primaryScreen()->availableGeometry().size();
+    QElapsedTimer clock;
+    clock.start();
+    svut::desktop::Window w;
+    w.show();
+    w.openProject(root);
+    CHECK(QTest::qWaitFor([&]{return !w.loading();},10000) && w.project()==root);
+    auto nav=w.findChild<QListWidget*>();
+    auto table=w.findChild<QTableView*>();
+    auto button=[&](const char* id){return w.findChild<QPushButton*>(id);};
+    bool fits=true;
+    auto capture=[&](QWidget* widget,const QString& name){
+        QCoreApplication::processEvents();
+        qInfo().noquote()<<name<<screen<<widget->size()<<widget->devicePixelRatioF();
+        if (widget->width()>screen.width() || widget->height()>screen.height()) fits=false;
+        if (!output.isEmpty() && !widget->grab().save(output+"/"+name+".png")) fits=false;
+    };
+    capture(&w,"initial");
+    const auto opened=clock.nsecsElapsed();
+    clock.restart();
+    if (!output.isEmpty() && !measure) w.resize(screen.boundedTo(QSize(1920,1080)));
+    const QStringList names{"ports","timing","stimulus","cases","run","overview","issues","parameters"};
+    CHECK(nav && table && nav->count()==names.size());
+    for (int i=0;i<nav->count();++i) {
+        nav->setCurrentRow(i);
+        table->selectRow(i==3?1:0);
+        capture(&w,names[i]);
+        CHECK(table->isVisible() && table->viewport()->width()>200 && table->viewport()->height()>15);
+    }
+    const auto pages=clock.nsecsElapsed();
+    auto filter=w.findChild<QLineEdit*>("filter");
+    CHECK(filter);
+    filter->setFocus();
+    QInputMethodEvent composition("xin", {});
+    QApplication::sendEvent(filter,&composition);
+    CHECK(filter->text().isEmpty());
+    QInputMethodEvent commit;
+    commit.setCommitString("信号");
+    QApplication::sendEvent(filter,&commit);
+    CHECK(filter->text()=="信号" && !table->model()->rowCount());
+    filter->clear();
+    CHECK(table->model()->rowCount()==1);
+    nav->setCurrentRow(3);
+    table->selectRow(1);
+    qint64 prepared=0;
+    auto inspect=[&](const char* action,const QString& name){
+        bool shown=false;
+        QTimer timer;
+        QObject::connect(&timer,&QTimer::timeout,&w,[&]{
+            auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
+            if (!dialog) return;
+            timer.stop();
+            auto target=dialog->findChild<QComboBox*>("target");
+            auto apply=dialog->findChild<QPushButton*>("apply");
+            if (name=="simulation" && target) {
+                target->setCurrentText("regress");
+                shown=target->currentText()=="regress";
+            } else if (name=="review") {
+                shown=apply && apply->isEnabled() && dialog->findChild<QListWidget*>("changedFiles");
+            } else if (name=="case-editor") {
+                shown=dialog->findChild<QPlainTextEdit*>("rmCode");
+            }
+            if (!shown) return dialog->reject();
+            capture(dialog,name);
+            if (measure && name=="review") {
+                prepared=clock.nsecsElapsed();
+                clock.restart();
+                apply->click();
+            } else dialog->reject();
+        });
+        timer.start(20);
+        button(action)->click();
+        return QTest::qWaitFor([&]{return !w.loading();},10000) && shown;
+    };
+    CHECK(inspect("editCase","case-editor"));
+    CHECK(inspect("simulate","simulation"));
+    if (measure) {
+        clock.restart();
+        button("draft")->click();
+        CHECK(QTest::qWaitFor([&]{return !w.loading();},10000));
+        const auto saved=clock.nsecsElapsed();
+        clock.restart();
+        CHECK(inspect("preview","review"));
+        const auto applied=clock.nsecsElapsed();
+        CHECK(prepared && QFileInfo::exists(root+"/tb/tests/tc_inc_demo.sv"));
+        CHECK(cfg.open(QIODevice::ReadOnly));
+        const auto data=QJsonDocument::fromJson(cfg.readAll()).object();
+        CHECK(!data.value("gui")["draft"].toBool() && !data.value("file_hashes").toObject().isEmpty());
+        CHECK(fits && w.close());
+        qInfo()<<"FLOW_NS"<<opened<<pages<<saved<<prepared<<applied;
+        return 0;
+    }
+    CHECK(inspect("preview","review"));
+    button("theme")->click();
+    button("density")->click();
+    capture(&w,"compact-cases");
+    nav->setCurrentRow(1);
+    capture(&w,"compact-timing");
+    button("density")->click();
+    button("theme")->click();
+    button("theme")->click();
+    CHECK(w.close() && cfg.open(QIODevice::ReadOnly) && cfg.readAll()==draft);
+    CHECK(!QFileInfo::exists(root+"/tb/tests/tc_inc_demo.sv"));
+    CHECK(fits);
+    return 0;
+}

@@ -59,6 +59,7 @@ private:
     void initProjectMenu(QPushButton* button);
     void signalsMenu();
     void followSelection();
+    QVBoxLayout* pageLayout;
     QWidget *sidebar, *inspector, *sampleBox, *codeBox;
     QLabel *objectNameLabel, *context, *version, *info, *caption;
     QPushButton *follow, *themeButton;

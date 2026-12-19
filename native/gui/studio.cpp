@@ -109,12 +109,12 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
             width:12px; height:12px; border:1px solid %5; border-radius:3px; background:%2 }
         #activity QCheckBox::indicator:checked { width:14px; height:14px }
         #cancel:enabled { color:%12; border-color:%12 }
-        #activity QScrollBar:vertical { background:transparent; width:11px; margin:1px }
+        #side QScrollBar:vertical, #activity QScrollBar:vertical { background:transparent; width:11px; margin:1px }
         #activity QScrollBar:horizontal { background:transparent; height:11px; margin:1px }
-        #activity QScrollBar::handle { background:#88788ba9; border-radius:4px; min-width:24px; min-height:24px }
-        #activity QScrollBar::handle:hover { background:#8f97c5 }
-        #activity QScrollBar::add-line, #activity QScrollBar::sub-line { width:0; height:0; border:none }
-        #activity QScrollBar::add-page, #activity QScrollBar::sub-page { background:transparent }
+        #side QScrollBar::handle, #activity QScrollBar::handle { background:#88788ba9; border-radius:4px; min-width:24px; min-height:24px }
+        #side QScrollBar::handle:hover, #activity QScrollBar::handle:hover { background:#8f97c5 }
+        #side QScrollBar::add-line, #side QScrollBar::sub-line, #activity QScrollBar::add-line, #activity QScrollBar::sub-line { width:0; height:0; border:none }
+        #side QScrollBar::add-page, #side QScrollBar::sub-page, #activity QScrollBar::add-page, #activity QScrollBar::sub-page { background:transparent }
         #activity QComboBox::drop-down { border:none; width:22px }
         #activity QTreeView::item:selected { background:%7; color:%6 }
         #activity QHeaderView::section { padding:5px 7px }
@@ -126,7 +126,8 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         QTreeView::item { padding:4px 6px }
         QTreeView::item:hover { background:%7 }
         #positive { color:%15; font-weight:bold }
-        #simulate:enabled, #start:enabled, #apply:enabled { background:#5449dc; color:white; border-color:#5449dc; padding:7px 13px }
+        #simulate, #start, #apply { padding:7px 13px }
+        #simulate:enabled, #start:enabled, #apply:enabled { background:#5449dc; color:white; border-color:#5449dc }
         #simulate:hover:enabled, #start:hover:enabled, #apply:hover:enabled { background:#4537c7 }
         #editorTools { border:none; spacing:3px }
         #editorTools QPushButton, #editorTools QToolButton { padding:4px 8px; border:none; color:%5 }

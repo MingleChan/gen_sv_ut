@@ -177,8 +177,8 @@ public:
 
 Window::Window() {
     setWindowTitle("gen_sv_ut  ·  验证工作台[*]");
-    resize(1180,810);
-    setMinimumSize(790,550);
+    setMinimumSize(780,460);
+    sizeForScreen(*this,1180,810);
     auto shell=new QWidget;
     setCentralWidget(shell);
     auto outer=new QVBoxLayout(shell);
@@ -294,7 +294,7 @@ Window::Window() {
     themeButton=new QPushButton;
     themeButton->setObjectName("theme");
     rail->addWidget(themeButton);
-    auto body=new QVBoxLayout;
+    auto body=pageLayout=new QVBoxLayout;
     body->setContentsMargins(20,16,20,15);
     body->setSpacing(10);
     layout->addLayout(body,1);

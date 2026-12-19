@@ -17,6 +17,11 @@ void Window::resizeEvent(QResizeEvent* e) {
 }
 void Window::updateLayout() {
     const bool small=width()<1050;
+    const bool shortScreen=height()<610;
+    path->setVisible(!shortScreen);
+    pageLayout->setContentsMargins(shortScreen?QMargins(14,5,14,6):QMargins(20,16,20,15));
+    pageLayout->setSpacing(shortScreen?4:10);
+    timing->setMinimumHeight(shortScreen?166:185);
     sidebar->setFixedWidth(width()<1250?168:192);
     sidebar->setVisible(!collapsed);
     for(auto w:sidebar->findChildren<QWidget*>())
@@ -86,7 +91,7 @@ QString asSampling(QString expr,const QSet<QString>& pins) {
 void Window::signalsMenu() {
     QDialog dialog(this);
     dialog.setWindowTitle("条件编辑器");
-    dialog.resize(660,480);
+    sizeForScreen(dialog,660,480);
     auto layout=new QVBoxLayout(&dialog);
     auto target=new QComboBox;
     target->addItem("全局输入采样条件");

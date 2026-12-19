@@ -1,10 +1,21 @@
 #pragma once
 #include <QWidget>
+#include <QScreen>
 #include <QSet>
 
 class QPlainTextEdit;
 class QListWidget;
 namespace svut::desktop {
+// Use logical pixels from the owner's screen, including fractional DPI.
+// Leave space for window decorations without restricting later resizing.
+inline void sizeForScreen(QWidget& window,int width,int height) {
+    const auto owner=window.parentWidget();
+    auto screen=owner?owner->screen():window.screen();
+    QSize target(width,height);
+    if (screen) target=target.boundedTo(screen->availableGeometry().size()-QSize(16,44));
+    window.resize(target);
+}
+
 void styleStudio(QWidget* window, QListWidget* nav, bool dark, int size);
 void highlightSv(QPlainTextEdit* editor);
 

@@ -1,4 +1,5 @@
 #include "gui/review.hpp"
+#include "gui/studio.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
 #include <QtWidgets>
@@ -151,7 +152,7 @@ bool Pending::review(QWidget* owner) const {
     dialog.setObjectName("activity");
     const bool restoring=kind==Restore, conflict=kind==Resolve;
     dialog.setWindowTitle(restoring?"恢复上次写入":conflict?"草稿与磁盘冲突":"回写预览");
-    dialog.resize(1060,704);
+    sizeForScreen(dialog,1060,704);
     auto body=new QVBoxLayout(&dialog);
     body->setContentsMargins(22,18,22,18);
     body->setSpacing(12);

@@ -1,5 +1,6 @@
 """Exercise an extracted archive outside the build tree (Python is test-only)."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -42,6 +43,23 @@ def smoke(archive):
             raise ValueError("No-op update rewrote files")
         run("--gui", "--check-gui", "-o", project)
         run("--gui", "--check-gui", "-o", work / "missing", success=False)
+        # Windows deployments may disallow long paths. Enable on machines
+        # where that configuration is supported, and always exercise on Linux.
+        if not windows or os.environ.get("SVUT_TEST_LONG_PATH") == "1":
+            deep = work
+            while len(str(deep)) < 280:
+                deep /= "验证 & nested project"
+            run(*args[:-1], deep, "--gui", "--check-gui")
+            if b"Written: 0 files" not in run(*args[:-1], deep, "--update"):
+                raise ValueError("Long-path update rewrote files")
+            extra = "tb/tests/nested/extra.svh"
+            (deep / extra).parent.mkdir()
+            (deep / extra).write_text("// extra source", encoding="utf8")
+            hashes = json.loads(run("sync", deep))["file_hashes"]
+            if not {"tb/env/dut_protocol.sv", extra} <= hashes.keys():
+                raise ValueError("Incomplete long-path source inventory")
+            run("--gui", "--check-gui", "-o", deep)
+            print("Long-path generation, update, nested source scan and GUI reload passed")
         # Move the workbench away. CLI generation must still work, and --gui
         # must fail before creating a new project, even with a GUI on PATH.
         gui = root / "bin" / ("gen_sv_ut_gui.exe" if windows else "gen_sv_ut_gui")

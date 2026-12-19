@@ -115,7 +115,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last):root(dir),record(la
     connect(history,&QPushButton::clicked,this,[this]{
         QDialog dialog(this);
         dialog.setWindowTitle("本工程运行记录");
-        dialog.resize(860,530);
+        sizeForScreen(dialog,860,530);
         auto layout=new QVBoxLayout(&dialog);
         layout->addWidget(new QLabel("当前窗口最近 8 次执行的命令及终端摘录。完整仿真日志可在日志目录中查看。"));
         auto records=new QComboBox;
@@ -289,7 +289,7 @@ void Diagnostics::viewSource() {
         return;
     }
     QDialog dialog(this);
-    dialog.resize(850,580);
+    sizeForScreen(dialog,850,580);
     dialog.setWindowTitle("定位源码  ·  只读");
     auto layout=new QVBoxLayout(&dialog);
     auto title=new QLabel(QDir(root).relativeFilePath(path)+"    /    第 "+QString::number(line)+" 行");

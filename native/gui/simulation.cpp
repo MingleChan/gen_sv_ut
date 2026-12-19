@@ -119,7 +119,7 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
     auto& last=*previous;
     Jump jump;
     dialog.setWindowTitle("仿真与回归  ·  "+document["dut"]["module"].toString());
-    dialog.resize(1120,738);
+    sizeForScreen(dialog,1120,738);
     if (!owner) {
         QListWidget nav;
         styleStudio(&dialog,&nav,false,14);
