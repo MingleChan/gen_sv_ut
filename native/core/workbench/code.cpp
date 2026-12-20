@@ -178,7 +178,10 @@ Index::Index(const Files& files) {
             if (classes.contains(cl.name)) fail("Ambiguous class " + cl.name + " in " + file);
             if (!cl.reg.empty() && file.starts_with("tb/tests/")) {
                 if (!registered.insert(cl.reg).second) fail("Duplicate test registration: " + cl.reg);
-                if (cl.reg == "tc_sanity") sanity.insert(cl.reg);
+                if (cl.reg == "tc_sanity") {
+                    sanity.insert(cl.reg);
+                    sanity_class=cl.name;
+                }
                 else registrations.push_back(cl.name);
                 local.push_back(cl.reg);
             }

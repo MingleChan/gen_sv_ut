@@ -115,6 +115,7 @@ struct Index {
     std::map<string, Class> classes;
     vector<string> registrations;
     Names managed, sanity;
+    string sanity_class;
     explicit Index(const Files& files);
     vector<const Class*> chain(const string& name) const;
 };
@@ -122,7 +123,7 @@ struct Disk {
     J gui = J::object(), meta = J::object();
     vector<string> managed;
 };
-J cases(const Index& index, const Signals& signals, const Models& by_name);
+J cases(const Index& index, const Signals& signals, const Models& by_name, J* identities);
 void parse_stim(Disk& disk, const string& raw, const Signals& signals);
 void write_stim(string& raw, const J& rows, const Signals& signals);
 void parse_protocol(Disk& disk, const Files& files, const Signals& signals);

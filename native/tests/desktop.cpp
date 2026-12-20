@@ -45,15 +45,63 @@ int benchmark(const QString& root) {
 }
 
 
+int rmIdentity(const QString& root) {
+    QFile file(root+"/tb/tests/tc_inc_demo.sv");
+    CHECK(file.open(QIODevice::WriteOnly));
+    file.write(R"sv(// GUI-GENERATED-TESTCASE (ut_gui)
+class inc_demo_dut_rm_comb extends dut_rm_comb;
+    virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);
+        exp_txn.dout = in_txn.din + 1'b1;
+    endfunction
+endclass
+class tc_inc_demo extends base_test;
+    `DUT_REGISTER_TEST(tc_inc_demo)
+    virtual function void build();
+        inc_demo_dut_rm_comb model;
+        model = new("demo");
+        env.add_rm(model, '{"inc"});
+    endfunction
+endclass
+)sv");
+    file.close();
+    svut::desktop::Window window;
+    window.show();
+    window.openProject(root);
+    CHECK(QTest::qWaitFor([&]{return !window.loading();},5000) && window.project()==root);
+    window.selectPage(svut::desktop::Cases);
+    auto table=window.findChild<QTableView*>();
+    auto details=window.findChild<QPlainTextEdit*>("rowDetails");
+    CHECK(table->model()->rowCount()==2);
+    table->selectRow(1);
+    const auto managed=details->toPlainText();
+    for (auto value:{"tc_inc_demo","dut_rm_comb","inc_demo_dut_rm_comb","tb/tests/tc_inc_demo.sv","tb/env/dut_rm.sv"})
+        CHECK(managed.contains(value));
+    table->selectRow(0);
+    const auto builtin=details->toPlainText();
+    CHECK(builtin.contains("tc_sanity") && !builtin.contains("inc_demo"));
+    CHECK(builtin.contains("RM 实现类\ndut_rm_comb") && builtin.contains("计算方法继承自\ndut_rm_base"));
+    table->selectRow(1);
+    CHECK(details->toPlainText()==managed);
+    window.findChild<QPushButton*>("copyConfig")->click();
+    CHECK(!QApplication::clipboard()->text().contains("_case_identities"));
+    CHECK(table->model()->setData(table->model()->index(1,0),"unsynced"));
+    CHECK(details->toPlainText().contains("未识别") && !details->toPlainText().contains("inc_demo"));
+    window.findChild<QUndoStack*>()->undo();
+    CHECK(details->toPlainText()==managed && !QFile::exists(root+"/ut_gui_config.json"));
+    return 0;
+}
+
 int main(int argc,char** argv) {
     QApplication app(argc,argv);
     const auto args=app.arguments();
     if (args.size()==3 && args.at(1)=="--bench") return benchmark(args.at(2));
-    CHECK(args.size()==3);
+    const bool checkIdentity=args.size()==4 && args.at(3)=="--rm-identity";
+    CHECK(args.size()==3 || checkIdentity);
     QTemporaryDir tmp;
     CHECK(tmp.isValid());
     const auto root=tmp.filePath("工程 demo");
     CHECK(QProcess::execute(args[1],{"-f",args[2],"-o",root})==0);
+    if (checkIdentity) return rmIdentity(root);
     svut::desktop::Window window;
     window.show();
     auto nav=window.findChild<QListWidget*>();

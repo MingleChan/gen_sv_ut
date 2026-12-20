@@ -697,6 +697,7 @@ void Window::showPage(int page) {
     sampleBox->setVisible(page==Instructions && !root.isEmpty());
     timing->setVisible(page==Instructions && !root.isEmpty());
     codeBox->setVisible(page==Cases && !root.isEmpty());
+    details->setMaximumHeight(page==Cases?470:320);
     context->setText(pages.at(page)+"  /  属性");
     updateVersion();
     sample->setText(sampling);
@@ -809,9 +810,24 @@ void Window::refreshDetails() {
         if (page==Cases) {
             const auto item=document.value("gui")["cases"].toArray().at(proxy->mapToSource(current).row()-offset());
             const auto meta=item["meta"];
-            content="绑定指令\n"+value(1)+"\n\n来源\n"+value(2)+"\n\n信号覆盖\n"+caseSummary(item.toObject());
-            for(auto key:{"source_file","rm_file","rm_def_class"})
-                if (!meta[key].toString().isEmpty()) content+="\n\n"+meta[key].toString();
+            auto key=name;
+            if (value(2)=="托管") {
+                key=key.toLower();
+                if (!key.startsWith("tc_")) key.prepend("tc_");
+            }
+            const auto identity=caseIdentities.value(key).toObject();
+            auto identityText=[&](const char* id,const char* file) {
+                const auto text=identity.value(id).toString(), path=identity.value(file).toString();
+                return (text.isEmpty()?QString("未识别"):text)+"\n"+(path.isEmpty()?QString("文件未识别"):path);
+            };
+            content="完整用例名  ·  磁盘 SV\n"+identityText("name","source_file")+
+                    "\n\nRM 基类\n"+identityText("base","base_file")+
+                    "\n\nRM 实现类\n"+identityText("implementation","rm_file");
+            if (identity.contains("inherited_from"))
+                content+="\n\n计算方法继承自\n"+identityText("inherited_from","method_file");
+            const auto coverage=caseSummary(item.toObject());
+            content+="\n\n绑定指令    "+(value(1).isEmpty()?QString("未识别"):value(1))+
+                     "\n来源        "+value(2)+"\n\n信号覆盖\n"+(coverage.isEmpty()?QString("—"):coverage);
             const auto source=item["rm_code"].toString();
             static const QRegularExpression check(R"(\bcheck_(\w+)\s*=\s*(?:1'b)?1\s*;)");
             auto matches=check.globalMatch(source);

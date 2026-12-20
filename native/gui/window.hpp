@@ -73,7 +73,7 @@ private:
     QString root;
     bool filtering=false;
     bool busy=false, polling=false;
-    QJsonObject document;
+    QJsonObject document, caseIdentities;
     QStringList warnings;
     QListWidget* nav;
     QLabel *module, *path, *heading, *summary, *count, *status, *validation;

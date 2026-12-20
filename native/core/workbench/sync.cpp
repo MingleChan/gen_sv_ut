@@ -56,12 +56,12 @@ string case_key(const J& row) {
     return key.starts_with("tc_") ? key : "tc_"+key;
 }
 
-Disk scan(const Files& files, const Index& index, const Signals& signals, const J& preferred) {
+Disk scan(const Files& files, const Index& index, const Signals& signals, const J& preferred, J* identities) {
     Disk disk;
     for (const auto key : {proto,txn,pkg}) if (!files.contains(key)) fail(string("Missing SV source: ")+key);
     parse_protocol(disk,files,signals);
     disk.meta["builtin_cases"]=index.sanity;
-    auto found=cases(index,signals,models(disk.gui.at("instrs"),false));
+    auto found=cases(index,signals,models(disk.gui.at("instrs"),false),identities);
     std::map<string,size_t> by_name;
     for (size_t i=0; i<found.size(); ++i) by_name.emplace(case_key(found.at(i)),i);
     auto ordered=J::array();
@@ -178,8 +178,10 @@ EditResult edit(ProjectTree& tree, const EditRequest& req, bool prepare=false) {
     const Signals signals(dut);
     const Index index(files);
     const auto saved=old.value("sync_meta",J::object());
+    J identities=J::object();
     auto disk=scan(files,index,signals,saved.contains("cases_snapshot") ? saved.at("cases_snapshot") :
-                   old.value("gui",J::object()).value("cases",J::array()));
+                   old.value("gui",J::object()).value("cases",J::array()),
+                   req.include_case_identities && req.action!=EditAction::patch ? &identities : nullptr);
     EditResult result;
     J gui;
     if (req.document) {
@@ -205,7 +207,7 @@ EditResult edit(ProjectTree& tree, const EditRequest& req, bool prepare=false) {
         // Re-read the proposed sources in memory. Refresh the actual owning
         // class, dependent children, hashes and all shared-model snapshots.
         const Index after(next);
-        auto updated=scan(next,after,signals,gui.at("cases"));
+        auto updated=scan(next,after,signals,gui.at("cases"),req.include_case_identities ? &identities : nullptr);
         for (const string key : {"in_cond","instrs","stim","cases"}) {
             if (!parsed(updated,key)) {
                 if (gui.at(key)!=disk.gui.at(key)) fail("Cannot read back "+key);
@@ -251,6 +253,7 @@ EditResult edit(ProjectTree& tree, const EditRequest& req, bool prepare=false) {
         else result.backup=tree.commit(!result.changes.empty() || req.accept_disk);
     } else tree.verify();
     cfg["_revision"]=revision(persisted,state,hashes);
+    if (req.include_case_identities) cfg["_case_identities"]=std::move(identities);
     result.document=cfg.dump(2);
     return result;
 }

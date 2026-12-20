@@ -199,17 +199,27 @@ string user_code(const Class& cl, const Code& c) {
     return reindent(string(a)+(sv::trim(a).empty() || sv::trim(b).empty() ? "" : "\n\n")+string(b));
 }
 
-string rm_code(const Index& index, const Binding& bind, const Models& models, Names& deps, J& meta) {
+string rm_code(const Index& index, const Binding& bind, const Models& models, Names& deps, J& meta, J* identity) {
     meta.update({{"rm_class",bind.type},{"rm_file",""},{"rm_def_class",""},{"rm_base",""},
                  {"rm_param",0},{"rm_fn",""},{"rm_inherited_from_tc",bind.inherited},
                  {"multi_rm",bind.multi},{"multi_kind",bind.many_kinds}});
     if (bind.type.empty()) return {};
     auto chain=index.chain(bind.type);
+    if (identity && !chain.empty()) {
+        (*identity)["implementation"]=chain.front()->name;
+        (*identity)["rm_file"]=chain.front()->file;
+    }
     int param=bind.hint;
     string base;
     for (auto cl : chain) {
         deps.insert(cl->file);
-        if (base.empty() && builtins.contains(cl->name) && cl->name!="dut_rm_base") base=cl->name.substr(7);
+        if (base.empty() && builtins.contains(cl->name) && cl->name!="dut_rm_base") {
+            base=cl->name.substr(7);
+            if (identity) {
+                (*identity)["base"]=cl->name;
+                (*identity)["base_file"]=cl->file;
+            }
+        }
         if (base.empty() && param<0) {
             param=cl->param;
             if (param<0) {
@@ -235,6 +245,11 @@ string rm_code(const Index& index, const Binding& bind, const Models& models, Na
         auto first=m->semi+1;
         if (cl->name=="dut_rm_pipe" && fn=="calc_pipe_expected" && m->last==first+7 &&
             c.at(first,{"calc_expected","(","in_txn",",","exp_txn",")",";"})) continue;
+        // The bound class can inherit its calculation from another file.
+        if (identity && cl!=chain.front()) {
+            (*identity)["inherited_from"]=cl->name;
+            (*identity)["method_file"]=cl->file;
+        }
         meta["rm_def_class"]=cl->name;
         meta["rm_file"]=cl->file;
         meta["rm_fn"]=fn;
@@ -257,9 +272,28 @@ string rm_code(const Index& index, const Binding& bind, const Models& models, Na
 }
 } // namespace
 
-J cases(const Index& index, const Signals& signals, const Models& by_name) {
+J cases(const Index& index, const Signals& signals, const Models& by_name, J* identities) {
     J result=J::array();
     std::map<string,int> counts;
+    auto identity=[&](const Class& tc)->J* {
+        if (!identities) return nullptr;
+        auto& entry=(*identities)[tc.reg];
+        entry={{"name",tc.reg},{"source_file",tc.file}};
+        return &entry;
+    };
+    // The built-in smoke test is indexed but deliberately excluded from editable rows.
+    if (identities && !index.sanity_class.empty()) {
+        auto entry=identity(index.classes.at(index.sanity_class));
+        try {
+            Names deps;
+            J meta=J::object();
+            auto info=*entry;
+            rm_code(index,binding_of(index.chain(index.sanity_class)),by_name,deps,meta,&info);
+            *entry=std::move(info);
+        } catch (const std::runtime_error&) {
+            // Keep only the verified registration if the built-in model cannot be resolved.
+        }
+    }
     for (const auto& key : index.registrations) {
         const auto& tc=index.classes.at(key);
         const auto chain=index.chain(key);
@@ -270,7 +304,7 @@ J cases(const Index& index, const Signals& signals, const Models& by_name) {
                 {"reg_name",tc.reg},{"parent_class",tc.parent}};
         auto binding=binding_of(chain);
         auto custom=custom_values(chain,signals,meta);
-        auto code=rm_code(index,binding,by_name,deps,meta);
+        auto code=rm_code(index,binding,by_name,deps,meta,identity(tc));
         J row={{"name",managed?tc.reg.substr(3):tc.reg},{"kind",binding.kind},
                {"custom",custom},{"rm_code",code}};
         if (managed) row["meta"]={{"origin","gui"}};

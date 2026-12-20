@@ -22,6 +22,7 @@ Result process(const QString& folder,Operation op,const QJsonObject& document,
     try {
         const auto dir=sv::path_from_utf8(folder.toStdString());
         EditRequest request;
+        request.include_case_identities=true;
         if (op==Operation::Draft || op==Operation::Preview) {
             request.action=op==Operation::Draft?EditAction::draft:EditAction::patch;
             request.write=op==Operation::Draft;
@@ -59,6 +60,7 @@ Result process(const QString& folder,Operation op,const QJsonObject& document,
                 result.plan=std::make_shared<Pending>(sv::path_from_utf8(folder.toStdString()));
                 EditRequest accept;
                 accept.accept_disk=true;
+                accept.include_case_identities=true;
                 result.plan->prepare(accept);
                 result.error.clear();
             } catch (const std::exception& problem) {
@@ -177,6 +179,7 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
             settings.setValue("projects",recent.mid(0,10));
         }
         document=result.data;
+        caseIdentities=document.take("_case_identities").toObject();
         warnings=result.warnings;
         if (op==Operation::Draft) history->setClean();
         else history->clear();
