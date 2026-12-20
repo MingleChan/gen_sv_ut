@@ -64,7 +64,8 @@ private:
     QVBoxLayout* pageLayout;
     QWidget *sidebar, *inspector, *sampleBox, *codeBox;
     QLabel *objectNameLabel, *context, *version, *info, *caption;
-    QPushButton *follow, *themeButton;
+    QPushButton *follow, *themeButton, *failureLink;
+    void updateFailureLink();
     TimingView* timing;
     QPlainTextEdit* code;
     int theme=0, fontSize=14;

@@ -13,6 +13,8 @@ using RunPair=QPair<QString,QString>;
 struct RegressionRecord {
     QString transactions;
     QList<QStringList> outcomes;
+    // Preserve the first 2,000 failures even if the main view filled up with passes.
+    QList<QStringList> laterFailures;
     // The view is capped at 2,000 rows. Keep all distinct non-PASS pairs
     // in arrival order so display truncation cannot drop a retry.
     QList<RunPair> retries;
@@ -20,6 +22,10 @@ struct RegressionRecord {
     QHash<RunPair,QString> debugDirs;
     int total=0, completed=0, passed=0;
     bool requested=false;
+    int unpassed() const { return completed-passed; }
+    int selectedRow=-1;
+    QString selectedIssue;
+    bool debugLog=false;
 };
 struct RunRecord {
     QString command, state, tail, testcase, seed;
@@ -63,6 +69,9 @@ public:
     void begin();
     void feed(QString text);
     void finish();
+    void restoreSelection(bool failuresOnly);
+    void rememberSelection();
+    QString failureContext() const;
     QString testcase() const;
     QString seed() const;
 };

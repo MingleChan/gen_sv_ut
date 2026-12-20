@@ -370,14 +370,18 @@ Window::Window() {
     simulateButton->setObjectName("simulate");
     bar->addWidget(simulateButton);
     simulateButton->setShortcut(QKeySequence("Ctrl+J"));
-    connect(simulateButton,&QPushButton::clicked,this,[this]{
+    failureLink=new QPushButton;
+    failureLink->setObjectName("failureLink");
+    auto openRun=[this](bool failuresOnly){
         if (busy || root.isEmpty()) return;
         if (auto w=focusWidget()) w->clearFocus();
         if (!lastRun) lastRun=std::make_shared<RunRecord>();
         busy=true;
         ++generation;
-        const auto jump=simulate(this,root,document,!history->isClean(),lastRun,stale);
+        const auto jump=simulate(this,root,document,!history->isClean(),lastRun,stale,failuresOnly);
         busy=false;
+        updateFailureLink();
+        if (currentPage()!=Issues) summary->hide();
         if (jump.target==Jump::Preview) return preview->click();
         if (!lastRun->state.isEmpty()) report(lastRun->state);
         if (jump.target==Jump::None) return;
@@ -395,11 +399,18 @@ Window::Window() {
             table->selectRow(r);
             table->scrollTo(idx);
             if (jump.target==Jump::Timing) followSelection();
+            if (!jump.context.isEmpty()) {
+                summary->setText(jump.context);
+                summary->setToolTip(jump.context.toHtmlEscaped());
+                summary->show();
+            }
             return;
         }
         table->setCurrentIndex({});
         report("当前配置找不到对应的用例    "+jump.testcase);
-    });
+    };
+    connect(simulateButton,&QPushButton::clicked,this,[openRun]{openRun(false);});
+    connect(failureLink,&QPushButton::clicked,this,[openRun]{openRun(true);});
     auto rule=new QFrame;
     rule->setFixedHeight(1);
     rule->setStyleSheet("background:#447284a2");
@@ -447,6 +458,7 @@ Window::Window() {
     count->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     tools->addWidget(count);
     tools->addStretch();
+    tools->addWidget(failureLink);
     filter=new QLineEdit;
     filter->setObjectName("filter");
     // A standard trailing action clears the query without an opacity
@@ -612,7 +624,10 @@ Window::Window() {
         if (page>=Instructions && page<=Cases) updateActions();
         refreshDetails();
     });
-    connect(table->selectionModel(),&QItemSelectionModel::currentRowChanged,this,&Window::refreshDetails);
+    connect(table->selectionModel(),&QItemSelectionModel::currentRowChanged,this,[this]{
+        if (currentPage()!=Issues) summary->hide();
+        refreshDetails();
+    });
     connect(table->selectionModel(),&QItemSelectionModel::selectionChanged,this,&Window::updateActions);
     selectPage(Ports);
 }
@@ -629,6 +644,15 @@ void Window::selectPage(int page) {
             return;
         }
     }
+}
+
+void Window::updateFailureLink() {
+    failureLink->setVisible(currentPage()==Issues && !root.isEmpty());
+    if (failureLink->isHidden()) return;
+    const auto n=lastRun?lastRun->regression.unpassed():0;
+    failureLink->setText(lastRun && lastRun->regression.completed ?
+                         QString("最近运行 · %1 未通过").arg(n) : "暂无回归结果");
+    failureLink->setEnabled(n>0);
 }
 
 void Window::showPage(int page) {
@@ -745,6 +769,7 @@ void Window::showPage(int page) {
         for (const auto& message : warnings) add({"SV 同步",message},message);
         break;
     }
+    updateFailureLink();
     summary->setText(hint);
     summary->setToolTip(hint.toHtmlEscaped());
     summary->setVisible(page==Issues && !hint.isEmpty() && !root.isEmpty());
@@ -753,7 +778,8 @@ void Window::showPage(int page) {
     for (int i=0;i<proxy->columnCount();++i) table->setColumnWidth(i,128);
     static_cast<Grid*>(table)->fit();
     const auto maxCount=QString::number(rows->rowCount());
-    count->setFixedWidth(count->fontMetrics().horizontalAdvance(maxCount+" / "+maxCount)+24);
+    const auto sampleCount=page==Issues?QString("同步 %1 / %1"):QString("%1 / %1");
+    count->setFixedWidth(count->fontMetrics().horizontalAdvance(sampleCount.arg(maxCount))+24);
     table->selectRow(0);
     refreshDetails();
     updateActions();
@@ -762,7 +788,7 @@ void Window::showPage(int page) {
 
 void Window::refreshDetails() {
     if (filtering) return;
-    const auto countText=QString("%1 / %2").arg(proxy->rowCount()).arg(rows->rowCount());
+    const auto countText=QString(currentPage()==Issues?"同步 %1 / %2":"%1 / %2").arg(proxy->rowCount()).arg(rows->rowCount());
     if (count->text()!=countText) count->setText(countText);
     const auto current=table->currentIndex();
     const int page=currentPage();
@@ -814,7 +840,7 @@ void Window::refreshDetails() {
         }
     }
     else if (root.isEmpty()) details->setPlainText("打开工程后可浏览 DUT 端口、指令、激励和测试用例。");
-    else if (page==Issues && !rows->rowCount()) details->setPlainText("暂无同步提示。请在运行日志中核对仿真结果。");
+    else if (page==Issues && !rows->rowCount()) details->setPlainText("暂无同步提示。仿真失败项可从上方的最近运行查看。");
     else details->setPlainText(rows->rowCount()?"没有匹配的记录":"当前工程没有此类记录");
     if (page==Instructions) {
         timing->configure(name,value(1),value(2));

@@ -126,7 +126,48 @@ bool diagonal(QDialog* panel,const QString& sim,RunRecord& record) {
     return true;
 }
 
-bool overflow() {
+bool diagnosis(const QString& root) {
+    CHECK(QDir(root).mkpath("sim/log") && QDir(root).mkpath("tb"));
+    QFile source(root+"/tb/check.sv"),log(root+"/sim/log/sim_tc_a_103.log");
+    CHECK(source.open(QIODevice::WriteOnly) && log.open(QIODevice::WriteOnly));
+    source.write("module check;\nendmodule\n");
+    source.close();
+    log.write("[SCB MISMATCH][ch=inc] RM txn_id=7\n[DIFF] dout | EXP: 42 | ACT: 41\n"
+              "Error: ../tb/check.sv:2 mismatch\nError: ../tb/check.sv:3 invalid\n"
+              "Error: ../tb/missing.sv:1 missing\n");
+    log.close();
+    RunRecord record;
+    record.regression.requested=true;
+    record.parse("tc_a SEED=101 : PASS");
+    record.parse("tc_a SEED=103 : FAIL");
+    record.parse("tc_a SEED=105 : TIMEOUT");
+    CHECK(record.regression.unpassed()==2);
+    Diagnostics view(root,record);
+    view.restoreSelection(true);
+    auto results=view.findChild<QTreeWidget*>("results");
+    auto issues=view.findChild<QTreeWidget*>("diagnostics");
+    auto locate=view.findChild<QPushButton*>("source");
+    CHECK(results->topLevelItem(0)->isHidden() && view.seed()=="103");
+    CHECK(issues->topLevelItemCount()==4 && !locate->isEnabled());
+    for (int i:{2,3,1}) {
+        issues->setCurrentItem(issues->topLevelItem(i));
+        CHECK(locate->isEnabled()==(i==1));
+    }
+    view.rememberSelection();
+    Diagnostics reopened(root,record);
+    reopened.restoreSelection(true);
+    CHECK(reopened.findChild<QPushButton*>("source")->isEnabled());
+    const auto context=reopened.failureContext();
+    for (auto part:{"tc_a","SEED=103","inc  #7","dout","42","41","check.sv:2","实际失败拍未采集"})
+        CHECK(context.contains(part));
+    CHECK(!context.contains("+0"));
+    results->setCurrentItem(results->topLevelItem(2));
+    CHECK(!locate->isEnabled() && issues->topLevelItemCount()==0);
+    CHECK(view.failureContext().contains("诊断未采集") && !view.failureContext().contains("#7"));
+    return true;
+}
+
+bool overflow(const QString& root) {
     RunRecord record;
     record.regression.requested=true;
     for (int i=0;i<2000;++i) record.parse("tc_a SEED=1 : PASS");
@@ -135,7 +176,11 @@ bool overflow() {
     record.parse("tc_b;touch SEED=3 : FAIL");
     record.parse("tc_b SEED=4$ : FAIL");
     CHECK(record.limited && record.regression.outcomes.size()==2000);
+    CHECK(record.regression.unpassed()==2 && record.regression.laterFailures.size()==2);
     CHECK(record.regression.retries.size()==1 && record.regression.retries.first().second=="00001");
+    Diagnostics view(root,record);
+    view.restoreSelection(true);
+    CHECK(view.testcase()=="tc_b" && view.seed()=="00001" && view.hasSelection());
     return true;
 }
 }
@@ -143,7 +188,9 @@ bool overflow() {
 int main(int argc,char** argv) {
     QApplication app(argc,argv);
     QTemporaryDir tmp;
-    if (!overflow() || !tmp.isValid() || !QDir(tmp.path()).mkdir("sim")) return 1;
+    if (app.arguments().contains("--diagnosis"))
+        return tmp.isValid() && diagnosis(tmp.path()) && overflow(tmp.path())?0:1;
+    if (!tmp.isValid() || !overflow(tmp.path()) || !QDir(tmp.path()).mkdir("sim")) return 1;
     QFile file(tmp.filePath("sim/Makefile"));
     if (!file.open(QIODevice::WriteOnly)) return 1;
     file.write(R"make(regress:

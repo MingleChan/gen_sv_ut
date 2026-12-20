@@ -200,7 +200,7 @@ QProcessEnvironment environment() {
 }
 
 Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,bool dirty,
-              std::shared_ptr<RunRecord> previous,bool stale) {
+              std::shared_ptr<RunRecord> previous,bool stale,bool failuresOnly) {
     Session dialog(owner);
     dialog.setObjectName("activity");
     if (!previous) previous=std::make_shared<RunRecord>();
@@ -366,7 +366,7 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
     };
     auto folder=button("日志目录","folder"), page=button("打开报告","report");
     page->setEnabled(QFileInfo::exists(html));
-    auto rm=button("用例与 RM","runCase"), timing=button("指令时序","runTiming");
+    auto rm=button("用例与 RM","runCase"), timing=button("查看协议时序","runTiming");
     auto waveform=button("查看波形","waveform");
     bar->addStretch();
     auto ack=new QCheckBox("确认用磁盘 SV");
@@ -381,7 +381,7 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
     QObject::connect(folder,&QPushButton::clicked,&dialog,[=]{QDesktopServices::openUrl(QUrl::fromLocalFile(sim+"/log"));});
     QObject::connect(page,&QPushButton::clicked,&dialog,[=]{QDesktopServices::openUrl(QUrl::fromLocalFile(html));});
     auto navigate=[&](Jump::Target where){
-        jump={where,output->testcase()};
+        jump={where,output->testcase(),output->failureContext()};
         dialog.reject();
     };
     auto links=[&](bool enabled){
@@ -712,7 +712,9 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
             launch(next,t=="sim" ? "未找到匹配的编译产物，先编译再仿真。" : "");
         });
     });
+    output->restoreSelection(failuresOnly);
     dialog.exec();
+    output->rememberSelection();
     return jump;
 }
 } // namespace svut::desktop

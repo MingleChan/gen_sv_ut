@@ -24,6 +24,24 @@ void locate(QPlainTextEdit* text,int line) {
     text->setTextCursor(s.cursor);
     text->centerCursor();
 }
+// A line number in a diagnostic is only a hint. Recheck the current file
+// when opening the viewer, even if the action was enabled earlier.
+QString readSource(const QString& root,const Issue* issue,QString& path) {
+    if (!issue || issue->mismatch || issue->cells[1].isEmpty()) return {};
+    const int line=issue->cells[2].toInt();
+    if (line<=0) return {};
+    const QFileInfo info(QDir(root+"/sim"),QDir::fromNativeSeparators(issue->cells[1]));
+    path=info.canonicalFilePath();
+    QFile input(path);
+    constexpr int limit=8*1024*1024;
+    if (!info.isFile() || (!path.startsWith(root+"/tb/") && !path.startsWith(root+"/rtl/")) ||
+        info.size()>limit || !input.open(QIODevice::ReadOnly)) return {};
+    const auto bytes=input.read(limit+1);
+    if (bytes.size()>limit || input.error()!=QFile::NoError) return {};
+    auto text=QString::fromUtf8(bytes).replace("\r\n","\n").replace('\r','\n');
+    if (line>text.count('\n')+!text.endsWith('\n')) return {};
+    return text;
+}
 class Verdict final : public QStyledItemDelegate {
 public:
     using QStyledItemDelegate::QStyledItemDelegate;
@@ -32,7 +50,12 @@ public:
         if (opt->text.isEmpty()) return;
         const bool dark=opt->palette.color(QPalette::Base).lightness()<128;
         const bool pass=opt->text=="PASS";
-        opt->palette.setColor(QPalette::Text,QColor(pass?(dark?"#68d8b8":"#087459"):(dark?"#ff999f":"#b32642")));
+        const QColor ink(pass?(dark?"#68d8b8":"#087459"):(dark?"#ff999f":"#b32642"));
+        opt->palette.setColor(QPalette::Text,ink);
+        if (idx.column()==2) {
+            opt->text.prepend(pass?"✓  ":"×  ");
+            opt->palette.setColor(QPalette::HighlightedText,ink);
+        }
     }
 };
 QTreeWidget* grid(const QString& id,const QStringList& columns,const QList<int>& widths) {
@@ -75,7 +98,11 @@ void RunRecord::parse(const QString& line,int number) {
                 }
             }
             if (reg.outcomes.size()<rowLimit) reg.outcomes.append({m.captured(1),m.captured(2),m.captured(3)});
-            else limited=true;
+            else {
+                limited=true;
+                if (!pass && reg.unpassed()<=rowLimit)
+                    reg.laterFailures.append({m.captured(1),m.captured(2),m.captured(3)});
+            }
             channel.clear();
             inputs.clear();
             return;
@@ -187,6 +214,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last):root(dir),record(la
     tools->addWidget(onlyDiff);
     source=new QPushButton("定位源码");
     source->setObjectName("source");
+    source->setToolTip("选择含有效文件与行号的诊断，仅支持工程内 tb / rtl 可读源码");
     tools->addWidget(source);
     auto extract=new QPushButton("复制诊断");
     tools->addWidget(extract);
@@ -215,9 +243,11 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last):root(dir),record(la
     connect(results,&QTreeWidget::itemSelectionChanged,this,&Diagnostics::updateReplay);
     connect(failures,&QCheckBox::toggled,this,[this](bool checked){
         if (auto row=results->currentItem();checked && row && row->text(2)=="PASS") live->click();
+        const auto limit=record.regression.outcomes.size();
+        if (!checked && results->indexOfTopLevelItem(results->currentItem())>=limit) live->click();
         for (int i=0;i<results->topLevelItemCount();++i) {
             auto row=results->topLevelItem(i);
-            row->setHidden(checked && row->text(2)=="PASS");
+            row->setHidden(checked ? row->text(2)=="PASS" : i>=limit);
         }
     });
     connect(live,&QPushButton::clicked,this,[this]{
@@ -231,7 +261,8 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last):root(dir),record(la
     });
     connect(issues,&QTreeWidget::currentItemChanged,this,[this]{
         const auto item=selected();
-        source->setEnabled(item && !item->mismatch && item->cells[2].toInt()>0);
+        QString path;
+        source->setEnabled(!readSource(root,item,path).isEmpty());
         if (!item) return;
         if (item->line) locate(evidence,item->line);
         else {
@@ -284,7 +315,11 @@ void Diagnostics::updateReplay() {
     const bool canCompare=visible && hasSelection() && reg.debugDirs.contains({testcase(),seed()});
     replayLog->setVisible(canCompare);
     replayLog->setEnabled(idle);
-    replayNote->setText(canCompare ? "" : "调试日志与波形单独保存");
+    auto row=results->currentItem();
+    if (hasSelection() && row->text(2)!="PASS") {
+        replayNote->setText(disk.issues.empty() ? "实际失败拍未采集 · 诊断未采集" :
+                            "实际失败拍未采集 · 定位源码需选中含有效文件与行号的诊断");
+    } else replayNote->setText(canCompare ? "" : "调试日志与波形单独保存");
     replayNote->setVisible(visible);
     debugSelected->setVisible(visible);
     retryFailed->setVisible(visible);
@@ -299,12 +334,70 @@ QString Diagnostics::seed() const {
     return results->currentItem()?results->currentItem()->text(1):record.seed;
 }
 
+void Diagnostics::rememberSelection() {
+    auto& reg=record.regression;
+    reg.selectedRow=hasSelection()?results->indexOfTopLevelItem(results->currentItem()):-1;
+    reg.selectedIssue=selected()?selected()->raw:QString();
+    reg.debugLog=replayLog->isChecked();
+}
+
+void Diagnostics::restoreSelection(bool failuresOnly) {
+    const auto& reg=record.regression;
+    failures->setChecked(failuresOnly || reg.selectedRow>=reg.outcomes.size());
+    auto row=results->topLevelItem(reg.selectedRow);
+    const bool restore=row && !row->isHidden();
+    if (!restore && !failuresOnly) return;
+    if (!restore) {
+        for (int i=0;i<results->topLevelItemCount();++i) {
+            row=results->topLevelItem(i);
+            if (!row->isHidden()) break;
+        }
+    }
+    if (!row || row->isHidden()) return;
+    results->setCurrentItem(row);
+    results->scrollToItem(row);
+    if (!restore) return;
+    if (reg.debugLog && reg.debugDirs.contains({testcase(),seed()})) selectLog(true);
+    for (int i=0;i<disk.issues.size();++i) {
+        if (disk.issues[i].raw==reg.selectedIssue) {
+            issues->setCurrentItem(issues->topLevelItem(i));
+            break;
+        }
+    }
+}
+
+QString Diagnostics::failureContext() const {
+    auto row=results->currentItem();
+    if (!hasSelection() || row->text(2)=="PASS") return {};
+    QStringList parts{row->text(2),testcase(),"SEED="+seed(),"实际失败拍未采集"};
+    const auto item=selected();
+    const Issue* diff=item && item->mismatch?item:nullptr;
+    if (!diff) {
+        // A source diagnostic need not belong to any particular transaction.
+        for (const auto& issue:disk.issues) {
+            if (!issue.mismatch) continue;
+            if (diff) {diff=nullptr;break;}
+            diff=&issue;
+        }
+    }
+    if (diff) {
+        const auto& c=diff->cells;
+        if (!c[0].isEmpty()) parts<<"通道 / 事务 "+c[0];
+        parts<<c[1]+"  期望 "+c[2]+"  实际 "+c[3];
+        if (!c[4].isEmpty()) parts<<c[4];
+    }
+    if (item && !item->mismatch) parts<<item->raw.trimmed();
+    if (disk.issues.empty()) parts<<"诊断未采集";
+    return parts.join("   ·   ");
+}
+
 void Diagnostics::selectLog(bool debug) {
     replayLog->setChecked(debug);
     replayLog->setText(debug ? "查看原始日志" : "查看调试日志");
     auto row=results->currentItem();
     if (!row) return;
     issues->clear();
+    source->setEnabled(false);
     disk={};
     live->show();
     stack->setCurrentWidget(evidence);
@@ -331,6 +424,7 @@ void Diagnostics::selectLog(bool debug) {
         for (const auto& line:QStringTokenizer{text,u'\n'}) disk.parse(line.left(lineLimit).toString(),++n);
     }
     displayIssues();
+    updateReplay();
     for (int i=0;i<issues->topLevelItemCount();++i) {
         if (disk.issues[i].mismatch) {issues->setCurrentItem(issues->topLevelItem(i));break;}
     }
@@ -338,16 +432,14 @@ void Diagnostics::selectLog(bool debug) {
 
 void Diagnostics::viewSource() {
     const auto issue=selected();
-    if (!issue || issue->mismatch) return;
-    auto info=QFileInfo(QDir(root+"/sim"),QDir::fromNativeSeparators(issue->cells[1]));
-    const auto path=info.canonicalFilePath();
-    const int line=issue->cells[2].toInt();
-    QFile input(path);
-    if (!info.isFile() || (!path.startsWith(root+"/tb/") && !path.startsWith(root+"/rtl/")) ||
-        info.size()>8*1024*1024 || !input.open(QIODevice::ReadOnly)) {
-        file->setText("仅定位工程内 tb / rtl 的可读源码");
+    QString path;
+    const auto contents=readSource(root,issue,path);
+    if (contents.isEmpty()) {
+        source->setEnabled(false);
+        file->setText("无法定位，请检查源码文件与行号");
         return;
     }
+    const int line=issue->cells[2].toInt();
     QDialog dialog(this);
     sizeForScreen(dialog,850,580);
     dialog.setWindowTitle("定位源码  ·  只读");
@@ -356,8 +448,16 @@ void Diagnostics::viewSource() {
     title->setTextFormat(Qt::PlainText);
     title->setObjectName("module");
     layout->addWidget(title);
+    if (const auto context=failureContext();!context.isEmpty()) {
+        auto note=new QLabel;
+        note->setTextFormat(Qt::PlainText);
+        note->setWordWrap(true);
+        note->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        note->setText(context);
+        layout->addWidget(note);
+    }
     auto text=terminal("sourceView");
-    text->setPlainText(QString::fromUtf8(input.read(8*1024*1024)));
+    text->setPlainText(contents);
     highlightSv(text);
     layout->addWidget(text);
     QTimer::singleShot(0,&dialog,[=]{locate(text,line);});
@@ -435,17 +535,18 @@ void Diagnostics::flush() {
     const bool regression=reg.completed || reg.total;
     QString text=regression?QString("回归    %1 / %2     通过 %3     未通过 %4")
         .arg(reg.completed).arg(reg.total?QString::number(reg.total):"—")
-        .arg(reg.passed).arg(reg.completed-reg.passed):"运行日志";
+        .arg(reg.passed).arg(reg.unpassed()):"运行日志";
     if (!record.replayDir.isEmpty()) text.prepend("原");
     if (record.limited || reg.completed>rowLimit) text+="    ·    部分显示";
     summary->setText(text);
     summary->setToolTip(text);
     failures->setVisible(regression);
-    for (int i=results->topLevelItemCount();i<reg.outcomes.size();++i) {
-        const auto& cells=reg.outcomes.at(i);
+    const auto limit=reg.outcomes.size();
+    for (int i=results->topLevelItemCount();i<limit+reg.laterFailures.size();++i) {
+        const auto& cells=i<limit?reg.outcomes.at(i):reg.laterFailures.at(i-limit);
         auto row=new QTreeWidgetItem(results,cells);
         row->setText(3,"sim_"+cells[0]+"_"+cells[1]+".log");
-        row->setHidden(failures->isChecked() && cells[2]=="PASS");
+        row->setHidden(failures->isChecked() ? cells[2]=="PASS" : i>=limit);
     }
     results->setVisible(!reg.outcomes.empty());
     updateReplay();
