@@ -29,6 +29,60 @@ class Choice final : public QComboBox {
     }
 };
 
+// Compare only editable values, like workbench reconciliation. Never probe
+// files or predict a cache hit while the user is choosing a target.
+bool sameRows(const QJsonArray& current,const QJsonArray& snapshot) {
+    if (current.size()!=snapshot.size()) return false;
+    for (qsizetype i=0;i<current.size();++i) {
+        if (current[i]==snapshot[i]) continue;
+        auto a=current[i].toObject(), b=snapshot[i].toObject();
+        a.remove("meta");
+        b.remove("meta");
+        if (a!=b) return false;
+    }
+    return true;
+}
+
+QString diskNotice(const QJsonObject& gui,const QJsonObject& meta,bool dirty,bool stale) {
+    const bool draft=gui["draft"].toBool();
+    QStringList parts;
+    if (stale) parts<<"读取当前磁盘 SV，外部变化待核对";
+    else if (dirty || draft) parts<<"读取回写前的磁盘 SV";
+    else parts<<"读取当前磁盘 SV，已同步"<<"以下参数仅用于本次运行";
+    if (draft && dirty) parts<<"已保存草稿和未保存的编辑均未回写";
+    else if (draft) parts<<"已保存草稿未回写";
+    else if (dirty) parts<<"未保存的编辑不参与 SV 编译";
+    if (dirty || draft) {
+        const auto proto=meta["proto_snapshot"].toObject();
+        const auto unknown=meta["proto_unparsed"].toObject();
+        QStringList changed,unverified;
+        auto compare=[&](QString title,QJsonValue value,QJsonValue base,bool unparsed){
+            if (unparsed || base.isUndefined() || value.type()!=base.type()) unverified<<title;
+            else if (value.isArray() ? !sameRows(value.toArray(),base.toArray()) : value!=base)
+                changed<<title;
+        };
+        compare("采样",gui["in_cond"],proto["in_cond"],unknown["in_cond"].toBool());
+        compare("指令",gui["instrs"],proto["instrs"],unknown["instrs"].toBool());
+        compare("激励",gui["stim"],meta["stim_snapshot"],meta["stim_unparsed"].toBool());
+        compare("用例与 RM",gui["cases"],meta["cases_snapshot"],false);
+        if (!changed.isEmpty()) parts<<"与载入时磁盘 SV 的差异  "+changed.join("、");
+        if (!unverified.isEmpty()) parts<<"待核对  "+unverified.join("、");
+        else if (changed.isEmpty()) parts<<"与载入时 SV 配置无差异";
+    }
+    return parts.join("  ·  ")+"。仅运行可信工程。";
+}
+
+QString buildNotice(const QString& target,const QString& mode) {
+    if (target=="regress")
+        return "运行时判定  ·  由工程的 make regress 规则决定编译或复用。默认先执行 comp，仅 fast 关闭波形和覆盖率且无 DPI 源文件时才检查缓存。";
+    if (target!="sim" && target!="all") return {};
+    if (mode=="normal")
+        return "运行时判定  ·  默认工程仅在本次会话的编译输入和产物均匹配时复用，否则先编译。自定义规则或无法核验时交给 make all。";
+    if (mode=="fast")
+        return "运行时判定  ·  由 make all 的编译规则决定。默认工程满足快速缓存条件且核验匹配时复用，否则先编译。";
+    return "运行时判定  ·  由 make all 的编译规则决定。默认工程为调试或覆盖率重新编译，不复用普通模式产物。";
+}
+
 struct Build {
     std::string inputs, binary;
     std::string key() const {
@@ -146,7 +200,7 @@ QProcessEnvironment environment() {
 }
 
 Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,bool dirty,
-              std::shared_ptr<RunRecord> previous) {
+              std::shared_ptr<RunRecord> previous,bool stale) {
     Session dialog(owner);
     dialog.setObjectName("activity");
     if (!previous) previous=std::make_shared<RunRecord>();
@@ -162,7 +216,7 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
     layout->setContentsMargins(20,18,20,16);
     layout->setSpacing(12);
     auto gui=document["gui"].toObject(), run=gui["run"].toObject();
-    const bool pending=dirty || gui["draft"].toBool();
+    const bool pending=dirty || stale || gui["draft"].toBool();
     auto header=new QHBoxLayout;
     header->setSpacing(12);
     auto title=new QLabel("仿真与回归");
@@ -189,7 +243,15 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         "使用磁盘上的 SV 和 sim/Makefile。以下参数只用于本次运行，请仅运行可信工程。");
     hint->setObjectName(pending?"pending":"summary");
     hint->setWordWrap(true);
-    notice->addWidget(hint,1);
+    auto messages=new QVBoxLayout;
+    messages->setSpacing(3);
+    messages->addWidget(hint);
+    auto rule=new QLabel;
+    rule->setObjectName("summary");
+    rule->setAccessibleName("编译与复用规则");
+    rule->setWordWrap(true);
+    messages->addWidget(rule);
+    notice->addLayout(messages,1);
     auto preview=new QPushButton("预览回写");
     preview->setObjectName("previewRun");
     preview->setVisible(pending && owner);
@@ -269,10 +331,16 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
     settings->addLayout(checks);
     settings->addStretch();
     const auto noticeText=hint->text();
+    const auto versionText=diskNotice(gui,document["sync_meta"].toObject(),dirty,stale);
+    auto updateNotice=[=]{
+        const auto policy=buildNotice(target->currentText(),mode->currentText());
+        hint->setText(policy.isEmpty()?noticeText:versionText);
+        rule->setText(policy);
+        rule->setVisible(!policy.isEmpty());
+    };
     auto update=[=]{
         const auto t=target->currentText();
-        hint->setText(t=="sim" ? (pending ? "使用磁盘 SV，未回写的编辑不参与仿真。 " : "使用磁盘 SV。 ")+
-                      QString("仅复用已核实的编译产物，无法确认时先编译。") : noticeText);
+        updateNotice();
         const bool reg=t=="regress", single=t=="all" || t=="sim" || t=="gui" || t=="cov_gui";
         auto show=[](bool enabled,QList<QWidget*> widgets){
             for (auto w:widgets) { w->setEnabled(enabled); w->setVisible(enabled); }
@@ -283,6 +351,7 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         show(t=="comp" || reg || t=="sim" || t=="all",{mode,modeTitle});
     };
     QObject::connect(target,&QComboBox::currentTextChanged,&dialog,update);
+    QObject::connect(mode,&QComboBox::currentTextChanged,&dialog,updateNotice);
     update();
     auto bar=new QHBoxLayout;
     layout->addLayout(bar);

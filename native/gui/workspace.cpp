@@ -4,11 +4,16 @@
 #include <QtWidgets>
 
 namespace svut::desktop {
+namespace {
+bool darkTheme(int theme) {
+    return theme==1 || (theme==2 && qApp->palette().color(QPalette::Window).lightness()<128);
+}
+}
 void Window::appearance() {
-    const bool dark=theme==1 || (theme==2 && qApp->palette().color(QPalette::Window).lightness()<128);
     themeButton->setText(theme==0?"◐    浅色主题":theme==1?"◑    深色主题":"◯    跟随系统");
     themeButton->setToolTip("点击切换浅色、深色和系统主题");
-    styleStudio(this,nav,dark,fontSize);
+    styleStudio(this,nav,darkTheme(theme),fontSize);
+    updateVersion();
     updateLayout();
 }
 void Window::resizeEvent(QResizeEvent* e) {
@@ -34,14 +39,15 @@ void Window::updateLayout() {
     if(auto b=findChild<QPushButton*>("toggleInfo")) b->setEnabled(!small || collapsed);
 }
 void Window::updateVersion() {
+    const bool dark=darkTheme(theme);
     if (stale) {
-        version->setStyleSheet(theme==1?"color:#ff999f":"color:#ac2939");
+        version->setStyleSheet(dark?"color:#ff999f":"color:#ac2939");
         version->setText("●  磁盘有变化");
         version->setToolTip("先复制当前配置，再按 F5 核对磁盘版本。未保存的内容仍在窗口中。");
         return;
     }
     version->setStyleSheet(!history->isClean() || document.value("gui")["draft"].toBool()?
-        (theme==1?"color:#ffca74":"color:#b55a0b"):(theme==1?"color:#68d8b8":"color:#087459"));
+        (dark?"color:#ffca74":"color:#b55a0b"):(dark?"color:#68d8b8":"color:#087459"));
     version->setText(root.isEmpty()?"":!history->isClean()?"●  未保存":
         document.value("gui")["draft"].toBool()?"●  草稿待回写":"✓  已同步");
     version->setToolTip("仿真使用磁盘上的 SV，保存草稿不会更新 SV");

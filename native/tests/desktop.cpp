@@ -138,7 +138,16 @@ int main(int argc,char** argv) {
     button("toggleInfo")->click();
     CHECK(!side->isVisible());
     button("toggleInfo")->click();
-    for (int i=0;i<3;++i) button("theme")->click();
+    auto version=window.findChild<QLabel*>("version");
+    const int currentPage=nav->currentRow();
+    for (int i=0;i<3;++i) {
+        button("theme")->click();
+        app.processEvents();
+        CHECK(nav->currentRow()==currentPage && version->text().contains("草稿"));
+        const auto pixels=version->grab().toImage();
+        const bool dark=pixels.pixelColor(0,0).lightness()<128;
+        CHECK(version->palette().color(QPalette::WindowText)==QColor(dark?"#ffca74":"#b55a0b"));
+    }
     nav->setCurrentRow(1);
     auto wave=window.findChild<QWidget*>("timingView");
     CHECK(wave && wave->isVisible());

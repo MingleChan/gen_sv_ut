@@ -9,5 +9,5 @@ struct Jump {
     QString testcase;
 };
 Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,bool dirty,
-              std::shared_ptr<RunRecord> previous={});
+              std::shared_ptr<RunRecord> previous={},bool stale=false);
 }

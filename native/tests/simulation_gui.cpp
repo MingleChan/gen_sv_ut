@@ -5,6 +5,55 @@
 #include <QTest>
 
 namespace {
+bool checkNotice(const QString& root,bool draft,bool dirty,bool stale) {
+    const QJsonObject gui{{"draft",draft},{"in_cond","in_valid"},{"instrs",QJsonArray{}},
+                          {"cases",QJsonArray{}},{"stim",QJsonArray{}}};
+    const QJsonObject meta{{"proto_snapshot",QJsonObject{{"in_cond",draft?"":"in_valid"},{"instrs",QJsonArray{}}}},
+                           {"stim_snapshot",QJsonArray{}},{"cases_snapshot",QJsonArray{}}};
+    bool ok=false;
+    QTimer::singleShot(0,[&]{
+        auto panel=qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if (!panel) return;
+        auto ack=panel->findChild<QCheckBox*>("ackDisk");
+        auto start=panel->findChild<QPushButton*>("start");
+        auto target=panel->findChild<QComboBox*>("target");
+        auto mode=panel->findChild<QComboBox*>("mode");
+        const bool pending=draft || dirty || stale;
+        auto verify=[&](QString rule){
+            QString text;
+            for (auto label:panel->findChildren<QLabel*>())
+                if (label->isVisible()) text+=label->text();
+            return text.contains("磁盘 SV") && text.contains("运行时判定") &&
+                   text.contains(rule) && !text.contains("已复用") &&
+                   text.contains("已保存草稿")==draft && text.contains("采样")==draft &&
+                   text.contains("未保存的编辑")==dirty && text.contains("外部变化")==stale &&
+                   text.contains("已同步")==!pending && ack->isVisible()==pending &&
+                   !ack->isChecked() && start->isEnabled()==!pending;
+        };
+        ok=verify("本次会话");
+        target->setCurrentText("sim");
+        ok=ok && verify("本次会话");
+        mode->setCurrentText("fast");
+        ok=ok && verify("快速缓存");
+        mode->setCurrentText("debug");
+        ok=ok && verify("重新编译");
+        mode->setCurrentText("coverage");
+        ok=ok && verify("重新编译");
+        target->setCurrentText("regress");
+        ok=ok && verify("make regress");
+        if (pending) {
+            ack->click();
+            ok=ok && start->isEnabled();
+            ack->click();
+            ok=ok && !start->isEnabled();
+        }
+        panel->reject();
+    });
+    svut::desktop::simulate(nullptr,root,{{"gui",gui},{"sync_meta",meta}},dirty,{},stale);
+    if (!ok) qWarning()<<"run notice failed"<<draft<<dirty<<stale;
+    return ok;
+}
+
 bool exercise(QDialog* panel,const QString& root) {
     const auto start=panel->findChild<QPushButton*>("start");
     const auto cancel=panel->findChild<QPushButton*>("cancel");
@@ -100,6 +149,10 @@ int main(int argc,char** argv) {
     QApplication app(argc,argv);
     QTemporaryDir tmp;
     if (!tmp.isValid() || !QDir(tmp.path()).mkdir("sim")) return 1;
+    for (bool draft:{false,true})
+        for (bool dirty:{false,true})
+            for (bool stale:{false,true})
+                if (!checkNotice(tmp.path(),draft,dirty,stale)) return 1;
     if (!QDir(tmp.path()).mkpath("tb/env")) return 1;
     QFile source(tmp.filePath("tb/env/dut_rm.sv"));
     if (!source.open(QIODevice::WriteOnly)) return 1;

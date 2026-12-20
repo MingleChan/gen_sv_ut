@@ -285,7 +285,7 @@ Window::Window() {
         if (!lastRun) lastRun=std::make_shared<RunRecord>();
         busy=true;
         ++generation;
-        const auto jump=simulate(this,root,document,stale || !history->isClean(),lastRun);
+        const auto jump=simulate(this,root,document,!history->isClean(),lastRun,stale);
         busy=false;
         if (jump.target==Jump::Preview) return preview->click();
         if (!lastRun->state.isEmpty()) report(lastRun->state);
