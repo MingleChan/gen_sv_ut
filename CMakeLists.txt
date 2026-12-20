@@ -122,6 +122,9 @@ if(SVUT_GUI)
         add_test(NAME studio_layout COMMAND layout_test $<TARGET_FILE:gen_sv_ut>
             "${PROJECT_SOURCE_DIR}/examples/increment.sv")
         set_tests_properties(studio_layout PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
+        add_test(NAME timing_focus COMMAND layout_test $<TARGET_FILE:gen_sv_ut>
+            "${PROJECT_SOURCE_DIR}/examples/increment.sv" --focus)
+        set_tests_properties(timing_focus PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1" TIMEOUT 30)
         add_executable(project_tools_test native/tests/project_tools.cpp)
         target_link_libraries(project_tools_test PRIVATE svut_desktop Qt6::Test)
         add_dependencies(project_tools_test gen_sv_ut)

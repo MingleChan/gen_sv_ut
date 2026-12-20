@@ -3,6 +3,7 @@
 #include "gui/editor.hpp"
 #include <QtWidgets>
 #include <QTest>
+#include <cmath>
 
 #define CHECK(c) do { if (!(c)) { qCritical()<<__LINE__<<#c; return 1; } } while(false)
 
@@ -15,7 +16,8 @@ int main(int argc,char** argv) {
     QApplication app(argc,argv);
     const auto args=app.arguments();
     const bool measure=args.size()==4 && args.last()=="--measure";
-    CHECK(args.size()==3 || measure);
+    const bool focus=args.size()==4 && args.last()=="--focus";
+    CHECK(args.size()==3 || measure || focus);
     const auto root=tmp.filePath("验证 工程");
     CHECK(QProcess::execute(args[1],{"-f",args[2],"-o",root})==0);
     const QByteArray draft=R"json({"gui":{
@@ -40,6 +42,40 @@ int main(int argc,char** argv) {
     auto nav=w.findChild<QListWidget*>();
     auto table=w.findChild<QTableView*>();
     auto button=[&](const char* id){return w.findChild<QPushButton*>(id);};
+    if (focus) {
+        auto luminance=[](QColor color) {
+            const auto linear=[](double c) {return c<=0.04045?c/12.92:std::pow((c+0.055)/1.055,2.4);};
+            return 0.2126*linear(color.redF())+0.7152*linear(color.greenF())+0.0722*linear(color.blueF());
+        };
+        auto timing=w.findChild<QWidget*>("timingView");
+        w.selectPage(svut::desktop::Instructions);
+        w.activateWindow();
+        CHECK(timing && QTest::qWaitForWindowActive(&w));
+        for (auto size:{QSize(1260,800),QSize(800,560)}) {
+            w.resize(size);
+            for (int mode=0;mode<3;++mode) {
+                if (mode) button("theme")->click();
+                if (mode==2) button("theme")->click(); // Skip system theme on return.
+                timing->setFocus(Qt::TabFocusReason);
+                app.processEvents();
+                CHECK(timing->hasFocus() && w.size()==size);
+                for (auto id:{"open","draft","preview"}) {
+                    auto b=button(id);
+                    CHECK(!b->icon().isNull() && b->width()>=b->sizeHint().width());
+                }
+                // Sample both rows of the rendered stroke against adjacent pixels.
+                const auto image=w.grab().toImage();
+                CHECK(image.devicePixelRatio()==1);
+                const auto edge=timing->mapTo(&w,QPoint(60,0));
+                auto sample=[&](int dy){return luminance(image.pixelColor(edge+QPoint(0,dy)))+0.05;};
+                for (int i:{0,1}) {
+                    const auto a=sample(i), b=sample(i?2:-1);
+                    CHECK(qMax(a,b)/qMin(a,b)>=3.0);
+                }
+            }
+        }
+        return 0;
+    }
     bool fits=true;
     auto capture=[&](QWidget* widget,const QString& name){
         QCoreApplication::processEvents();

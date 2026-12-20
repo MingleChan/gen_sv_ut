@@ -3,6 +3,8 @@
 
 namespace svut::desktop {
 namespace {
+// Action IDs are separate from the existing non-negative page IDs.
+enum ActionGlyph { OpenFolder=-4, SaveDraft, PreviewDiff, SourceFile };
 // Draw at the device scale. No QtSvg plugin or icon font on the execution host.
 QIcon glyph(int page,QColor color,qreal scale) {
     QPixmap image(qRound(20*scale),qRound(20*scale));
@@ -12,6 +14,30 @@ QIcon glyph(int page,QColor color,qreal scale) {
     p.setRenderHint(QPainter::Antialiasing);
     p.setPen(QPen(color,1.55,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
     switch (page) {
+    case OpenFolder:
+        p.drawPolyline(QPolygon{{2,16},{2,4},{8,4},{10,6},{17,6},{17,9}});
+        p.drawPolygon(QPolygon{{2,16},{5,9},{19,9},{16,16}});
+        break;
+    case SaveDraft:
+        p.drawPolygon(QPolygon{{3,3},{14,3},{17,6},{17,17},{3,17}});
+        p.drawPolyline(QPolygon{{6,3},{6,8},{13,8},{13,3}});
+        p.drawPolyline(QPolygon{{6,17},{6,12},{14,12},{14,17}});
+        break;
+    case PreviewDiff: {
+        QPainterPath eye;
+        eye.moveTo(1,10);
+        eye.cubicTo(5,2,15,2,19,10);
+        eye.cubicTo(15,18,5,18,1,10);
+        p.drawPath(eye);
+        p.drawEllipse(QPointF(10,10),2.5,2.5);
+        break;
+    }
+    case SourceFile:
+        p.drawPolygon(QPolygon{{4,2},{12,2},{17,7},{17,18},{4,18}});
+        p.drawPolyline(QPolygon{{12,2},{12,7},{17,7}});
+        p.drawLine(7,11,14,11);
+        p.drawLine(7,14,12,14);
+        break;
     case 0:
         p.drawPolyline(QPolygon{{2,6},{17,6},{14,3}});
         p.drawPolyline(QPolygon{{18,14},{3,14},{6,17}});
@@ -74,6 +100,18 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
                   selected=dark?"#333057":"#edecff";
     for (int i=0;i<nav->count();++i)
         nav->item(i)->setIcon(glyph(nav->item(i)->data(Qt::UserRole).toInt(),QColor(muted),w->devicePixelRatioF()));
+    // Reuse each rendered icon across the matching buttons for this theme and scale.
+    const auto file=glyph(SourceFile,QColor(muted),w->devicePixelRatioF());
+    for (auto button:w->findChildren<QPushButton*>()) {
+        if (button->property("fileLink").toBool()) button->setIcon(file);
+        else {
+            const auto id=button->objectName();
+            if (id!="open" && id!="draft" && id!="preview") continue;
+            const auto action=id=="open"?OpenFolder:id=="draft"?SaveDraft:PreviewDiff;
+            button->setIcon(glyph(action,QColor(muted),w->devicePixelRatioF()));
+        }
+        button->setIconSize(QSize(20,20));
+    }
     auto css=QString(R"css(
         QWidget { color:%1; background:%2; font-size:%8px }
         #side, #side QLabel, #side QPushButton, QListWidget, #footer { background:%3; color:%5; border:0 }
@@ -82,7 +120,7 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #footer QLabel { color:%5; background:transparent; font-size:%9px }
         #brand { font-size:%10px; font-weight:bold; color:%1 }
         #mark { background:#5648dc; border-radius:8px }
-        #side QPushButton[fileLink="true"] { text-align:left; padding-left:14px; font-size:%9px }
+        #side QPushButton[fileLink="true"] { text-align:left; padding-left:10px; font-size:%9px }
         #side #group { font-size:%9px; padding-left:9px }
         QListWidget::item { padding:9px 7px; margin:1px 0; border-radius:6px }
         #navigation { selection-color:%6; selection-background-color:%7 }
@@ -128,7 +166,8 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         QTreeView::item { padding:4px 6px }
         QTreeView::item:hover { background:%7 }
         #positive { color:%15; font-weight:bold }
-        #simulate, #start, #apply { padding:7px 13px }
+        #open, #draft, #preview, #reviewCancel { padding:7px 8px }
+        #simulate, #start, #apply { padding:7px 12px }
         #simulate:enabled, #start:enabled, #apply:enabled { background:#5449dc; color:white; border-color:#5449dc }
         #simulate:hover:enabled, #start:hover:enabled, #apply:hover:enabled { background:#4537c7 }
         #editorTools { border:none; spacing:3px }
@@ -201,8 +240,11 @@ void TimingView::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     p.setBrush(QColor("#151e2e"));
-    p.setPen(hasFocus()?QColor("#9187ff"):QColor("#151e2e"));
-    p.drawRoundedRect(rect().adjusted(1,1,-1,-1),10,10);
+    // A 1 px antialiased stroke on an integer coordinate splits across two
+    // pixels. Inset half the stroke so both straight edges stay opaque.
+    const bool dark=palette().color(QPalette::Window).lightness()<128;
+    p.setPen(hasFocus()?QPen(QColor(dark?"#9187ff":"#7669df"),2):QPen(Qt::NoPen));
+    p.drawRoundedRect(QRectF(rect()).adjusted(1,1,-1,-1),10,10);
     auto text=[&](QRect r,QString s,const char* c,int align=Qt::AlignCenter) {
         p.setPen(QColor(c));
         p.drawText(r,align|Qt::AlignVCenter,p.fontMetrics().elidedText(s,Qt::ElideRight,r.width()));
@@ -212,7 +254,7 @@ void TimingView::paintEvent(QPaintEvent*) {
     text({w-232,0,142,45},"协议示意 · 非仿真","#acbdd8");
     text({w-82,0,38,45},"←","#d7e3f6");
     text({w-44,0,38,45},"→","#d7e3f6");
-    p.setPen(QColor("#303c51")); p.drawLine(0,45,w,45);
+    p.setPen(QColor("#303c51")); p.drawLine(3,45,w-3,45);
     if (!message.isEmpty()) {text(rect(),message,"#acbdd8");return;}
     columns=qBound(3,(w-126)/80,10);
     if (cursor>=first+columns) first=cursor-columns+1;

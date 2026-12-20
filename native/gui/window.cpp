@@ -326,8 +326,8 @@ Window::Window() {
     outer->setContentsMargins(0,0,0,0);
     outer->setSpacing(0);
     auto bar=new QHBoxLayout;
-    bar->setContentsMargins(16,10,16,10);
-    bar->setSpacing(10);
+    bar->setContentsMargins(16,8,16,8);
+    bar->setSpacing(8);
     outer->addLayout(bar);
     auto mark=label("mark");
     mark->setFixedSize(34,34);
@@ -449,6 +449,7 @@ Window::Window() {
     path->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     body->addWidget(path);
     auto tools=new QHBoxLayout;
+    tools->setSpacing(8);
     body->addLayout(tools);
     heading=label("heading");
     tools->addWidget(heading);
@@ -1025,6 +1026,7 @@ void Window::initEditing(QVBoxLayout* body) {
     sampleBox=new QWidget;
     auto expression=new QHBoxLayout(sampleBox);
     expression->setContentsMargins(0,0,0,0);
+    expression->setSpacing(8);
     expression->addWidget(new QLabel("输入采样条件"));
     sample->setAccessibleName("输入采样条件");
     expression->addWidget(sample,1);

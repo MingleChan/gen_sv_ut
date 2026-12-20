@@ -220,9 +220,10 @@ bool Pending::review(QWidget* owner) const {
     dialog.setWindowTitle(restoring?"恢复上次写入":conflict?"草稿与磁盘冲突":"回写预览");
     sizeForScreen(dialog,1060,704);
     auto body=new QVBoxLayout(&dialog);
-    body->setContentsMargins(22,18,22,18);
+    body->setContentsMargins(20,16,20,16);
     body->setSpacing(12);
     auto head=new QHBoxLayout;
+    head->setSpacing(12);
     auto title=new QLabel(dialog.windowTitle());
     title->setObjectName("heading");
     head->addWidget(title);
@@ -260,7 +261,8 @@ bool Pending::review(QWidget* owner) const {
     index->setMinimumWidth(145);
     auto viewer=new QWidget;
     auto layout=new QVBoxLayout(viewer);
-    layout->setContentsMargins(10,0,0,0);
+    layout->setContentsMargins(12,0,0,0);
+    layout->setSpacing(8);
     auto line=new QHBoxLayout;
     auto name=new QLabel;
     name->setTextFormat(Qt::PlainText);
@@ -316,6 +318,7 @@ bool Pending::review(QWidget* owner) const {
         body->addWidget(impact);
     }
     auto footer=new QHBoxLayout;
+    footer->setSpacing(8);
     auto confirm=new QCheckBox(conflict?"确认用磁盘版本解决冲突":restoring?"确认恢复以上文件":"确认修改共享 RM 及以上关联用例");
     confirm->setObjectName("confirmImpact");
     const bool required=conflict || restoring || !shared.empty();
@@ -332,6 +335,7 @@ bool Pending::review(QWidget* owner) const {
         footer->addSpacing(8);
     }
     auto cancel=new QPushButton(files.empty()?"关闭":"取消");
+    cancel->setObjectName("reviewCancel");
     auto apply=new QPushButton(restoring?"恢复备份":conflict?"更新配置":"确认回写");
     if (!files.empty()) apply->setText(apply->text()+QString("（%1 个文件）").arg(files.size()));
     apply->setObjectName("apply");
