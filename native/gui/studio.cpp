@@ -73,7 +73,7 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
                   muted=dark?"#afbed5":"#536480", accent=dark?"#bcb4ff":"#493ed3",
                   selected=dark?"#333057":"#edecff";
     for (int i=0;i<nav->count();++i)
-        nav->item(i)->setIcon(glyph(i,QColor(muted),w->devicePixelRatioF()));
+        nav->item(i)->setIcon(glyph(nav->item(i)->data(Qt::UserRole).toInt(),QColor(muted),w->devicePixelRatioF()));
     auto css=QString(R"css(
         QWidget { color:%1; background:%2; font-size:%8px }
         #side, #side QLabel, #side QPushButton, QListWidget, #footer { background:%3; color:%5; border:0 }
@@ -85,6 +85,8 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #side QPushButton[fileLink="true"] { text-align:left; padding-left:14px; font-size:%9px }
         #side #group { font-size:%9px; padding-left:9px }
         QListWidget::item { padding:9px 7px; margin:1px 0; border-radius:6px }
+        #navigation { selection-color:%6; selection-background-color:%7 }
+        #navigation::item { padding:6px 7px }
         QListWidget::item:selected, #count { background:%7; color:%6; font-weight:bold }
         QListWidget::item:hover:!selected, #side QPushButton:hover { background:%7; color:%6 }
         #module, #inspectorTitle { font-size:%11px; font-weight:bold }

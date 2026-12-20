@@ -1,4 +1,5 @@
 #include "gui/window.hpp"
+#include "gui/editor.hpp"
 #include "core/workbench.hpp"
 #include "core/sv_text.hpp"
 #include <QtWidgets>
@@ -80,9 +81,8 @@ endclass
     window.openProject(a);
     const auto wait=[&]{return QTest::qWaitFor([&]{return !window.loading();},10000);};
     CHECK(wait() && window.project()==a);
-    auto nav=window.findChild<QListWidget*>();
     auto table=window.findChild<QTableView*>();
-    nav->setCurrentRow(3);
+    window.selectPage(svut::desktop::Cases);
     CHECK(table->model()->rowCount()==3);
     table->selectRow(1);
     bool edited=false;
@@ -134,7 +134,7 @@ endclass
     CHECK(inspect(window,"in_cond",true,open) && window.project()==b && saved!=read(cfg));
     CHECK(read(proto)==updated && read(parent)==original);
     CHECK(QJsonDocument::fromJson(read(cfg)).object().value("gui")["in_cond"]=="din[1]");
-    nav->setCurrentRow(4);
+    window.selectPage(svut::desktop::Regression);
     CHECK(table->model()->setData(table->model()->index(0,1),"876"));
     auto choose=[&](QMessageBox::StandardButton decision){
         QTimer::singleShot(0,[decision]{

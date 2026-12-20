@@ -1,5 +1,6 @@
 // Run on a real screen or Xvfb with QT_SCALE_FACTOR and optional SVUT_CAPTURE_DIR.
 #include "gui/window.hpp"
+#include "gui/editor.hpp"
 #include <QtWidgets>
 #include <QTest>
 
@@ -53,7 +54,7 @@ int main(int argc,char** argv) {
     const QStringList names{"ports","timing","stimulus","cases","run","overview","issues","parameters"};
     CHECK(nav && table && nav->count()==names.size());
     for (int i=0;i<nav->count();++i) {
-        nav->setCurrentRow(i);
+        w.selectPage(i);
         table->selectRow(i==3?1:0);
         capture(&w,names[i]);
         CHECK(table->isVisible() && table->viewport()->width()>200 && table->viewport()->height()>15);
@@ -71,7 +72,7 @@ int main(int argc,char** argv) {
     CHECK(filter->text()=="信号" && !table->model()->rowCount());
     filter->clear();
     CHECK(table->model()->rowCount()==1);
-    nav->setCurrentRow(3);
+    w.selectPage(svut::desktop::Cases);
     table->selectRow(1);
     qint64 prepared=0;
     auto inspect=[&](const char* action,const QString& name){
@@ -125,7 +126,7 @@ int main(int argc,char** argv) {
     button("theme")->click();
     button("density")->click();
     capture(&w,"compact-cases");
-    nav->setCurrentRow(1);
+    w.selectPage(svut::desktop::Instructions);
     capture(&w,"compact-timing");
     button("density")->click();
     button("theme")->click();

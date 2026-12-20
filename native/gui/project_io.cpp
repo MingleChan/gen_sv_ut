@@ -199,8 +199,8 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
             .arg(state).arg(document["file_hashes"].toObject().size()).arg(warnings.size())+
             (result.backup.isEmpty()?QString():"   ·   备份 "+result.backup));
         reload->setEnabled(true);
-        if (changed && nav->currentRow()!=Ports) nav->setCurrentRow(Ports);
-        else showPage(nav->currentRow());
+        if (changed && currentPage()!=Ports) selectPage(Ports);
+        else showPage(currentPage());
         monitor();
         if (completed) completed();
     });

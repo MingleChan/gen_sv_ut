@@ -1,5 +1,6 @@
 #include "gui/simulation.hpp"
 #include "gui/window.hpp"
+#include "gui/editor.hpp"
 #include "gui/studio.hpp"
 #include <QtWidgets>
 #include <QTest>
@@ -233,7 +234,7 @@ gui:
         if (panel->isVisible()) panel->done(0);
     });
     openPanel->click();
-    if (!ok || window.findChild<QListWidget*>()->currentRow()!=3 ||
+    if (!ok || window.currentPage()!=svut::desktop::Cases ||
         window.findChild<QTableView*>()->currentIndex().data().toString()!="tc_sanity") return 1;
     for (int expected:{1,0}) {
         if (!expected && !open(b)) return 1;

@@ -1,4 +1,5 @@
 #include "gui/window.hpp"
+#include "gui/editor.hpp"
 #include <QtWidgets>
 #include <QTest>
 #include <QAbstractItemModelTester>
@@ -10,12 +11,11 @@ int benchmark(const QString& root) {
     window.show();
     window.openProject(root);
     CHECK(QTest::qWaitFor([&]{return !window.loading();},30000));
-    auto nav=window.findChild<QListWidget*>();
     auto table=window.findChild<QTableView*>();
     auto model=table->model();
-    nav->setCurrentRow(0);
+    window.selectPage(svut::desktop::Ports);
     QApplication::processEvents();
-    CHECK(nav->currentRow()==0 && window.isVisible() && table->isVisible() && window.windowHandle()->isExposed());
+    CHECK(window.currentPage()==svut::desktop::Ports && window.isVisible() && table->isVisible() && window.windowHandle()->isExposed());
     auto filter=window.findChild<QLineEdit*>("filter");
     const int count=model->rowCount();
     CHECK(count>=100 && model->index(0,0).data().toString()=="data_0");
@@ -35,9 +35,9 @@ int benchmark(const QString& root) {
     };
     measure("filter",[&](int i){filter->setText("data_"+QString::number(i%10));});
     CHECK(model->rowCount()==1);
-    nav->setCurrentRow(2);
+    window.selectPage(svut::desktop::Stimulus);
     QApplication::processEvents();
-    CHECK(nav->currentRow()==2 && table->isVisible() && model->rowCount()==count);
+    CHECK(window.currentPage()==svut::desktop::Stimulus && table->isVisible() && model->rowCount()==count);
     measure("edit",[&](int i){model->setData(model->index(0,2),QString::number(i+1));});
     CHECK(model->index(0,2).data().toString()=="21");
     CHECK(window.findChild<QPushButton*>("preview")->isEnabled());
@@ -89,12 +89,46 @@ int main(int argc,char** argv) {
     table->sortByColumn(0,Qt::DescendingOrder);
     CHECK(model->index(0,0).data().toString()=="rst_n");
     window.resize(800,560);
-    for (int i=1;i<nav->count();++i) {
-        QTest::keyClick(nav,Qt::Key_Down);
+    app.processEvents();
+    const QStringList order{"DUT 端口","工程概览","模块参数","指令时序","随机激励","测试用例","回归管理","问题定位"};
+    const QStringList groups{"工程","工程","工程","验证配置","验证配置","验证配置","运行分析","运行分析"};
+    auto heading=window.findChild<QLabel*>("heading");
+    CHECK(nav->verticalScrollBar()->maximum()>0 && nav->currentRow()==0);
+    for (int i=0;i<nav->count();++i) {
+        if (i) QTest::keyClick(nav,Qt::Key_Down);
         app.processEvents();
         CHECK(nav->currentRow()==i && table->isVisible() && table->width()>300);
-        if (i==3) CHECK(model->index(0,0).data().toString()=="tc_sanity");
+        CHECK(heading->text()==order[i] && nav->currentItem()->text()==order[i]);
+        CHECK(nav->currentItem()->data(Qt::AccessibleDescriptionRole).toString()==groups[i]);
+        CHECK(nav->viewport()->rect().contains(nav->visualItemRect(nav->currentItem())));
+        if (i==5) CHECK(model->index(0,0).data().toString()=="tc_sanity");
     }
+    CHECK(nav->verticalScrollBar()->value()>0);
+    // Xvfb without a window manager does not focus a newly shown window.
+    window.activateWindow();
+    CHECK(QTest::qWaitForWindowActive(&window));
+    nav->setFocus();
+    // QPushButton shortcuts animate before delivering clicked().
+    QTest::keyClick(nav,Qt::Key_B,Qt::ControlModifier);
+    CHECK(QTest::qWaitFor([&]{return !nav->isVisible();}));
+    QTest::keyClick(&window,Qt::Key_B,Qt::ControlModifier);
+    CHECK(QTest::qWaitFor([&]{return nav->isVisible();}));
+    CHECK(window.currentPage()==svut::desktop::Issues);
+    CHECK(nav->viewport()->rect().contains(nav->visualItemRect(nav->currentItem())));
+    QTest::keyClick(&window,Qt::Key_F,Qt::ControlModifier);
+    CHECK(filter->hasFocus());
+    nav->setFocus();
+    QTest::keyClick(nav,Qt::Key_Home);
+    app.processEvents();
+    CHECK(nav->verticalScrollBar()->value()==0 && window.currentPage()==svut::desktop::Ports);
+    // A group heading is not a page or an extra keyboard stop.
+    auto timing=nav->item(3);
+    QTest::mouseClick(nav->viewport(),Qt::LeftButton,{},nav->visualItemRect(timing).topLeft()+QPoint(25,12));
+    CHECK(nav->currentRow()==0 && nav->currentItem()->isSelected());
+    QTest::mouseClick(nav->viewport(),Qt::LeftButton,{},nav->visualItemRect(timing).bottomLeft()+QPoint(25,-12));
+    CHECK(window.currentPage()==svut::desktop::Instructions);
+    QTest::keyClick(nav,Qt::Key_Up);
+    CHECK(window.currentPage()==svut::desktop::Parameters);
     CHECK(model->index(0,0).data().toString()=="W");
     window.openProject(tmp.filePath("missing"));
     CHECK(wait() && window.project()==root && status->text().contains("失败"));
@@ -106,13 +140,13 @@ int main(int argc,char** argv) {
     cfg.close();
     window.openProject(root);
     CHECK(wait() && status->text().contains("草稿"));
-    nav->setCurrentRow(1);
+    window.selectPage(svut::desktop::Instructions);
     CHECK(model->index(0,0).data().toString()=="add");
-    nav->setCurrentRow(2);
+    window.selectPage(svut::desktop::Stimulus);
     CHECK(model->index(0,2).data().toString()=="1");
-    nav->setCurrentRow(3);
+    window.selectPage(svut::desktop::Cases);
     CHECK(model->rowCount()==2);
-    nav->setCurrentRow(4);
+    window.selectPage(svut::desktop::Regression);
     CHECK(model->index(0,1).data().toString()=="42");
     CHECK(!window.grab().isNull());
     auto button=[&](const char* name){ return window.findChild<QPushButton*>(name); };
@@ -148,7 +182,7 @@ int main(int argc,char** argv) {
         const bool dark=pixels.pixelColor(0,0).lightness()<128;
         CHECK(version->palette().color(QPalette::WindowText)==QColor(dark?"#ffca74":"#b55a0b"));
     }
-    nav->setCurrentRow(1);
+    window.selectPage(svut::desktop::Instructions);
     auto wave=window.findChild<QWidget*>("timingView");
     CHECK(wave && wave->isVisible());
     CHECK(model->setData(model->index(0,1),"2"));
@@ -169,7 +203,7 @@ int main(int argc,char** argv) {
     history->undo();
     history->undo();
     CHECK(history->isClean());
-    nav->setCurrentRow(0);
+    window.selectPage(svut::desktop::Ports);
     filter->setText("din");
     QTimer::singleShot(0,[&]{
         auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
@@ -179,7 +213,7 @@ int main(int argc,char** argv) {
         dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
     });
     button("batch")->click();
-    CHECK(nav->currentRow()==2 && model->index(0,2).data().toString()=="'h2a");
+    CHECK(window.currentPage()==svut::desktop::Stimulus && model->index(0,2).data().toString()=="'h2a");
     CHECK(model->setData(model->index(0,2),"bad;"));
     CHECK(!button("preview")->isEnabled());
     history->undo();
@@ -189,17 +223,17 @@ int main(int argc,char** argv) {
     CHECK(model->setData(model->index(0,2),"8"));
     CHECK(model->setData(model->index(0,1),"rand"));
     CHECK(model->index(0,2).data().toString().isEmpty());
-    nav->setCurrentRow(0);
+    window.selectPage(svut::desktop::Ports);
     history->undo();
-    CHECK(nav->currentRow()==2 && model->index(0,2).data().toString()=="8");
+    CHECK(window.currentPage()==svut::desktop::Stimulus && model->index(0,2).data().toString()=="8");
     history->redo();
     CHECK(model->index(0,1).data().toString()=="rand" && model->index(0,2).data().toString().isEmpty());
     history->undo();
     history->undo();
     CHECK(history->isClean() && model->index(0,2).data().toString()=="1");
     button("follow")->click();
-    CHECK(nav->currentRow()==0 && table->currentIndex().data().toString()=="din");
-    nav->setCurrentRow(1);
+    CHECK(window.currentPage()==svut::desktop::Ports && table->currentIndex().data().toString()=="din");
+    window.selectPage(svut::desktop::Instructions);
     CHECK(model->setData(model->index(0,1),"-1"));
     CHECK(!button("preview")->isEnabled());
     history->undo();
@@ -219,13 +253,13 @@ int main(int argc,char** argv) {
     CHECK(model->rowCount()==2 && model->index(1,0).data().toString()=="sub");
     history->undo();
     CHECK(model->rowCount()==3);
-    nav->setCurrentRow(2);
+    window.selectPage(svut::desktop::Stimulus);
     table->edit(model->index(0,0));
     auto editor=table->findChild<QLineEdit*>();
     CHECK(editor && editor->completer() && editor->completer()->model()->rowCount()==2);
     QTest::keyClick(editor,Qt::Key_Escape);
     CHECK(model->setData(model->index(0,2),"3"));
-    nav->setCurrentRow(3);
+    window.selectPage(svut::desktop::Cases);
     CHECK(!model->flags(model->index(0,0)).testFlag(Qt::ItemIsEditable));
     table->selectRow(1);
     CHECK(model->setData(model->index(1,1),"add"));
@@ -313,7 +347,7 @@ int main(int argc,char** argv) {
     CHECK(content(testcase).contains("exp_txn.dout = in_txn.din;"));
     CHECK(content(proto).contains("vif.mon_cb.din[1]"));
     CHECK(!QJsonDocument::fromJson(content(cfg.fileName())).object().value("gui")["draft"].toBool());
-    nav->setCurrentRow(1);
+    window.selectPage(svut::desktop::Instructions);
     auto external=[&](char from,char to){
         auto bytes=content(proto);
         bytes.replace(QByteArray("vif.mon_cb.din[")+from+"]",QByteArray("vif.mon_cb.din[")+to+"]");

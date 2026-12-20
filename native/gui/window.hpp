@@ -28,6 +28,8 @@ class Window final : public QMainWindow {
 public:
     Window();
     void openProject(const QString& folder);
+    int currentPage() const;
+    void selectPage(int page);
     bool loading() const { return busy; }
     QString project() const { return root; }
 private:

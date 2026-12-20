@@ -54,12 +54,12 @@ void Window::updateVersion() {
 }
 void Window::followSelection() {
     auto idx=table->currentIndex();
-    const int page=nav->currentRow();
+    const int page=currentPage();
     if (page==Overview) return preview->click();
     if (page==Issues) return reload->click();
     if (page==Regression) return findChild<QPushButton*>("simulate")->click();
     const auto target=idx.siblingAtColumn(page==Cases?1:0).data().toString();
-    nav->setCurrentRow(page==Instructions?Cases:page==Cases?Instructions:page==Ports?Stimulus:Ports);
+    selectPage(page==Instructions?Cases:page==Cases?Instructions:page==Ports?Stimulus:Ports);
     if (page==Parameters) return;
     auto m=table->model();
     for (int r=0;r<m->rowCount();++r) {

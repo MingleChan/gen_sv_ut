@@ -8,6 +8,97 @@
 namespace svut::desktop {
 namespace {
 const QStringList pages{"DUT 端口","指令时序","随机激励","测试用例","回归管理","工程概览","问题定位","模块参数"};
+
+// Section headings belong to the space above the first page in each group.
+// They are never rows, so the list has exactly eight keyboard stops.
+struct NavEntry { Page page; const char* section=nullptr; };
+constexpr NavEntry navigationOrder[]{
+    {Ports,"工程"},{Overview},{Parameters},
+    {Instructions,"验证配置"},{Stimulus},{Cases},
+    {Regression,"运行分析"},{Issues}
+};
+enum NavRole { SectionRole=Qt::UserRole+1, CountRole };
+
+int sectionHeight(const QModelIndex& index,const QFontMetrics& metrics) {
+    if (!index.data(SectionRole).isValid()) return 0;
+    return metrics.height()+(index.row()==0?5:13);
+}
+
+class NavigationDelegate final : public QStyledItemDelegate {
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+    QSize sizeHint(const QStyleOptionViewItem& opt,const QModelIndex& index) const override {
+        auto size=QStyledItemDelegate::sizeHint(opt,index);
+        size.rheight()+=sectionHeight(index,opt.fontMetrics);
+        return size;
+    }
+    void paint(QPainter* p,const QStyleOptionViewItem& opt,const QModelIndex& index) const override {
+        auto row=opt;
+        const int header=sectionHeight(index,opt.fontMetrics);
+        if (header) {
+            row.rect.adjust(0,header,0,0);
+            p->save();
+            auto font=opt.font;
+            font.setPixelSize(qMax(11,font.pixelSize()-1));
+            font.setWeight(QFont::Medium);
+            p->setFont(font);
+            p->setPen(opt.palette.windowText().color());
+            const auto area=opt.rect.adjusted(9,0,0,-row.rect.height()-4);
+            p->drawText(area,Qt::AlignLeft|Qt::AlignBottom,index.data(SectionRole).toString());
+            p->restore();
+        }
+        QStyledItemDelegate::paint(p,row,index);
+        const auto count=index.data(CountRole).toString();
+        if (count.isEmpty()) return;
+        p->save();
+        auto font=opt.font;
+        font.setPixelSize(qMax(11,font.pixelSize()-2));
+        p->setFont(font);
+        p->setPen((opt.state & QStyle::State_Selected)?opt.palette.highlightedText().color():opt.palette.windowText().color());
+        const auto area=row.rect.adjusted(40+opt.fontMetrics.horizontalAdvance(index.data().toString()),0,-10,0);
+        if (area.width()>=p->fontMetrics().horizontalAdvance(count))
+            p->drawText(area,Qt::AlignRight|Qt::AlignVCenter,count);
+        p->restore();
+    }
+};
+
+class Navigation final : public QListWidget {
+    bool viewportEvent(QEvent* event) override {
+        if (event->type()==QEvent::MouseButtonPress || event->type()==QEvent::MouseButtonRelease ||
+            event->type()==QEvent::MouseButtonDblClick) {
+            const auto pos=static_cast<QMouseEvent*>(event)->position().toPoint();
+            const auto index=indexAt(pos);
+            if (index.isValid() && pos.y()<visualRect(index).top()+sectionHeight(index,fontMetrics()))
+                return true;
+        }
+        return QListWidget::viewportEvent(event);
+    }
+    void resizeEvent(QResizeEvent* event) override {
+        QListWidget::resizeEvent(event);
+        if (currentItem()) scrollToItem(currentItem());
+    }
+public:
+    Navigation() {
+        setObjectName("navigation");
+        setItemDelegate(new NavigationDelegate(this));
+        setVerticalScrollMode(ScrollPerPixel);
+        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setIconSize(QSize(20,20));
+        setAccessibleName("工作区导航");
+        QString section;
+        for (const auto [page,heading]:navigationOrder) {
+            auto item=new QListWidgetItem(pages.at(page),this);
+            item->setData(Qt::UserRole,int(page));
+            if (heading) {
+                section=heading;
+                item->setData(SectionRole,section);
+            }
+            item->setData(Qt::AccessibleDescriptionRole,section);
+            if (page==Issues) item->setToolTip("仅统计本次读取工程时的同步提示");
+        }
+    }
+};
+
 // These viewports use solid backgrounds. Paint even the area beyond the
 // last cell/line, so a filter change need not repaint ancestor widgets.
 template<class View>
@@ -290,7 +381,7 @@ Window::Window() {
         if (jump.target==Jump::Preview) return preview->click();
         if (!lastRun->state.isEmpty()) report(lastRun->state);
         if (jump.target==Jump::None) return;
-        nav->setCurrentRow(Cases);
+        selectPage(Cases);
         filter->clear();
         for (int r=0;r<proxy->rowCount();++r) {
             const auto idx=proxy->index(r,0);
@@ -322,13 +413,7 @@ Window::Window() {
     auto rail=new QVBoxLayout(sidebar);
     rail->setContentsMargins(10,16,10,12);
     rail->setSpacing(8);
-    auto group=label("group");
-    group->setText("工作区");
-    rail->addWidget(group);
-    nav=new QListWidget;
-    nav->addItems(pages);
-    nav->setIconSize(QSize(20,20));
-    nav->setAccessibleName("工作区导航");
+    nav=new Navigation;
     rail->addWidget(nav,1);
     auto files=label("group");
     files->setText("工程文件");
@@ -514,7 +599,7 @@ Window::Window() {
     appearance();
     densityChanged();
     connect(reload,&QPushButton::clicked,this,[this]{ openProject(root); });
-    connect(nav,&QListWidget::currentRowChanged,this,&Window::showPage);
+    connect(nav,&QListWidget::currentRowChanged,this,[this]{showPage(currentPage());});
     connect(new QShortcut(QKeySequence::Find,this),&QShortcut::activated,this,[this]{
         filter->setFocus(); filter->selectAll();
     });
@@ -523,12 +608,27 @@ Window::Window() {
         proxy->search(text);
         table->selectRow(0);
         filtering=false;
-        if (nav->currentRow()>=Instructions && nav->currentRow()<=Cases) updateActions();
+        const auto page=currentPage();
+        if (page>=Instructions && page<=Cases) updateActions();
         refreshDetails();
     });
     connect(table->selectionModel(),&QItemSelectionModel::currentRowChanged,this,&Window::refreshDetails);
     connect(table->selectionModel(),&QItemSelectionModel::selectionChanged,this,&Window::updateActions);
-    nav->setCurrentRow(Ports);
+    selectPage(Ports);
+}
+
+int Window::currentPage() const {
+    const auto row=nav->currentRow();
+    return row<0 ? -1 : navigationOrder[row].page;
+}
+
+void Window::selectPage(int page) {
+    for (int row=0;row<nav->count();++row) {
+        if (navigationOrder[row].page==page) {
+            nav->setCurrentRow(row);
+            return;
+        }
+    }
 }
 
 void Window::showPage(int page) {
@@ -553,6 +653,22 @@ void Window::showPage(int page) {
     QString hint;
     const auto dut=document["dut"].toObject(), gui=document["gui"].toObject();
     const auto meta=document["sync_meta"].toObject();
+    // Reuse the unfiltered sizes backing each page. No model walks or disk reads.
+    if (!root.isEmpty()) {
+        for (int row=0;row<nav->count();++row) {
+            qsizetype total;
+            switch (navigationOrder[row].page) {
+            case Ports: total=dut["ports"].toArray().size(); break;
+            case Parameters: total=dut["params"].toArray().size(); break;
+            case Instructions: total=gui["instrs"].toArray().size(); break;
+            case Stimulus: total=gui["stim"].toArray().size(); break;
+            case Cases: total=meta["builtin_cases"].toArray().size()+gui["cases"].toArray().size(); break;
+            case Issues: total=warnings.size(); break;
+            default: continue;
+            }
+            nav->item(row)->setData(CountRole,QString::number(total));
+        }
+    }
     const auto sampling=gui["in_cond"].toString();
     sampleBox->setVisible(page==Instructions && !root.isEmpty());
     timing->setVisible(page==Instructions && !root.isEmpty());
@@ -649,7 +765,7 @@ void Window::refreshDetails() {
     const auto countText=QString("%1 / %2").arg(proxy->rowCount()).arg(rows->rowCount());
     if (count->text()!=countText) count->setText(countText);
     const auto current=table->currentIndex();
-    const int page=nav->currentRow();
+    const int page=currentPage();
     auto value=[&](int c){return current.siblingAtColumn(c).data().toString();};
     const auto name=value(0);
     const auto displayName=name.isEmpty()?QString("未选择"):objectNameLabel->fontMetrics()
@@ -747,7 +863,7 @@ void Window::initEditing(QVBoxLayout* body) {
     edit=button("信号 / RM","editCase");
     auto batch=button("约束助手","batch");
     connect(batch,&QPushButton::clicked,this,[this]{
-        const int page=nav->currentRow();
+        const int page=currentPage();
         if (page!=Ports && page!=Stimulus) return;
         const auto selected=table->selectionModel()->selectedRows();
         if (selected.isEmpty()) return report("请先选择输入信号");
@@ -887,7 +1003,7 @@ void Window::initEditing(QVBoxLayout* body) {
         report(clean?"无未保存的编辑":"有未保存的编辑    Ctrl+S 保存草稿    Ctrl+Enter 预览回写");
     });
     connect(sample,&QLineEdit::editingFinished,this,[this]{
-        if (nav->currentRow()==Instructions) change(Instructions,"in_cond",sample->text().trimmed());
+        if (currentPage()==Instructions) change(Instructions,"in_cond",sample->text().trimmed());
     });
     connect(add,&QPushButton::clicked,this,[this]{ alterRows(false,false); });
     connect(remove,&QPushButton::clicked,this,[this]{ alterRows(true,false); });
@@ -913,7 +1029,7 @@ void Window::initEditing(QVBoxLayout* body) {
     });
 
     rows->editable=[this](int row,int col) {
-        const int page=nav->currentRow(), i=row-offset();
+        const int page=currentPage(), i=row-offset();
         if (busy || root.isEmpty() || i<0 || col>=fields(page).size()) return false;
         if (page!=Cases) return true;
         const QJsonValue item=document.value("gui")["cases"].toArray().at(i);
@@ -935,12 +1051,12 @@ void Window::initEditing(QVBoxLayout* body) {
 }
 
 int Window::offset() const {
-    return nav->currentRow()==Cases?document.value("sync_meta")["builtin_cases"].toArray().size():0;
+    return currentPage()==Cases?document.value("sync_meta")["builtin_cases"].toArray().size():0;
 }
 
 void Window::updateActions() {
     if (filtering) return;
-    const int page=nav->currentRow();
+    const int page=currentPage();
     const bool active=!root.isEmpty();
     const bool canAdd=active && page>=Instructions && page<=Cases;
     add->setEnabled(canAdd);
@@ -987,7 +1103,7 @@ void Window::change(int page,const QString& key,const QJsonValue& next,int chang
             gui[key]=data;
         } else gui[key]=value;
         document["gui"]=gui;
-        if (nav->currentRow()!=page) nav->setCurrentRow(page);
+        if (currentPage()!=page) selectPage(page);
         else if (key=="in_cond") sample->setText(value.toString());
         else if (changedRow>=0) {
             const auto item=page==Regression || single?value.toObject():value.toArray().at(changedRow).toObject();
@@ -1008,7 +1124,7 @@ void Window::change(int page,const QString& key,const QJsonValue& next,int chang
 }
 
 void Window::editCell(int row,int col,const QString& text) {
-    const auto page=nav->currentRow();
+    const auto page=currentPage();
     const auto key=fieldKey(page), field=fields(page).at(col);
     if (page==Stimulus) {
         auto item=document.value("gui")[key].toArray().at(row).toObject();
@@ -1036,7 +1152,7 @@ void Window::copyRows() {
     std::sort(selection.begin(),selection.end(),[](const auto& a,const auto& b){return a.row()<b.row();});
     QStringList lines;
     QJsonArray copies;
-    const int page=nav->currentRow();
+    const int page=currentPage();
     for (const auto& index : selection) {
         QStringList cells;
         const int n=page==Cases?2:proxy->columnCount();
@@ -1058,7 +1174,7 @@ void Window::copyRows() {
 }
 
 void Window::alterRows(bool erase,bool fromClipboard) {
-    const int page=nav->currentRow();
+    const int page=currentPage();
     const auto key=fieldKey(page);
     const auto keys=fields(page);
     auto data=document.value("gui")[key].toArray();
