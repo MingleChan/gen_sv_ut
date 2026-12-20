@@ -1,4 +1,5 @@
 #include "gui/window.hpp"
+#include "gui/review.hpp"
 #include "gui/editor.hpp"
 #include "core/workbench.hpp"
 #include "core/sv_text.hpp"
@@ -38,7 +39,12 @@ bool inspect(svut::desktop::Window& window,const QString& evidence,bool approve,
                     dialog->windowTitle().contains("恢复")?"/shared-restore.png":"/shared.png"));
             }
             confirm->click();
-            verified=apply->isEnabled();
+            auto files=dialog->findChild<QListWidget*>("changedFiles");
+            auto gutter=dialog->findChild<QWidget*>("diffNumbers");
+            auto scope=dialog->findChild<QLabel*>("count");
+            verified=apply->isEnabled() && files && gutter && gutter->isVisible() &&
+                     scope && scope->text().contains("1 配置") &&
+                     apply->text().contains(QString::number(files->count()-1)+" 个文件");
         }
         if (approve && verified) apply->click();
         else dialog->reject();
@@ -50,6 +56,16 @@ bool inspect(svut::desktop::Window& window,const QString& evidence,bool approve,
 }
 int main(int argc,char** argv) {
     QApplication app(argc,argv);
+    const auto numbers=svut::desktop::diffLineNumbers(
+        u"--- old/a\n+++ new/a\n@@ -6,3 +6,4 @@\n same\n-old\n+new\n+more\n same\n"
+        u"@@ -22 +23 @@\n-last\n+replacement\n\n--- /dev/null\n+++ new/b\n@@ -0,0 +1,2 @@\n+first\n+second\n"
+        u"+\\ 文件末尾无换行\n\n--- old/c\n+++ /dev/null\n@@ -1 +0,0 @@\n-removed\n");
+    const QList<svut::desktop::DiffLine> expected={
+        {},{},{},{6,6},{7,0},{0,7},{0,8},{8,9},{},{22,0},{0,23},
+        {},{},{},{},{0,1},{0,2},{},{},{},{},{},{1,0},{}};
+    CHECK(numbers.size()==expected.size());
+    for (int i=0;i<numbers.size();++i)
+        CHECK(numbers[i].oldLine==expected[i].oldLine && numbers[i].newLine==expected[i].newLine);
     QTemporaryDir temp;
     const auto args=app.arguments();
     CHECK(temp.isValid() && args.size()==3);
@@ -100,6 +116,8 @@ endclass
     CHECK(edited);
     auto preview=[&]{window.findChild<QPushButton*>("preview")->click();};
     CHECK(inspect(window,"tc_two",false,preview) && read(parent)==original);
+    CHECK(!QFile::exists(a+"/ut_gui_config.json") &&
+          QDir(a).entryList({".ut-backup-*"},QDir::Dirs|QDir::Hidden).empty());
     CHECK(inspect(window,"tc_two",true,preview) && read(parent).contains("1'b0"));
     const auto backups=QDir(a).entryList({".ut-backup-*"},QDir::Dirs|QDir::Hidden);
     CHECK(backups.size()==1);

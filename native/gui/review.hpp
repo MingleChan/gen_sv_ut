@@ -11,6 +11,11 @@ struct Recovery {
     QStringList shared;
 };
 
+struct DiffLine {
+    int oldLine=0, newLine=0; // Zero leaves the corresponding column blank.
+};
+QList<DiffLine> diffLineNumbers(QStringView text);
+
 struct FileDiff {
     QString name, kind, text;
     int added=0, removed=0;

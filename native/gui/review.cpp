@@ -6,6 +6,28 @@
 #include <sstream>
 
 namespace svut::desktop {
+QList<DiffLine> diffLineNumbers(QStringView text) {
+    static const QRegularExpression hunk(R"(^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@)");
+    QList<DiffLine> result;
+    int oldLine=0,newLine=0;
+    for (auto line:QStringTokenizer{text,u'\n'}) {
+        DiffLine numbers;
+        if (line.startsWith(u"@@ ")) {
+            const auto match=hunk.match(line.toString());
+            oldLine=match.capturedView(1).toInt();
+            newLine=match.capturedView(2).toInt();
+        } else if (line.isEmpty()) {
+            oldLine=newLine=0; // Separator between files in the combined view.
+        } else if ((oldLine || newLine) && line.sliced(1)!=u"\\ 文件末尾无换行") {
+            const auto prefix=line.front();
+            if (prefix==' ' || prefix=='-') numbers.oldLine=oldLine++;
+            if (prefix==' ' || prefix=='+') numbers.newLine=newLine++;
+        }
+        result.append(numbers);
+    }
+    return result;
+}
+
 namespace {
 FileImage digest(const FileImage& image) {
     return image ? FileImage{sha256(*image)} : std::nullopt;
@@ -21,6 +43,38 @@ Images fingerprints(ProjectTree& tree) {
 }
 
 class DiffView final : public QPlainTextEdit {
+    QWidget* gutter=new QWidget(this);
+    QList<DiffLine> lines;
+    int column=0;
+    void placeGutter() {
+        const auto area=viewport()->geometry();
+        gutter->setGeometry(area.x()-2*column,area.y(),2*column,area.height());
+    }
+    bool eventFilter(QObject* obj,QEvent* event) override {
+        if (obj!=gutter || event->type()!=QEvent::Paint)
+            return QPlainTextEdit::eventFilter(obj,event);
+        QPainter p(gutter);
+        p.fillRect(gutter->rect(),QColor("#101827"));
+        p.setPen(QColor("#34425a"));
+        for (int x:{column-1,2*column-1}) p.drawLine(x,0,x,gutter->height());
+        p.setFont(font());
+        const auto offset=contentOffset();
+        for (auto b=firstVisibleBlock();b.isValid();b=b.next()) {
+            const auto top=blockBoundingGeometry(b).translated(offset).top();
+            if (top>=gutter->height()) break;
+            const auto [oldLine,newLine]=lines.value(b.blockNumber());
+            const bool heading=!oldLine && !newLine && b.text().startsWith("@@ ");
+            if (!heading && !oldLine && !newLine) continue;
+            const auto baseline=qRound(top+fontMetrics().ascent());
+            auto draw=[&](int right,const QString& text) {
+                p.drawText(right-8-fontMetrics().horizontalAdvance(text),baseline,text);
+            };
+            p.setPen(QColor(heading?"#bfb4ff":oldLine && newLine?"#acbdd5":oldLine?"#ffb1b8":"#8cf3c8"));
+            if (heading || oldLine) draw(column,heading?QString("旧"):QString::number(oldLine));
+            if (heading || newLine) draw(2*column,heading?QString("新"):QString::number(newLine));
+        }
+        return true;
+    }
     void highlight() {
         QList<QTextEdit::ExtraSelection> highlights;
         const auto offset=contentOffset();
@@ -47,6 +101,7 @@ class DiffView final : public QPlainTextEdit {
     }
     void resizeEvent(QResizeEvent* e) override {
         QPlainTextEdit::resizeEvent(e);
+        placeGutter();
         highlight();
     }
 public:
@@ -56,10 +111,21 @@ public:
         setReadOnly(true);
         setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
         setLineWrapMode(NoWrap);
+        gutter->setObjectName("diffNumbers");
+        gutter->setAccessibleName("旧行号和新行号");
+        gutter->installEventFilter(this);
+        connect(this,&QPlainTextEdit::updateRequest,gutter,[this]{gutter->update();});
         connect(verticalScrollBar(),&QScrollBar::valueChanged,this,[this]{highlight();});
     }
     void showText(const QString& text) {
+        lines=diffLineNumbers(text);
+        int largest=0;
+        for (const auto& n:std::as_const(lines)) largest=qMax(largest,qMax(n.oldLine,n.newLine));
+        column=qMax(fontMetrics().horizontalAdvance("000"),fontMetrics().horizontalAdvance(QString::number(largest)))+16;
+        setViewportMargins(2*column,0,0,0);
         setPlainText(text);
+        placeGutter();
+        gutter->update();
         highlight();
     }
 };
@@ -160,7 +226,16 @@ bool Pending::review(QWidget* owner) const {
     auto title=new QLabel(dialog.windowTitle());
     title->setObjectName("heading");
     head->addWidget(title);
-    auto tag=new QLabel(QString("%1 个文件").arg(files.size()));
+    int sv=0,config=0,created=0,removed=0;
+    for (const auto& f:files) {
+        if (f.name.endsWith(".sv",Qt::CaseInsensitive) || f.name.endsWith(".svh",Qt::CaseInsensitive)) ++sv;
+        else if (f.name.endsWith(".json",Qt::CaseInsensitive)) ++config;
+        if (f.kind=="新增") ++created;
+        else if (f.kind=="删除") ++removed;
+    }
+    QString scope=QString("%1 SV + %2 配置").arg(sv).arg(config);
+    if (const auto other=files.size()-sv-config;other) scope+=QString(" + %1 其他").arg(other);
+    auto tag=new QLabel(scope);
     tag->setObjectName("count");
     head->addWidget(tag);
     auto path=new QLabel(QString::fromStdString(sv::utf8(tree.root())));
@@ -248,8 +323,17 @@ bool Pending::review(QWidget* owner) const {
     if (restoring && !shared.empty()) confirm->setText("确认恢复共享 RM 及以上关联用例");
     footer->addWidget(confirm);
     footer->addStretch();
+    if (!files.empty()) {
+        auto changes=QString("新增 %1   ·   修改 %2").arg(created).arg(files.size()-created-removed);
+        if (removed) changes+=QString("   ·   删除 %1").arg(removed);
+        auto summary=new QLabel(changes);
+        summary->setObjectName("summary");
+        footer->addWidget(summary);
+        footer->addSpacing(8);
+    }
     auto cancel=new QPushButton(files.empty()?"关闭":"取消");
     auto apply=new QPushButton(restoring?"恢复备份":conflict?"更新配置":"确认回写");
+    if (!files.empty()) apply->setText(apply->text()+QString("（%1 个文件）").arg(files.size()));
     apply->setObjectName("apply");
     apply->setEnabled(!required && !files.empty());
     apply->setAutoDefault(false);
