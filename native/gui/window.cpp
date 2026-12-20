@@ -1,7 +1,10 @@
 #include <optional>
+#include <stdexcept>
 #include "gui/diagnostics.hpp"
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
+#include "gui/quick_values.hpp"
+#include "core/workbench.hpp"
 #include <QtWidgets>
 #include "gui/studio.hpp"
 
@@ -182,48 +185,6 @@ struct Row {
     QString detail;
     QString search=cells.join(' ').toCaseFolded();
 };
-
-// Resolve only simple packed bounds. Leave arbitrary SV expressions to the HDL tools.
-int packedWidth(QString declaration,const QJsonObject& dut) {
-    static const QRegularExpression range(R"(\[([^:\]]+):([^\]]+)\])");
-    static const QRegularExpression bound(R"(^(\w+)([+-]\d+)?$)");
-    static const QRegularExpression value(R"(=\s*(\d+)\s*$)");
-    if (!declaration.contains('[')) {
-        static const QRegularExpression scalar(R"(\b(?:logic|wire|reg|bit)\b)");
-        return declaration.contains(scalar)?1:0;
-    }
-    auto resolve=[&](QString text)->std::optional<qint64>{
-        const auto match=bound.match(text.remove(' '));
-        if (!match.hasMatch()) return {};
-        auto name=match.captured(1);
-        for (QJsonValue p:dut["params"].toArray()) {
-            if (p["name"].toString()==name) {
-                name=value.match(p["text"].toString()).captured(1);
-                break;
-            }
-        }
-        bool ok=false;
-        const qint64 base=name.toInt(&ok);
-        if (!ok) return {};
-        const int offset=match.captured(2).isEmpty()?0:match.captured(2).toInt(&ok);
-        if (!ok) return {};
-        return base+offset;
-    };
-    int width=1;
-    auto matches=range.globalMatch(declaration);
-    int count=0;
-    while (matches.hasNext()) {
-        auto m=matches.next();
-        auto a=resolve(m.captured(1)),b=resolve(m.captured(2));
-        if (!a || !b) return 0;
-        auto size=qAbs(*a-*b)+1;
-        if (width*size>4096) return 0;
-        width*=int(size);
-        ++count;
-    }
-    return count==declaration.count('[')?width:0;
-}
-
 
 Row caseRow(const QJsonObject& item) {
     const auto meta=item["meta"].toObject();
@@ -665,8 +626,11 @@ void Window::showPage(int page) {
         if (widget==add || widget==remove || widget==paste) action->setVisible(page>=Instructions && page<=Cases);
         else if (widget==edit) action->setVisible(page==Cases);
         else if (widget && widget->objectName()=="batch") action->setVisible(page==Stimulus || page==Ports);
+        else if (widget && widget->objectName()=="sampleSelection") action->setVisible(page==Ports);
     }
     findChild<QPushButton*>("batch")->setEnabled(!root.isEmpty());
+    findChild<QPushButton*>("sampleSelection")->setEnabled(!root.isEmpty());
+    findChild<QWidget*>("stimQuick")->setVisible(page==Stimulus && !root.isEmpty());
     for(auto b:sidebar->findChildren<QPushButton*>())
         if (b->property("fileLink").toBool()) b->setEnabled(!root.isEmpty());
     heading->setText(pages.at(page));
@@ -905,6 +869,9 @@ void Window::initEditing(QVBoxLayout* body) {
     paste=button("粘贴","paste");
     edit=button("信号 / RM","editCase");
     auto batch=button("约束助手","batch");
+    auto samplingSelection=button("设采样","sampleSelection");
+    samplingSelection->setToolTip("用选中的输入信号配置采样条件");
+    connect(samplingSelection,&QPushButton::clicked,this,&Window::sampleSelection);
     connect(batch,&QPushButton::clicked,this,[this]{
         const int page=currentPage();
         if (page!=Ports && page!=Stimulus) return;
@@ -930,6 +897,7 @@ void Window::initEditing(QVBoxLayout* body) {
         dialog.setWindowTitle(QString("设置 %1 个信号的约束").arg(indices.size()));
         auto layout=new QFormLayout(&dialog);
         auto kind=new QComboBox;
+        kind->setObjectName("constraintKind");
         kind->addItems({"rand","fixed","inside","dist"});
         kind->setCurrentText(data.at(indices.first())["typ"].toString());
         layout->addRow("约束类型",kind);
@@ -948,60 +916,180 @@ void Window::initEditing(QVBoxLayout* body) {
             width=bits;
         }
         auto presets=new QComboBox;
-        presets->addItems({"自定义","置 0","置 1","全 1","随机","0 / 1 等概率","边界值随机"});
-        if (width>1) presets->addItems({"交替 10","交替 01"});
-        if (width==1) presets->addItems({"有效率 10%","有效率 90%"});
+        const auto values=[&]{
+            QList<ValuePreset> result{{"置 0","fixed","0"},{"置 1","fixed","1"},
+                                      {"全 0","fixed","'0"},{"随机","rand",""}};
+            result.append(stimulusPresets(width));
+            return result;
+        }();
+        presets->setObjectName("constraintPresets");
+        presets->addItem("自定义");
+        for (const auto& preset:values) presets->addItem(preset.title);
         layout->addRow("快捷设置",presets);
+        auto constraintPreview=new QPlainTextEdit;
+        constraintPreview->setObjectName("constraintPreview");
+        constraintPreview->setAccessibleName("写回约束预览");
+        constraintPreview->setReadOnly(true);
+        constraintPreview->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+        constraintPreview->setMinimumHeight(72);
+        constraintPreview->setMaximumHeight(116);
+        layout->addRow("约束预览",constraintPreview);
         auto error=new QLabel;
+        error->setObjectName("constraintError");
+        error->setTextFormat(Qt::PlainText);
+        error->setWordWrap(true);
+        error->hide();
         layout->addRow(error);
+        auto buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
+        buttons->button(QDialogButtonBox::Ok)->setText("应用到选中行");
+        layout->addRow(buttons);
+        const QSet<QString> allowed(delegate->inputs.begin(),delegate->inputs.end());
+        auto normalized=[&](int index){
+            auto item=data.at(index).toObject();
+            const auto pin=item["sig"].toString();
+            if (!allowed.contains(pin)) throw std::runtime_error("请先选择有效的输入信号");
+            const auto type=kind->currentText();
+            auto val=type=="rand"?QString():value->text().trimmed();
+            if (type=="fixed" && val.startsWith("0x",Qt::CaseInsensitive)) {
+                static const QRegularExpression hex("^0[xX][0-9a-fA-F]+$");
+                if (!hex.match(val).hasMatch()) throw std::runtime_error("请检查十六进制取值");
+                val="'h"+val.mid(2);
+            }
+            if (type=="fixed") {
+                const auto bits=packedWidth(declarations.value(pin),dut);
+                const auto formatted=portValue(val,bits);
+                if (!formatted) throw std::runtime_error("指定值为空或超出信号位宽");
+                val=*formatted;
+            }
+            const auto rendered=preview_stimulus(pin.toStdString(),type.toStdString(),val.toStdString());
+            item["typ"]=type;
+            item["val"]=val;
+            return std::pair{item,QString::fromStdString(rendered)};
+        };
         auto update=[&]{
             value->setEnabled(kind->currentText()!="rand");
             value->setPlaceholderText(QStringList{"","例如 16'h2a","例如 0,1,2","例如 0:90,1:10"}.at(kind->currentIndex()));
+            QStringList lines;
+            try {
+                const auto limit=qMin(qsizetype(4),indices.size());
+                for (qsizetype i=0;i<limit;++i) lines<<normalized(indices.at(i)).second;
+                if (indices.size()>limit) lines<<QString("// 另有 %1 行，应用时逐项校验").arg(indices.size()-limit);
+                constraintPreview->setPlainText(lines.join(u'\n'));
+                error->hide();
+                buttons->button(QDialogButtonBox::Ok)->setEnabled(true);
+            } catch (const std::exception& e) {
+                constraintPreview->clear();
+                error->setText(QString::fromUtf8(e.what()));
+                error->show();
+                buttons->button(QDialogButtonBox::Ok)->setEnabled(false);
+            }
         };
         connect(kind,&QComboBox::currentIndexChanged,&dialog,update);
+        connect(value,&QLineEdit::textChanged,&dialog,update);
         update();
         connect(presets,&QComboBox::activated,&dialog,[=](int n){
-            if (!n) return;
-            if (n>6) {
-                if (width>1) {
-                    kind->setCurrentIndex(1);
-                    value->setText(QString::number(width)+"'b"+QString(n==7?"10":"01").repeated(width).left(width));
-                } else {
-                    kind->setCurrentIndex(3);
-                    value->setText(n==7?"0:90,1:10":"0:10,1:90");
-                }
-                return;
-            }
-            kind->setCurrentIndex(n<4?1:n==4?0:n==5?3:2);
-            value->setText(QStringList{"","0","1","'1","","0:50,1:50","0,1,'1"}.at(n));
+            if (n<1 || n>values.size()) return;
+            const auto preset=values.at(n-1);
+            kind->setCurrentText(preset.type);
+            value->setText(preset.value);
         });
-        auto buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
-        layout->addRow(buttons);
         connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
         connect(buttons,&QDialogButtonBox::accepted,&dialog,[&]{
-            auto val=kind->currentIndex()?value->text().trimmed():QString("");
-            if (kind->currentIndex()==1 && val.startsWith("0x")) {
-                if (!val.contains(QRegularExpression("^0x[0-9a-fA-F]+$"))) {
-                    error->setText("请检查十六进制取值");
-                    return;
-                }
-                val="'h"+val.mid(2);
+            auto next=data;
+            try {
+                for (int i:indices) next[i]=normalized(i).first;
+            } catch (const std::exception& e) {
+                error->setText(QString::fromUtf8(e.what()));
+                error->show();
+                return;
             }
-            for (int i:indices) {
-                auto item=data.at(i).toObject();
-                item["typ"]=kind->currentText();
-                item["val"]=val;
-                if (!validConstraint(item)) {
-                    error->setText("请检查约束类型和取值");
-                    return;
-                }
-                data[i]=item;
-            }
+            data=std::move(next);
             dialog.accept();
         });
         if (dialog.exec()==QDialog::Accepted) change(Stimulus,"stim",data);
     });
 
+
+    auto quick=new QWidget;
+    quick->setObjectName("stimQuick");
+    quick->setVisible(false);
+    auto quickLayout=new QHBoxLayout(quick);
+    quickLayout->setContentsMargins(0,0,0,0);
+    quickLayout->setSpacing(6);
+    auto quickLabel=label("hint");
+    quickLabel->setText("选中激励");
+    quickLayout->addWidget(quickLabel);
+    auto applyQuick=[this](const QString& type,const QString& value){
+        if (currentPage()!=Stimulus || root.isEmpty() || busy) return;
+        const auto selected=table->selectionModel()->selectedRows();
+        if (selected.isEmpty()) return report("请先选择激励行");
+        const auto dut=document.value("dut").toObject();
+        const QSet<QString> allowed(delegate->inputs.begin(),delegate->inputs.end());
+        auto data=document.value("gui")["stim"].toArray();
+        QList<int> indices;
+        for (const auto& row:selected) {
+            const int index=proxy->mapToSource(row).row();
+            auto item=data.at(index).toObject();
+            const auto name=item["sig"].toString();
+            if (!allowed.contains(name)) return report("请先为所有选中行选择有效输入信号");
+            const auto formatted=type=="fixed"?portValue(value,signalWidth(dut,name)):std::optional<QString>(value);
+            if (!formatted) return report("指定值为空或超出信号位宽");
+            item["typ"]=type;
+            item["val"]=*formatted;
+            if (!validConstraint(item)) return report("请检查约束类型和取值");
+            data[index]=item;
+            indices<<index;
+        }
+        if (indices.size()==1) return change(Stimulus,"stim",data.at(indices.first()),indices.first());
+        change(Stimulus,"stim",data);
+        table->selectionModel()->clearSelection();
+        for (const int i:indices) {
+            const auto index=proxy->mapFromSource(rows->index(i,0));
+            if (index.isValid()) table->selectionModel()->select(index,QItemSelectionModel::Select|QItemSelectionModel::Rows);
+        }
+    };
+    auto addQuick=[&](const QString& title,const char* name){
+        auto b=new QPushButton(title);
+        b->setObjectName(name);
+        quickLayout->addWidget(b);
+        return b;
+    };
+    auto zero=addQuick("置 0","stimZero"),one=addQuick("置 1","stimOne");
+    auto random=addQuick("随机","stimRandom"),more=addQuick("更多…","stimMore");
+    quickLayout->addStretch();
+    connect(zero,&QPushButton::clicked,this,[applyQuick]{applyQuick("fixed","0");});
+    connect(one,&QPushButton::clicked,this,[applyQuick]{applyQuick("fixed","1");});
+    connect(random,&QPushButton::clicked,this,[applyQuick]{applyQuick("rand","");});
+    auto quickMenu=new QMenu(more);
+    more->setMenu(quickMenu);
+    connect(quickMenu,&QMenu::aboutToShow,this,[this,quickMenu,batch,applyQuick]{
+        quickMenu->clear();
+        const auto selected=table->selectionModel()->selectedRows();
+        if (selected.isEmpty()) return;
+        const auto dut=document.value("dut").toObject();
+        int width=-1;
+        for (const auto& row:selected) {
+            const auto name=row.data().toString();
+            if (!delegate->inputs.contains(name)) return;
+            const auto bits=signalWidth(dut,name);
+            if (width>=0 && width!=bits) { width=0; break; }
+            width=bits;
+        }
+        for (const auto& preset:stimulusPresets(width)) {
+            auto action=quickMenu->addAction(preset.title,[applyQuick,preset]{applyQuick(preset.type,preset.value);});
+            action->setData(preset.value);
+            action->setToolTip(preset.value);
+        }
+        quickMenu->addSeparator();
+        quickMenu->addAction("指定值…",[this,applyQuick]{
+            bool ok=false;
+            const auto value=QInputDialog::getText(this,"设置固定值","十进制数或 SV 表达式",
+                                                 QLineEdit::Normal,{},&ok);
+            if (ok) applyQuick("fixed",value);
+        });
+        quickMenu->addAction("高级约束…",batch,&QPushButton::click);
+    });
+    body->insertWidget(4,quick);
     tools->addSeparator();
     auto undo=history->createUndoAction(this,"撤销");
     auto redo=history->createRedoAction(this,"重做");
@@ -1033,7 +1121,11 @@ void Window::initEditing(QVBoxLayout* body) {
     auto pick=new QPushButton("选择信号 / 合并");
     pick->setObjectName("signals");
     expression->addWidget(pick);
-    connect(pick,&QPushButton::clicked,this,&Window::signalsMenu);
+    connect(pick,&QPushButton::clicked,this,[this]{signalsMenu();});
+    auto firstBeat=new QPushButton("首拍条件");
+    firstBeat->setObjectName("firstBeatPresets");
+    expression->addWidget(firstBeat);
+    connect(firstBeat,&QPushButton::clicked,this,[this]{signalsMenu(true);});
     body->insertWidget(4,sampleBox);
     validation=label("validation");
 
@@ -1106,6 +1198,8 @@ void Window::updateActions() {
     add->setEnabled(canAdd);
     paste->setEnabled(canAdd);
     const auto selection=canAdd?table->selectionModel()->selectedRows():QModelIndexList{};
+    findChild<QPushButton*>("firstBeatPresets")->setEnabled(active && page==Instructions && table->currentIndex().isValid());
+    findChild<QWidget*>("stimQuick")->setEnabled(active && page==Stimulus && !selection.isEmpty());
     bool deletable=canAdd && !selection.isEmpty();
     bool configurable=false;
     if (page==Cases) {
@@ -1147,8 +1241,10 @@ void Window::change(int page,const QString& key,const QJsonValue& next,int chang
             gui[key]=data;
         } else gui[key]=value;
         document["gui"]=gui;
-        if (currentPage()!=page) selectPage(page);
-        else if (key=="in_cond") sample->setText(value.toString());
+        if (key=="in_cond") {
+            sample->setText(value.toString());
+            if (currentPage()==Overview) {showPage(Overview);return;}
+        } else if (currentPage()!=page) selectPage(page);
         else if (changedRow>=0) {
             const auto item=page==Regression || single?value.toObject():value.toArray().at(changedRow).toObject();
             QStringList cells;

@@ -205,3 +205,11 @@ void patch_includes(string& text, const vector<string>& names, const Names& remo
     insert_block(text,marked(next),indented_start(text,next.start(anchor)),"    ",includes);
 }
 } // namespace svut::wb
+
+namespace svut {
+std::string preview_stimulus(std::string_view signal,std::string_view type,std::string_view value) {
+    const std::string pin(signal);
+    const wb::J row{{"sig",pin},{"typ",std::string(type)},{"val",std::string(value)}};
+    return wb::constraints(wb::J::array({row}),wb::Names{pin}).front();
+}
+} // namespace svut

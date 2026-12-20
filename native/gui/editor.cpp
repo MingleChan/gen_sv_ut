@@ -1,6 +1,7 @@
 #include "gui/studio.hpp"
 #include "gui/editor.hpp"
 #include "core/rm_template.hpp"
+#include "gui/quick_values.hpp"
 #include <QtWidgets>
 
 namespace svut::desktop {
@@ -226,27 +227,176 @@ bool editCase(QWidget* owner,QJsonObject& item,const QJsonObject& document) {
     layout->addWidget(custom);
     const auto inputs=portNames(document["dut"].toObject(),true);
     new Completion(custom,inputs);
+    const auto inherited=meta["inherited_values"].toObject();
+    auto customError=new QLabel;
+    customError->setObjectName("overrideError");
+    customError->setTextFormat(Qt::PlainText);
+    customError->setWordWrap(true);
+    customError->hide();
     if (!custom->isReadOnly() && !inputs.empty()) {
         auto assign=new QHBoxLayout;
         auto signal=new QComboBox;
+        signal->setObjectName("overrideSignal");
+        signal->setAccessibleName("要覆盖的输入信号");
         signal->setEditable(true);
-        signal->addItems(inputs);
+        auto choices=new QStringListModel(inputs,signal);
+        signal->setModel(choices);
+        signal->lineEdit()->setPlaceholderText("选择或输入信号名");
         signal->setInsertPolicy(QComboBox::NoInsert);
+        signal->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        signal->setMinimumContentsLength(8);
+        signal->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
         auto value=new QLineEdit;
-        value->setPlaceholderText("数值或 SV 表达式");
-        auto insert=new QPushButton("添加覆盖");
-        assign->addWidget(signal);
-        assign->addWidget(value,1);
-        assign->addWidget(insert);
+        value->setObjectName("overrideValue");
+        value->setPlaceholderText("十进制数或 SV 表达式");
+        auto insert=new QPushButton("设置");
+        insert->setObjectName("overrideSet");
+        auto zero=new QPushButton("置 0");
+        zero->setObjectName("overrideZero");
+        auto one=new QPushButton("置 1");
+        one->setObjectName("overrideOne");
+        auto clear=new QPushButton("清除");
+        clear->setObjectName("overrideClear");
+        clear->setToolTip("清除本用例的设置；存在父类值时恢复父类值");
+        auto more=new QPushButton("更多…");
+        more->setObjectName("overrideMore");
+        assign->addWidget(signal,2);
+        assign->addWidget(value,2);
+        for (auto b:{insert,zero,one,clear,more}) {
+            b->setAutoDefault(false);
+            assign->addWidget(b);
+        }
         layout->addLayout(assign);
-        QObject::connect(insert,&QPushButton::clicked,&dialog,[=]{
-            if (value->text().trimmed().isEmpty()) return value->setFocus();
-            custom->appendPlainText(signal->currentText()+" = "+value->text().trimmed());
+        auto source=new QLabel;
+        source->setObjectName("overrideSource");
+        source->setTextFormat(Qt::PlainText);
+        source->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        auto sourceBar=new QHBoxLayout;
+        sourceBar->addWidget(source,1);
+        auto only=new QCheckBox("仅已配置");
+        only->setObjectName("overrideConfiguredOnly");
+        only->setToolTip("只筛选信号下拉列表，保留所有当前修改和从父类继承的值");
+        sourceBar->addWidget(only);
+        layout->addLayout(sourceBar);
+        layout->addWidget(customError);
+        auto allowed=[=](const QString& name){
+            return signal->findText(name,Qt::MatchExactly|Qt::MatchCaseSensitive)>=0;
+        };
+
+        auto apply=[=](const QString& text,bool restoring){
+            const auto name=signal->currentText().trimmed();
+            if (!allowed(name)) {
+                customError->setText("请选择有效的输入信号");
+                customError->show();
+                signal->setFocus();
+                return;
+            }
+            const auto width=signalWidth(document["dut"].toObject(),name);
+            const auto next=restoring?std::optional<QString>(inherited[name].toString()):portValue(text,width);
+            if (!next) {
+                customError->setText("请输入有效的单行表达式；十进制值必须在信号位宽内");
+                customError->show();
+                value->setFocus();
+                return;
+            }
+            QRegularExpression assignment(QString(R"(^\s*%1\s*=)").arg(QRegularExpression::escape(name)));
+            QStringList lines;
+            bool found=false;
+            for (const auto& line:custom->toPlainText().split(u'\n')) {
+                if (!assignment.match(line).hasMatch()) {
+                    lines<<line;
+                } else if (!found) {
+                    found=true;
+                    if (!next->isEmpty()) lines<<name+" = "+*next;
+                }
+            }
+            if (!found && !next->isEmpty()) {
+                if (!lines.isEmpty() && lines.last().isEmpty()) lines.removeLast();
+                lines<<name+" = "+*next;
+            }
+            const auto result=lines.join(u'\n');
+            if (result!=custom->toPlainText()) {
+                auto cursor=custom->textCursor();
+                cursor.beginEditBlock();
+                cursor.select(QTextCursor::Document);
+                cursor.insertText(result);
+                cursor.endEditBlock();
+            }
             value->clear();
+            customError->hide();
+        };
+        auto updateSource=[=]{
+            const auto name=signal->currentText().trimmed();
+            const int width=signalWidth(document["dut"].toObject(),name);
+            const auto parent=inherited.value(name).toString();
+            const auto owner=meta["parent_sources"].toObject().value(name).toObject()["class"].toString();
+            const auto type=width?QString("%1 bit").arg(width):QString("位宽未知");
+            const auto who=owner.isEmpty()?QString("父类"):owner;
+            const auto text=name.isEmpty()?QString("请选择信号"):parent.isEmpty()?type:
+                type+"   ·   清除后恢复 "+who+" 的值："+parent;
+            source->setText(source->fontMetrics().elidedText(text,Qt::ElideRight,420));
+            source->setToolTip(text);
+            for (auto b:{insert,zero,one,clear,more}) b->setEnabled(allowed(name));
+        };
+        auto refreshChoices=[=]{
+            auto names=inputs;
+            if (only->isChecked()) {
+                QSet<QString> configured;
+                for (auto it=inherited.constBegin();it!=inherited.constEnd();++it)
+                    configured.insert(it.key());
+                for (const auto& line:custom->toPlainText().split(u'\n')) {
+                    const auto equals=line.indexOf(u'=');
+                    if (equals>0 && !line.mid(equals+1).trimmed().isEmpty())
+                        configured.insert(line.left(equals).trimmed());
+                }
+                names.removeIf([&](const QString& name){return !configured.contains(name);});
+            }
+            if (names!=choices->stringList()) {
+                const auto before=signal->currentText();
+                const QSignalBlocker blocker(signal);
+                choices->setStringList(names);
+                const auto index=names.indexOf(before);
+                signal->setCurrentIndex(int(index));
+                if (index<0) signal->clearEditText();
+            }
+            updateSource();
+        };
+        QObject::connect(only,&QCheckBox::toggled,&dialog,refreshChoices);
+        auto filterTimer=new QTimer(&dialog);
+        filterTimer->setSingleShot(true);
+        filterTimer->setInterval(80);
+        QObject::connect(filterTimer,&QTimer::timeout,&dialog,refreshChoices);
+        QObject::connect(custom,&QPlainTextEdit::textChanged,&dialog,[=]{
+            if (only->isChecked()) filterTimer->start();
         });
-    }
+        updateSource();
+        QObject::connect(signal,&QComboBox::currentTextChanged,&dialog,updateSource);
+        QObject::connect(value,&QLineEdit::returnPressed,&dialog,[=]{apply(value->text(),false);});
+        QObject::connect(insert,&QPushButton::clicked,&dialog,[=]{apply(value->text(),false);});
+        QObject::connect(zero,&QPushButton::clicked,&dialog,[=]{apply("0",false);});
+        QObject::connect(one,&QPushButton::clicked,&dialog,[=]{apply("1",false);});
+        QObject::connect(clear,&QPushButton::clicked,&dialog,[=]{apply({},true);});
+        auto menu=new QMenu(more);
+        more->setMenu(menu);
+        QObject::connect(menu,&QMenu::aboutToShow,&dialog,[=]{
+            menu->clear();
+            const auto name=signal->currentText().trimmed();
+            if (!allowed(name)) return;
+            for (const auto& preset:casePresets(signalWidth(document["dut"].toObject(),name))) {
+                auto a=menu->addAction(preset.title,[apply,preset]{apply(preset.value,false);});
+                a->setData(preset.value);
+                a->setToolTip(preset.value);
+            }
+            menu->addSeparator();
+            menu->addAction("指定值…",[value]{value->setFocus();value->selectAll();});
+        });
+        if (const auto data=item["custom"].toArray();!data.isEmpty()) {
+            const auto name=data.first().toObject()["sig"].toString();
+            if (inputs.contains(name)) signal->setCurrentText(name);
+        }
+    } else customError->setParent(&dialog);
     auto bar=new QHBoxLayout;
-    bar->addWidget(new QLabel(meta["rm_shared"].toBool()?"共享 RM    回写时需确认":"RM 判定代码    Ctrl+Space 补全"));
+    bar->addWidget(new QLabel(meta["rm_shared"].toBool()?"共享 RM    回写时需确认":"RM 判定代码    Tab / Enter 接受候选"));
     bar->addStretch();
     auto load=new QPushButton("填入模板");
     bar->addWidget(load);
@@ -260,11 +410,7 @@ bool editCase(QWidget* owner,QJsonObject& item,const QJsonObject& document) {
     code->setReadOnly(meta["origin"]=="external" && (meta["multi_rm"].toBool() || meta["rm_def_class"].toString().isEmpty()));
     load->setEnabled(!code->isReadOnly());
     layout->addWidget(code);
-    auto symbols=portNames(document["dut"].toObject(),false);
-    for (QJsonValue p : document["dut"]["ports"].toArray())
-        if (p["direction"]=="output") symbols<<"check_"+p["name"].toString();
-    symbols<<"in_txn"<<"exp_txn"<<"out_beat_idx"<<"init_exp_from_in";
-    new Completion(code,symbols);
+    completeRm(code,document["dut"].toObject());
     auto error=new QLabel;
     error->setTextFormat(Qt::PlainText);
     error->setStyleSheet("color:#a12c1a");
@@ -283,7 +429,7 @@ bool editCase(QWidget* owner,QJsonObject& item,const QJsonObject& document) {
     QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,[&]{
         QJsonArray values;
         QSet<QString> seen;
-        for (auto text : custom->toPlainText().split('\n',Qt::SkipEmptyParts)) {
+        if (!custom->isReadOnly()) for (auto text : custom->toPlainText().split('\n',Qt::SkipEmptyParts)) {
             if (text.trimmed().isEmpty()) continue;
             const int eq=text.indexOf('=');
             const auto name=text.left(eq).trimmed(), value=text.mid(eq+1).trimmed();
@@ -294,7 +440,13 @@ bool editCase(QWidget* owner,QJsonObject& item,const QJsonObject& document) {
             seen.insert(name);
             values.append(QJsonObject{{"sig",name},{"val",value}});
         }
-        if (!custom->isReadOnly()) item["custom"]=values;
+        if (!custom->isReadOnly()) {
+            // Removing the local row cannot delete an inherited SV assignment.
+            // Restore the parent value just as the clear preset does.
+            for (auto i=inherited.constBegin();i!=inherited.constEnd();++i)
+                if (!seen.contains(i.key())) values.append(QJsonObject{{"sig",i.key()},{"val",i.value()}});
+            item["custom"]=values;
+        }
         if (!code->isReadOnly()) item["rm_code"]=code->toPlainText();
         dialog.accept();
     });

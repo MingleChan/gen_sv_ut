@@ -4,6 +4,8 @@
 #include <QStaticText>
 #include <QStyledItemDelegate>
 
+class QPlainTextEdit;
+
 namespace svut::desktop {
 enum Page { Ports, Instructions, Stimulus, Cases, Regression, Overview, Issues, Parameters };
 QString fieldKey(int page);
@@ -14,6 +16,7 @@ QString validate(const QJsonObject& gui, const QStringList& inputs);
 QString caseSummary(const QJsonObject& item);
 bool editCase(QWidget* owner, QJsonObject& item, const QJsonObject& document);
 void completeExpression(QLineEdit* editor, const QStringList& names);
+void completeRm(QPlainTextEdit* editor,const QJsonObject& dut);
 
 class Delegate final : public QStyledItemDelegate {
     mutable QCache<QPair<QString,int>,QStaticText> labels{512};

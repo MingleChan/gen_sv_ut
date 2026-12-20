@@ -106,6 +106,7 @@ if(SVUT_GUI)
         native/gui/studio.cpp
         native/gui/window.cpp
         native/gui/editor.cpp
+        native/gui/rm_completion.cpp
         native/gui/project_io.cpp
         native/gui/review.cpp
         native/gui/diagnostics.cpp
@@ -116,6 +117,16 @@ if(SVUT_GUI)
     install(TARGETS gen_sv_ut_gui RUNTIME DESTINATION bin)
     if(BUILD_TESTING)
         find_package(Qt6 REQUIRED COMPONENTS Test)
+        add_executable(rm_completion_test native/tests/rm_completion.cpp)
+        target_link_libraries(rm_completion_test PRIVATE svut_desktop Qt6::Test)
+        add_test(NAME rm_completion COMMAND rm_completion_test)
+        set_tests_properties(rm_completion PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 25)
+        add_executable(quick_config_test native/tests/quick_config.cpp)
+        target_link_libraries(quick_config_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(quick_config_test gen_sv_ut)
+        add_test(NAME quick_config COMMAND quick_config_test $<TARGET_FILE:gen_sv_ut>
+            "${PROJECT_SOURCE_DIR}/examples/increment.sv")
+        set_tests_properties(quick_config PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 35)
         add_executable(layout_test native/tests/layout.cpp)
         target_link_libraries(layout_test PRIVATE svut_desktop Qt6::Test)
         add_dependencies(layout_test gen_sv_ut)

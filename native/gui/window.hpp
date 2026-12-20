@@ -59,7 +59,8 @@ private:
     void appearance();
     void updateVersion();
     void initProjectMenu(QPushButton* button);
-    void signalsMenu();
+    void signalsMenu(bool firstBeat=false,const QStringList& fromPorts={});
+    void sampleSelection();
     void followSelection();
     QVBoxLayout* pageLayout;
     QWidget *sidebar, *inspector, *sampleBox, *codeBox;

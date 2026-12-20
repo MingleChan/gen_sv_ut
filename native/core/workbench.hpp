@@ -1,8 +1,12 @@
 #pragma once
 #include "core/transaction.hpp"
 #include <vector>
+#include <string_view>
 
 namespace svut {
+// Use the same validation and formatting as the stimulus SV writeback.
+std::string preview_stimulus(std::string_view signal,std::string_view type,std::string_view value);
+
 enum class EditAction { sync, draft, patch };
 
 struct EditRequest {
