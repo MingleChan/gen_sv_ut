@@ -1,5 +1,7 @@
 # gen_sv_ut · RTL 模块级验证手册
 
+[CentOS 7 本机一键构建、目录说明和实机验收](docs/NATIVE_QUICKSTART.md)
+
 `gen_sv_ut` 从 Verilog / SystemVerilog RTL 生成独立的模块级单元验证（UT）工程。验证环境采用纯 SystemVerilog，无需 UVM。图形工作台用于协议配置、用例管理与结果分析，命令行支持批量生成、仿真和回归。
 
 [功能与适用范围](#scope) · [工程配置](#project) · [协议与时序](#timing) · [激励与用例](#cases) · [参考模型](#rm) · [仿真与回归](#run) · [结果分析](#results) · [工程更新](#update)
