@@ -2,6 +2,22 @@
 
 从 `refactor/native` 分支的仓库根目录执行。默认目标是 **CentOS 7 x86_64**，可直接在本机编译，不需要 Docker。`el7` 是仓库内部使用的兼容性标识，出现在 CMake 预设、检查脚本和包名里。使用其他系统时见文末。
 
+## 先按用途选入口
+
+| 场景 | 命令或文档 |
+| --- | --- |
+| 拿到现成的 Windows 和 CentOS 7 包 | 按 [R3 实机验收清单](R3_CHECKLIST.md) 校验和启动。执行机不必安装构建工具 |
+| 检查 CentOS 7 构建机缺什么 | 在仓库根目录执行 `bash tools/check-centos7-deps.sh`，无需 sudo 或联网 |
+| 已备齐依赖，想编译 CLI 和 Qt | 运行下方的一键命令，离线构建需指定本地 Qt 源码 |
+| 查找代码或修改模板 | 见 [native 目录地图](#native-目录地图) |
+
+### 依赖检查与交付验证
+
+1. [依赖清点脚本](../tools/check-centos7-deps.sh) 只读检查架构、glibc、工具链、Python、Qt 源码编译依赖、xcb-cursor 和显示条件。退出码 0 表示所列检查通过，1 表示有缺项，逐条查看 `MISSING`。自备运行库目录可执行 `bash tools/check-centos7-deps.sh /路径/usr`。它按默认的 Qt 源码构建检查，使用现成 Qt 时以实际参数的 `--check` 为准。
+2. [构建入口](../tools/build_native.py) 的 `--check` 不下载或编译。使用本地 Qt 源码时请把实际构建用的 `--qt-source`、`--qt` 和 `--runtime` 等选项一并传入。只有预先安装好依赖或已由管理员提供相应环境的机器才能用这个入口。断网且没有 sudo 的执行机直接使用验收清单中的二进制包。
+3. 中转机可用 Python 3.9 以上执行 `python3 tools/verify_native_archives.py /下载目录`。目录中需有原名的两份 R3 归档和 SHA256SUMS。此脚本不解压到磁盘、不执行归档内容，检查外部校验值、内部文件及摘要、平台、Qt 版本和必要的程序、插件。应看到两行 OK。校验文件本身要从可信渠道获得。
+4. CentOS 7 包内的 `verify-el7.sh` 验证实际运行环境。另可在具备 Python 3.12 和桌面环境的同平台测试机上执行 `python native/tests/package_smoke.py 压缩包路径` 检查解压迁移、工程加载与更新。只对可信包运行。真实 UVS/UVD、Windows 原生操作须另行记录。
+
 ## 已有构建环境时
 
 ```bash
