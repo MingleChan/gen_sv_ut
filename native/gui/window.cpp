@@ -8,18 +8,68 @@
 namespace svut::desktop {
 namespace {
 const QStringList pages{"DUT 端口","指令时序","随机激励","测试用例","回归管理","工程概览","问题定位","模块参数"};
+// These viewports use solid backgrounds. Paint even the area beyond the
+// last cell/line, so a filter change need not repaint ancestor widgets.
+template<class View>
+class SolidViewport : public View {
+public:
+    template<class... Args>
+    explicit SolidViewport(Args&&... args):View(std::forward<Args>(args)...) {
+        this->viewport()->setAttribute(Qt::WA_OpaquePaintEvent);
+    }
+protected:
+    void paintEvent(QPaintEvent* event) override {
+        auto area=this->viewport();
+        {
+            QPainter painter(area);
+            painter.fillRect(event->rect(),area->palette().base());
+        }
+        View::paintEvent(event);
+    }
+};
+
+// The square inspector owns its entire background, including the margins
+// around its children. Opaque widgets must explicitly paint the stylesheet.
+class Inspector final : public QFrame {
+    void paintEvent(QPaintEvent*) override {
+        QStyleOption opt;
+        opt.initFrom(this);
+        QPainter painter(this);
+        style()->drawPrimitive(QStyle::PE_Widget,&opt,&painter,this);
+    }
+};
+
 // Fit once per page or actual resize. Header stretch otherwise schedules a
 // second full viewport paint as the filtered scrollbar appears/disappears.
-class Grid final : public QTableView {
+class Grid final : public SolidViewport<QTableView> {
     int lastWidth=-1;
     void paintEvent(QPaintEvent* event) override {
-        // The viewport is opaque. Paint the exposed area even when the
-        // model has no rows or the last column ends before the right edge.
-        {
-            QPainter painter(viewport());
-            painter.fillRect(event->rect(),viewport()->palette().base());
+        // Ports have no editors, spans or per-cell styles. Resolve the common
+        // style once and draw only exposed cells with our normal delegate.
+        auto delegate=dynamic_cast<Delegate*>(itemDelegate());
+        if (!delegate || delegate->page!=Ports || !isEnabled() || isRightToLeft())
+            return SolidViewport::paintEvent(event);
+        QPainter painter(viewport());
+        const auto dirty=event->rect();
+        painter.fillRect(dirty,viewport()->palette().base());
+        QStyleOptionViewItem opt;
+        initViewItemOption(&opt);
+        const auto current=currentIndex();
+        const bool focus=hasFocus();
+        const int rows=model()->rowCount(),columns=model()->columnCount();
+        for (int row=rowAt(dirty.top());row>=0 && row<rows;++row) {
+            const int top=rowViewportPosition(row);
+            if (top>dirty.bottom()) break;
+            opt.features.setFlag(QStyleOptionViewItem::Alternate,row%2);
+            for (int col=0;col<columns;++col) {
+                opt.rect=QRect(columnViewportPosition(col),top,columnWidth(col),rowHeight(row));
+                if (!dirty.intersects(opt.rect)) continue;
+                const auto index=model()->index(row,col);
+                opt.state.setFlag(QStyle::State_Selected,selectionModel()->isSelected(index));
+                opt.state.setFlag(QStyle::State_HasFocus,focus && current==index);
+                delegate->paint(&painter,opt,index);
+            }
         }
-        QTableView::paintEvent(event);
     }
     void resizeEvent(QResizeEvent* event) override {
         QTableView::resizeEvent(event);
@@ -314,7 +364,16 @@ Window::Window() {
     tools->addStretch();
     filter=new QLineEdit;
     filter->setObjectName("filter");
-    filter->setClearButtonEnabled(true);
+    // A standard trailing action clears the query without an opacity
+    // animation invalidating the input on subsequent keystrokes.
+    auto clearQuery=filter->addAction(style()->standardIcon(QStyle::SP_LineEditClearButton),QLineEdit::TrailingPosition);
+    clearQuery->setText("清除筛选");
+    // Keep the icon in the layout so first input only changes its enabled state.
+    clearQuery->setEnabled(false);
+    connect(clearQuery,&QAction::triggered,filter,&QLineEdit::clear);
+    connect(filter,&QLineEdit::textChanged,clearQuery,[clearQuery](const QString& text){
+        clearQuery->setEnabled(!text.isEmpty());
+    });
     filter->setPlaceholderText("筛选当前表格   Ctrl+F");
     filter->setAccessibleName("筛选当前表格");
     filter->setMinimumWidth(125);
@@ -333,6 +392,11 @@ Window::Window() {
     auto split=new QSplitter(Qt::Vertical);
     body->addWidget(split,1);
     table=new Grid;
+    auto header=new SolidViewport<QHeaderView>(Qt::Horizontal,table);
+    header->setSectionsClickable(true);
+    // Whole-row selection always spans every column. Keep the header stable.
+    header->setHighlightSections(false);
+    table->setHorizontalHeader(header);
     rows=new Rows(this);
     proxy=new Search(this);
     proxy->setSourceModel(rows);
@@ -348,7 +412,6 @@ Window::Window() {
     table->verticalHeader()->hide();
     table->verticalHeader()->setDefaultSectionSize(38);
     table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    table->viewport()->setAttribute(Qt::WA_OpaquePaintEvent);
     table->horizontalHeader()->setMinimumSectionSize(100);
     table->horizontalHeader()->setDefaultSectionSize(128);
     table->horizontalHeader()->setSortIndicator(-1,Qt::AscendingOrder);
@@ -369,8 +432,9 @@ Window::Window() {
     split->setChildrenCollapsible(false);
     split->setHandleWidth(9);
     table->setMinimumHeight(92);
-    inspector=new QFrame;
+    inspector=new Inspector;
     inspector->setObjectName("inspector");
+    inspector->setAttribute(Qt::WA_OpaquePaintEvent);
     layout->addWidget(inspector);
     auto right=new QVBoxLayout(inspector);
     right->setContentsMargins(16,20,16,14);
@@ -381,9 +445,10 @@ Window::Window() {
     objectNameLabel->setFixedHeight(46);
     objectNameLabel->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     right->addWidget(objectNameLabel);
-    details=new QPlainTextEdit;
+    details=new SolidViewport<QPlainTextEdit>;
     details->setObjectName("rowDetails");
     details->setReadOnly(true);
+    details->setUndoRedoEnabled(false);
     details->setAccessibleName("行详情");
     details->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     details->setMinimumWidth(50);
@@ -617,7 +682,20 @@ void Window::refreshDetails() {
             code->setPlainText(item["rm_code"].toString());
             code->setPlaceholderText("使用默认实现或外部参考模型");
         }
-        if (page!=Instructions && content!=details->toPlainText()) details->setPlainText(content);
+        if (page!=Instructions) {
+            const auto previous=details->toPlainText();
+            const auto split=content.lastIndexOf('\n')+1;
+            // Often only the final declaration changes. Keep the identical
+            // blocks laid out, but reset selection and scroll like setPlainText.
+            if (content!=previous && page==Ports && split>0 && details->document()->lastBlock().position()==split &&
+                QStringView(content).left(split)==QStringView(previous).left(split)) {
+                QTextCursor cursor(details->document()->lastBlock());
+                cursor.movePosition(QTextCursor::End,QTextCursor::KeepAnchor);
+                cursor.insertText(content.mid(split));
+                details->setTextCursor(QTextCursor(details->document()));
+                details->verticalScrollBar()->setValue(0);
+            } else if (content!=previous) details->setPlainText(content);
+        }
     }
     else if (root.isEmpty()) details->setPlainText("打开工程后可浏览 DUT 端口、指令、激励和测试用例。");
     else if (page==Issues && !rows->rowCount()) details->setPlainText("暂无同步提示。请在运行日志中核对仿真结果。");

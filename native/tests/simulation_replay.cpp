@@ -1,0 +1,235 @@
+#include "gui/diagnostics.hpp"
+#include <QTest>
+
+using namespace svut::desktop;
+
+namespace {
+#define CHECK(test) do { if (!(test)) { qCritical()<<__LINE__<<#test; return false; } } while(false)
+
+QString read(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    return QString::fromUtf8(file.readAll());
+}
+
+bool exercise(QDialog* panel,const QString& root,RunRecord& record) {
+    const auto start=panel->findChild<QPushButton*>("start");
+    const auto cancel=panel->findChild<QPushButton*>("cancel");
+    const auto debug=panel->findChild<QPushButton*>("debugSelected");
+    const auto retry=panel->findChild<QPushButton*>("retryFailed");
+    const auto results=panel->findChild<QTreeWidget*>("results");
+    const auto ack=panel->findChild<QCheckBox*>("ackDisk");
+    const auto count=panel->findChild<QLineEdit*>("count");
+    const auto status=panel->findChild<QLabel*>("runStatus");
+    const auto wait=[&]{return QTest::qWaitFor([&]{return start->isEnabled();},5000);};
+    auto runs=[&]{return read(root+"/runs").split('\n',Qt::SkipEmptyParts);};
+    CHECK(!debug->isVisible() && !retry->isVisible());
+    ack->click();
+    panel->findChild<QComboBox*>("target")->setCurrentText("regress");
+    count->setText("321");
+    start->click();
+    CHECK(wait() && retry->isEnabled() && !debug->isEnabled());
+    CHECK(results->topLevelItemCount()==7);
+    results->setCurrentItem(results->topLevelItem(1)); // Removed case
+    debug->click();
+    CHECK(status->text().contains("失效") && runs().empty());
+    results->setCurrentItem(results->topLevelItem(0)); // PASS is valid for single debug
+    ack->click();
+    CHECK(!retry->isEnabled() && !debug->isEnabled());
+    ack->click();
+    count->setText("999");
+    CHECK(debug->isEnabled());
+    debug->click();
+    CHECK(!retry->isEnabled() && !debug->isEnabled() && !start->isEnabled());
+    CHECK(wait() && runs()==QStringList{"debug tc_b 11 321"});
+    CHECK(results->topLevelItemCount()==7 && record.regression.completed==7);
+    retry->click();
+    CHECK(wait());
+    const QStringList expected{"debug tc_b 11 321","debug tc_a 11 321","debug tc_b 22 321",
+                               "debug tc_a 33 321","debug tc_b 44 321"};
+    CHECK(runs()==expected);
+    CHECK(status->text().contains("异常 2") && status->text().contains("跳过 1"));
+    CHECK(read(root+"/log/sim_tc_a_11.log")=="original\n");
+    CHECK(read(root+"/wave/wave_tc_a_11.usdb")=="original\n");
+    const auto path=record.regression.debugDirs.value({"tc_a","11"});
+    CHECK(path.startsWith("replay-"));
+    CHECK(read(root+"/log/"+path+"/sim_tc_a_11.log")=="debug\n");
+    results->setCurrentItem(results->topLevelItem(2));
+    CHECK(panel->findChild<QPlainTextEdit*>("evidence")->toPlainText()=="original\n");
+    auto compare=panel->findChild<QPushButton*>("replayLog");
+    CHECK(compare->isVisible() && compare->isEnabled());
+    compare->click();
+    CHECK(panel->findChild<QPlainTextEdit*>("evidence")->toPlainText()=="debug\n");
+    compare->click();
+    CHECK(panel->findChild<QPlainTextEdit*>("evidence")->toPlainText()=="original\n");
+    panel->findChild<QPushButton*>("waveform")->click();
+    CHECK(wait() && read(root+"/opened")=="wave/"+path+"\n");
+    CHECK(retry->isEnabled());
+    QFile block(root+"/block");
+    CHECK(block.open(QIODevice::WriteOnly));
+    block.close();
+    retry->click();
+    CHECK(QTest::qWaitFor([&]{return cancel->isEnabled() && runs().size()==6;},3000));
+    cancel->click();
+    CHECK(wait() && status->text().contains("停止"));
+    QTest::qWait(100);
+    CHECK(runs().size()==6 && runs().last()==expected.at(1));
+    CHECK(results->topLevelItemCount()==7 && retry->isEnabled());
+    CHECK(record.regression.debugDirs.value({"tc_a","11"})!=path);
+    CHECK(read(root+"/log/"+path+"/sim_tc_a_11.log")=="debug\n");
+    return true;
+}
+
+// Drive the bundled Makefile and native regression parser together. Only
+// the EDA commands are simulated. The two failing pairs form a diagonal.
+bool diagonal(QDialog* panel,const QString& sim,RunRecord& record) {
+    const auto start=panel->findChild<QPushButton*>("start");
+    const auto wait=[&]{return QTest::qWaitFor([&]{return start->isEnabled();},8000);};
+    panel->findChild<QComboBox*>("target")->setCurrentText("regress");
+    panel->findChild<QLineEdit*>("cases")->setText("tc_a tc_b");
+    panel->findChild<QLineEdit*>("seeds")->setText("11 22");
+    panel->findChild<QLineEdit*>("count")->setText("67");
+    start->click();
+    CHECK(wait());
+    const auto summary=read(sim+"/log/regress_summary.log");
+    CHECK(summary.contains("PASS=2") && record.regression.retries.size()==2);
+    panel->findChild<QPushButton*>("retryFailed")->click();
+    CHECK(wait() && !record.failed);
+    CHECK(read(sim+"/debug")=="tc_a 11 67\ntc_b 22 67\n");
+    CHECK(read(sim+"/log/regress_summary.log")==summary);
+    for (const auto& pair:record.regression.retries) {
+        const auto tag=pair.first+"_"+pair.second;
+        const auto dir=record.regression.debugDirs.value(pair);
+        CHECK(read(sim+"/log/sim_"+tag+".log").contains("FAIL"));
+        CHECK(read(sim+"/log/"+dir+"/sim_"+tag+".log").contains("PASS"));
+        CHECK(read(sim+"/wave/"+dir+"/wave_"+tag+".usdb")=="wave\n");
+    }
+    auto results=panel->findChild<QTreeWidget*>("results");
+    CHECK(results->topLevelItemCount()==4 && results->topLevelItem(0)->text(2)=="FAIL");
+    results->setCurrentItem(results->topLevelItem(0));
+    const auto shots=qEnvironmentVariable("SVUT_G3_SHOTS");
+    if (!shots.isEmpty()) {
+        QTest::qWait(60);
+        CHECK(panel->grab().save(shots+"/replay.png"));
+    }
+    // The last batch item was tc_b/22. Debugging the selected FAIL must
+    // pick tc_a/11 from the original results, even after editing the count.
+    const auto previous=record.regression.debugDirs.value({"tc_a","11"});
+    panel->findChild<QLineEdit*>("count")->setText("999");
+    panel->findChild<QPushButton*>("debugSelected")->click();
+    CHECK(wait() && !record.failed);
+    CHECK(read(sim+"/debug")=="tc_a 11 67\ntc_b 22 67\ntc_a 11 67\n");
+    CHECK(record.regression.debugDirs.value({"tc_a","11"})!=previous);
+    CHECK(read(sim+"/log/"+previous+"/sim_tc_a_11.log").contains("PASS"));
+    CHECK(read(sim+"/log/sim_tc_a_11.log").contains("FAIL"));
+    CHECK(read(sim+"/log/regress_summary.log")==summary);
+    return true;
+}
+
+bool overflow() {
+    RunRecord record;
+    record.regression.requested=true;
+    for (int i=0;i<2000;++i) record.parse("tc_a SEED=1 : PASS");
+    record.parse("tc_b SEED=00001 : ERROR");
+    record.parse("tc_b SEED=00001 : FAIL");
+    record.parse("tc_b;touch SEED=3 : FAIL");
+    record.parse("tc_b SEED=4$ : FAIL");
+    CHECK(record.limited && record.regression.outcomes.size()==2000);
+    CHECK(record.regression.retries.size()==1 && record.regression.retries.first().second=="00001");
+    return true;
+}
+}
+
+int main(int argc,char** argv) {
+    QApplication app(argc,argv);
+    QTemporaryDir tmp;
+    if (!overflow() || !tmp.isValid() || !QDir(tmp.path()).mkdir("sim")) return 1;
+    QFile file(tmp.filePath("sim/Makefile"));
+    if (!file.open(QIODevice::WriteOnly)) return 1;
+    file.write(R"make(regress:
+	@mkdir -p log wave
+	@echo original >log/sim_tc_a_11.log
+	@echo original >wave/wave_tc_a_11.usdb
+	@echo '回归开始 TASKS=7'
+	@echo 'tc_b SEED=11 : PASS'
+	@echo 'tc_old SEED=55 : ERROR'
+	@echo 'tc_a SEED=11 : FAIL'
+	@echo 'tc_b SEED=22 : ERROR'
+	@echo 'tc_a SEED=33 : TIMEOUT'
+	@echo 'tc_b SEED=44 : UNCHECKED'
+	@echo 'tc_a SEED=11 : FAIL'
+	@exit 1
+all:
+	@echo '$(MODE) $(TC) $(SEED) $(TXN_NUM)' >>runs
+	@if test -f block; then sleep 10; fi
+	@test "$(WAVE)$(COV)" = 10
+	@mkdir -p "$(LOG_DIR)" "$(WAVE_DIR)"
+	@echo debug >$(LOG_DIR)/sim_$(TC)_$(SEED).log
+	@echo debug >$(WAVE_DIR)/wave_$(TC)_$(SEED).usdb
+	@if test "$(SEED)" = 11; then exit 1; fi
+	@if test "$(SEED)" = 33; then echo 'tc_a SEED=33 : TIMEOUT'; fi
+gui:
+	@echo "$(WAVE_DIR)" >opened
+)make");
+    file.close();
+    auto record=std::make_shared<RunRecord>();
+    bool ok=false;
+    QTimer::singleShot(0,[&]{
+        auto panel=qobject_cast<QDialog*>(app.activeModalWidget());
+        if (!panel) { app.exit(1); return; }
+        ok=exercise(panel,tmp.filePath("sim"),*record);
+        panel->done(0);
+    });
+    QJsonObject meta{{"builtin_cases",QJsonArray{"tc_a"}}};
+    QJsonObject gui{{"cases",QJsonArray{QJsonObject{{"name","b"}}}}};
+    simulate(nullptr,tmp.path(),{{"sync_meta",meta},{"gui",gui}},true,record);
+    if (!ok || argc!=2) return 1;
+    const auto project=tmp.filePath("generated");
+    QProcess generator;
+    generator.start(app.applicationDirPath()+"/gen_sv_ut",{"-f",app.arguments()[1],"-o",project});
+    if (!generator.waitForFinished(10000) || generator.exitCode()!=0) return 1;
+    QFile mock(tmp.filePath("uvs"));
+    if (!mock.open(QIODevice::WriteOnly)) return 1;
+    mock.write(R"sh(#!/bin/sh
+set -eu
+mkdir -p design.db cov/uvs.cdb
+cat >uvsim <<'SIM'
+#!/bin/sh
+set -eu
+wave=
+while test $# -gt 0; do
+    case "$1" in
+        -logfile) shift; log=$1 ;;
+        -fixed_seed) shift; seed=$1 ;;
+        +TC=*) tc=${1#*=} ;;
+        +TXN_NUM=*) count=${1#*=} ;;
+        +usdbfile=*) wave=${1#*=} ;;
+    esac
+    shift
+done
+result=PASS
+if test -n "$wave"; then
+    echo wave >"$wave"
+    echo "$tc $seed $count" >>debug
+else
+    case "$tc/$seed" in tc_a/11|tc_b/22) result=FAIL ;; esac
+fi
+echo "[TB_TOP] SIMULATION $result | $tc SEED=$seed" >"$log"
+SIM
+chmod +x uvsim
+)sh");
+    mock.close();
+    if (!mock.setPermissions(QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner)) return 1;
+    qputenv("PATH",tmp.path().toUtf8()+":"+qgetenv("PATH"));
+    record=std::make_shared<RunRecord>();
+    ok=false;
+    QTimer::singleShot(0,[&]{
+        auto panel=qobject_cast<QDialog*>(app.activeModalWidget());
+        if (!panel) { app.exit(1); return; }
+        ok=diagonal(panel,project+"/sim",*record);
+        if (!ok) qWarning()<<panel->findChild<QPlainTextEdit*>("console")->toPlainText().right(1500);
+        panel->done(0);
+    });
+    simulate(nullptr,project,{{"sync_meta",meta},{"gui",gui}},false,record);
+    return ok?0:1;
+}

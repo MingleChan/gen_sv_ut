@@ -9,14 +9,26 @@ struct Issue {
     int line=0;
     bool mismatch=false;
 };
+using RunPair=QPair<QString,QString>;
+struct RegressionRecord {
+    QString transactions;
+    QList<QStringList> outcomes;
+    // The view is capped at 2,000 rows. Keep all distinct non-PASS pairs
+    // in arrival order so display truncation cannot drop a retry.
+    QList<RunPair> retries;
+    QSet<RunPair> seen;
+    QHash<RunPair,QString> debugDirs;
+    int total=0, completed=0, passed=0;
+    bool requested=false;
+};
 struct RunRecord {
     QString command, state, tail, testcase, seed;
     QStringList history;
     std::string normalBuild; // Valid only for this project's last verified normal build.
-    QList<QStringList> outcomes;
+    RegressionRecord regression;
+    QString replayDir;
     QList<Issue> issues;
     QString channel, inputs;
-    int total=0, completed=0, passed=0;
     bool failed=false, limited=false;
     void parse(const QString& line,int number=0);
 };
@@ -34,12 +46,19 @@ class Diagnostics final : public QWidget {
     QString pending, partial;
     QTimer timer;
     bool clipped=false;
+    QLabel* replayNote;
+    QPushButton* replayLog;
+    bool idle=false;
+    void updateReplay();
     const Issue* selected() const;
     void displayIssues();
-    void selectLog();
+    void selectLog(bool debug=false);
     void viewSource();
     void flush();
 public:
+    QPushButton *debugSelected, *retryFailed;
+    void allowReplay(bool enabled);
+    bool hasSelection() const;
     Diagnostics(const QString& dir,RunRecord& last);
     void begin();
     void feed(QString text);

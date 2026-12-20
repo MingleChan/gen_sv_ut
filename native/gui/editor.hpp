@@ -1,5 +1,7 @@
 #pragma once
 #include <QJsonObject>
+#include <QCache>
+#include <QStaticText>
 #include <QStyledItemDelegate>
 
 namespace svut::desktop {
@@ -14,6 +16,8 @@ bool editCase(QWidget* owner, QJsonObject& item, const QJsonObject& document);
 void completeExpression(QLineEdit* editor, const QStringList& names);
 
 class Delegate final : public QStyledItemDelegate {
+    mutable QCache<QPair<QString,int>,QStaticText> labels{512};
+    mutable QFont labelFont;
 public:
     explicit Delegate(QObject* owner): QStyledItemDelegate(owner) {}
     void paint(QPainter*,const QStyleOptionViewItem&,const QModelIndex&) const override;

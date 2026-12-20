@@ -28,6 +28,8 @@ void Window::updateLayout() {
         if(w->property("fileLink").toBool() || w->property("fileHeading").toBool())
             w->setVisible(height()>735 && fontSize<17);
     inspector->setFixedWidth(width()<1250?242:282);
+    // A changing selection must not relayout the whole window on every keystroke.
+    objectNameLabel->setFixedWidth(inspector->contentsRect().marginsRemoved(inspector->layout()->contentsMargins()).width());
     inspector->setVisible(!hideInfo && (!small || collapsed));
     if(auto b=findChild<QPushButton*>("toggleInfo")) b->setEnabled(!small || collapsed);
 }

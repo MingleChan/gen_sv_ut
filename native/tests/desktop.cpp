@@ -77,8 +77,15 @@ int main(int argc,char** argv) {
     CHECK(model->rowCount()==1 && details->toPlainText().contains("din"));
     filter->setText("no-match");
     CHECK(model->rowCount()==0 && !details->toPlainText().contains("din"));
-    filter->clear();
-    CHECK(model->rowCount()==5);
+    const auto clearQuery=filter->actions().constFirst();
+    CHECK(clearQuery->isVisible() && clearQuery->isEnabled() && !clearQuery->icon().isNull());
+    clearQuery->trigger();
+    CHECK(filter->text().isEmpty() && clearQuery->isVisible() && !clearQuery->isEnabled() && model->rowCount()==5);
+    table->selectRow(2);
+    details->selectAll();
+    table->selectRow(3);
+    CHECK(details->toPlainText().endsWith("din") && !details->textCursor().hasSelection());
+    CHECK(!details->document()->isUndoAvailable());
     table->sortByColumn(0,Qt::DescendingOrder);
     CHECK(model->index(0,0).data().toString()=="rst_n");
     window.resize(800,560);

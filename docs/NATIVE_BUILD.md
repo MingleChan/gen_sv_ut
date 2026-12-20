@@ -236,3 +236,5 @@ xvfb-run -a .work/desktop/simulation_gui_test
 ```
 
 上述测试使用临时工程及模拟编译器和仿真进程。商业仿真器、实际许可证、UVD 窗口和目标机进程管理需在实际执行环境验收。
+
+**R2 回归调试。** 新构建可在回归结果中按原配对调试，详见 [用例、日志和复测方法](SIMULATION_REPLAY.md)。

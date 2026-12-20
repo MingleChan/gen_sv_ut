@@ -137,6 +137,7 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         QTableView { padding:0; alternate-background-color:%3 }
         QTableView QLineEdit { padding:2px 6px }
         QHeaderView::section { background:%3; border:0; border-bottom:1px solid %4; padding:8px; color:%5 }
+        QTableView QHeaderView::section { font-weight:bold }
         QSplitter::handle:hover { background:%7 }
         QPlainTextEdit { padding:9px }
         #rowDetails { background:%3; border:0; padding:12px }

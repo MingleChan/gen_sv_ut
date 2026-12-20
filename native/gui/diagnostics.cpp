@@ -57,14 +57,24 @@ void RunRecord::parse(const QString& line,int number) {
         error(R"(\b(error|fatal|warning|timeout|fail|unchecked)\b)",QRegularExpression::CaseInsensitiveOption),
         location(R"rx(([^\s"(),]+?\.(?:svh?|vh?))\s*["]?\s*[:(,]\s*(\d+))rx",QRegularExpression::CaseInsensitiveOption);
     if (line.isEmpty()) return;
-    if (line.contains("TASKS=") && line.contains("回归开始")) total=tasks.match(line).captured(1).toInt();
+    auto& reg=regression;
+    if (replayDir.isEmpty() && line.contains("TASKS=") && line.contains("回归开始")) reg.total=tasks.match(line).captured(1).toInt();
     if (line.contains("SEED=")) {
         auto m=result.match(line);
         if (m.hasMatch()) {
-            ++completed;
-            if (m.captured(3)=="PASS") ++passed;
-            else failed=true;
-            if (outcomes.size()<rowLimit) outcomes.append({m.captured(1),m.captured(2),m.captured(3)});
+            const bool pass=m.captured(3)=="PASS";
+            if (!pass) failed=true;
+            if (!replayDir.isEmpty()) return;
+            ++reg.completed;
+            if (pass) ++reg.passed;
+            else if (reg.requested) {
+                const RunPair pair{m.captured(1),m.captured(2)};
+                if (!reg.seen.contains(pair)) {
+                    reg.seen.insert(pair);
+                    reg.retries.append(pair);
+                }
+            }
+            if (reg.outcomes.size()<rowLimit) reg.outcomes.append({m.captured(1),m.captured(2),m.captured(3)});
             else limited=true;
             channel.clear();
             inputs.clear();
@@ -137,9 +147,32 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last):root(dir),record(la
     bar->addWidget(copy);
     layout->addLayout(bar);
     results=grid("results",{"用例","种子","结果","磁盘日志"},{160,90,100});
+    results->setMinimumHeight(90);
     results->setItemDelegateForColumn(2,new Verdict(results));
     results->setAccessibleName("本次回归结果，选择任务查看磁盘日志");
     layout->addWidget(results,3);
+    auto actions=new QHBoxLayout;
+    replayNote=new QLabel("调试日志与波形单独保存");
+    replayNote->setObjectName("summary");
+    replayNote->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    replayLog=new QPushButton("查看调试日志");
+    replayLog->setObjectName("replayLog");
+    replayLog->setAutoDefault(false);
+    replayLog->setCheckable(true);
+    actions->addWidget(replayLog);
+    actions->addWidget(replayNote,1);
+    connect(replayLog,&QPushButton::clicked,this,&Diagnostics::selectLog);
+    debugSelected=new QPushButton("调试选中项");
+    debugSelected->setObjectName("debugSelected");
+    debugSelected->setToolTip("按原种子和事务数运行选中项 · make all MODE=debug");
+    retryFailed=new QPushButton("重跑未通过项");
+    retryFailed->setObjectName("retryFailed");
+    retryFailed->setToolTip("依次调试非 PASS 的用例与种子组合，自动去重并跳过失效用例");
+    for (auto button:{debugSelected,retryFailed}) {
+        button->setAutoDefault(false);
+        actions->addWidget(button);
+    }
+    layout->addLayout(actions);
     auto tools=new QHBoxLayout;
     file=new QLabel("运行输出");
     file->setObjectName("summary");
@@ -178,7 +211,8 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last):root(dir),record(la
     connect(extract,&QPushButton::clicked,this,[this]{
         if (auto item=selected()) QApplication::clipboard()->setText(item->cells.join("\t")+"\n"+item->raw);
     });
-    connect(results,&QTreeWidget::currentItemChanged,this,[this]{selectLog();});
+    connect(results,&QTreeWidget::currentItemChanged,this,[this]{updateReplay();selectLog();});
+    connect(results,&QTreeWidget::itemSelectionChanged,this,&Diagnostics::updateReplay);
     connect(failures,&QCheckBox::toggled,this,[this](bool checked){
         if (auto row=results->currentItem();checked && row && row->text(2)=="PASS") live->click();
         for (int i=0;i<results->topLevelItemCount();++i) {
@@ -234,6 +268,30 @@ void Diagnostics::displayIssues() {
     issues->setVisible(!list.empty());
 }
 
+bool Diagnostics::hasSelection() const {
+    auto row=results->currentItem();
+    return row && !row->isHidden() && row->isSelected();
+}
+
+void Diagnostics::allowReplay(bool enabled) {
+    idle=enabled;
+    updateReplay();
+}
+
+void Diagnostics::updateReplay() {
+    const auto& reg=record.regression;
+    const bool visible=reg.requested && !reg.outcomes.isEmpty();
+    const bool canCompare=visible && hasSelection() && reg.debugDirs.contains({testcase(),seed()});
+    replayLog->setVisible(canCompare);
+    replayLog->setEnabled(idle);
+    replayNote->setText(canCompare ? "" : "调试日志与波形单独保存");
+    replayNote->setVisible(visible);
+    debugSelected->setVisible(visible);
+    retryFailed->setVisible(visible);
+    debugSelected->setEnabled(visible && idle && hasSelection());
+    retryFailed->setEnabled(visible && idle && !reg.retries.empty());
+}
+
 QString Diagnostics::testcase() const {
     return results->currentItem()?results->currentItem()->text(0):record.testcase;
 }
@@ -241,7 +299,9 @@ QString Diagnostics::seed() const {
     return results->currentItem()?results->currentItem()->text(1):record.seed;
 }
 
-void Diagnostics::selectLog() {
+void Diagnostics::selectLog(bool debug) {
+    replayLog->setChecked(debug);
+    replayLog->setText(debug ? "查看原始日志" : "查看调试日志");
     auto row=results->currentItem();
     if (!row) return;
     issues->clear();
@@ -249,9 +309,9 @@ void Diagnostics::selectLog() {
     live->show();
     stack->setCurrentWidget(evidence);
     evidence->setExtraSelections({});
-    const auto path=row->text(3);
-    file->setText("磁盘  /  "+path);
-    file->setToolTip(file->text());
+    const auto path=debug ? record.regression.debugDirs.value({testcase(),seed()})+"/"+row->text(3) : row->text(3);
+    file->setText((debug ? "调试  /  " : "磁盘  /  ")+row->text(3));
+    file->setToolTip(path);
     QFile log(root+"/sim/log/"+path);
     const auto info=QFileInfo(log);
     if (!info.isFile() || info.canonicalFilePath()!=QDir(root).absoluteFilePath("sim/log/"+path) ||
@@ -262,7 +322,7 @@ void Diagnostics::selectLog() {
         if (tail) log.seek(log.size()-tailLimit);
         auto bytes=log.read(tailLimit);
         if (tail) {
-            file->setText("末尾 512 KiB  /  "+path);
+            file->setText((debug ? "调试  /  " : "磁盘  /  ")+QString("末尾 512 KiB  /  ")+row->text(3));
             bytes.remove(0,bytes.indexOf('\n')+1);
         }
         auto text=QString::fromUtf8(bytes).replace("\r\n","\n").replace('\r','\n');
@@ -309,10 +369,10 @@ void Diagnostics::begin() {
     pending.clear();
     partial.clear();
     clipped=false;
-    results->clear();
+    if (record.replayDir.isEmpty()) results->clear();
     issues->clear();
     onlyDiff->setChecked(false);
-    failures->setChecked(false);
+    if (record.replayDir.isEmpty()) failures->setChecked(false);
     console->setExtraSelections({});
     console->clear();
     live->click();
@@ -371,21 +431,24 @@ void Diagnostics::flush() {
         }
         scroll->setValue(follow?scroll->maximum():former);
     }
-    const bool regression=record.completed || record.total;
+    const auto& reg=record.regression;
+    const bool regression=reg.completed || reg.total;
     QString text=regression?QString("回归    %1 / %2     通过 %3     未通过 %4")
-        .arg(record.completed).arg(record.total?QString::number(record.total):"—")
-        .arg(record.passed).arg(record.completed-record.passed):"运行日志";
-    if (record.limited) text+="    ·    部分显示";
+        .arg(reg.completed).arg(reg.total?QString::number(reg.total):"—")
+        .arg(reg.passed).arg(reg.completed-reg.passed):"运行日志";
+    if (!record.replayDir.isEmpty()) text.prepend("原");
+    if (record.limited || reg.completed>rowLimit) text+="    ·    部分显示";
     summary->setText(text);
     summary->setToolTip(text);
     failures->setVisible(regression);
-    for (int i=results->topLevelItemCount();i<record.outcomes.size();++i) {
-        const auto& cells=record.outcomes.at(i);
+    for (int i=results->topLevelItemCount();i<reg.outcomes.size();++i) {
+        const auto& cells=reg.outcomes.at(i);
         auto row=new QTreeWidgetItem(results,cells);
         row->setText(3,"sim_"+cells[0]+"_"+cells[1]+".log");
         row->setHidden(failures->isChecked() && cells[2]=="PASS");
     }
-    results->setVisible(!record.outcomes.empty());
+    results->setVisible(!reg.outcomes.empty());
+    updateReplay();
     if (stack->currentWidget()==console) displayIssues();
 }
 

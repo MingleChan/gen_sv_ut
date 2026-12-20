@@ -52,8 +52,26 @@ void Delegate::paint(QPainter* painter,const QStyleOptionViewItem& opt,const QMo
     auto rect=opt.rect.adjusted(10,0,-7,0);
     const auto text=idx.data().toString();
     painter->setPen(selected?palette.highlightedText().color():palette.text().color());
-    painter->drawText(rect,Qt::AlignLeft|Qt::AlignVCenter|Qt::TextSingleLine,
-                      opt.fontMetrics.elidedText(text,Qt::ElideRight,rect.width()));
+    if (page==Ports && text.size()<=128 && !text.contains('\n') && !text.contains('\r')) {
+        // Reuse shaped labels across viewport paints. Keep the cache bounded
+        // even when scrolling through a design with thousands of ports.
+        if (labelFont!=painter->font()) {
+            labels.clear();
+            labelFont=painter->font();
+        }
+        const auto key=qMakePair(text,rect.width());
+        auto label=labels.object(key);
+        if (!label) {
+            label=new QStaticText(opt.fontMetrics.elidedText(text,Qt::ElideRight,rect.width()));
+            label->setTextFormat(Qt::PlainText);
+            label->prepare(painter->worldTransform(),labelFont);
+            labels.insert(key,label);
+        }
+        painter->drawStaticText(rect.left(),rect.top()+qRound((rect.height()-label->size().height())/2),*label);
+    } else {
+        painter->drawText(rect,Qt::AlignLeft|Qt::AlignVCenter|Qt::TextSingleLine,
+                          opt.fontMetrics.elidedText(text,Qt::ElideRight,rect.width()));
+    }
     if (opt.state.testFlag(QStyle::State_HasFocus)) {
         painter->setPen(palette.highlightedText().color());
         painter->drawRect(opt.rect.adjusted(0,0,-1,-1));

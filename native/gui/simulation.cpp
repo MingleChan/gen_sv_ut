@@ -245,6 +245,9 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         }
         tc->addItem(name);
     }
+    QSet<QString> availableCases;
+    for (int i=0;i<tc->count();++i) availableCases.insert(tc->itemText(i));
+    availableCases.remove("all");
     tc->addItem("all");
     if (!run["case"].toString().isEmpty()) tc->setCurrentText(run["case"].toString());
     auto caseTitle=field("用例",tc,"testcase");
@@ -305,6 +308,7 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
     cancel->setEnabled(false);
     start->setEnabled(!pending);
     QObject::connect(ack,&QCheckBox::toggled,start,&QPushButton::setEnabled);
+    QObject::connect(ack,&QCheckBox::toggled,output,&Diagnostics::allowReplay);
     QObject::connect(folder,&QPushButton::clicked,&dialog,[=]{QDesktopServices::openUrl(QUrl::fromLocalFile(sim+"/log"));});
     QObject::connect(page,&QPushButton::clicked,&dialog,[=]{QDesktopServices::openUrl(QUrl::fromLocalFile(html));});
     auto navigate=[&](Jump::Target where){
@@ -317,6 +321,7 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         timing->setEnabled(rm->isEnabled());
         waveform->setEnabled(enabled && !last.command.isEmpty());
         ack->setEnabled(enabled);
+        output->allowReplay(enabled && (!pending || ack->isChecked()));
     };
     links(true);
     QObject::connect(preview,&QPushButton::clicked,&dialog,[&]{navigate(Jump::Preview);});
@@ -353,7 +358,12 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
     };
     Build compiling;
     QStringList afterCompile;
-    auto finish=[&](QString text){
+    struct ReplayQueue {
+        QList<RunPair> pairs;
+        int started=0, problems=0, skipped=0;
+    } replay;
+    std::function<void()> runNext;
+    auto finish=[&](QString text,bool completed=false){
         compiling={};
         afterCompile.clear();
         if (text!="执行完成") last.normalBuild.clear();
@@ -362,11 +372,21 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
 #ifdef Q_OS_WIN
         dialog.release((target->currentText()=="gui" || target->currentText()=="cov_gui") && text=="执行完成");
 #endif
-        last.state=text;
         last.history.prepend(QDateTime::currentDateTime().toString("MM-dd  HH:mm:ss")+"    "+text+
             "    "+last.command+"\n\n"+last.tail.right(128*1024));
         if (last.history.size()>8) last.history.removeLast();
-        highlightStatus(last.failed || text.contains("失败") || text.contains("异常") || text.contains("无法"));
+        if (!replay.pairs.empty()) {
+            if (completed) {
+                if (text!="执行完成") ++replay.problems;
+                if (replay.started<replay.pairs.size()) return runNext();
+                text=QString("调试 %1 项    异常 %2    跳过 %3")
+                    .arg(replay.started).arg(replay.problems).arg(replay.skipped);
+                last.failed=replay.problems>0 || replay.skipped>0;
+            }
+            replay={}; // Stop, launch error and crash also discard the remaining pairs.
+        }
+        last.state=text;
+        highlightStatus(last.failed || text.contains("失败") || text.startsWith("进程异常") || text.contains("无法"));
         state->setText(text);
         state->setToolTip(text.toHtmlEscaped());
         setup->setEnabled(true);
@@ -407,9 +427,57 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         }
         if (!note.isEmpty()) output->feed(note+"\n");
         decoder.resetState();
-        state->setText("运行中    make "+args.first());
+        state->setText(replay.pairs.empty() ? "运行中    make "+args.first() :
+                       QString("正在调试    %1 / %2").arg(replay.started).arg(replay.pairs.size()));
         proc.start("make",args);
     };
+    runNext=[&]{
+        const auto pair=replay.pairs.at(replay.started++);
+        auto history=std::move(last.history);
+        auto original=std::move(last.regression);
+        last={};
+        last.history=std::move(history);
+        last.regression=std::move(original);
+        last.testcase=pair.first;
+        last.seed=pair.second;
+        last.replayDir="replay-"+QUuid::createUuid().toString(QUuid::WithoutBraces);
+        last.regression.debugDirs.insert(pair,last.replayDir);
+        target->setCurrentText("all");
+        mode->setCurrentText("debug");
+        tc->setCurrentText(pair.first);
+        seed->setText(pair.second);
+        count->setText(last.regression.transactions);
+        QStringList args{"all","MODE=debug","TC="+pair.first,"SEED="+pair.second,
+                         "WAVE=1","COV=0","LOG_DIR=log/"+last.replayDir,"WAVE_DIR=wave/"+last.replayDir};
+        if (!last.regression.transactions.isEmpty()) args<<"TXN_NUM="+last.regression.transactions;
+        cancel->setEnabled(false);
+        launch(args,QString("调试 %1 / %2    %3    SEED=%4")
+               .arg(replay.started).arg(replay.pairs.size()).arg(pair.first,pair.second));
+    };
+    auto enqueue=[&](bool selected){
+        if (!start->isEnabled() || !last.regression.requested || (selected && !output->hasSelection())) return;
+        // Pairs come only from the strict result parser. Never use the editable
+        // combo's current text as proof that an old case still exists.
+        const auto candidates=selected ? QList<RunPair>{{output->testcase(),output->seed()}} : last.regression.retries;
+        for (const auto& pair:candidates) {
+            if (availableCases.contains(pair.first)) replay.pairs.append(pair);
+            else ++replay.skipped;
+        }
+        if (replay.pairs.empty()) {
+            highlightStatus(true);
+            state->setText(QString("用例已失效    跳过 %1 项").arg(replay.skipped));
+            state->setToolTip(state->text());
+            replay={};
+            return;
+        }
+        links(false);
+        setup->setEnabled(false);
+        start->setEnabled(false);
+        highlightStatus(false);
+        runNext();
+    };
+    QObject::connect(output->debugSelected,&QPushButton::clicked,&dialog,[&]{enqueue(true);});
+    QObject::connect(output->retryFailed,&QPushButton::clicked,&dialog,[&]{enqueue(false);});
     QObject::connect(&proc,&QProcess::readyReadStandardOutput,&dialog,drain);
     QObject::connect(&proc,&QProcess::errorOccurred,&dialog,[&](QProcess::ProcessError error){
         if (error==QProcess::FailedToStart) {
@@ -448,9 +516,9 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
             if (dialog.group>0) ::kill(-dialog.group,SIGKILL);
 #endif
             finish("进程异常结束");
-        } else if (rc!=0) finish(QString("执行失败    返回码 %1").arg(rc));
-        else if (last.failed) finish("执行完成    日志含未通过项");
-        else finish("执行完成");
+        } else if (rc!=0) finish(QString("执行失败    返回码 %1").arg(rc),true);
+        else if (last.failed) finish("执行完成    日志含未通过项",true);
+        else finish("执行完成",true);
     });
     QObject::connect(&proc,&QProcess::started,&dialog,[&]{
         dialog.group=proc.processId();
@@ -521,7 +589,21 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         }
         auto history=std::move(last.history);
         auto proof=std::move(last.normalBuild);
+        RegressionRecord original;
+        QString waveDir;
+        if (t=="gui" && last.regression.requested) {
+            original=std::move(last.regression);
+            waveDir=original.debugDirs.value({tc->currentText().simplified(),seed->text().simplified()});
+            if (!waveDir.isEmpty()) args<<"WAVE_DIR=wave/"+waveDir;
+        }
         last={};
+        if (t=="regress") {
+            last.regression.requested=true;
+            last.regression.transactions=count->text().simplified();
+        } else if (original.requested) {
+            last.regression=std::move(original);
+            last.replayDir=waveDir;
+        }
         last.history=std::move(history);
         if (tc->isEnabled()) {
             last.testcase=tc->currentText().simplified();
