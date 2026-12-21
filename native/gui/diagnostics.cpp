@@ -360,7 +360,43 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     console->setMaximumBlockCount(5000);
     console->setPlaceholderText("执行后在此查看 make 输出");
     evidence=terminal("evidence");
-    stack->addWidget(console);
+    liveOutput=new QWidget;
+    liveOutput->setObjectName("runLiveOutput");
+    auto liveLayout=new QVBoxLayout(liveOutput);
+    liveLayout->setContentsMargins(0,0,0,0);
+    liveLayout->setSpacing(8);
+    auto consoleTools=new QHBoxLayout;
+    consoleTools->setContentsMargins(0,0,0,0);
+    consoleTools->setSpacing(6);
+    consoleTools->addStretch();
+    followOutput=new QCheckBox("自动滚动");
+    followOutput->setObjectName("runAutoScroll");
+    followOutput->setChecked(true);
+    auto bottom=new QPushButton("到底部");
+    bottom->setObjectName("runScrollBottom");
+    bottom->setAutoDefault(false);
+    auto clear=new QPushButton("清空显示");
+    clear->setObjectName("runClearDisplay");
+    clear->setAutoDefault(false);
+    clear->setToolTip("仅清空实时显示；不删除原始日志或运行记录，也不中断接收");
+    consoleTools->addWidget(followOutput);
+    consoleTools->addWidget(bottom);
+    consoleTools->addWidget(clear);
+    liveLayout->addLayout(consoleTools);
+    liveLayout->addWidget(console,1);
+    connect(followOutput,&QCheckBox::toggled,this,[this](bool follow){if (follow) scrollToBottom();});
+    connect(bottom,&QPushButton::clicked,this,&Diagnostics::scrollToBottom);
+    connect(clear,&QPushButton::clicked,this,&Diagnostics::clearDisplay);
+    auto scroll=console->verticalScrollBar();
+    connect(scroll,&QScrollBar::actionTriggered,this,[this,scroll]{
+        if (scroll->sliderPosition()<scroll->maximum()) followOutput->setChecked(false);
+    });
+    connect(scroll,&QScrollBar::sliderMoved,this,[this,scroll](int position){
+        if (position<scroll->maximum()) followOutput->setChecked(false);
+    });
+    console->installEventFilter(this);
+    console->viewport()->installEventFilter(this);
+    stack->addWidget(liveOutput);
     stack->addWidget(evidence);
     layout->addWidget(stack,4);
     if (styledRun) {
@@ -371,6 +407,12 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
             layout->removeItem(item);
         for (auto widget:{static_cast<QWidget*>(results),static_cast<QWidget*>(issues),static_cast<QWidget*>(stack)})
             layout->removeWidget(widget);
+        stack->removeWidget(liveOutput);
+        stack->removeWidget(evidence);
+        liveOutput->setParent(this);
+        evidence->setParent(this);
+        delete stack;
+        stack=nullptr;
         auto makeCard=[](QVBoxLayout*& box){
             auto frame=new QFrame;
             frame->setObjectName("runCard");
@@ -392,16 +434,19 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         auto left=new QVBoxLayout(resultsCard);
         left->setContentsMargins(0,0,0,0);
         left->setSpacing(14);
-        QVBoxLayout *resultBox=nullptr,*logBox=nullptr,*issueBox=nullptr,*liveBox=nullptr;
+        QVBoxLayout *resultBox=nullptr,*issueBox=nullptr,*liveBox=nullptr;
         auto mainResults=makeCard(resultBox);
-        auto shortLog=makeCard(logBox);
         issueCard=makeCard(issueBox);
         terminalCard=makeCard(liveBox);
+        liveTerminal=liveBox;
         pair->addWidget(resultsCard);
         pair->addWidget(issueCard);
         pair->addWidget(terminalCard);
         left->addWidget(mainResults,3);
-        left->addWidget(shortLog,1);
+        actions->removeWidget(retryFailed);
+        bar->addWidget(retryFailed);
+        bar->removeWidget(history);
+        bar->removeWidget(copy);
         resultBox->addLayout(bar);
         results->setHeaderLabels({"用例","seed","状态","文件","实际失败拍","查看"});
         results->setItemDelegateForColumn(2,nullptr);
@@ -414,21 +459,12 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         results->setColumnWidth(2,80);
         results->setColumnWidth(4,101);
         resultBox->addWidget(results,1);
-        logBox->addWidget(heading("执行记录"));
-        executionExcerpt=terminal("runExcerpt");
-        executionExcerpt->setMaximumBlockCount(35);
-        executionExcerpt->setMinimumHeight(50);
-        logBox->addWidget(executionExcerpt,1);
-        connect(console,&QPlainTextEdit::textChanged,executionExcerpt,[this]{
-            QStringList lines;
-            auto block=console->document()->lastBlock();
-            for (int i=0;i<24 && block.isValid();++i,block=block.previous()) lines.prepend(block.text());
-            executionExcerpt->setPlainText(lines.join(u'\n'));
-        });
         selectionTitle=heading("选择结果查看诊断");
+        selectionTitle->setAccessibleName("诊断标题");
         selectionTitle->setTextFormat(Qt::PlainText);
         selectionMeta=new QLabel;
         selectionMeta->setObjectName("summary");
+        selectionMeta->setAccessibleName("当前诊断的用例和种子");
         selectionMeta->setTextFormat(Qt::PlainText);
         selectionMeta->setWordWrap(true);
         issueBox->addWidget(selectionTitle);
@@ -439,7 +475,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         issues->setColumnWidth(2,70);
         issues->setColumnWidth(3,63);
         issues->setMaximumHeight(125);
-        issueBox->addWidget(issues);
+        issueBox->addWidget(issues,1);
         replayNote->setObjectName("runWarning");
         replayNote->setWordWrap(true);
         issueBox->addWidget(replayNote);
@@ -447,23 +483,30 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         auto copySeed=new QPushButton("复制 seed");
         copySeed->setObjectName("copyRunSeed");
         copySeed->setEnabled(false);
+        copySeed->hide();
         actions->insertWidget(0,copySeed);
         connect(copySeed,&QPushButton::clicked,this,[this]{
             if (hasSelection()) QApplication::clipboard()->setText(seed());
         });
         connect(results,&QTreeWidget::currentItemChanged,copySeed,[this,copySeed]{
+            copySeed->setVisible(hasSelection());
             copySeed->setEnabled(hasSelection());
         });
         issueBox->addLayout(tools);
         resultTerminal=new QVBoxLayout;
         issueBox->addLayout(resultTerminal,1);
-        resultTerminal->addWidget(stack,1);
+        resultTerminal->addWidget(evidence,1);
         issueBox->addLayout(actions);
         resultLinks=new QHBoxLayout;
         issueBox->addLayout(resultLinks);
-        liveBox->addWidget(heading("进程记录"));
-        liveBox->addWidget(new QLabel("make / 仿真器原始输出"));
-        liveBox->setContentsMargins(14,14,14,14);
+        auto liveHead=new QHBoxLayout;
+        liveHead->addWidget(heading("实时输出"),1);
+        liveHead->addWidget(copy);
+        liveHead->addWidget(history);
+        liveTerminal->addLayout(liveHead);
+        liveTerminal->addWidget(liveOutput,1);
+        liveOutput->show();
+        liveTerminal->setContentsMargins(14,14,14,14);
         terminalCard->setProperty("runProcessBox",true);
 
         tracePane=new QWidget;
@@ -505,7 +548,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         backRow->addLayout(traceLinks);
         raw->addLayout(backRow);
         processLinks=new QHBoxLayout;
-        liveBox->addLayout(processLinks);
+        liveTerminal->addLayout(processLinks);
         connect(back,&QPushButton::clicked,this,&Diagnostics::leaveEvidence);
         layout->addWidget(regularRun,1);
         layout->addWidget(tracePane,1);
@@ -533,7 +576,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     });
     connect(live,&QPushButton::clicked,this,[this]{
         results->setCurrentItem(nullptr);
-        stack->setCurrentWidget(console);
+        selectOutput(true);
         file->setText("运行输出");
         file->setToolTip({});
         failurePoint.reset();
@@ -541,6 +584,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         live->hide();
         issues->clear();
         displayIssues();
+        updatePresentation();
     });
     connect(issues,&QTreeWidget::currentItemChanged,this,[this]{
         const auto item=selected();
@@ -550,7 +594,10 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         if (item->line) locate(evidence,item->line);
         else {
             const auto found=console->document()->find(item->raw,0,QTextDocument::FindCaseSensitively);
-            if (!found.isNull()) locate(console,found.blockNumber()+1);
+            if (!found.isNull()) {
+                followOutput->setChecked(false);
+                locate(console,found.blockNumber()+1);
+            }
             else { file->setText("终端已滚动，原始摘录见提示"); file->setToolTip(item->raw.toHtmlEscaped()); }
         }
     });
@@ -566,13 +613,26 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
 const Issue* Diagnostics::selected() const {
     auto item=issues->currentItem();
     if (!item) return nullptr;
-    const auto& list=stack->currentWidget()==console?record.issues:disk.issues;
+    const auto& list=showingLive()?record.issues:disk.issues;
     const auto index=issues->indexOfTopLevelItem(item);
     return index>=0 && index<list.size()?&list.at(index):nullptr;
 }
 
 void Diagnostics::displayIssues() {
-    const auto& list=stack->currentWidget()==console?record.issues:disk.issues;
+    const auto& list=showingLive()?record.issues:disk.issues;
+    if (styledRun) {
+        const bool haveDiff=std::any_of(list.begin(),list.end(),[](const Issue& item){return item.mismatch;});
+        // Normal tool/compile diagnostics contain a message, not expected
+        // and actual values. Give that message the full remaining width.
+        for (int col:{1,2,3}) issues->setColumnHidden(col,!haveDiff);
+        issues->header()->setStretchLastSection(true);
+        issues->headerItem()->setText(4,haveDiff?"输入 / 消息":"消息");
+        if (!haveDiff && onlyDiff->isChecked()) {
+            const QSignalBlocker block(onlyDiff);
+            onlyDiff->setChecked(false);
+        }
+        onlyDiff->setVisible(haveDiff);
+    }
     for (int i=issues->topLevelItemCount();i<list.size();++i) {
         const auto& issue=list[i];
         auto row=new QTreeWidgetItem(issues,issue.cells);
@@ -580,6 +640,49 @@ void Diagnostics::displayIssues() {
         if (!issue.mismatch) row->setHidden(onlyDiff->isChecked());
     }
     issues->setVisible(!list.empty());
+}
+
+bool Diagnostics::showingLive() const {
+    return liveSelected;
+}
+
+void Diagnostics::selectOutput(bool liveMode) {
+    liveSelected=liveMode;
+    if (stack) stack->setCurrentWidget(liveMode?liveOutput:evidence);
+}
+
+void Diagnostics::scrollToBottom() {
+    auto scroll=console->verticalScrollBar();
+    scroll->setValue(scroll->maximum());
+}
+
+void Diagnostics::clearDisplay() {
+    // Deliberately leave the decoder (owned by the process), partial parser
+    // line, raw tail, ledger, and scheduled presentation updates untouched.
+    pending.clear();
+    clipped=displayLimited=false;
+    console->setExtraSelections({});
+    console->clear();
+}
+
+bool Diagnostics::eventFilter(QObject* target,QEvent* event) {
+    if (target==console || (console && target==console->viewport())) {
+        if (event->type()==QEvent::Wheel) {
+            const auto wheel=static_cast<QWheelEvent*>(event);
+            if (wheel->angleDelta().y()>0 || wheel->pixelDelta().y()>0) followOutput->setChecked(false);
+        } else if (event->type()==QEvent::KeyPress) {
+            const auto key=static_cast<QKeyEvent*>(event);
+            if (key->key()==Qt::Key_Up || key->key()==Qt::Key_PageUp ||
+                (key->key()==Qt::Key_Home && key->modifiers().testFlag(Qt::ControlModifier)))
+                followOutput->setChecked(false);
+        }
+    }
+    return QWidget::eventFilter(target,event);
+}
+
+void Diagnostics::resizeEvent(QResizeEvent* event) {
+    QWidget::resizeEvent(event);
+    updatePresentation();
 }
 
 bool Diagnostics::hasSelection() const {
@@ -607,19 +710,20 @@ void Diagnostics::mountRunLinks(QBoxLayout* links) {
 }
 
 void Diagnostics::updatePresentation() {
-    if (!styledRun || !regularRun) return;
-    auto target=resultTerminal;
-    if (readingTrace) target=traceTerminal;
-    else if (queueView && !hasSelection()) target=qobject_cast<QBoxLayout*>(terminalCard->layout());
-    if (target->indexOf(stack)<0) {
-        for (auto candidate:{resultTerminal,traceTerminal,qobject_cast<QBoxLayout*>(terminalCard->layout())})
-            candidate->removeWidget(stack);
-        if (target==terminalCard->layout() && processLinks) target->insertWidget(target->count()-1,stack,1);
-        else target->addWidget(stack,1);
+    if (!styledRun || !regularRun || !tracePane) return;
+    const bool liveView=showingLive();
+    // The live console never moves, so going to evidence and back preserves
+    // focus, layout, the follow setting and the user's viewport. Only move
+    // the separate original evidence widget between its two presentations.
+    auto target=readingTrace?traceTerminal:resultTerminal;
+    if (target->indexOf(evidence)<0) {
+        resultTerminal->removeWidget(evidence);
+        traceTerminal->removeWidget(evidence);
+        target->addWidget(evidence,1);
     }
-    const bool showProcess=queueView && !hasSelection();
+    evidence->setVisible(!liveView);
     if (runLinks) {
-        const auto linkArea=readingTrace?traceLinks:showProcess?processLinks:resultLinks;
+        const auto linkArea=readingTrace?traceLinks:liveView?processLinks:resultLinks;
         if (linkArea->indexOf(runLinks)<0) {
             for (auto row:{traceLinks,processLinks,resultLinks}) row->removeWidget(runLinks);
             linkArea->addWidget(runLinks,1);
@@ -627,18 +731,29 @@ void Diagnostics::updatePresentation() {
         for (auto b:runLinks->findChildren<QPushButton*>()) {
             const auto id=b->objectName();
             b->setVisible(readingTrace?(id=="waveform" || id=="runCase"):
-                          showProcess?id=="folder":id!="folder");
+                          liveView?(!queueView || id=="folder"):id!="folder");
         }
     }
     setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
+    const bool haveResults=results->topLevelItemCount()>0 && (!queueView || hasSelection());
     regularRun->setVisible(!readingTrace);
     tracePane->setVisible(readingTrace);
-    terminalCard->setVisible(showProcess);
-    resultsCard->setVisible(!showProcess);
-    issueCard->setVisible(!showProcess);
+    terminalCard->setVisible(liveView);
+    resultsCard->setVisible(haveResults);
+    // A real live diagnostic remains available; avoid empty cards for tools,
+    // before the first result, and while reading the original evidence.
+    const bool liveIssues=liveView && !record.issues.empty() && !queueView && !haveResults;
+    issueCard->setVisible(!liveView || liveIssues);
+    issues->setMaximumHeight(liveIssues?QWIDGETSIZE_MAX:145);
+    file->setVisible(!liveView);
+    if (liveIssues) {
+        selectionTitle->setText("本次运行诊断");
+        selectionMeta->setText(record.testcase.isEmpty()?QString():record.testcase+"    /    seed "+record.seed);
+        selectionMeta->setVisible(!record.testcase.isEmpty());
+    }
     if (auto* split=dynamic_cast<WorkspaceSplit*>(regularRun)) {
-        const bool narrow=window()->width()<1050;
-        split->configure("run/results-diagnostics",narrow?Qt::Vertical:Qt::Horizontal,narrow,5200);
+        const bool narrow=width()<810;
+        split->configure("run/results-diagnostics",narrow?Qt::Vertical:Qt::Horizontal,narrow,4200);
     }
 }
 
@@ -792,7 +907,7 @@ void Diagnostics::selectLog(bool debug) {
     source->setEnabled(false);
     disk={};
     live->show();
-    stack->setCurrentWidget(evidence);
+    selectOutput(false);
     evidence->setExtraSelections({});
     const auto subdir=debug?record.regression.debugDirs.value({testcase(),seed()}):record.evidenceDir;
     const auto path=subdir.isEmpty()?row->text(3):subdir+"/"+row->text(3);
@@ -883,7 +998,8 @@ void Diagnostics::begin() {
     timer.stop();
     pending.clear();
     partial.clear();
-    clipped=false;
+    clipped=displayLimited=false;
+    rawTail="$ "+record.command+"\n";
     if (record.replayDir.isEmpty()) results->clear();
     issues->clear();
     onlyDiff->setChecked(false);
@@ -891,16 +1007,28 @@ void Diagnostics::begin() {
     console->setExtraSelections({});
     console->clear();
     live->click();
-    pending="$ "+record.command+"\n";
+    pending=rawTail;
     flush();
 }
 
 void Diagnostics::feed(QString text) {
     if (text.isEmpty()) return;
-    pending+=text;
-    if (pending.size()>tailLimit) {
-        pending=pending.right(tailLimit);
-        clipped=record.limited=true;
+    // Keep a bounded original tail independent of what Qt has drawn.
+    // Let it grow in chunks to avoid moving a 512 KiB prefix on every read.
+    if (text.size()>=tailLimit) rawTail=text.right(tailLimit);
+    else {
+        rawTail+=text;
+        if (rawTail.size()>2*tailLimit) rawTail=rawTail.right(tailLimit);
+    }
+    if (text.size()>=tailLimit) {
+        pending=text.right(tailLimit);
+        clipped=displayLimited=true;
+    } else {
+        pending+=text;
+        if (pending.size()>tailLimit) {
+            pending=pending.right(tailLimit);
+            clipped=displayLimited=true;
+        }
     }
     // Parse before truncating the display, including records split between reads.
     qsizetype pos=0;
@@ -920,8 +1048,8 @@ void Diagnostics::feed(QString text) {
 void Diagnostics::flush() {
     if (!pending.isEmpty()) {
         const auto scroll=console->verticalScrollBar();
-        const bool follow=scroll->value()==scroll->maximum();
-        const int former=scroll->value();
+        const bool follow=followOutput->isChecked();
+        int former=scroll->value();
         // Discard blocks which Qt would immediately evict before laying them
         // out. The parser has already seen the entire stream.
         if (pending.count('\n')>=console->maximumBlockCount()) {
@@ -930,8 +1058,11 @@ void Diagnostics::flush() {
                 at=pending.lastIndexOf('\n',at-1);
             pending.remove(0,at+1);
             console->clear();
-            record.limited=true;
+            clipped=displayLimited=true;
+            former=0;
         }
+        const int oldBlocks=console->blockCount();
+        const auto lines=pending.count('\n')+(clipped?2:0);
         QTextCursor cursor(console->document());
         cursor.movePosition(QTextCursor::End);
         if (clipped) {
@@ -942,9 +1073,12 @@ void Diagnostics::flush() {
         pending.clear();
         if (console->document()->characterCount()>2*tailLimit) {
             console->setPlainText(console->toPlainText().right(tailLimit));
-            record.limited=true;
+            displayLimited=true;
         }
-        scroll->setValue(follow?scroll->maximum():former);
+        const auto evicted=qMax<qsizetype>(0,oldBlocks+lines-console->blockCount());
+        if (evicted) displayLimited=true;
+        if (follow) scrollToBottom();
+        else scroll->setValue(int(qMax<qsizetype>(0,former-evicted)));
     }
     const auto& reg=record.regression;
     const bool regression=reg.completed || reg.total;
@@ -952,7 +1086,7 @@ void Diagnostics::flush() {
         .arg(reg.completed).arg(reg.total?QString::number(reg.total):"—")
         .arg(reg.passed).arg(reg.unpassed()):"运行日志";
     if (!record.replayDir.isEmpty()) text.prepend("原");
-    if (record.limited || reg.completed>rowLimit) text+="    ·    部分显示";
+    if (displayLimited || record.limited || reg.completed>rowLimit) text+="    ·    部分显示";
     summary->setText(styledRun?(regression?QString("回归结果"):QString("运行记录")):text);
     summary->setToolTip(text);
     failures->setVisible(regression);
@@ -969,13 +1103,17 @@ void Diagnostics::flush() {
     }
     results->setVisible(!reg.outcomes.empty());
     updateReplay();
-    if (stack->currentWidget()==console) displayIssues();
+    if (showingLive()) displayIssues();
 }
 
 void Diagnostics::finish() {
     timer.stop();
-    if (!partial.isEmpty()) record.parse(partial);
+    if (!partial.isEmpty()) {
+        record.parse(partial);
+        partial.clear();
+    }
     flush();
-    record.tail=console->toPlainText().right(tailLimit);
+    record.tail=rawTail.right(tailLimit);
+    if (!record.tail.isEmpty() && record.tail.front().isLowSurrogate()) record.tail.remove(0,1);
 }
 } // namespace svut::desktop

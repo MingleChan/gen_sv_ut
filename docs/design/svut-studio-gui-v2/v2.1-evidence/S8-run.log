@@ -1,0 +1,52 @@
+=== Exact S7 baseline fails actual before-first-output run screen ===
+PASS S8 configuration hides empty results and diagnostics
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+PASS S8 configured mouse launch reaches the actual process with the original seed
+FAIL S8 before first stdout only one live output and usable controls
+PASS S8 finished single command keeps original failure evidence and does not show a stop affordance
+=== Integrated candidate actual Qt mouse, launcher/initial/failure ===
+PASS S8 configuration hides empty results and diagnostics
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+PASS S8 configured mouse launch reaches the actual process with the original seed
+PASS S8 before first stdout only one live output and usable controls
+PASS S8 active summary shows the frozen testcase, original seed and actual target
+PASS S8 finished single command keeps original failure evidence and does not show a stop affordance
+=== Independent 10,000 lines and scroll fixture ===
+This plugin does not support propagateSizeHints()
+S8 controls: live console true duplicate false follow true bottom true clear true
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+S8 output: 10000 lines; raw tail, split UTF-8/verdict, parser and disk parity; one console; scroll and evidence controls pass
+=== Focused actual launch-count args/reuse/replay suite ===
+Test project /tmp/v21-s8-launch-build
+    Start 30: simulation_gui
+1/4 Test #30: simulation_gui ...................   Passed    6.20 sec
+    Start 31: simulation_launch
+2/4 Test #31: simulation_launch ................   Passed    5.96 sec
+    Start 32: simulation_replay
+3/4 Test #32: simulation_replay ................   Passed    2.38 sec
+    Start 34: simulation_reuse
+4/4 Test #34: simulation_reuse .................   Passed    5.79 sec
+
+100% tests passed out of 4
+
+Total Test time (real) =  20.35 sec
+=== Full CTest exact integrated source ===
+      Start  1: cli_help
+30/36 Test  #1: cli_help .........................   Passed    0.00 sec
+      Start  3: cli_reject
+31/36 Test  #3: cli_reject .......................   Passed    0.01 sec
+      Start  2: cli_version
+32/36 Test  #2: cli_version ......................   Passed    0.00 sec
+      Start 32: simulation_launch
+33/36 Test #34: failure_diagnosis ................   Passed    0.08 sec
+34/36 Test #27: review ...........................   Passed    2.61 sec
+35/36 Test #14: case_form ........................   Passed    3.78 sec
+36/36 Test #32: simulation_launch ................   Passed    5.10 sec
+
+100% tests passed out of 36
+
+Total Test time (real) =  23.34 sec

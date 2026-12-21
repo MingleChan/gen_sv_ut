@@ -145,10 +145,14 @@ public:
     QString requestTarget;
     QElapsedTimer clock;
     QDateTime startedAt;
-    QString acceptedMake, pendingMake;
+
     QHash<QString,QString> designProofs;
     QHash<QString,QByteArray> waveProofs;
     int exitCode=-1;
+    QString launchedRecipe, executionStage;
+    QDateTime executionStart;
+    QElapsedTimer executionClock;
+    qint64 executionDuration=-1;
     bool canLeave() const {
         return !checking && process.state()==QProcess::NotRunning && !stopping && !inFlight;
     }
@@ -256,11 +260,66 @@ QByteArray gateKey(const RunSnapshot& snap) {
         {"gui",snap.document["gui"]},{"dirty",snap.dirty},{"stale",snap.stale}}).toJson(QJsonDocument::Compact);
 }
 
+struct MakeChoice {
+    QString file, identity, evidenceIdentity, error;
+    bool standard=false;
+    bool regressionProtocol=false;
+};
+
+MakeChoice selectMake(const QString& root,const QString& module) {
+    MakeChoice candidate;
+    if (root.isEmpty()) {candidate.error="请先打开工程。";return candidate;}
+    QString name="Makefile";
+    for (const auto* spelling:{"GNUmakefile","makefile","Makefile"}) {
+        const auto path=root+"/sim/"+spelling;
+        const QFileInfo info(path);
+        if (!info.exists() && !info.isSymLink()) continue;
+#ifdef Q_OS_WIN
+        // The two spellings usually denote the same file on Windows; present
+        // its actual directory entry without changing GNU make precedence.
+        const QDir sim(root+"/sim");
+        auto files=sim.entryList(QDir::Files|QDir::Hidden|QDir::System,QDir::Name);
+        const auto idx=files.indexOf(spelling);
+        if (idx<0) for (const auto& entry:files)
+            if (entry.compare(spelling,Qt::CaseInsensitive)==0) {name=entry;break;}
+        if (idx>=0) name=files.at(idx);
+#else
+        name=QString::fromLatin1(spelling);
+#endif
+        break;
+    }
+    const QString selected=root+"/sim/"+name;
+    const QFileInfo info(selected);
+    candidate.file=info.canonicalFilePath();
+    QFile source(candidate.file);
+    if (!info.isFile() || candidate.file.isEmpty() || !source.open(QIODevice::ReadOnly)) {
+        candidate.error="无法读取仿真 Makefile："+selected;
+        return candidate;
+    }
+    constexpr qint64 cap=4*1024*1024;
+    const auto bytes=source.read(cap+1);
+    if (source.error()!=QFile::NoError || bytes.size()>cap) {
+        candidate.error="无法完整核对仿真 Makefile："+selected;
+        return candidate;
+    }
+    const auto text=bytes.toStdString();
+    const auto fingerprint=QString::fromStdString(sha256(text));
+    candidate.identity=name+":"+candidate.file+":"+fingerprint;
+    // Keep the stable identity used by replay/history, independent of moving
+    // a recorded project to another path. Launch additionally pins the path.
+    candidate.evidenceIdentity=name+":"+fingerprint;
+    const bool knownContract=!info.isSymLink() && !module.isEmpty() && text==svut::builtin_makefile(module.toStdString());
+    candidate.standard=knownContract;
+    candidate.regressionProtocol=knownContract;
+    return candidate;
+}
+
 struct DiskInputs {
     QSet<QString> registered;
     QJsonValue revision;
     bool standard=false;
     QString makeIdentity, error;
+    MakeChoice recipe;
 };
 DiskInputs readDiskInputs(const QString& root) try {
     EditRequest req;
@@ -273,27 +332,15 @@ DiskInputs readDiskInputs(const QString& root) try {
     inputs.registered=QSet<QString>(identities.begin(),identities.end());
     // Builtins are derived from the disk document, not the editable combo.
     for (const auto v:data["sync_meta"]["builtin_cases"].toArray()) inputs.registered.insert(v.toString());
-    QString name="Makefile";
-    if (QFileInfo::exists(root+"/sim/GNUmakefile")) name="GNUmakefile";
-#ifndef Q_OS_WIN
-    else if (QFileInfo::exists(root+"/sim/makefile")) name="makefile";
-#endif
-    QFile make(root+"/sim/"+name);
-    const auto module=data["dut"]["module"].toString();
-    if (make.size()<=4*1024*1024 && make.open(QIODevice::ReadOnly)) {
-        const auto text=make.readAll().toStdString();
-        if (make.error()==QFile::NoError) {
-            inputs.makeIdentity=name+":"+QString::fromStdString(svut::sha256(text));
-            inputs.standard=!module.isEmpty() && name=="Makefile" &&
-                            text==svut::builtin_makefile(module.toStdString());
-        }
-    }
-    if (inputs.makeIdentity.isEmpty()) inputs.error="无法读取仿真 Makefile";
+    inputs.recipe=selectMake(root,data["dut"]["module"].toString());
+    inputs.makeIdentity=inputs.recipe.evidenceIdentity;
+    inputs.standard=inputs.recipe.standard;
+    inputs.error=inputs.recipe.error;
     inputs.registered.remove("all");
     if (!data.contains("_revision")) inputs.error="无法读取磁盘工程版本";
     return inputs;
 } catch (const std::exception& e) {
-    return {{},{},false,{},QString::fromUtf8(e.what())};
+    return {{},{},false,{},QString::fromUtf8(e.what()),{}};
 }
 
 QString regressSourceInputs(const QString& root) {
@@ -551,6 +598,13 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         header->addWidget(changeSettings);
     } else for (auto b:{returnCases,openHistory,changeSettings}) b->hide();
     layout->addLayout(header);
+    auto executionSummary=new QLabel(&dialog);
+    executionSummary->setObjectName("runExecutionSummary");
+    executionSummary->setTextFormat(Qt::PlainText);
+    executionSummary->setWordWrap(true);
+    executionSummary->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    executionSummary->hide();
+    if (strict) layout->addWidget(executionSummary);
 
     auto hint=new QLabel;
     hint->setObjectName("summary");
@@ -1103,10 +1157,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         bar->setSpacing(6);
         output->mountRunLinks(bar);
     } else bar->addStretch();
-    auto trust=new QCheckBox("确认运行此工程的自定义 Makefile");
-    trust->setObjectName("confirmMakefile");
-    trust->hide();
-    layout->addWidget(trust);
     auto ack=new QCheckBox(strict?"我已核对差异，确认本次使用磁盘 SV":"确认用磁盘 SV");
     ack->setObjectName("ackDisk");
     ack->setVisible(pending);
@@ -1115,6 +1165,119 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     else actionBar->addWidget(ack);
     auto cancel=button(strict?"×  取消运行":"停止","cancel",actionBar);
     auto start=button(strict?"▷  启动仿真":"▷  执行","start",actionBar);
+    auto recipe=std::make_shared<MakeChoice>();
+    if (strict) *recipe=selectMake(projectRoot,initial.document["dut"]["module"].toString());
+    auto recipeBox=new QWidget;
+    recipeBox->setObjectName("runRecipe");
+    auto recipeLayout=new QVBoxLayout(recipeBox);
+    recipeLayout->setContentsMargins(0,0,0,0);
+    auto recipeSummary=new QLabel;
+    recipeSummary->setTextFormat(Qt::PlainText);
+    recipeSummary->setWordWrap(true);
+    recipeSummary->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    recipeSummary->setObjectName("runRecipeSummary");
+    recipeLayout->addWidget(recipeSummary);
+    auto recipeOptions=new QPushButton("展开完整参数");
+    recipeOptions->setObjectName("runRecipeExpand");
+    recipeOptions->setCheckable(true);
+    recipeOptions->setAutoDefault(false);
+    recipeLayout->addWidget(recipeOptions,0,Qt::AlignLeft);
+    auto recipeArgs=new QPlainTextEdit;
+    recipeArgs->setReadOnly(true);
+    recipeArgs->setObjectName("runRecipeArgs");
+    recipeArgs->setMaximumHeight(130);
+    recipeArgs->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    recipeLayout->addWidget(recipeArgs);
+    recipeArgs->hide();
+    recipeBox->hide();
+    layout->insertWidget(qMax(0,layout->count()-1),recipeBox);
+    const auto customOptions=[=]{
+        return QStringList{"-f",recipe->file};
+    };
+    const auto recipeBlock=[=]{
+        if (!strict) return QString{};
+        if (!recipe->error.isEmpty()) return recipe->error;
+        if (target->currentText()=="regress" && !recipe->regressionProtocol)
+            return QString("此自定义 Makefile 的回归接口未核实，无法确认 TC 与原始种子传递。不启动回归；可以选择单跑。");
+        return QString{};
+    };
+    const auto hasCustom=[=]{return strict && !recipe->identity.isEmpty() && !recipe->standard;};
+    const auto updateRecipe=[=,&dialog]{
+        if (!strict) return;
+        const auto t=target->currentText();
+        const auto blocked=recipeBlock();
+        const bool custom=hasCustom();
+        recipeBox->setVisible(dialog.canLeave() && (custom || !blocked.isEmpty()));
+        originNote->setText(recipe->file.isEmpty()?"尚未核对 Makefile":QDir::toNativeSeparators(QDir(projectRoot).relativeFilePath(recipe->file)));
+        auto information=QString("工程：%1\nMakefile：%2\n工作目录：%3\n目标：%4")
+            .arg(projectRoot,recipe->file.isEmpty()?QString("不可读取"):recipe->file,sim,t);
+        if (custom) information+="  ·  内容指纹 "+recipe->evidenceIdentity.section(':',-1).left(12);
+        if (!blocked.isEmpty()) information+="\n"+blocked;
+        recipeSummary->setText(information);
+        recipeOptions->setVisible(custom && blocked.isEmpty());
+        recipeArgs->setVisible(custom && blocked.isEmpty() && recipeOptions->isChecked());
+        if (!custom || !blocked.isEmpty()) return;
+        QStringList previewArguments{t,"MODE="+mode->currentText()};
+        if (t=="all" || t=="sim" || t=="gui" || t=="cov_gui") {
+            previewArguments<<"TC="+tc->currentText().simplified();
+            if (!seed->text().simplified().isEmpty()) previewArguments<<"SEED="+seed->text().simplified();
+        }
+        if ((t=="all" || t=="sim" || t=="regress") && !count->text().simplified().isEmpty())
+            previewArguments<<"TXN_NUM="+count->text().simplified();
+        if (t=="regress") {
+            auto names=cases->text().simplified().split(' ',Qt::SkipEmptyParts);
+            auto tokens=seeds->text().simplified().split(' ',Qt::SkipEmptyParts);
+            names.removeDuplicates(); tokens.removeDuplicates();
+            previewArguments<<"REGRESS_TCS="+names.join(' ')<<"REGRESS_SEEDS="+tokens.join(' ')
+                <<"REGRESS_JOBS="+rawJobs->text()<<"REGRESS_WAVE="+QString::number(wave->isChecked())
+                <<"REGRESS_COV="+QString::number(cov->isChecked());
+        }
+        previewArguments+=customOptions();
+        // JSON quoting preserves raw token boundaries regardless of shell or OS.
+        recipeArgs->setPlainText("make\n"+QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(previewArguments)).toJson()));
+    };
+    QObject::connect(recipeOptions,&QPushButton::toggled,&dialog,[=]{updateRecipe();});
+    const auto updateStart=[=,&dialog]{
+        start->setEnabled(dialog.canLeave() && (!isPending() || ack->isChecked()) && recipeBlock().isEmpty());
+    };
+    const auto updateExecution=[=,&dialog,&last] {
+        if (!strict) return;
+        const bool active=dialog.inFlight;
+        const bool recorded=!dialog.requestTarget.isEmpty() || !last.command.isEmpty();
+        const auto selected=recorded?dialog.requestTarget:target->currentText();
+        const bool single=selected=="all" || selected=="sim" || selected=="replay";
+        QStringList summary;
+        if (!recorded) {
+            const auto rev=dialog.view.document.value("_revision").toString();
+            summary<<QString("工程 %1").arg(QFileInfo(projectRoot).fileName())
+                   <<QString("目标 %1").arg(selected)
+                   <<(rev.isEmpty()?QString("磁盘 SV 未核对"):QString("磁盘 SV %1").arg(rev.left(12)));
+        } else {
+            if (!selected.isEmpty()) summary<<QString("目标 %1").arg(selected);
+            if (!dialog.executionStage.isEmpty()) summary<<QString("实际命令 make %1").arg(dialog.executionStage);
+        }
+        if (single) {
+            const auto name=recorded?last.testcase:tc->currentText().simplified();
+            const auto token=recorded?last.seed:seed->text().simplified();
+            summary<<QString("TC %1").arg(name.isEmpty()?QString("未选择"):name)
+                   <<QString("seed %1").arg(token.isEmpty()?QString("未指定"):token);
+        }
+        if (dialog.executionStart.isValid()) summary<<QString("开始 %1").arg(dialog.executionStart.toString("HH:mm:ss"));
+        const qint64 elapsed=active && dialog.executionClock.isValid()?dialog.executionClock.elapsed():dialog.executionDuration;
+        if (elapsed>=0) summary<<QString("耗时 %1 s").arg(elapsed/1000.0,0,'f',1);
+        if (recorded && !active && !last.state.isEmpty()) {
+            summary<<last.state;
+            if (selected=="comp" || selected=="report" || selected=="gui" || selected=="cov_gui")
+                summary<<(dialog.exitCode>=0 && last.state!="已停止"?QString("退出码 %1").arg(dialog.exitCode):QString("退出码未采集"));
+        } else if (active) summary<<(dialog.executionStage.isEmpty()?QString("核对启动条件"):QString("运行中"));
+        executionSummary->setText(summary.join("  ·  "));
+        executionSummary->setToolTip((summary.join("\n")+
+            (last.command.isEmpty()?QString{}:"\n\n"+last.command)).toHtmlEscaped());
+        executionSummary->show();
+    };
+    auto executionTimer=new QTimer(&dialog);
+    executionTimer->setInterval(250);
+    QObject::connect(executionTimer,&QTimer::timeout,&dialog,updateExecution);
     if (strict) {
         actionBar->removeWidget(cancel);
         actionBar->removeWidget(start);
@@ -1144,6 +1307,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         auto stagedSettings=std::make_shared<bool>(false);
         dialog.updatePrimary=[=,&dialog,&last]{
             const bool busy=dialog.inFlight, guarded=isPending();
+            if (busy) {*inspectResults=false;*configurationRequested=false;}
             const bool guardVisible=guarded && !*stagedSettings;
             const bool showWork=busy || (!*configurationRequested && !last.state.isEmpty()) || *inspectResults;
             if (busy || showWork) surface->setCurrentWidget(outputPane);
@@ -1185,11 +1349,15 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             moveStart(guardVisible?guardActions:batch?regActions:singleActions);
             launchSingle->setVisible(batch);
             launchBatch->setVisible(!batch);
-            start->setText(guardVisible?QString("按磁盘版本运行"):launchLabel);
+            start->setText(hasCustom() && recipeBlock().isEmpty()?QString("运行此自定义 Makefile"):
+                           guardVisible?QString("按磁盘版本运行"):launchLabel);
+            updateRecipe();
+            updateStart();
+            updateExecution();
         };
         QObject::connect(target,&QComboBox::currentTextChanged,&dialog,[&dialog]{ dialog.updatePrimary(); });
-        QObject::connect(launchSingle,&QPushButton::clicked,&dialog,[=]{target->setCurrentText("all");start->click();});
-        QObject::connect(launchBatch,&QPushButton::clicked,&dialog,[=]{target->setCurrentText("regress");start->click();});
+        QObject::connect(launchSingle,&QPushButton::clicked,&dialog,[=]{target->setCurrentText("all");if (!hasCustom()) start->click();});
+        QObject::connect(launchBatch,&QPushButton::clicked,&dialog,[=]{target->setCurrentText("regress");if (!hasCustom()) start->click();});
         QObject::connect(tuneRun,&QPushButton::clicked,&dialog,[=,&dialog]{
             *stagedSettings=true;
             dialog.updatePrimary();
@@ -1222,17 +1390,14 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         dialog.updatePrimary();
     }
     cancel->setEnabled(false);
-    start->setEnabled(!pending);
+    updateStart();
     QObject::connect(ack,&QCheckBox::toggled,&dialog,[=,&dialog](bool yes){
         dialog.confirmation=yes?gateKey(dialog.view):QByteArray();
-        start->setEnabled(dialog.canLeave() && (!isPending() || yes));
+        updateStart();
     });
     QObject::connect(ack,&QCheckBox::toggled,output,&Diagnostics::allowReplay);
-    QObject::connect(trust,&QCheckBox::toggled,&dialog,[&dialog](bool checked){
-        dialog.acceptedMake=checked?dialog.pendingMake:QString();
-    });
     if (strict) {
-        const auto resetAck=[ack]{ if (ack->isChecked()) ack->setChecked(false); };
+        const auto resetAck=[=]{ if (ack->isChecked()) ack->setChecked(false); updateRecipe();updateStart();updateExecution(); };
         for (auto combo:{target,mode,tc}) QObject::connect(combo,&QComboBox::currentTextChanged,&dialog,resetAck);
         for (auto field:{seed,count,cases,seeds,rawJobs}) QObject::connect(field,&QLineEdit::textChanged,&dialog,resetAck);
         for (auto field:{wave,cov}) QObject::connect(field,&QCheckBox::toggled,&dialog,resetAck);
@@ -1264,7 +1429,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         target->setCurrentText("gui");
         tc->setCurrentText(tcName);
         seed->setText(seedName);
-        start->click();
+        if (!hasCustom()) start->click();
     });
     auto& proc=dialog.process;
     proc.setWorkingDirectory(sim);
@@ -1400,12 +1565,14 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         state->setToolTip(text.toHtmlEscaped());
         setup->setEnabled(true);
         dialog.inFlight=false;
+        executionTimer->stop();
+        if (dialog.executionClock.isValid()) dialog.executionDuration=dialog.executionClock.elapsed();
         if (strict) refreshQueue();
         if (dialog.updatePrimary) dialog.updatePrimary();
         if (onBusy) onBusy(false);
         if (strict) ack->setChecked(false); // A disk acknowledgement is per request.
         links(true);
-        start->setEnabled(!isPending() || ack->isChecked());
+        updateStart();
         cancel->setEnabled(false);
         page->setEnabled(QFileInfo::exists(reportPath()));
     };
@@ -1424,11 +1591,22 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         watch->setFuture(QtConcurrent::run(inspectBuild,projectRoot));
     };
     auto launch=[=,&dialog,&last,&decoder,&replay,&proc](const QStringList& args,QString note=QString()){
+        if (strict) {
+            const auto now=selectMake(projectRoot,dialog.view.document.value("dut")["module"].toString());
+            if (now.identity!=dialog.launchedRecipe || !now.error.isEmpty()) {
+                *recipe=now;
+                finish("Makefile 在实际启动前变化；请返回配置重新核对。");
+                return;
+            }
+        }
         // The displayed command must match the actual target, including
         // fallback to all. Never pass the display string through a shell.
         auto display=args;
         for (auto& arg:display) if (arg.contains(' ')) {
-            arg.insert(arg.indexOf('=')+1,'"');
+            const auto key=arg.indexOf('=');
+            // Options like -f point to a path: quote the entire path even
+            // when the filename itself contains an '='.
+            arg.insert(arg.startsWith('/') || QDir::isAbsolutePath(arg) || key<0?0:key+1,'"');
             arg+='"';
         }
         const auto cmd="make "+display.join(" ");
@@ -1443,6 +1621,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         decoder.resetState();
         state->setText(replay.pairs.empty() ? "运行中    make "+args.first() :
                        QString("正在调试    %1 / %2").arg(replay.started).arg(replay.pairs.size()));
+        dialog.executionStage=args.first();
+        updateExecution();
         proc.start("make",args);
     };
     runNext=[=,&last,&replay,&dialog]{
@@ -1503,6 +1683,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 return;
             }
             registry=disk.registered;
+            dialog.launchedRecipe=disk.recipe.identity;
         }
         const auto candidates=selected ? QList<RunPair>{{output->testcase(),output->seed()}} : last.regression.retries;
         for (const auto& pair:candidates) {
@@ -1524,6 +1705,11 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         if (dialog.updatePrimary) dialog.updatePrimary();
         dialog.singleTarget=false;
         dialog.requestTarget="replay";
+        dialog.executionStage.clear();
+        dialog.executionStart=QDateTime::currentDateTime();
+        dialog.executionClock.restart();
+        dialog.executionDuration=-1;
+        if (strict) executionTimer->start();
         dialog.exitCode=-1;
         dialog.clock.restart();
         dialog.passMarkers=0;
@@ -1626,6 +1812,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     });
     QObject::connect(start,&QPushButton::clicked,&dialog,[=,&dialog,&last,&proc,&compiling,&afterCompile]{
         if (!dialog.canLeave()) return;
+        const auto displayedRecipe=*recipe;
+        const auto displayedRevision=dialog.view.document.value("_revision");
         if (strict && snapshot) dialog.refresh(snapshot());
         if (isPending() && (!ack->isChecked() || dialog.confirmation!=gateKey(dialog.view))) return;
         const auto t=target->currentText();
@@ -1637,18 +1825,27 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         };
         if (strict) {
             disk=readDiskInputs(projectRoot);
+            if (disk.recipe.identity!=displayedRecipe.identity || !disk.recipe.error.isEmpty()) {
+                *recipe=disk.recipe;
+                ack->setChecked(false);
+                if (dialog.updatePrimary) dialog.updatePrimary();
+                return invalid(disk.error.isEmpty()?"Makefile 路径或内容已变化；已重新展示，请核对后再点运行。":
+                    "无法核对磁盘工程    "+disk.error);
+            }
             if (!disk.error.isEmpty()) return invalid("无法核对磁盘工程    "+disk.error);
-            if (disk.revision!=dialog.view.document["_revision"]) {
+            if (disk.revision!=dialog.view.document["_revision"] || disk.revision!=displayedRevision) {
                 ack->setChecked(false);
                 return invalid("磁盘版本已变化，请重新加载后重试");
             }
-            if (!disk.standard && disk.makeIdentity!=dialog.acceptedMake) {
-                dialog.pendingMake=disk.makeIdentity;
-                trust->setChecked(false);
-                trust->show();
-                return invalid("此操作将执行工程自定义命令。核对 Makefile 后确认。");
+            if (!recipeBlock().isEmpty()) return invalid(recipeBlock());
+            if (!disk.standard) {
+                // Inherited make options can inject a second Makefile or
+                // change a command the user just reviewed.
+                const auto currentEnv=environment();
+                for (const auto key:{"MAKEFLAGS","MFLAGS","GNUMAKEFLAGS","MAKEFILES"})
+                    if (!currentEnv.value(key).isEmpty())
+                        return invalid(QString("外部 %1 可能更改已展示的 Makefile，未启动。").arg(key));
             }
-            if (disk.standard) trust->hide();
         }
         QStringList args{t,"MODE="+mode->currentText()};
         auto append=[&](QString key,QString value,QString pattern,bool optional=false){
@@ -1684,7 +1881,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             if (strict) {
                 for (const auto& n:names) if (!disk.registered.contains(n))
                     return invalid("无法回归未注册或失效的磁盘用例    "+n);
-                if (!disk.standard) return invalid("当前 Makefile 未通过名单与种子传递核验，未启动回归");
+                if (!disk.recipe.regressionProtocol) return invalid("当前 Makefile 未通过名单与种子传递核验，未启动回归");
                 const auto currentEnv=environment();
                 for (const auto key:{"MAKEFLAGS","MFLAGS","GNUMAKEFLAGS","MAKEFILES"})
                     if (!currentEnv.value(key).isEmpty())
@@ -1742,6 +1939,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         }
         if (strict) waveDir=explicitWave;
         if (!waveDir.isEmpty()) args<<"WAVE_DIR=wave/"+waveDir;
+        if (strict && !disk.standard) args+=customOptions();
         last={};
         last.runId=runId;
         last.evidenceDir=evidenceDir;
@@ -1752,6 +1950,12 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         queueRows->clear();
         queue->clear();
         dialog.requestTarget=t;
+        dialog.executionStage.clear();
+        dialog.executionStart=QDateTime::currentDateTime();
+        dialog.executionClock.restart();
+        dialog.executionDuration=-1;
+        if (strict) executionTimer->start();
+        dialog.launchedRecipe=disk.recipe.identity;
         dialog.exitCode=-1;
         dialog.clock.restart();
         dialog.startedAt=QDateTime::currentDateTime();
@@ -1798,7 +2002,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         dialog.passLine.clear();
         if (onBusy) onBusy(true);
         if (strict) refreshQueue();
-        if (t!="all" && t!="sim" && t!="comp") return launch(args);
+        if ((strict && !disk.standard) || (t!="all" && t!="sim" && t!="comp")) return launch(args);
 
         // Fast mode always goes through the native compiler cache. Wave and
         // coverage builds also require databases we cannot certify here.
@@ -1845,12 +2049,13 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 availableCases=next;
             }
             ack->setChecked(false);
+            if (strict) *recipe=selectMake(projectRoot,current.document["dut"]["module"].toString());
         }
         ack->setVisible(isPending());
         preview->setVisible(isPending() && allowJump);
         if (dialog.updatePrimary) dialog.updatePrimary();
         updateNotice();
-        start->setEnabled(!isPending() || ack->isChecked());
+        updateStart();
         links(true);
     };
     auto updateWork=[=]{
@@ -1891,7 +2096,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             tc->setCurrentIndex(i);
         }
         if (dialog.configure) dialog.configure(!launchNow);
-        if (launchNow && start->isEnabled()) start->click();
+        if (launchNow && !hasCustom() && start->isEnabled()) start->click();
     };
     dialog.failures=[=](bool only){output->restoreSelection(only);};
     updateWork();

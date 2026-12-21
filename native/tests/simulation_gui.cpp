@@ -465,7 +465,8 @@ gui:
     }
     QFile script(a+"/sim/Makefile");
     if (!script.open(QIODevice::WriteOnly)) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
-    script.write("all:\n\t@echo 'active-run'; sleep 0.2\n\t@echo '  tc_sanity SEED=11 : FAIL'\n");
+    script.write("all:\n\t@printf '%s\\n' \"$$PWD\" '$(MAKEFILE_LIST)' '$(TC)' '$(MODE)' >> launch-count\n"
+                 "\t@echo 'active-run'; sleep 0.2\n\t@echo '  tc_sanity SEED=11 : FAIL'\n");
     script.close();
     svut::desktop::Window window;
     window.show();
@@ -481,16 +482,22 @@ gui:
     auto start=panel->findChild<QPushButton*>("start");
     auto tcCombo=panel->findChild<QComboBox*>("testcase");
     tcCombo->setCurrentText("tc_sanity");
-    start->click();
-    auto trust=panel->findChild<QCheckBox*>("confirmMakefile");
-    if (!trust || !trust->isVisible() || window.loading()) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
-    trust->click();
-    start->click();
+    auto recipe=panel->findChild<QLabel*>("runRecipeSummary");
+    if (!start->text().contains("运行此自定义 Makefile") || !recipe || !recipe->isVisible() ||
+        !recipe->text().contains(a+"/sim/Makefile") || panel->findChild<QCheckBox*>("confirmMakefile")) {
+        qWarning()<<"Custom recipe was not displayed before the first click"; return 1;
+    }
+    QTest::mouseClick(start,Qt::LeftButton);
     window.openProject(b);
     const bool guarded=!window.close() && window.project()==a && !start->isEnabled();
     if (!QTest::qWaitFor([&]{return start->isEnabled();},5000)) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
     auto results=panel->findChild<QTreeWidget*>("results");
-    ok=guarded && results->topLevelItemCount()==1 &&
+    QFile invocation(a+"/sim/launch-count");
+    if (!invocation.open(QIODevice::ReadOnly)) return 1;
+    const auto performed=invocation.readAll().split('\n');
+    ok=guarded && performed.size()==5 && performed.at(0)==QFile::encodeName(a+"/sim") &&
+       performed.at(1)==QFile::encodeName(a+"/sim/Makefile") && performed.at(2)=="tc_sanity" &&
+       performed.at(3)=="normal" && results->topLevelItemCount()==1 &&
        panel->findChild<QLabel*>("runStatus")->text().contains("未通过");
     if (ok) {
         results->setCurrentItem(results->topLevelItem(0));
