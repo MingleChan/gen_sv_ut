@@ -1,0 +1,20 @@
+FAIL S1 navigation has a visible drag handle
+portDirectionFilter required 56 available 51
+portPurposeFilter required 56 available 51
+FAIL S2 DUT current labels fit actual style text rectangle
+FAIL S3 instructions delete is reachable
+FAIL S3 stimulus delete is reachable
+FAIL S3 testcases delete is reachable
+FAIL S4 instruction page is named 指令与采样
+FAIL S5 configured stimulus rows cannot be edited inline
+FAIL S5 clicking the signal text opens its menu
+工程中已存在同名的已注册用例。
+FAIL S6a A draft delete and immediately add same registration
+工程中已存在同名的已注册用例。
+FAIL S6b B managed delete and immediately add same registration
+FAIL S7 review is visible and allows a real navigation click without modal
+FAIL S8 no duplicate output excerpt
+"—" "—" "—"
+FAIL S9 single run keeps testcase count and original seed; source unchanged
+FAIL S10 redundant issues page not in navigation
+PASS S0 A/B/C immutable without explicit write

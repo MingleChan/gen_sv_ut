@@ -1,0 +1,50 @@
+# V2.1 验收记录
+
+实施起点：`1a5abfd699248727f06bebbd32c0242a92bc08de`。相对审计的
+`d1f1abe` 只有 V2.1 计划文档，应用源码未变。
+
+## S0：基线与复现
+
+环境：Linux Debian 13、GCC 14、Qt 6.8.2、offscreen、中文字体、DPR 1。
+测试启动桌面程序所用的真实 Qt Window；不是 Windows 桌面或 EL7 X11。
+本环境 Xvfb 启动报无法建立监听 socket。真实 UVS/UVD 未测。
+
+使用公开的 `examples/demo_alu.sv` 创建独立临时工程 A（草稿）、
+B（确认写回并重新打开）、C（另有手写用例与外部约束）。
+按工作区隔离设置、数据、PATH、工作目录；生成逐文件 SHA-256 清单。
+无确认操作时断言三组清单均保持一致。基线和候选使用不同构建目录。
+
+```sh
+cmake -S . -B build-v21-base -DSVUT_GUI=ON -DBUILD_TESTING=ON
+cmake --build build-v21-base --parallel 2
+cmake --build build-v21-base --target v21_workflows
+ctest --test-dir build-v21-base --output-on-failure
+# offscreen 下，使用足以覆盖整个窗口的 1600x1000 DPR 1 画布。
+# 也可以在真实桌面直接运行，窗口要完全可见。
+SVUT_TEST_SHA=1a5abfd build-v21-base/v21_workflows \
+  build-v21-base/gen_sv_ut examples/demo_alu.sv evidence/S0
+```
+
+Qt offscreen 画布配置：`QT_QPA_PLATFORM=offscreen:configfile=/path/to/screen.json`；
+`screen.json` 内容为
+`{"screens":[{"name":"SVUT Test Display","x":0,"y":0,"width":1600,"height":1000,"logicalDpi":96,"logicalBaseDpi":96,"dpr":1.0}],"synchronousWindowSystemEvents":true}`。
+
+实测：[失败记录](v2.1-evidence/S0-baseline.log)。复现工具退出 1；这是失败，
+不是 CTest 的 WILL_FAIL 通过项。既有 CTest 首轮 29/30，`view_state` 的
+右键后用途为“追踪标记”的断言失败；需在相同画布与字体下复核，不能删除。
+
+|阶段|基线操作 / 结果|截图（名称前缀）|
+|---|---|---|
+|S1|检查导航与正文分界；无拖柄|待候选拖动对照|
+|S2|鼠标点 DUT；两个下拉文字需 56 px，文本区只有 51 px|S2-ports|
+|S3|分别点选指令、激励、TC；删除按钮未命中可见区域|S4-instructions / S5-stimulus|
+|S4|鼠标进入指令；页面没有使用新名称|S4-instructions|
+|S5|选已配置激励；取值列可直接编辑；点击信号文字区不开弹层|S5-stimulus|
+|S6a/S6b|A/B 各选中 add_carry、按 Delete、点新增、输入 TC_ADD_CARRY；均被“工程中已存在同名的已注册用例”拒绝|S6a-A-draft / S6b-B-managed|
+|S7|点击顶部审阅；激活模态窗口，不能在保留计划时离开|S7-review|
+|S8|鼠标进入运行页；仍有第二份实时输出容器|S8-run|
+|S9|读 v1 单跑记录后点历史；用例数、原 seed、通过数显示为 —|S9-history|
+|S10|还能从导航进入独立同步提示页|待 S10 清理对比|
+
+这些是基线检查，不是 S1–S10 的最终验收。各阶段仍需按计划扩展反例与
+行级签收，尤其是身份 JSON 不变、受管重建事务、待审阅过期、历史完整归并。

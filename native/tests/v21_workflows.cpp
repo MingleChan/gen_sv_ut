@@ -1,0 +1,303 @@
+// Strict V2.1 acceptance probes. Nonzero is a failure, not an expected-success
+// inversion. Use public RTL in a fresh workspace; never touch an open project.
+#include "gui/editor.hpp"
+#include "gui/window.hpp"
+#include <QtTest>
+#include <QtWidgets>
+#include <tuple>
+
+using namespace svut::desktop;
+
+namespace {
+QByteArray read(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    return file.readAll();
+}
+bool write(const QString& path, const QByteArray& contents) {
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write(contents)==contents.size();
+}
+QJsonObject inventory(const QString& root) {
+    QJsonObject result;
+    QDirIterator files(root, QDir::Files | QDir::Hidden | QDir::NoSymLinks, QDirIterator::Subdirectories);
+    while (files.hasNext()) {
+        const auto file=files.next();
+        result.insert(QDir(root).relativeFilePath(file),
+                      QString::fromLatin1(QCryptographicHash::hash(read(file),QCryptographicHash::Sha256).toHex()));
+    }
+    return result;
+}
+bool pointHits(QWidget* w, QPoint point) {
+    if (!w || !w->isVisible() || !w->isEnabled() || !w->rect().contains(point)
+        || !w->visibleRegion().contains(point)) return false;
+    auto* target=QApplication::widgetAt(w->mapToGlobal(point));
+    return target && (target==w || w->isAncestorOf(target));
+}
+bool click(QWidget* w) {
+    QApplication::processEvents();
+    if (!w || !pointHits(w,w->rect().center())) return false;
+    QTest::mouseClick(w,Qt::LeftButton,Qt::NoModifier,w->rect().center());
+    return true;
+}
+bool page(Window& w, Page target) {
+    auto* nav=w.findChild<QListWidget*>("navigation");
+    if (!nav) return false;
+    for (int i=0; i<nav->count(); ++i) {
+        auto* item=nav->item(i);
+        if (item->data(Qt::UserRole).toInt()!=target) continue;
+        nav->scrollToItem(item);
+        QApplication::processEvents();
+        const auto rect=nav->visualItemRect(item);
+        const QPoint point(rect.center().x(),rect.bottom()-20);
+        if (nav->itemAt(point)!=item || !pointHits(nav->viewport(),point)) return false;
+        QTest::mouseClick(nav->viewport(),Qt::LeftButton,Qt::NoModifier,point);
+        return w.currentPage()==target;
+    }
+    return false;
+}
+bool row(QTableView* view, const QString& text) {
+    if (!view || !view->model()) return false;
+    for (int i=0; i<view->model()->rowCount(); ++i) {
+        const auto index=view->model()->index(i,0);
+        if (index.data().toString().compare(text,Qt::CaseInsensitive)!=0) continue;
+        view->scrollTo(index);
+        QApplication::processEvents();
+        const auto point=view->visualRect(index).center();
+        if (view->indexAt(point)!=index || !pointHits(view->viewport(),point)) return false;
+        QTest::mouseClick(view->viewport(),Qt::LeftButton,Qt::NoModifier,point);
+        return view->currentIndex().row()==i;
+    }
+    return false;
+}
+bool run(const QString& program,const QStringList& args,const QString& cwd,QByteArray* output=nullptr) {
+    QProcess child;
+    child.setWorkingDirectory(cwd);
+    child.start(program,args);
+    if (child.waitForFinished(15000) && child.exitStatus()==QProcess::NormalExit && child.exitCode()==0) {
+        if (output) *output=child.readAllStandardOutput();
+        return true;
+    }
+    qWarning().noquote()<<child.errorString()<<child.readAllStandardError()<<child.readAllStandardOutput();
+    return false;
+}
+QJsonObject draft() {
+    auto instruction=[](QString name,QString cond) {
+        return QJsonObject{{"name",name},{"beats","1"},{"lat","2"},{"cond",cond}};
+    };
+    auto testcase=[](QString name,QString kind,QJsonArray custom={}) {
+        return QJsonObject{{"name",name},{"kind",kind},{"custom",custom},
+            {"rm_code","virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);\n"
+                       "    exp_txn.check_result_o = 1'b1;\nendfunction\n"}};
+    };
+    return {{"gui",QJsonObject{{"draft",true},{"in_cond","valid_i"},
+        {"instrs",QJsonArray{instruction("ADD","valid_i && !opcode_i"),instruction("XOR","valid_i && opcode_i")}},
+        {"stim",QJsonArray{QJsonObject{{"sig","data_a_i"},{"typ","inside"},{"val","[0:127]"}},
+                          QJsonObject{{"sig","valid_i"},{"typ","dist"},{"val","0:90, 1:10"}}}},
+        {"cases",QJsonArray{testcase("add_smoke","ADD"),testcase("add_carry","ADD",
+            {QJsonObject{{"sig","data_a_i"},{"val","16'hffff"}}}),testcase("xor_mask","XOR")}}}}};
+}
+}
+
+int main(int argc,char** argv) {
+    QTemporaryDir tmp;
+    if (!tmp.isValid() || argc!=4) return 2;
+    const auto original=QDir::current();
+    const auto cli=original.absoluteFilePath(QString::fromLocal8Bit(argv[1]));
+    const auto rtl=original.absoluteFilePath(QString::fromLocal8Bit(argv[2]));
+    const auto output=original.absoluteFilePath(QString::fromLocal8Bit(argv[3]));
+    QDir().mkpath(output);
+    qputenv("XDG_CONFIG_HOME",QFile::encodeName(tmp.filePath("settings")));
+    qputenv("XDG_DATA_HOME",QFile::encodeName(tmp.filePath("data")));
+#ifdef Q_OS_WIN
+    qputenv("APPDATA",QFile::encodeName(tmp.filePath("data")));
+    qputenv("LOCALAPPDATA",QFile::encodeName(tmp.filePath("data")));
+#endif
+    QStandardPaths::setTestModeEnabled(false);
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,tmp.filePath("settings"));
+    QSettings::setPath(QSettings::IniFormat,QSettings::SystemScope,tmp.filePath("system-settings"));
+    QSettings::setPath(QSettings::NativeFormat,QSettings::UserScope,tmp.filePath("settings"));
+    QDir::setCurrent(tmp.path());
+    QApplication app(argc,argv);
+    QCoreApplication::setOrganizationName("SVUT-V21-Test");
+    QCoreApplication::setApplicationName("Workflow");
+    qputenv("PATH",QFile::encodeName(tmp.path()));
+    auto setup=[&](const QString& name,bool managed,bool external) {
+        const auto root=tmp.filePath(name);
+        const auto cfg=root+"/ut_gui_config.json";
+        if (!run(cli,{"-f",rtl,"-o",root},tmp.path())
+            || !write(cfg,QJsonDocument(draft()).toJson())) return QString{};
+        if (managed) {
+            QByteArray exported;
+            if (!run(cli,{"sync",root},tmp.path(),&exported)) return QString{};
+            auto doc=QJsonDocument::fromJson(exported).object();
+            const auto input=tmp.filePath(name+".json");
+            if (doc.isEmpty() || !write(input,QJsonDocument(doc).toJson())
+                || !run(cli,{"patch",root,input,"--apply"},tmp.path())) return QString{};
+        }
+        if (external && (!write(root+"/tb/tests/tc_manual.sv",
+                "class tc_manual extends base_test;\n  `DUT_REGISTER_TEST(tc_manual)\nendclass\n")
+            || !write(root+"/tb/tests/external.svh","// hand-written constraint fixture\n"))) return QString{};
+        return root;
+    };
+    const auto a=setup("A-draft",false,false), b=setup("B-managed",true,false),
+               c=setup("C-external",true,true);
+    if (a.isEmpty() || b.isEmpty() || c.isEmpty()) return 2;
+    const QJsonObject originals{{"A",inventory(a)},{"B",inventory(b)},{"C",inventory(c)}};
+    if (!write(output+"/inventory.json",QJsonDocument(originals).toJson())) return 2;
+    const auto sha=qEnvironmentVariable("SVUT_TEST_SHA","unlabelled");
+    Window w;
+    w.setGeometry(30,32,1320,780);
+    w.show();
+    if (!QTest::qWaitForWindowExposed(&w)) return 2;
+    w.openProject(a);
+    if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==a;},10000)) return 2;
+    auto* table=w.findChild<QTableView*>("workingTable");
+    if (!table) return 2;
+    int failures=0;
+    auto check=[&](const QString& id,bool ok) {
+        qInfo().noquote()<<(ok?"PASS":"FAIL")<<id;
+        if (!ok) ++failures;
+    };
+    auto shot=[&](const QString& scenario) {
+        QApplication::processEvents();
+        const auto name=QString("%1-%2-%3-%4x%5-dpr%6-light.png")
+            .arg(scenario,sha,QGuiApplication::platformName()).arg(w.width()).arg(w.height()).arg(w.devicePixelRatioF());
+        if (auto* modal=QApplication::activeModalWidget())
+            return modal->grab().save(QDir(output).filePath(name));
+        return w.grab().save(QDir(output).filePath(name));
+    };
+    auto button=[&](const char* id){return w.findChild<QPushButton*>(id);};
+
+    check("S1 navigation has a visible drag handle", [&]{
+        auto* side=w.findChild<QWidget*>("side");
+        auto* split=side?qobject_cast<QSplitter*>(side->parentWidget()):nullptr;
+        if (!split || split->count()!=2 || !split->handle(1) || !split->widget(1)) return false;
+        auto* handle=split->handle(1);
+        const auto anchor=handle->rect().center();
+        if (!pointHits(handle,anchor) || handle->width()<6) return false;
+        const int old=side->width(), other=split->widget(1)->width();
+        QTest::mousePress(handle,Qt::LeftButton,Qt::NoModifier,anchor);
+        QTest::mouseMove(handle,anchor+QPoint(76,0));
+        QTest::mouseRelease(handle,Qt::LeftButton,Qt::NoModifier,anchor);
+        return qAbs(side->width()-268)<=2 && qAbs(side->width()+split->widget(1)->width()-old-other)<=2;
+    }());
+
+    if (!page(w,Ports)) return 2;
+    check("S2 DUT current labels fit actual style text rectangle", [&]{
+        bool all=true;
+        for (auto id:{"portDirectionFilter","portPurposeFilter"}) {
+            auto* combo=w.findChild<QComboBox*>(id);
+            if (!combo || !pointHits(combo,combo->rect().center())) return false;
+            QStyleOptionComboBox option;
+            option.initFrom(combo);
+            option.currentText=combo->currentText();
+            const auto text=combo->fontMetrics().horizontalAdvance(option.currentText);
+            const auto room=combo->style()->subControlRect(QStyle::CC_ComboBox,&option,
+                QStyle::SC_ComboBoxEditField,combo).width();
+            qInfo()<<id<<"required"<<text<<"available"<<room;
+            all &= room>=text;
+        }
+        return all;
+    }());
+    if (!shot("S2-ports")) return 2;
+
+    for (auto [target,key,name]:{std::tuple{Instructions,"S3 instructions","ADD"},
+                                 std::tuple{Stimulus,"S3 stimulus","data_a_i"},
+                                 std::tuple{Cases,"S3 testcases","add_carry"}}) {
+        if (!page(w,target) || !row(table,name)) return 2;
+        auto* remove=button("remove");
+        check(QString(key)+" delete is reachable",remove && pointHits(remove,remove->rect().center()));
+    }
+    if (!page(w,Instructions)) return 2;
+    check("S4 instruction page is named 指令与采样",
+          w.findChild<QLabel*>("heading") && w.findChild<QLabel*>("heading")->text()=="指令与采样");
+    if (!shot("S4-instructions") || !page(w,Stimulus) || !row(table,"data_a_i")) return 2;
+    check("S5 configured stimulus rows cannot be edited inline",
+          !table->model()->index(table->currentIndex().row(),2).flags().testFlag(Qt::ItemIsEditable));
+    auto* pin=w.findChild<QComboBox*>("stimSignal");
+    check("S5 clicking the signal text opens its menu",
+          pin && click(pin->lineEdit()) && QTest::qWaitFor([&]{return pin->view()->isVisible();},500));
+    if (pin) pin->hidePopup();
+    if (!shot("S5-stimulus")) return 2;
+
+    for (const auto& [root,key]:{std::pair{a,"S6a A draft"},std::pair{b,"S6b B managed"}}) {
+        if (w.project()!=root) {
+            w.openProject(root);
+            if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==root;},10000)) return 2;
+        }
+        if (!page(w,Cases) || !row(table,"add_carry")) return 2;
+        const auto before=table->model()->rowCount();
+        // Baseline barrier S3 must not mask the form regression. Use the user
+        // shortcut with table focus (rather than activating a hidden button).
+        if (!table->hasFocus()) return 2;
+        QTest::keyClick(table,Qt::Key_Delete);
+        const bool removed=QTest::qWaitFor([&]{return table->model()->rowCount()==before-1;},500);
+        const auto* add=button("caseAddShortcut");
+        if (!removed || !add || !click(button("caseAddShortcut"))) {
+            qInfo()<<key<<"rows before/after"<<before<<table->model()->rowCount();
+            check(QString(key)+" remove via keyboard then reopen form",false);
+            if (auto* undo=w.findChild<QUndoStack*>()) undo->setIndex(undo->cleanIndex());
+            continue;
+        }
+        auto* name=w.findChild<QLineEdit*>("caseName");
+        auto* kind=w.findChild<QComboBox*>("caseInstruction");
+        if (!name || !kind || !click(name)) return 2;
+        QTest::keyClicks(name,"TC_ADD_CARRY");
+        kind->setCurrentText("ADD");
+        if (!click(button("caseFormApply"))) return 2;
+        auto* error=w.findChild<QLabel*>("caseFormError");
+        if (error && error->isVisible()) qInfo().noquote()<<error->text();
+        check(QString(key)+" delete and immediately add same registration",
+              table->model()->rowCount()==before);
+        if (!shot(QString(key).replace(' ','-'))) return 2;
+        if (button("caseFormCancel")->isVisible()) click(button("caseFormCancel"));
+        auto* undo=w.findChild<QUndoStack*>();
+        if (undo) undo->setIndex(undo->cleanIndex());
+    }
+    if (!page(w,Overview)) return 2;
+    bool observed=false, modal=false, canLeave=false;
+    QTimer watcher;
+    QObject::connect(&watcher,&QTimer::timeout,&w,[&]{
+        if (auto* dialog=QApplication::activeModalWidget()) {
+            observed=true;
+            modal=true;
+            shot("S7-review");
+            QTest::keyClick(dialog,Qt::Key_Escape);
+        } else if (auto* files=w.findChild<QAbstractItemView*>("reviewTable"); files && files->isVisible()) {
+            observed=true;
+            shot("S7-review");
+            canLeave=page(w,Ports);
+        }
+        if (observed) watcher.stop();
+    });
+    w.openProject(a);
+    if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==a;},10000)) return 2;
+    watcher.start(10);
+    const bool initiated=click(button("preview"));
+    if (initiated) observed=QTest::qWaitFor([&]{return observed;},3000);
+    watcher.stop();
+    check("S7 review is visible and allows a real navigation click without modal",initiated && observed && !modal && canLeave);
+    if (!page(w,Regression)) return 2;
+    check("S8 no duplicate output excerpt",!w.findChild<QPlainTextEdit*>("runExcerpt"));
+    if (!shot("S8-run")) return 2;
+
+    const auto data=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    const auto digest=QCryptographicHash::hash(QFileInfo(a).canonicalFilePath().toUtf8(),QCryptographicHash::Sha256).toHex();
+    const auto dir=data+"/runs/"+QString::fromLatin1(digest);
+    const QByteArray legacy=R"json({"version":1,"runId":"baseline-single","target":"sim","testcase":"tc_add_smoke","seed":"00102","pairs":[],"total":0})json";
+    if (!QDir().mkpath(dir) || !write(dir+"/001.json",legacy) || !page(w,History)) return 2;
+    auto* records=w.findChild<QTreeWidget*>("runHistoryList");
+    if (!records || records->topLevelItemCount()!=1) return 2;
+    auto* record=records->topLevelItem(0);
+    qInfo()<<record->text(1)<<record->text(2)<<record->text(3);
+    check("S9 single run keeps testcase count and original seed; source unchanged",
+          record->text(1)=="1" && record->text(2).contains("00102") && read(dir+"/001.json")==legacy);
+    if (!shot("S9-history")) return 2;
+    check("S10 redundant issues page not in navigation",!page(w,Issues));
+    check("S0 A/B/C immutable without explicit write",
+          inventory(a)==originals.value("A").toObject() && inventory(b)==originals.value("B").toObject()
+          && inventory(c)==originals.value("C").toObject());
+    return failures?1:0;
+}
