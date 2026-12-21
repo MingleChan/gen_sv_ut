@@ -1,3 +1,4 @@
+#include "gui/workspace_split.hpp"
 #include "gui/review.hpp"
 #include "gui/review_ui.hpp"
 #include "gui/studio.hpp"
@@ -318,7 +319,17 @@ bool Pending::review(QWidget* owner) const {
     if (conflict) body->addWidget(label("×   磁盘与草稿中的字段不同。确认前不会更新配置；磁盘源文件不会被改写。","danger",true));
     else if (restoring) body->addWidget(label("△   恢复原文件并移除上次新增的文件；当前版本也会备份。","notice",true));
 
-    auto indexCard=card(body,0,0);
+    auto split=new WorkspaceSplit("reviewFilesDiff");
+    auto splitHost=[split] {
+        auto panel=new QWidget;
+        auto layout=new QVBoxLayout(panel);
+        layout->setContentsMargins(0,0,0,0);
+        split->addWidget(panel);
+        return layout;
+    };
+    split->setHandleWidth(12);
+    body->addWidget(split,1);
+    auto indexCard=card(splitHost(),1,0);
     auto indexTitle=new QHBoxLayout;
     indexTitle->setContentsMargins(16,0,16,0);
     indexTitle->setSpacing(9);
@@ -362,7 +373,8 @@ bool Pending::review(QWidget* owner) const {
     if (files.isEmpty()) index->setFixedHeight(36);
     indexCard->addWidget(index);
 
-    auto detail=card(body,1);
+    auto detail=card(splitHost(),1);
+    split->configure("review/files-diff",Qt::Vertical,dialog.width()<950,3850);
     auto detailHead=new QHBoxLayout;
     auto name=label({},"heading");
     name->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);

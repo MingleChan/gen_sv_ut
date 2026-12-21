@@ -132,9 +132,10 @@ void Window::rememberView(bool saveLayout) {
         }
         layout.sort=keys.value(header->sortIndicatorSection());
         layout.descending=header->sortIndicatorOrder()==Qt::DescendingOrder;
-        layout.sections=tableSplit->sizes();
-        const auto sizes=contentSplit->sizes();
-        if (sizes.size()==2) layout.inspector=sizes.last();
+        // Preserve legacy settings for rollback. Version 3 splitters manage
+        // their own proportions independently of automatic table resizing.
+        layout.sections=prior.sections;
+        layout.inspector=prior.inspector;
         viewState->stageLayout(page,viewNarrow,layout);
     }
     const bool ports=viewPage==Ports;
@@ -205,17 +206,6 @@ void Window::restoreView(int page) {
     portPurpose->setCurrentIndex(qMax(0,portPurpose->findData(prefFilter.purpose)));
     proxy->search(prefFilter.query,page==Ports?portDirection->currentData().toString():QString{},
                    page==Ports?portPurpose->currentData().toString():QString{});
-    const auto sizes=tableSplit->sizes();
-    if (!prefs.sections.empty() && prefs.sections.size()==sizes.size()) {
-        int visible=0;
-        for (int i=0;i<tableSplit->count();++i) if (!tableSplit->widget(i)->isHidden()) ++visible;
-        const auto nonzero=std::count_if(prefs.sections.cbegin(),prefs.sections.cend(),[](int size){return size>0;});
-        if (visible==nonzero) tableSplit->setSizes(prefs.sections);
-    }
-    if (prefs.inspector>0 && !inspector->isHidden() && contentSplit->count()==2) {
-        const int extent=contentSplit->orientation()==Qt::Horizontal?contentSplit->width():contentSplit->height();
-        if (extent>prefs.inspector+100) contentSplit->setSizes({extent-prefs.inspector,prefs.inspector});
-    }
     const auto session=viewState->sessionFor(key);
     selection->clearSelection();
     QModelIndex current, top;

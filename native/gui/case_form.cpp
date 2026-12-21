@@ -1,3 +1,4 @@
+#include "gui/workspace_split.hpp"
 #include "gui/case_form.hpp"
 #include "gui/editor.hpp"
 #include "gui/quick_values.hpp"
@@ -716,7 +717,6 @@ void Window::fitCasePane() {
     const int mode=local?(batch?3:instruction?2:1):0;
     const auto orientation=local && !batch && width()>=1050?Qt::Horizontal:Qt::Vertical;
     const bool dark=theme==1 || (theme==2 && qApp->palette().color(QPalette::Window).lightness()<128);
-    const bool changed=caseSurface!=mode || split->orientation()!=orientation;
     const int display=local && !batch && orientation==Qt::Horizontal?currentPage():-1;
     if(caseColumnPresentation!=display) {
         const QSignalBlocker header(table->horizontalHeader());
@@ -804,23 +804,13 @@ void Window::fitCasePane() {
             rowsHeader->setProperty("caseRowHeight",QVariant{});
         }
     }
-    if(!changed) return;
-    if(split->orientation()!=orientation) split->setOrientation(orientation);
-    if(orientation==Qt::Horizontal) {
-        const auto sizeList=[this,split,mode,instruction]{
-            if(mode!=caseSurface || split->orientation()!=Qt::Horizontal) return;
-            const auto preferred=viewState?viewState->layout(instruction?u"instructions":u"cases",viewNarrow).sections:QList<int>{};
-            const int target=preferred.size()==3 && preferred[0]>0 && preferred[1]==0 && preferred[2]>0?
-                qBound(220,preferred[0],qMax(split->width()-300,220)):instruction?264:324;
-            const int extent=qMax(split->width(),target+300);
-            split->setSizes({target,0,extent-target-16});
-        };
-        sizeList();
-        // A newly hidden shared inspector can widen the canvas after this
-        // call. Anchor the reference-size card after that layout completes.
-        QTimer::singleShot(0,split,sizeList);
-    } else if (batch) split->setSizes({230,0,360});
-    else if (local) split->setSizes({195,0,360});
+    if (auto* managed=dynamic_cast<WorkspaceSplit*>(split)) {
+        const bool narrow=width()<1050;
+        const auto scope=local?(instruction?"instructions/rm":batch?"cases/batch":"cases/details")
+                              :"workspace/table-stack";
+        managed->configure(scope,orientation,narrow,orientation==Qt::Horizontal?
+                            (instruction?2500:3100):(batch?3900:3500));
+    }
 }
 
 void Window::initCaseControls(QToolBar* toolbar) {

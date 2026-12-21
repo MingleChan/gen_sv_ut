@@ -170,19 +170,95 @@ int main(int argc,char** argv) {
     };
     auto button=[&](const char* id){return w.findChild<QPushButton*>(id);};
 
-    check("S1 navigation has a visible drag handle", [&]{
+    auto drag=[&](QSplitter* split,int amount) {
+        if (!split || !split->isVisible()) {
+            qInfo()<<"Splitter missing or hidden"<<(split?split->objectName():QString{});
+            return false;
+        }
+        QApplication::processEvents();
+        QList<int> shown;
+        for (int i=0;i<split->count();++i) if (split->widget(i)->isVisible()) shown<<i;
+        if (shown.size()!=2) {
+            qInfo()<<split->objectName()<<"visible children"<<shown;
+            return false;
+        }
+        auto* handle=split->handle(shown.last());
+        if (!handle) return false;
+        const auto start=handle->rect().center();
+        if (!pointHits(handle,start) || split->handleWidth()<6) {
+            const auto hit=QApplication::widgetAt(handle->mapToGlobal(start));
+            qInfo()<<split->objectName()<<handle->geometry()<<"hit"<<(hit?hit->objectName():QString{});
+            return false;
+        }
+        const auto distance=split->orientation()==Qt::Horizontal?QPoint(amount,0):QPoint(0,amount);
+        const auto before=split->sizes();
+        QTest::mousePress(handle,Qt::LeftButton,Qt::NoModifier,start);
+        QTest::mouseMove(handle,start+distance);
+        QTest::mouseRelease(handle,Qt::LeftButton,Qt::NoModifier,start);
+        const auto after=split->sizes();
+        const int d1=after.value(shown.first())-before.value(shown.first());
+        const int d2=after.value(shown.last())-before.value(shown.last());
+        qInfo()<<split->objectName()<<before<<after;
+        return qAbs(d1-amount)<=2 && qAbs(d1+d2)<=2;
+    };
+    check("S1 navigation 192 → 268 via visible drag, conserved total", [&]{
         auto* side=w.findChild<QWidget*>("side");
         auto* split=side?qobject_cast<QSplitter*>(side->parentWidget()):nullptr;
-        if (!split || split->count()!=2 || !split->handle(1) || !split->widget(1)) return false;
-        auto* handle=split->handle(1);
-        const auto anchor=handle->rect().center();
-        if (!pointHits(handle,anchor) || handle->width()<6) return false;
-        const int old=side->width(), other=split->widget(1)->width();
-        QTest::mousePress(handle,Qt::LeftButton,Qt::NoModifier,anchor);
-        QTest::mouseMove(handle,anchor+QPoint(76,0));
-        QTest::mouseRelease(handle,Qt::LeftButton,Qt::NoModifier,anchor);
-        return qAbs(side->width()-268)<=2 && qAbs(side->width()+split->widget(1)->width()-old-other)<=2;
+        if (!split || !QTest::qWaitFor([&]{return side->width()==192;},800) || !drag(split,76))
+            return false;
+        if (!page(w,Ports)) return false;
+        QTest::keyClick(&w,Qt::Key_F5);
+        if (!QTest::qWaitFor([&]{return !w.loading();},10000)) return false;
+        if (!page(w,Overview) || !QTest::qWaitFor([&]{return qAbs(side->width()-268)<=2;},500)) return false;
+        w.resize(800,560);
+        if (!QTest::qWaitFor([&]{return w.width()==800 && !side->isVisible();},800)) return false;
+        if (!shot("S1-navigation-narrow")) return false;
+        w.resize(1320,780);
+        if (!QTest::qWaitFor([&]{return qAbs(side->width()-268)<=2;},800)) return false;
+        w.openProject(c);
+        if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==c && side->width()==268;},10000)) return false;
+        w.openProject(a);
+        return QTest::qWaitFor([&]{return !w.loading() && w.project()==a && side->width()==268;},10000);
     }());
+    if (qEnvironmentVariable("SVUT_V21_STAGE")=="S1") {
+        for (const auto& [target,id,delta]:{std::tuple{Overview,"overviewLower",60},
+                 std::tuple{Ports,"workspaceContentSplit",-60},std::tuple{Instructions,"configSurfaceBody",-60},
+                 std::tuple{Stimulus,"configSurfaceBody",-60},std::tuple{Cases,"studioMainSplit",60},
+                 std::tuple{History,"historyCards",60}}) {
+            const bool selected=page(w,target);
+            auto* split=w.findChild<QSplitter*>(id);
+            check(QString("S1 actual resize: ")+id,selected && drag(split,delta));
+            if (selected && !shot(QString("S1-")+id+"-"+QString::number(target))) return 2;
+        }
+        if (!page(w,Overview)) return 2;
+        bool reviewSplit=false;
+        QTimer checkReview;
+        QObject::connect(&checkReview,&QTimer::timeout,&w,[&]{
+            auto* dialog=QApplication::activeModalWidget();
+            if (!dialog) return;
+            checkReview.stop();
+            reviewSplit=drag(dialog->findChild<QSplitter*>("reviewFilesDiff"),60);
+            shot("S1-review-divider");
+            QTest::keyClick(dialog,Qt::Key_Escape);
+        });
+        checkReview.start(10);
+        if (click(button("preview"))) {
+            const bool seen=QTest::qWaitFor([&]{return !checkReview.isActive();},4000);
+            if (!seen) reviewSplit=false;
+        }
+        checkReview.stop();
+        check("S1 review files and diff draggable",reviewSplit);
+        if (!w.close()) return 2;
+        Window restarted;
+        restarted.setGeometry(30,32,1320,780);
+        restarted.show();
+        restarted.openProject(a);
+        check("S1 reopening restores 268 logical-pixel navigation",QTest::qWaitFor([&]{
+            auto* side=restarted.findChild<QWidget*>("side");
+            return !restarted.loading() && restarted.project()==a && side && qAbs(side->width()-268)<=2;
+        },10000));
+        return failures?1:0;
+    }
 
     if (!page(w,Ports)) return 2;
     check("S2 DUT current labels fit actual style text rectangle", [&]{

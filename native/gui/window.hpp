@@ -175,7 +175,7 @@ private:
     QScrollArea* configSurface=nullptr;
     QWidget *configLeft=nullptr,*stimListCard=nullptr,*stimOrderCard=nullptr;
     QLabel *configContext=nullptr,*stimCount=nullptr;
-    QBoxLayout* configColumns=nullptr;
+    QSplitter* configColumns=nullptr;
     QVBoxLayout* configLeftLayout=nullptr;
     QPushButton *configAdd=nullptr,*configAux=nullptr;
     bool configTimingOpen=false;

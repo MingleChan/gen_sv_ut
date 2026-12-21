@@ -1,3 +1,4 @@
+#include "gui/workspace_split.hpp"
 #include "gui/diagnostics.hpp"
 #include "gui/studio.hpp"
 #include "sim/sim.hpp"
@@ -791,10 +792,14 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         queueHeader->addWidget(queueMeta);
         queueBody->addLayout(queueHeader);
         queueBody->addWidget(queue,1);
-        outputRow->addWidget(queueCard,6);
-        outputRow->addWidget(output,4);
+        delete outputRow; // used only by the legacy fallback below
+        auto outputSplit=new WorkspaceSplit("runQueueContentSplit");
+        outputSplit->setHandleWidth(14);
+        outputSplit->addWidget(queueCard);
+        outputSplit->addWidget(output);
+        outputSplit->configure("run/queue-content",Qt::Horizontal,false,6000);
         outputLayout->addWidget(metrics);
-        outputLayout->addLayout(outputRow,1);
+        outputLayout->addWidget(outputSplit,1);
         outputLayout->addWidget(statusBanner);
         if (auto history=output->findChild<QPushButton*>("runHistory")) history->hide();
         surface->addWidget(rail);
@@ -844,15 +849,17 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         notice->addLayout(messages,1);
         notice->addWidget(preview);
         layout->addLayout(notice);
-        auto center=new QHBoxLayout;
-        center->setSpacing(18);
-        layout->addLayout(center,1);
-        rail->setFixedWidth(244);
+        auto center=new WorkspaceSplit("runSettingsSplit");
+        center->setHandleWidth(18);
+        layout->addWidget(center,1);
+        rail->setMinimumWidth(190);
+        rail->setMaximumWidth(410);
         settings->addWidget(section("运行设置"));
         center->addWidget(rail);
         outputLayout->addWidget(queue);
         outputLayout->addWidget(output,1);
-        center->addWidget(outputPane,1);
+        center->addWidget(outputPane);
+        center->configure("run/settings-content",Qt::Horizontal,false,2300);
     }
     auto field=[&](QString title,QWidget* control,QString id) {
         auto text=new QLabel(title);
@@ -1115,6 +1122,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         header->addWidget(cancel);
         auto reviewVersion=new QPushButton("核对磁盘版本");
         auto tuneRun=new QPushButton("调整运行设置");
+        tuneRun->setObjectName("runTuneSettings");
         guardActions->insertWidget(0,tuneRun);
         singleTop->insertWidget(singleTop->count()-1,reviewVersion);
         auto launchSingle=new QPushButton("▷  启动仿真");

@@ -1,3 +1,4 @@
+#include "gui/workspace_split.hpp"
 #include "gui/diagnostics.hpp"
 #include "gui/studio.hpp"
 #include <climits>
@@ -383,11 +384,9 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
             title->setObjectName("module");
             return title;
         };
-        regularRun=new QWidget;
-        regularRun->setObjectName("runPresentationCanvas");
-        auto pair=new QHBoxLayout(regularRun);
-        pair->setContentsMargins(0,0,0,0);
-        pair->setSpacing(14);
+        auto pair=new WorkspaceSplit("runPresentationCanvas");
+        pair->setHandleWidth(14);
+        regularRun=pair;
         resultsCard=new QWidget;
         resultsCard->setObjectName("runResultsCanvas");
         auto left=new QVBoxLayout(resultsCard);
@@ -398,9 +397,9 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         auto shortLog=makeCard(logBox);
         issueCard=makeCard(issueBox);
         terminalCard=makeCard(liveBox);
-        pair->addWidget(resultsCard,52);
-        pair->addWidget(issueCard,48);
-        pair->addWidget(terminalCard,48);
+        pair->addWidget(resultsCard);
+        pair->addWidget(issueCard);
+        pair->addWidget(terminalCard);
         left->addWidget(mainResults,3);
         left->addWidget(shortLog,1);
         resultBox->addLayout(bar);
@@ -637,6 +636,10 @@ void Diagnostics::updatePresentation() {
     terminalCard->setVisible(showProcess);
     resultsCard->setVisible(!showProcess);
     issueCard->setVisible(!showProcess);
+    if (auto* split=dynamic_cast<WorkspaceSplit*>(regularRun)) {
+        const bool narrow=window()->width()<1050;
+        split->configure("run/results-diagnostics",narrow?Qt::Vertical:Qt::Horizontal,narrow,5200);
+    }
 }
 
 void Diagnostics::openEvidence() {

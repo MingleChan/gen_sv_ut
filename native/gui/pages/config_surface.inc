@@ -37,11 +37,9 @@ void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
     configSurface->setMinimumSize(0,0);
     configSurface->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
     configSurface->setFocusPolicy(Qt::NoFocus);
-    auto stack=new QWidget;
-    stack->setObjectName("configSurfaceBody");
-    configColumns=new QBoxLayout(QBoxLayout::TopToBottom,stack);
-    configColumns->setContentsMargins(0,0,0,0);
-    configColumns->setSpacing(16);
+    auto stack=new WorkspaceSplit("configSurfaceBody");
+    configColumns=stack;
+    configColumns->setHandleWidth(16);
 
     configLeft=new QWidget;
     configLeft->setObjectName("configSurfaceLeft");
@@ -116,9 +114,9 @@ void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
     connect(caseLink,&QPushButton::clicked,this,[this]{selectPage(Cases);});
     configLeftLayout->addWidget(order);
     configLeftLayout->addStretch(1);
-    configColumns->addWidget(configLeft,414);
-    configColumns->addWidget(sampleBox,1);
-    configColumns->addWidget(stimulusPanel,574);
+    configColumns->addWidget(configLeft);
+    configColumns->addWidget(sampleBox);
+    configColumns->addWidget(stimulusPanel);
     configSurface->setWidget(stack);
     body->addWidget(configSurface,1);
     configSurface->hide();
@@ -193,13 +191,12 @@ void Window::updateConfigSurface() {
     const auto page=currentPage();
     if(page!=Instructions && page!=Stimulus) return;
     const bool stim=page==Stimulus;
-    const bool horizontal=stim && width()>=1050;
     const bool tableOnly=!stim && (rmOpen || configTimingOpen);
-    const auto direction=horizontal?QBoxLayout::LeftToRight:QBoxLayout::TopToBottom;
-    if(configColumns->direction()!=direction) configColumns->setDirection(direction);
-    configColumns->setStretch(0,horizontal?414:tableOnly?1:0);
-    configColumns->setStretch(1,tableOnly?0:1);
-    configColumns->setStretch(2,horizontal?574:1);
+    const bool horizontal=!tableOnly && width()>=1050;
+    auto* split=static_cast<WorkspaceSplit*>(configColumns);
+    split->configure(stim?"stimulus/cards":"instructions/conditions",
+                     horizontal?Qt::Horizontal:Qt::Vertical,width()<1050,
+                     horizontal?4200:3300);
     // Under the wide design reference a short list is exactly the height of
     // its contents; long lists scroll inside that card. The detail editor
     // and the tables remain reachable on short displays by outer scrolling.

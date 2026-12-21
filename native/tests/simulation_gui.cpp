@@ -123,6 +123,29 @@ touch cancellation_failed
     start->click();
     qputenv("PATH",original);
     if (!QTest::qWaitFor([&]{return results->topLevelItemCount()==1 && stop->isEnabled();},4000)) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    auto dragSplitter=[&](const QString& id) {
+        if (qEnvironmentVariable("SVUT_V21_STAGE")!="S1") return true;
+        const auto split=p->findChild<QSplitter*>(id);
+        if (!split || !split->isVisible() || split->handleWidth()<6) return false;
+        QList<int> shown;
+        for (int i=0;i<split->count();++i) if (split->widget(i)->isVisible()) shown<<i;
+        if (shown.size()!=2) return false;
+        const auto handle=split->handle(shown.last());
+        QApplication::processEvents();
+        const auto point=handle->rect().center();
+        const auto hit=QApplication::widgetAt(handle->mapToGlobal(point));
+        if (!handle->visibleRegion().contains(point) || !hit || (hit!=handle && !handle->isAncestorOf(hit)))
+            return false;
+        const auto before=split->sizes();
+        QTest::mousePress(handle,Qt::LeftButton,Qt::NoModifier,point);
+        QTest::mouseMove(handle,point+QPoint(-60,0));
+        QTest::mouseRelease(handle,Qt::LeftButton,Qt::NoModifier,point);
+        const auto after=split->sizes();
+        qInfo()<<id<<before<<after;
+        return qAbs(before[shown.first()]-after[shown.first()]-60)<=2
+            && qAbs(before[shown.last()]-after[shown.last()]+60)<=2;
+    };
+    if (!dragSplitter("runQueueContentSplit")) return false;
     shot("15-queue");
     stop->click();
     if (!QTest::qWaitFor([&]{return !window.loading();},5000)) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
@@ -133,6 +156,7 @@ touch cancellation_failed
     if (!intact) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
     shot("16-cancelled");
     for (auto button:p->findChildren<QPushButton*>()) if (button->text()=="查看回归结果") {button->click();break;}
+    if (!dragSplitter("runPresentationCanvas")) return false;
     const auto failed=results->topLevelItem(0);
     const auto trace=p->findChild<QPushButton*>("sampledTrace");
     const auto evidence=p->findChild<QPlainTextEdit*>("evidence");

@@ -1,3 +1,4 @@
+#include "gui/workspace_split.hpp"
 #include "gui/window.hpp"
 #include "gui/simulation.hpp"
 #include "gui/editor.hpp"
@@ -67,8 +68,12 @@ void Window::updateLayout() {
         heading->style()->polish(heading);
     }
     timing->setMinimumHeight(shortScreen?135:185);
-    sidebar->setFixedWidth(192);
-    sidebar->setVisible(small?narrowNavOpen:!collapsed);
+    if (auto* rail=dynamic_cast<WorkspaceSplit*>(sidebar->parentWidget())) {
+        sidebar->setMinimumWidth(small?192:160);
+        sidebar->setMaximumWidth(small?192:360);
+        sidebar->setVisible(small?narrowNavOpen:!collapsed);
+        rail->configure("shell/navigation",Qt::Horizontal,small,192,true);
+    }
     if (foldNav) foldNav->setVisible(small || collapsed);
     const bool overviewActions=landing && !root.isEmpty() && !small;
     findChild<QPushButton*>("simulate")->setVisible(overviewActions);
@@ -104,8 +109,7 @@ void Window::updateLayout() {
     const bool stacked=small && ports;
     const bool useInspector=!landing && !runSurface && !noSharedDetails && !hideInfo;
     const auto direction=stacked?Qt::Vertical:Qt::Horizontal;
-    const bool firstSwitch=contentSplit->orientation()!=direction;
-    if (firstSwitch) contentSplit->setOrientation(direction);
+    if (contentSplit->orientation()!=direction) contentSplit->setOrientation(direction);
     contentSplit->setHandleWidth(small?12:16);
     inspector->setMinimumWidth(stacked?50:250);
     inspector->setMaximumWidth(stacked?QWIDGETSIZE_MAX:430);
@@ -119,25 +123,30 @@ void Window::updateLayout() {
     for(auto* w:{static_cast<QWidget*>(context),static_cast<QWidget*>(details),static_cast<QWidget*>(objectNameLabel),
                  static_cast<QWidget*>(info),static_cast<QWidget*>(follow)}) w->setVisible(!ports);
     if (portDetails) portDetails->setVisible(ports);
-    const bool showing=inspector->isHidden() && useInspector;
     inspector->setVisible(useInspector);
-    if (useInspector && ports && (firstSwitch || showing || !contentSplit->property("hadDutSizing").toBool())) {
-        const int part=stacked?196:qBound(270,int(width()*.252),400);
-        const int rail=sidebar->isVisibleTo(this)?sidebar->width():0;
-        const auto pad=pageLayout->contentsMargins();
-        // Use the window's established logical size. A newly unhidden
-        // splitter can keep its previous invisible geometry until the
-        // layout event, otherwise the fixed-width inspector drifts.
-        const int area=stacked?(height()-43-28-pad.top()-pad.bottom()-35-38-21-42):
-            width()-rail-pad.left()-pad.right()-16;
-        contentSplit->setSizes({qMax(stacked?100:300,area-part),part});
-        contentSplit->setProperty("hadDutSizing",true);
-    } else if (!ports) contentSplit->setProperty("hadDutSizing",false);
+    if (auto* split=dynamic_cast<WorkspaceSplit*>(contentSplit))
+        split->configure(ports?"ports/inspector":"workspace/inspector",direction,small,
+                         stacked?4800:6800);
     objectNameLabel->setMinimumWidth(48);
     objectNameLabel->setMaximumWidth(QWIDGETSIZE_MAX);
     if (ports) refreshPortDetails();
     if(caseStack) fitCasePane();
     updateConfigSurface();
+    if (runPage && page==Regression) {
+        if (auto* split=dynamic_cast<WorkspaceSplit*>(runPage->findChild<QSplitter*>("runSettingsSplit"))) {
+            auto* settings=split->widget(0);
+            settings->setMinimumWidth(small?0:190);
+            settings->setMaximumWidth(small?QWIDGETSIZE_MAX:410);
+            split->configure("run/settings-content",small?Qt::Vertical:Qt::Horizontal,small,small?4500:2300);
+        }
+        if (auto* split=dynamic_cast<WorkspaceSplit*>(runPage->findChild<QSplitter*>("runQueueContentSplit")))
+            split->configure("run/queue-content",small?Qt::Vertical:Qt::Horizontal,small,6000);
+        if (auto* split=dynamic_cast<WorkspaceSplit*>(runPage->findChild<QSplitter*>("runPresentationCanvas")))
+            split->configure("run/results-diagnostics",small?Qt::Vertical:Qt::Horizontal,small,5200);
+    }
+    if (runHistory && page==History)
+        if (auto* split=dynamic_cast<WorkspaceSplit*>(runHistory->findChild<QSplitter*>("historyCards")))
+            split->configure("history/list-details",Qt::Vertical,small,4000);
     if (auto host=findChild<QWidget*>("workspaceTablePane")) {
         if (parameters) {
             // Constrain the ordinary child card as well as QSplitter, which

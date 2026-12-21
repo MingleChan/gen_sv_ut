@@ -48,3 +48,16 @@ Qt offscreen 画布配置：`QT_QPA_PLATFORM=offscreen:configfile=/path/to/scree
 
 这些是基线检查，不是 S1–S10 的最终验收。各阶段仍需按计划扩展反例与
 行级签收，尤其是身份 JSON 不变、受管重建事务、待审阅过期、历史完整归并。
+
+## S1：工作区分栏
+
+Linux Qt 6.8.2 offscreen，实拍并用鼠标事件拖动。导航 192→268，
+正文 1121→1045；在 800×560 收起后回到 1320×780 恢复 268。
+切页、F5、换工程、关闭后新建窗口仍保持。其他实测见
+[几何日志](v2.1-evidence/S1-layout.log)：概览、DUT、指令、激励、用例、
+历史、审阅和运行队列/结果分别验证了拖前拖后尺寸；模拟运行不代表真实 EDA。
+复用 `v21_workflows`，设置 `SVUT_V21_STAGE=S1`，并相同环境运行
+`simulation_gui_test examples/increment.sv`。
+
+既有 CTest 同样 29/30，剩余失败与基线相同，为 DUT 本机标注断言。
+尚未实测 Windows/EL7 桌面、真实 UVS/UVD；分组重启/宽窄全部组合仍待集成覆盖。

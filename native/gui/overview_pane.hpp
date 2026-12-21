@@ -2,9 +2,11 @@
 #include <QtWidgets>
 #include <array>
 #include "gui/port_details.hpp"
+#include "gui/workspace_split.hpp"
 namespace svut::desktop {
 class OverviewPane final : public QScrollArea {
-    QWidget *empty,*body,*lower;
+    QWidget *empty,*body;
+    WorkspaceSplit* lower;
     QFrame* banner;
     QLabel *leadTitle,*leadDetail,*bannerMark;
     QPushButton *primary,*recent,*openHistory;
@@ -93,9 +95,8 @@ public:
             item->addLayout(value); metricsLayout->addLayout(item,1);
         }
         rows->addWidget(totals);
-        lower=new QWidget; lower->setObjectName("overviewLower");
-        auto columns=new QBoxLayout(QBoxLayout::LeftToRight,lower);
-        columns->setContentsMargins(0,0,0,0); columns->setSpacing(16);
+        lower=new WorkspaceSplit("overviewLower");
+        lower->setHandleWidth(16);
         auto checklist=card();
         auto left=new QVBoxLayout(checklist);
         left->setContentsMargins(0,0,0,0); left->setSpacing(0);
@@ -133,7 +134,7 @@ public:
         explanation->setContentsMargins(16,18,16,0);
         left->addWidget(explanation);
         left->addStretch();
-        columns->addWidget(checklist,712);
+        lower->addWidget(checklist);
         auto project=card();
         auto right=new QVBoxLayout(project); right->setContentsMargins(18,18,18,16); right->setSpacing(0);
         right->addWidget(studioLabel("cardTitle","工程信息"));
@@ -160,7 +161,7 @@ public:
         projectFile=studioLabel("overviewFile");
         projectFile->setTextInteractionFlags(Qt::TextSelectableByMouse);
         right->addWidget(projectFile); right->addStretch();
-        columns->addWidget(project,352);
+        lower->addWidget(project);
         rows->addWidget(lower,1);
         vertical->addWidget(body,1);
     }
@@ -169,9 +170,7 @@ public:
     QPushButton* historyAction() const {return openHistory;}
     void setRecentMenu(QMenu* menu) {recent->setMenu(menu);}
     void compact(bool narrow) {
-        auto l=static_cast<QBoxLayout*>(lower->layout());
-        l->setDirection(narrow?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
-        l->setSpacing(narrow?12:16);
+        lower->configure("overview/cards",narrow?Qt::Vertical:Qt::Horizontal,narrow,narrow?5400:6500);
     }
     void updateSession(const Data& d) {
         empty->setVisible(!d.loaded);

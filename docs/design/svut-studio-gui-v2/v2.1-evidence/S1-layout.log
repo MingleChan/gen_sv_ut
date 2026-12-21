@@ -1,0 +1,56 @@
+=== 4 (4 = DPR 1) ===
+"workspaceNavigationSplit" QList(192, 1121) QList(268, 1045)
+PASS S1 navigation 192 → 268 via visible drag, conserved total
+"overviewLower" QList(638, 343) QList(698, 283)
+PASS S1 actual resize: overviewLower
+"workspaceContentSplit" QList(667, 314) QList(607, 374)
+PASS S1 actual resize: workspaceContentSplit
+"configSurfaceBody" QList(412, 569, 0) QList(352, 629, 0)
+PASS S1 actual resize: configSurfaceBody
+"configSurfaceBody" QList(412, 0, 569) QList(352, 0, 629)
+PASS S1 actual resize: configSurfaceBody
+"studioMainSplit" QList(304, 0, 677) QList(364, 0, 617)
+PASS S1 actual resize: studioMainSplit
+"historyCards" QList(237, 356) QList(297, 296)
+PASS S1 actual resize: historyCards
+"reviewFilesDiff" QList(239, 355) QList(299, 295)
+PASS S1 review files and diff draggable
+PASS S1 reopening restores 268 logical-pixel navigation
+=== 1.25 (4 = DPR 1) ===
+"workspaceNavigationSplit" QList(192, 1121) QList(268, 1045)
+PASS S1 navigation 192 → 268 via visible drag, conserved total
+"overviewLower" QList(638, 343) QList(698, 283)
+PASS S1 actual resize: overviewLower
+"workspaceContentSplit" QList(667, 314) QList(607, 374)
+PASS S1 actual resize: workspaceContentSplit
+"configSurfaceBody" QList(412, 569, 0) QList(352, 629, 0)
+PASS S1 actual resize: configSurfaceBody
+"configSurfaceBody" QList(412, 0, 569) QList(352, 0, 629)
+PASS S1 actual resize: configSurfaceBody
+"studioMainSplit" QList(304, 0, 677) QList(364, 0, 617)
+PASS S1 actual resize: studioMainSplit
+"historyCards" QList(237, 356) QList(297, 296)
+PASS S1 actual resize: historyCards
+"reviewFilesDiff" QList(239, 355) QList(299, 295)
+PASS S1 review files and diff draggable
+PASS S1 reopening restores 268 logical-pixel navigation
+=== 1.5 (4 = DPR 1) ===
+"workspaceNavigationSplit" QList(192, 1121) QList(268, 1045)
+PASS S1 navigation 192 → 268 via visible drag, conserved total
+"overviewLower" QList(638, 343) QList(698, 283)
+PASS S1 actual resize: overviewLower
+"workspaceContentSplit" QList(667, 314) QList(607, 374)
+PASS S1 actual resize: workspaceContentSplit
+"configSurfaceBody" QList(412, 569, 0) QList(352, 629, 0)
+PASS S1 actual resize: configSurfaceBody
+"configSurfaceBody" QList(412, 0, 569) QList(352, 0, 629)
+PASS S1 actual resize: configSurfaceBody
+"studioMainSplit" QList(304, 0, 677) QList(364, 0, 617)
+PASS S1 actual resize: studioMainSplit
+"historyCards" QList(237, 356) QList(297, 296)
+PASS S1 actual resize: historyCards
+"reviewFilesDiff" QList(239, 355) QList(299, 295)
+PASS S1 review files and diff draggable
+PASS S1 reopening restores 268 logical-pixel navigation
+"runQueueContentSplit" QList(635, 424) QList(575, 484)
+"runPresentationCanvas" QList(551, 508, 0) QList(491, 568, 0)

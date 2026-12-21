@@ -1,3 +1,4 @@
+#include "gui/workspace_split.hpp"
 #include <optional>
 #include <algorithm>
 #include <stdexcept>
@@ -463,9 +464,9 @@ Window::Window() {
     };
     connect(simulateButton,&QPushButton::clicked,this,[openRun]{openRun(false);});
     connect(failureLink,&QPushButton::clicked,this,[openRun]{openRun(true);});
-    auto layout=new QHBoxLayout;
-    layout->setSpacing(0);
-    outer->addLayout(layout,1);
+    auto layout=new WorkspaceSplit("workspaceNavigationSplit");
+    layout->setHandleWidth(7);
+    outer->addWidget(layout,1);
     sidebar=new QFrame;
     sidebar->setObjectName("side");
     layout->addWidget(sidebar);
@@ -492,7 +493,10 @@ Window::Window() {
     bar->addWidget(themeButton);
     auto mainPane=new QWidget;
     mainPane->setObjectName("workspacePane");
-    layout->addWidget(mainPane,1);
+    mainPane->setMinimumWidth(590);
+    layout->addWidget(mainPane);
+    layout->setStretchFactor(0,0);
+    layout->setStretchFactor(1,1);
     auto body=pageLayout=new QVBoxLayout(mainPane);
     body->setContentsMargins(20,16,20,15);
     body->setSpacing(10);
@@ -608,8 +612,8 @@ Window::Window() {
     summary->setMaximumHeight(55);
     summary->setWordWrap(true);
     body->addWidget(summary);
-    auto split=tableSplit=new QSplitter(Qt::Vertical);
-    split->setObjectName("studioMainSplit");
+    auto split=tableSplit=new WorkspaceSplit("studioMainSplit");
+    split->setOrientation(Qt::Vertical);
     auto workTablePane=new QWidget;
     workTablePane->setObjectName("workspaceTablePane");
     auto tableLayout=new QVBoxLayout(workTablePane);
@@ -636,8 +640,7 @@ Window::Window() {
         filter->clear(); portDirection->setCurrentIndex(0); portPurpose->setCurrentIndex(0);
     });
     tableLayout->addWidget(filterHint); filterHint->hide();
-    contentSplit=new QSplitter(Qt::Horizontal);
-    contentSplit->setObjectName("workspaceContentSplit");
+    contentSplit=new WorkspaceSplit("workspaceContentSplit");
     contentSplit->setChildrenCollapsible(false); contentSplit->setHandleWidth(16);
     body->addWidget(contentSplit,1);
     contentSplit->addWidget(workTablePane);
@@ -814,8 +817,6 @@ Window::Window() {
     connect(header,&QHeaderView::sectionMoved,this,changedView);
     connect(header,&QHeaderView::sectionResized,this,changedView);
     connect(header,&QHeaderView::sortIndicatorChanged,this,changedView);
-    connect(split,&QSplitter::splitterMoved,this,changedView);
-    connect(contentSplit,&QSplitter::splitterMoved,this,changedView);
     QSettings settings("SVUT","Studio");
     theme=qBound(0,settings.value("theme",0).toInt(),2);
     fontSize=qBound(12,settings.value("font",14).toInt(),20);
@@ -1074,13 +1075,16 @@ void Window::showRunSurface(int page) {
         auto back=new QPushButton("‹  返回运行与结果");
         head->addWidget(back);
         layout->addLayout(head);
-        auto card=[container=runHistory,layout](int stretch) {
-            auto frame=new QFrame(container);
+        auto split=new WorkspaceSplit("historyCards");
+        split->setHandleWidth(14);
+        layout->addWidget(split,1);
+        auto card=[split]() {
+            auto frame=new QFrame;
             frame->setObjectName("runCard");
             auto body=new QVBoxLayout(frame);
             body->setContentsMargins(15,14,15,14);
             body->setSpacing(10);
-            layout->addWidget(frame,stretch);
+            split->addWidget(frame);
             return body;
         };
         auto heading=[](QString text){
@@ -1088,7 +1092,7 @@ void Window::showRunSurface(int page) {
             h->setObjectName("module");
             return h;
         };
-        auto top=card(4);
+        auto top=card();
         auto topTools=new QHBoxLayout;
         topTools->addWidget(heading("已有记录"));
         topTools->addStretch();
@@ -1110,7 +1114,8 @@ void Window::showRunSurface(int page) {
         history->setSelectionMode(QAbstractItemView::SingleSelection);
         top->addWidget(history,1);
 
-        auto bottom=card(6);
+        auto bottom=card();
+        split->configure("history/list-details",Qt::Vertical,width()<1050,4000);
         auto comparisonHeading=new QHBoxLayout;
         comparisonHeading->addWidget(heading("与上一次回归对比"));
         comparisonHeading->addStretch();
