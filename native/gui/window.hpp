@@ -55,6 +55,8 @@ public:
     void selectPage(int page);
     bool loading() const { return busy; }
     QString project() const { return root; }
+    // A copy for read-only UI verification, never for writing registrations.
+    QJsonObject observedCaseIdentities() const { return caseIdentities; }
 private:
     void closeEvent(QCloseEvent* event) override;
     bool discardChanges(std::function<void()> saved);

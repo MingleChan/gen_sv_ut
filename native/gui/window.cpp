@@ -1,3 +1,4 @@
+#include "gui/case_identity.hpp"
 #include "gui/table_widths.hpp"
 #include "gui/workspace_split.hpp"
 #include <optional>
@@ -1568,7 +1569,7 @@ void Window::refreshDetails() {
                 key=key.toLower();
                 if (!key.startsWith("tc_")) key.prepend("tc_");
             }
-            const auto identity=caseIdentities.value(key).toObject();
+            const auto identity=scannedIdentity(caseIdentities,key);
             auto identityText=[&](const char* id,const char* file) {
                 const auto text=identity.value(id).toString(), path=identity.value(file).toString();
                 return (text.isEmpty()?QString("未识别"):text)+"\n"+(path.isEmpty()?QString("文件未识别"):path);
@@ -2298,8 +2299,8 @@ void Window::editCell(int row,int col,const QString& text) {
                 return report("用例名无效或保留；请勿重复使用 tc_ 前缀。");
             const auto reg="tc_"+normalized;
             if (reg!=caseRegistration(item)) {
-                for (auto it=caseIdentities.begin();it!=caseIdentities.end();++it)
-                    if (it.key().compare(reg,Qt::CaseInsensitive)==0) return report("此用例名已在工程中注册。");
+                if (hasScannedRegistration(caseIdentities,reg))
+                    return report("此用例名已在工程中注册。");
                 for (int n=0;n<data.size();++n)
                     if (n!=i && caseRegistration(data.at(n).toObject()).compare(reg,Qt::CaseInsensitive)==0)
                         return report("此用例名已在工程草稿中使用。");
@@ -2405,8 +2406,7 @@ void Window::requestDelete() {
             const auto reg=caseRegistration(item);
             if (!reg.isEmpty()) {
                 registrations.insert(caseKey(index));
-                const auto identity=caseIdentities.value(reg).toObject();
-                needsConfirmation |= !identity.isEmpty() && identity.value("name").toString()==reg;
+                needsConfirmation |= hasScannedRegistration(caseIdentities,reg);
             }
         }
     }

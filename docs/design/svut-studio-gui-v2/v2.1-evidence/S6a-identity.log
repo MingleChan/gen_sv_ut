@@ -1,0 +1,13 @@
+FAIL S6a preview leaves complete disk identity JSON unchanged
+PASS S6a unregistered draft cannot be run
+FAIL S6a navigation and cancelled form preserve exact identity JSON
+FAIL S6a pure draft name is reusable immediately
+FAIL S6a delete/re-add neither registers nor writes on disk
+PASS S6a real handwritten registration still rejects same normalized name
+=== fixed ===
+PASS S6a preview leaves complete disk identity JSON unchanged
+PASS S6a unregistered draft cannot be run
+PASS S6a navigation and cancelled form preserve exact identity JSON
+PASS S6a pure draft name is reusable immediately
+PASS S6a delete/re-add neither registers nor writes on disk
+PASS S6a real handwritten registration still rejects same normalized name

@@ -63,8 +63,12 @@ bool row(QTableView* view, const QString& text) {
         if (index.data().toString().compare(text,Qt::CaseInsensitive)!=0) continue;
         view->scrollTo(index);
         QApplication::processEvents();
-        const auto point=view->visualRect(index).center();
-        if (view->indexAt(point)!=index || !pointHits(view->viewport(),point)) return false;
+        const auto hitRect=view->visualRect(index).intersected(view->viewport()->rect());
+        const auto point=hitRect.center();
+        if (hitRect.isEmpty() || view->indexAt(point)!=index || !pointHits(view->viewport(),point)) {
+            qInfo()<<"Row not reachable"<<text<<view->visualRect(index)<<view->viewport()->rect();
+            return false;
+        }
         QTest::mouseClick(view->viewport(),Qt::LeftButton,Qt::NoModifier,point);
         return view->currentIndex().row()==i;
     }
@@ -178,6 +182,48 @@ int main(int argc,char** argv) {
         return target->grab().save(QDir(output).filePath(name));
     };
     auto button=[&](const char* id){return w.findChild<QPushButton*>(id);};
+
+    if (qEnvironmentVariable("SVUT_V21_STAGE")=="S6a") {
+        const auto initial=w.observedCaseIdentities();
+        const auto original=inventory(a);
+        if (!page(w,Cases)) {qInfo()<<"S6a cannot navigate to Cases";return 2;}
+        if (!row(table,"add_carry")) {qInfo()<<"S6a cannot hit add_carry";return 2;}
+        check("S6a preview leaves complete disk identity JSON unchanged",
+              w.observedCaseIdentities()==initial && !initial.contains("tc_add_carry"));
+        check("S6a unregistered draft cannot be run",!button("runCurrentCase")->isEnabled());
+        for (int i=0;i<3;++i) {
+            if (!row(table,"xor_mask") || !row(table,"add_carry") || !page(w,Ports) || !page(w,Cases)) return 2;
+        }
+        if (!row(table,"add_carry") || !click(button("caseAddShortcut")) || !click(button("caseFormCancel"))) return 2;
+        check("S6a navigation and cancelled form preserve exact identity JSON",w.observedCaseIdentities()==initial);
+        if (!row(table,"add_carry") || !click(button("deleteSelected"))) return 2;
+        if (auto* confirm=button("confirmDeletion"); confirm && confirm->isVisible() && !click(confirm)) return 2;
+        const int shortened=table->model()->rowCount();
+        if (!click(button("caseAddShortcut"))) return 2;
+        auto* name=w.findChild<QLineEdit*>("caseName");
+        auto* instructions=w.findChild<QComboBox*>("caseInstruction");
+        if (!name || !instructions || !click(name)) return 2;
+        QTest::keyClicks(name,"TC_ADD_CARRY");
+        instructions->setCurrentText("ADD");
+        if (!click(button("caseFormApply"))) return 2;
+        check("S6a pure draft name is reusable immediately",table->model()->rowCount()==shortened+1);
+        check("S6a delete/re-add neither registers nor writes on disk",
+              w.observedCaseIdentities()==initial && inventory(a)==original);
+        if (button("caseFormCancel")->isVisible() && !click(button("caseFormCancel"))) return 2;
+        if (auto* undo=w.findChild<QUndoStack*>()) undo->setIndex(undo->cleanIndex());
+        w.openProject(c);
+        if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==c;},10000) || !page(w,Cases)) return 2;
+        const auto cBaseline=w.observedCaseIdentities();
+        if (!click(button("caseAddShortcut")) || !click(name)) return 2;
+        QTest::keyClicks(name,"TC_MANUAL");
+        instructions->setCurrentText("ADD");
+        if (!click(button("caseFormApply"))) return 2;
+        auto* reason=w.findChild<QLabel*>("caseFormError");
+        check("S6a real handwritten registration still rejects same normalized name",
+              cBaseline.contains("tc_manual") && reason && reason->isVisible() &&
+              reason->text().contains("同名") && inventory(c)==originals.value("C").toObject());
+        return failures?1:0;
+    }
 
     auto drag=[&](QSplitter* split,int amount) {
         if (!split || !split->isVisible()) {
@@ -413,7 +459,11 @@ int main(int argc,char** argv) {
     auto* pin=w.findChild<QComboBox*>("stimSignal");
     check("S5 clicking the signal text opens its menu",
           pin && click(pin->lineEdit()) && QTest::qWaitFor([&]{return pin->view()->isVisible();},500));
-    if (pin) pin->hidePopup();
+    if (pin) {
+        if (pin->view()->isVisible()) QTest::keyClick(pin->view(),Qt::Key_Escape);
+        pin->hidePopup();
+        QApplication::processEvents();
+    }
     if (!shot("S5-stimulus")) return 2;
 
     for (const auto& [root,key]:{std::pair{a,"S6a A draft"},std::pair{b,"S6b B managed"}}) {

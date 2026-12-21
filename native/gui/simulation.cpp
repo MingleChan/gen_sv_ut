@@ -1,3 +1,4 @@
+#include "gui/case_identity.hpp"
 #include "gui/workspace_split.hpp"
 #include "gui/diagnostics.hpp"
 #include "gui/studio.hpp"
@@ -268,7 +269,7 @@ DiskInputs readDiskInputs(const QString& root) try {
     const auto data=QJsonDocument::fromJson(QByteArray::fromStdString(result.document)).object();
     DiskInputs inputs;
     inputs.revision=data["_revision"];
-    const auto identities=data["_case_identities"].toObject().keys();
+    const auto identities=scannedRegistrations(data.value("_case_identities").toObject());
     inputs.registered=QSet<QString>(identities.begin(),identities.end());
     // Builtins are derived from the disk document, not the editable combo.
     for (const auto v:data["sync_meta"]["builtin_cases"].toArray()) inputs.registered.insert(v.toString());

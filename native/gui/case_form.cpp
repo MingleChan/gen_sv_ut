@@ -1,3 +1,4 @@
+#include "gui/case_identity.hpp"
 #include "gui/workspace_split.hpp"
 #include "gui/case_form.hpp"
 #include "gui/editor.hpp"
@@ -501,7 +502,7 @@ void CaseForm::begin(const QJsonObject& item,const QJsonObject& document,bool is
     setStatus({});
     overrideControls->hide();
     title->setText(creating?"新增测试用例":caseRegistration(item)+"  ·  自定义信号");
-    const auto id=snapshot["_case_identities"][caseRegistration(item)].toObject();
+    const auto id=scannedIdentity(snapshot.value("_case_identities").toObject(),caseRegistration(item));
     const auto path=meta["source_file"].toString(id["source_file"].toString());
     fileStrip->setText(path.isEmpty()?"▤   尚未生成 SV 文件":QString("▤   %1").arg(path));
     formBadge->setText(creating?"尚未生成文件":"草稿编辑");
@@ -651,7 +652,7 @@ void CaseForm::submit() {
         const auto reg="tc_"+nextName;
         if (nextName=="sanity") {setStatus("tc_sanity 是保留用例名。");return;}
         const auto indexed=snapshot["_case_identities"].toObject();
-        for (auto it=indexed.begin();it!=indexed.end();++it) if (it.key().compare(reg,Qt::CaseInsensitive)==0) {
+        if (hasScannedRegistration(indexed,reg)) {
             setStatus("工程中已存在同名的已注册用例。");return;
         }
         for(const auto& other:snapshot.value("gui")["cases"].toArray()) if(caseRegistration(other.toObject()).compare(reg,Qt::CaseInsensitive)==0){
@@ -690,7 +691,7 @@ bool Window::caseRowRegistered(const QModelIndex& index) const {
     const auto cases=document.value("gui")["cases"].toArray();
     const auto reg=row>=0 && row<cases.size()?caseRegistration(cases.at(row).toObject()):
         index.siblingAtColumn(0).data().toString();
-    return !reg.isEmpty() && caseIdentities.value(reg)["name"].toString()==reg;
+    return !scannedIdentity(caseIdentities,reg).isEmpty();
 }
 
 QModelIndexList Window::visibleCaseChecks() const {
@@ -894,7 +895,7 @@ void Window::runCaseRows(const QModelIndexList& indexes,bool regression) {
         const auto row=caseRowNumber(index);
         const auto reg=row>=0 && row<cases.size()?caseRegistration(cases[row].toObject()):
             index.siblingAtColumn(0).data().toString();
-        if(reg.isEmpty() || caseIdentities.value(reg)["name"].toString()!=reg)
+        if(scannedIdentity(caseIdentities,reg).isEmpty())
             return report("选择包含未回写或未注册的用例；没有启动。");
         if(!names.contains(reg)) names<<reg;
     }
@@ -1191,7 +1192,7 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
             if(!std::any_of(instrs.begin(),instrs.end(),[&](QJsonValue item){return item["name"].toString()==kind;}))
                 return report("关联指令已变；未新增用例。");
             const auto reg=caseRegistration(next);
-            if (caseIdentities.contains(reg) || std::any_of(cases.begin(),cases.end(),[&](const auto& item){
+            if (hasScannedRegistration(caseIdentities,reg) || std::any_of(cases.begin(),cases.end(),[&](const auto& item){
                 return caseRegistration(item.toObject()).compare(reg,Qt::CaseInsensitive)==0;
             })) return report("用例名已存在；未新增用例。");
             cases.append(next);
@@ -1353,7 +1354,7 @@ void Window::refreshCasePane() {
         caseRmFormat->setText("♧  只读    ·    语法 SV    ·    缩进 4 空格    ·    UTF-8");
         if(auto* button=caseStack->currentWidget()->findChild<QPushButton*>("caseIdentityToggle")) {
             auto card=caseStack->currentWidget();
-            const auto id=caseIdentities[registration.isEmpty()?name:registration].toObject();
+            const auto id=scannedIdentity(caseIdentities,registration.isEmpty()?name:registration);
             const auto definition=[&id](const char* label,const char* name,const char* path) {
                 return QString("%1：%2  ·  %3").arg(QString::fromUtf8(label),
                     id[name].toString("未识别"),id[path].toString("文件未识别"));
