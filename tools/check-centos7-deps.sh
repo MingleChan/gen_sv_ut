@@ -69,7 +69,11 @@ else
     printf 'SKIPPED  Qt development libraries (pkg-config missing)\n'
 fi
 runtime=${1:-/usr}
-for f in lib64/libxcb-cursor.so.0 share/licenses/xcb-util-cursor-0.1.2/COPYING; do
+for f in lib64/libxcb-cursor.so.0 lib64/libxcb-icccm.so.4 lib64/libxcb-image.so.0 \
+         lib64/libxcb-keysyms.so.1 lib64/libxcb-render-util.so.0 lib64/libxcb-util.so.1 \
+         share/licenses/xcb-util-cursor-0.1.2/COPYING share/doc/xcb-util-wm-0.4.1/COPYING \
+         share/doc/xcb-util-image-0.4.0/COPYING share/doc/xcb-util-keysyms-0.4.0/COPYING \
+         share/doc/xcb-util-renderutil-0.3.9/COPYING share/doc/xcb-util-0.4.0/COPYING; do
     [[ -f "$runtime/$f" ]] || report "$runtime/$f (needed for packaging)"
 done
 if [[ -z "${DISPLAY:-}" ]]; then

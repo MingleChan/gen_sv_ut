@@ -11,7 +11,7 @@ import sys
 import tempfile
 import urllib.request
 
-from package_native import ROOT, SOURCES, digest
+from package_native import EL7_XCB, ROOT, SOURCES, digest
 
 
 def run(*args):
@@ -70,25 +70,38 @@ def main():
                         help="Linux development, Windows VS2022, Linux to Windows, or CentOS 7 (default)")
     parser.add_argument("--qt", type=Path, help="target Qt prefix (CentOS 7 builds qtbase if omitted)")
     parser.add_argument("--qt-source", type=Path, help="local qtbase tar.xz instead of downloading")
-    parser.add_argument("--host-qt", type=Path, help="Debian Qt host prefix for MinGW")
+    parser.add_argument("--host-qt", type=Path, help="Linux Qt host-tools prefix for MinGW")
     parser.add_argument("--runtime", type=Path, help="VC143.CRT directory or target usr tree")
     parser.add_argument("--work", type=Path, default=ROOT / ".work/native", help="parent of target directories")
     parser.add_argument("-j", "--jobs", type=int, default=2)
     parser.add_argument("--check", action="store_true", help="check prerequisites without downloading or building")
+    parser.add_argument("--candidate", action="store_true",
+                        help="build a revision-specific archive from a clean Git checkout")
     args = parser.parse_args()
     target = args.target
     cross = target == "mingw"
+    if args.candidate and target == "dev":
+        parser.error("--candidate requires a packaging target")
     if sys.version_info < (3, 12) or args.jobs < 1:
         parser.error("Python >= 3.12 and --jobs >= 1 required")
     if (target == "msvc" and os.name != "nt") or (target != "msvc" and sys.platform != "linux"):
         parser.error("Use Windows for msvc and Linux for dev, mingw or centos7")
     if target in ("msvc", "mingw") and not args.qt:
         parser.error("--qt is required for Windows packages")
-    if cross and (not args.host_qt or not (args.host_qt / "lib/x86_64-linux-gnu/cmake").is_dir()):
-        parser.error("mingw requires --host-qt pointing to a Debian Linux Qt prefix")
+    host_cmake = None
+    if cross and args.host_qt:
+        for relative in ("lib/cmake", "lib/x86_64-linux-gnu/cmake"):
+            possible = args.host_qt.resolve() / relative
+            if (possible / "Qt6CoreTools/Qt6CoreToolsConfig.cmake").is_file():
+                host_cmake = possible
+                break
+    if cross and not host_cmake:
+        parser.error("mingw requires --host-qt pointing to a Linux Qt host-tools prefix")
     if target in ("msvc", "mingw") and not importlib.util.find_spec("pefile"):
         parser.error("Install pefile==2024.8.26 in this Python environment")
     required = ["cmake", "ctest"]
+    if args.candidate:
+        required.append("git")
     if target != "msvc":
         required.append("ninja")
     if cross:
@@ -111,7 +124,12 @@ def main():
         parser.error("Missing tools: " + ", ".join(missing))
 
     check_cmake()
-    work = args.work.resolve() / target
+    revision = None
+    if args.candidate:
+        if subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=all"], cwd=ROOT).strip():
+            raise ValueError("Candidate packages require a clean Git checkout, including no untracked inputs")
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    work = args.work.resolve() / (f"{target}-{revision[:12]}" if revision else target)
     build, install, dist = work / "build", work / "install", work / "dist"
     qt = args.qt.resolve() if args.qt else None
     jobs = str(args.jobs)
@@ -121,9 +139,9 @@ def main():
             parser.error("Supply a valid --runtime directory")
         version = "6.5.3" if target == "centos7" else "6.8.3"
         if target == "centos7":
-            for name in ("lib64/libxcb-cursor.so.0", "share/licenses/xcb-util-cursor-0.1.2/COPYING"):
+            for name in [*(f"lib64/{soname}" for soname in EL7_XCB), *EL7_XCB.values()]:
                 if not (runtime / name).is_file():
-                    parser.error(f"Missing {runtime / name} (xcb-util-cursor 0.1.2)")
+                    parser.error(f"Missing EL7 XCB runtime or license: {runtime / name}")
             if not qt:
                 run("pkg-config", "--print-errors", "--exists", "fontconfig", "freetype2", "libpng",
                     "xcb", "xcb-cursor", "xcb-image", "xcb-keysyms", "xcb-renderutil", "xcb-icccm",
@@ -159,7 +177,7 @@ def main():
         options.extend(["-DCMAKE_SYSTEM_NAME=Windows", "-DCMAKE_SYSTEM_PROCESSOR=x86_64",
                         "-DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++-posix",
                         "-DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres",
-                        f"-DQT_HOST_PATH={host}", f"-DQT_HOST_PATH_CMAKE_DIR={host}/lib/x86_64-linux-gnu/cmake",
+                        f"-DQT_HOST_PATH={host}", f"-DQT_HOST_PATH_CMAKE_DIR={host_cmake}",
                         "-DBUILD_TESTING=OFF"])
     else:
         options.extend(["-DBUILD_TESTING=ON", f"-DPython3_EXECUTABLE={sys.executable}"])
@@ -174,10 +192,26 @@ def main():
         return
 
     package = "el7" if target == "centos7" else target
+    provenance = []
+    if revision:
+        # The compiler/version is written by CMake to a separate description
+        # even with generator-specific compiler settings.
+        comp = sorted((build / "CMakeFiles").glob("*/CMakeCXXCompiler.cmake"))
+        if not comp:
+            raise ValueError("Cannot locate the CMake C++ compiler report")
+        description = comp[-1].read_text(encoding="utf8")
+        details = []
+        for param in ("ID", "VERSION"):
+            value = re.search(fr'set\(CMAKE_CXX_COMPILER_{param} "([^"]+)"\)', description)
+            if not value:
+                raise ValueError("Missing CMake C++ compiler identity")
+            details.append(value[1])
+        provenance = ["--candidate", "--source-commit", revision, "--compiler-id", " ".join(details)]
     run(sys.executable, "tools/package_native.py", "--target", package, "--install", install,
-        "--qt", qt, "--qt-source", source.resolve(), "--runtime", runtime.resolve(), "--output", dist)
+        "--qt", qt, "--qt-source", source.resolve(), "--runtime", runtime.resolve(), "--output", dist, *provenance)
     suffix = "linux-x86_64-el7.tar.gz" if target == "centos7" else f"windows-x64-{target}.zip"
-    archive = dist / ("gen_sv_ut-preview-" + suffix)
+    prefix = f"gen_sv_ut-v2-candidate-{revision[:12]}-" if revision else "gen_sv_ut-preview-"
+    archive = dist / (prefix + suffix)
     checksum = dist / (archive.name + ".sha256")
     if checksum.read_text().split() != [digest(archive), archive.name]:
         raise ValueError(f"Invalid checksum for {archive}")

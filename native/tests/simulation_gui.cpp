@@ -1,4 +1,5 @@
 #include "gui/simulation.hpp"
+#include "gui/diagnostics.hpp"
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
 #include "gui/studio.hpp"
@@ -6,6 +7,235 @@
 #include <QTest>
 
 namespace {
+bool failurePointCases() {
+    using svut::desktop::sampledFailure;
+    const QString header="[SCB MISMATCH][ch=ADD] RM txn_id=7 (@ 100) vs DUT out_seq=28 (@ 101)\n";
+    const QString marker="[SVUT_FAIL_V1] tc=tc_sanity seed=00102 ch=ADD epoch=1 sample=37 out_seq=28\n";
+    const QString diff="[DIFF] dout | EXP: 42 | ACT: 41\n";
+    const svut::desktop::RunPair pair{"tc_sanity","00102"};
+    const auto capture=sampledFailure(header+marker+diff,pair);
+    if (!capture || capture->sample!="37" || capture->epoch!="1" || capture->line!=2) return false;
+    if (sampledFailure(header+diff,pair) || sampledFailure(marker+diff,pair) ||
+        sampledFailure(header+marker+marker+diff,pair) || sampledFailure(header+marker,pair) ||
+        sampledFailure(header+marker+diff,{"tc_sanity","102"}) ||
+        sampledFailure(header+marker+diff+header+marker+diff,pair)) return false;
+    auto wrong=marker;
+    wrong.replace("out_seq=28","out_seq=29");
+    if (sampledFailure(header+wrong+diff,pair)) return false;
+    wrong=marker;
+    wrong.replace("sample=37","sample=0");
+    if (sampledFailure(header+wrong+diff,pair)) return false;
+    return true;
+}
+
+#ifdef Q_OS_UNIX
+bool exerciseFrozenQueue(svut::desktop::Window& window,const QString& root) {
+    const auto captures=qEnvironmentVariable("SVUT_RUN_PIXEL_CAPTURES");
+    auto shot=[&](const QString& name){
+        if (captures.isEmpty()) return;
+        QTest::qWait(45);
+        if (!window.grab().save(captures+"/"+name+".png"))
+            qWarning()<<"Could not save actual Qt capture"<<name;
+    };
+    window.resize(1320,780);
+    // Preserve the exact standard Makefile on disk. Simulate make itself
+    // for this UI integration fixture: no commercial tool is invoked.
+    QTemporaryDir fixture;
+    QFile fake(fixture.filePath("make"));
+    if (!fake.open(QIODevice::WriteOnly)) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    fake.write(R"sh(#!/bin/sh
+if [ "$1" = all ]; then
+    case " $* " in
+      *' MODE=debug TC=tc_sanity SEED=101 WAVE=1 COV=0 LOG_DIR=log/replay-'*) ;;
+      *) exit 5;;
+    esac
+    for arg in "$@"; do
+        case "$arg" in WAVE_DIR=*) wave=${arg#WAVE_DIR=};; esac
+    done
+    mkdir -p "$wave"
+    printf wave-identity >"$wave/wave_tc_sanity_101.usdb"
+    printf synthetic-db >design.db
+    touch replay_launched
+    printf '%s\n' '[SCB] PASS'
+    exit 0
+fi
+if [ "$1" = gui ]; then
+    case " $* " in *' WAVE_DIR=wave/replay-'*) touch uvd_launched; exit 0;; *) exit 6;; esac
+fi
+[ "$1" = regress ] || exit 3
+for arg in "$@"; do
+    case "$arg" in
+        REGRESS_TCS=*) cases=${arg#REGRESS_TCS=};;
+        REGRESS_SEEDS=*) seeds=${arg#REGRESS_SEEDS=};;
+        REGRESS_JOBS=*) jobs=${arg#REGRESS_JOBS=};;
+        LOG_DIR=*) log=${arg#LOG_DIR=};;
+    esac
+done
+[ "$cases" = tc_sanity ] && [ "$seeds" = '101 00102' ] && [ "$jobs" = 2 ] || exit 4
+printf '%s\n' '  DUT: increment | UVS 回归开始 (TASKS=2)'
+printf '[SVUT_RUN_V1] %s START tc_sanity 101\n' "$SVUT_RUN_EVENTS"
+printf '[SVUT_RUN_V1] %s START tc_sanity 00102\n' "$SVUT_RUN_EVENTS"
+mkdir -p "$log"
+printf '%s\n' '[SCB MISMATCH][ch=ADD] RM txn_id=7 (@ 100) vs DUT out_seq=28 (@ 101)' \
+'[SVUT_FAIL_V1] tc=tc_sanity seed=101 ch=ADD epoch=1 sample=37 out_seq=28' \
+'[DIFF] dout | EXP: 42 | ACT: 41' > "$log/sim_tc_sanity_101.log"
+printf '[SVUT_RUN_V1] %s END tc_sanity 101 FAIL\n' "$SVUT_RUN_EVENTS"
+printf '%s\n' 'tc_sanity SEED=999 : PASS' 'tc_sanity SEED=101 : FAIL' 'tc_sanity SEED=101 : FAIL'
+sleep 15
+touch cancellation_failed
+)sh");
+    fake.close();
+    if (!fake.setPermissions(QFileDevice::ReadOwner|QFileDevice::WriteOwner|QFileDevice::ExeOwner)) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    const auto original=qgetenv("PATH");
+    qputenv("PATH",fixture.path().toUtf8()+":"+original);
+    window.selectPage(svut::desktop::Regression);
+    const auto p=window.findChild<QWidget*>("runPage");
+    if (!p) { qputenv("PATH",original); qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    // Dispatch reads the environment for each request, not from a stale PATH.
+    auto target=p->findChild<QComboBox*>("target");
+    auto cases=p->findChild<QLineEdit*>("cases");
+    auto seeds=p->findChild<QLineEdit*>("seeds");
+    auto jobs=p->findChild<QLineEdit*>("jobs");
+    auto start=p->findChild<QPushButton*>("start");
+    auto stop=p->findChild<QPushButton*>("cancel");
+    auto status=p->findChild<QLabel*>("runStatus");
+    auto queue=p->findChild<QTreeWidget*>("runQueue");
+    auto results=p->findChild<QTreeWidget*>("results");
+    p->findChild<QComboBox*>("testcase")->setCurrentText("tc_sanity");
+    p->findChild<QLineEdit*>("seed")->setText("102");
+    cases->setText("tc_sanity");
+    seeds->setText("101 00102");
+    shot("25-start");
+    target->setCurrentText("regress");
+    cases->setText("tc_sanity tc_sanity");
+    p->findChild<QPushButton*>("seedRangeTools")->click();
+    p->findChild<QLineEdit*>("firstRegressionSeed")->setText("101");
+    p->findChild<QLineEdit*>("regressionSeedCount")->setText("2");
+    p->findChild<QPushButton*>("fillRegressionSeeds")->click();
+    if (seeds->text()!="101 102" || window.loading()) { qputenv("PATH",original); qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    seeds->setText("101 00102 101");
+    for (const auto value:{"0","01","65","2.5",""}) {
+        jobs->setText(value);
+        start->click();
+        if (window.loading() || !status->text().contains("并发数")) { qputenv("PATH",original); qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    }
+    jobs->setText("2");
+    start->click();
+    qputenv("PATH",original);
+    if (!QTest::qWaitFor([&]{return results->topLevelItemCount()==1 && stop->isEnabled();},4000)) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    shot("15-queue");
+    stop->click();
+    if (!QTest::qWaitFor([&]{return !window.loading();},5000)) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    const bool intact=queue->topLevelItemCount()==2 &&
+        queue->topLevelItem(0)->text(2)=="FAIL" && queue->topLevelItem(1)->text(2)=="已停止" &&
+        results->topLevelItemCount()==1 && status->text().contains("已停止") &&
+        !QFileInfo::exists(root+"/sim/cancellation_failed");
+    if (!intact) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    shot("16-cancelled");
+    for (auto button:p->findChildren<QPushButton*>()) if (button->text()=="查看回归结果") {button->click();break;}
+    const auto failed=results->topLevelItem(0);
+    const auto trace=p->findChild<QPushButton*>("sampledTrace");
+    const auto evidence=p->findChild<QPlainTextEdit*>("evidence");
+    results->setCurrentItem(failed);
+    if (!trace || !trace->isVisible() || !trace->isEnabled()) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    if (!captures.isEmpty()) {
+        shot("18-trace");
+        auto theme=window.findChild<QPushButton*>("theme");
+        for (int i=0;i<3 && !theme->toolTip().contains("深色");++i) theme->click();
+        if (!theme->toolTip().contains("深色")) return false;
+        shot("17-failure-dark");
+        for (int i=0;i<3 && !theme->toolTip().contains("浅色");++i) theme->click();
+    }
+    trace->click();
+    shot("30-evidence");
+    if (!captures.isEmpty()) {
+        window.resize(800,560);
+        QTest::qWait(40);
+        if (window.size()!=QSize(800,560)) { qWarning()<<"Trace screen does not fit"<<window.size(); return false; }
+        shot("30-evidence-narrow");
+        window.resize(1320,780);
+    }
+    if (evidence->textCursor().blockNumber()!=1 || !evidence->toPlainText().contains("sample=37")) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    const auto logBase=QDir(root+"/sim/log");
+    const auto runs=logBase.entryList({"run-*"},QDir::Dirs|QDir::NoDotAndDotDot);
+    if (runs.size()!=1) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    QFile originalLog(logBase.filePath(runs.first()+"/sim_tc_sanity_101.log"));
+    if (!originalLog.open(QIODevice::ReadWrite)) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    auto modified=originalLog.readAll();
+    modified.replace("sample=37","sample=99");
+    if (!originalLog.seek(0) || originalLog.write(modified)!=modified.size()) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    originalLog.close();
+    results->setCurrentItem(nullptr);
+    results->setCurrentItem(failed);
+    if (trace->isVisible() || !evidence->toPlainText().contains("原始日志已变化")) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    window.selectPage(svut::desktop::History);
+    shot("19-history");
+    const auto history=window.findChild<QPlainTextEdit*>("runHistoryLog");
+    if (!history || !history->toPlainText().contains("00102    已停止")) {
+        qWarning()<<"Missing frozen pair in run history";
+        return false;
+    }
+    window.selectPage(svut::desktop::Regression);
+    results->setCurrentItem(results->topLevelItem(0));
+    const auto debug=p->findChild<QPushButton*>("debugSelected");
+    if (!debug->isEnabled()) { qWarning()<<"Expected replay of unchanged sources to be available"; return false; }
+    qputenv("PATH",fixture.path().toUtf8()+":"+original);
+    debug->click();
+    qputenv("PATH",original);
+    const QString launchMarker=root+"/sim/replay_launched";
+    if (!QTest::qWaitFor([&]{return !window.loading();},5000) ||
+        !QFile::exists(launchMarker) || !QFile::remove(launchMarker)) {
+        qWarning()<<"Unchanged-source replay failed"<<status->text();
+        return false;
+    }
+    // A matched synthetic .usdb can open. A regular file with exactly the
+    // same size but different bytes cannot reuse that verification.
+    const auto fireUvd=[&]{
+        qputenv("PATH",fixture.path().toUtf8()+":"+original);
+        p->findChild<QPushButton*>("waveform")->click();
+        qputenv("PATH",original);
+    };
+    const auto waveBase=QDir(root+"/sim/wave");
+    const auto dirs=waveBase.entryList({"replay-*"},QDir::Dirs|QDir::NoDotAndDotDot);
+    if (dirs.size()!=1) return false;
+    const QString uvdMarker=root+"/sim/uvd_launched";
+    fireUvd();
+    if (!QTest::qWaitFor([&]{return !window.loading();},5000) ||
+        !QFile::exists(uvdMarker) || !QFile::remove(uvdMarker)) {
+        qWarning()<<"Matched-wave fixture failed"<<status->text();
+        return false;
+    }
+    QFile waveform(waveBase.filePath(dirs.first()+"/wave_tc_sanity_101.usdb"));
+    if (!waveform.open(QIODevice::WriteOnly|QIODevice::Truncate) || waveform.write("wave-replaced")!=13) return false;
+    waveform.close();
+    fireUvd();
+    if (window.loading() || QFileInfo::exists(uvdMarker) || !status->text().contains("无法核对对应波形")) {
+        qWarning()<<"Changed-wave fixture was not blocked"<<status->text();
+        return false;
+    }
+        // Same on-disk registration, but a different source revision after refresh.
+    QFile source(root+"/tb/tests/tc_sanity.sv");
+    if (!source.open(QIODevice::Append) || source.write("\n// external change after original run\n")<=0) return false;
+    source.close();
+    window.openProject(root);
+    if (!QTest::qWaitFor([&]{return !window.loading();},5000)) return false;
+    window.selectPage(svut::desktop::Regression);
+    const auto refreshed=window.findChild<QWidget*>("runPage");
+    const auto rows=refreshed->findChild<QTreeWidget*>("results");
+    rows->setCurrentItem(rows->topLevelItem(0));
+    qputenv("PATH",fixture.path().toUtf8()+":"+original);
+    const auto guarded=refreshed->findChild<QPushButton*>("debugSelected");
+    if (guarded) guarded->click();
+    qputenv("PATH",original);
+    const auto message=refreshed->findChild<QLabel*>("runStatus")->text();
+    if (window.loading() || QFileInfo::exists(launchMarker) || !message.contains("原始回归后源文件或配置已变化")) {
+        qWarning()<<"Changed-source replay was not blocked"<<message;
+        return false;
+    }
+    return true;
+}
+#endif
+
 bool checkNotice(const QString& root,bool draft,bool dirty,bool stale) {
     const QJsonObject gui{{"draft",draft},{"in_cond","in_valid"},{"instrs",QJsonArray{}},
                           {"cases",QJsonArray{}},{"stim",QJsonArray{}}};
@@ -147,7 +377,14 @@ bool exercise(QDialog* panel,const QString& root) {
 }
 
 int main(int argc,char** argv) {
+    QTemporaryDir data;
+    if (!data.isValid()) return 1;
+#ifdef Q_OS_UNIX
+    qputenv("XDG_DATA_HOME",QFile::encodeName(data.path()));
+    qputenv("XDG_CONFIG_HOME",QFile::encodeName(data.path()));
+#endif
     QApplication app(argc,argv);
+    if (!failurePointCases()) return 1;
     QTemporaryDir tmp;
     if (!tmp.isValid() || !QDir(tmp.path()).mkdir("sim")) return 1;
     for (bool draft:{false,true})
@@ -200,10 +437,10 @@ gui:
     if (!ok || argc<2) return ok?0:1;
     const auto a=tmp.filePath("first"), b=tmp.filePath("second");
     for (const auto& root:{a,b}) {
-        if (QProcess::execute(app.applicationDirPath()+"/gen_sv_ut",{"-f",app.arguments()[1],"-o",root})) return 1;
+        if (QProcess::execute(app.applicationDirPath()+"/gen_sv_ut",{"-f",app.arguments()[1],"-o",root})) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
     }
     QFile script(a+"/sim/Makefile");
-    if (!script.open(QIODevice::WriteOnly)) return 1;
+    if (!script.open(QIODevice::WriteOnly)) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
     script.write("all:\n\t@echo 'active-run'; sleep 0.2\n\t@echo '  tc_sanity SEED=11 : FAIL'\n");
     script.close();
     svut::desktop::Window window;
@@ -212,42 +449,42 @@ gui:
         window.openProject(root);
         return QTest::qWaitFor([&]{return !window.loading();},5000) && window.project()==root;
     };
-    if (!open(a)) return 1;
+    if (!open(a)) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
     auto openPanel=window.findChild<QPushButton*>("simulate");
-    ok=false;
-    QTimer::singleShot(10,&window,[&]{
-        auto panel=qobject_cast<QDialog*>(app.activeModalWidget());
-        if (!panel) return;
-        auto launch=panel->findChild<QPushButton*>("start");
-        launch->click();
-        window.openProject(b);
-        const bool guarded=!window.close() && window.project()==a && !launch->isEnabled();
-        if (QTest::qWaitFor([&]{return launch->isEnabled();},5000)) {
-            auto results=panel->findChild<QTreeWidget*>("results");
-            ok=guarded && results->topLevelItemCount()==1 &&
-                panel->findChild<QLabel*>("runStatus")->text().contains("未通过");
-            if (ok) {
-                results->setCurrentItem(results->topLevelItem(0));
-                panel->findChild<QPushButton*>("runCase")->click();
-            }
-        }
-        if (panel->isVisible()) panel->done(0);
-    });
     openPanel->click();
-    if (!ok || window.currentPage()!=svut::desktop::Cases ||
-        window.findChild<QTableView*>()->currentIndex().data().toString()!="tc_sanity") return 1;
-    for (int expected:{1,0}) {
-        if (!expected && !open(b)) return 1;
-        ok=false;
-        QTimer::singleShot(10,&window,[&]{
-            auto panel=qobject_cast<QDialog*>(app.activeModalWidget());
-            if (!panel) return;
-            ok=panel->findChild<QTreeWidget*>("results")->topLevelItemCount()==expected &&
-               panel->findChild<QPlainTextEdit*>("console")->toPlainText().contains("active-run")==bool(expected);
-            panel->reject();
-        });
-        openPanel->click();
-        if (!ok) return 1;
+    auto panel=window.findChild<QWidget*>("runPage");
+    if (!panel || !panel->isVisible() || app.activeModalWidget()) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
+    auto start=panel->findChild<QPushButton*>("start");
+    auto tcCombo=panel->findChild<QComboBox*>("testcase");
+    tcCombo->setCurrentText("tc_sanity");
+    start->click();
+    auto trust=panel->findChild<QCheckBox*>("confirmMakefile");
+    if (!trust || !trust->isVisible() || window.loading()) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
+    trust->click();
+    start->click();
+    window.openProject(b);
+    const bool guarded=!window.close() && window.project()==a && !start->isEnabled();
+    if (!QTest::qWaitFor([&]{return start->isEnabled();},5000)) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
+    auto results=panel->findChild<QTreeWidget*>("results");
+    ok=guarded && results->topLevelItemCount()==1 &&
+       panel->findChild<QLabel*>("runStatus")->text().contains("未通过");
+    if (ok) {
+        results->setCurrentItem(results->topLevelItem(0));
+        panel->findChild<QPushButton*>("runCase")->click();
     }
+    if (!ok || window.currentPage()!=svut::desktop::Cases ||
+        window.findChild<QTableView*>()->currentIndex().data().toString()!="tc_sanity") { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
+    for (int expected:{1,0}) {
+        if (!expected && !open(b)) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
+        openPanel->click();
+        auto next=window.findChild<QWidget*>("runPage");
+        if (!next || !next->isVisible() || app.activeModalWidget()) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
+        ok=next->findChild<QTreeWidget*>("results")->topLevelItemCount()==expected &&
+           next->findChild<QPlainTextEdit*>("console")->toPlainText().contains("active-run")==bool(expected);
+        if (!ok) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
+    }
+#ifdef Q_OS_UNIX
+    if (!exerciseFrozenQueue(window,b)) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
+#endif
     return 0;
 }

@@ -1,4 +1,6 @@
 #include "gui/studio.hpp"
+#include "gui/simulation.hpp"
+#include "gui/pages/config_style.hpp"
 #include <QtWidgets>
 
 namespace svut::desktop {
@@ -14,6 +16,10 @@ QIcon glyph(int page,QColor color,qreal scale) {
     p.setRenderHint(QPainter::Antialiasing);
     p.setPen(QPen(color,1.55,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
     switch (page) {
+    case -6: p.drawEllipse(QPointF(8,8),5.5,5.5); p.drawLine(12,12,18,18); break;
+    case -7: p.drawArc(3,3,14,14,22*16,293*16); p.drawPolyline(QPolygon{{12,4},{17,4},{17,9}}); break;
+    case -8: p.drawPolygon(QPolygon{{6,3},{16,10},{6,17}}); break;
+    case -9: p.drawLine(4,4,16,16); p.drawLine(4,16,16,4); break;
     case OpenFolder:
         p.drawPolyline(QPolygon{{2,16},{2,4},{8,4},{10,6},{17,6},{17,9}});
         p.drawPolygon(QPolygon{{2,16},{5,9},{19,9},{16,16}});
@@ -39,8 +45,8 @@ QIcon glyph(int page,QColor color,qreal scale) {
         p.drawLine(7,14,12,14);
         break;
     case 0:
-        p.drawPolyline(QPolygon{{2,6},{17,6},{14,3}});
-        p.drawPolyline(QPolygon{{18,14},{3,14},{6,17}});
+        p.drawRect(5,5,10,10); p.drawRect(8,8,4,4);
+        for (int i:{7,13}) { p.drawLine(i,2,i,5); p.drawLine(i,15,i,18); p.drawLine(2,i,5,i); p.drawLine(15,i,18,i); }
         break;
     case 1: p.drawPolyline(QPolygon{{1,12},{5,12},{5,4},{10,4},{10,16},{15,16},{15,8},{19,8}}); break;
     case 2:
@@ -48,16 +54,15 @@ QIcon glyph(int page,QColor color,qreal scale) {
         p.drawPolyline(QPolygon{{2,15},{6,15},{14,5},{18,5},{15,8}});
         break;
     case 3:
-        p.drawLine(6,2,14,2);
-        p.drawPolyline(QPolygon{{8,2},{8,8},{3,17},{17,17},{12,8},{12,2}});
-        p.drawLine(7,12,13,12); break;
-    case 4:
-        p.drawPolygon(QPolygon{{2,6},{10,2},{18,6},{10,10}});
-        for (int i:{10,14}) p.drawPolyline(QPolygon{{2,i},{10,i+4},{18,i}});
-        break;
+        p.drawPolyline(QPolygon{{6,4},{3,4},{3,18},{17,18},{17,4},{14,4}});
+        p.drawRect(6,2,8,4); p.drawLine(6,10,14,10); p.drawLine(6,14,14,14); break;
+    case 4: p.drawPolygon(QPolygon{{5,2},{17,10},{5,18}}); break;
     case 5:
         for (int x:{3,11}) for (int y:{3,11}) p.drawRect(x,y,6,6);
         break;
+    case 8:
+        p.drawArc(3,3,14,14,225*16,320*16); p.drawPolyline(QPolygon{{2,6},{2,11},{7,11}});
+        p.drawPolyline(QPolygon{{10,6},{10,11},{13,12}}); break;
     case 6:
         p.drawEllipse(2,2,16,16); p.drawLine(10,6,10,11); p.drawPoint(10,14); break;
     default:
@@ -87,6 +92,8 @@ public:
 };
 }
 
+QIcon studioGlyph(int id,QColor color,qreal scale) {return glyph(id,color,scale);}
+
 void highlightSv(QPlainTextEdit* editor) {
     editor->setLineWrapMode(QPlainTextEdit::NoWrap);
     editor->setTabStopDistance(editor->fontMetrics().horizontalAdvance(' ')*4);
@@ -94,32 +101,92 @@ void highlightSv(QPlainTextEdit* editor) {
 }
 
 void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
-    const QString fg=dark?"#edf2fa":"#192439", bg=dark?"#1b202b":"#ffffff",
-                  side=dark?"#151923":"#f6f7fb", line=dark?"#364052":"#dce3ef",
-                  muted=dark?"#afbed5":"#536480", accent=dark?"#bcb4ff":"#493ed3",
-                  selected=dark?"#333057":"#edecff";
-    for (int i=0;i<nav->count();++i)
-        nav->item(i)->setIcon(glyph(nav->item(i)->data(Qt::UserRole).toInt(),QColor(muted),w->devicePixelRatioF()));
-    // Reuse each rendered icon across the matching buttons for this theme and scale.
+    const QString fg=dark?"#EBF2FF":"#172B45", bg=dark?"#192940":"#FFFFFF",
+                  side=dark?"#152338":"#F1F5FA", line=dark?"#364A66":"#D7E0EC",
+                  muted=dark?"#B1C2DA":"#536981", accent=dark?"#9DBDFF":"#224FC4",
+                  selected=dark?"#254372":"#E9F0FF", canvas=dark?"#101B2B":"#F5F7FB";
+    w->setProperty("studioDark",dark);
+    auto palette=w->palette();
+    palette.setColor(QPalette::Window,QColor(bg));
+    palette.setColor(QPalette::WindowText,QColor(fg));
+    palette.setColor(QPalette::Base,QColor(bg));
+    palette.setColor(QPalette::Text,QColor(fg));
+    palette.setColor(QPalette::AlternateBase,QColor(side));
+    palette.setColor(QPalette::Highlight,QColor(selected));
+    palette.setColor(QPalette::HighlightedText,QColor(accent));
+    palette.setColor(QPalette::PlaceholderText,QColor(muted));
+    w->setPalette(palette);
+    for (int i=0;i<nav->count();++i) {
+        const auto id=nav->item(i)->data(Qt::UserRole).toInt();
+        auto icons=glyph(id,QColor(muted),w->devicePixelRatioF());
+        icons.addPixmap(glyph(id,QColor(accent),w->devicePixelRatioF()).pixmap(20,20),QIcon::Selected);
+        nav->item(i)->setIcon(icons);
+    }
     const auto file=glyph(SourceFile,QColor(muted),w->devicePixelRatioF());
     for (auto button:w->findChildren<QPushButton*>()) {
+        const auto id=button->objectName();
         if (button->property("fileLink").toBool()) button->setIcon(file);
-        else {
-            const auto id=button->objectName();
-            if (id!="open" && id!="draft" && id!="preview") continue;
-            const auto action=id=="open"?OpenFolder:id=="draft"?SaveDraft:PreviewDiff;
-            button->setIcon(glyph(action,QColor(muted),w->devicePixelRatioF()));
-        }
-        button->setIconSize(QSize(20,20));
+        else if (id=="open") button->setIcon(glyph(OpenFolder,QColor(fg),w->devicePixelRatioF()));
+        else if (id=="reload") button->setIcon(glyph(-7,QColor(fg),w->devicePixelRatioF()));
+        else if (id=="simulate") button->setIcon(glyph(-8,Qt::white,w->devicePixelRatioF()));
+        else continue;
+        button->setIconSize(QSize(18,18));
     }
     auto css=QString(R"css(
-        QWidget { color:%1; background:%2; font-size:%8px }
+        QWidget { color:%1; background:%2; font-family:"DejaVu Sans","Noto Sans CJK SC","Microsoft YaHei UI"; font-size:%8px }
+        #workspacePane,#workspaceTablePane,#workspaceContentSplit,#overviewContent,#overviewPane,#overviewBody,#overviewLower { background:%16 }
+        #studioTopBar { background:%2; border-bottom:1px solid %4 }
+        #topDivider { background:%4; border:0 }
+        #railProjectCard { border-bottom:1px solid %4; background:%3 }
+        #railProjectCard QLabel { background:%3 }
+        #side #railProject { color:%1; font-family:"DejaVu Sans Mono","Consolas"; font-size:18px; font-weight:bold }
+        #railModule { color:%5; font-size:%9px }
+        #navFold,#theme { background:transparent; border:0; padding:0; font-size:18px }
+        #navFold:hover,#theme:hover { background:%7 }
+        #overviewCrumb,#studioMuted { color:%5; font-size:%9px; background:transparent }
+        #studioCard,#overviewBanner,#inspector,#workingTable { background:%2; border:1px solid %4; border-radius:9px }
+        #studioCard QLabel,#overviewBanner QLabel,#portDetails QLabel { background:transparent }
+        #cardTitle { font-size:18px; font-weight:bold }
+        #overviewBanner { border-left:4px solid %6; }
+        #overviewBanner[failed="true"] { border-left-color:%12; }
+        #overviewBanner #overviewBannerMark { background:%7; border-radius:5px; font-size:22px; color:%6 }
+        #overviewBanner #overviewBannerMark[failed="true"] { background:%17; color:%12 }
+        #narrowDutFooter { background:%16 }
+        #narrowFilterHint { background:%2; border:1px solid %4; border-top:0; border-bottom-left-radius:7px; border-bottom-right-radius:7px }
+        #overviewTableHeader { background:%3; border-bottom:1px solid %4 }
+        #studioPropertyRow { border-bottom:1px solid %4 }
+        #overviewMetric { font-family:"DejaVu Sans","Noto Sans CJK SC","Microsoft YaHei UI"; font-size:28px; font-weight:bold }
+        #overviewBadge { border-radius:5px; padding:3px 8px; background:%3; color:%5; font-size:%9px }
+        #overviewBadge[ready="true"] { background:%18; color:%15 }
+        #overviewFile { background:%16; border:1px solid %4; border-radius:6px; padding:12px 14px;
+            color:%5; font-family:"DejaVu Sans Mono","Consolas"; }
+        #portDetailName,#portDeclaration,#portValue { font-family:"DejaVu Sans Mono","Noto Sans CJK SC","Consolas"; }
+        #portDeclaration { min-height:40px }
+        #portDetails #portDeclaration[narrowDeclaration="true"] { background:%16; border:1px solid %4; border-radius:6px; min-height:34px; padding:4px 12px }
+        #portDeclarationLabel { font-weight:bold }
+        #portDetails #portPurposeBadge { color:%6; background:%7; border-radius:4px; padding:2px 7px; font-size:%9px }
+        #studioLink, QPushButton[studioLink="true"] { color:%6; border:0; background:transparent; padding:3px 0 }
+        #studioLink:hover, QPushButton[studioLink="true"]:hover { text-decoration:underline }
+        #studioSecondary,#preview { color:%6; background:%7; border:1px solid %7; font-weight:bold }
+        #portStimulus:enabled { color:white; background:#244FC2; border-color:#244FC2; font-weight:bold }
+        #portStimulus:disabled { background:%16 }
         #side, #side QLabel, #side QPushButton, QListWidget, #footer { background:%3; color:%5; border:0 }
         #side { border-right:1px solid %4 }
-        #footer { border-top:1px solid %4; padding:5px 16px }
-        #footer QLabel { color:%5; background:transparent; font-size:%9px }
-        #brand { font-size:%10px; font-weight:bold; color:%1 }
-        #mark { background:#5648dc; border-radius:8px }
+        #footer { background:%2; border-top:1px solid %4 }
+        #footer QLabel { color:%5; background:transparent; font-size:12px }
+        #footerPath { color:%5; font-weight:normal }
+        #brand { font-size:17px; font-weight:bold; color:%1 }
+        #mark { background:#244FC2; border-radius:6px }
+        QMenuBar { background:%2; color:%1; spacing:3px }
+        QMenuBar::item { padding:8px 10px; border-radius:5px }
+        QMenuBar::item:selected { background:%7; color:%6 }
+        #overviewPane, #overviewContent { background:%16; border:none }
+        #overviewCard { background:%2; border:1px solid %4; border-radius:8px }
+        #overviewCard QLabel { background:transparent }
+        #overviewLead { font-size:%11px; font-weight:bold }
+
+        #overviewPrimary { background:#244FC2; color:white; border-color:#244FC2; font-weight:bold }
+        #overviewPrimary:hover { background:#315BD1; color:white }
         #side QPushButton[fileLink="true"] { text-align:left; padding-left:10px; font-size:%9px }
         #side #group { font-size:%9px; padding-left:9px }
         QListWidget::item { padding:9px 7px; margin:1px 0; border-radius:6px }
@@ -128,36 +195,46 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         QListWidget::item:selected, #count { background:%7; color:%6; font-weight:bold }
         QListWidget::item:hover:!selected, #side QPushButton:hover { background:%7; color:%6 }
         #module, #inspectorTitle { font-size:%11px; font-weight:bold }
-        #heading { font-size:%10px; font-weight:bold }
+        #heading { font-size:24px; font-weight:bold; background:transparent }
+        #heading[compactHeading="true"] { font-size:20px }
         #path, #summary, #hint, #eyebrow { color:%5; font-size:%9px }
-        #count { padding:3px 8px; border-radius:5px; font-size:%9px }
+        #count { padding:0; color:%5; background:transparent; font-size:%9px; font-weight:normal }
         #validation { color:%12 }
-        #version { color:%5; font-size:%9px }
+        #version { color:%5; font-size:%9px; background:%18; border-radius:4px; padding:3px 9px }
+        #version[dirty="true"] { background:%19 }
+        #version[stale="true"] { background:%17 }
+        #version[empty="true"] { background:transparent; padding:0 }
         #pending { color:%13 }
-        #inspector { border-left:1px solid %4 }
+
         #object { background:%7; color:%6; padding:10px; border-radius:7px; font-weight:bold }
         QPushButton, QToolButton, QLineEdit, QComboBox, QSpinBox, QPlainTextEdit, QTableView {
             border:1px solid %4; border-radius:6px; padding:6px 9px;
             selection-background-color:%7; selection-color:%6
         }
-        QMenu { border:1px solid %4; padding:5px }
-        QMenu::item { padding:6px 20px }
+        QPushButton, QComboBox, QLineEdit, QSpinBox { min-height:21px }
+        QComboBox { padding-right:24px }
+        QComboBox::drop-down { border:0; width:23px }
+        #filter { min-height:28px; padding-top:4px; padding-bottom:4px }
+        #filter:focus { border-color:#224FC4 }
+        QMenu { border:1px solid %4; border-radius:8px; padding:5px; background:%2 }
+        QMenu::item { padding:7px 20px; border-radius:5px }
+        QMenu::separator { height:1px; background:%4; margin:3px 0 }
         QMenu::item:selected, QPushButton:hover, QToolButton:hover { background:%7; color:%6 }
         #runStatus { font-weight:bold; color:%6 }
         #runStatus[problem="true"] { color:%12 }
-        #activity QCheckBox::indicator:unchecked {
+        #activity QCheckBox::indicator:unchecked, #runPage QCheckBox::indicator:unchecked {
             width:12px; height:12px; border:1px solid %5; border-radius:3px; background:%2 }
-        #activity QCheckBox::indicator:checked { width:14px; height:14px }
+        #activity QCheckBox::indicator:checked, #runPage QCheckBox::indicator:checked { width:14px; height:14px }
         #cancel:enabled { color:%12; border-color:%12 }
-        #side QScrollBar:vertical, #activity QScrollBar:vertical { background:transparent; width:11px; margin:1px }
-        #activity QScrollBar:horizontal { background:transparent; height:11px; margin:1px }
-        #side QScrollBar::handle, #activity QScrollBar::handle { background:#88788ba9; border-radius:4px; min-width:24px; min-height:24px }
-        #side QScrollBar::handle:hover, #activity QScrollBar::handle:hover { background:#8f97c5 }
-        #side QScrollBar::add-line, #side QScrollBar::sub-line, #activity QScrollBar::add-line, #activity QScrollBar::sub-line { width:0; height:0; border:none }
-        #side QScrollBar::add-page, #side QScrollBar::sub-page, #activity QScrollBar::add-page, #activity QScrollBar::sub-page { background:transparent }
-        #activity QComboBox::drop-down { border:none; width:22px }
-        #activity QTreeView::item:selected { background:%7; color:%6 }
-        #activity QHeaderView::section { padding:5px 7px }
+        #side QScrollBar:vertical, #activity QScrollBar:vertical, #runPage QScrollBar:vertical { background:transparent; width:11px; margin:1px }
+        #activity QScrollBar:horizontal, #runPage QScrollBar:horizontal { background:transparent; height:11px; margin:1px }
+        #side QScrollBar::handle, #activity QScrollBar::handle, #runPage QScrollBar::handle { background:#88788ba9; border-radius:4px; min-width:24px; min-height:24px }
+        #side QScrollBar::handle:hover, #activity QScrollBar::handle:hover, #runPage QScrollBar::handle:hover { background:#8f97c5 }
+        #side QScrollBar::add-line, #side QScrollBar::sub-line, #activity QScrollBar::add-line, #runPage QScrollBar::add-line, #activity QScrollBar::sub-line, #runPage QScrollBar::sub-line { width:0; height:0; border:none }
+        #side QScrollBar::add-page, #side QScrollBar::sub-page, #activity QScrollBar::add-page, #runPage QScrollBar::add-page, #activity QScrollBar::sub-page, #runPage QScrollBar::sub-page { background:transparent }
+        #activity QComboBox::drop-down, #runPage QComboBox::drop-down { border:none; width:22px }
+        #activity QTreeView::item:selected, #runPage QTreeView::item:selected { background:%7; color:%6 }
+        #activity QHeaderView::section, #runPage QHeaderView::section { padding:5px 7px }
         #settings { background:%3; border-radius:9px }
         #settings QLabel { background:transparent }
         #settings QCheckBox { background:%3 }
@@ -166,10 +243,11 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         QTreeView::item { padding:4px 6px }
         QTreeView::item:hover { background:%7 }
         #positive { color:%15; font-weight:bold }
-        #open, #draft, #preview, #reviewCancel { padding:7px 8px }
-        #simulate, #start, #apply { padding:7px 12px }
-        #simulate:enabled, #start:enabled, #apply:enabled { background:#5449dc; color:white; border-color:#5449dc }
-        #simulate:hover:enabled, #start:hover:enabled, #apply:hover:enabled { background:#4537c7 }
+        #open, #draft, #preview, #reviewCancel { padding:6px 12px }
+        #simulate, #start, #apply { padding:6px 12px }
+        #simulate { font-weight:bold }
+        #simulate:enabled, #start:enabled, #apply:enabled { background:#244FC2; color:white; border-color:#244FC2 }
+        #simulate:hover:enabled, #start:hover:enabled, #apply:hover:enabled { background:#315BD1 }
         #editorTools { border:none; spacing:3px }
         #editorTools QPushButton, #editorTools QToolButton { padding:4px 8px; border:none; color:%5 }
         #editorTools QPushButton:hover, #editorTools QToolButton:hover { color:%6 }
@@ -177,17 +255,31 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         QLineEdit:focus, QPushButton:focus, QTableView:focus { border:1px solid %6 }
         QTableView { padding:0; alternate-background-color:%3 }
         QTableView QLineEdit { padding:2px 6px }
-        QHeaderView::section { background:%3; border:0; border-bottom:1px solid %4; padding:8px; color:%5 }
-        QTableView QHeaderView::section { font-weight:bold }
+        QHeaderView { background:%3; border:0; }
+        QHeaderView::section { background:%3; border:0; border-bottom:1px solid %4; padding:8px 12px; color:%5 }
+        QTableView QHeaderView::section { font-weight:normal; min-height:20px }
+        #workspaceContentSplit::handle { background:transparent; border:0 }
         QSplitter::handle:hover { background:%7 }
         QPlainTextEdit { padding:9px }
+        #parameterSourceCard, #parameterHeader { background:%2; border:1px solid %4; border-radius:8px }
+        #parameterSourceCard QLabel, #parameterHeader QLabel { background:transparent }
+        #parameterRtlPath, #parameterRtlCode { background:%3; border:1px solid %4;
+            border-radius:6px; color:%1; padding:10px 14px }
         #rowDetails { background:%3; border:0; padding:12px }
         #rmCode, #caseCode, #diff, #console, #evidence, #sourceView { background:#151e2e; color:#e1e9f8; border:none;
             selection-background-color:#423986; selection-color:white; padding:15px }
         QToolTip { background:%3; color:%1; border:1px solid %4 }
-    )css").arg(fg,bg,side,line,muted,accent,selected).arg(size).arg(size-1).arg(size+7).arg(size+2)
-        .arg(dark?"#ff999f":"#ac2939",dark?"#ffca74":"#985006",dark?"#818da5":"#8290aa",dark?"#68d8b8":"#087459");
-    w->setStyleSheet(css);
+    )css");
+    // Replace complete indices high to low; adding or removing one selector
+    // must never shift the colors of unrelated widgets (QString::arg skips
+    // missing indices when used as a chain).
+    const QStringList tokens{fg,bg,side,line,muted,accent,selected,QString::number(size),
+        QString::number(size-1),QString::number(size+7),QString::number(size+2),
+        dark?"#ff999f":"#ac2939",dark?"#ffca74":"#985006",
+        dark?"#818da5":"#8290aa",dark?"#68d8b8":"#087459",canvas,
+        dark?"#4C2436":"#FCE8EA",dark?"#20463F":"#E1F5EF",dark?"#503A1B":"#FFF3D9"};
+    for (int i=tokens.size();i>0;--i) css.replace("%"+QString::number(i),tokens.at(i-1));
+    w->setStyleSheet(css+runSurfaceStyle(dark)+configStyle(dark,size));
 }
 
 TimingView::TimingView() {

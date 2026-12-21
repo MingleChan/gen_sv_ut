@@ -32,29 +32,25 @@ string assignments(const J& row, const Signals& signals, const string& arg, cons
     return lines;
 }
 
-string generate(const string& top, const string& tc, const J& row, const Model& model, const Signals& signals) {
-    const auto kind=val(row,"kind"), rm=tc.substr(3)+"_dut_rm_"+model.base;
+string rm_definition(const string& rm, const J& row, const Model& model) {
     const auto code=validated_rm(row,model.fn);
     const bool comb=model.base=="comb";
     const auto arg=to_string(model.param);
     const auto ext="dut_rm_"+model.base+(comb ? "" : " #("+arg+")");
     const auto ctor=comb ? "super.new(name);" : "super.new(name, "+arg+");";
-    auto guard=top+"_"+tc+"_SV";
-    for (char& c : guard) if (c>='a' && c<='z') c-='a'-'A';
+    return "class "+rm+" extends "+ext+";\n"
+        "    function new(string name = \""+rm+"\");\n"
+        "        "+ctor+"\n    endfunction\n\n"+code+"\nendclass : "+rm+"\n";
+}
+string test_definition(const string& tc, const string& rm, const J& row,
+                       const Signals& signals) {
+    const auto kind=val(row,"kind");
     const auto lines=assignments(row,signals,"txn",J::object());
     string custom;
     if (!lines.empty()) custom="\n    // 用例级自定义信号: 先保留协议默认规整, 再叠加用例级覆盖\n"
         "    virtual function void customize_txn(dut_txn txn);\n"
         "        dut_protocol::apply_ctrl_defaults(txn);\n"+lines+"    endfunction\n";
-    return string("// =============================================================================\n")+mark+
-        "\n// [文件功能]: 测试用例 "+tc+" (指令类型: "+(kind.empty()?"无":kind)+", RM: "+rm+")\n"
-        "// [注意]: 本文件由 GUI 的\"生成代码\"按钮生成/覆盖, 请在 GUI 中修改配置\n"
-        "// =============================================================================\n"
-        "`ifndef "+guard+"\n`define "+guard+"\n\n"
-        "class "+rm+" extends "+ext+";\n"
-        "    function new(string name = \""+rm+"\");\n"
-        "        "+ctor+"\n    endfunction\n\n"+code+"\nendclass : "+rm+"\n\n"
-        "class "+tc+" extends base_test;\n"
+    return "class "+tc+" extends base_test;\n"
         "    `DUT_REGISTER_TEST("+tc+")\n\n"
         "    function new(string name = \""+tc+"\");\n"
         "        super.new(name);\n    endfunction\n\n"
@@ -67,8 +63,36 @@ string generate(const string& top, const string& tc, const J& row, const Model& 
         "    virtual task run_stim();\n"
         "        random_stim rnd_s = new(\"rnd_stim\");\n"
         "        start_stim(rnd_s, txn_num);\n"
-        "    endtask\n"+custom+"\nendclass : "+tc+"\n\n`endif // "+guard+"\n";
+        "    endtask\n"+custom+"\nendclass : "+tc+"\n";
 }
+} // namespace
+
+string render_v4_case(const string& top, const string& tc, const J& row,
+                      const Model& model, const Signals& signals) {
+    const auto kind=val(row,"kind"), rm=tc.substr(3)+"_dut_rm_"+model.base;
+    auto guard=top+"_"+tc+"_SV";
+    for (char& c : guard) if (c>='a' && c<='z') c-='a'-'A';
+    return string("// =============================================================================\n")+mark+
+        "\n// [文件功能]: 测试用例 "+tc+" (指令类型: "+(kind.empty()?"无":kind)+", RM: "+rm+")\n"
+        "// [注意]: 本文件由 GUI 的\"生成代码\"按钮生成/覆盖, 请在 GUI 中修改配置\n"
+        "// =============================================================================\n"
+        "`ifndef "+guard+"\n`define "+guard+"\n\n"+
+        rm_definition(rm,row,model)+"\n"+test_definition(tc,rm,row,signals)+"\n`endif // "+guard+"\n";
+}
+
+string render_group_file(const string& owner, const string& key, const J& rm_row,
+                         const Model& model, const Signals& signals, const vector<J>& cases) {
+    const auto cls="rm_i_"+key, guard="SVUT_GROUP_"+key+"_SV";
+    string out="// SVUT-INSTRUCTION-GROUP v1 "+owner+"\n`ifndef "+guard+"\n`define "+guard+
+        "\n\n"+rm_definition(cls,rm_row,model);
+    for (const auto& row : cases) {
+        out+="\n// SVUT-CASE v1 "+val(row,"id")+"\n"+
+             test_definition(tc_name(val(row,"name")),cls,row,signals);
+    }
+    return out+"\n`endif // "+guard+"\n";
+}
+
+namespace {
 
 void patch_kind(string& body, const string& kind) {
     const Code c(body);
@@ -229,7 +253,7 @@ void patch_cases(Files& files, const Signals& signals, const J& gui, const Disk&
                     before.fn==model.fn && prior.at("custom")==row.value("custom",J::array()) &&
                     field(prior,"rm_code")==field(row,"rm_code")) continue;
             }
-            files[path]=generate(top,tc,row,model,signals);
+            files[path]=render_v4_case(top,tc,row,model,signals);
             continue;
         }
         // Only a fresh on-disk index can authorize paths, ownership or an RM edit.

@@ -1,4 +1,6 @@
 #include "gui/window.hpp"
+#include "gui/overview_pane.hpp"
+#include "gui/group_review.hpp"
 #include "gui/review.hpp"
 #include "core/sv_text.hpp"
 #include "gui/studio.hpp"
@@ -38,7 +40,7 @@ public:
     }
 };
 
-void editSource(QWidget* parent,const QString& path,int line=1) {
+void editSource(QWidget* parent,const QString& path,int line=1,bool readOnly=false) {
     QFile file(path);
     if (!QFileInfo(path).isFile() || !file.open(QIODevice::ReadOnly)) {
         QMessageBox::warning(parent,"无法打开源文件",path);
@@ -65,10 +67,11 @@ void editSource(QWidget* parent,const QString& path,int line=1) {
         highlightSv(editor);
     }
     editor->setPlainText(decoded);
+    editor->setReadOnly(readOnly);
     editor->setTextCursor(QTextCursor(editor->document()->findBlockByNumber(line-1)));
     editor->centerCursor();
     layout->addWidget(editor);
-    auto buttons=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel);
+    auto buttons=new QDialogButtonBox(readOnly?QDialogButtonBox::Close:QDialogButtonBox::Save|QDialogButtonBox::Cancel);
     layout->addWidget(buttons);
     QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&FileDialog::reject);
     QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,[&]{
@@ -214,11 +217,10 @@ QString generate(QWidget* parent) {
 }
 }
 
-void Window::initProjectMenu(QPushButton* button) {
-    auto menu=new QMenu(button);
-    button->setMenu(menu);
+void Window::initProjectMenu(QMenu* fileMenu,QMenu* menu,QMenu* editMenu) {
     auto launch=[this](const QString& folder){
         if (folder.isEmpty()) return;
+        if (busy) return report("当前任务仍在运行；请停止并等它结束后切换工程。");
         if (!root.isEmpty() && folder!=root) {
             QMessageBox choice(QMessageBox::Question,"打开工程","选择打开方式",QMessageBox::Cancel,this);
             auto same=choice.addButton("当前窗口",QMessageBox::AcceptRole);
@@ -234,12 +236,19 @@ void Window::initProjectMenu(QPushButton* button) {
         openProject(folder);
     };
     connect(open,&QPushButton::clicked,this,[this,launch]{
+        if (busy) return report("当前任务仍在运行；请停止并等它结束后切换工程。");
         launch(QFileDialog::getExistingDirectory(this,"打开 UT 工程",root));
     });
-    auto create=menu->addAction("从 DUT 新建工程…",this,[this,launch]{launch(generate(this));});
+    auto openAction=fileMenu->addAction("打开工程…",open,&QPushButton::click);
+    openAction->setShortcut(QKeySequence::Open);
+    auto create=fileMenu->addAction("从 DUT 新建工程…",this,[this,launch]{
+        if (busy) return report("当前任务仍在运行；请停止并等它结束后新建工程。");
+        launch(generate(this));
+    });
     create->setShortcut(QKeySequence::New);
-    addAction(create);
+    connect(overview->createButton,&QPushButton::clicked,create,&QAction::trigger);
     auto projects=menu->addMenu("最近工程");
+    overview->setRecentMenu(projects);
     connect(projects,&QMenu::aboutToShow,this,[projects,launch]{
         projects->clear();
         for (const auto& dir:recent())
@@ -258,25 +267,34 @@ void Window::initProjectMenu(QPushButton* button) {
     });
     menu->addAction("复制工程路径",this,[this]{QApplication::clipboard()->setText(root);});
     menu->addAction("复制生成命令",this,[this,rtl]{
-        QApplication::clipboard()->setText("gen_sv_ut -f "+quoted(rtl())+" -m "+quoted(module->text()));
+        QApplication::clipboard()->setText("gen_sv_ut -f "+quoted(rtl())+" -m "+quoted(document.value("dut")["module"].toString()));
     });
     menu->addAction("重新检查配置",this,[this]{
         updateValidation();
         report(validation->text().isEmpty()?"当前编辑校验通过":validation->text());
     });
-    menu->addAction("搜索源文件…",this,[this,rtl]{searchSource(this,root,rtl());});
-    menu->addAction("查看 DUT 源文件",this,[this,rtl]{editSource(this,rtl());});
+    auto sourceSearch=menu->addAction("搜索源文件…",this,[this,rtl]{
+        if (root.isEmpty()) return;
+        if (busy) return report("运行期间不能通过搜索打开可编辑的源文件。");
+        searchSource(this,root,rtl());
+    });
+    sourceSearch->setObjectName("searchProjectSource");
+    auto grouping=menu->addAction("预演指令分组（只读）…",this,[this]{
+        if (!root.isEmpty() && !busy) showGroupingReview(this,root);
+    });
+    grouping->setObjectName("previewInstructionGrouping");
+    menu->addAction("查看 DUT 源文件",this,&Window::showDutSource);
+    editMenu->addSeparator();
     for (QString file:{"rtl/rtl.f","sim/Makefile","tb/env/dut_rm.sv"})
     {
-        auto edit=[this,file]{if (!root.isEmpty()) editSource(this,root+"/"+file);};
-        menu->addAction("编辑    "+file,this,edit);
-        auto shortcut=new QPushButton(QFileInfo(file).fileName());
-        shortcut->setProperty("fileLink",true);
-        shortcut->setAccessibleName("编辑 "+file);
-        shortcut->setToolTip(file);
-        auto box=qobject_cast<QVBoxLayout*>(sidebar->layout());
-        box->insertWidget(box->indexOf(button),shortcut);
-        connect(shortcut,&QPushButton::clicked,this,edit);
+        auto edit=[this,file]{
+            if (busy) return report("运行期间暂不能修改仿真输入。");
+            if (!root.isEmpty()) editSource(this,root+"/"+file);
+        };
+        auto source=editMenu->addAction("编辑 "+file,this,edit);
+        connect(editMenu,&QMenu::aboutToShow,this,[this,source]{
+            source->setEnabled(!root.isEmpty() && !busy);
+        });
     }
     connect(menu,&QMenu::aboutToShow,this,[this,menu,active,restore,backup]{
         bool needsProject=false;
@@ -285,5 +303,9 @@ void Window::initProjectMenu(QPushButton* button) {
             if (needsProject) a->setEnabled(!root.isEmpty() && ((a!=restore && a!=backup) || recovery));
         }
     });
+}
+void Window::showDutSource() {
+    const auto rtl=document.value("dut")["dut_file"].toString();
+    if (!rtl.isEmpty()) editSource(this,rtl,1,true);
 }
 }

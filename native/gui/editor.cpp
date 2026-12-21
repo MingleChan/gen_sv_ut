@@ -1,6 +1,8 @@
 #include "gui/studio.hpp"
 #include "gui/editor.hpp"
 #include "core/rm_template.hpp"
+#include "core/port_catalog.hpp"
+#include <algorithm>
 #include "gui/quick_values.hpp"
 #include <QtWidgets>
 
@@ -24,16 +26,49 @@ QStringList fields(int page) {
     }
 }
 
+namespace {
+ports::Entry portEntry(const QJsonObject& dut,const QJsonObject& port) {
+    const auto name=port["name"].toString();
+    return ports::classify({name.toStdString(),port["direction"].toString().toStdString(),
+        ports::Role::other,false,
+        dut["has_clk_port"].toBool() && name==dut["clk_name"].toString(),
+        dut["has_rst_port"].toBool() && name==dut["rst_name"].toString()});
+}
+}
+QString portRole(const QJsonObject& dut,const QJsonObject& port) {
+    static const QStringList labels{"时钟","复位","握手 · 有效","握手 · 就绪","请求","应答",
+        "操作码","使能","地址","数据","掩码","状态","其他"};
+    const auto entry=portEntry(dut,port);
+    return labels.at(static_cast<int>(entry.role))+
+        (entry.basis==ports::Basis::suggested?"（推断）":"");
+}
 QStringList portNames(const QJsonObject& dut,bool inputsOnly) {
-    QStringList names;
-    for (QJsonValue p : dut["ports"].toArray()) {
+    QStringList preferred, names;
+    for (QJsonValue value:dut["ports"].toArray()) {
+        const auto p=value.toObject();
         const auto name=p["name"].toString();
-        if (inputsOnly && (p["direction"]!="input" ||
-                (dut["has_clk_port"].toBool() && name==dut["clk_name"].toString()) ||
-                (dut["has_rst_port"].toBool() && name==dut["rst_name"].toString()))) continue;
-        names << name;
+        if (name.isEmpty()) continue;
+        if (!inputsOnly) {names << name; continue;}
+        const auto entry=portEntry(dut,p);
+        if (!entry.eligible) continue;
+        (entry.preferred?preferred:names)<<name;
+    }
+    return preferred+names;
+}
+QStringList storedInputNames(const QJsonObject& dut) {
+    // Do not invalidate saved drafts merely due to an inferred timing name.
+    QStringList names;
+    for (QJsonValue p:dut["ports"].toArray()) {
+        const auto name=p["name"].toString();
+        if (p["direction"]=="input" && !name.isEmpty() &&
+            !(dut["has_clk_port"].toBool() && name==dut["clk_name"].toString()) &&
+            !(dut["has_rst_port"].toBool() && name==dut["rst_name"].toString()))
+            names<<name;
     }
     return names;
+}
+bool eligibleInput(const QJsonObject& dut,const QString& name) {
+    return portNames(dut,true).contains(name);
 }
 
 bool validConstraint(const QJsonObject& item) {
@@ -43,6 +78,50 @@ bool validConstraint(const QJsonObject& item) {
 }
 
 void Delegate::paint(QPainter* painter,const QStyleOptionViewItem& opt,const QModelIndex& idx) const {
+    if (page==Instructions || page==Stimulus) {
+        const bool selected=opt.state.testFlag(QStyle::State_Selected);
+        const auto& palette=opt.palette;
+        const bool dark=palette.base().color().lightness()<128;
+        const QColor accent=dark?"#AFC8FF":"#244FC2";
+        const QColor primary=dark?"#254372":"#E7EEFD";
+        const QColor line=dark?"#364A66":"#D2DDEE";
+        painter->save();
+        if(selected) painter->fillRect(opt.rect,primary);
+        if(selected && idx.column()==(page==Instructions?4:0))
+            painter->fillRect(opt.rect.left(),opt.rect.top(),3,opt.rect.height(),accent);
+        painter->setPen(line);
+        painter->drawLine(opt.rect.bottomLeft(),opt.rect.bottomRight());
+        if (page==Instructions && idx.column()==4) {
+            painter->setRenderHint(QPainter::Antialiasing);
+            const auto check=QRectF(opt.rect.left()+13,opt.rect.center().y()-7,15,15);
+            painter->setBrush(selected?QColor("#244FC2"):palette.base().color());
+            painter->setPen(selected?QColor("#244FC2"):line.darker(130));
+            painter->drawRoundedRect(check,4,4);
+            if(selected) {
+                painter->setPen(QPen(Qt::white,1.25,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+                painter->drawPolyline(QPolygonF{check.topLeft()+QPointF(3,8),check.topLeft()+QPointF(6,11),check.topLeft()+QPointF(12,4)});
+            }
+        } else {
+            auto font=opt.font;
+            font.setBold(page==Instructions && idx.column()==0);
+            const auto rect=opt.rect.adjusted(12,0,-6,0);
+            const auto value=idx.data().toString();
+            painter->setFont(font);
+            painter->setPen(page==Instructions && idx.column()==5?accent:palette.text().color());
+            auto text=value;
+            if(page==Instructions && idx.column()==2 && !text.isEmpty())
+                for (auto loc=text.size();loc-->0;) if(text.at(loc).isDigit() &&
+                    (loc==0 || text.at(loc-1).isSpace() || text.at(loc-1)==u',')) text.insert(loc,u'+');
+            painter->drawText(rect,Qt::AlignLeft|Qt::AlignVCenter|Qt::TextSingleLine,
+                              QFontMetrics(font).elidedText(text,Qt::ElideRight,rect.width()));
+        }
+        painter->restore();
+        return;
+    }
+    if (idx.data(Qt::CheckStateRole).isValid()) {
+        QStyledItemDelegate::paint(painter,opt,idx);
+        return;
+    }
     const bool selected=opt.state.testFlag(QStyle::State_Selected);
     const auto& palette=opt.palette;
     if (selected) {
@@ -187,13 +266,30 @@ void completeExpression(QLineEdit* editor,const QStringList& names) {
     (new Completion(editor,names))->setObjectName("completion");
 }
 QWidget* Delegate::createEditor(QWidget* parent,const QStyleOptionViewItem&,const QModelIndex& index) const {
+    const auto key=fields(page).value(index.column());
+    if (page==Stimulus && key=="sig") {
+        auto combo=new QComboBox(parent);
+        combo->setObjectName("stimSignalCell");
+        combo->setEditable(true);
+        combo->setInsertPolicy(QComboBox::NoInsert);
+        const auto current=index.data().toString();
+        auto choices=inputs;
+        for (int i=0;i<index.model()->rowCount();++i)
+            if (i!=index.row()) choices.removeAll(index.model()->index(i,0).data().toString());
+        if (!current.isEmpty() && !choices.contains(current)) choices.prepend(current);
+        combo->addItems(choices);
+        combo->setCurrentText(current);
+        auto popup=new QCompleter(combo->model(),combo);
+        popup->setFilterMode(Qt::MatchContains);
+        popup->setCaseSensitivity(Qt::CaseInsensitive);
+        combo->setCompleter(popup);
+        return combo;
+    }
     auto line=new QLineEdit(parent);
     line->setFrame(false);
-    const auto key=fields(page).value(index.column());
     if (key=="cond") completeExpression(line,inputs);
     else {
         QStringList choices;
-        if (key=="sig") choices=inputs;
         if (key=="kind") choices=kinds;
         if (key=="typ") choices={"fixed","rand","inside","dist"};
         if (!choices.empty()) {

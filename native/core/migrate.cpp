@@ -1,4 +1,5 @@
 #include "core/project.hpp"
+#include "core/workbench/graph.hpp"
 #include "core/regions.hpp"
 #include "core/sv_text.hpp"
 
@@ -122,6 +123,8 @@ bool contains(const fs::path& root, fs::path path) {
 } // namespace
 
 void plan_migration(ProjectTree& source, ProjectTree& target) {
+    require_legacy_workbench_schema(source);
+    require_legacy_workbench_schema(target);
     const auto state = target.text(state_file);
     if (!state || !source.exists() || contains(source.root(), target.root()) ||
         contains(target.root(), source.root()))

@@ -294,5 +294,5 @@ public:
 };
 }
 
-void completeRm(QPlainTextEdit* editor,const QJsonObject& dut) { new RmCompletion(editor,dut); }
+void completeRm(QPlainTextEdit* editor,const QJsonObject& dut) { (new RmCompletion(editor,dut))->setObjectName("rmCompletionController"); }
 }

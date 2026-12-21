@@ -1,5 +1,7 @@
 #include "gui/diagnostics.hpp"
 #include "gui/studio.hpp"
+#include <climits>
+#include <QPainter>
 
 namespace svut::desktop {
 namespace {
@@ -58,6 +60,49 @@ public:
         }
     }
 };
+class RunResultCell final : public QStyledItemDelegate {
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+    void paint(QPainter* painter,const QStyleOptionViewItem& options,const QModelIndex& idx) const override {
+        auto view=options;
+        initStyleOption(&view,idx);
+        const auto verdict=idx.siblingAtColumn(2).data().toString();
+        const bool failed=verdict!="PASS", dark=view.palette.color(QPalette::Base).lightness()<128;
+        const auto negative=QColor(dark?"#FFABB6":"#9F2743");
+        const auto positive=QColor(dark?"#7AE3C3":"#0D7057");
+        const auto negFill=QColor(dark?"#492633":"#FDEAF0");
+        const auto posFill=QColor(dark?"#1D473E":"#E3F5EE");
+        const bool failureSelected=failed && view.state.testFlag(QStyle::State_Selected);
+        if (failureSelected) {
+            view.state &= ~QStyle::State_Selected;
+            painter->fillRect(view.rect,negFill);
+            view.backgroundBrush=negFill;
+            view.palette.setColor(QPalette::Text,negative);
+        }
+        const auto* style=view.widget?view.widget->style():QApplication::style();
+        if (idx.column()!=2 || verdict.isEmpty()) {
+            style->drawControl(QStyle::CE_ItemViewItem,&view,painter,view.widget);
+            return;
+        }
+        view.text.clear();
+        style->drawControl(QStyle::CE_ItemViewItem,&view,painter,view.widget);
+        const auto text=verdict=="PASS"?QString("✓ 通过"):verdict=="FAIL"?QString("× 失败"):verdict;
+        painter->save();
+        QFont font=view.font;
+        font.setBold(true);
+        painter->setFont(font);
+        const auto width=qMin(view.rect.width()-8,painter->fontMetrics().horizontalAdvance(text)+15);
+        if (width>10) {
+            const QRect badge(view.rect.x()+6,view.rect.center().y()-10,width,21);
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(failed?negFill:posFill);
+            painter->drawRoundedRect(badge,4,4);
+            painter->setPen(failed?negative:positive);
+            painter->drawText(badge,Qt::AlignCenter,painter->fontMetrics().elidedText(text,Qt::ElideRight,width-5));
+        }
+        painter->restore();
+    }
+};
 QTreeWidget* grid(const QString& id,const QStringList& columns,const QList<int>& widths) {
     auto tree=new QTreeWidget;
     tree->setObjectName(id);
@@ -72,8 +117,63 @@ QTreeWidget* grid(const QString& id,const QStringList& columns,const QList<int>&
 }
 }
 
+std::optional<FailurePoint> sampledFailure(QStringView fullLog,const RunPair& pair) {
+    static const QRegularExpression header(
+        R"rx(\[SCB MISMATCH\]\[ch=([^\]]+)\].*?\bout_seq=([0-9]+)\s*\()rx");
+    static const QRegularExpression sample(
+        R"(^\s*\[SVUT_FAIL_V1\] tc=([A-Za-z_][A-Za-z0-9_]*) seed=([0-9]+) ch=([^ ]+) epoch=([0-9]+) sample=([1-9][0-9]*) out_seq=([0-9]+)\s*$)");
+    if (pair.first.isEmpty() || pair.second.isEmpty() || fullLog.empty() ||
+        !fullLog.endsWith(u'\n')) return {};
+    std::optional<FailurePoint> point, accepted;
+    QString channel, sequence;
+    int mismatchCount=0;
+    int lineNumber=0;
+    bool diff=false;
+    auto flush=[&]{
+        if (!point || !diff || accepted) return !point;
+        accepted=point;
+        return true;
+    };
+    for (const auto view:QStringTokenizer{fullLog,u'\n'}) {
+        ++lineNumber;
+        if (view.size()>lineLimit) return {};
+        const auto line=view.toString();
+        if (line.contains("[SCB MISMATCH]")) {
+            if (++mismatchCount>1 || !flush()) return {};
+            point.reset();
+            diff=false;
+            const auto m=header.match(line);
+            channel=m.captured(1);
+            sequence=m.captured(2);
+        } else if (line.contains("[SVUT_FAIL_")) {
+            const auto m=sample.match(line);
+            if (point || !m.hasMatch() || channel.isEmpty() || sequence.isEmpty() ||
+                m.captured(1)!=pair.first || m.captured(2)!=pair.second ||
+                m.captured(3)!=channel || m.captured(6)!=sequence)
+                return {};
+            bool epochOK=false, sampleOK=false, seqOK=false;
+            m.captured(4).toULongLong(&epochOK);
+            m.captured(5).toULongLong(&sampleOK);
+            m.captured(6).toULongLong(&seqOK);
+            if (!epochOK || !sampleOK || !seqOK) return {};
+            point=FailurePoint{channel,m.captured(4),m.captured(5),sequence,lineNumber};
+        } else if (line.contains("[DIFF]") && !channel.isEmpty()) {
+            diff=true;
+        } else if (line.contains("[TB_TOP] SIMULATION") || line.contains("回归汇总")) {
+            if (!flush()) return {};
+            point.reset();
+            diff=false;
+            channel.clear();
+            sequence.clear();
+        }
+    }
+    if (!flush()) return {};
+    return accepted;
+}
+
 void RunRecord::parse(const QString& line,int number) {
     static const QRegularExpression tasks(R"(\bTASKS=(\d+))"),
+        event(R"(^\[SVUT_RUN_V1\] ([0-9a-f-]{36}) (START|END) ([A-Za-z_][A-Za-z0-9_]*) ([0-9]+)(?: (PASS|FAIL|ERROR|TIMEOUT|UNCHECKED))?$)"),
         result(R"(^\s*([A-Za-z_][A-Za-z0-9_]*)\s+SEED=(\d+)\s*:\s*(PASS|FAIL|ERROR|TIMEOUT|UNCHECKED)\s*$)"),
         header(R"(\[SCB MISMATCH\]\[ch=([^\]]*)\] RM txn_id=(\d+))"),
         diff(R"(\[DIFF\]\s+([^|]+)\|\s*EXP:\s*([^|]*)\|\s*ACT:\s*(.*))"),
@@ -81,17 +181,38 @@ void RunRecord::parse(const QString& line,int number) {
         location(R"rx(([^\s"(),]+?\.(?:svh?|vh?))\s*["]?\s*[:(,]\s*(\d+))rx",QRegularExpression::CaseInsensitiveOption);
     if (line.isEmpty()) return;
     auto& reg=regression;
-    if (replayDir.isEmpty() && line.contains("TASKS=") && line.contains("回归开始")) reg.total=tasks.match(line).captured(1).toInt();
+    if (!reg.runId.isEmpty() && replayDir.isEmpty() && line.startsWith("[SVUT_RUN_V1]")) {
+        auto m=event.match(line);
+        const RunPair pair{m.captured(3),m.captured(4)};
+        if (m.hasMatch() && m.captured(1)==reg.runId && reg.taskStates.contains(pair)) {
+            reg.eventStream=true;
+            if (!reg.completedPairs.contains(pair)) {
+                if (m.captured(2)=="START") reg.taskStates[pair]="运行中";
+                else if (m.captured(2)=="END" && !m.captured(5).isEmpty()) reg.taskStates[pair]=m.captured(5);
+            }
+        }
+        return;
+    }
+    if (reg.requestedPairs.empty() && replayDir.isEmpty() && line.contains("TASKS=") && line.contains("回归开始"))
+        reg.total=tasks.match(line).captured(1).toInt();
     if (line.contains("SEED=")) {
         auto m=result.match(line);
         if (m.hasMatch()) {
             const bool pass=m.captured(3)=="PASS";
+            const RunPair pair{m.captured(1),m.captured(2)};
+            if (!replayDir.isEmpty()) {
+                if (!pass) failed=true;
+                return;
+            }
+            if (!reg.requestedPairs.empty()) {
+                if (!reg.taskStates.contains(pair) || reg.completedPairs.contains(pair)) return;
+                reg.completedPairs.insert(pair);
+                reg.taskStates[pair]=m.captured(3);
+            }
             if (!pass) failed=true;
-            if (!replayDir.isEmpty()) return;
             ++reg.completed;
             if (pass) ++reg.passed;
             else if (reg.requested) {
-                const RunPair pair{m.captured(1),m.captured(2)};
                 if (!reg.seen.contains(pair)) {
                     reg.seen.insert(pair);
                     reg.retries.append(pair);
@@ -134,7 +255,7 @@ void RunRecord::parse(const QString& line,int number) {
     }
 }
 
-Diagnostics::Diagnostics(const QString& dir,RunRecord& last):root(dir),record(last) {
+Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(dir),record(last),styledRun(styled) {
     auto layout=new QVBoxLayout(this);
     layout->setContentsMargins(0,0,0,0);
     layout->setSpacing(8);
@@ -186,6 +307,16 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last):root(dir),record(la
     replayLog->setObjectName("replayLog");
     replayLog->setAutoDefault(false);
     replayLog->setCheckable(true);
+    sampledTrace=new QPushButton("查看采集拍");
+    sampledTrace->setObjectName("sampledTrace");
+    sampledTrace->setEnabled(false);
+    sampledTrace->hide();
+    connect(sampledTrace,&QPushButton::clicked,this,[this]{
+        if (!failurePoint) return;
+        if (styledRun) openEvidence();
+        locate(evidence,failurePoint->line);
+    });
+    actions->addWidget(sampledTrace);
     actions->addWidget(replayLog);
     actions->addWidget(replayNote,1);
     connect(replayLog,&QPushButton::clicked,this,&Diagnostics::selectLog);
@@ -231,6 +362,157 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last):root(dir),record(la
     stack->addWidget(console);
     stack->addWidget(evidence);
     layout->addWidget(stack,4);
+    if (styledRun) {
+        // Move the *same* live widgets into the mock-shaped composition.
+        // Existing evidence parsing, selection, limits, and source checks
+        // remain authoritative; the compact and legacy presenters share it.
+        for (auto item:{static_cast<QLayout*>(bar),static_cast<QLayout*>(actions),static_cast<QLayout*>(tools)})
+            layout->removeItem(item);
+        for (auto widget:{static_cast<QWidget*>(results),static_cast<QWidget*>(issues),static_cast<QWidget*>(stack)})
+            layout->removeWidget(widget);
+        auto makeCard=[](QVBoxLayout*& box){
+            auto frame=new QFrame;
+            frame->setObjectName("runCard");
+            box=new QVBoxLayout(frame);
+            box->setContentsMargins(14,14,14,14);
+            box->setSpacing(10);
+            return frame;
+        };
+        auto heading=[](QString text){
+            auto title=new QLabel(std::move(text));
+            title->setObjectName("module");
+            return title;
+        };
+        regularRun=new QWidget;
+        regularRun->setObjectName("runPresentationCanvas");
+        auto pair=new QHBoxLayout(regularRun);
+        pair->setContentsMargins(0,0,0,0);
+        pair->setSpacing(14);
+        resultsCard=new QWidget;
+        resultsCard->setObjectName("runResultsCanvas");
+        auto left=new QVBoxLayout(resultsCard);
+        left->setContentsMargins(0,0,0,0);
+        left->setSpacing(14);
+        QVBoxLayout *resultBox=nullptr,*logBox=nullptr,*issueBox=nullptr,*liveBox=nullptr;
+        auto mainResults=makeCard(resultBox);
+        auto shortLog=makeCard(logBox);
+        issueCard=makeCard(issueBox);
+        terminalCard=makeCard(liveBox);
+        pair->addWidget(resultsCard,52);
+        pair->addWidget(issueCard,48);
+        pair->addWidget(terminalCard,48);
+        left->addWidget(mainResults,3);
+        left->addWidget(shortLog,1);
+        resultBox->addLayout(bar);
+        results->setHeaderLabels({"用例","seed","状态","文件","实际失败拍","查看"});
+        results->setItemDelegateForColumn(2,nullptr);
+        results->setItemDelegate(new RunResultCell(results));
+        results->setColumnHidden(3,true); // identity is still the validated log filename
+        results->setMinimumHeight(78);
+        results->setMaximumHeight(QWIDGETSIZE_MAX);
+        results->setColumnWidth(0,128);
+        results->setColumnWidth(1,58);
+        results->setColumnWidth(2,80);
+        results->setColumnWidth(4,101);
+        resultBox->addWidget(results,1);
+        logBox->addWidget(heading("执行记录"));
+        executionExcerpt=terminal("runExcerpt");
+        executionExcerpt->setMaximumBlockCount(35);
+        executionExcerpt->setMinimumHeight(50);
+        logBox->addWidget(executionExcerpt,1);
+        connect(console,&QPlainTextEdit::textChanged,executionExcerpt,[this]{
+            QStringList lines;
+            auto block=console->document()->lastBlock();
+            for (int i=0;i<24 && block.isValid();++i,block=block.previous()) lines.prepend(block.text());
+            executionExcerpt->setPlainText(lines.join(u'\n'));
+        });
+        selectionTitle=heading("选择结果查看诊断");
+        selectionTitle->setTextFormat(Qt::PlainText);
+        selectionMeta=new QLabel;
+        selectionMeta->setObjectName("summary");
+        selectionMeta->setTextFormat(Qt::PlainText);
+        selectionMeta->setWordWrap(true);
+        issueBox->addWidget(selectionTitle);
+        issueBox->addWidget(selectionMeta);
+        issues->setHeaderLabels({"通道 / 事务","信号","期望","实际","输入 / 消息"});
+        issues->setColumnWidth(0,116);
+        issues->setColumnWidth(1,115);
+        issues->setColumnWidth(2,70);
+        issues->setColumnWidth(3,63);
+        issues->setMaximumHeight(125);
+        issueBox->addWidget(issues);
+        replayNote->setObjectName("runWarning");
+        replayNote->setWordWrap(true);
+        issueBox->addWidget(replayNote);
+        actions->removeWidget(replayNote);
+        auto copySeed=new QPushButton("复制 seed");
+        copySeed->setObjectName("copyRunSeed");
+        copySeed->setEnabled(false);
+        actions->insertWidget(0,copySeed);
+        connect(copySeed,&QPushButton::clicked,this,[this]{
+            if (hasSelection()) QApplication::clipboard()->setText(seed());
+        });
+        connect(results,&QTreeWidget::currentItemChanged,copySeed,[this,copySeed]{
+            copySeed->setEnabled(hasSelection());
+        });
+        issueBox->addLayout(tools);
+        resultTerminal=new QVBoxLayout;
+        issueBox->addLayout(resultTerminal,1);
+        resultTerminal->addWidget(stack,1);
+        issueBox->addLayout(actions);
+        resultLinks=new QHBoxLayout;
+        issueBox->addLayout(resultLinks);
+        liveBox->addWidget(heading("进程记录"));
+        liveBox->addWidget(new QLabel("make / 仿真器原始输出"));
+        liveBox->setContentsMargins(14,14,14,14);
+        terminalCard->setProperty("runProcessBox",true);
+
+        tracePane=new QWidget;
+        tracePane->setObjectName("runTraceCanvas");
+        auto traceLayout=new QVBoxLayout(tracePane);
+        traceLayout->setContentsMargins(0,0,0,0);
+        traceLayout->setSpacing(14);
+        QVBoxLayout *samples=nullptr,*raw=nullptr;
+        traceLayout->addWidget(makeCard(samples),49);
+        traceLayout->addWidget(makeCard(raw),51);
+        auto traceHeading=new QHBoxLayout;
+        traceHeading->addWidget(heading("输出采样记录"));
+        auto explicitCapture=new QLabel("采集协议 v1 · 已核对");
+        explicitCapture->setObjectName("runInfoTag");
+        traceHeading->addWidget(explicitCapture);
+        traceHeading->addStretch();
+        traceMeta=new QLabel;
+        traceMeta->setObjectName("summary");
+        traceMeta->setTextFormat(Qt::PlainText);
+        traceHeading->addWidget(traceMeta);
+        samples->addLayout(traceHeading);
+        traceGrid=grid("runSamples",{"采样拍","—","—","—","—","—"},{150,75,75,75,75});
+        traceGrid->setMinimumHeight(129);
+        traceGrid->setMaximumHeight(QWIDGETSIZE_MAX);
+        traceGrid->setSelectionMode(QAbstractItemView::NoSelection);
+        traceGrid->header()->setSectionResizeMode(QHeaderView::Stretch);
+        samples->addWidget(traceGrid,1);
+        auto note=new QLabel("横线表示当前证据未采集该值。");
+        note->setObjectName("summary");
+        samples->addWidget(note);
+        raw->addWidget(heading("原始证据 · 仿真日志"));
+        traceTerminal=new QVBoxLayout;
+        raw->addLayout(traceTerminal,1);
+        auto backRow=new QHBoxLayout;
+        auto back=new QPushButton("‹  返回失败行");
+        backRow->addWidget(back);
+        backRow->addStretch();
+        traceLinks=new QHBoxLayout;
+        backRow->addLayout(traceLinks);
+        raw->addLayout(backRow);
+        processLinks=new QHBoxLayout;
+        liveBox->addLayout(processLinks);
+        connect(back,&QPushButton::clicked,this,&Diagnostics::leaveEvidence);
+        layout->addWidget(regularRun,1);
+        layout->addWidget(tracePane,1);
+        tracePane->hide();
+        updatePresentation();
+    }
     live->hide();
     source->setEnabled(false);
     connect(copy,&QPushButton::clicked,this,[this]{
@@ -255,6 +537,8 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last):root(dir),record(la
         stack->setCurrentWidget(console);
         file->setText("运行输出");
         file->setToolTip({});
+        failurePoint.reset();
+        leaveEvidence();
         live->hide();
         issues->clear();
         displayIssues();
@@ -309,6 +593,85 @@ void Diagnostics::allowReplay(bool enabled) {
     updateReplay();
 }
 
+void Diagnostics::setRunPresentation(bool queue) {
+    if (!styledRun) return;
+    queueView=queue;
+    updatePresentation();
+}
+
+void Diagnostics::mountRunLinks(QBoxLayout* links) {
+    if (!styledRun) return;
+    runLinks=new QWidget(this);
+    runLinks->setObjectName("runLinks");
+    runLinks->setLayout(links);
+    updatePresentation();
+}
+
+void Diagnostics::updatePresentation() {
+    if (!styledRun || !regularRun) return;
+    auto target=resultTerminal;
+    if (readingTrace) target=traceTerminal;
+    else if (queueView && !hasSelection()) target=qobject_cast<QBoxLayout*>(terminalCard->layout());
+    if (target->indexOf(stack)<0) {
+        for (auto candidate:{resultTerminal,traceTerminal,qobject_cast<QBoxLayout*>(terminalCard->layout())})
+            candidate->removeWidget(stack);
+        if (target==terminalCard->layout() && processLinks) target->insertWidget(target->count()-1,stack,1);
+        else target->addWidget(stack,1);
+    }
+    const bool showProcess=queueView && !hasSelection();
+    if (runLinks) {
+        const auto linkArea=readingTrace?traceLinks:showProcess?processLinks:resultLinks;
+        if (linkArea->indexOf(runLinks)<0) {
+            for (auto row:{traceLinks,processLinks,resultLinks}) row->removeWidget(runLinks);
+            linkArea->addWidget(runLinks,1);
+        }
+        for (auto b:runLinks->findChildren<QPushButton*>()) {
+            const auto id=b->objectName();
+            b->setVisible(readingTrace?(id=="waveform" || id=="runCase"):
+                          showProcess?id=="folder":id!="folder");
+        }
+    }
+    setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
+    regularRun->setVisible(!readingTrace);
+    tracePane->setVisible(readingTrace);
+    terminalCard->setVisible(showProcess);
+    resultsCard->setVisible(!showProcess);
+    issueCard->setVisible(!showProcess);
+}
+
+void Diagnostics::openEvidence() {
+    if (!styledRun || !failurePoint || !hasSelection()) return;
+    readingTrace=true;
+    const auto proof=*failurePoint;
+    traceMeta->setText(QString("复位段 %1    /    %2    /    seed %3").arg(proof.epoch,proof.channel,seed()));
+    traceGrid->clear();
+    QStringList header{"采样拍","—","—",proof.sample,"—","—"};
+    bool valid=false;
+    const auto sample=proof.sample.toULongLong(&valid);
+    if (valid) {
+        if (sample>2) header[1]=QString::number(sample-2);
+        if (sample>1) header[2]=QString::number(sample-1);
+        if (sample<ULLONG_MAX) header[4]=QString::number(sample+1);
+        if (sample<ULLONG_MAX-1) header[5]=QString::number(sample+2);
+    }
+    traceGrid->setHeaderLabels(header);
+    new QTreeWidgetItem(traceGrid,{"监视器","—","—","实际失败","—","—"});
+    for (const auto& issue:disk.issues) {
+        if (!issue.mismatch || issue.cells.size()<4) continue;
+        new QTreeWidgetItem(traceGrid,{issue.cells[1],"—","—",issue.cells[3],"—","—"});
+        new QTreeWidgetItem(traceGrid,{"期望值","—","—",issue.cells[2],"—","—"});
+    }
+    updatePresentation();
+    if (onEvidenceMode) onEvidenceMode();
+}
+
+void Diagnostics::leaveEvidence() {
+    if (!readingTrace) return;
+    readingTrace=false;
+    updatePresentation();
+    if (onEvidenceMode) onEvidenceMode();
+}
+
 void Diagnostics::updateReplay() {
     const auto& reg=record.regression;
     const bool visible=reg.requested && !reg.outcomes.isEmpty();
@@ -316,11 +679,33 @@ void Diagnostics::updateReplay() {
     replayLog->setVisible(canCompare);
     replayLog->setEnabled(idle);
     auto row=results->currentItem();
+    const bool present=hasSelection() && row->text(2)!="PASS" && failurePoint.has_value();
+    sampledTrace->setEnabled(present);
+    sampledTrace->setVisible(present);
     if (hasSelection() && row->text(2)!="PASS") {
-        replayNote->setText(disk.issues.empty() ? "实际失败拍未采集 · 诊断未采集" :
-                            "实际失败拍未采集 · 定位源码需选中含有效文件与行号的诊断");
+        if (present) replayNote->setText(QString("实际失败拍：复位段 %1 · 第 %2 拍 · 日志 %3 行")
+                                    .arg(failurePoint->epoch,failurePoint->sample).arg(failurePoint->line));
+        else replayNote->setText(disk.issues.empty() ? "实际失败拍未采集 · 诊断未采集" :
+                                    "实际失败拍未采集 · 定位源码需选中含有效文件与行号的诊断");
     } else replayNote->setText(canCompare ? "" : "调试日志与波形单独保存");
     replayNote->setVisible(visible);
+    if (styledRun) {
+        const bool selected=hasSelection();
+        const bool failed=selected && row->text(2)!="PASS";
+        auto headline=QString("选择回归结果");
+        if (selected) headline=failed?"失败 · 用例诊断":"通过 · 用例日志";
+        if (failed) for (const auto& issue:disk.issues) {
+            if (!issue.mismatch) continue;
+            headline="× 失败 · "+issue.cells[1]+" 不匹配";
+            break;
+        }
+        selectionTitle->setText(headline);
+        selectionMeta->setText(selected?testcase()+"    /    seed "+seed():QString());
+        selectionMeta->setVisible(selected);
+        replayNote->setVisible(failed);
+        if (readingTrace && !present) leaveEvidence();
+        else updatePresentation();
+    }
     debugSelected->setVisible(visible);
     retryFailed->setVisible(visible);
     debugSelected->setEnabled(visible && idle && hasSelection());
@@ -369,7 +754,9 @@ void Diagnostics::restoreSelection(bool failuresOnly) {
 QString Diagnostics::failureContext() const {
     auto row=results->currentItem();
     if (!hasSelection() || row->text(2)=="PASS") return {};
-    QStringList parts{row->text(2),testcase(),"SEED="+seed(),"实际失败拍未采集"};
+    const auto sample=failurePoint?QString("实际失败拍：复位段 %1 · 第 %2 拍").arg(failurePoint->epoch,failurePoint->sample):
+                                  QString("实际失败拍未采集");
+    QStringList parts{row->text(2),testcase(),"SEED="+seed(),sample};
     const auto item=selected();
     const Issue* diff=item && item->mismatch?item:nullptr;
     if (!diff) {
@@ -395,14 +782,17 @@ void Diagnostics::selectLog(bool debug) {
     replayLog->setChecked(debug);
     replayLog->setText(debug ? "查看原始日志" : "查看调试日志");
     auto row=results->currentItem();
+    failurePoint.reset();
     if (!row) return;
+    if (styledRun && row->text(2)!="PASS") row->setText(4,"未采集");
     issues->clear();
     source->setEnabled(false);
     disk={};
     live->show();
     stack->setCurrentWidget(evidence);
     evidence->setExtraSelections({});
-    const auto path=debug ? record.regression.debugDirs.value({testcase(),seed()})+"/"+row->text(3) : row->text(3);
+    const auto subdir=debug?record.regression.debugDirs.value({testcase(),seed()}):record.evidenceDir;
+    const auto path=subdir.isEmpty()?row->text(3):subdir+"/"+row->text(3);
     file->setText((debug ? "调试  /  " : "磁盘  /  ")+row->text(3));
     file->setToolTip(path);
     QFile log(root+"/sim/log/"+path);
@@ -411,14 +801,36 @@ void Diagnostics::selectLog(bool debug) {
         !log.open(QIODevice::ReadOnly)) {
         evidence->setPlainText("未找到可读取的工程日志。请返回终端查看原始输出。");
     } else {
-        const bool tail=log.size()>tailLimit;
-        if (tail) log.seek(log.size()-tailLimit);
-        auto bytes=log.read(tailLimit);
+        const auto size=log.size();
+        const auto expected=record.logDigests.value(path);
+        bool validity=false;
+        QByteArray snapshot;
+        if (!expected.isEmpty()) {
+            if (size<=8*1024*1024) snapshot=log.read(size+1);
+            if (snapshot.size()!=size || QCryptographicHash::hash(snapshot,QCryptographicHash::Sha256)!=expected) {
+                evidence->setPlainText("原始日志已变化，无法证明仍对应这次运行。");
+                displayIssues();
+                updateReplay();
+                return;
+            }
+            validity=true;
+        }
+        const bool tail=size>tailLimit;
+        QByteArray bytes;
+        if (validity) bytes=tail?snapshot.right(tailLimit):std::move(snapshot);
+        else {
+            log.seek(tail?size-tailLimit:0);
+            bytes=log.read(tailLimit);
+        }
         if (tail) {
             file->setText((debug ? "调试  /  " : "磁盘  /  ")+QString("末尾 512 KiB  /  ")+row->text(3));
             bytes.remove(0,bytes.indexOf('\n')+1);
         }
         auto text=QString::fromUtf8(bytes).replace("\r\n","\n").replace('\r','\n');
+        // Never manufacture original line numbers from a clipped tail. Only
+        // open explicit sample evidence from an isolated run/replay log.
+        if (!tail && validity && row->text(2)!="PASS") failurePoint=sampledFailure(text,{testcase(),seed()});
+        if (styledRun && failurePoint) row->setText(4,"第 "+failurePoint->sample+" 拍");
         evidence->setPlainText(text);
         int n=0;
         for (const auto& line:QStringTokenizer{text,u'\n'}) disk.parse(line.left(lineLimit).toString(),++n);
@@ -538,7 +950,7 @@ void Diagnostics::flush() {
         .arg(reg.passed).arg(reg.unpassed()):"运行日志";
     if (!record.replayDir.isEmpty()) text.prepend("原");
     if (record.limited || reg.completed>rowLimit) text+="    ·    部分显示";
-    summary->setText(text);
+    summary->setText(styledRun?(regression?QString("回归结果"):QString("运行记录")):text);
     summary->setToolTip(text);
     failures->setVisible(regression);
     const auto limit=reg.outcomes.size();
@@ -546,6 +958,10 @@ void Diagnostics::flush() {
         const auto& cells=i<limit?reg.outcomes.at(i):reg.laterFailures.at(i-limit);
         auto row=new QTreeWidgetItem(results,cells);
         row->setText(3,"sim_"+cells[0]+"_"+cells[1]+".log");
+        if (styledRun) {
+            row->setText(4,cells[2]=="PASS"?"—":"未采集");
+            row->setText(5,cells[2]=="PASS"?"日志":"详情");
+        }
         row->setHidden(failures->isChecked() ? cells[2]=="PASS" : i>=limit);
     }
     results->setVisible(!reg.outcomes.empty());

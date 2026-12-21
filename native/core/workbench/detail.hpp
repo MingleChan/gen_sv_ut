@@ -1,5 +1,6 @@
 #pragma once
 #include "core/workbench.hpp"
+#include "core/workbench/graph.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
 #include "third_party/json.hpp"
@@ -60,6 +61,11 @@ inline size_t indented_start(V raw, size_t pos) {
     const auto line = bol(raw, pos);
     return sv::trim(raw.substr(line,pos-line)).empty() ? line : pos;
 }
+
+J document(const string& raw);
+int schema(const J& cfg);
+void legacy_schema(const J& cfg);
+GroupPreview convert_on_snapshot(ProjectTree& tree, const GroupIdFactory& make_id);
 
 struct Signals {
     Names inputs, all, beat;
@@ -125,9 +131,15 @@ struct Disk {
 };
 J cases(const Index& index, const Signals& signals, const Models& by_name, J* identities);
 void parse_stim(Disk& disk, const string& raw, const Signals& signals);
-void write_stim(string& raw, const J& rows, const Signals& signals);
+void write_stim(string& raw, const J& rows, const Signals& signals, bool keep_external=false);
 void parse_protocol(Disk& disk, const Files& files, const Signals& signals);
-void patch_protocol(Files& files, const Signals& signals, const J& gui, const Disk& disk);
+void patch_protocol(Files& files, const Signals& signals, const J& gui, const Disk& disk, bool keep_external=false);
+// These renderers share the validated v4 class and RM emitters; v5 marks
+// ownership explicitly without changing the legacy managed-file marker.
+string render_v4_case(const string& top, const string& tc, const J& row,
+                      const Model& model, const Signals& signals);
+string render_group_file(const string& owner, const string& key, const J& rm_row,
+                         const Model& model, const Signals& signals, const vector<J>& cases);
 void patch_cases(Files& files, const Signals& signals, const J& gui, const Disk& disk,
                  const Index& index, const string& top, EditResult& result);
 void patch_includes(string& text, const vector<string>& names, const Names& removed);

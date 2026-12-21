@@ -1,4 +1,4 @@
-"""Read-only verification of the two R3 archives on the transfer machine."""
+"""Read-only verification of paired legacy preview or revisioned V2 archives."""
 import argparse
 import hashlib
 import json
@@ -11,6 +11,11 @@ import zipfile
 PACKAGES = {
     "gen_sv_ut-preview-linux-x86_64-el7.tar.gz": ("el7", "6.5.3"),
     "gen_sv_ut-preview-windows-x64-mingw.zip": ("mingw", "6.8.3"),
+}
+CANDIDATE = re.compile(r"gen_sv_ut-v2-candidate-([0-9a-f]{12})-(linux-x86_64-el7\.tar\.gz|windows-x64-mingw\.zip)")
+XCB_PRIVATE = {
+    "libxcb-cursor.so.0", "libxcb-icccm.so.4", "libxcb-image.so.0", "libxcb-keysyms.so.1",
+    "libxcb-render-util.so.0", "libxcb-util.so.1",
 }
 
 
@@ -31,7 +36,7 @@ def sha256(stream):
     return digest.hexdigest()
 
 
-def verify(path, checksum, target, qt):
+def verify(path, checksum, target, qt, candidate=None):
     with path.open("rb") as stream:
         if sha256(stream) != checksum:
             raise ValueError(f"{path.name} SHA256 mismatch")
@@ -69,25 +74,49 @@ def verify(path, checksum, target, qt):
     deps = json.loads(metadata["dependencies.json"])
     if (deps["target"], deps["qt"]) != (target, qt):
         raise ValueError(f"{path.name} target or Qt version mismatch")
+    source = deps.get("source_commit")
+    if candidate and (not isinstance(source, str) or not re.fullmatch(r"[0-9a-f]{40}", source)
+                      or source[:12] != candidate or not deps.get("compiler_id")
+                      or not re.fullmatch(r"[0-9a-f]{64}", deps.get("qt_source_sha256", ""))):
+        raise ValueError(f"{path.name} missing or inconsistent candidate provenance")
     required = {"bin/gen_sv_ut", "bin/gen_sv_ut_gui"}
     if windows:
         required = {name + ".exe" for name in required} | {"plugins/platforms/qwindows.dll"}
     else:
         required.update({"verify-el7.sh", "plugins/platforms/libqxcb.so"})
+        if candidate:
+            if set(deps.get("xcb_private", [])) != XCB_PRIVATE:
+                raise ValueError("missing private XCB metadata")
+            required.update(f"lib/{lib}" for lib in XCB_PRIVATE)
     if required - hashes.keys():
         raise ValueError(f"missing files {sorted(required - hashes.keys())}")
-    print(f"OK {path.name}  Qt {qt}  {len(hashes)} files verified")
+    print(f"OK {path.name}  Qt {qt}  {len(hashes)} files verified"
+          + (f"  Git {source}" if source else ""))
+    return source
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="directory with SHA256SUMS and both archives")
-    directory = parser.parse_args().directory
+    parser.add_argument("--source-commit", help="reject packages not built from this full Git SHA")
+    args = parser.parse_args()
+    directory = args.directory
     sums = manifest((directory / "SHA256SUMS").read_bytes())
-    if sums.keys() != PACKAGES.keys():
-        raise ValueError("expected exactly the R3 CentOS 7 and Windows MinGW archives")
-    for name, (target, qt) in PACKAGES.items():
-        verify(directory / name, sums[name], target, qt)
+    if sums.keys() == PACKAGES.keys() and not args.source_commit:
+        for name, (target, qt) in PACKAGES.items():
+            verify(directory / name, sums[name], target, qt)
+        return
+    matches = {name: CANDIDATE.fullmatch(name) for name in sums}
+    if len(matches) != 2 or not all(matches.values()):
+        raise ValueError("expected exactly the paired CentOS 7 and Windows MinGW V2 archives")
+    if {m[2] for m in matches.values()} != {"linux-x86_64-el7.tar.gz", "windows-x64-mingw.zip"}:
+        raise ValueError("expected one candidate per platform")
+    revisions = set()
+    for name, match in matches.items():
+        target, qt = PACKAGES["gen_sv_ut-preview-" + match[2]]
+        revisions.add(verify(directory / name, sums[name], target, qt, match[1]))
+    if len(revisions) != 1 or (args.source_commit and revisions != {args.source_commit}):
+        raise ValueError("candidate pair source revisions differ")
 
 
 if __name__ == "__main__":

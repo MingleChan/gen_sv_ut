@@ -1,0 +1,387 @@
+// Included by window.cpp: implementation of the shell's view-state adapters.
+// Window retains its existing document, command and write/rollback ownership.
+
+void Window::updateOverview() {
+    if (!overview || currentPage()!=Overview) return;
+    const auto dut=document["dut"].toObject(), gui=document["gui"].toObject();
+    OverviewPane::Data d;
+    d.loaded=!root.isEmpty();
+    const auto totalPorts=dut["ports"].toArray().size();
+    qsizetype inputs=0, outputs=0, inouts=0;
+    for (QJsonValue p:dut["ports"].toArray()) {
+        const auto direction=p["direction"].toString();
+        if (direction=="input") ++inputs;
+        else if (direction=="output") ++outputs;
+        else if (direction=="inout") ++inouts;
+    }
+    const auto instructions=gui["instrs"].toArray().size();
+    const auto stimulus=gui["stim"].toArray().size(), cases=gui["cases"].toArray().size();
+    const auto failures=lastRun?lastRun->regression.unpassed():0;
+    d.history=lastRun && lastRun->regression.completed;
+    d.failed=failures>0 && !stale && history->isClean() && !gui["draft"].toBool();
+    d.title="可以运行验证";
+    d.note="运行前会核对磁盘上的 SV 版本。";
+    d.action="运行与结果";
+    overviewTarget=Regression;
+    if (stale) {
+        d.title="先核对磁盘内容";
+        d.note="工程文件有外部变化，仍保留上次成功读取的内容。";
+        d.action="核对当前工程";
+        overviewTarget=-2;
+    } else if (!history->isClean() || gui["draft"].toBool()) {
+        d.title="配置还未回写";
+        d.note="保存草稿只保存配置。确认审阅后才会更新磁盘 SV。";
+        d.action="审阅回写";
+        overviewTarget=-3;
+    } else if (failures) {
+        d.title=QString("上次回归有 %1 项失败").arg(failures);
+        const auto outcome=lastRun->regression.retries.value(0);
+        d.note=outcome.first.isEmpty()?QString("查看实际执行记录、种子与日志。"):
+            outcome.first+"    ·    seed "+outcome.second;
+        d.action="定位失败";
+        overviewTarget=-4;
+    } else if (!instructions || !cases) {
+        d.title="先完成验证配置";
+        d.note=!instructions?"添加指令并设置首拍条件。":"添加至少一条业务用例以覆盖指定指令。";
+        d.action=!instructions?"配置指令":"查看用例";
+        overviewTarget=!instructions?Instructions:Cases;
+    }
+    QStringList instrNames;
+    for (QJsonValue i:gui["instrs"].toArray()) instrNames<<i["name"].toString();
+    const auto rtlPath=dut["dut_file"].toString();
+    auto rtlDisplay=QDir(root).relativeFilePath(rtlPath);
+    if (rtlDisplay.startsWith("../") || QDir::isAbsolutePath(rtlDisplay)) rtlDisplay=QFileInfo(rtlPath).fileName();
+    const auto projectName=QFileInfo(root).fileName();
+    d.counts={QString::number(totalPorts),QString::number(instructions),QString::number(cases),d.history?
+        QString("%1 / %2").arg(lastRun->regression.passed).arg(lastRun->regression.completed):QString("暂无")};
+    d.countDetails={QString("%1 输入 / %2 输出").arg(inputs).arg(outputs)+(inouts?QString(" / %1 双向").arg(inouts):QString()),
+        instrNames.join("  ·  "),QString{},d.history?QString("通过"):QString{}};
+    d.states={totalPorts?QString("顶层与参数已读取"):QString("未读取端口"),
+        QString("%1 条指令，%2").arg(instructions).arg(gui["in_cond"].toString().isEmpty()?"默认采样":"自定义采样"),
+        QString("%1 条项目约束").arg(stimulus),QString("%1 条业务用例").arg(cases)};
+    d.badges={totalPorts?QString("✓ 已解析"):QString("待解析"),instructions?QString("✓ 已配置"):QString("待配置"),
+        stimulus?QString("✓ 已配置"):QString("待配置"),cases?QString("✓ 已配置"):QString("待配置")};
+    d.warnings=!warnings.empty();
+    d.project={dut["module"].toString(),QDir::toNativeSeparators(rtlDisplay),
+        QString("工程文件（v4）"),QString("UVS / UVD"),QString("%1 条同步提示").arg(warnings.size())};
+    d.projectFile="▤  "+projectName+"/sim/Makefile";
+    overview->updateSession(d);
+}
+
+void Window::refreshPortDetails() {
+    if (!portDetails || currentPage()!=Ports) return;
+    const auto index=table->currentIndex();
+    const auto name=index.siblingAtColumn(0).data().toString();
+    const auto dut=document["dut"].toObject();
+    const bool bound=(dut["has_clk_port"].toBool()&&name==dut["clk_name"].toString()) ||
+        (dut["has_rst_port"].toBool()&&name==dut["rst_name"].toString());
+    QStringList values;
+    for (int c=1;c<=4;++c) values<<index.siblingAtColumn(c).data().toString();
+    auto source=dut["dut_file"].toString();
+    source=QDir(root).relativeFilePath(source);
+    if (source.startsWith("../") || QDir::isAbsolutePath(source)) source=QFileInfo(source).fileName();
+    portDetails->setPort(name,values,index.data(Qt::UserRole).toString(),source,width()<1050,
+        !busy && !name.isEmpty() && delegate->inputs.contains(name),
+        !busy && !name.isEmpty() && !bound);
+}
+
+void Window::showPortPurposeMenu(const QString& pin,const QPoint& position) {
+    if (busy || currentPage()!=Ports || pin.isEmpty()) return;
+    auto menu=new QMenu(this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    for (const auto& role:QStringList{"使用推断值","握手 · 有效","握手 · 就绪","指令选择","数据","追踪标记"}) {
+        menu->addAction(role,this,[this,pin,role]{
+            if (busy || currentPage()!=Ports) return;
+            ViewStateStore::setPurpose(root,pin,role=="使用推断值"?QString{}:role);
+            showPage(Ports);
+            report("已更新本机端口标注，未修改 RTL 或工程配置。");
+        });
+    }
+    menu->popup(position);
+}
+
+void Window::activateOverviewPrimary() {
+    if (busy || root.isEmpty()) return;
+    if (overviewTarget==-2) return reload->click();
+    if (overviewTarget==-3) return preview->click();
+    if (overviewTarget==-4) return failureLink->click();
+    selectPage(overviewTarget);
+}
+
+void Window::rememberView(bool saveLayout) {
+    if (restoringView || !viewState || viewPage<0 || viewPage==Overview || viewPage==History) return;
+    const auto page=pageKey(viewPage);
+    const auto keys=columnKeys(viewPage);
+    auto header=table->horizontalHeader();
+    const int total=qMin(int(keys.size()),header->count());
+    if (total<=0) return;
+    if (saveLayout) {
+        ViewStateStore::Layout layout;
+        // Hiding a column reports size zero in Qt; its persisted width remains the
+        // last explicit width, not zero. Never hide the stable row key.
+        const auto prior=viewState->layout(page,viewNarrow);
+        for (int c=0;c<total;++c) {
+            const auto& col=keys.at(c);
+            const int width=header->sectionSize(c);
+            if (width>0) layout.widths.insert(col,width);
+            else if (prior.widths.contains(col)) layout.widths.insert(col,prior.widths.value(col));
+            const bool condensed=viewPage==Cases && table->property("caseCompactColumns").toBool() && (c==2 || c==3);
+            if (c && (condensed?prior.hidden.contains(col):header->isSectionHidden(c))) layout.hidden<<col;
+            const int logical=header->logicalIndex(c);
+            if (logical>=0 && logical<keys.size()) layout.order<<keys.at(logical);
+        }
+        layout.sort=keys.value(header->sortIndicatorSection());
+        layout.descending=header->sortIndicatorOrder()==Qt::DescendingOrder;
+        layout.sections=tableSplit->sizes();
+        const auto sizes=contentSplit->sizes();
+        if (sizes.size()==2) layout.inspector=sizes.last();
+        viewState->stageLayout(page,viewNarrow,layout);
+    }
+    const bool ports=viewPage==Ports;
+    viewState->stageFilter(page,viewRoot,{filter->text(),ports?portDirection->currentData().toString():QString{},
+                                          ports?portPurpose->currentData().toString():QString{}});
+    ViewStateStore::Session state;
+    state.exists=true;
+    state.hadRows=rows->rowCount()>0;
+    state.current=rowKey(table->currentIndex(),viewPage);
+    state.top=rowKey(table->indexAt(QPoint(1,1)),viewPage);
+    state.vertical=table->verticalScrollBar()->value();
+    state.horizontal=table->horizontalScrollBar()->value();
+    for (const auto& r:table->selectionModel()->selectedRows()) {
+        const auto key=rowKey(r,viewPage);
+        if (!key.isEmpty()) state.selected<<key;
+    }
+    viewState->setSession(page,state);
+    viewSaveTimer->start();
+}
+
+void Window::restoreView(int page) {
+    const auto key=pageKey(page);
+    const auto keys=columnKeys(page);
+    const bool previous=restoringView;
+    restoringView=true;
+    auto header=table->horizontalHeader();
+    auto selection=table->selectionModel();
+    const QSignalBlocker blockHeader(header), blockSelection(selection);
+    const auto prefs=viewState->layout(key,viewNarrow);
+    const int total=qMin(int(keys.size()),header->count());
+    for (int c=0;c<total;++c) {
+        const int visual=header->visualIndex(c);
+        if (visual!=c && visual>=0) header->moveSection(visual,c);
+    }
+    QSet<int> applied;
+    int target=0;
+    for (const auto& col:prefs.order) {
+        const int c=keys.indexOf(col);
+        if (c<0 || c>=total || applied.contains(c)) continue;
+        applied.insert(c);
+        header->moveSection(header->visualIndex(c),target++);
+    }
+    for (int c=0;c<total;++c) {
+        const int normal=page==Ports?QList<int>{307,82,73,145,123}.value(c,145):
+                         page==Parameters?QList<int>{145,178,123,472,140}.value(c,120):
+                         page==Cases?QList<int>{160,99,146,132,56}.value(c,120):
+                         page==Instructions?QList<int>{114,162,162,qMax(210,width()-929),87,161}.value(c,112):
+                         page==Stimulus?QList<int>{124,102,145,70}.value(c,105):c==0?205:c==total-1?245:128;
+        const int narrow=page==Ports?QList<int>{322,84,76,153,121}.value(c,130):
+                         page==Parameters?QList<int>{122,113,91,285,140}.value(c,106):
+                         page==Cases?QList<int>{165,94,124,112,56}.value(c,108):
+                         page==Instructions?QList<int>{83,91,91,qMax(155,width()-(narrowNavOpen?638:465)),62,101}.value(c,100):
+                         page==Stimulus?QList<int>{124,112,205,70}.value(c,105):c==0?165:c==total-1?195:104;
+        const auto col=keys.at(c);
+        const bool hide=c && prefs.hidden.contains(col);
+        // Explicitly reset Qt's hidden/restored width before replaying view state.
+        header->setSectionHidden(c,false);
+        header->resizeSection(c,prefs.widths.value(col,viewNarrow?narrow:normal));
+        header->setSectionHidden(c,hide);
+    }
+    const int sort=keys.indexOf(prefs.sort);
+    const auto dir=prefs.descending?Qt::DescendingOrder:Qt::AscendingOrder;
+    header->setSortIndicator(sort<total?sort:-1,dir);
+    proxy->sort(sort<total?sort:-1,dir);
+    const auto prefFilter=viewState->filter(key,viewRoot);
+    filter->setText(prefFilter.query);
+    portDirection->setCurrentIndex(qMax(0,portDirection->findData(prefFilter.direction)));
+    portPurpose->setCurrentIndex(qMax(0,portPurpose->findData(prefFilter.purpose)));
+    proxy->search(prefFilter.query,page==Ports?portDirection->currentData().toString():QString{},
+                   page==Ports?portPurpose->currentData().toString():QString{});
+    const auto sizes=tableSplit->sizes();
+    if (!prefs.sections.empty() && prefs.sections.size()==sizes.size()) {
+        int visible=0;
+        for (int i=0;i<tableSplit->count();++i) if (!tableSplit->widget(i)->isHidden()) ++visible;
+        const auto nonzero=std::count_if(prefs.sections.cbegin(),prefs.sections.cend(),[](int size){return size>0;});
+        if (visible==nonzero) tableSplit->setSizes(prefs.sections);
+    }
+    if (prefs.inspector>0 && !inspector->isHidden() && contentSplit->count()==2) {
+        const int extent=contentSplit->orientation()==Qt::Horizontal?contentSplit->width():contentSplit->height();
+        if (extent>prefs.inspector+100) contentSplit->setSizes({extent-prefs.inspector,prefs.inspector});
+    }
+    const auto session=viewState->sessionFor(key);
+    selection->clearSelection();
+    QModelIndex current, top;
+    if (session.exists && (!session.selected.isEmpty() || !session.current.isEmpty() || !session.top.isEmpty())) {
+        QSet<QString> selected(session.selected.begin(),session.selected.end());
+        QItemSelection highlights;
+        for (int r=0;r<proxy->rowCount();++r) {
+            const auto item=proxy->index(r,0);
+            const QString id=rowKey(item,page);
+            if (!id.isEmpty() && id==session.current) current=item;
+            if (!id.isEmpty() && id==session.top) top=item;
+            if (selected.remove(id)) highlights.select(item,item.siblingAtColumn(total-1));
+        }
+        selection->select(highlights,QItemSelectionModel::Select|QItemSelectionModel::Rows);
+    } else if ((!session.exists || !session.hadRows) && proxy->rowCount()>0) {
+        current=proxy->index(0,0);
+        selection->select(current,QItemSelectionModel::Select|QItemSelectionModel::Rows);
+    }
+    selection->setCurrentIndex(current,QItemSelectionModel::NoUpdate);
+    if (top.isValid()) table->scrollTo(top,QAbstractItemView::PositionAtTop);
+    else table->verticalScrollBar()->setValue(session.vertical);
+    table->horizontalScrollBar()->setValue(session.horizontal);
+    restoringView=previous;
+}
+
+void Window::updateViewLayout() {
+    if (!viewState || viewPage<0 || restoringView) return;
+    const bool narrow=width()<1050;
+    if (viewNarrow==narrow) return;
+    rememberView();
+    viewNarrow=narrow;
+    filtering=true;
+    restoreView(viewPage);
+    filtering=false;
+    refreshDetails();
+    updateActions();
+}
+
+void Window::resetCurrentView() {
+    if (viewPage<0 || viewPage==Overview || viewPage==History) return;
+    rememberView();
+    viewState->resetLayout(pageKey(viewPage),viewNarrow);
+    filtering=true;
+    restoreView(viewPage);
+    filtering=false;
+    refreshDetails();
+    updateActions();
+    report("此表格已恢复默认列宽、次序与排序。筛选条件保留。");
+}
+
+void Window::updateFilter() {
+    if (restoringView || viewPage<0) return;
+    filtering=true;
+    const bool ports=viewPage==Ports;
+    const auto previous=table->currentIndex();
+    const auto selected=table->selectionModel()->selectedRows();
+    proxy->search(filter->text().trimmed(),ports?portDirection->currentData().toString():QString{},
+                   ports?portPurpose->currentData().toString():QString{});
+    // Never select an unrelated row implicitly when filtering hiding the
+    // selected set, especially before a destructive or simulation action.
+    if (!table->currentIndex().isValid() && proxy->rowCount() &&
+        (ports || (viewPage!=Cases && selected.isEmpty() && !previous.isValid()))) table->selectRow(0);
+    filtering=false;
+    rememberView();
+    updateActions();
+    refreshDetails();
+}
+
+void Window::showTableMenu(const QPoint& pos) {
+    if (busy || root.isEmpty()) return;
+    const auto index=table->indexAt(pos);
+    const int page=currentPage();
+    if (index.isValid() && !table->selectionModel()->isRowSelected(index.row(),{})) {
+        const auto row=index.siblingAtColumn(0);
+        table->selectionModel()->setCurrentIndex(row,QItemSelectionModel::ClearAndSelect|QItemSelectionModel::Rows);
+    }
+    auto menu=new QMenu(this);
+    menu->setObjectName("tableContextMenu");
+    connect(menu,&QMenu::aboutToHide,menu,&QObject::deleteLater);
+    const auto copyNames=[this]{
+        QStringList values;
+        for (const auto& item:table->selectionModel()->selectedRows()) values<<item.data().toString();
+        QApplication::clipboard()->setText(values.join(u'\n'));
+    };
+    if (page==Cases) appendCaseActions(*menu,index);
+    else if (!index.isValid()) {
+        if (editableTable(page)) {
+            menu->addAction("新增记录",add,&QPushButton::click);
+            menu->addAction("粘贴并校验",paste,&QPushButton::click);
+        }
+        menu->addAction("清除筛选",this,[this]{
+            filter->clear(); portDirection->setCurrentIndex(0); portPurpose->setCurrentIndex(0);
+        });
+        if (page==Ports || page==Issues) menu->addAction("重新读取工程",reload,&QPushButton::click);
+    } else if (page==Ports) {
+        const auto dut=document["dut"].toObject();
+        const auto name=index.siblingAtColumn(0).data().toString();
+        const auto selection=table->selectionModel()->selectedRows();
+        const auto inputs=portNames(dut,true);
+        const QSet<QString> eligible(inputs.cbegin(),inputs.cend());
+        const bool allInputs=!selection.isEmpty()&&std::all_of(selection.begin(),selection.end(),
+            [&](const auto& r){return eligible.contains(r.data().toString());});
+        auto setup=menu->addAction("配置随机激励",findChild<QPushButton*>("portStimulus"),&QPushButton::click);
+        auto sampling=menu->addAction("设置采样条件",this,&Window::sampleSelection);
+        for (auto a:{setup,sampling}) {
+            a->setEnabled(allInputs);
+            a->setToolTip(allInputs?"仅应用所选数据或控制输入":"请选择输入信号（不含时钟、复位）");
+        }
+        if (allInputs && selection.size()==1) {
+            auto target=menu->addMenu("前往指令首拍");
+            for (QJsonValue v:document.value("gui")["instrs"].toArray()) {
+                const auto instruction=v["name"].toString();
+                if (instruction.isEmpty()) continue;
+                target->addAction(QString(instruction).replace("&","&&"),this,[this,name,instruction]{
+                    selectPage(Instructions);
+                    for (int r=0;r<proxy->rowCount();++r) {
+                        const auto index=proxy->index(r,0);
+                        if (index.data().toString()!=instruction) continue;
+                        table->selectionModel()->setCurrentIndex(index,
+                            QItemSelectionModel::ClearAndSelect|QItemSelectionModel::Rows);
+                        table->scrollTo(index);
+                        signalsMenu(true,{name});
+                        return;
+                    }
+                    report("目标指令被筛选隐藏：请清除筛选后选择 "+instruction);
+                });
+            }
+            if (target->isEmpty()) target->addAction("先新增指令",this,[this]{selectPage(Instructions);});
+        }
+        menu->addSeparator();
+        const bool bound=(dut["has_clk_port"].toBool()&&name==dut["clk_name"].toString()) ||
+            (dut["has_rst_port"].toBool()&&name==dut["rst_name"].toString());
+        if (selection.size()==1 && !bound) {
+            auto purposes=menu->addMenu("修改本机用途标注");
+            for (const auto& role:QStringList{"使用推断值","握手 · 有效","握手 · 就绪","指令选择","数据","追踪标记"}) {
+                purposes->addAction(role,this,[this,name,role]{
+                    if (busy || currentPage()!=Ports) return;
+                    ViewStateStore::setPurpose(root,name,role=="使用推断值"?QString{}:role);
+                    showPage(Ports);
+                    report("已更新本机端口标注，未修改 RTL 或工程配置。");
+                });
+            }
+        }
+        menu->addAction("查看 RTL 声明（只读）",this,&Window::showDutSource);
+        menu->addAction("复制所选端口名称",this,copyNames);
+    } else if (page==Parameters) {
+        menu->addAction("查看 RTL 声明（只读）",this,&Window::showDutSource);
+        const auto declaration=index.data(Qt::UserRole).toString();
+        menu->addAction("复制参数声明",this,[declaration]{QApplication::clipboard()->setText(declaration);});
+    } else if (page==Instructions) {
+        menu->addAction("编辑所选指令首拍",this,[this]{
+            if (auto button=findChild<QPushButton*>("firstBeatPresets")) button->click();
+        });
+        menu->addAction("查看关联用例",this,&Window::followSelection);
+        menu->addAction("复制指令",this,&Window::copyRows);
+    } else if (page==Stimulus) {
+        for (const auto& [id,label]:std::array<std::pair<const char*,const char*>,2>{{
+                 {"stimRange","常见范围…"},{"stimProbability","常见概率…"}}})
+            if (auto button=findChild<QPushButton*>(id)) menu->addAction(label,button,&QPushButton::click);
+        if (auto button=findChild<QPushButton*>("batch")) menu->addAction("批量设置…",button,&QPushButton::click);
+        menu->addAction("复制激励配置",this,&Window::copyRows);
+    } else {
+        const auto detail=index.data(Qt::UserRole).toString();
+        menu->addAction("复制说明",this,[detail]{QApplication::clipboard()->setText(detail);});
+    }
+    if (menu->actions().empty()) {delete menu; return;}
+    menu->setToolTipsVisible(true);
+    menu->popup(table->viewport()->mapToGlobal(pos));
+}

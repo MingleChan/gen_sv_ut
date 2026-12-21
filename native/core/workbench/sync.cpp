@@ -1,4 +1,5 @@
 #include "core/workbench/detail.hpp"
+#include "core/workbench/graph.hpp"
 #include "core/regions.hpp"
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -12,20 +13,6 @@
 namespace svut::wb {
 namespace {
 namespace fs = std::filesystem;
-
-J document(const string& raw) {
-    vector<Names> keys;
-    auto j=J::parse(raw,[&](int depth, J::parse_event_t event, J& v) {
-        using Event=J::parse_event_t;
-        if (depth>128) fail("Excessive JSON nesting");
-        if (event==Event::object_start) keys.emplace_back();
-        if (event==Event::object_end) keys.pop_back();
-        if (event==Event::key && !keys.back().insert(v.get<string>()).second) fail("Duplicate JSON key");
-        return true;
-    });
-    if (!j.is_object()) fail("Expected a JSON object");
-    return j;
-}
 
 J stamp(const fs::path& path) {
 #ifdef _WIN32
@@ -154,7 +141,7 @@ EditResult edit(ProjectTree& tree, const EditRequest& req, bool prepare=false) {
     if (!tree.exists()) fail("Missing project");
     const auto raw=tree.text(config), state=tree.text(state_file);
     J old=raw ? document(*raw) : J::object();
-    if (old.value("sync_version",0)>4) fail("Unsupported newer workbench schema");
+    legacy_schema(old);
     J dut=old.value("dut",J::object());
     if (state) {
         validate_state(*state);
@@ -186,6 +173,7 @@ EditResult edit(ProjectTree& tree, const EditRequest& req, bool prepare=false) {
     J gui;
     if (req.document) {
         auto doc=document(*req.document);
+        legacy_schema(doc);
         if (val(doc,"_revision")!=rev) fail("Stale document: config, DUT or SV changed. Sync again");
         gui=doc.at("gui");
         validate_gui(gui);
@@ -200,7 +188,7 @@ EditResult edit(ProjectTree& tree, const EditRequest& req, bool prepare=false) {
     if (req.action==EditAction::draft) gui["draft"]=true;
     if (req.action==EditAction::patch) {
         auto next=files;
-        patch_protocol(next,signals,gui,disk);
+        patch_protocol(next,signals,gui,disk,req.keep_external_stimulus);
         patch_cases(next,signals,gui,disk,index,val(dut,"module"),result);
         if (req.write && !result.shared.empty() && !req.allow_shared_rm)
             fail("Shared RM confirmation required (--allow-shared-rm): "+join(result.shared,", "));

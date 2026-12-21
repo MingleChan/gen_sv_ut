@@ -10,6 +10,7 @@ import textwrap
 import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+from core.output import read_legacy_config, require_legacy_config
 from . import patcher as P
 
 SYNC_VERSION = 4
@@ -968,6 +969,8 @@ def builtin_cases(classes):
 
 def update_snapshot(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> None:
     """Refresh cfg['file_hashes'], cfg['file_stats'], and cfg['sync_version'] from current disk state."""
+    require_legacy_config(cfg)
+    read_legacy_config(out_dir)
     hashes, stats = snapshot_state(out_dir)
     cfg["file_hashes"] = hashes
     cfg["file_stats"] = stats
@@ -1073,6 +1076,8 @@ def sync_from_code(out_dir: pathlib.Path, cfg: Dict[str, Any], *, detected=None,
     skips all SV parsing so GUI loads directly from ut_gui_config.json.
     """
     out = pathlib.Path(out_dir)
+    require_legacy_config(cfg)
+    read_legacy_config(out)
     dut, gui = cfg["dut"], cfg["gui"]
     saved_hashes: Dict[str, str] = dict(cfg.get("file_hashes") or {})
     saved_stats: Dict[str, Any] = dict(cfg.get("file_stats") or {})

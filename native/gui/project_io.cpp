@@ -1,4 +1,5 @@
 #include "gui/window.hpp"
+#include "gui/view_state.hpp"
 #include "gui/editor.hpp"
 #include "core/workbench.hpp"
 #include "gui/review.hpp"
@@ -23,6 +24,7 @@ Result process(const QString& folder,Operation op,const QJsonObject& document,
         const auto dir=sv::path_from_utf8(folder.toStdString());
         EditRequest request;
         request.include_case_identities=true;
+        request.keep_external_stimulus=true;
         if (op==Operation::Draft || op==Operation::Preview) {
             request.action=op==Operation::Draft?EditAction::draft:EditAction::patch;
             request.write=op==Operation::Draft;
@@ -79,6 +81,10 @@ void Window::report(const QString& text) {
 
 bool Window::discardChanges(std::function<void()> saved) {
     if (auto focus=focusWidget()) focus->clearFocus();
+    if (pendingCaseInput() || configPanelEditing()) {
+        report("有未应用的页面编辑；请先应用到草稿或取消。");
+        return false;
+    }
     if (history->isClean()) return true;
     QMessageBox box(QMessageBox::Question,"未保存的编辑","要保留当前编辑吗？",
                     QMessageBox::Save|QMessageBox::Discard|QMessageBox::Cancel,this);
@@ -93,7 +99,7 @@ bool Window::discardChanges(std::function<void()> saved) {
 }
 void Window::closeEvent(QCloseEvent* event) {
     if (busy || !discardChanges([this]{close();})) event->ignore();
-    else event->accept();
+    else { rememberView(); viewState->flush(); event->accept(); }
 }
 void Window::openProject(const QString& folder) {
     if (busy || folder.isEmpty()) return;
@@ -117,6 +123,8 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
                      std::function<void()> completed) {
     const bool poll=op==Operation::Poll;
     if (busy || dir.isEmpty()) return;
+    if ((op==Operation::Open || op==Operation::Draft || op==Operation::Preview) && (pendingCaseInput() || configPanelEditing()))
+        return report("有未应用的页面编辑；请先应用到草稿或取消。");
     const auto revision=document.value("_revision");
     if (poll) {
         if (polling || QApplication::activeModalWidget()) return;
@@ -138,7 +146,7 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
                 if (stale) { stale=false; updateVersion(); report("磁盘与已载入的版本一致"); }
                 return;
             }
-            if (!history->isClean() || table->findChild<QLineEdit*>() || sample->hasFocus()) {
+            if (!history->isClean() || table->findChild<QLineEdit*>() || configPanelEditing() || pendingCaseInput() || sample->hasFocus()) {
                 stale=true;
                 updateVersion();
                 report("磁盘已变化，保留当前编辑。请复制未保存的内容后重新加载，过期版本无法回写。");
@@ -185,13 +193,12 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
         else history->clear();
         const auto dut=document.value("dut").toObject();
         delegate->inputs=portNames(dut,true);
-        completeExpression(sample,portNames(dut,false));
         const auto name=dut["module"].toString();
-        module->setText(name);
-        module->setToolTip(name.toHtmlEscaped());
+        module->setText(QFileInfo(root).fileName()+"  /  "+name);
+        module->setToolTip(module->text().toHtmlEscaped());
         setWindowTitle(name+"  ·  gen_sv_ut[*]");
-        path->setText(QDir::toNativeSeparators(root));
-        path->setToolTip(path->text().toHtmlEscaped());
+        path->setText("工程目录  ·  "+QFileInfo(root).fileName());
+        path->setToolTip(QDir::toNativeSeparators(root).toHtmlEscaped());
         QString state=document.value("gui")["draft"].toBool()?"已载入草稿":"已同步";
         if (op==Operation::Apply)
             state=pending->kind==Pending::Restore?"已恢复上次写入前的版本":
@@ -202,7 +209,7 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
             .arg(state).arg(document["file_hashes"].toObject().size()).arg(warnings.size())+
             (result.backup.isEmpty()?QString():"   ·   备份 "+result.backup));
         reload->setEnabled(true);
-        if (changed && currentPage()!=Ports) selectPage(Ports);
+        if (changed && currentPage()!=Overview) selectPage(Overview);
         else showPage(currentPage());
         monitor();
         if (completed) completed();

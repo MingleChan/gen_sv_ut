@@ -158,6 +158,27 @@ case "$SCENARIO" in
   nonzero) exit 3;;
 esac""")
     args = ["make", "log", "increment", "2", "alpha beta alpha", "1 2 1", "0", "0", "50"]
+    run_id = "77777777-7777-7777-7777-777777777777"
+    event_args = ["make", "log", "increment", "2", "alpha beta alpha", "1 2 1", "0", "0", "50"]
+    captured = invoke(sim, EXE, "uvs", "regress", *event_args, "NEVER", SCENARIO="ok",
+                      SVUT=str(EXE), SVUT_RUN_EVENTS=run_id)
+    active, finished = set(), set()
+    for line in captured.splitlines():
+        if not line.startswith("[SVUT_RUN_V1] "):
+            continue
+        tag, token, action, tc, seed, *verdict = line.split()
+        assert token == run_id, line
+        pair = (tc, seed)
+        if action == "START":
+            assert not verdict and pair not in active | finished
+            active.add(pair)
+            assert len(active) <= 2
+        else:
+            assert action == "END" and verdict == ["PASS"] and pair in active
+            active.remove(pair)
+            finished.add(pair)
+    assert not active and finished == {("alpha", "1"), ("alpha", "2"), ("beta", "1"), ("beta", "2")}
+    assert "[SVUT_RUN_V1]" not in (sim/"log/regress_summary.log").read_text()
     for scenario, pattern, verdict in [("ok", "bad$", "FAIL"), ("ok", "NEVER", "PASS"),
         ("double", "NEVER", "ERROR"), ("fail", "NEVER", "FAIL"), ("timeout", "NEVER", "TIMEOUT"),
         ("nonzero", "NEVER", "ERROR"), ("ok", "[", "ERROR")]:

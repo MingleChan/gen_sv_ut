@@ -7,9 +7,12 @@
 class QPlainTextEdit;
 
 namespace svut::desktop {
-enum Page { Ports, Instructions, Stimulus, Cases, Regression, Overview, Issues, Parameters };
+enum Page { Ports, Instructions, Stimulus, Cases, Regression, Overview, Issues, Parameters, History };
 QString fieldKey(int page);
 QStringList fields(int page);
+QString portRole(const QJsonObject& dut,const QJsonObject& port);
+bool eligibleInput(const QJsonObject& dut,const QString& name);
+QStringList storedInputNames(const QJsonObject& dut);
 QStringList portNames(const QJsonObject& dut, bool inputsOnly);
 bool validConstraint(const QJsonObject& row);
 QString validate(const QJsonObject& gui, const QStringList& inputs);

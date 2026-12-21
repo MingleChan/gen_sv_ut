@@ -2,6 +2,7 @@
 #include <QWidget>
 #include <QScreen>
 #include <QSet>
+#include <QIcon>
 
 class QPlainTextEdit;
 class QListWidget;
@@ -17,6 +18,7 @@ inline void sizeForScreen(QWidget& window,int width,int height) {
 }
 
 void styleStudio(QWidget* window, QListWidget* nav, bool dark, int size);
+QIcon studioGlyph(int id,QColor color,qreal scale);
 void highlightSv(QPlainTextEdit* editor);
 
 class TimingView final : public QWidget {

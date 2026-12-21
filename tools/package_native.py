@@ -19,10 +19,20 @@ SOURCES = {
 EL7_SYSTEM = set("""
     ld-linux-x86-64.so.2 libc.so.6 libm.so.6 libdl.so.2 libgcc_s.so.1 libstdc++.so.6
     libpthread.so.0 librt.so.1 libz.so.1 libfontconfig.so.1 libfreetype.so.6 libpng15.so.15
-    libxcb.so.1 libxcb-icccm.so.4 libxcb-image.so.0 libxcb-keysyms.so.1 libxcb-render-util.so.0
+    libxcb.so.1
     libxcb-randr.so.0 libxcb-render.so.0 libxcb-shape.so.0 libxcb-shm.so.0 libxcb-sync.so.1
-    libxcb-xfixes.so.0 libxcb-xkb.so.1 libxcb-util.so.1 libxkbcommon-x11.so.0 libxkbcommon.so.0
+    libxcb-xfixes.so.0 libxcb-xkb.so.1 libxkbcommon-x11.so.0 libxkbcommon.so.0
 """.split())
+# None of these extras is part of the approved offline system baseline. In
+# particular a build host with the GUI -devel RPMs installed masks their absence.
+EL7_XCB = {
+    "libxcb-cursor.so.0": "share/licenses/xcb-util-cursor-0.1.2/COPYING",
+    "libxcb-icccm.so.4": "share/doc/xcb-util-wm-0.4.1/COPYING",
+    "libxcb-image.so.0": "share/doc/xcb-util-image-0.4.0/COPYING",
+    "libxcb-keysyms.so.1": "share/doc/xcb-util-keysyms-0.4.0/COPYING",
+    "libxcb-render-util.so.0": "share/doc/xcb-util-renderutil-0.3.9/COPYING",
+    "libxcb-util.so.1": "share/doc/xcb-util-0.4.0/COPYING",
+}
 WINDOWS_SYSTEM = {name + ".dll" for name in """
     advapi32 authz bcrypt cfgmgr32 comctl32 comdlg32 crypt32 d3d9 d3d11 d3d12 dcomp
     dnsapi dwmapi dwrite dxgi gdi32 imm32 iphlpapi kernel32 mpr msvcrt netapi32 ntdll
@@ -90,8 +100,9 @@ def linux(args, stage):
     lib = stage / "lib"
     platform = "plugins/platforms/libqxcb.so"
     copy(args.qt / platform, stage / platform)
-    copy(args.runtime / "lib64/libxcb-cursor.so.0", lib / "libxcb-cursor.so.0")
-    copy(args.runtime / "share/licenses/xcb-util-cursor-0.1.2/COPYING", stage / "licenses/xcb-cursor.txt")
+    for soname, notice in EL7_XCB.items():
+        copy(args.runtime / "lib64" / soname, lib / soname)
+        copy(args.runtime / notice, stage / "licenses" / f"{Path(notice).parent.name}.txt")
     names = ["Core", "Gui", "Widgets", "XcbQpa"]
     gui = subprocess.check_output(["readelf", "-Wd", stage / "bin/gen_sv_ut_gui"])
     if b"libQt6Concurrent.so.6" in gui:
@@ -118,6 +129,9 @@ def linux(args, stage):
         for dep in imports[rel]:
             if dep not in EL7_SYSTEM and (Path(dep).name != dep or not (lib / dep).is_file()):
                 raise ValueError(f"{rel}: unresolved dependency {dep}")
+        if path.name in EL7_XCB and f"[{path.name}]" not in next(
+                (line for line in info.splitlines() if "(SONAME)" in line), ""):
+            raise ValueError(f"{rel}: incorrect or missing SONAME")
     subprocess.run(["bash", ROOT / "tools/check-el7-abi.sh", *sorted(files)], check=True)
     return imports
 
@@ -193,9 +207,20 @@ def main():
     parser.add_argument("--target", required=True, choices=("el7", "mingw", "msvc"))
     for opt in ["install", "qt", "qt-source", "runtime", "output"]:
         parser.add_argument("--" + opt, required=True, type=Path)
+    parser.add_argument("--source-commit", help="40-digit Git revision of the build snapshot")
+    parser.add_argument("--candidate", action="store_true",
+                        help="emit a revision-specific candidate, not an unversioned preview")
+    parser.add_argument("--compiler-id", help="compiler name and version for candidate metadata")
     args = parser.parse_args()
+    if args.source_commit and not re.fullmatch(r"[0-9a-f]{40}", args.source_commit):
+        parser.error("--source-commit must be a full lowercase Git SHA")
+    if args.candidate and (not args.source_commit or not args.compiler_id):
+        parser.error("--candidate requires --source-commit and --compiler-id")
+    if args.compiler_id and not re.fullmatch(r"[A-Za-z0-9 ._+()/:-]{1,100}", args.compiler_id):
+        parser.error("--compiler-id must be a short single-line compiler identifier")
     win = args.target != "el7"
-    name = "gen_sv_ut-preview-" + ("windows-x64-" + args.target if win else "linux-x86_64-el7")
+    head = f"gen_sv_ut-v2-candidate-{args.source_commit[:12]}-" if args.candidate else "gen_sv_ut-preview-"
+    name = head + ("windows-x64-" + args.target if win else "linux-x86_64-el7")
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.output) as tmp:
         stage = Path(tmp) / name
@@ -211,9 +236,19 @@ def main():
         copy(ROOT / "docs/NATIVE_PACKAGE.md", stage / "README.md")
         if not win:
             copy(ROOT / "tools/verify-el7.sh", stage / "verify-el7.sh")
-        (stage / "dependencies.json").write_text(json.dumps({
+        metadata = {
             "target": args.target, "qt": version, "imports": imports,
-        }, sort_keys=True, indent=2) + "\n", encoding="utf8")
+            "qt_source_sha256": digest(args.qt_source),
+        }
+        if not win:
+            metadata["system_needed"] = sorted(EL7_SYSTEM & {dep for needed in imports.values() for dep in needed})
+            metadata["xcb_private"] = sorted(EL7_XCB)
+        if args.source_commit:
+            metadata["source_commit"] = args.source_commit
+        if args.compiler_id:
+            metadata["compiler_id"] = args.compiler_id
+        (stage / "dependencies.json").write_text(json.dumps(metadata, sort_keys=True, indent=2) + "\n",
+                                                 encoding="utf8")
         manifest = "".join(f"{digest(p)}  {p.relative_to(stage).as_posix()}\n"
                            for p in sorted(stage.rglob("*")) if p.is_file())
         (stage / "SHA256SUMS").write_bytes(manifest.encode())

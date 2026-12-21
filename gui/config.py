@@ -3,7 +3,7 @@
 
 import json
 from core.model import dut_to_dict
-from core.output import STATE
+from core.output import STATE, read_legacy_config, require_legacy_config
 import pathlib
 from typing import Any, Dict, Optional
 
@@ -25,8 +25,7 @@ def config_path(out_dir: pathlib.Path) -> pathlib.Path:
 
 
 def load(out_dir: pathlib.Path) -> Optional[Dict[str, Any]]:
-    p = config_path(out_dir)
-    cfg = json.loads(p.read_text(encoding="utf8")) if p.is_file() else {}
+    cfg = read_legacy_config(out_dir)
     state = out_dir / STATE
     if state.is_file():
         dut = json.loads(state.read_text(encoding="utf8")).get("dut")
@@ -49,6 +48,8 @@ def load(out_dir: pathlib.Path) -> Optional[Dict[str, Any]]:
 
 def save(out_dir: pathlib.Path, cfg: Dict[str, Any]) -> None:
     from core.output import commit
+    require_legacy_config(cfg)
+    read_legacy_config(out_dir)
     text = json.dumps(cfg, ensure_ascii=False, indent=2)
     path = config_path(out_dir)
     if not path.exists() or path.read_text(encoding="utf8") != text:

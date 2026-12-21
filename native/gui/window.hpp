@@ -3,6 +3,11 @@
 #include <memory>
 #include <functional>
 #include <QJsonObject>
+#include <QPointer>
+#include <QModelIndex>
+#include <QHash>
+#include <QStringList>
+#include <QSet>
 
 class QLabel;
 class QLineEdit;
@@ -14,15 +19,32 @@ class QUndoStack;
 class QFileSystemWatcher;
 class QTimer;
 class QVBoxLayout;
+class QHBoxLayout;
+class QBoxLayout;
+class QScrollArea;
+class QMenu;
+class QSplitter;
+class QAction;
+class QComboBox;
+class QToolBar;
+class QStackedWidget;
+class QFrame;
 
 namespace svut::desktop {
 class Rows;
+class OverviewPane;
+class ViewStateStore;
+class PortDetails;
+class CaseForm;
+class ConditionsPage;
+class StimulusPage;
 class TimingView;
 class Search;
 class Delegate;
 struct Pending;
 struct Recovery;
 struct RunRecord;
+struct Jump;
 enum class Operation { Open, Poll, Draft, Preview, Restore, Apply };
 class Window final : public QMainWindow {
 public:
@@ -53,20 +75,125 @@ private:
     void alterRows(bool remove,bool paste);
     void copyRows();
     void caseEditor();
+    void initCaseControls(QToolBar*);
+    void initCaseModelPane(QVBoxLayout*);
+    void refreshCasePane();
+    void beginCaseForm(bool creating,const QJsonObject& copied={});
+    void jumpToInstructionRm();
+    void returnToCase();
+    void applyInstructionRm();
+    void runCaseRows(const QModelIndexList&,bool regression);
+    void updateCaseControls();
+    bool pendingCaseInput() const;
+    int caseRowNumber(const QModelIndex&) const;
+    QString caseKey(const QModelIndex&) const;
+    bool caseRowRegistered(const QModelIndex&) const;
+    QModelIndexList visibleCaseChecks() const;
+    QSet<QString> checkedCases;
+    void fitCasePane();
+    struct CaseReturn {
+        QString root, key, filter;
+        QStringList selection;
+        int scroll=0;
+        int row=-1;
+    } caseReturn;
+    bool caseFormOpen=false, caseFormCreating=false;
+    bool rmOpen=false, rmEditMode=false;
+    int formIndex=-1;
+    QString paneRoot, formRoot, activeRmKey;
+    QJsonValue formRevision;
+    QJsonObject formBefore;
+    QHash<QString,QString> rmDrafts, rmDraftBases;
+    QStackedWidget* caseStack=nullptr;
+    CaseForm* caseForm=nullptr;
+    QLabel *caseRmSource=nullptr, *caseRmOrigin=nullptr, *caseRmHint=nullptr, *caseRmFormat=nullptr, *caseRmTitle=nullptr;
+    QLabel *caseListLabel=nullptr, *caseListCount=nullptr;
+    QWidget *caseListFrame=nullptr, *caseListHead=nullptr, *caseHeadingTools=nullptr;
+    QPushButton *caseTabValues=nullptr, *caseTabPreview=nullptr, *rmTabTiming=nullptr, *caseSearch=nullptr;
+    QPushButton *caseAddShortcut=nullptr;
+    QFrame *caseReferences=nullptr;
+    int caseSurface=-1;
+    bool caseVisualDark=false, caseSearchExpanded=false;
+    int caseColumnPresentation=-1;
+    QHash<int,int> caseColumnWidths;
+    QSet<int> caseAutoHiddenColumns;
+    QPushButton *rmTools=nullptr, *rmEdit=nullptr, *rmPreview=nullptr, *rmApply=nullptr,
+                *rmDiscard=nullptr, *rmTemplate=nullptr, *rmBack=nullptr, *rmJump=nullptr,
+                *caseRun=nullptr, *caseRegression=nullptr, *clearHiddenCases=nullptr;
+    std::function<void(const QStringList&,bool)> caseRunHandler;
     int offset() const;
     void resizeEvent(QResizeEvent*) override;
     void updateLayout();
+    void refreshPortDetails();
+    void showPortPurposeMenu(const QString&,const QPoint&);
+    PortDetails* portDetails=nullptr;
+    QLabel *railProject=nullptr,*overviewCrumb=nullptr,*footerPath=nullptr,*footerNote=nullptr;
+    QPushButton* foldNav=nullptr;
     void appearance();
     void updateVersion();
-    void initProjectMenu(QPushButton* button);
+    void updateOverview();
+    void activateOverviewPrimary();
+    void initProjectMenu(QMenu* fileMenu,QMenu* projectMenu,QMenu* editMenu);
+    void showDutSource();
+    void rememberView(bool saveLayout=false);
+    void restoreView(int page);
+    void updateViewLayout();
+    void updateFilter();
+    void showTableMenu(const QPoint& pos);
+    void appendCaseActions(QMenu&,const QModelIndex&);
+    void resetCurrentView();
+    QMenu* columnsMenu=nullptr;
+    QMenu* editMenu=nullptr;
+    QAction *copyViewAction=nullptr,*copyConfigAction=nullptr;
+    QSplitter *tableSplit=nullptr,*contentSplit=nullptr;
+    QComboBox *portDirection=nullptr,*portPurpose=nullptr;
+    QWidget *portFilters=nullptr;
+    QTimer* viewSaveTimer=nullptr;
+    ViewStateStore* viewState=nullptr;
+    int viewPage=-1;
+    bool viewNarrow=false, restoringView=false;
+    QString viewRoot;
+    QWidget* brand=nullptr;
+    OverviewPane* overview=nullptr;
+    bool narrowNavOpen=false;
+    int overviewTarget=-1;
     void signalsMenu(bool firstBeat=false,const QStringList& fromPorts={});
+    void initConditionPanel(QVBoxLayout* body);
+    void syncConditionPanel();
+    ConditionsPage* conditionPanel=nullptr;
+    StimulusPage* stimulusPanel=nullptr;
+    void initStimulusPanel(QVBoxLayout*);
+    void syncStimulusPanel();
+    void configurePortStimulus(const QString& pin);
+    bool configPanelEditing() const;
+    void initConfigSurface(QVBoxLayout*,QHBoxLayout*);
+    void swapConfigSurface(int page);
+    void updateConfigSurface();
+    void updateConfigContext();
+    void updateConfigColumns();
+    void openConfigRm(const QModelIndex&,bool editModel);
+    QScrollArea* configSurface=nullptr;
+    QWidget *configLeft=nullptr,*stimListCard=nullptr,*stimOrderCard=nullptr;
+    QLabel *configContext=nullptr,*stimCount=nullptr;
+    QBoxLayout* configColumns=nullptr;
+    QVBoxLayout* configLeftLayout=nullptr;
+    QPushButton *configAdd=nullptr,*configAux=nullptr;
+    bool configTimingOpen=false;
     void sampleSelection();
     void followSelection();
     QVBoxLayout* pageLayout;
-    QWidget *sidebar, *inspector, *sampleBox, *codeBox;
+    QWidget *sidebar, *inspector=nullptr, *sampleBox, *codeBox;
     QLabel *objectNameLabel, *context, *version, *info, *caption;
     QPushButton *follow, *themeButton, *failureLink;
     void updateFailureLink();
+    void showRunSurface(int page);
+    void restoreRunSurface();
+    void jumpFromRun(const Jump& jump);
+    void dispatchRun(const QStringList& registeredNames,bool regression,bool launch=true);
+    QWidget* runPage=nullptr;
+    QWidget* runHistory=nullptr;
+    QString runRoot;
+    QList<QPointer<QWidget>> hiddenForRun;
     TimingView* timing;
     QPlainTextEdit* code;
     int theme=0, fontSize=14;

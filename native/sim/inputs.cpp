@@ -56,10 +56,9 @@ string executable_id(const fs::path& path) {
 
 // Cache only literal source lists and unambiguous quoted includes. Unknown
 // options or inaccessible dependencies fall back to a real compilation.
-string fingerprint(const fs::path& cwd, const Args& args) try {
-    const auto tool=executable_id(which(cwd,args.at(0)));
-    if (tool.empty()) return {};
-    string data=sha256(tool);
+namespace {
+string fingerprint_inputs(const fs::path& cwd, const Args& args, string data) try {
+    if (args.empty()) return {};
     if (fs::exists(cwd/"Makefile")) data+=sha256_file(cwd/"Makefile");
     std::vector<fs::path> dirs{cwd}, queue;
     for (const auto& arg : args) { data+='\0'; data+=arg; }
@@ -117,5 +116,15 @@ string fingerprint(const fs::path& cwd, const Args& args) try {
         }
     }
     return sha256(data);
+} catch (const std::exception&) { return {}; }
+} // namespace
+
+string source_fingerprint(const fs::path& cwd, const Args& args) {
+    return fingerprint_inputs(cwd,args,"svut-source-fingerprint-v1");
+}
+
+string fingerprint(const fs::path& cwd, const Args& args) try {
+    const auto tool=executable_id(which(cwd,args.at(0)));
+    return tool.empty()?string{}:fingerprint_inputs(cwd,args,sha256(tool));
 } catch (const std::exception&) { return {}; }
 } // namespace svut::sim

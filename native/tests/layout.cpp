@@ -4,6 +4,7 @@
 #include <QtWidgets>
 #include <QTest>
 #include <cmath>
+#include <algorithm>
 
 #define CHECK(c) do { if (!(c)) { qCritical()<<__LINE__<<#c; return 1; } } while(false)
 
@@ -49,6 +50,7 @@ int main(int argc,char** argv) {
         };
         auto timing=w.findChild<QWidget*>("timingView");
         w.selectPage(svut::desktop::Instructions);
+        button("configAuxAction")->click();
         w.activateWindow();
         CHECK(timing && QTest::qWaitForWindowActive(&w));
         for (auto size:{QSize(1260,800),QSize(800,560)}) {
@@ -59,10 +61,18 @@ int main(int argc,char** argv) {
                 timing->setFocus(Qt::TabFocusReason);
                 app.processEvents();
                 CHECK(timing->hasFocus() && w.size()==size);
-                for (auto id:{"open","draft","preview"}) {
+                for (auto id:{"draft","preview"}) {
                     auto b=button(id);
-                    CHECK(!b->icon().isNull() && b->width()>=b->sizeHint().width());
+                    CHECK(b);
+                    if (size.width()>=1050) CHECK(b->isVisible() && b->width()>=b->sizeHint().width());
+                    else CHECK(!b->isVisible());
                 }
+                CHECK(button("open") && !button("open")->isVisible());
+                auto file=w.findChild<QMenu*>("fileMenu");
+                CHECK(file);
+                const auto constActions=file->actions();
+                for (const auto& shortcut:{QKeySequence(QKeySequence::Open),QKeySequence(QKeySequence::Save),QKeySequence("Ctrl+Return")})
+                    CHECK(std::any_of(constActions.cbegin(),constActions.cend(),[&](QAction* action){return action->shortcut()==shortcut;}));
                 // Sample both rows of the rendered stroke against adjacent pixels.
                 const auto image=w.grab().toImage();
                 CHECK(image.devicePixelRatio()==1);
@@ -87,17 +97,33 @@ int main(int argc,char** argv) {
     const auto opened=clock.nsecsElapsed();
     clock.restart();
     if (!output.isEmpty() && !measure) w.resize(screen.boundedTo(QSize(1920,1080)));
-    const QStringList names{"ports","timing","stimulus","cases","run","overview","issues","parameters"};
+    const QStringList names{"ports","timing","stimulus","cases","run","overview","issues","parameters","history"};
     CHECK(nav && table && nav->count()==names.size());
     for (int i=0;i<nav->count();++i) {
         w.selectPage(i);
         table->selectRow(i==3?1:0);
         capture(&w,names[i]);
-        CHECK(table->isVisible() && table->viewport()->width()>200 && table->viewport()->height()>15);
+        if (i==svut::desktop::Overview) CHECK(!table->isVisible());
+        else if (i==svut::desktop::Regression) {
+            const auto page=w.findChild<QWidget*>("runPage");
+            CHECK(page && page->isVisible());
+        } else if (i==svut::desktop::History) {
+            const auto list=w.findChild<QTreeWidget*>("runHistoryList");
+            CHECK(list && list->isVisible());
+        } else CHECK(table->isVisible() && table->viewport()->width()>200 && table->viewport()->height()>15);
+        if (i==svut::desktop::Cases) {
+            CHECK(table->horizontalHeader()->visualIndex(4)==0);
+            CHECK(table->columnWidth(4)>=40 && table->columnWidth(4)<=80);
+            const auto firstName=table->visualRect(table->model()->index(0,0));
+            CHECK(table->viewport()->rect().intersected(firstName).width()>=qMin(firstName.width(),140));
+        }
     }
     const auto pages=clock.nsecsElapsed();
+    w.selectPage(svut::desktop::Ports);
     auto filter=w.findChild<QLineEdit*>("filter");
     CHECK(filter);
+    const int matchesBeforeIme=table->model()->rowCount();
+    CHECK(matchesBeforeIme>0);
     filter->setFocus();
     QInputMethodEvent composition("xin", {});
     QApplication::sendEvent(filter,&composition);
@@ -107,7 +133,7 @@ int main(int argc,char** argv) {
     QApplication::sendEvent(filter,&commit);
     CHECK(filter->text()=="信号" && !table->model()->rowCount());
     filter->clear();
-    CHECK(table->model()->rowCount()==1);
+    CHECK(table->model()->rowCount()==matchesBeforeIme);
     w.selectPage(svut::desktop::Cases);
     table->selectRow(1);
     qint64 prepared=0;
@@ -118,15 +144,10 @@ int main(int argc,char** argv) {
             auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
             if (!dialog) return;
             timer.stop();
-            auto target=dialog->findChild<QComboBox*>("target");
             auto apply=dialog->findChild<QPushButton*>("apply");
-            if (name=="simulation" && target) {
-                target->setCurrentText("regress");
-                shown=target->currentText()=="regress";
-            } else if (name=="review") {
-                shown=apply && apply->isEnabled() && dialog->findChild<QListWidget*>("changedFiles");
-            } else if (name=="case-editor") {
-                shown=dialog->findChild<QPlainTextEdit*>("rmCode");
+            if (name=="review") {
+                const auto files=dialog->findChild<QTableWidget*>("reviewTable");
+                shown=apply && apply->isEnabled() && files && files->rowCount()>0;
             }
             if (!shown) return dialog->reject();
             capture(dialog,name);
@@ -140,8 +161,38 @@ int main(int argc,char** argv) {
         button(action)->click();
         return QTest::qWaitFor([&]{return !w.loading();},10000) && shown;
     };
-    CHECK(inspect("editCase","case-editor"));
-    CHECK(inspect("simulate","simulation"));
+    CHECK(button("editCase"));
+    button("editCase")->click();
+    auto form=w.findChild<QWidget*>("caseForm");
+    CHECK(form && form->isVisible() && !app.activeModalWidget());
+    CHECK(form->findChild<QLineEdit*>("caseName") && form->findChild<QComboBox*>("caseInstruction"));
+    capture(&w,"case-editor");
+    auto cancel=w.findChild<QPushButton*>("caseFormCancel");
+    CHECK(cancel && cancel->isVisible());
+    cancel->click();
+    CHECK(!form->isVisible());
+    button("simulate")->click();
+    auto runPage=w.findChild<QWidget*>("runPage");
+    CHECK(runPage && runPage->isVisible() && !app.activeModalWidget());
+    runPage->findChild<QComboBox*>("target")->setCurrentText("regress");
+    capture(&w,"simulation");
+    if (!measure) {
+        const auto savedSize=w.size();
+        w.resize(800,560);
+        app.processEvents();
+        CHECK(w.size()==QSize(800,560));
+        // With the compact run page at 800 px both primary and disk
+        // acknowledgement must be fully contained inside the window.
+        for (const auto id:{"start","ackDisk"}) {
+            auto control=runPage->findChild<QWidget*>(id);
+            CHECK(control && control->isVisible() &&
+                  w.rect().contains(QRect(control->mapTo(&w,QPoint{}),control->size())));
+        }
+        capture(&w,"compact-simulation");
+        w.resize(savedSize);
+    }
+    w.selectPage(svut::desktop::Cases);
+    table->selectRow(1);
     if (measure) {
         clock.restart();
         button("draft")->click();
@@ -163,6 +214,8 @@ int main(int argc,char** argv) {
     button("density")->click();
     capture(&w,"compact-cases");
     w.selectPage(svut::desktop::Instructions);
+    if (!w.findChild<QWidget*>("timingView")->isVisible()) button("configAuxAction")->click();
+    CHECK(w.findChild<QWidget*>("timingView")->isVisible());
     capture(&w,"compact-timing");
     button("density")->click();
     button("theme")->click();

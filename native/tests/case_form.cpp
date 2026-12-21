@@ -1,0 +1,214 @@
+#include "gui/case_form.hpp"
+#include "gui/window.hpp"
+#include "gui/studio.hpp"
+#include "gui/editor.hpp"
+#include <QtTest>
+#include <QtWidgets>
+
+#define CHECK(x) do { if(!(x)){qCritical() << __LINE__ << #x; return 1;} } while(false)
+using namespace svut::desktop;
+
+int main(int argc,char** argv) {
+    QTemporaryDir tmp;
+    CHECK(tmp.isValid() && argc==3);
+    qputenv("XDG_CONFIG_HOME",QFile::encodeName(tmp.path()));
+    QApplication app(argc,argv);
+    const auto root=tmp.filePath("v4 testcase and RM");
+    CHECK(QProcess::execute(QString::fromLocal8Bit(argv[1]),{"-f",QString::fromLocal8Bit(argv[2]),"-o",root})==0);
+
+    const QByteArray draft=R"json({"gui":{"draft":true,"in_cond":"in_valid",
+      "instrs":[{"name":"inc","beats":"1","lat":"2","cond":"in_valid"}],
+      "stim":[{"sig":"din","typ":"inside","val":"[0:55]"}],
+      "cases":[{"name":"demo","kind":"inc","custom":[{"sig":"din","val":"3"}],
+      "rm_code":"virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);\n\texp_txn.check_dout = 1'b1;\nendfunction"}]}})json";
+    const auto config=root+"/ut_gui_config.json";
+    QFile cfg(config);
+    CHECK(cfg.open(QIODevice::WriteOnly) && cfg.write(draft)==draft.size());
+    cfg.close();
+    Window w;
+    w.resize(1320,780);
+    w.show();
+    w.openProject(root);
+    CHECK(QTest::qWaitFor([&]{return !w.loading() && w.project()==root;},10000));
+    const auto mainTable=w.findChild<QTableView*>();
+    const auto filter=w.findChild<QLineEdit*>("filter");
+    const auto button=[&](const char* id){return w.findChild<QPushButton*>(id);};
+    auto name=w.findChild<QLineEdit*>("caseName");
+    auto kind=w.findChild<QComboBox*>("caseInstruction");
+    auto pin=w.findChild<QComboBox*>("caseOverrideSignal");
+    auto value=w.findChild<QLineEdit*>("caseOverrideValue");
+    auto error=w.findChild<QLabel*>("caseFormError");
+    auto origin=w.findChild<QLabel*>("caseRmSource");
+    auto code=w.findChild<QPlainTextEdit*>("caseCode");
+    auto form=w.findChild<QWidget*>("caseForm");
+    CHECK(mainTable && filter && name && kind && pin && value && error && origin && code && form);
+    const auto output=qEnvironmentVariable("SVUT_CASE_SCREENSHOTS");
+    auto capture=[&](const QString& basename){
+        if(output.isEmpty()) return true;
+        QDir().mkpath(output);
+        app.processEvents();
+        return w.grab().save(QDir(output).filePath(basename+".png"));
+    };
+    w.selectPage(Cases);
+    CHECK(mainTable->model()->rowCount()==2);
+    const auto caseList=w.findChild<QWidget*>("caseListFrame");
+    const auto caseCard=w.findChild<QWidget*>("caseRightCard");
+    CHECK(caseList && caseCard && caseList->isVisible() && caseCard->isVisible());
+    CHECK(QTest::qWaitFor([&]{return button("caseAddShortcut")->isVisible();},1000));
+    QTest::mouseClick(button("caseAddShortcut"),Qt::LeftButton);
+    CHECK(form->isVisible() && !QApplication::activeModalWidget());
+    CHECK(button("caseAddSignal")->isVisible());
+    CHECK(capture("v2-new-test-case"));
+    name->setText("tc_sanity");
+    kind->setCurrentText("inc");
+    button("caseFormApply")->click();
+    CHECK(error->text().contains("保留") && mainTable->model()->rowCount()==2);
+    name->setText("TC_DEMO");
+    button("caseFormApply")->click();
+    CHECK(error->text().contains("同名") && mainTable->model()->rowCount()==2);
+    name->setText("tc_cancelled");
+    button("caseFormCancel")->click();
+    CHECK(!form->isVisible() && mainTable->model()->rowCount()==2);
+
+    filter->setText("demo");
+    CHECK(QTest::qWaitFor([&]{return mainTable->model()->rowCount()==1;},2000));
+    mainTable->selectRow(0);
+    CHECK(code->isReadOnly() && !code->acceptDrops() && code->toPlainText().contains("\texp_txn.check_dout"));
+    CHECK(button("caseTabValues")->isVisible() && button("caseTabPreview")->property("activeTab").toBool());
+    CHECK(capture("v2-case-rm-read-only"));
+    const auto exact=code->toPlainText();
+    const auto tab=code->tabStopDistance();
+    code->selectAll();
+    QApplication::clipboard()->setText("cannot-write");
+    code->paste();
+    CHECK(code->toPlainText()==exact && !origin->text().isEmpty());
+
+    button("caseRmJump")->click();
+    CHECK(w.currentPage()==Instructions && !code->isReadOnly() && code->toPlainText()==exact &&
+          code->tabStopDistance()==tab);
+    CHECK(button("instructionRmEdit")->property("activeTab").toBool());
+    app.processEvents();
+    for (const auto id:{"instructionRmApply","instructionRmDiscard"}) {
+        const auto control=button(id);
+        CHECK(control && control->isVisible() && control->visibleRegion().contains(control->rect()));
+    }
+    CHECK(capture("v2-instruction-rm-editor"));
+    auto cursor=code->textCursor();
+    cursor.movePosition(QTextCursor::End);
+    code->setTextCursor(cursor);
+    code->insertPlainText("\n// draft only");
+    CHECK(button("instructionRmApply")->isEnabled());
+    button("instructionRmPreview")->click();
+    CHECK(code->isReadOnly() && code->toPlainText()==exact+"\n// draft only");
+    button("instructionRmEdit")->click();
+    CHECK(!code->isReadOnly() && code->toPlainText()==exact+"\n// draft only");
+    QTest::keyClick(code,Qt::Key_Z,Qt::ControlModifier);
+    CHECK(code->toPlainText()==exact && !button("instructionRmApply")->isEnabled());
+    code->insertPlainText("\n// draft only");
+    button("instructionRmApply")->click();
+    button("returnToCase")->click();
+    CHECK(w.currentPage()==Cases && filter->text()=="demo" && mainTable->model()->rowCount()==1 &&
+          mainTable->currentIndex().data().toString()=="demo" && code->isReadOnly() &&
+          code->toPlainText()==exact+"\n// draft only");
+
+    filter->clear();
+    CHECK(QTest::qWaitFor([&]{return mainTable->model()->rowCount()==2;},2000));
+    button("add")->click();
+    name->setText("  TC_CARRY  ");
+    kind->setCurrentText("inc");
+    pin->setCurrentText("din");
+    value->setText("65536");
+    button("caseOverrideSet")->click();
+    CHECK(error->text().contains("位宽"));
+    value->setText("17");
+    button("caseOverrideSet")->click();
+    button("caseFormApply")->click();
+    CHECK(!form->isVisible() && mainTable->model()->rowCount()==3);
+    CHECK(mainTable->model()->index(2,0).data().toString()=="carry");
+    CHECK(mainTable->model()->index(2,3).data().toString().contains("16'd17"));
+    CHECK(mainTable->currentIndex().data().toString()=="carry");
+    button("caseRmJump")->click();
+    CHECK(w.currentPage()==Instructions && code->isReadOnly() &&
+          !button("instructionRmApply")->isEnabled() && !button("instructionRmEdit")->isEnabled());
+    CHECK(w.findChild<QLabel*>("caseRmHint")->text().contains("多个模型定义"));
+    CHECK(cfg.open(QIODevice::ReadOnly) && cfg.readAll()==draft);
+    cfg.close();
+
+    QJsonObject parent{{"origin","external"},{"inherited_values",QJsonObject{{"din","3"}}},
+        {"parent_sources",QJsonObject{{"din",QJsonObject{{"class","parent_tc"}}}}}};
+    QJsonObject item{{"name","tc_child"},{"kind","inc"},{"meta",parent},
+        {"custom",QJsonArray{QJsonObject{{"sig","din"},{"val","9"}}}}};
+    QJsonObject dut{{"ports",QJsonArray{
+        QJsonObject{{"name","din"},{"direction","input"},{"text","input logic [15:0] din"}}}}};
+    CaseForm isolated;
+    QJsonObject restored;
+    isolated.apply=[&](const auto& result){restored=result;};
+    isolated.begin(item,QJsonObject{{"dut",dut}},false);
+    isolated.findChild<QComboBox*>("caseOverrideSignal")->setCurrentText("din");
+    isolated.findChild<QPushButton*>("caseOverrideRestore")->click();
+    isolated.findChild<QPushButton*>("caseFormApply")->click();
+    CHECK(restored["custom"].toArray().first().toObject()["val"]=="3");
+
+    const auto checkedRoot=tmp.filePath("checked regression rows");
+    CHECK(QProcess::execute(QString::fromLocal8Bit(argv[1]),{"-f",QString::fromLocal8Bit(argv[2]),"-o",checkedRoot})==0);
+    QFile extra(checkedRoot+"/tb/tests/tc_manual.sv");
+    const QByteArray manual="class tc_manual extends base_test;\n"
+                            "  `DUT_REGISTER_TEST(tc_manual)\nendclass\n";
+    CHECK(extra.open(QIODevice::WriteOnly) && extra.write(manual)==manual.size());
+    extra.close();
+    Window checked;
+    checked.resize(1240,760);
+    checked.show();
+    checked.openProject(checkedRoot);
+    CHECK(QTest::qWaitFor([&]{return !checked.loading() && checked.project()==checkedRoot;},10000));
+    checked.selectPage(Cases);
+    auto checkedTable=checked.findChild<QTableView*>();
+    auto checkedFilter=checked.findChild<QLineEdit*>("filter");
+    auto hidden=checked.findChild<QPushButton*>("clearHiddenCases");
+    auto reg=checked.findChild<QPushButton*>("runSelectedCases");
+    CHECK(checkedTable && checkedFilter && hidden && reg && checkedTable->model()->rowCount()==2);
+    auto mouseCheck=[&](int row) {
+        const auto index=checkedTable->model()->index(row,4);
+        if(!index.isValid() || !index.flags().testFlag(Qt::ItemIsUserCheckable)) return false;
+        checkedTable->scrollTo(index);
+        app.processEvents();
+        QStyleOptionViewItem option;
+        option.initFrom(checkedTable);
+        option.rect=checkedTable->visualRect(index);
+        option.features|=QStyleOptionViewItem::HasCheckIndicator;
+        const auto point=checkedTable->style()->subElementRect(QStyle::SE_ItemViewItemCheckIndicator,&option,checkedTable).center();
+        if(!checkedTable->viewport()->rect().contains(point)) return false;
+        QTest::mouseClick(checkedTable->viewport(),Qt::LeftButton,Qt::NoModifier,point);
+        return index.data(Qt::CheckStateRole).toInt()==Qt::Checked;
+    };
+    CHECK(mouseCheck(0) && mouseCheck(1) && reg->text().contains("(2)"));
+    CHECK(checked.findChild<QWidget*>("caseBatchSettings")->isVisible() &&
+          checked.findChild<QPushButton*>("caseBatchOptions")->isEnabled());
+    checkedFilter->setText("manual");
+    CHECK(QTest::qWaitFor([&]{return checkedTable->model()->rowCount()==1;},2000));
+    CHECK(hidden->text().contains("(1)"));
+    CHECK(QTest::qWaitFor([&]{return hidden->isVisible();},1000));
+    CHECK(!reg->isEnabled());
+    CHECK(!checked.findChild<QPushButton*>("caseBatchOptions")->isEnabled());
+    checked.selectPage(Instructions);
+    checked.selectPage(Cases);
+    checkedFilter->setText("manual");
+    CHECK(QTest::qWaitFor([&]{return checkedTable->model()->rowCount()==1;},2000));
+    CHECK(QTest::qWaitFor([&]{return hidden->isVisible();},1000));
+    CHECK(checkedTable->model()->index(0,4).data(Qt::CheckStateRole).toInt()==Qt::Checked);
+    hidden->click();
+    CHECK(QTest::qWaitFor([&]{return !hidden->isVisible();},1000) && reg->text().contains("(1)"));
+    checkedFilter->clear();
+    CHECK(QTest::qWaitFor([&]{return checkedTable->model()->rowCount()==2;},2000));
+    CHECK(checkedTable->model()->rowCount()==2 &&
+          checkedTable->model()->index(0,4).data(Qt::CheckStateRole).toInt()==Qt::Unchecked &&
+          checkedTable->model()->index(1,4).data(Qt::CheckStateRole).toInt()==Qt::Checked);
+    CHECK(mouseCheck(0));
+    checked.findChild<QPushButton*>("caseBatchOptions")->click();
+    auto configured=checked.findChild<QLineEdit*>("cases");
+    auto target=checked.findChild<QComboBox*>("target");
+    CHECK(checked.currentPage()==Regression && configured && target &&
+          target->currentText()=="regress" && configured->text().contains("tc_sanity") &&
+          configured->text().contains("tc_manual") && !checked.loading());
+    return 0;
+}

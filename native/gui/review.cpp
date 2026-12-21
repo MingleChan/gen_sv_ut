@@ -1,4 +1,5 @@
 #include "gui/review.hpp"
+#include "gui/review_ui.hpp"
 #include "gui/studio.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
@@ -42,10 +43,72 @@ Images fingerprints(ProjectTree& tree) {
     return hashes;
 }
 
+// Align the actual modal sheet with the workbench on compositors that
+// support positioning top-level windows. No styling trick makes it a second
+// writer: QDialog::exec, Escape, the owner's busy flag and commit guards stay
+// unchanged. Compact workbenches and Wayland retain ordinary window chrome.
+class ReviewAnchor final : public QObject {
+    QPointer<QWidget> owner, workspace;
+    QDialog& dialog;
+    QSize minimum;
+    QRect bounds() const {
+        QRect target(workspace->mapToGlobal(QPoint{}),workspace->size());
+        // Cover the workspace and its obsolete inspector, but keep the genuine
+        // top bar, rail and footer visible while the modal guard owns focus.
+        if (const auto shell=qobject_cast<const QMainWindow*>(owner.data()))
+            if (auto central=shell->centralWidget())
+                target.setRight(central->mapToGlobal(QPoint(central->width()-1,0)).x());
+        // mapToGlobal returns logical screen coordinates, including a negative
+        // left-hand screen origin and fractional display scaling.
+        if (auto screen=workspace->screen()) target=target.intersected(screen->availableGeometry());
+        return target;
+    }
+    void align() {
+        if (!owner || !workspace || !dialog.isVisible()) return;
+        const auto target=bounds();
+        if (target.size().expandedTo(minimum)!=target.size() || dialog.geometry()==target) return;
+        dialog.setGeometry(target);
+    }
+    bool eventFilter(QObject*,QEvent* event) override {
+        switch (event->type()) {
+        case QEvent::Move:
+        case QEvent::Resize:
+        case QEvent::Show:
+        case QEvent::WindowStateChange:
+            QTimer::singleShot(0,this,[this]{align();});
+            break;
+        default: break;
+        }
+        return false;
+    }
+public:
+    ReviewAnchor(QDialog& dlg,QWidget* parent) : owner(parent),dialog(dlg) {
+        if (!owner || !owner->isVisible() || QGuiApplication::platformName().startsWith("wayland")) return;
+        workspace=owner->findChild<QWidget*>("workspacePane");
+        // Earlier workbench builds provided the same well-scoped heading
+        // without a workspace name. Its immediate parent is the existing pane.
+        if (!workspace) {
+            auto heading=owner->findChild<QLabel*>("heading");
+            if (heading) workspace=heading->parentWidget();
+        }
+        if (!workspace || !workspace->isVisible() || !workspace->screen()) return;
+        minimum=dialog.minimumSizeHint().expandedTo({700,490});
+        const auto target=bounds();
+        if (target.size().expandedTo(minimum)!=target.size()) return;
+        dialog.setWindowFlag(Qt::FramelessWindowHint,true);
+        dialog.setGeometry(target);
+        dialog.setProperty("anchoredReview",true);
+        dialog.installEventFilter(this);
+        owner->installEventFilter(this);
+        workspace->installEventFilter(this);
+    }
+};
+
 class DiffView final : public QPlainTextEdit {
     QWidget* gutter=new QWidget(this);
     QList<DiffLine> lines;
     int column=0;
+    bool dark=false;
     void placeGutter() {
         const auto area=viewport()->geometry();
         gutter->setGeometry(area.x()-2*column,area.y(),2*column,area.height());
@@ -54,8 +117,8 @@ class DiffView final : public QPlainTextEdit {
         if (obj!=gutter || event->type()!=QEvent::Paint)
             return QPlainTextEdit::eventFilter(obj,event);
         QPainter p(gutter);
-        p.fillRect(gutter->rect(),QColor("#101827"));
-        p.setPen(QColor("#34425a"));
+        p.fillRect(gutter->rect(),QColor(dark?"#162439":"#EEF3F9"));
+        p.setPen(QColor(dark?"#364A66":"#D0DDED"));
         for (int x:{column-1,2*column-1}) p.drawLine(x,0,x,gutter->height());
         p.setFont(font());
         const auto offset=contentOffset();
@@ -69,7 +132,9 @@ class DiffView final : public QPlainTextEdit {
             auto draw=[&](int right,const QString& text) {
                 p.drawText(right-8-fontMetrics().horizontalAdvance(text),baseline,text);
             };
-            p.setPen(QColor(heading?"#bfb4ff":oldLine && newLine?"#acbdd5":oldLine?"#ffb1b8":"#8cf3c8"));
+            p.setPen(QColor(dark ?
+                (heading?"#BFB4FF":oldLine && newLine?"#ACBDD5":oldLine?"#FFB1B8":"#8CF3C8") :
+                (heading?"#526B86":oldLine && newLine?"#526B86":oldLine?"#B61835":"#006D58")));
             if (heading || oldLine) draw(column,heading?QString("旧"):QString::number(oldLine));
             if (heading || newLine) draw(2*column,heading?QString("新"):QString::number(newLine));
         }
@@ -82,13 +147,13 @@ class DiffView final : public QPlainTextEdit {
             if (blockBoundingGeometry(b).translated(offset).top()>viewport()->height()) break;
             const auto text=b.text();
             QColor fg,bg;
-            if (text.startsWith("@@") || text.startsWith("--- old/") || text.startsWith("+++ new/") ||
+            if (text.startsWith("@@") || text.startsWith("--- old/") || (text.startsWith("+++ new/") || text.startsWith("+++ trial/")) ||
                 text=="--- /dev/null" || text=="+++ /dev/null") {
-                fg="#bfb4ff"; bg="#242d46";
+                fg=dark?"#BFB4FF":"#526B86"; bg=dark?"#242D46":"#EAF0F8";
             } else if (text.startsWith('+')) {
-                fg="#8cf3c8"; bg="#143b39";
+                fg=dark?"#8CF3C8":"#006D58"; bg=dark?"#143B39":"#E1F4EE";
             } else if (text.startsWith('-')) {
-                fg="#ffb1b8"; bg="#482937";
+                fg=dark?"#FFB1B8":"#B61835"; bg=dark?"#482937":"#FDE8EB";
             } else continue;
             QTextEdit::ExtraSelection s;
             s.cursor=QTextCursor(b);
@@ -105,11 +170,11 @@ class DiffView final : public QPlainTextEdit {
         highlight();
     }
 public:
-    DiffView() {
-        setObjectName("diff");
+    explicit DiffView(bool useDark) : dark(useDark) {
+        setProperty("reviewRole","code");
         setAccessibleName("文件差异");
         setReadOnly(true);
-        setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+        setFont(reviewui::mono());
         setLineWrapMode(NoWrap);
         gutter->setObjectName("diffNumbers");
         gutter->setAccessibleName("旧行号和新行号");
@@ -126,9 +191,22 @@ public:
         setPlainText(text);
         placeGutter();
         gutter->update();
+        verticalScrollBar()->setValue(0);
+        horizontalScrollBar()->setValue(0);
         highlight();
     }
 };
+
+}
+
+QPlainTextEdit* reviewui::fileDiff(bool dark,const QString& name) {
+    auto view=new DiffView(dark);
+    view->setObjectName(name);
+    return view;
+}
+
+void reviewui::showFileDiff(QPlainTextEdit* view,const QString& text) {
+    static_cast<DiffView*>(view)->showText(text);
 }
 
 void Pending::prepare(const EditRequest& request) {
@@ -214,140 +292,135 @@ void Pending::describe() {
 }
 
 bool Pending::review(QWidget* owner) const {
+    using namespace reviewui;
     QDialog dialog(owner);
-    dialog.setObjectName("activity");
+    dialog.setProperty("reviewSurface",true);
     const bool restoring=kind==Restore, conflict=kind==Resolve;
     dialog.setWindowTitle(restoring?"恢复上次写入":conflict?"草稿与磁盘冲突":"回写预览");
-    sizeForScreen(dialog,1060,704);
+    const auto dark=isDark(owner);
+    appearance(&dialog,dark);
+    sizeForScreen(dialog,1128,698);
     auto body=new QVBoxLayout(&dialog);
-    body->setContentsMargins(20,16,20,16);
-    body->setSpacing(12);
+    body->setContentsMargins(24,21,24,20);
+    body->setSpacing(15);
+
     auto head=new QHBoxLayout;
     head->setSpacing(12);
-    auto title=new QLabel(dialog.windowTitle());
-    title->setObjectName("heading");
-    head->addWidget(title);
-    int sv=0,config=0,created=0,removed=0;
+    head->addWidget(label("回写审阅","title"));
+    head->addWidget(label(restoring?"备份恢复 / 待确认":conflict?"草稿与磁盘 / 冲突":"待确认","context"));
+    head->addStretch();
+    auto path=label(QString::fromStdString(sv::utf8(tree.root())),"context");
+    path->setToolTip(path->text().toHtmlEscaped());
+    path->setText(QFileInfo(path->text()).fileName());
+    head->addWidget(path);
+    body->addLayout(head);
+
+    if (conflict) body->addWidget(label("×   磁盘与草稿中的字段不同。确认前不会更新配置；磁盘源文件不会被改写。","danger",true));
+    else if (restoring) body->addWidget(label("△   恢复原文件并移除上次新增的文件；当前版本也会备份。","notice",true));
+
+    auto indexCard=card(body,0,0);
+    auto indexTitle=new QHBoxLayout;
+    indexTitle->setContentsMargins(16,0,16,0);
+    indexTitle->setSpacing(9);
+    indexTitle->addWidget(label(conflict?"需要核对的文件":restoring?"将恢复的文件":"将修改的文件","heading"));
+    const auto count=QString::number(files.size())+" 项";
+    indexTitle->addWidget(label(count,"chip"));
+    indexTitle->addStretch();
+    int sv=0,config=0;
     for (const auto& f:files) {
         if (f.name.endsWith(".sv",Qt::CaseInsensitive) || f.name.endsWith(".svh",Qt::CaseInsensitive)) ++sv;
         else if (f.name.endsWith(".json",Qt::CaseInsensitive)) ++config;
-        if (f.kind=="新增") ++created;
-        else if (f.kind=="删除") ++removed;
     }
     QString scope=QString("%1 SV + %2 配置").arg(sv).arg(config);
     if (const auto other=files.size()-sv-config;other) scope+=QString(" + %1 其他").arg(other);
-    auto tag=new QLabel(scope);
-    tag->setObjectName("count");
-    head->addWidget(tag);
-    auto path=new QLabel(QString::fromStdString(sv::utf8(tree.root())));
-    path->setObjectName("path");
-    path->setTextFormat(Qt::PlainText);
-    path->setToolTip(path->text().toHtmlEscaped());
-    path->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
-    path->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    head->addWidget(path,1);
-    body->addLayout(head);
-    auto hint=new QLabel(restoring?"将恢复原文件并移除上次新增的文件。当前版本也会备份。":
-        conflict?"以下草稿字段与磁盘冲突。确认后按磁盘内容更新配置，原草稿将备份。":
-        files.empty()?"当前工程已是最新版本。":"选中文件查看差异。确认后将一次写入全部变更，并备份原文件。");
-    hint->setObjectName(restoring || conflict?"pending":"summary");
-    hint->setWordWrap(true);
-    body->addWidget(hint);
-    auto split=new QSplitter;
-    auto index=new QListWidget;
-    index->setObjectName("changedFiles");
+    auto scopeLabel=label(scope,"context");
+    scopeLabel->setObjectName("count");
+    indexTitle->addWidget(scopeLabel);
+    indexCard->addLayout(indexTitle);
+
+    auto index=table({"操作","相对路径","变更","影响范围"});
+    index->setObjectName("reviewTable");
     index->setAccessibleName("变更文件");
-    index->setTextElideMode(Qt::ElideLeft);
-    index->setMinimumWidth(145);
-    auto viewer=new QWidget;
-    auto layout=new QVBoxLayout(viewer);
-    layout->setContentsMargins(12,0,0,0);
-    layout->setSpacing(8);
-    auto line=new QHBoxLayout;
-    auto name=new QLabel;
-    name->setTextFormat(Qt::PlainText);
-    name->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    name->setObjectName("module");
-    line->addWidget(name,1);
-    auto plus=new QLabel, minus=new QLabel;
-    plus->setObjectName("positive");
-    minus->setObjectName("validation");
-    line->addWidget(plus);
-    line->addSpacing(8);
-    line->addWidget(minus);
-    layout->addLayout(line);
-    auto diff=new DiffView;
-    layout->addWidget(diff);
-    split->addWidget(index);
-    split->addWidget(viewer);
-    split->setChildrenCollapsible(false);
-    split->setSizes({240,770});
-    body->addWidget(split,1);
-    int adds=0, removes=0;
-    qsizetype bytes=0;
-    index->addItem(conflict?"冲突字段":"全部变更");
+    index->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Fixed);
+    index->setColumnWidth(0,145);
+    index->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Fixed);
+    index->setColumnWidth(2,146);
+    index->horizontalHeader()->setSectionResizeMode(3,QHeaderView::Fixed);
+    index->setColumnWidth(3,130);
     for (const auto& f:files) {
-        auto row=new QListWidgetItem(f.kind+"    "+QFileInfo(f.name).fileName(),index);
-        row->setToolTip(f.name.toHtmlEscaped());
-        adds+=f.added;
-        removes+=f.removed;
-        bytes+=f.text.size();
+        QString impact;
+        const auto match=" ("+f.name+"): ";
+        for (const auto& note:shared)
+            if (const auto comma=note.indexOf(match);comma>=0) {
+                const auto names=note.mid(comma+match.size());
+                impact=QString("%1 个用例").arg(names.count(',')+1);
+                break;
+            }
+        if (impact.isEmpty()) impact=f.name.endsWith(".json")?"工作区":"文件";
+        row(index,{f.kind,f.name,QString("+%1  /  −%2").arg(f.added).arg(f.removed),impact},{1});
     }
-    QObject::connect(index,&QListWidget::currentRowChanged,&dialog,[&](int i){
-        const auto f=i>0?&files.at(i-1):nullptr;
-        name->setText(f?f->name:conflict?"草稿与磁盘    /    冲突字段":"全部变更");
-        name->setToolTip(name->text().toHtmlEscaped());
-        plus->setText(QString("+ %1").arg(f?f->added:adds));
-        minus->setText(QString("− %1").arg(f?f->removed:removes));
-        QString text;
-        if (f) text=f->text;
-        else if (conflict) {
-            text=conflicts;
-            plus->setText("＋ 磁盘");
-            minus->setText("− 草稿");
-        } else for (const auto& item:files) text+=item.text+"\n";
-        diff->showText(text);
-    });
-    index->setCurrentRow(!conflict && bytes>150000 ? 1 : 0);
+    if (files.isEmpty()) index->setFixedHeight(36);
+    indexCard->addWidget(index);
+
+    auto detail=card(body,1);
+    auto detailHead=new QHBoxLayout;
+    auto name=label({},"heading");
+    name->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    detailHead->addWidget(name,1);
+    auto state=label({},"context");
+    detailHead->addWidget(state);
+    detail->addLayout(detailHead);
+    auto diff=fileDiff(dark);
+    diff->setMinimumHeight(100);
+    detail->addWidget(diff,1);
+    auto show=[&](int row){
+        const auto f=row>=0 && row<files.size()?&files.at(row):nullptr;
+        name->setText(conflict?"草稿与磁盘   /   冲突字段":f?QFileInfo(f->name).fileName():"无待写入变更");
+        name->setToolTip(f?f->name.toHtmlEscaped():QString{});
+        state->setText(conflict?"− 草稿   /   + 磁盘":f?"旧行号   /   新行号":"当前工程已是最新版本");
+        showFileDiff(diff,conflict?conflicts:f?f->text:QString{});
+    };
+    QObject::connect(index,&QTableWidget::currentCellChanged,&dialog,
+                     [&](int current,int,int,int){show(current);});
+    if (!files.isEmpty()) index->setCurrentCell(0,0);
+    show(files.isEmpty()?-1:0);
+
     if (!shared.empty()) {
-        auto impact=new QPlainTextEdit;
+        auto impact=label("△   共享影响   "+shared.join("； "),"notice",true);
         impact->setObjectName("impact");
-        impact->setReadOnly(true);
-        impact->setPlainText("共享 RM  关联用例\n"+shared.join("\n"));
-        impact->setMaximumHeight(74);
-        body->addWidget(impact);
+        impact->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        auto rail=new QScrollArea;
+        rail->setWidgetResizable(true);
+        rail->setWidget(impact);
+        rail->setMaximumHeight(76);
+        rail->setMinimumHeight(48);
+        rail->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        detail->addWidget(rail);
     }
     auto footer=new QHBoxLayout;
-    footer->setSpacing(8);
-    auto confirm=new QCheckBox(conflict?"确认用磁盘版本解决冲突":restoring?"确认恢复以上文件":"确认修改共享 RM 及以上关联用例");
+    footer->setSpacing(10);
+    auto confirm=new QCheckBox(conflict?"确认用磁盘版本解决冲突":restoring?"确认恢复以上文件":"已核对共享影响和差异");
     confirm->setObjectName("confirmImpact");
     const bool required=conflict || restoring || !shared.empty();
     confirm->setVisible(required);
     if (restoring && !shared.empty()) confirm->setText("确认恢复共享 RM 及以上关联用例");
     footer->addWidget(confirm);
     footer->addStretch();
-    if (!files.empty()) {
-        auto changes=QString("新增 %1   ·   修改 %2").arg(created).arg(files.size()-created-removed);
-        if (removed) changes+=QString("   ·   删除 %1").arg(removed);
-        auto summary=new QLabel(changes);
-        summary->setObjectName("summary");
-        footer->addWidget(summary);
-        footer->addSpacing(8);
-    }
-    auto cancel=new QPushButton(files.empty()?"关闭":"取消");
+    auto cancel=new QPushButton(files.empty()?"关闭":conflict?"保留草稿":restoring?"取消恢复":"取消回写");
     cancel->setObjectName("reviewCancel");
     auto apply=new QPushButton(restoring?"恢复备份":conflict?"更新配置":"确认回写");
-    if (!files.empty()) apply->setText(apply->text()+QString("（%1 个文件）").arg(files.size()));
+    if (!files.empty()) apply->setText(apply->text()+QString(" %1 项").arg(files.size()));
     apply->setObjectName("apply");
     apply->setEnabled(!required && !files.empty());
     apply->setAutoDefault(false);
     cancel->setDefault(true);
     footer->addWidget(cancel);
     footer->addWidget(apply);
-    body->addLayout(footer);
-    QObject::connect(confirm,&QCheckBox::toggled,apply,&QPushButton::setEnabled);
+    detail->addLayout(footer);
+    QObject::connect(confirm,&QCheckBox::toggled,apply,[&](bool checked){apply->setEnabled(checked && !files.empty());});
     QObject::connect(cancel,&QPushButton::clicked,&dialog,&QDialog::reject);
     QObject::connect(apply,&QPushButton::clicked,&dialog,&QDialog::accept);
+    const ReviewAnchor anchor(dialog,owner);
     return dialog.exec()==QDialog::Accepted && (!required || confirm->isChecked()) && !files.empty();
 }
 } // namespace svut::desktop

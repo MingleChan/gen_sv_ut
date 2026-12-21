@@ -204,7 +204,7 @@ void parse_protocol(Disk& disk, const Files& files, const Signals& signals) {
     parse_stim(disk,files.at(txn),signals);
 }
 
-void patch_protocol(Files& files, const Signals& signals, const J& gui, const Disk& disk) {
+void patch_protocol(Files& files, const Signals& signals, const J& gui, const Disk& disk, bool keep_external) {
     auto& source=files.at(proto);
     const auto& rows=gui.at("instrs");
     for (auto key : {"instrs","in_cond"})
@@ -242,6 +242,6 @@ void patch_protocol(Files& files, const Signals& signals, const J& gui, const Di
         replace_function(source,"is_in_handshake","    static function bit is_in_handshake(dut_vif_t vif);\n"
             "        return (vif.mon_cb.ut_slot_active === 1'b1)"+expr+";\n    endfunction\n");
     }
-    if (gui.at("stim")!=disk.gui.at("stim")) write_stim(files.at(txn),gui.at("stim"),signals);
+    if (gui.at("stim")!=disk.gui.at("stim")) write_stim(files.at(txn),gui.at("stim"),signals,keep_external);
 }
 } // namespace svut::wb

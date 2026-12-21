@@ -26,28 +26,45 @@ bool inspect(svut::desktop::Window& window,const QString& evidence,bool approve,
         auto dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget());
         if (!dialog) return;
         check.stop();
-        auto impact=dialog->findChild<QPlainTextEdit*>("impact");
-        if (evidence=="in_cond") impact=dialog->findChild<QPlainTextEdit*>("diff");
+        auto impact=dialog->findChild<QLabel*>("impact");
+        auto diff=dialog->findChild<QPlainTextEdit*>("diff");
+        const auto detail=evidence=="in_cond" && diff ? diff->toPlainText():impact ? impact->text():QString{};
+        auto files=dialog->findChild<QTableWidget*>("reviewTable");
         auto confirm=dialog->findChild<QCheckBox*>("confirmImpact");
         auto apply=dialog->findChild<QPushButton*>("apply");
-        if (impact && impact->toPlainText().contains(evidence) && confirm && confirm->isVisible()
+        if (detail.contains(evidence) && diff && diff->isReadOnly() && files &&
+            files->editTriggers()==QAbstractItemView::NoEditTriggers && confirm && confirm->isVisible()
             && !confirm->isChecked() && apply && !apply->isEnabled()) {
             const auto shots=qEnvironmentVariable("SVUT_G3_SHOTS");
             if (!shots.isEmpty()) {
-                if (evidence=="tc_two") dialog->findChild<QListWidget*>("changedFiles")->setCurrentRow(1);
-                dialog->grab().save(shots+(evidence=="in_cond"?"/conflict.png":
-                    dialog->windowTitle().contains("恢复")?"/shared-restore.png":"/shared.png"));
+                const auto name=evidence=="in_cond"?"/conflict":dialog->windowTitle().contains("恢复")?"/shared-restore":"/shared";
+                QApplication::processEvents();
+                dialog->grab().save(shots+name+".png");
+                if (dialog->property("anchoredReview").toBool()) {
+                    auto frame=window.grab();
+                    QPainter painter(&frame);
+                    painter.drawPixmap(window.mapFromGlobal(dialog->mapToGlobal(QPoint{})),dialog->grab());
+                    painter.end();
+                    frame.save(shots+name+"-workbench.png");
+                }
             }
             confirm->click();
-            auto files=dialog->findChild<QListWidget*>("changedFiles");
             auto gutter=dialog->findChild<QWidget*>("diffNumbers");
             auto scope=dialog->findChild<QLabel*>("count");
             verified=apply->isEnabled() && files && gutter && gutter->isVisible() &&
                      scope && scope->text().contains("1 配置") &&
-                     apply->text().contains(QString::number(files->count()-1)+" 个文件");
+                     apply->text().contains(QString::number(files->rowCount())+" 项");
+            if (dialog->property("anchoredReview").toBool()) {
+                auto pane=window.findChild<QWidget*>("workspacePane");
+                if (!pane) pane=window.findChild<QLabel*>("heading")->parentWidget();
+                QRect target(pane->mapToGlobal(QPoint{}),pane->size());
+                const auto central=window.centralWidget();
+                target.setRight(central->mapToGlobal(QPoint(central->width()-1,0)).x());
+                verified=verified && dialog->geometry()==target.intersected(window.screen()->availableGeometry());
+            }
         }
         if (approve && verified) apply->click();
-        else dialog->reject();
+        else QTest::keyClick(dialog,Qt::Key_Escape);
     });
     check.start(10);
     trigger();
@@ -92,7 +109,16 @@ class tc_two extends common_test;
 endclass
 )sv").replace('@',char(96)).replace("\n","\r\n");
     CHECK(write(parent,original));
+    const auto protocol=a+"/tb/env/dut_protocol.sv";
+    auto source=read(protocol);
+    CHECK(source.contains("tbl = '{ '{\"default\", 0, '{0}} }"));
+    source.replace("tbl = '{ '{\"default\", 0, '{0}} }",
+                   "tbl = '{ '{\"ALU\", 1, '{1, 3}} }");
+    source.replace("return kind == \"default\" && beat.beat_valid;",
+                   "return kind == \"ALU\" && beat.beat_valid;");
+    CHECK(write(protocol,source));
     svut::desktop::Window window;
+    if (!qEnvironmentVariable("SVUT_G3_SHOTS").isEmpty()) window.setGeometry(30,35,1320,780);
     window.show();
     window.openProject(a);
     const auto wait=[&]{return QTest::qWaitFor([&]{return !window.loading();},10000);};
@@ -101,19 +127,13 @@ endclass
     window.selectPage(svut::desktop::Cases);
     CHECK(table->model()->rowCount()==3);
     table->selectRow(1);
-    bool edited=false;
-    QTimer::singleShot(0,[&]{
-        auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
-        if (!dialog) return;
-        auto code=dialog->findChild<QPlainTextEdit*>("rmCode");
-        edited=code && !code->isReadOnly() && code->toPlainText().contains("1'b1");
-        if (!edited) return dialog->reject();
-        code->setPlainText(code->toPlainText().replace("1'b1","1'b0"));
-        dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
-        if (dialog->isVisible()) dialog->reject();
-    });
-    window.findChild<QPushButton*>("editCase")->click();
-    CHECK(edited);
+    window.findChild<QPushButton*>("caseRmJump")->click();
+    CHECK(window.currentPage()==svut::desktop::Instructions);
+    auto code=window.findChild<QPlainTextEdit*>("caseCode");
+    CHECK(code && !code->isReadOnly() && code->toPlainText().contains("1'b1"));
+    code->setPlainText(code->toPlainText().replace("1'b1","1'b0"));
+    window.findChild<QPushButton*>("instructionRmApply")->click();
+    window.findChild<QPushButton*>("returnToCase")->click();
     auto preview=[&]{window.findChild<QPushButton*>("preview")->click();};
     CHECK(inspect(window,"tc_two",false,preview) && read(parent)==original);
     CHECK(!QFile::exists(a+"/ut_gui_config.json") &&

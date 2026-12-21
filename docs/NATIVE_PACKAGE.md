@@ -14,7 +14,7 @@ gen_sv_ut -f examples/increment.sv -o "$HOME/ut_increment_demo"
 gen_sv_ut --gui -o "$HOME/ut_increment_demo"
 ```
 
-如果图形检查失败，先检查 DISPLAY、X11 授权和字体。桌面需要系统提供 fontconfig、freetype、libpng、libxcb、xcb-util、xcb-util-image、xcb-util-keysyms、xcb-util-renderutil、xcb-util-wm、libxkbcommon、libxkbcommon-x11、xkeyboard-config 及其依赖和可显示中文的字体。包内提供 Qt 6、xcb 平台插件和 libxcb-cursor。无需修改系统库或全局 LD_LIBRARY_PATH。使用 UTF-8 区域设置。若 EDA 预设了其他 Qt 插件目录，先在独立终端验证。
+如果图形检查失败，先检查 DISPLAY、X11 授权和字体。桌面基座需提供 fontconfig、freetype、libpng、基础 libxcb 与 XKB（libxkbcommon、libxkbcommon-x11、xkeyboard-config）及可显示中文的字体。包内提供 Qt 6、xcb 平台插件和六个不保证现场已安装的 XCB 辅助库（cursor、icccm、image、keysyms、render-util、util），并保留对应许可。无需修改系统库或全局 LD_LIBRARY_PATH。使用 UTF-8 区域设置。若 EDA 预设了其他 Qt 插件目录，先在独立终端验证。
 
 ## Windows x64
 
@@ -37,4 +37,5 @@ $LASTEXITCODE
 - 新建示例须使用尚不存在的目录。再次运行前可加 `--update --dry-run` 预览。修改 SV 前先备份。检查编辑、撤销、草稿、回写预览、关闭时取消与放弃两个分支，复核中文字形及输入法。
 - 仿真需要 GNU Make、POSIX shell、grep 等工具和已获许可的 UVS/UVD。仅运行可信工程。按生成提示完善文件列表、协议和参考模型。将 bin 加入 PATH 或将 SVUT 设为 CLI 绝对路径。使用已知通过的真实工程，在 sim 目录执行两次 `make comp MODE=fast` 检查缓存，再运行 `make regress REGRESS_JOBS=1` 和 `make report`。核对预期用例、退出码、覆盖率和 log/report.html。另验波形、UVD、取消后无残留进程及许可证释放。自定义模板可能有其他依赖。
 - `SHA256SUMS` 记录文件校验值，`dependencies.json` 记录导入依赖。请从可信渠道核对外部压缩包的 SHA-256。校验和不提供签名认证。
+- 名称含 `v2-candidate` 的试用包还记录完整源码提交 SHA、编译器与 Qt 源码摘要。用 `python3 tools/verify_native_archives.py --source-commit <完整SHA> <双平台包目录>` 核对两包同源。候选包不表示已经通过现场 Windows 桌面、EL7 桌面与商业仿真器签字。
 - `licenses` 含 Qt LGPLv3、GPLv3 及第三方声明，Qt 源码配套归档见 `licenses/Qt.txt`。这些是内部验证构建。对外分发之前还须核实项目授权、各运行库与源码交付要求、安全更新及签名。

@@ -68,6 +68,8 @@ J simple(const Code& c, size_t a, size_t b, const Names& inputs) {
 struct Stim {
     J rows=J::array();
     vector<R> erase;
+    Names external;
+    J managed_rows=J::array();
     bool unsupported=false, missing=false;
     Stim(const string& raw, const Names& inputs) {
         const Code c(raw);
@@ -78,6 +80,11 @@ struct Stim {
             fail("GUI constraint block outside c_user_custom");
         const auto managed=[&](size_t pos){return block && pos>=block->first && pos<block->second;};
         std::map<R,J> items;
+        const auto mark_external=[&](size_t start,size_t end) {
+            if (start>=close || managed(c.start(start))) return;
+            for (size_t k=start; k<end; ++k)
+                if (inputs.contains(c[k])) external.emplace(c[k]);
+        };
         auto start=open+1;
         for (auto i=start; i<close; ++i) {
             if (c[i]=="(" || c[i]=="[" || c[i]=="{") {
@@ -86,12 +93,14 @@ struct Stim {
                 i=c.close(i);
                 if (group) {
                     if (managed(c.start(start))) unsupported=true;
+                    else mark_external(start,i+1);
                     start=i+1;
                 }
             } else if (c[i]==";") {
                 auto item=simple(c,start,i,inputs);
                 if (!item.is_null()) items[{c.start(start),c.end(i)}]=item;
                 else if (managed(c.start(start))) unsupported=true;
+                mark_external(start,i);
                 start=i+1;
             }
         }
@@ -110,13 +119,14 @@ struct Stim {
             const auto key=val(item,"sig");
             auto [a,b]=span;
             if (!managed(a)) {
+                external.insert(key);
                 if (counts[key]>1) continue;
                 const auto line=bol(raw,a), end=eol(raw,b);
                 const auto tail=sv::trim(V(raw).substr(b,end-b));
                 if (line>=c.end(open) && end<=c.start(close) && indented_start(raw,a)==line &&
                     tail.empty()) { a=line; b=end; }
                 erase.emplace_back(a,b);
-            }
+            } else managed_rows.push_back(item);
             if (!order.contains(key)) order[key]=rows.size();
             rows[order.at(key)]=item;
         }
@@ -164,14 +174,36 @@ void parse_stim(Disk& disk, const string& raw, const Signals& signals) {
     const Stim stim(raw,signals.inputs);
     disk.gui["stim"]=stim.rows;
     disk.meta["stim_snapshot"]=stim.rows;
+    disk.meta["stim_external"]=J::array();
+    for (const auto& pin:stim.external) disk.meta["stim_external"].push_back(pin);
     if (stim.missing || stim.unsupported) disk.meta["stim_unparsed"]=true;
 }
 
-void write_stim(string& raw, const J& rows, const Signals& signals) {
+void write_stim(string& raw, const J& rows, const Signals& signals, bool keep_external) {
     const Stim stim(raw,signals.inputs);
     if (stim.missing || stim.unsupported) fail("Cannot rewrite unrecognized c_user_custom");
-    const auto lines=constraints(rows,signals.inputs);
-    for (auto it=stim.erase.rbegin(); it!=stim.erase.rend(); ++it) raw.erase(it->first,it->second-it->first);
+    auto writable=rows;
+    if (keep_external) {
+        auto by_pin=[](const J& items,const string& pin) -> std::optional<J> {
+            std::optional<J> found;
+            for (const auto& row:items) if (val(row,"sig")==pin) {
+                if (found) fail("Duplicate stimulus: "+pin);
+                found=row;
+            }
+            return found;
+        };
+        for (const auto& pin:stim.external)
+            if (by_pin(stim.rows,pin)!=by_pin(rows,pin))
+                fail("Handwritten constraint is read-only: "+pin);
+        writable=J::array();
+        for (const auto& row:rows)
+            if (!stim.external.contains(val(row,"sig"))) writable.push_back(row);
+        for (const auto& row:stim.managed_rows)
+            if (stim.external.contains(val(row,"sig"))) writable.push_back(row);
+    }
+    const auto lines=constraints(writable,signals.inputs);
+    if (!keep_external)
+        for (auto it=stim.erase.rbegin(); it!=stim.erase.rend(); ++it) raw.erase(it->first,it->second-it->first);
     const Code c(raw);
     const auto [open,close]=constraint(c);
     const auto block=marked(c);

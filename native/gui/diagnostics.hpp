@@ -1,6 +1,7 @@
 #pragma once
 #include "gui/simulation.hpp"
 #include <QtWidgets>
+#include <optional>
 
 namespace svut::desktop {
 struct Issue {
@@ -10,6 +11,13 @@ struct Issue {
     bool mismatch=false;
 };
 using RunPair=QPair<QString,QString>;
+struct FailurePoint {
+    QString channel, epoch, sample, outputSequence;
+    int line=0;
+};
+// Accept only one explicit, complete and pair-matched sample marker in its
+// own mismatch block. Legacy txn_id, out_seq and timestamps are not samples.
+std::optional<FailurePoint> sampledFailure(QStringView fullLog,const RunPair& pair);
 struct RegressionRecord {
     QString transactions;
     QList<QStringList> outcomes;
@@ -20,6 +28,15 @@ struct RegressionRecord {
     QList<RunPair> retries;
     QSet<RunPair> seen;
     QHash<RunPair,QString> debugDirs;
+    QList<RunPair> requestedPairs;
+    QHash<RunPair,QString> taskStates;
+    QSet<RunPair> completedPairs;
+    QString runId;
+    // Frozen before the producing run. Later UI reads and auxiliary tools
+    // must never replace the source proof with today's disk identity.
+    QString sourceRevision, sourceMake, sourceInputs;
+    bool stopped=false;
+    bool eventStream=false;
     int total=0, completed=0, passed=0;
     bool requested=false;
     int unpassed() const { return completed-passed; }
@@ -33,6 +50,8 @@ struct RunRecord {
     std::string normalBuild; // Valid only for this project's last verified normal build.
     RegressionRecord regression;
     QString replayDir;
+    QString runId, evidenceDir, revision, parentEvidenceRun, evidenceRevision;
+    QHash<QString,QByteArray> logDigests;
     QList<Issue> issues;
     QString channel, inputs;
     bool failed=false, limited=false;
@@ -43,6 +62,8 @@ class Diagnostics final : public QWidget {
     QString root;
     RunRecord& record;
     RunRecord disk;
+    std::optional<FailurePoint> failurePoint;
+    QPushButton* sampledTrace=nullptr;
     QTreeWidget *results, *issues;
     QLabel *summary, *file;
     QPushButton *source, *live;
@@ -55,6 +76,15 @@ class Diagnostics final : public QWidget {
     QLabel* replayNote;
     QPushButton* replayLog;
     bool idle=false;
+    bool styledRun=false, queueView=false, readingTrace=false;
+    QWidget *regularRun=nullptr,*resultsCard=nullptr,*issueCard=nullptr,*tracePane=nullptr,*terminalCard=nullptr;
+    QBoxLayout *resultTerminal=nullptr,*traceTerminal=nullptr,*resultLinks=nullptr,*processLinks=nullptr,*traceLinks=nullptr;
+    QWidget* runLinks=nullptr;
+    QLabel *selectionTitle=nullptr,*selectionMeta=nullptr,*traceMeta=nullptr;
+    QTreeWidget* traceGrid=nullptr;
+    QPlainTextEdit* executionExcerpt=nullptr;
+    void openEvidence();
+    void updatePresentation();
     void updateReplay();
     const Issue* selected() const;
     void displayIssues();
@@ -65,7 +95,12 @@ public:
     QPushButton *debugSelected, *retryFailed;
     void allowReplay(bool enabled);
     bool hasSelection() const;
-    Diagnostics(const QString& dir,RunRecord& last);
+    Diagnostics(const QString& dir,RunRecord& last,bool styled=false);
+    void setRunPresentation(bool queue);
+    void mountRunLinks(QBoxLayout* links);
+    std::function<void()> onEvidenceMode;
+    void leaveEvidence();
+    bool evidenceMode() const { return readingTrace; }
     void begin();
     void feed(QString text);
     void finish();

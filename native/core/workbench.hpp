@@ -18,6 +18,8 @@ struct EditRequest {
     bool allow_shared_rm = false;
     // Return read-only SV identities outside the persisted editor configuration.
     bool include_case_identities = false;
+    // Desktop edits must never adopt user-authored constraint text implicitly.
+    bool keep_external_stimulus = false;
 };
 
 struct EditResult {

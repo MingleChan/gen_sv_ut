@@ -1,0 +1,26 @@
+# V2 原稿复刻验收
+
+视觉基准固定为本目录 (设计输入 `0ac4662) 的 PNG，原生基线为 `8c203ce`。图片中用于讲解的历史、运行状态、按钮是否可用、项目名和配置值不是产品默认数据。产品显示真实工程和当前权限；不把 PNG、示例日志或颜色示例当作实际状态。
+
+## 重拍真实应用
+
+在启用了 Qt GUI 和测试的既有构建目录执行：
+
+```bash
+cmake --build build --target visual_fixture
+QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=1 \
+  ./build/visual_fixture ./build/gen_sv_ut examples/demo_alu.sv actual
+```
+
+在 Qt offscreen 默认屏幕不足 1320 × 780 的环境，用相应 Qt 版本的测试配置设置 1320 × 780、96 dpi、DPR 1，再运行同一命令。测试驱动真实工作台，临时生成公开 ALU 示例、加一条长输入并载入可重复的草稿，同时保存程序窗口截图和命名控件的几何。窄版截图使用同一工程的 800 × 560 和指定长信号筛选。草稿不会保存到用户工程；不要求 UVS/UVD。另见自动化 `config_visual`、`studio_layout`、`review`、`case_form`、`simulation_gui` 覆盖的实际交互。
+
+```bash
+python3 tools/compare_v2_screens.py \
+  docs/design/svut-studio-gui-v2/png actual diff \
+  --regions-json docs/design/svut-studio-gui-v2/visual-regions.json \
+  --pair 01-overview --pair 02-ports --pair 03-narrow --pair 04-conditions \
+  --pair 07-range:07-stimulus --pair 10-case-rm --pair 19-history \
+  --pair 24-parameters --pair 25-start
+```
+
+比较不对图做平移、拉伸或缩放。几何、关键边界、控件层级和状态分别核对。像素差异可定位残余问题，但数据、字体渲染或状态不同的区域不据此宣称逐像素相等。原稿 P20–22、P26–28 是独立的流程及迁移状态，不以假结果代替尚未开放的生产写入。

@@ -1,0 +1,58 @@
+{
+  "wide": [
+    {"label": "top command strip", "rect": [0, 0, 1320, 51]},
+    {"label": "left navigation", "rect": [0, 51, 192, 748]},
+    {"label": "page heading", "rect": [192, 51, 1320, 123]},
+    {"label": "work cards", "rect": [192, 123, 1320, 748]},
+    {"label": "bottom context strip", "rect": [0, 748, 1320, 780]}
+  ],
+  "narrow": [
+    {"label": "top strip", "rect": [0, 0, 800, 43]},
+    {"label": "bottom strip", "rect": [0, 532, 800, 560]}
+  ],
+  "01-overview": [
+    {"label": "preparation card", "rect": [216, 344, 928, 728]},
+    {"label": "project card", "rect": [944, 344, 1296, 728]}
+  ],
+  "02-ports": [
+    {"label": "toolbar and search", "rect": [216, 123, 1296, 161]},
+    {"label": "port table", "rect": [216, 176, 948, 728]},
+    {"label": "inline details", "rect": [964, 176, 1296, 728]}
+  ],
+  "03-narrow": [
+    {"label": "search and filters", "rect": [16, 99, 784, 137]},
+    {"label": "narrow port table", "rect": [16, 148, 784, 280]},
+    {"label": "vertically stacked details", "rect": [16, 291, 784, 487]}
+  ],
+  "04-conditions": [
+    {"label": "instruction list", "rect": [216, 123, 1296, 252]},
+    {"label": "condition editor", "rect": [216, 267, 910, 728]},
+    {"label": "candidate table", "rect": [926, 267, 1296, 728]}
+  ],
+  "07-range": [
+    {"label": "configured list", "rect": [216, 123, 662, 359]},
+    {"label": "application order", "rect": [216, 373, 662, 617]},
+    {"label": "inline stimulus editor", "rect": [678, 123, 1296, 728]}
+  ],
+  "10-case-rm": [
+    {"label": "case list", "rect": [216, 123, 541, 728]},
+    {"label": "RM view", "rect": [557, 123, 1296, 728]},
+    {"label": "RM code", "rect": [576, 343, 1277, 577]}
+  ],
+  "19-history": [
+    {"label": "history table", "rect": [216, 123, 1296, 360]},
+    {"label": "comparison card", "rect": [216, 375, 1296, 728]}
+  ],
+  "21-review": [
+    {"label": "affected files", "rect": [216, 123, 1296, 306]},
+    {"label": "inline diff", "rect": [216, 321, 1296, 728]}
+  ],
+  "24-parameters": [
+    {"label": "parameter table", "rect": [216, 123, 1296, 261]},
+    {"label": "read-only RTL", "rect": [216, 276, 1296, 728]}
+  ],
+  "25-start": [
+    {"label": "single run", "rect": [216, 123, 1296, 400]},
+    {"label": "regression setup", "rect": [216, 415, 1296, 617]}
+  ]
+}

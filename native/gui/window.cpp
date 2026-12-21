@@ -1,30 +1,64 @@
 #include <optional>
+#include <algorithm>
 #include <stdexcept>
 #include "gui/diagnostics.hpp"
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
+#include "gui/case_form.hpp"
 #include "gui/quick_values.hpp"
+#include "gui/pages/conditions.hpp"
+#include "gui/pages/stimulus.hpp"
 #include "core/workbench.hpp"
 #include <QtWidgets>
 #include "gui/studio.hpp"
+#include "gui/overview_pane.hpp"
+#include "gui/port_details.hpp"
+#include "gui/view_state.hpp"
 
 namespace svut::desktop {
 namespace {
-const QStringList pages{"DUT 端口","指令时序","随机激励","测试用例","回归管理","工程概览","问题定位","模块参数"};
+const QStringList pages{"DUT 端口","指令与首拍","随机激励","测试用例","运行与结果","工程概览","同步提示","参数","回归历史"};
+QString pageKey(int page) {
+    static const QStringList keys{"ports","instructions","stimulus","cases","run","overview","issues","parameters","history"};
+    return keys.value(page);
+}
+QStringList columnKeys(int page) {
+    switch(page) {
+    case Ports:return {"name","direction","width","purpose","basis"};
+    case Parameters:return {"name","kind","value","ports","references"};
+    case Instructions:return {"name","beats","latency","condition","select","rm"};
+    case Stimulus:return {"name","type","value","width"};
+    case Cases:return {"name","instruction","origin","custom","selected"};
+    case Regression:return {"name","seed","transactions"};
+    case Overview:return {"name","content"};
+    case Issues:return {"name","message"};
+    case History:return {"name"};
+    default:return {};
+    }
+}
+QString rowKey(const QModelIndex& row,int page) {
+    if (!row.isValid()) return {};
+    const auto name=row.siblingAtColumn(0).data().toString();
+    if (page==Issues) return name+"\n"+row.siblingAtColumn(1).data().toString();
+    return name;
+}
+bool editableTable(int page) {
+    return page==Instructions || page==Stimulus || page==Cases;
+}
 
 // Section headings belong to the space above the first page in each group.
-// They are never rows, so the list has exactly eight keyboard stops.
+// They are never rows; keyboard stops are actual pages only.
 struct NavEntry { Page page; const char* section=nullptr; };
 constexpr NavEntry navigationOrder[]{
-    {Ports,"工程"},{Overview},{Parameters},
+    {Overview},{Ports,"工程"},{Parameters},
     {Instructions,"验证配置"},{Stimulus},{Cases},
-    {Regression,"运行分析"},{Issues}
+    {Regression,"运行分析"},{History},{Issues}
 };
 enum NavRole { SectionRole=Qt::UserRole+1, CountRole };
 
-int sectionHeight(const QModelIndex& index,const QFontMetrics& metrics) {
+int sectionHeight(const QModelIndex& index,const QFontMetrics&) {
     if (!index.data(SectionRole).isValid()) return 0;
-    return metrics.height()+(index.row()==0?5:13);
+    return index.data(Qt::UserRole).toInt()==Regression?86:43;
 }
 
 class NavigationDelegate final : public QStyledItemDelegate {
@@ -32,7 +66,7 @@ public:
     using QStyledItemDelegate::QStyledItemDelegate;
     QSize sizeHint(const QStyleOptionViewItem& opt,const QModelIndex& index) const override {
         auto size=QStyledItemDelegate::sizeHint(opt,index);
-        size.rheight()+=sectionHeight(index,opt.fontMetrics);
+        size.rheight()=43+sectionHeight(index,opt.fontMetrics);
         return size;
     }
     void paint(QPainter* p,const QStyleOptionViewItem& opt,const QModelIndex& index) const override {
@@ -41,38 +75,58 @@ public:
         if (header) {
             row.rect.adjust(0,header,0,0);
             p->save();
+            if (index.data(Qt::UserRole).toInt()==Regression) {
+                const auto icon=studioGlyph(-2,opt.palette.windowText().color(),p->device()->devicePixelRatioF());
+                icon.paint(p,QRect(opt.rect.x()+12,opt.rect.y()+11,18,18));
+                auto f=opt.font; f.setPixelSize(15);p->setFont(f);p->setPen(opt.palette.windowText().color());
+                p->drawText(QRect(opt.rect.x()+41,opt.rect.y(),opt.rect.width()-46,43),
+                    Qt::AlignLeft|Qt::AlignVCenter,"回写审阅");
+            }
             auto font=opt.font;
-            font.setPixelSize(qMax(11,font.pixelSize()-1));
+            font.setPixelSize(12);
             font.setWeight(QFont::Medium);
             p->setFont(font);
             p->setPen(opt.palette.windowText().color());
-            const auto area=opt.rect.adjusted(9,0,0,-row.rect.height()-4);
+            const auto area=opt.rect.adjusted(11,0,0,-row.rect.height()-9);
             p->drawText(area,Qt::AlignLeft|Qt::AlignBottom,index.data(SectionRole).toString());
             p->restore();
         }
-        QStyledItemDelegate::paint(p,row,index);
-        const auto count=index.data(CountRole).toString();
-        if (count.isEmpty()) return;
+        const bool on=opt.state.testFlag(QStyle::State_Selected);
+        const auto palette=opt.palette;
+        const auto rect=row.rect.adjusted(0,2,0,-2);
         p->save();
-        auto font=opt.font;
-        font.setPixelSize(qMax(11,font.pixelSize()-2));
-        p->setFont(font);
-        p->setPen((opt.state & QStyle::State_Selected)?opt.palette.highlightedText().color():opt.palette.windowText().color());
-        const auto area=row.rect.adjusted(40+opt.fontMetrics.horizontalAdvance(index.data().toString()),0,-10,0);
-        if (area.width()>=p->fontMetrics().horizontalAdvance(count))
-            p->drawText(area,Qt::AlignRight|Qt::AlignVCenter,count);
+        p->setRenderHint(QPainter::Antialiasing);
+        if (on || opt.state.testFlag(QStyle::State_MouseOver)) {
+            p->setPen(Qt::NoPen);
+            p->setBrush(on?palette.highlight():palette.alternateBase());
+            p->drawRoundedRect(rect,7,7);
+            if (on) {
+                p->save(); p->setClipRect(rect.adjusted(0,0,-rect.width()+3,0));
+                p->setBrush(palette.highlightedText()); p->drawRoundedRect(rect,7,7); p->restore();
+            }
+        }
+        const QIcon icon=qvariant_cast<QIcon>(index.data(Qt::DecorationRole));
+        icon.paint(p,QRect(rect.x()+12,rect.center().y()-9,18,18),Qt::AlignCenter,on?QIcon::Selected:QIcon::Normal);
+        auto textFont=opt.font; textFont.setPixelSize(15); textFont.setBold(on); p->setFont(textFont);
+        p->setPen(on?palette.highlightedText().color():palette.windowText().color());
+        p->drawText(rect.adjusted(41,0,-7,0),Qt::AlignLeft|Qt::AlignVCenter,index.data().toString());
         p->restore();
+
     }
 };
 
 class Navigation final : public QListWidget {
+    std::function<void()> review;
     bool viewportEvent(QEvent* event) override {
         if (event->type()==QEvent::MouseButtonPress || event->type()==QEvent::MouseButtonRelease ||
             event->type()==QEvent::MouseButtonDblClick) {
             const auto pos=static_cast<QMouseEvent*>(event)->position().toPoint();
             const auto index=indexAt(pos);
-            if (index.isValid() && pos.y()<visualRect(index).top()+sectionHeight(index,fontMetrics()))
+            if (index.isValid() && pos.y()<visualRect(index).top()+sectionHeight(index,fontMetrics())) {
+                if (event->type()==QEvent::MouseButtonRelease && review && index.data(Qt::UserRole).toInt()==Regression &&
+                    pos.y()<visualRect(index).top()+43 && static_cast<QMouseEvent*>(event)->button()==Qt::LeftButton) review();
                 return true;
+            }
         }
         return QListWidget::viewportEvent(event);
     }
@@ -81,7 +135,7 @@ class Navigation final : public QListWidget {
         if (currentItem()) scrollToItem(currentItem());
     }
 public:
-    Navigation() {
+    explicit Navigation(std::function<void()> onReview):review(std::move(onReview)) {
         setObjectName("navigation");
         setItemDelegate(new NavigationDelegate(this));
         setVerticalScrollMode(ScrollPerPixel);
@@ -136,7 +190,24 @@ class Inspector final : public QFrame {
 // Fit once per page or actual resize. Header stretch otherwise schedules a
 // second full viewport paint as the filtered scrollbar appears/disappears.
 class Grid final : public SolidViewport<QTableView> {
-    int lastWidth=-1;
+    void keyPressEvent(QKeyEvent* event) override {
+        if (event->key()==Qt::Key_Space && property("configTable")=="instruction" && currentIndex().column()==4) {
+            selectionModel()->select(currentIndex(),QItemSelectionModel::Toggle|QItemSelectionModel::Rows);
+            event->accept();
+            return;
+        }
+        QTableView::keyPressEvent(event);
+    }
+    void mousePressEvent(QMouseEvent* event) override {
+        const auto index=indexAt(event->position().toPoint());
+        if (event->button()==Qt::LeftButton && property("configTable")=="instruction" && index.column()==4) {
+            selectionModel()->setCurrentIndex(index,QItemSelectionModel::NoUpdate);
+            selectionModel()->select(index,QItemSelectionModel::Toggle|QItemSelectionModel::Rows);
+            event->accept();
+            return;
+        }
+        QTableView::mousePressEvent(event);
+    }
     void paintEvent(QPaintEvent* event) override {
         // Ports have no editors, spans or per-cell styles. Resolve the common
         // style once and draw only exposed cells with our normal delegate.
@@ -148,36 +219,35 @@ class Grid final : public SolidViewport<QTableView> {
         painter.fillRect(dirty,viewport()->palette().base());
         QStyleOptionViewItem opt;
         initViewItemOption(&opt);
-        const auto current=currentIndex();
-        const bool focus=hasFocus();
         const int rows=model()->rowCount(),columns=model()->columnCount();
         for (int row=rowAt(dirty.top());row>=0 && row<rows;++row) {
             const int top=rowViewportPosition(row);
             if (top>dirty.bottom()) break;
             opt.features.setFlag(QStyleOptionViewItem::Alternate,row%2);
+            // Keep the row strip continuous without stretching a manually
+            // sized column (including when the viewport has unused space).
+            const bool selected=selectionModel()->isRowSelected(row,{});
+            if (selected)
+                painter.fillRect(QRect(0,top,viewport()->width(),rowHeight(row)).intersected(dirty),opt.palette.highlight());
             for (int col=0;col<columns;++col) {
+                if (isColumnHidden(col)) continue;
                 opt.rect=QRect(columnViewportPosition(col),top,columnWidth(col),rowHeight(row));
                 if (!dirty.intersects(opt.rect)) continue;
                 const auto index=model()->index(row,col);
-                opt.state.setFlag(QStyle::State_Selected,selectionModel()->isSelected(index));
-                opt.state.setFlag(QStyle::State_HasFocus,focus && current==index);
-                delegate->paint(&painter,opt,index);
+                auto font=col==0?QFontDatabase::systemFont(QFontDatabase::FixedFont):opt.font;
+                if (col==0) font.setPixelSize(opt.font.pixelSize()>0?opt.font.pixelSize():14);
+                painter.setFont(font);
+                painter.setPen(col==4?opt.palette.windowText().color():opt.palette.text().color());
+                const auto textRect=opt.rect.adjusted(12,0,-9,0);
+                painter.drawText(textRect,Qt::AlignLeft|Qt::AlignVCenter,QFontMetrics(font).elidedText(index.data().toString(),
+                    Qt::ElideRight,textRect.width()));
             }
+            const QColor line=palette().window().color().lightness()<128?QColor("#364A66"):QColor("#D7E0EC");
+            painter.fillRect(QRect(0,top+rowHeight(row)-1,viewport()->width(),1),line);
+            if (selected) painter.fillRect(QRect(0,top,3,rowHeight(row)-1),opt.palette.highlightedText());
         }
     }
-    void resizeEvent(QResizeEvent* event) override {
-        QTableView::resizeEvent(event);
-        if (width()!=lastWidth) fit();
-    }
-public:
-    void fit() {
-        if (!model() || model()->columnCount()<2) return;
-        lastWidth=width();
-        const int last=model()->columnCount()-1;
-        int available=width()-2*frameWidth()-verticalScrollBar()->sizeHint().width()-2;
-        for (int i=0;i<last;++i) available-=columnWidth(i);
-        setColumnWidth(last,qMax(135,available));
-    }
+
 };
 
 struct Row {
@@ -191,7 +261,7 @@ Row caseRow(const QJsonObject& item) {
     const auto custom=caseSummary(item);
     auto code=item["rm_code"].toString();
     if (code.isEmpty()) code="未配置自定义 RM 代码";
-    return {{item["name"].toString(),item["kind"].toString(),meta["origin"]=="external"?"手写":"托管",
+    return {{item["name"].toString(),item["kind"].toString(),meta["origin"]=="external"?"手写定义":"本工程生成（v4）",
              QString(custom).replace("\n",", ")},
             QStringList{meta["source_file"].toString(),meta["rm_file"].toString(),
                         custom,code}.join("\n").trimmed()};
@@ -220,12 +290,25 @@ public:
     using QAbstractTableModel::QAbstractTableModel;
     std::function<bool(int,int)> editable;
     std::function<void(int,int,QString)> commit;
+    std::function<QVariant(const QModelIndex&)> checkState;
+    std::function<bool(int)> selectionCheckboxColumn;
+    std::function<bool(const QModelIndex&,bool)> changeCheck;
     Qt::ItemFlags flags(const QModelIndex& index) const override {
         auto flags=QAbstractTableModel::flags(index);
         if (index.isValid() && editable && editable(index.row(),index.column())) flags|=Qt::ItemIsEditable;
+        if (index.isValid() &&
+            ((selectionCheckboxColumn && selectionCheckboxColumn(index.column())) ||
+             (checkState && checkState(index).isValid())))
+            flags|=Qt::ItemIsUserCheckable;
         return flags;
     }
     bool setData(const QModelIndex& index,const QVariant& value,int role) override {
+        if (role==Qt::CheckStateRole && index.isValid() && changeCheck &&
+            (value.toInt()==Qt::Checked || value.toInt()==Qt::Unchecked)) {
+            if(!changeCheck(index,value.toInt()==Qt::Checked)) return false;
+            emit dataChanged(index,index,{Qt::CheckStateRole});
+            return true;
+        }
         if (role!=Qt::EditRole || !(flags(index)&Qt::ItemIsEditable)) return false;
         commit(index.row(),index.column(),value.toString().trimmed());
         return true;
@@ -246,7 +329,8 @@ public:
         return QAbstractTableModel::headerData(i,o,role);
     }
     QVariant data(const QModelIndex& index,int role) const override {
-        if (!index.isValid()) return {};
+        if (!index.isValid() || index.row()>=items.size()) return {};
+        if (role==Qt::CheckStateRole && checkState) return checkState(index);
         const auto& item=items.at(index.row());
         if (role==Qt::DisplayRole || role==Qt::EditRole) return item.cells.value(index.column());
         if (role==Qt::UserRole) return item.detail;
@@ -264,118 +348,121 @@ public:
 // QVariant and running a regular expression on each keystroke.
 class Search final : public QSortFilterProxyModel {
     QStringMatcher needle;
+    QString direction, purpose;
     bool active=false;
 public:
     using QSortFilterProxyModel::QSortFilterProxyModel;
-    void search(const QString& text) {
+    void search(const QString& text,const QString& dir={},const QString& role={}) {
         active=!text.isEmpty();
+        direction=dir; purpose=role;
         needle.setPattern(text.toCaseFolded());
         invalidateRowsFilter();
     }
     bool filterAcceptsRow(int row,const QModelIndex&) const override {
-        return !active || static_cast<Rows*>(sourceModel())->matches(row,needle);
+        const auto m=sourceModel();
+        if (!direction.isEmpty() && m->index(row,1).data().toString()!=direction) return false;
+        if (!purpose.isEmpty() && !m->index(row,3).data().toString().startsWith(purpose)) return false;
+        return !active || static_cast<Rows*>(m)->matches(row,needle);
     }
 };
 
 Window::Window() {
-    setWindowTitle("gen_sv_ut  ·  验证工作台[*]");
+    setWindowTitle("SVUT Studio  ·  验证工作台[*]");
     setMinimumSize(780,460);
-    sizeForScreen(*this,1180,810);
+    sizeForScreen(*this,1320,780);
     auto shell=new QWidget;
     setCentralWidget(shell);
     auto outer=new QVBoxLayout(shell);
     outer->setContentsMargins(0,0,0,0);
     outer->setSpacing(0);
-    auto bar=new QHBoxLayout;
-    bar->setContentsMargins(16,8,16,8);
-    bar->setSpacing(8);
-    outer->addLayout(bar);
+    auto titlebar=new QWidget;
+    titlebar->setObjectName("studioTopBar");
+    titlebar->setFixedHeight(50);
+    auto bar=new QHBoxLayout(titlebar);
+    bar->setContentsMargins(18,0,12,0);
+    bar->setSpacing(10);
+    outer->addWidget(titlebar);
     auto mark=label("mark");
-    mark->setFixedSize(34,34);
+    mark->setFixedSize(28,28);
     QPixmap wave(60,60);
     wave.fill(Qt::transparent);
     QPainter painter(&wave);
     painter.setPen(QPen(Qt::white,5));
     painter.drawPolyline(QPolygon{{5,34},{17,34},{17,14},{30,14},{30,46},{43,46},{43,24},{55,24}});
     painter.end();
-    wave.setDevicePixelRatio(2);
+    wave.setDevicePixelRatio(2.7);
     mark->setPixmap(wave);
     mark->setAlignment(Qt::AlignCenter);
     bar->addWidget(mark);
     auto logo=label("brand");
-    logo->setText("SVUT");
+    brand=logo;
+    logo->setText("SVUT Studio");
+    auto brandFont=logo->font();
+    brandFont.setLetterSpacing(QFont::AbsoluteSpacing,-0.5);
+    logo->setFont(brandFont);
     bar->addWidget(logo);
-    auto fold=new QPushButton("☰");
+    auto fold=foldNav=new QPushButton("☰");
+    fold->setObjectName("navFold");
+    fold->setFixedSize(28,32);
     fold->setToolTip("切换导航栏   Ctrl+B");
-    fold->setShortcut(QKeySequence("Ctrl+B"));
     fold->setAccessibleName("切换导航栏");
-    bar->addWidget(fold);
-    connect(fold,&QPushButton::clicked,this,[this]{collapsed=!collapsed;updateLayout();});
+    bar->insertWidget(0,fold);
+    auto divider=new QFrame;
+    divider->setObjectName("topDivider"); divider->setFixedSize(1,28);
+    bar->addSpacing(7); bar->addWidget(divider);
+    const auto foldRail=[this]{
+        if (width()<1050) narrowNavOpen=!narrowNavOpen;
+        else collapsed=!collapsed;
+        updateLayout();
+    };
+    connect(fold,&QPushButton::clicked,this,foldRail);
+    connect(new QShortcut(QKeySequence("Ctrl+B"),this),&QShortcut::activated,this,foldRail);
+    auto menus=new QMenuBar;
+    menus->setObjectName("studioMenu");
+    menus->setNativeMenuBar(false);
+    auto fileMenu=menus->addMenu("文件");
+    fileMenu->setObjectName("fileMenu");
+    editMenu=menus->addMenu("编辑");
+    editMenu->setObjectName("editMenu");
+    auto projectMenu=menus->addMenu("工程");
+    projectMenu->setObjectName("projectMenu");
+    auto verifyMenu=menus->addMenu("验证");
+    auto viewMenu=menus->addMenu("视图");
+    auto helpMenu=menus->addMenu("帮助");
+    helpMenu->setObjectName("studioHelpMenu");
+    bar->addWidget(menus,0,Qt::AlignVCenter);
     open=new QPushButton("打开工程");
     open->setObjectName("open");
-    open->setShortcut(QKeySequence::Open);
-    bar->addWidget(open);
-    module=label("module");
-    module->setText("验证工作台");
+    open->setProperty("compactTop",true);
+    module=label("railModule");
+    module->setText("未打开工程");
     module->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    bar->addWidget(module,1);
+    bar->addStretch(1);
     version=label("version");
-    bar->addWidget(version);
+    bar->addWidget(version,0,Qt::AlignVCenter);
     save=new QPushButton("保存草稿");
     save->setObjectName("draft");
-    preview=new QPushButton("预览回写");
+    save->setMinimumWidth(84);
+    save->setProperty("compactTop",true);
+    preview=new QPushButton("审阅回写");
     preview->setObjectName("preview");
+    preview->setMinimumWidth(84);
+    preview->setProperty("compactTop",true);
     bar->addWidget(save);
     bar->addWidget(preview);
-    auto simulateButton=new QPushButton("▷  仿真与回归");
+    auto simulateButton=new QPushButton("运行与结果");
     simulateButton->setObjectName("simulate");
-    bar->addWidget(simulateButton);
-    simulateButton->setShortcut(QKeySequence("Ctrl+J"));
+    simulateButton->setProperty("compactTop",true);
     failureLink=new QPushButton;
     failureLink->setObjectName("failureLink");
     auto openRun=[this](bool failuresOnly){
-        if (busy || root.isEmpty()) return;
-        if (auto w=focusWidget()) w->clearFocus();
-        if (!lastRun) lastRun=std::make_shared<RunRecord>();
-        busy=true;
-        ++generation;
-        const auto jump=simulate(this,root,document,!history->isClean(),lastRun,stale,failuresOnly);
-        busy=false;
-        updateFailureLink();
-        if (currentPage()!=Issues) summary->hide();
-        if (jump.target==Jump::Preview) return preview->click();
-        if (!lastRun->state.isEmpty()) report(lastRun->state);
-        if (jump.target==Jump::None) return;
-        selectPage(Cases);
-        filter->clear();
-        for (int r=0;r<proxy->rowCount();++r) {
-            const auto idx=proxy->index(r,0);
-            auto name=idx.data().toString();
-            if (idx.siblingAtColumn(2).data().toString()=="托管") {
-                name=name.toLower();
-                if (!name.startsWith("tc_")) name.prepend("tc_");
-            }
-            if (name!=jump.testcase) continue;
-            table->setCurrentIndex(idx);
-            table->selectRow(r);
-            table->scrollTo(idx);
-            if (jump.target==Jump::Timing) followSelection();
-            if (!jump.context.isEmpty()) {
-                summary->setText(jump.context);
-                summary->setToolTip(jump.context.toHtmlEscaped());
-                summary->show();
-            }
-            return;
-        }
-        table->setCurrentIndex({});
-        report("当前配置找不到对应的用例    "+jump.testcase);
+        if (root.isEmpty()) return;
+        if (currentPage()!=Regression) selectPage(Regression);
+        else showRunSurface(Regression);
+        if (runPage && failuresOnly) selectRunFailures(runPage,true);
     };
     connect(simulateButton,&QPushButton::clicked,this,[openRun]{openRun(false);});
     connect(failureLink,&QPushButton::clicked,this,[openRun]{openRun(true);});
-    auto rule=new QFrame;
-    rule->setFixedHeight(1);
-    rule->setStyleSheet("background:#447284a2");
-    outer->addWidget(rule);
     auto layout=new QHBoxLayout;
     layout->setSpacing(0);
     outer->addLayout(layout,1);
@@ -383,79 +470,240 @@ Window::Window() {
     sidebar->setObjectName("side");
     layout->addWidget(sidebar);
     auto rail=new QVBoxLayout(sidebar);
-    rail->setContentsMargins(10,16,10,12);
-    rail->setSpacing(8);
-    nav=new Navigation;
+    rail->setContentsMargins(12,0,12,12);
+    rail->setSpacing(0);
+    auto railInfo=new QFrame;
+    railInfo->setObjectName("railProjectCard");
+    railInfo->setFixedHeight(79);
+    auto railFields=new QVBoxLayout(railInfo);
+    railFields->setContentsMargins(11,14,11,15); railFields->setSpacing(2);
+    railProject=label("railProject"); railProject->setText("验证工作台");
+    railProject->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    railFields->addWidget(railProject); railFields->addWidget(module);
+    rail->addWidget(railInfo); rail->addSpacing(7);
+    nav=new Navigation([this]{preview->click();});
     rail->addWidget(nav,1);
-    auto files=label("group");
-    files->setText("工程文件");
-    files->setProperty("fileHeading",true);
-    rail->addWidget(files);
-    auto projectTools=new QPushButton("工程工具    ···");
-    projectTools->setObjectName("projectTools");
-    rail->addWidget(projectTools);
-    reload=new QPushButton("重新加载    F5");
-    reload->setShortcut(QKeySequence::Refresh);
+    reload=new QPushButton("刷新");
+    reload->setObjectName("reload");
     reload->setEnabled(false);
-    rail->addWidget(reload);
     themeButton=new QPushButton;
     themeButton->setObjectName("theme");
-    rail->addWidget(themeButton);
-    auto body=pageLayout=new QVBoxLayout;
+    themeButton->setFixedSize(24,34);
+    bar->addWidget(themeButton);
+    auto mainPane=new QWidget;
+    mainPane->setObjectName("workspacePane");
+    layout->addWidget(mainPane,1);
+    auto body=pageLayout=new QVBoxLayout(mainPane);
     body->setContentsMargins(20,16,20,15);
     body->setSpacing(10);
-    layout->addLayout(body,1);
     path=label("path");
-    path->setText("选择已有工程，或通过工程工具从 DUT 新建");
+    path->setText("从工作台开始验证");
     path->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     body->addWidget(path);
     auto tools=new QHBoxLayout;
-    tools->setSpacing(8);
+    tools->setObjectName("workspaceHeadingRow");
+    tools->setSpacing(10);
     body->addLayout(tools);
     heading=label("heading");
+    heading->setMinimumHeight(35);
     tools->addWidget(heading);
+    overviewCrumb=label("overviewCrumb"); tools->addWidget(overviewCrumb);
     count=label("count");
     count->setFixedHeight(30);
-    count->setAlignment(Qt::AlignCenter);
+    count->setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
     count->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     tools->addWidget(count);
     tools->addStretch();
     tools->addWidget(failureLink);
+    tools->addWidget(open);
+    tools->addWidget(simulateButton);
+    auto parameterSearch=new QPushButton("搜索源文件");
+    parameterSearch->setObjectName("parameterSearch");
+    parameterSearch->setIcon(studioGlyph(-6,QColor("#536981"),devicePixelRatioF()));
+    tools->addWidget(parameterSearch);
+    parameterSearch->hide();
+    connect(parameterSearch,&QPushButton::clicked,this,[this]{
+        if (auto command=findChild<QAction*>("searchProjectSource")) command->trigger();
+    });
     filter=new QLineEdit;
     filter->setObjectName("filter");
     // A standard trailing action clears the query without an opacity
     // animation invalidating the input on subsequent keystrokes.
-    auto clearQuery=filter->addAction(style()->standardIcon(QStyle::SP_LineEditClearButton),QLineEdit::TrailingPosition);
+    auto clearQuery=filter->addAction(studioGlyph(-9,QColor("#172B45"),devicePixelRatioF()),QLineEdit::TrailingPosition);
     clearQuery->setText("清除筛选");
     // Keep the icon in the layout so first input only changes its enabled state.
     clearQuery->setEnabled(false);
-    connect(clearQuery,&QAction::triggered,filter,&QLineEdit::clear);
+    connect(clearQuery,&QAction::triggered,this,[this]{
+        filter->clear();
+        if (currentPage()==Ports) {
+            portDirection->setCurrentIndex(0);
+            portPurpose->setCurrentIndex(0);
+        }
+    });
     connect(filter,&QLineEdit::textChanged,clearQuery,[clearQuery](const QString& text){
         clearQuery->setEnabled(!text.isEmpty());
     });
     filter->setPlaceholderText("筛选当前表格   Ctrl+F");
     filter->setAccessibleName("筛选当前表格");
-    filter->setMinimumWidth(125);
-    filter->setMaximumWidth(215);
-    tools->addWidget(filter);
+    filter->setMinimumWidth(180);
+    filter->setMinimumHeight(38);
+    auto searchIcon=filter->addAction(studioGlyph(-6,QColor("#536981"),devicePixelRatioF()),QLineEdit::LeadingPosition);
+    searchIcon->setText("按名称、用途或声明搜索");
+    auto searchRow=new QWidget;
+    searchRow->setObjectName("sharedSearch");
+    auto searchLayout=new QHBoxLayout(searchRow);
+    searchLayout->setContentsMargins(0,0,0,0);
+    searchLayout->setSpacing(10);
+    searchLayout->addWidget(filter,1);
+    portFilters=new QWidget;
+    auto portFilterRow=new QHBoxLayout(portFilters);
+    portFilterRow->setContentsMargins(0,0,0,0);
+    portFilterRow->setSpacing(10);
+    portDirection=new QComboBox;
+    portDirection->setObjectName("portDirectionFilter");
+    portDirection->setAccessibleName("端口方向");
+    portDirection->setFixedWidth(109);
+    portDirection->addItem("全部方向");
+    portDirection->addItem("输入","输入");
+    portDirection->addItem("输出","输出");
+    portDirection->addItem("双向","双向");
+    portPurpose=new QComboBox;
+    portPurpose->setObjectName("portPurposeFilter");
+    portPurpose->setAccessibleName("端口用途");
+    portPurpose->setFixedWidth(109);
+    portPurpose->addItem("全部用途");
+    for(const QString& purpose:QStringList{"时钟","复位","握手","请求","应答","操作码","使能","地址","数据","掩码","状态","追踪标记","其他"})
+        portPurpose->addItem(purpose,purpose);
+    auto visibleCols=new QPushButton("显示列");
+    visibleCols->setObjectName("portColumns");
+    visibleCols->setFixedWidth(95);
+    auto dutColumns=new QMenu(visibleCols);
+    visibleCols->setMenu(dutColumns);
+    portFilterRow->addWidget(portDirection);
+    portFilterRow->addWidget(portPurpose);
+    portFilterRow->addWidget(visibleCols);
+    searchLayout->addWidget(portFilters);
     auto toggle=new QPushButton("属性");
     toggle->setObjectName("toggleInfo");
     toggle->setToolTip("切换属性栏");
     tools->addWidget(toggle);
     connect(toggle,&QPushButton::clicked,this,[this]{hideInfo=!hideInfo;updateLayout();});
+    auto portSample=new QPushButton("设置采样条件");
+    portSample->setObjectName("portSample");
+    tools->addWidget(portSample);
+    tools->addWidget(reload);
+    reload->setProperty("workspaceRefresh",true);
+    connect(portSample,&QPushButton::clicked,this,&Window::sampleSelection);
+    auto portStimulus=new QPushButton("配置随机激励");
+    portStimulus->setObjectName("portStimulus");
+    tools->addWidget(portStimulus);
+    connect(portStimulus,&QPushButton::clicked,this,[this]{
+        if (busy || currentPage()!=Ports) return;
+        const auto names=table->selectionModel()->selectedRows();
+        if (names.size()==1) configurePortStimulus(names.first().data().toString());
+        else if (auto batch=findChild<QPushButton*>("batch")) batch->click();
+    });
     summary=label("summary");
     summary->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     summary->setMaximumHeight(55);
     summary->setWordWrap(true);
     body->addWidget(summary);
-    auto split=new QSplitter(Qt::Vertical);
-    body->addWidget(split,1);
+    auto split=tableSplit=new QSplitter(Qt::Vertical);
+    split->setObjectName("studioMainSplit");
+    auto workTablePane=new QWidget;
+    workTablePane->setObjectName("workspaceTablePane");
+    auto tableLayout=new QVBoxLayout(workTablePane);
+    tableLayout->setContentsMargins(0,0,0,0); tableLayout->setSpacing(0);
+    auto parameterHeader=new QWidget;
+    parameterHeader->setObjectName("parameterHeader");
+    parameterHeader->setFixedHeight(53);
+    auto paramTitleRow=new QHBoxLayout(parameterHeader);
+    paramTitleRow->setContentsMargins(18,0,18,0);
+    paramTitleRow->addWidget(studioLabel("studioSectionTitle","顶层参数"),1);
+    paramTitleRow->addWidget(studioLabel("studioMuted","来自 RTL，只读"));
+    tableLayout->addWidget(parameterHeader);
+    parameterHeader->hide();
+    tableLayout->addWidget(split,1);
+    auto filterHint=new QFrame;
+    filterHint->setObjectName("narrowFilterHint"); filterHint->setFixedHeight(52);
+    auto filterHintRow=new QHBoxLayout(filterHint);
+    filterHintRow->setContentsMargins(16,0,16,0);
+    filterHintRow->addWidget(studioLabel("studioMuted","只显示匹配项"),1);
+    auto clearFilter=new QPushButton("清除筛选");
+    clearFilter->setObjectName("studioLink");
+    filterHintRow->addWidget(clearFilter);
+    connect(clearFilter,&QPushButton::clicked,this,[this]{
+        filter->clear(); portDirection->setCurrentIndex(0); portPurpose->setCurrentIndex(0);
+    });
+    tableLayout->addWidget(filterHint); filterHint->hide();
+    contentSplit=new QSplitter(Qt::Horizontal);
+    contentSplit->setObjectName("workspaceContentSplit");
+    contentSplit->setChildrenCollapsible(false); contentSplit->setHandleWidth(16);
+    body->addWidget(contentSplit,1);
+    contentSplit->addWidget(workTablePane);
+    auto narrowFooter=new QWidget;
+    narrowFooter->setObjectName("narrowDutFooter");
+    narrowFooter->setFixedHeight(21);
+    auto narrowFootRow=new QHBoxLayout(narrowFooter);
+    narrowFootRow->setContentsMargins(0,0,0,0); narrowFootRow->setSpacing(0);
+    narrowFootRow->addWidget(studioLabel("studioMuted","已保留列宽与筛选"),1);
+    auto fullList=new QPushButton("返回完整列表"); fullList->setObjectName("studioLink");
+    narrowFootRow->addWidget(fullList);
+    connect(fullList,&QPushButton::clicked,this,[this]{
+        filter->clear(); portDirection->setCurrentIndex(0); portPurpose->setCurrentIndex(0);
+        table->scrollToTop();
+    });
+    body->addWidget(narrowFooter); narrowFooter->hide();
+    auto paramCard=new QFrame;
+    paramCard->setObjectName("parameterSourceCard");
+    auto paramBody=new QVBoxLayout(paramCard);
+    paramBody->setContentsMargins(18,12,18,14);
+    paramBody->setSpacing(12);
+    auto paramActions=new QHBoxLayout;
+    paramActions->addWidget(studioLabel("studioSectionTitle","RTL 声明"));
+    paramActions->addWidget(studioLabel("studioMuted","只读"));
+    paramActions->addStretch();
+    auto sourceLink=new QPushButton("打开源文件");
+    sourceLink->setObjectName("studioLink");
+    connect(sourceLink,&QPushButton::clicked,this,&Window::showDutSource);
+    paramActions->addWidget(sourceLink);
+    paramBody->addLayout(paramActions);
+    auto paramPath=studioLabel("parameterRtlPath",{});
+    paramPath->setFixedHeight(43);
+    paramBody->addWidget(paramPath);
+    auto paramCode=new RmCodeView;
+    paramCode->setObjectName("parameterRtlCode");
+    paramCode->useEditor(false);
+    paramCode->setFixedHeight(232);
+    paramBody->addWidget(paramCode);
+    auto paramFooter=new QHBoxLayout;
+    auto note=studioLabel("studioMuted","位宽依据当前解析的参数值。未解析时保留原始表达式。");
+    note->setWordWrap(true);
+    paramFooter->addWidget(note,1);
+    auto returnPorts=new QPushButton("←  返回 DUT 端口");
+    connect(returnPorts,&QPushButton::clicked,this,[this]{selectPage(Ports);});
+    paramFooter->addWidget(returnPorts);
+    paramBody->addLayout(paramFooter);
+    paramBody->addStretch(1);
+    auto paramPane=new QScrollArea;
+    paramPane->setObjectName("parameterSourcePane");
+    paramPane->setFrameShape(QFrame::NoFrame);
+    paramPane->setWidgetResizable(true);
+    paramPane->setWidget(paramCard);
+    body->addWidget(paramPane,1);
+    paramPane->hide();
+
+    overview=new OverviewPane;
+    body->addWidget(overview,1);
     table=new Grid;
     auto header=new SolidViewport<QHeaderView>(Qt::Horizontal,table);
     header->setSectionsClickable(true);
     // Whole-row selection always spans every column. Keep the header stable.
     header->setHighlightSections(false);
     table->setHorizontalHeader(header);
+    table->setObjectName("workingTable");
+    header->setSectionsMovable(true);
+    header->setStretchLastSection(false);
     rows=new Rows(this);
     proxy=new Search(this);
     proxy->setSourceModel(rows);
@@ -463,15 +711,17 @@ Window::Window() {
     table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::ExtendedSelection);
-    table->setAlternatingRowColors(true);
+    table->setAlternatingRowColors(false);
     table->setVerticalScrollMode(QAbstractItemView::ScrollPerItem);
+    table->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     table->setShowGrid(false);
-    table->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    // Allow Chinese labels to use the application face; the DUT name column
+    // uses the fixed font in the delegate rather than forcing every cell mono.
     table->setWordWrap(false);
     table->verticalHeader()->hide();
-    table->verticalHeader()->setDefaultSectionSize(38);
+    table->verticalHeader()->setDefaultSectionSize(45);
     table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    table->horizontalHeader()->setMinimumSectionSize(100);
+    table->horizontalHeader()->setMinimumSectionSize(42);
     table->horizontalHeader()->setDefaultSectionSize(128);
     table->horizontalHeader()->setSortIndicator(-1,Qt::AscendingOrder);
     table->horizontalHeader()->setSortIndicatorClearable(true);
@@ -479,6 +729,7 @@ Window::Window() {
     split->addWidget(table);
     status=label("status");
     initEditing(body);
+    body->insertWidget(2,searchRow);
     timing=new TimingView;
     split->addWidget(timing);
     codeBox=new QWidget;
@@ -493,11 +744,20 @@ Window::Window() {
     table->setMinimumHeight(92);
     inspector=new Inspector;
     inspector->setObjectName("inspector");
-    inspector->setAttribute(Qt::WA_OpaquePaintEvent);
-    layout->addWidget(inspector);
+    contentSplit->addWidget(inspector);
+    contentSplit->setStretchFactor(0,1);
+    contentSplit->setStretchFactor(1,0);
     auto right=new QVBoxLayout(inspector);
     right->setContentsMargins(16,20,16,14);
     right->setSpacing(15);
+    portDetails=new PortDetails; right->addWidget(portDetails,1);
+    connect(portDetails->configure,&QPushButton::clicked,portStimulus,&QPushButton::click);
+    connect(portDetails->sample,&QPushButton::clicked,portSample,&QPushButton::click);
+    connect(portDetails->viewRtl,&QPushButton::clicked,this,&Window::showDutSource);
+    connect(portDetails->editPurpose,&QPushButton::clicked,this,[this]{
+        const auto pin=table->currentIndex().siblingAtColumn(0).data().toString();
+        showPortPurposeMenu(pin,portDetails->editPurpose->mapToGlobal(portDetails->editPurpose->rect().bottomLeft()));
+    });
     context=label("inspectorTitle");
     right->addWidget(context);
     objectNameLabel=label("object");
@@ -522,38 +782,54 @@ Window::Window() {
     right->addWidget(follow);
     right->addStretch(0);
     connect(follow,&QPushButton::clicked,this,&Window::followSelection);
-    code=new QPlainTextEdit;
-    code->setObjectName("caseCode");
-    code->setReadOnly(true);
-    code->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    code->setAccessibleName("参考模型预览");
-    highlightSv(code);
-    codeLayout->addWidget(code,1);
+    initCaseModelPane(codeLayout);
+    initConfigSurface(body,tools);
     split->setSizes({125,370,370});
     auto footer=new QFrame;
     footer->setObjectName("footer");
     outer->addWidget(footer);
+    footer->setFixedHeight(32);
     auto bottom=new QHBoxLayout(footer);
-    bottom->setContentsMargins(0,0,0,0);
+    bottom->setContentsMargins(19,0,19,0); bottom->setSpacing(14);
+    footerPath=label("footerPath");
+    bottom->addWidget(footerPath);
     status->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     bottom->addWidget(status,1);
-    auto density=new QPushButton("紧凑行高");
+    auto density=new QPushButton("紧凑行高",footer);
     density->setObjectName("density");
-    density->setShortcut(QKeySequence("Ctrl+Shift+D"));
+    connect(new QShortcut(QKeySequence("Ctrl+Shift+D"),this),&QShortcut::activated,density,&QPushButton::click);
     density->setToolTip("切换表格密度    Ctrl+Shift+D");
-    bottom->addWidget(density);
+    density->hide();
+    footerNote=label("footerNote");
+    footerNote->setText("仿真读取磁盘 SV");
+    bottom->addWidget(footerNote);
+    viewState=new ViewStateStore(this);
+    viewSaveTimer=new QTimer(this);
+    viewSaveTimer->setSingleShot(true);
+    viewSaveTimer->setInterval(250);
+    connect(viewSaveTimer,&QTimer::timeout,this,[this]{viewState->flush();});
+    const auto changedView=[this]{
+        if (!restoringView && viewPage>=0) rememberView(true);
+    };
+    connect(header,&QHeaderView::sectionMoved,this,changedView);
+    connect(header,&QHeaderView::sectionResized,this,changedView);
+    connect(header,&QHeaderView::sortIndicatorChanged,this,changedView);
+    connect(split,&QSplitter::splitterMoved,this,changedView);
+    connect(contentSplit,&QSplitter::splitterMoved,this,changedView);
     QSettings settings("SVUT","Studio");
     theme=qBound(0,settings.value("theme",0).toInt(),2);
     fontSize=qBound(12,settings.value("font",14).toInt(),20);
     compact=settings.value("compact",false).toBool();
     auto densityChanged=[this,density]{
         density->setText(compact?"标准行高":"紧凑行高");
-        table->verticalHeader()->setDefaultSectionSize(qMax(fontMetrics().height()+6,compact?29:38));
+        table->verticalHeader()->setDefaultSectionSize(qMax(fontMetrics().height()+6,
+            compact?32:(width()<1050 && currentPage()==Ports)?40:45));
     };
     connect(density,&QPushButton::clicked,this,[this,densityChanged]{
         compact=!compact;
         QSettings("SVUT","Studio").setValue("compact",compact);
         densityChanged();
+        updateConfigSurface();
     });
     connect(themeButton,&QPushButton::clicked,this,[this]{
         theme=(theme+1)%3;
@@ -569,39 +845,134 @@ Window::Window() {
             densityChanged();
         });
     }
-    initProjectMenu(projectTools);
+    initProjectMenu(fileMenu,projectMenu,editMenu);
+    const auto fileAction=[&](QString name,QPushButton* button,const QKeySequence& shortcut={}){
+        auto action=fileMenu->addAction(name,button,&QPushButton::click);
+        if (!shortcut.isEmpty()) action->setShortcut(shortcut);
+        connect(fileMenu,&QMenu::aboutToShow,action,[action,button]{
+            action->setEnabled(button->isEnabled());
+        });
+        return action;
+    };
+    fileAction("保存草稿",save,QKeySequence::Save);
+    fileAction("审阅回写…",preview,QKeySequence("Ctrl+Return"));
+    auto refresh=projectMenu->addAction("重新读取工程",reload,&QPushButton::click);
+    refresh->setShortcut(QKeySequence::Refresh);
+    connect(projectMenu,&QMenu::aboutToShow,refresh,[this,refresh]{refresh->setEnabled(reload->isEnabled());});
+    verifyMenu->addAction("运行与结果",simulateButton,&QPushButton::click)->setShortcut(QKeySequence("Ctrl+J"));
+    verifyMenu->addAction("为所选输入设置采样",this,&Window::sampleSelection);
+    verifyMenu->addAction("为所选输入配置激励",this,[this,portStimulus]{
+        if (currentPage()==Ports) portStimulus->click();
+        else if (auto batch=findChild<QPushButton*>("batch")) batch->click();
+    });
+    viewMenu->addAction("切换导航",fold,&QPushButton::click);
+    viewMenu->addAction("切换主题",themeButton,&QPushButton::click);
+    viewMenu->addAction("切换行高",density,&QPushButton::click);
+    viewMenu->addAction("切换属性",toggle,&QPushButton::click);
+    columnsMenu=viewMenu->addMenu("显示列");
+    columnsMenu->setObjectName("viewColumns");
+    auto populateColumns=[this](QMenu* menu){
+        menu->clear();
+        if (currentPage()==Overview || table->isHidden()) return;
+        const auto keys=columnKeys(currentPage());
+        auto header=table->horizontalHeader();
+        for (int c=0;c<proxy->columnCount() && c<keys.size();++c) {
+            auto action=menu->addAction(proxy->headerData(c,Qt::Horizontal).toString());
+            action->setCheckable(true);
+            action->setChecked(!header->isSectionHidden(c));
+            action->setEnabled(c!=0);
+            connect(action,&QAction::toggled,this,[this,header,c](bool shown){
+                header->setSectionHidden(c,!shown);
+                rememberView(true);
+            });
+        }
+        menu->addSeparator();
+        menu->addAction("重置当前表格布局",this,&Window::resetCurrentView);
+    };
+    connect(columnsMenu,&QMenu::aboutToShow,this,[populateColumns,menu=columnsMenu]{populateColumns(menu);});
+    connect(dutColumns,&QMenu::aboutToShow,this,[populateColumns,dutColumns]{populateColumns(dutColumns);});
+    header->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(header,&QHeaderView::customContextMenuRequested,this,[this,header,populateColumns](const QPoint& pos){
+        auto menu=new QMenu(this);
+        menu->setAttribute(Qt::WA_DeleteOnClose);
+        populateColumns(menu);
+        menu->popup(header->mapToGlobal(pos));
+    });
+    viewMenu->addAction("重置当前表格布局",this,&Window::resetCurrentView);
+    helpMenu->addAction("验证工作台说明",this,[this]{
+        report("打开工程 → 配置端口、指令和激励 → 选择用例 → 运行与结果。保存草稿不会修改磁盘 SV。");
+    });
+    const std::array<Page,4> pagesToOpen{Ports,Instructions,Stimulus,Cases};
+    for (int i=0;i<4;++i) connect(overview->step(i),&QPushButton::clicked,this,[this,page=pagesToOpen[i]]{selectPage(page);});
+    connect(overview->syncHints,&QPushButton::clicked,this,[this]{selectPage(Issues);});
+    connect(overview->primaryAction(),&QPushButton::clicked,this,&Window::activateOverviewPrimary);
+    connect(overview->openButton,&QPushButton::clicked,open,&QPushButton::click);
+    connect(overview->historyAction(),&QPushButton::clicked,this,[this]{ selectPage(History); });
+    table->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(table,&QTableView::customContextMenuRequested,this,&Window::showTableMenu);
+    const auto parameterReferences=[this](const QModelIndex& cell){
+        if (busy || root.isEmpty() || currentPage()!=Parameters || cell.column()!=4 ||
+            cell.data().toString().isEmpty()) return;
+        const auto refs=cell.siblingAtColumn(3).data().toString().split(", ",Qt::SkipEmptyParts);
+        if (refs.isEmpty()) return;
+        const QSet<QString> pins(refs.begin(),refs.end());
+        selectPage(Ports);
+        portDirection->setCurrentIndex(0);
+        portPurpose->setCurrentIndex(0);
+        filter->clear();
+        QItemSelection matching;
+        QModelIndex first;
+        const auto model=table->model();
+        for (int row=0;row<model->rowCount();++row) {
+            const auto index=model->index(row,0);
+            if (!pins.contains(index.data().toString())) continue;
+            if (!first.isValid()) first=index;
+            matching.select(index,index.siblingAtColumn(model->columnCount()-1));
+        }
+        table->selectionModel()->select(matching,QItemSelectionModel::ClearAndSelect|QItemSelectionModel::Rows);
+        if (first.isValid()) {
+            table->selectionModel()->setCurrentIndex(first,QItemSelectionModel::NoUpdate);
+            table->scrollTo(first);
+        }
+    };
+    connect(table,&QTableView::clicked,this,parameterReferences);
+    connect(table,&QTableView::activated,this,parameterReferences);
     appearance();
     densityChanged();
     connect(reload,&QPushButton::clicked,this,[this]{ openProject(root); });
     connect(nav,&QListWidget::currentRowChanged,this,[this]{showPage(currentPage());});
-    connect(new QShortcut(QKeySequence::Find,this),&QShortcut::activated,this,[this]{
-        filter->setFocus(); filter->selectAll();
+    auto findTable=viewMenu->addAction("搜索当前表格",this,[this]{
+        const int page=currentPage();
+        if (page==Cases || (page==Instructions && rmOpen)) {
+            caseSearchExpanded=true;
+            fitCasePane();
+        } else if (page==Instructions || page==Stimulus || page==Parameters) {
+            if (auto search=findChild<QWidget*>("sharedSearch")) search->show();
+        }
+        if (!filter->isVisible()) selectPage(Ports);
+        if (filter->isVisible()) {filter->setFocus(); filter->selectAll();}
     });
-    connect(filter,&QLineEdit::textChanged,this,[this](const QString& text){
-        filtering=true;
-        proxy->search(text);
-        table->selectRow(0);
-        filtering=false;
-        const auto page=currentPage();
-        if (page>=Instructions && page<=Cases) updateActions();
-        refreshDetails();
-    });
+    findTable->setShortcut(QKeySequence::Find);
+    connect(filter,&QLineEdit::textChanged,this,&Window::updateFilter);
+    connect(portDirection,&QComboBox::currentIndexChanged,this,&Window::updateFilter);
+    connect(portPurpose,&QComboBox::currentIndexChanged,this,&Window::updateFilter);
     connect(table->selectionModel(),&QItemSelectionModel::currentRowChanged,this,[this]{
         if (currentPage()!=Issues) summary->hide();
         refreshDetails();
     });
     connect(table->selectionModel(),&QItemSelectionModel::selectionChanged,this,&Window::updateActions);
-    selectPage(Ports);
+    viewNarrow=width()<1050;
+    selectPage(Overview);
 }
 
 int Window::currentPage() const {
     const auto row=nav->currentRow();
-    return row<0 ? -1 : navigationOrder[row].page;
+    return row<0 ? -1 : nav->currentItem()->data(Qt::UserRole).toInt();
 }
 
 void Window::selectPage(int page) {
     for (int row=0;row<nav->count();++row) {
-        if (navigationOrder[row].page==page) {
+        if (nav->item(row)->data(Qt::UserRole).toInt()==page) {
             nav->setCurrentRow(row);
             return;
         }
@@ -609,6 +980,7 @@ void Window::selectPage(int page) {
 }
 
 void Window::updateFailureLink() {
+    updateOverview();
     failureLink->setVisible(currentPage()==Issues && !root.isEmpty());
     if (failureLink->isHidden()) return;
     const auto n=lastRun?lastRun->regression.unpassed():0;
@@ -617,26 +989,299 @@ void Window::updateFailureLink() {
     failureLink->setEnabled(n>0);
 }
 
+void Window::jumpFromRun(const Jump& jump) {
+    if (jump.target==Jump::Preview) return preview->click();
+    if (jump.target==Jump::RunHistory) return selectPage(History);
+    if (jump.target==Jump::CaseList) return selectPage(Cases);
+    if (jump.target==Jump::None) return;
+    selectPage(Cases);
+    filter->clear();
+    for (int r=0;r<proxy->rowCount();++r) {
+        const auto idx=proxy->index(r,0);
+        auto name=idx.data().toString();
+        if (idx.siblingAtColumn(2).data().toString()=="本工程生成（v4）") {
+            name=name.toLower();
+            if (!name.startsWith("tc_")) name.prepend("tc_");
+        }
+        if (name!=jump.testcase) continue;
+        auto* selection=table->selectionModel();
+        selection->select(idx,QItemSelectionModel::ClearAndSelect|QItemSelectionModel::Rows);
+        selection->setCurrentIndex(idx,QItemSelectionModel::NoUpdate);
+        table->scrollTo(idx);
+        if (jump.target==Jump::Timing) {
+            followSelection();
+            if (currentPage()==Instructions && table->currentIndex().isValid()) {
+                rmOpen=rmEditMode=false;
+                configTimingOpen=true;
+                refreshCasePane();
+                updateLayout();
+                timing->setFocus(Qt::OtherFocusReason);
+            }
+        }
+        if (!jump.context.isEmpty()) {
+            summary->setText(jump.context);
+            summary->setToolTip(jump.context.toHtmlEscaped());
+            summary->show();
+        }
+        return;
+    }
+    table->setCurrentIndex({});
+    report("当前配置找不到对应的用例    "+jump.testcase);
+}
+
+void Window::restoreRunSurface() {
+    if (runPage) runPage->hide();
+    if (runHistory) runHistory->hide();
+    for (const auto& w:hiddenForRun) if (w) w->show();
+    hiddenForRun.clear();
+}
+
+void Window::showRunSurface(int page) {
+    if (page!=Regression && page!=History) return;
+    if (root.isEmpty()) return;
+    if (runRoot!=root || !runPage) {
+        delete runPage;
+        runPage=nullptr;
+        delete runHistory;
+        runHistory=nullptr;
+        runRoot=root;
+        if (!lastRun) lastRun=std::make_shared<RunRecord>();
+        auto snapshot=[this]{return RunSnapshot{document,!history->isClean() || configPanelEditing() || pendingCaseInput(),stale};};
+        runPage=createRunPage(this,root,lastRun,snapshot,[this](Jump jump){jumpFromRun(jump);},
+            [this](bool active){
+                busy=active;
+                ++generation;
+                if (!active) updateFailureLink();
+                if (lastRun && !lastRun->state.isEmpty() && !active) report(lastRun->state);
+            });
+        pageLayout->addWidget(runPage,1);
+        runPage->hide();
+    }
+    if (page==History && !runHistory) {
+        runHistory=new QWidget(this);
+        runHistory->setObjectName("runHistory");
+        auto layout=new QVBoxLayout(runHistory);
+        layout->setContentsMargins(0,0,0,0);
+        layout->setSpacing(14);
+        auto head=new QHBoxLayout;
+        auto title=new QLabel("回归历史");
+        title->setObjectName("heading");
+        head->addWidget(title);
+        auto historyCount=new QLabel;
+        historyCount->setObjectName("runHistoryCount");
+        head->addWidget(historyCount);
+        head->addStretch();
+        auto back=new QPushButton("‹  返回运行与结果");
+        head->addWidget(back);
+        layout->addLayout(head);
+        auto card=[container=runHistory,layout](int stretch) {
+            auto frame=new QFrame(container);
+            frame->setObjectName("runCard");
+            auto body=new QVBoxLayout(frame);
+            body->setContentsMargins(15,14,15,14);
+            body->setSpacing(10);
+            layout->addWidget(frame,stretch);
+            return body;
+        };
+        auto heading=[](QString text){
+            auto h=new QLabel(std::move(text));
+            h->setObjectName("module");
+            return h;
+        };
+        auto top=card(4);
+        auto topTools=new QHBoxLayout;
+        topTools->addWidget(heading("已有记录"));
+        topTools->addStretch();
+        auto refresh=new QPushButton("⟳  刷新");
+        topTools->addWidget(refresh);
+        top->addLayout(topTools);
+        auto history=new QTreeWidget;
+        history->setObjectName("runHistoryList");
+        history->setHeaderLabels({"回归 / 运行时间","用例数","种子","通过","未通过","中止或取消","结果"});
+        history->setRootIsDecorated(false);
+        history->setUniformRowHeights(true);
+        history->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
+        history->setColumnWidth(0,165);
+        history->setColumnWidth(1,65);
+        history->setColumnWidth(2,117);
+        history->setColumnWidth(3,54);
+        history->setColumnWidth(4,62);
+        history->setColumnWidth(5,80);
+        history->setSelectionMode(QAbstractItemView::SingleSelection);
+        top->addWidget(history,1);
+
+        auto bottom=card(6);
+        auto comparisonHeading=new QHBoxLayout;
+        comparisonHeading->addWidget(heading("与上一次回归对比"));
+        comparisonHeading->addStretch();
+        auto origin=new QLabel("只读快照 · 按原注册名与种子比对");
+        origin->setObjectName("summary");
+        comparisonHeading->addWidget(origin);
+        auto switchDetails=new QPushButton("查阅原始输出");
+        switchDetails->setCheckable(true);
+        comparisonHeading->addWidget(switchDetails);
+        bottom->addLayout(comparisonHeading);
+        auto details=new QStackedWidget;
+        auto log=new QPlainTextEdit;
+        log->setObjectName("runHistoryLog");
+        log->setReadOnly(true);
+        auto comparison=new QTreeWidget;
+        comparison->setObjectName("historyComparison");
+        comparison->setHeaderLabels({"用例（按名称）","原始种子","上次结果","本次结果","证据"});
+        comparison->setRootIsDecorated(false);
+        comparison->setUniformRowHeights(true);
+        comparison->setColumnWidth(0,161);
+        comparison->setColumnWidth(1,102);
+        comparison->setColumnWidth(2,106);
+        comparison->setColumnWidth(3,106);
+        details->addWidget(comparison);
+        details->addWidget(log);
+        bottom->addWidget(details,1);
+        auto note=new QLabel("最近运行记录保存在本机。历史结果不作为本次运行或当前波形的验证依据。");
+        note->setObjectName("summary");
+        note->setWordWrap(true);
+        bottom->addWidget(note);
+        connect(switchDetails,&QPushButton::toggled,details,[=](bool raw){
+            details->setCurrentWidget(raw?static_cast<QWidget*>(log):static_cast<QWidget*>(comparison));
+            switchDetails->setText(raw?"返回回归对比":"查阅原始输出");
+        });
+        connect(history,&QTreeWidget::currentItemChanged,log,[history,log,comparison](QTreeWidgetItem* item){
+            log->setPlainText(item?item->data(0,Qt::UserRole).toString():QString());
+            comparison->clear();
+            const auto current=item?item->data(0,Qt::UserRole+1).toJsonArray():QJsonArray();
+            if (!item || current.isEmpty()) return;
+            const auto index=history->indexOfTopLevelItem(item);
+            QJsonArray earlier;
+            for (int i=index+1;i<history->topLevelItemCount();++i) {
+                earlier=history->topLevelItem(i)->data(0,Qt::UserRole+1).toJsonArray();
+                if (!earlier.isEmpty()) break;
+            }
+            if (earlier.isEmpty()) return;
+            QMap<RunPair,QString> previous;
+            for (QJsonValue row:earlier)
+                previous.insert({row["testcase"].toString(),row["seed"].toString()},row["status"].toString());
+            for (QJsonValue row:current) {
+                const RunPair pair{row["testcase"].toString(),row["seed"].toString()};
+                new QTreeWidgetItem(comparison,{pair.first,pair.second,previous.take(pair),row["status"].toString(),"见原始输出"});
+                if (comparison->topLevelItemCount()==2000) break;
+            }
+            for (auto it=previous.cbegin();it!=previous.cend() && comparison->topLevelItemCount()<2000;++it)
+                new QTreeWidgetItem(comparison,{it.key().first,it.key().second,it.value(),"—"});
+            comparison->setToolTip("旧记录按注册名和原始种子比对，改名、换绑后需人工核对。");
+        });
+        connect(refresh,&QPushButton::clicked,this,[this]{showRunSurface(History);});
+        connect(back,&QPushButton::clicked,this,[this]{selectPage(Regression);});
+        history->setContextMenuPolicy(Qt::CustomContextMenu);
+        connect(history,&QTreeWidget::customContextMenuRequested,history,[history,log](QPoint pos){
+            if (auto item=history->itemAt(pos)) history->setCurrentItem(item);
+            else return;
+            QMenu menu;
+            menu.addAction("复制运行记录",log,[log]{QApplication::clipboard()->setText(log->toPlainText());});
+            menu.exec(history->viewport()->mapToGlobal(pos));
+        });
+        pageLayout->addWidget(runHistory,1);
+    }
+    // Hide the generic editor pane and actions on these pages. Remember only
+    // controls we hide, so editor-specific visibility can be recomputed on exit.
+    auto hideWidget=[this](QWidget* widget){
+        if (widget && widget!=runPage && widget!=runHistory && !widget->isHidden()) {
+            hiddenForRun.append(widget);
+            widget->hide();
+        }
+    };
+    std::function<void(QLayout*)> hideLayout=[&](QLayout* layout){
+        for (int i=0;i<layout->count();++i) {
+            const auto item=layout->itemAt(i);
+            if (auto* widget=item->widget()) hideWidget(widget);
+            else if (auto* nested=item->layout()) hideLayout(nested);
+        }
+    };
+    hideLayout(pageLayout);
+    inspector->hide();
+    runPage->setVisible(page==Regression);
+    if (runHistory) runHistory->setVisible(page==History);
+    if (page==History) {
+        const auto list=runHistory->findChild<QTreeWidget*>("runHistoryList");
+        list->clear();
+        const auto snapshots=loadRunHistory(root);
+        if (auto count=runHistory->findChild<QLabel*>("runHistoryCount"))
+            count->setText(QString("·  %1 条记录").arg(snapshots.size()));
+        for (const auto& entry:snapshots) {
+            QStringList seeds;
+            QSet<QString> cases;
+            for (const QJsonValue row:entry.pairs) {
+                const auto name=row["testcase"].toString(), seed=row["seed"].toString();
+                if (!name.isEmpty()) cases.insert(name);
+                if (!seed.isEmpty() && !seeds.contains(seed)) seeds.append(seed);
+            }
+            const auto aborted=entry.state.startsWith("已停止")?QString::number(qMax(0,entry.total-entry.completed)):"—";
+            auto item=new QTreeWidgetItem(list,{QDateTime::fromString(entry.at,Qt::ISODateWithMs).toLocalTime().toString("MM-dd  HH:mm:ss"),
+                cases.isEmpty()?QString("—"):QString::number(cases.size()),seeds.isEmpty()?QString("—"):seeds.join(' '),
+                entry.total?QString::number(entry.passed):QString("—"),
+                entry.total?QString::number(qMax(0,entry.completed-entry.passed)):QString("—"),aborted,entry.state});
+            item->setData(0,Qt::UserRole,entry.text);
+            item->setToolTip(0,entry.at+"  ·  "+entry.target+"  ·  "+entry.uid);
+            if (entry.target=="regress") item->setData(0,Qt::UserRole+1,entry.pairs);
+        }
+        if (snapshots.isEmpty()) for (const auto& text:lastRun->history) {
+            auto item=new QTreeWidgetItem(list,{text.section(u'\n',0,0),"本次会话"});
+            item->setData(0,Qt::UserRole,text);
+        }
+        if (auto item=list->topLevelItem(0)) list->setCurrentItem(item);
+        else runHistory->findChild<QPlainTextEdit*>("runHistoryLog")->setPlainText("本项目没有已保留的运行记录");
+    } else refreshRunPage(runPage,{document,!history->isClean() || configPanelEditing() || pendingCaseInput(),stale});
+}
+
+void Window::dispatchRun(const QStringList& registeredNames,bool regression,bool launch) {
+    if (busy || root.isEmpty() || registeredNames.empty()) return;
+    if (auto widget=focusWidget()) widget->clearFocus();
+    selectPage(Regression);
+    if (!runPage || runRoot!=root) showRunSurface(Regression);
+    dispatchRunPage(runPage,registeredNames,regression,launch);
+}
+
 void Window::showPage(int page) {
     if (page<0) return;
+    restoreRunSurface();
+    rememberView();
+    viewState->flush();
+    if (viewRoot!=root) viewState->resetSession();
+    viewRoot=root;
+    viewPage=page;
+    restoringView=true;
+    filtering=true;
     delegate->page=page;
     auto toolbar=findChild<QToolBar*>("editorTools");
     for (auto action:toolbar->actions()) {
         const auto widget=toolbar->widgetForAction(action);
-        if (widget==add || widget==remove || widget==paste) action->setVisible(page>=Instructions && page<=Cases);
+        if (widget==add || widget==remove || widget==paste) action->setVisible(editableTable(page));
         else if (widget==edit) action->setVisible(page==Cases);
-        else if (widget && widget->objectName()=="batch") action->setVisible(page==Stimulus || page==Ports);
-        else if (widget && widget->objectName()=="sampleSelection") action->setVisible(page==Ports);
+        else if (widget && widget->objectName()=="copy") action->setVisible(editableTable(page));
+        else if (widget && widget->objectName()=="batch") action->setVisible(page==Stimulus);
+        else if (widget && widget->objectName()=="sampleSelection") action->setVisible(false);
     }
     findChild<QPushButton*>("batch")->setEnabled(!root.isEmpty());
     findChild<QPushButton*>("sampleSelection")->setEnabled(!root.isEmpty());
-    findChild<QWidget*>("stimQuick")->setVisible(page==Stimulus && !root.isEmpty());
+
     for(auto b:sidebar->findChildren<QPushButton*>())
         if (b->property("fileLink").toBool()) b->setEnabled(!root.isEmpty());
+    const bool landing=page==Overview;
+    const bool config=page==Instructions || page==Stimulus;
+    overview->setVisible(landing);
+    contentSplit->setVisible(!landing && !config);
+    tableSplit->setVisible(!landing);
+    findChild<QWidget*>("sharedSearch")->setVisible(!landing && !config && page!=Parameters);
+    filter->setPlaceholderText(page==Ports?"按名称、用途或声明搜索":"筛选当前表格   Ctrl+F");
+    portFilters->setVisible(page==Ports);
+    findChild<QPushButton*>("portSample")->setVisible(page==Ports);
+    findChild<QPushButton*>("portStimulus")->setVisible(page==Ports);
+    count->setVisible(!landing && !config && page!=Parameters);
+    toolbar->setVisible(editableTable(page) && !config);
+    if (auto b=findChild<QPushButton*>("toggleInfo")) b->setVisible(!landing && !config);
+    swapConfigSurface(page);
     heading->setText(pages.at(page));
     table->setAccessibleName(heading->text());
-    filter->clear();
-    table->sortByColumn(-1,Qt::AscendingOrder);
+
     QStringList columns;
     QList<Row> values;
     QString hint;
@@ -646,7 +1291,7 @@ void Window::showPage(int page) {
     if (!root.isEmpty()) {
         for (int row=0;row<nav->count();++row) {
             qsizetype total;
-            switch (navigationOrder[row].page) {
+            switch (nav->item(row)->data(Qt::UserRole).toInt()) {
             case Ports: total=dut["ports"].toArray().size(); break;
             case Parameters: total=dut["params"].toArray().size(); break;
             case Instructions: total=gui["instrs"].toArray().size(); break;
@@ -655,17 +1300,20 @@ void Window::showPage(int page) {
             case Issues: total=warnings.size(); break;
             default: continue;
             }
-            nav->item(row)->setData(CountRole,QString::number(total));
+            auto item=nav->item(row);
+            item->setData(CountRole,QString::number(total));
+            const auto countText=QString("%1 · %2 条").arg(item->text()).arg(total);
+            item->setToolTip(countText);
         }
     }
     const auto sampling=gui["in_cond"].toString();
     sampleBox->setVisible(page==Instructions && !root.isEmpty());
-    timing->setVisible(page==Instructions && !root.isEmpty());
-    codeBox->setVisible(page==Cases && !root.isEmpty());
+    timing->setVisible(page==Instructions && !root.isEmpty() && configTimingOpen);
+    // Case/RM pane visibility is resolved after the new row model is installed.
     details->setMaximumHeight(page==Cases?470:320);
     context->setText(pages.at(page)+"  /  属性");
     updateVersion();
-    sample->setText(sampling);
+
     delegate->kinds.clear();
     for (QJsonValue v : gui["instrs"].toArray()) delegate->kinds<<v["name"].toString();
     const auto add=[&](QStringList cells,QString detail={}) {
@@ -673,41 +1321,94 @@ void Window::showPage(int page) {
             for (int i=0;i<cells.size();++i)
                 detail+=columns.value(i)+"    "+cells.at(i)+"\n";
         }
-        values.push_back({std::move(cells),std::move(detail)});
+        Row item{std::move(cells),std::move(detail)};
+        if (page==Ports) item.search+=u' '+item.detail.toCaseFolded();
+        values.push_back(std::move(item));
     };
     switch (page) {
-    case Ports:
-        columns={"端口名称","方向","角色","SystemVerilog 声明"};
-        hint="选择端口查看完整声明";
+    case Ports: {
+        columns={"信号名称","方向","位宽","用途","依据"};
+        hint="原始声明在详情中只读显示；用途标注只保存在本机，不会改写 SV。";
+        const auto localPurposes=ViewStateStore::purposes(root);
         for (QJsonValue p : dut["ports"].toArray()) {
-            const auto name=p["name"].toString();
-            const auto role=dut["has_clk_port"].toBool() && name==dut["clk_name"].toString()?"时钟":
-                dut["has_rst_port"].toBool() && name==dut["rst_name"].toString()?"复位":"信号";
-            add({name,p["direction"].toString(),role,p["text"].toString()},p["text"].toString());
+            const auto port=p.toObject();
+            const auto name=port["name"].toString();
+            const auto declaration=port["text"].toString();
+            auto inferred=portRole(dut,port);
+            const QString inferenceSuffix="（推断）";
+            if (inferred.endsWith(inferenceSuffix)) inferred.chop(inferenceSuffix.size());
+            const auto own=localPurposes.value(name).toString();
+            const bool actual=(dut["has_clk_port"].toBool()&&name==dut["clk_name"].toString()) ||
+                (dut["has_rst_port"].toBool()&&name==dut["rst_name"].toString());
+            const auto purpose=actual || own.isEmpty()?inferred:own;
+            const auto basis=actual?"工程指定":own.isEmpty()?"名称推断":"用户标注";
+            const int bits=packedWidth(declaration,dut);
+            const auto dir=port["direction"].toString();
+            const QString display=dir=="input"?"输入":dir=="output"?"输出":dir=="inout"?"双向":dir;
+            add({name,display,bits?QString::number(bits):"未解析",purpose,basis},declaration);
         }
         break;
-    case Parameters:
-        columns={"参数","类型","声明"};
-        for (QJsonValue p : dut["params"].toArray())
-            add({p["name"].toString(),p["kind"].toString(),p["text"].toString()});
+    }
+    case Parameters: {
+        columns={"参数名称","类型","声明值","引用端口","操作"};
+        hint="从 RTL 声明读取，不会在此修改参数。位宽无法求值时保留原始表达式。";
+        const auto source=dut["dut_file"].toString();
+        auto pathLabel=findChild<QLabel*>("parameterRtlPath");
+        auto sourceCode=findChild<QPlainTextEdit*>("parameterRtlCode");
+        const auto relative=QDir(root).relativeFilePath(source);
+        pathLabel->setText(source.isEmpty()?QString("未选择 RTL") :
+                           relative.startsWith("..") ? QFileInfo(source).fileName() : relative);
+        QFile sourceFile(source);
+        QString snippet;
+        if (!source.isEmpty() && sourceFile.open(QIODevice::ReadOnly)) {
+            const auto bytes=sourceFile.read(32768);
+            const auto normalized=QString::fromUtf8(bytes).split(u'\n');
+            QStringList visible;
+            bool foundModule=false;
+            for (const auto& line:normalized) {
+                if (visible.size()>=32) break;
+                if (line.trimmed().startsWith("module ")) foundModule=true;
+                visible.push_back(line);
+                if (foundModule && line.trimmed().endsWith(");")) break;
+            }
+            snippet=visible.join(u'\n');
+        }
+        static_cast<RmCodeView*>(sourceCode)->loadText(snippet.isEmpty()?QString("无法读取 RTL 源文件，参数表仍显示上次解析结果。"):snippet);
+        for (QJsonValue p : dut["params"].toArray()) {
+            const auto name=p["name"].toString();
+            auto declaration=p["text"].toString();
+            const int eq=declaration.indexOf(u'=');
+            QStringList refs;
+            if (!name.isEmpty()) {
+                const QRegularExpression token("(?<![A-Za-z0-9_$])"+QRegularExpression::escape(name)+"(?![A-Za-z0-9_$])");
+                for (QJsonValue port:dut["ports"].toArray())
+                    if (token.match(port["text"].toString()).hasMatch()) refs<<port["name"].toString();
+            }
+            add({name,p["kind"].toString(),eq<0?"未声明":declaration.mid(eq+1).trimmed(),
+                 refs.empty()?"—":refs.join(", "),refs.empty()?QString{}:QString("查看引用")},declaration);
+        }
         break;
+    }
     case Instructions:
-        columns={"指令","输入拍数","输出延迟","首拍条件"};
+        columns={"指令","输入拍数","输出延迟","首拍条件","","参考模型"};
         hint="多输出延迟用空格分隔，条件中直接使用输入信号名";
         for (QJsonValue v : gui["instrs"].toArray())
-            add({v["name"].toString(),v["beats"].toString(),v["lat"].toString(),v["cond"].toString()});
+            add({v["name"].toString(),v["beats"].toString(),v["lat"].toString(),v["cond"].toString(),{}, "查看 RM"});
         break;
     case Stimulus:
         hint="类型可填 fixed、rand、inside 或 dist，例如 (0:10,1:90)";
-        columns={"信号","约束类型","取值"};
-        for (QJsonValue v : gui["stim"].toArray())
-            add({v["sig"].toString(),v["typ"].toString(),v["val"].toString()});
+        columns={"信号","类型","现有取值","位宽"};
+        for (QJsonValue v : gui["stim"].toArray()) {
+            const auto pin=v["sig"].toString();
+            const int bits=signalWidth(dut,pin);
+            add({pin,v["typ"].toString(),v["val"].toString(),bits?QString::number(bits):"—"});
+        }
         break;
     case Cases:
-        columns={"用例","指令","来源","自定义信号"};
-        hint="选择用例查看参考模型代码和信号覆盖";
+        columns={"用例","指令","来源","自定义信号","回归"};
+        hint="选择用例查看自定义信号和参考模型。RM 只能在指令页编辑。";
         for (QJsonValue name : meta["builtin_cases"].toArray())
-            add({name.toString(),"","内置",""});
+            add({name.toString(),"","模板示例 · 只读",""});
         for (QJsonValue v : gui["cases"].toArray()) values.append(caseRow(v.toObject()));
         break;
     case Regression:
@@ -729,6 +1430,9 @@ void Window::showPage(int page) {
             add({"配置状态",gui["draft"].toBool()?"草稿":"已同步"});
         }
         break;
+    case History:
+        columns={"批次"};
+        break;
     case Issues:
         columns={"来源","提示"};
         hint="本次读取工程时的同步提示";
@@ -741,23 +1445,44 @@ void Window::showPage(int page) {
     summary->setVisible(page==Issues && !hint.isEmpty() && !root.isEmpty());
     heading->setToolTip(hint);
     rows->replace(std::move(columns),std::move(values));
-    for (int i=0;i<proxy->columnCount();++i) table->setColumnWidth(i,128);
-    static_cast<Grid*>(table)->fit();
+    // Put the inspector on the correct axis before applying per-profile
+    // sizes. A late orientation switch would otherwise erase the restore.
+    updateLayout();
+    restoreView(page);
+    if ((config || page==Parameters) && !filter->text().isEmpty())
+        if (auto search=findChild<QWidget*>("sharedSearch")) search->show();
+    updateConfigColumns();
+    if (page==Cases && proxy->columnCount()>4) {
+        auto header=table->horizontalHeader();
+        const int visual=header->visualIndex(4);
+        if (visual>0) header->moveSection(visual,0);
+        table->setColumnHidden(4,false);
+        const auto minimum=header->fontMetrics().horizontalAdvance(QStringLiteral("回归"))+20;
+        table->setColumnWidth(4,qMax(minimum,table->columnWidth(4)));
+    }
+    restoringView=false;
+    filtering=false;
     const auto maxCount=QString::number(rows->rowCount());
-    const auto sampleCount=page==Issues?QString("同步 %1 / %1"):QString("%1 / %1");
+    const auto sampleCount=page==Ports?QString("匹配 %1 / %1"):page==Issues?QString("同步 %1 / %1"):QString("%1 / %1");
     count->setFixedWidth(count->fontMetrics().horizontalAdvance(sampleCount.arg(maxCount))+24);
-    table->selectRow(0);
     refreshDetails();
     updateActions();
     updateValidation();
+    updateLayout();
+    if (page==Regression || page==History) showRunSurface(page);
 }
 
 void Window::refreshDetails() {
     if (filtering) return;
-    const auto countText=QString(currentPage()==Issues?"同步 %1 / %2":"%1 / %2").arg(proxy->rowCount()).arg(rows->rowCount());
+    const int activePage=currentPage();
+    const auto countText=activePage==Ports
+        ? (proxy->rowCount()==rows->rowCount()?QString("%1 个端口").arg(rows->rowCount())
+           :QString("匹配 %1 / %2").arg(proxy->rowCount()).arg(rows->rowCount()))
+        : QString(activePage==Issues?"同步 %1 / %2":"%1 / %2").arg(proxy->rowCount()).arg(rows->rowCount());
     if (count->text()!=countText) count->setText(countText);
     const auto current=table->currentIndex();
     const int page=currentPage();
+    updateConfigContext();
     auto value=[&](int c){return current.siblingAtColumn(c).data().toString();};
     const auto name=value(0);
     const auto displayName=name.isEmpty()?QString("未选择"):objectNameLabel->fontMetrics()
@@ -767,16 +1492,14 @@ void Window::refreshDetails() {
     if (current.isValid()) {
         auto content=current.data(Qt::UserRole).toString();
         if (page==Ports) {
-            const auto declaration=value(3);
-            const int bits=packedWidth(declaration,document.value("dut").toObject());
-            content="方向      "+value(1)+"\n角色      "+value(2)+"\n位宽      "+
-                (bits?QString::number(bits)+" bit":"以声明为准")+"\n\n完整声明\n"+content;
+            content="方向      "+value(1)+"\n位宽      "+value(2)+"\n用途      "+value(3)+
+                "\n依据      "+value(4)+"\n\n完整声明\n"+content;
         }
         if (page==Cases) {
             const auto item=document.value("gui")["cases"].toArray().at(proxy->mapToSource(current).row()-offset());
             const auto meta=item["meta"];
             auto key=name;
-            if (value(2)=="托管") {
+            if (!item.isUndefined() && item["meta"]["origin"]!="external") {
                 key=key.toLower();
                 if (!key.startsWith("tc_")) key.prepend("tc_");
             }
@@ -792,7 +1515,7 @@ void Window::refreshDetails() {
                 content+="\n\n计算方法继承自\n"+identityText("inherited_from","method_file");
             const auto coverage=caseSummary(item.toObject());
             content+="\n\n绑定指令    "+(value(1).isEmpty()?QString("未识别"):value(1))+
-                     "\n来源        "+value(2)+"\n\n信号覆盖\n"+(coverage.isEmpty()?QString("—"):coverage);
+                     "\n来源        "+value(2)+"\n\n自定义信号\n"+(coverage.isEmpty()?QString("—"):coverage);
             const auto source=item["rm_code"].toString();
             static const QRegularExpression check(R"(\bcheck_(\w+)\s*=\s*(?:1'b)?1\s*;)");
             auto matches=check.globalMatch(source);
@@ -801,9 +1524,7 @@ void Window::refreshDetails() {
             enabled.removeDuplicates();
             content+="\n\n检查赋值线索\n"+(enabled.empty()?"请核对实现":enabled.join(", "));
             if (meta["rm_shared"].toBool()) content+="\n\n共享 RM · 需再次确认";
-            caption->setText("参考模型    /    "+name);
-            code->setPlainText(item["rm_code"].toString());
-            code->setPlaceholderText("使用默认实现或外部参考模型");
+
         }
         if (page!=Instructions) {
             const auto previous=details->toPlainText();
@@ -824,6 +1545,7 @@ void Window::refreshDetails() {
     else if (page==Issues && !rows->rowCount()) details->setPlainText("暂无同步提示。仿真失败项可从上方的最近运行查看。");
     else details->setPlainText(rows->rowCount()?"没有匹配的记录":"当前工程没有此类记录");
     if (page==Instructions) {
+        syncConditionPanel();
         timing->configure(name,value(1),value(2));
         if (current.isValid()) {
             QStringList names;
@@ -834,18 +1556,25 @@ void Window::refreshDetails() {
                 "\n\n写入位置\ndut_protocol.sv");
         }
     }
-    if (page==Cases && !current.isValid()) { code->clear(); caption->setText("参考模型"); }
+    refreshCasePane();
+    if (page==Ports) {
+        refreshPortDetails();
+        if (auto box=findChild<QFrame*>("narrowFilterHint"))
+            box->setVisible(width()<1050 && proxy->rowCount()<rows->rowCount());
+    }
+    if (page==Stimulus) syncStimulusPanel();
     static const QStringList hints{
         "完整端口声明可选择复制。通过信号名筛选激励配置。",
         "采样条件作用于所有输入。首拍条件用于识别当前指令。输出延迟相对首拍计算。",
         "先应用通用约束，再叠加用例级信号覆盖。",
-        "编辑信号覆盖和参考模型前，请核对用例来源及共享范围。",
+        "自定义信号在用例页设置；参考模型仅在指令页编辑。",
         "默认参数供单次运行使用。仿真读取磁盘上的 SV 文件。",
         "保存草稿只更新配置，预览回写后确认才更新 SV。",
         "同步提示描述工程读取结果。仿真结论请查看运行报告。",
-        "参数值可能参与位宽表达式。请以完整 RTL 声明为准。"};
-    static const QStringList links{"查看激励","查看关联用例","查看端口","查看指令时序","仿真与回归","预览回写","重新加载","查看端口"};
-    if(page>=0 && info->text()!=hints[page]) {info->setText(hints[page]); follow->setText(links[page]);}
+        "参数值可能参与位宽表达式。请以完整 RTL 声明为准。",
+        "回归历史保留原始日志和实际运行的用例、种子。"};
+    static const QStringList links{"查看激励","查看关联用例","查看端口","查看指令首拍","运行与结果","审阅回写","重新读取","查看端口","运行与结果"};
+    if(page>=0 && info->text()!=hints.value(page)) {info->setText(hints.value(page)); follow->setText(links.value(page));}
     follow->setEnabled(current.isValid() || (!root.isEmpty() && page==Issues));
 }
 
@@ -867,8 +1596,10 @@ void Window::initEditing(QVBoxLayout* body) {
     remove=button("删除","remove");
     auto copy=button("复制","copy");
     paste=button("粘贴","paste");
-    edit=button("信号 / RM","editCase");
-    auto batch=button("约束助手","batch");
+    edit=button("配置用例","editCase");
+    initCaseControls(tools);
+    caseRunHandler=[this](const QStringList& names,bool regression){dispatchRun(names,regression);};
+    auto batch=button("批量设置","batch");
     auto samplingSelection=button("设采样","sampleSelection");
     samplingSelection->setToolTip("用选中的输入信号配置采样条件");
     connect(samplingSelection,&QPushButton::clicked,this,&Window::sampleSelection);
@@ -944,10 +1675,13 @@ void Window::initEditing(QVBoxLayout* body) {
         buttons->button(QDialogButtonBox::Ok)->setText("应用到选中行");
         layout->addRow(buttons);
         const QSet<QString> allowed(delegate->inputs.begin(),delegate->inputs.end());
+        QStringList protectedPins;
+        for (auto item:document.value("sync_meta")["stim_external"].toArray()) protectedPins<<item.toString();
         auto normalized=[&](int index){
             auto item=data.at(index).toObject();
             const auto pin=item["sig"].toString();
             if (!allowed.contains(pin)) throw std::runtime_error("请先选择有效的输入信号");
+            if (protectedPins.contains(pin)) throw std::runtime_error("手写约束不可批量覆盖，请直接修改 SV");
             const auto type=kind->currentText();
             auto val=type=="rand"?QString():value->text().trimmed();
             if (type=="fixed" && val.startsWith("0x",Qt::CaseInsensitive)) {
@@ -1010,97 +1744,25 @@ void Window::initEditing(QVBoxLayout* body) {
     });
 
 
-    auto quick=new QWidget;
-    quick->setObjectName("stimQuick");
-    quick->setVisible(false);
-    auto quickLayout=new QHBoxLayout(quick);
-    quickLayout->setContentsMargins(0,0,0,0);
-    quickLayout->setSpacing(6);
-    auto quickLabel=label("hint");
-    quickLabel->setText("选中激励");
-    quickLayout->addWidget(quickLabel);
-    auto applyQuick=[this](const QString& type,const QString& value){
-        if (currentPage()!=Stimulus || root.isEmpty() || busy) return;
-        const auto selected=table->selectionModel()->selectedRows();
-        if (selected.isEmpty()) return report("请先选择激励行");
-        const auto dut=document.value("dut").toObject();
-        const QSet<QString> allowed(delegate->inputs.begin(),delegate->inputs.end());
-        auto data=document.value("gui")["stim"].toArray();
-        QList<int> indices;
-        for (const auto& row:selected) {
-            const int index=proxy->mapToSource(row).row();
-            auto item=data.at(index).toObject();
-            const auto name=item["sig"].toString();
-            if (!allowed.contains(name)) return report("请先为所有选中行选择有效输入信号");
-            const auto formatted=type=="fixed"?portValue(value,signalWidth(dut,name)):std::optional<QString>(value);
-            if (!formatted) return report("指定值为空或超出信号位宽");
-            item["typ"]=type;
-            item["val"]=*formatted;
-            if (!validConstraint(item)) return report("请检查约束类型和取值");
-            data[index]=item;
-            indices<<index;
-        }
-        if (indices.size()==1) return change(Stimulus,"stim",data.at(indices.first()),indices.first());
-        change(Stimulus,"stim",data);
-        table->selectionModel()->clearSelection();
-        for (const int i:indices) {
-            const auto index=proxy->mapFromSource(rows->index(i,0));
-            if (index.isValid()) table->selectionModel()->select(index,QItemSelectionModel::Select|QItemSelectionModel::Rows);
-        }
-    };
-    auto addQuick=[&](const QString& title,const char* name){
-        auto b=new QPushButton(title);
-        b->setObjectName(name);
-        quickLayout->addWidget(b);
-        return b;
-    };
-    auto zero=addQuick("置 0","stimZero"),one=addQuick("置 1","stimOne");
-    auto random=addQuick("随机","stimRandom"),more=addQuick("更多…","stimMore");
-    quickLayout->addStretch();
-    connect(zero,&QPushButton::clicked,this,[applyQuick]{applyQuick("fixed","0");});
-    connect(one,&QPushButton::clicked,this,[applyQuick]{applyQuick("fixed","1");});
-    connect(random,&QPushButton::clicked,this,[applyQuick]{applyQuick("rand","");});
-    auto quickMenu=new QMenu(more);
-    more->setMenu(quickMenu);
-    connect(quickMenu,&QMenu::aboutToShow,this,[this,quickMenu,batch,applyQuick]{
-        quickMenu->clear();
-        const auto selected=table->selectionModel()->selectedRows();
-        if (selected.isEmpty()) return;
-        const auto dut=document.value("dut").toObject();
-        int width=-1;
-        for (const auto& row:selected) {
-            const auto name=row.data().toString();
-            if (!delegate->inputs.contains(name)) return;
-            const auto bits=signalWidth(dut,name);
-            if (width>=0 && width!=bits) { width=0; break; }
-            width=bits;
-        }
-        for (const auto& preset:stimulusPresets(width)) {
-            auto action=quickMenu->addAction(preset.title,[applyQuick,preset]{applyQuick(preset.type,preset.value);});
-            action->setData(preset.value);
-            action->setToolTip(preset.value);
-        }
-        quickMenu->addSeparator();
-        quickMenu->addAction("指定值…",[this,applyQuick]{
-            bool ok=false;
-            const auto value=QInputDialog::getText(this,"设置固定值","十进制数或 SV 表达式",
-                                                 QLineEdit::Normal,{},&ok);
-            if (ok) applyQuick("fixed",value);
-        });
-        quickMenu->addAction("高级约束…",batch,&QPushButton::click);
-    });
-    body->insertWidget(4,quick);
+    initStimulusPanel(body);
     tools->addSeparator();
     auto undo=history->createUndoAction(this,"撤销");
     auto redo=history->createRedoAction(this,"重做");
     undo->setShortcuts(QKeySequence::Undo);
     redo->setShortcuts(QKeySequence::Redo);
-    tools->addAction(undo);
-    tools->addAction(redo);
+    undo->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    redo->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    table->addAction(undo);
+    table->addAction(redo);
+    editMenu->addAction(undo);
+    editMenu->addAction(redo);
     tools->addSeparator();
-    save->setShortcut(QKeySequence::Save);
-    preview->setShortcut(QKeySequence("Ctrl+Return"));
-    auto snapshot=button("复制配置","copyConfig");
+    auto snapshot=new QPushButton("复制配置",this);
+    snapshot->setObjectName("copyConfig");
+    snapshot->hide(); // Same command; no duplicate toolbar button.
+    copyConfigAction=editMenu->addAction("复制当前配置",snapshot,&QPushButton::click);
+    copyViewAction=editMenu->addAction("复制所选行",copy,&QPushButton::click);
+    editMenu->addAction("粘贴表格配置",paste,&QPushButton::click);
     snapshot->setToolTip("复制完整 JSON 文档，便于在冲突时保留本地编辑");
     connect(snapshot,&QPushButton::clicked,this,[this]{
         if (!root.isEmpty()) {
@@ -1108,25 +1770,7 @@ void Window::initEditing(QVBoxLayout* body) {
             report("工程配置已复制到剪贴板");
         }
     });
-    sample=new QLineEdit;
-    sample->setObjectName("sampling");
-    sample->setPlaceholderText("输入采样条件    留空使用默认条件");
-    sampleBox=new QWidget;
-    auto expression=new QHBoxLayout(sampleBox);
-    expression->setContentsMargins(0,0,0,0);
-    expression->setSpacing(8);
-    expression->addWidget(new QLabel("输入采样条件"));
-    sample->setAccessibleName("输入采样条件");
-    expression->addWidget(sample,1);
-    auto pick=new QPushButton("选择信号 / 合并");
-    pick->setObjectName("signals");
-    expression->addWidget(pick);
-    connect(pick,&QPushButton::clicked,this,[this]{signalsMenu();});
-    auto firstBeat=new QPushButton("首拍条件");
-    firstBeat->setObjectName("firstBeatPresets");
-    expression->addWidget(firstBeat);
-    connect(firstBeat,&QPushButton::clicked,this,[this]{signalsMenu(true);});
-    body->insertWidget(4,sampleBox);
+    initConditionPanel(body);
     validation=label("validation");
 
     body->insertWidget(5,validation);
@@ -1138,10 +1782,10 @@ void Window::initEditing(QVBoxLayout* body) {
         updateVersion();
         report(clean?"无未保存的编辑":"有未保存的编辑    Ctrl+S 保存草稿    Ctrl+Enter 预览回写");
     });
-    connect(sample,&QLineEdit::editingFinished,this,[this]{
-        if (currentPage()==Instructions) change(Instructions,"in_cond",sample->text().trimmed());
+    connect(add,&QPushButton::clicked,this,[this]{
+        if (currentPage()==Stimulus && stimulusPanel) stimulusPanel->addSignal();
+        else alterRows(false,false);
     });
-    connect(add,&QPushButton::clicked,this,[this]{ alterRows(false,false); });
     connect(remove,&QPushButton::clicked,this,[this]{ alterRows(true,false); });
     connect(paste,&QPushButton::clicked,this,[this]{ alterRows(false,true); });
     connect(copy,&QPushButton::clicked,this,&Window::copyRows);
@@ -1167,13 +1811,40 @@ void Window::initEditing(QVBoxLayout* body) {
     rows->editable=[this](int row,int col) {
         const int page=currentPage(), i=row-offset();
         if (busy || root.isEmpty() || i<0 || col>=fields(page).size()) return false;
+        if (page==Stimulus) {
+            const auto pin=document.value("gui")["stim"].toArray().at(i)["sig"];
+            for (const auto& locked:document.value("sync_meta")["stim_external"].toArray())
+                if (locked==pin) return false;
+        }
         if (page!=Cases) return true;
         const QJsonValue item=document.value("gui")["cases"].toArray().at(i);
         const auto m=item["meta"].toObject();
-        return m["origin"]!="external" || (col==1 && !m["multi_kind"].toBool() &&
-               !m["multi_rm"].toBool() && !m["rm_inherited_from_tc"].toBool());
+        return col==0 && m["origin"]!="external";
     };
     rows->commit=[this](int r,int c,const QString& text){ editCell(r,c,text); };
+    // isRowSelected consults flags. For view-backed instruction checkboxes
+    // determine the flag without calling the check-state callback again.
+    rows->selectionCheckboxColumn=[this](int column){return currentPage()==Instructions && column==4;};
+    rows->checkState=[this](const QModelIndex& source)->QVariant {
+        if (currentPage()==Instructions && source.column()==4) {
+            const auto index=proxy->mapFromSource(source);
+            return index.isValid() && table->selectionModel()->isRowSelected(index.row(),{})?Qt::Checked:Qt::Unchecked;
+        }
+        if (currentPage()!=Cases || source.column()!=4) return {};
+        const auto index=proxy->mapFromSource(source);
+        const auto key=caseKey(index);
+        if (!index.isValid() || key.isEmpty() || !caseRowRegistered(index)) return {};
+        return checkedCases.contains(key)?Qt::Checked:Qt::Unchecked;
+    };
+    rows->changeCheck=[this](const QModelIndex& source,bool checked) {
+        if (busy || caseFormOpen || currentPage()!=Cases || source.column()!=4) return false;
+        const auto index=proxy->mapFromSource(source);
+        const auto key=caseKey(index);
+        if (key.isEmpty() || !caseRowRegistered(index)) return false;
+        if (checked) checkedCases.insert(key); else checkedCases.remove(key);
+        updateCaseControls();
+        return true;
+    };
     watcher=new QFileSystemWatcher(this);
     debounce=new QTimer(this);
     debounce->setSingleShot(true);
@@ -1186,6 +1857,118 @@ void Window::initEditing(QVBoxLayout* body) {
         connect(t,&QTimer::timeout,this,[this]{ perform(Operation::Poll,root); });
 }
 
+void Window::initConditionPanel(QVBoxLayout* body) {
+    conditionPanel=new ConditionsPage;
+    // The common configuration surface owns scrolling. A second scroll
+    // area here would retain stale compact-height constraints on resize.
+    sampleBox=conditionPanel;
+    sample=conditionPanel->sampling();
+    sampleBox->hide();
+    body->insertWidget(4,sampleBox);
+    conditionPanel->editRm=[this]{openConfigRm(table->currentIndex(),true);};
+    conditionPanel->undoEdit=[this]{if(!busy && history->canUndo()) history->undo();};
+    // The banner can undo only the condition edit just applied. Any later
+    // document action (including menu undo/redo) invalidates that shortcut.
+    connect(history,&QUndoStack::indexChanged,conditionPanel,[this]{conditionPanel->clearNotice();});
+    conditionPanel->applyDraft=[this](const QPersistentModelIndex& current,const QString& head,const QString& sampling){
+        if (busy || root.isEmpty() || currentPage()!=Instructions) return;
+        const auto oldSample=document.value("gui")["in_cond"].toString();
+        const bool headChanged=current.isValid() && current.data().toString()!=head;
+        if (!headChanged && sampling==oldSample) return;
+        auto undoLabel=QString("编辑指令条件");
+        history->beginMacro(undoLabel);
+        if (headChanged) table->model()->setData(current,head);
+        if (sampling!=oldSample) change(Instructions,"in_cond",sampling);
+        history->endMacro();
+    };
+    conditionPanel->applySampling=[this](const QString& sampling){
+        if (!busy && currentPage()==Instructions && !root.isEmpty()) change(Instructions,"in_cond",sampling);
+    };
+    conditionPanel->selectedConditions=[this]{
+        QList<QPair<QString,QString>> selected;
+        if (currentPage()!=Instructions) return selected;
+        auto indices=table->selectionModel()->selectedRows();
+        std::stable_sort(indices.begin(),indices.end(),[this](const auto& a,const auto& b){
+            return proxy->mapToSource(a).row()<proxy->mapToSource(b).row();
+        });
+        for (const auto& index:indices)
+            selected.push_back({index.data().toString(),index.siblingAtColumn(3).data().toString()});
+        return selected;
+    };
+}
+void Window::syncConditionPanel() {
+    updateConfigContext();
+    if (conditionPanel && currentPage()==Instructions)
+        conditionPanel->sync(root,document,table->selectionModel()->hasSelection()?
+                             table->currentIndex().siblingAtColumn(3):QModelIndex{});
+}
+void Window::signalsMenu(bool firstBeat,const QStringList& fromPorts) {
+    if (busy || root.isEmpty()) return;
+    if (currentPage()!=Instructions) selectPage(Instructions);
+    if(rmOpen || configTimingOpen) {
+        rmOpen=configTimingOpen=false;
+        refreshCasePane();
+        updateLayout();
+    }
+    syncConditionPanel();
+    conditionPanel->focusEditor(firstBeat,fromPorts);
+}
+void Window::sampleSelection() {
+    if (currentPage()!=Ports || root.isEmpty() || busy) return;
+    const auto inputs=portNames(document.value("dut").toObject(),true);
+    QStringList selected;
+    for (const auto& index:table->selectionModel()->selectedRows()) {
+        const auto pin=index.data().toString();
+        if (!inputs.contains(pin)) return report("请选择数据或控制输入，不含时钟和复位");
+        selected<<pin;
+    }
+    if (selected.isEmpty()) return report("请先选择输入信号");
+    signalsMenu(false,selected);
+}
+
+void Window::initStimulusPanel(QVBoxLayout* body) {
+    stimulusPanel=new StimulusPage;
+    stimulusPanel->hide();
+    body->addWidget(stimulusPanel);
+    stimulusPanel->apply=[this](int row,const QJsonObject& original,const QJsonObject& item){
+        if (busy || root.isEmpty() || currentPage()!=Stimulus) return;
+        auto data=document.value("gui")["stim"].toArray();
+        if (row>=0 && (row>=data.size() || data.at(row).toObject()!=original))
+            return report("激励配置已有变化，请重新打开该行");
+        for (qsizetype i=0;i<data.size();++i)
+            if (i!=row && data.at(i)["sig"]==item["sig"]) return report("该信号已有配置");
+        if (row>=0) change(Stimulus,"stim",item,row);
+        else {
+            const int next=data.size();
+            data.append(item);
+            change(Stimulus,"stim",data);
+            const auto index=proxy->mapFromSource(rows->index(next,0));
+            if (index.isValid()) {table->selectRow(index.row());table->scrollTo(index);}
+        }
+        report("已应用到工作区，尚未回写 SV");
+    };
+}
+void Window::syncStimulusPanel() {
+    if (stimulusPanel && currentPage()==Stimulus) {
+        const auto row=proxy->mapToSource(table->currentIndex()).row();
+        stimulusPanel->sync(root,document,row);
+    }
+}
+void Window::configurePortStimulus(const QString& pin) {
+    if (busy || root.isEmpty() || !eligibleInput(document["dut"].toObject(),pin)) return;
+    selectPage(Stimulus);
+    syncStimulusPanel();
+    if (stimulusPanel->editing()) return report("请先应用或取消当前激励编辑");
+    for (int i=0;i<table->model()->rowCount();++i) {
+        const auto index=table->model()->index(i,0);
+        if (index.data().toString()==pin) {table->selectRow(i);table->scrollTo(index);break;}
+    }
+    if (!stimulusPanel->configureSignal(pin)) report("该输入有手写约束，请在原始 SV 中修改");
+}
+bool Window::configPanelEditing() const {
+    return (conditionPanel && conditionPanel->editing()) || (stimulusPanel && stimulusPanel->editing());
+}
+
 int Window::offset() const {
     return currentPage()==Cases?document.value("sync_meta")["builtin_cases"].toArray().size():0;
 }
@@ -1194,12 +1977,13 @@ void Window::updateActions() {
     if (filtering) return;
     const int page=currentPage();
     const bool active=!root.isEmpty();
-    const bool canAdd=active && page>=Instructions && page<=Cases;
+    const bool canAdd=active && editableTable(page);
     add->setEnabled(canAdd);
     paste->setEnabled(canAdd);
     const auto selection=canAdd?table->selectionModel()->selectedRows():QModelIndexList{};
-    findChild<QPushButton*>("firstBeatPresets")->setEnabled(active && page==Instructions && table->currentIndex().isValid());
-    findChild<QWidget*>("stimQuick")->setEnabled(active && page==Stimulus && !selection.isEmpty());
+    if (page==Instructions) syncConditionPanel();
+    if (stimulusPanel) stimulusPanel->setEnabled(active && page==Stimulus);
+    updateConfigContext();
     bool deletable=canAdd && !selection.isEmpty();
     bool configurable=false;
     if (page==Cases) {
@@ -1210,15 +1994,35 @@ void Window::updateActions() {
             if (i<0 || i>=cases.size() || cases.at(i)["meta"]["origin"]=="external") deletable=false;
         }
     }
+    if (page==Stimulus) {
+        const auto protectedPins=document.value("sync_meta")["stim_external"].toArray();
+        for (const auto& index:selection)
+            if (protectedPins.contains(index.data().toString())) deletable=false;
+    }
     edit->setEnabled(configurable);
+    updateCaseControls();
     remove->setEnabled(deletable);
     save->setEnabled(active);
     findChild<QPushButton*>("simulate")->setEnabled(active);
     findChild<QPushButton*>("copyConfig")->setEnabled(active);
+    copyConfigAction->setEnabled(active && !busy);
+    copyViewAction->setEnabled(active && table->currentIndex().isValid());
+    if (page==Ports) {
+        const auto selected=table->selectionModel()->selectedRows();
+        const QSet<QString> eligible(delegate->inputs.cbegin(),delegate->inputs.cend());
+        const bool allowed=active && !busy && !selected.isEmpty() &&
+            std::all_of(selected.begin(),selected.end(),[&](const auto& row){return eligible.contains(row.data().toString());});
+        for (const char* id:{"portSample","portStimulus"}) {
+            auto button=findChild<QPushButton*>(id);
+            button->setEnabled(allowed);
+            button->setToolTip(allowed?"使用当前选择":"请选择输入信号（不含时钟、复位）");
+        }
+    }
+    updateOverview();
 }
 
 void Window::updateValidation() {
-    const auto message=validate(document.value("gui").toObject(),delegate->inputs);
+    const auto message=validate(document.value("gui").toObject(),storedInputNames(document["dut"].toObject()));
     validation->setText(message);
     validation->setVisible(!message.isEmpty());
     preview->setEnabled(!root.isEmpty() && message.isEmpty());
@@ -1242,13 +2046,21 @@ void Window::change(int page,const QString& key,const QJsonValue& next,int chang
         } else gui[key]=value;
         document["gui"]=gui;
         if (key=="in_cond") {
-            sample->setText(value.toString());
+            if (currentPage()==Instructions) syncConditionPanel();
+            else if (conditionPanel) conditionPanel->sync(root,document,{});
             if (currentPage()==Overview) {showPage(Overview);return;}
         } else if (currentPage()!=page) selectPage(page);
         else if (changedRow>=0) {
             const auto item=page==Regression || single?value.toObject():value.toArray().at(changedRow).toObject();
             QStringList cells;
             for (const auto& k : fields(page)) cells<<item[k].toString();
+            // Appended visual columns are not persisted fields. Recreate
+            // them on in-place row updates as well as whole-page loads.
+            if (page==Instructions) cells<<QString{}<<QString("查看 RM");
+            else if (page==Stimulus) {
+                const int bits=signalWidth(document["dut"].toObject(),item["sig"].toString());
+                cells<<(bits?QString::number(bits):QString("—"));
+            }
             rows->updateRow(changedRow+offset(),page==Cases?caseRow(item):Row{cells,{}});
             refreshDetails();
         } else {
@@ -1268,6 +2080,13 @@ void Window::editCell(int row,int col,const QString& text) {
     const auto key=fieldKey(page), field=fields(page).at(col);
     if (page==Stimulus) {
         auto item=document.value("gui")[key].toArray().at(row).toObject();
+        if (field=="sig" && item[field]!=text) {
+            if (!delegate->inputs.contains(text)) return report("请选择合法输入");
+            for (const QJsonValue candidate:document.value("gui")["stim"].toArray())
+                if (candidate["sig"]==text) return report("该信号已有配置");
+            if (document.value("sync_meta")["stim_external"].toArray().contains(text))
+                return report("该信号已有只读手写约束");
+        }
         item[field]=text;
         if (field=="typ" && text=="rand") item["val"]="";
         return change(page,key,item,row);
@@ -1281,7 +2100,21 @@ void Window::editCell(int row,int col,const QString& text) {
         const int i=row-offset();
         auto data=old.toArray();
         auto item=data.at(i).toObject();
-        item[field]=text;
+        if (page==Cases && field=="name") {
+            const auto normalized=normalizedCaseName(text);
+            static const QRegularExpression legal("^[a-z][a-z0-9_]*$");
+            if (!legal.match(normalized).hasMatch() || normalized=="sanity" || normalized.startsWith("tc_"))
+                return report("用例名无效或保留；请勿重复使用 tc_ 前缀。");
+            const auto reg="tc_"+normalized;
+            if (reg!=caseRegistration(item)) {
+                for (auto it=caseIdentities.begin();it!=caseIdentities.end();++it)
+                    if (it.key().compare(reg,Qt::CaseInsensitive)==0) return report("此用例名已在工程中注册。");
+                for (int n=0;n<data.size();++n)
+                    if (n!=i && caseRegistration(data.at(n).toObject()).compare(reg,Qt::CaseInsensitive)==0)
+                        return report("此用例名已在工程草稿中使用。");
+            }
+            item[field]=normalized;
+        } else item[field]=text;
         data[i]=item;
         change(page,key,data,i);
     }
@@ -1317,6 +2150,26 @@ void Window::alterRows(bool erase,bool fromClipboard) {
     const int page=currentPage();
     const auto key=fieldKey(page);
     const auto keys=fields(page);
+    if (page==Cases && !erase) {
+        if (!fromClipboard) return beginCaseForm(true);
+        const auto mime=QApplication::clipboard()->mimeData();
+        if (!mime) return;
+        const auto copied=QJsonDocument::fromJson(mime->data("application/x-svut-cases")).array();
+        if (copied.size()>1) return report("请逐个粘贴用例，核对每个新用例的指令和信号。");
+        QJsonObject safe;
+        if (copied.size()==1) {
+            const auto source=copied.first().toObject();
+            // Do not accept the source identity, model, paths or permissions.
+            safe={{"name",source["name"]},{"kind",source["kind"]},{"custom",source["custom"]}};
+        } else {
+            const auto lines=mime->text().trimmed().split(u'\n',Qt::SkipEmptyParts);
+            if (lines.size()!=1) return report("请粘贴一行用例名和关联指令。");
+            const auto fields=lines.first().split(u'\t');
+            if (fields.size()>2) return report("用例粘贴仅接受名称和关联指令。");
+            safe={{"name",fields.value(0).trimmed()},{"kind",fields.value(1).trimmed()}};
+        }
+        return beginCaseForm(true,safe);
+    }
     auto data=document.value("gui")[key].toArray();
     int target=data.size();
     if (erase) {
@@ -1324,6 +2177,8 @@ void Window::alterRows(bool erase,bool fromClipboard) {
         for (const auto& index : table->selectionModel()->selectedRows()) {
             const int i=proxy->mapToSource(index).row()-offset();
             if (i<0 || data.at(i)["meta"]["origin"]=="external") return;
+            if (page==Stimulus && document.value("sync_meta")["stim_external"].toArray().contains(data.at(i)["sig"]))
+                return report("手写约束不可在此删除");
             indices<<i;
         }
         if (indices.empty()) return;
@@ -1333,30 +2188,19 @@ void Window::alterRows(bool erase,bool fromClipboard) {
     } else if (fromClipboard) {
         const auto mime=QApplication::clipboard()->mimeData();
         if (!mime) return;
-        const auto copied=QJsonDocument::fromJson(mime->data("application/x-svut-cases")).array();
-        if (page==Cases && !copied.isEmpty()) {
-            for (QJsonValue row : copied) {
-                auto item=row.toObject();
-                item.remove("meta");
-                data.append(item);
-            }
-        } else {
-            for (const auto& line : mime->text().split('\n',Qt::SkipEmptyParts)) {
-                if (line.trimmed().isEmpty()) continue;
-                const auto parts=line.split('\t');
-                if (parts.size()>keys.size()) { report("粘贴失败，请按表格列顺序使用制表符分隔"); return; }
-                QJsonObject item;
-                for (int i=0;i<keys.size();++i) item[keys[i]]=parts.value(i).trimmed();
-                if (page==Cases) { item["custom"]=QJsonArray{}; item["rm_code"]=""; }
-                data.append(item);
-            }
+        for (const auto& line : mime->text().split('\n',Qt::SkipEmptyParts)) {
+            if (line.trimmed().isEmpty()) continue;
+            const auto parts=line.split('\t');
+            if (parts.size()>keys.size()) { report("粘贴失败，请按表格列顺序使用制表符分隔"); return; }
+            QJsonObject item;
+            for (int i=0;i<keys.size();++i) item[keys[i]]=parts.value(i).trimmed();
+            data.append(item);
         }
     } else {
         QJsonObject item;
         for (const auto& k : keys) item[k]="";
         if (page==Instructions) { item["beats"]="1"; item["lat"]="0"; }
         if (page==Stimulus) item["typ"]="rand";
-        if (page==Cases) { item["custom"]=QJsonArray{}; item["rm_code"]=""; }
         data.append(item);
     }
     change(page,key,data);
@@ -1368,16 +2212,9 @@ void Window::alterRows(bool erase,bool fromClipboard) {
     }
 }
 
-void Window::caseEditor() {
-    const auto selected=table->selectionModel()->selectedRows();
-    if (selected.size()!=1) return;
-    const int i=proxy->mapToSource(selected.first()).row()-offset();
-    auto data=document.value("gui")["cases"].toArray();
-    if (i<0 || i>=data.size()) return;
-    auto item=data.at(i).toObject();
-    if (editCase(this,item,document)) {
-        data[i]=item;
-        change(Cases,"cases",data,i);
-    }
-}
+void Window::caseEditor() { beginCaseForm(false); }
+
+#include "gui/window_view.inc"
+#include "gui/pages/config_surface.inc"
+
 } // namespace svut::desktop

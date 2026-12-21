@@ -3,6 +3,7 @@
 #include "sim/sim.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
+#include "core/workbench.hpp"
 #include <QtConcurrentRun>
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
@@ -10,6 +11,7 @@
 #endif
 #include <QtWidgets>
 #include <QStringDecoder>
+#include <limits>
 #ifdef Q_OS_UNIX
 #include <signal.h>
 #include <unistd.h>
@@ -112,9 +114,42 @@ Build inspectBuild(const QString& root) try {
     return {key,executable_id(cwd/"uvsim")};
 } catch (const std::exception&) { return {}; }
 
-class Session final : public QDialog {
+class Session final : public QWidget {
 public:
-    using QDialog::QDialog;
+    explicit Session(QWidget* parent) : QWidget(parent) {}
+    mutable bool strict=false;
+    bool inFlight=false;
+    std::shared_ptr<RunRecord> record;
+    std::function<void()> runNext;
+    std::function<void()> updatePrimary;
+    std::function<void(const RunSnapshot&)> refresh;
+    std::function<void(const QStringList&,bool,bool)> dispatch;
+    std::function<void(bool)> configure;
+    std::function<void(bool)> failures;
+    QStringDecoder decoder{QStringDecoder::Utf8};
+    Build compiling;
+    QStringList afterCompile;
+    struct ReplayQueue {
+        QList<RunPair> pairs;
+        int started=0, problems=0, skipped=0;
+    } replay;
+    Diagnostics* diagnostics=nullptr;
+    RunSnapshot view;
+    QByteArray confirmation;
+    QSet<QString> availableCases;
+    int passMarkers=0;
+    QString passLine;
+    bool singleTarget=false;
+    QString requestTarget;
+    QElapsedTimer clock;
+    QDateTime startedAt;
+    QString acceptedMake, pendingMake;
+    QHash<QString,QString> designProofs;
+    QHash<QString,QByteArray> waveProofs;
+    int exitCode=-1;
+    bool canLeave() const {
+        return !checking && process.state()==QProcess::NotRunning && !stopping && !inFlight;
+    }
     QProcess process;
     QFutureWatcher<Build>* checking=nullptr;
     bool stopping=false;
@@ -172,9 +207,6 @@ public:
             process.waitForFinished(2000);
         }
     }
-    void reject() override {
-        if (!checking && process.state()==QProcess::NotRunning && !stopping) QDialog::reject();
-    }
 };
 
 QProcessEnvironment environment() {
@@ -199,85 +231,632 @@ QProcessEnvironment environment() {
 }
 }
 
-Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,bool dirty,
-              std::shared_ptr<RunRecord> previous,bool stale,bool failuresOnly) {
-    Session dialog(owner);
-    dialog.setObjectName("activity");
-    if (!previous) previous=std::make_shared<RunRecord>();
-    auto& last=*previous;
-    Jump jump;
-    dialog.setWindowTitle("仿真与回归  ·  "+document["dut"]["module"].toString());
-    sizeForScreen(dialog,1120,738);
-    if (!owner) {
-        QListWidget nav;
-        styleStudio(&dialog,&nav,false,14);
+namespace {
+QSet<QString> configuredCases(const QJsonObject& doc) {
+    QSet<QString> names;
+    const auto gui=doc["gui"].toObject(), meta=doc["sync_meta"].toObject();
+    for (const auto name:meta["builtin_cases"].toArray()) names.insert(name.toString());
+    for (QJsonValue value:gui["cases"].toArray()) {
+        if (value["meta"]["origin"]=="external") names.insert(value["name"].toString());
+        else {
+            auto name=value["name"].toString().toLower();
+            if (!name.startsWith("tc_")) name.prepend("tc_");
+            names.insert(name);
+        }
     }
+    names.remove(QString());
+    names.remove("all");
+    return names;
+}
+
+QByteArray gateKey(const RunSnapshot& snap) {
+    return QJsonDocument(QJsonObject{{"revision",snap.document["_revision"]},
+        {"gui",snap.document["gui"]},{"dirty",snap.dirty},{"stale",snap.stale}}).toJson(QJsonDocument::Compact);
+}
+
+struct DiskInputs {
+    QSet<QString> registered;
+    QJsonValue revision;
+    bool standard=false;
+    QString makeIdentity, error;
+};
+DiskInputs readDiskInputs(const QString& root) try {
+    EditRequest req;
+    req.include_case_identities=true;
+    auto result=edit_project(sv::path_from_utf8(root.toStdString()),req);
+    const auto data=QJsonDocument::fromJson(QByteArray::fromStdString(result.document)).object();
+    DiskInputs inputs;
+    inputs.revision=data["_revision"];
+    const auto identities=data["_case_identities"].toObject().keys();
+    inputs.registered=QSet<QString>(identities.begin(),identities.end());
+    // Builtins are derived from the disk document, not the editable combo.
+    for (const auto v:data["sync_meta"]["builtin_cases"].toArray()) inputs.registered.insert(v.toString());
+    QString name="Makefile";
+    if (QFileInfo::exists(root+"/sim/GNUmakefile")) name="GNUmakefile";
+#ifndef Q_OS_WIN
+    else if (QFileInfo::exists(root+"/sim/makefile")) name="makefile";
+#endif
+    QFile make(root+"/sim/"+name);
+    const auto module=data["dut"]["module"].toString();
+    if (make.size()<=4*1024*1024 && make.open(QIODevice::ReadOnly)) {
+        const auto text=make.readAll().toStdString();
+        if (make.error()==QFile::NoError) {
+            inputs.makeIdentity=name+":"+QString::fromStdString(svut::sha256(text));
+            inputs.standard=!module.isEmpty() && name=="Makefile" &&
+                            text==svut::builtin_makefile(module.toStdString());
+        }
+    }
+    if (inputs.makeIdentity.isEmpty()) inputs.error="无法读取仿真 Makefile";
+    inputs.registered.remove("all");
+    if (!data.contains("_revision")) inputs.error="无法读取磁盘工程版本";
+    return inputs;
+} catch (const std::exception& e) {
+    return {{},{},false,{},QString::fromUtf8(e.what())};
+}
+
+QString regressSourceInputs(const QString& root) {
+    return QString::fromStdString(svut::sim::source_fingerprint(sv::path_from_utf8((root+"/sim").toStdString()),
+                                                 {"uvs","-filelist","../rtl/rtl.f","-filelist","../tb/tb.f"}));
+}
+
+QString replayBlock(const QString& root,const DiskInputs& disk,const RegressionRecord& original) {
+    if (!disk.error.isEmpty() || !disk.standard)
+        return "无法核对原始回归所用的标准 Makefile，未启动调试重跑。";
+    if (original.sourceRevision.isEmpty() || original.sourceMake.isEmpty() || original.sourceInputs.isEmpty())
+        return "原始回归的源文件无法核验，请基于当前工程重新回归后再调试。";
+    if (disk.revision.toString()!=original.sourceRevision || disk.makeIdentity!=original.sourceMake ||
+        regressSourceInputs(root)!=original.sourceInputs)
+        return "原始回归后源文件或配置已变化，同名用例不能用旧结果重跑。请先重新回归。";
+    return {};
+}
+
+// Only accept one compilation database in the exact canonical sim directory.
+QString databaseIdentity(const QString& root,const QDateTime& since={}) try {
+    const auto base=QFileInfo(root+"/sim").canonicalFilePath();
+    if (base.isEmpty()) return {};
+    QDir sim(base);
+    const auto databases=sim.entryInfoList({"*.db"},QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot|QDir::NoSymLinks);
+    if (databases.size()!=1 || databases.first().canonicalPath()!=base) return {};
+    const auto db=databases.first();
+    QDateTime lastChange=db.lastModified();
+    QStringList entries;
+    if (db.isDir()) {
+        QDirIterator children(db.absoluteFilePath(),QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot|QDir::Hidden|QDir::System,
+                              QDirIterator::Subdirectories);
+        qint64 size=0;
+        while (children.hasNext()) {
+            children.next();
+            const auto file=children.fileInfo();
+            if (file.isSymLink()) return {};
+            if (file.isDir()) continue;
+            if (!file.isFile() || file.size()<0 || entries.size()>=2500) return {};
+            size+=file.size();
+            if (size>64*1024*1024) return {}; // cannot certify this DB without a full scan
+            lastChange=qMax(lastChange,file.lastModified());
+            entries<<sim.relativeFilePath(file.absoluteFilePath())+'='+
+                QString::fromStdString(svut::sha256_file(sv::path_from_utf8(file.absoluteFilePath().toStdString())));
+        }
+        if (entries.empty()) return {};
+        entries.sort();
+    } else {
+        if (db.size()>64*1024*1024) return {};
+        entries<<QString::fromStdString(svut::sha256_file(sv::path_from_utf8(db.absoluteFilePath().toStdString())));
+    }
+    if (since.isValid() && lastChange<since.addSecs(-1)) return {};
+    entries.prepend(db.fileName());
+    return QString::fromStdString(svut::sha256(entries.join(u'\n').toStdString()));
+} catch (const std::exception&) {
+    return {};
+}
+
+constexpr qint64 maxVerifiedWaveBytes=32*1024*1024;
+
+QString scopedWave(const QString& root,const QString& directory,const RunPair& pair) {
+    static const QRegularExpression identity("^(?:run|replay)-[0-9a-f-]{36}$");
+    static const QRegularExpression testcase("^[A-Za-z_][A-Za-z0-9_]*$"), seed("^[0-9]+$");
+    if (!identity.match(directory).hasMatch() || !testcase.match(pair.first).hasMatch() ||
+        !seed.match(pair.second).hasMatch()) return {};
+    const auto canonical=QFileInfo(root+"/sim").canonicalFilePath();
+    const auto path=canonical+"/wave/"+directory+"/wave_"+pair.first+"_"+pair.second+".usdb";
+    const QFileInfo wave(path);
+    if (canonical.isEmpty() || !wave.isFile() || wave.size()<=0 || wave.canonicalFilePath()!=path) return {};
+    return path;
+}
+
+QByteArray waveIdentity(const QString& path,qint64 limit) {
+    const QFileInfo before(path);
+    const auto bytes=before.size();
+    const auto written=before.lastModified();
+    if (bytes<=0 || bytes>limit) return {};
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    qint64 seen=0;
+    while (!file.atEnd() && seen<=bytes) {
+        const auto chunk=file.read(qMin<qint64>(128*1024,bytes+1-seen));
+        if (chunk.isEmpty()) return {};
+        seen+=chunk.size();
+        hash.addData(chunk);
+    }
+    const QFileInfo after(path);
+    if (seen!=bytes || file.error()!=QFile::NoError || after.canonicalFilePath()!=path ||
+        after.size()!=bytes || written!=after.lastModified()) return {};
+    return hash.result();
+}
+
+QString waveProofKey(const QString& directory,const RunPair& pair) {
+    return directory+"/"+pair.first+"/"+pair.second;
+}
+
+void snapshotWaves(const QString& root,const QString& directory,const RunRecord& record,QHash<QString,QByteArray>& proofs) {
+    auto budget=maxVerifiedWaveBytes*2;
+    QList<RunPair> pairs;
+    if (record.replayDir.isEmpty() && record.regression.requested) {
+        pairs=record.regression.retries; // prioritise actionable failures
+        for (const auto& pair:record.regression.completedPairs)
+            if (!record.regression.seen.contains(pair)) pairs.append(pair);
+    } else pairs.append({record.testcase,record.seed});
+    for (const auto& pair:pairs) {
+        if (budget<=0 || proofs.size()>=5000) break;
+        const auto path=scopedWave(root,directory,pair);
+        if (path.isEmpty()) continue;
+        const auto size=QFileInfo(path).size();
+        const auto limit=qMin(budget,maxVerifiedWaveBytes);
+        if (size<=0 || size>limit) continue;
+        budget-=size;
+        const auto value=waveIdentity(path,size);
+        if (!value.isEmpty()) proofs.insert(waveProofKey(directory,pair),value);
+    }
+}
+
+QString verifiedWaveDirectory(const QString& root,const QString& directory,const RunPair& pair,
+                              const QHash<QString,QString>& databaseProof,
+                              const QHash<QString,QByteArray>& waves) {
+    const auto dbHash=databaseProof.value(directory);
+    const auto waveHash=waves.value(waveProofKey(directory,pair));
+    if (dbHash.isEmpty() || waveHash.isEmpty()) return {};
+    const auto path=scopedWave(root,directory,pair);
+    if (path.isEmpty() || waveIdentity(path,maxVerifiedWaveBytes)!=waveHash || databaseIdentity(root)!=dbHash)
+        return {};
+    return directory;
+}
+
+void snapshotLogs(const QString& root,RunRecord& record) {
+    const auto subdir=record.replayDir.isEmpty()?record.evidenceDir:record.replayDir;
+    if (subdir.isEmpty()) return;
+    const auto base=QFileInfo(root+"/sim/log").canonicalFilePath();
+    if (base.isEmpty()) return;
+    auto budget=qint64(32*1024*1024);
+    QList<RunPair> pairs;
+    if (record.replayDir.isEmpty() && record.regression.requested) {
+        // Prioritize failed pairs, then passed ones. Do not drop the result
+        // itself if the log snapshot budget does not permit certifying it.
+        pairs=record.regression.retries;
+        for (const auto& pair:record.regression.completedPairs)
+            if (!record.regression.seen.contains(pair)) pairs.append(pair);
+    } else if (!record.testcase.isEmpty() && !record.seed.isEmpty()) pairs.append({record.testcase,record.seed});
+    static const QRegularExpression tc("^[A-Za-z_][A-Za-z0-9_]*$"), seed("^[0-9]+$");
+    for (const auto& pair:pairs) {
+        if (budget<=0 || record.logDigests.size()>=5000) break;
+        if (!tc.match(pair.first).hasMatch() || !seed.match(pair.second).hasMatch()) continue;
+        const auto relative=subdir+"/sim_"+pair.first+"_"+pair.second+".log";
+        const auto path=base+"/"+relative;
+        const QFileInfo info(path);
+        if (!info.isFile() || info.canonicalFilePath()!=path || info.size()<=0 ||
+            info.size()>qMin<qint64>(budget,8*1024*1024)) continue;
+        QFile log(path);
+        QCryptographicHash hash(QCryptographicHash::Sha256);
+        if (!log.open(QIODevice::ReadOnly)) continue;
+        const auto bytes=log.read(info.size()+1);
+        budget-=bytes.size();
+        if (bytes.size()!=info.size() || log.error()!=QFile::NoError) continue;
+        hash.addData(bytes);
+        record.logDigests.insert(relative,hash.result());
+    }
+}
+
+QString historyDirectory(const QString& root) {
+    const auto data=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    if (data.isEmpty()) return {};
+    const auto path=QFileInfo(root).canonicalFilePath();
+    if (path.isEmpty()) return {};
+    const auto digest=QCryptographicHash::hash(path.toUtf8(),QCryptographicHash::Sha256).toHex();
+    return data+"/runs/"+QString::fromLatin1(digest);
+}
+
+bool storeRunHistory(const QString& root,const RunRecord& record,const QString& target,const QString& state,
+                     qint64 millis,int exitCode) {
+    const auto location=historyDirectory(root);
+    if (location.isEmpty() || !QDir().mkpath(location) || record.runId.isEmpty()) return false;
+    const auto now=QDateTime::currentDateTimeUtc();
+    QJsonArray pairs;
+    for (const auto& pair:record.regression.requestedPairs) {
+        pairs.append(QJsonObject{{"testcase",pair.first},{"seed",pair.second},
+            {"status",record.regression.taskStates.value(pair,"未知")}});
+    }
+    QJsonObject fingerprints;
+    for (auto it=record.logDigests.cbegin();it!=record.logDigests.cend();++it)
+        fingerprints.insert(it.key(),QString::fromLatin1(it.value().toHex()));
+    const QJsonObject data{{"version",1},{"runId",record.runId},{"target",target},
+        {"parentRun",record.parentEvidenceRun},
+        {"evidenceRevision",record.evidenceRevision},
+        {"at",now.toString(Qt::ISODateWithMs)},{"state",state},{"command",record.command},
+        {"testcase",record.testcase},{"seed",record.seed},{"transactions",record.regression.transactions},
+        {"revision",record.revision},{"sourceRevision",record.regression.sourceRevision},
+        {"sourceFingerprint",record.regression.sourceInputs},{"sourceMake",record.regression.sourceMake},
+        {"elapsedMs",millis},{"exitCode",exitCode},
+        {"completed",record.regression.completed},{"total",record.regression.total},
+        {"passed",record.regression.passed},{"pairs",pairs},
+        {"logSubdirectory",record.evidenceDir},{"replaySubdirectory",record.replayDir},
+        {"logFingerprints",fingerprints},
+        {"tail",record.tail.right(128*1024)}};
+    // The file name is generated from local time and a UUID, never from an
+    // SV identifier or project path. Immutable records avoid history races.
+    const auto base=now.toString("yyyyMMddhhmmsszzz")+"-"+record.runId+".json";
+    QSaveFile file(location+"/"+base);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    const auto bytes=QJsonDocument(data).toJson(QJsonDocument::Compact);
+    return file.write(bytes)==bytes.size() && file.commit();
+}
+Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initial,
+                     std::shared_ptr<RunRecord> previous,
+                     std::function<RunSnapshot()> snapshot,std::function<void(Jump)> onJump,
+                     std::function<void(bool)> onBusy,bool strict,bool allowJump) {
+    auto* session=new Session(owner);
+    auto& dialog=*session;
+    dialog.setObjectName(strict?"runPage":"activity");
+    dialog.strict=strict;
+    dialog.view=initial;
+    if (!previous) previous=std::make_shared<RunRecord>();
+    dialog.record=std::move(previous);
+    auto& last=*dialog.record;
+    const auto document=initial.document;
+    const QString projectRoot=root;
+    auto isPending=[&dialog]{
+        return dialog.view.dirty || dialog.view.stale || dialog.view.document.value("gui")["draft"].toBool();
+    };
     auto layout=new QVBoxLayout(&dialog);
-    layout->setContentsMargins(20,18,20,16);
-    layout->setSpacing(12);
+    layout->setContentsMargins(strict?0:20,strict?0:18,strict?0:20,strict?0:16);
+    layout->setSpacing(strict?14:12);
     auto gui=document["gui"].toObject(), run=gui["run"].toObject();
-    const bool pending=dirty || stale || gui["draft"].toBool();
+    const bool pending=isPending();
     auto header=new QHBoxLayout;
-    header->setSpacing(12);
-    auto title=new QLabel("仿真与回归");
+    header->setSpacing(10);
+    auto title=new QLabel(strict?"运行与结果":"仿真与回归");
     title->setObjectName("heading");
     auto tag=new QLabel("磁盘 SV");
     tag->setObjectName("count");
     header->addWidget(title);
-    header->addWidget(tag);
+    if (strict) tag->hide();
+    else header->addWidget(tag);
     auto module=new QLabel(document["dut"]["module"].toString());
     module->setObjectName("summary");
     module->setTextFormat(Qt::PlainText);
-    module->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    header->addWidget(module,1);
+    if (strict) module->hide();
+    else header->addWidget(module,1);
     auto state=new QLabel(last.state.isEmpty()?"就绪":"上次运行    "+last.state);
     state->setObjectName("runStatus");
     state->setTextFormat(Qt::PlainText);
-    state->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
+    state->setAlignment((strict?Qt::AlignLeft:Qt::AlignRight)|Qt::AlignVCenter);
     state->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     header->addWidget(state,2);
+    auto openHistory=new QPushButton("◷  查看已有记录",&dialog);
+    auto changeSettings=new QPushButton("重新选择用例",&dialog);
+    auto returnCases=new QPushButton("‹  返回用例",&dialog);
+    if (strict) {
+        header->addWidget(returnCases);
+        header->addWidget(openHistory);
+        header->addWidget(changeSettings);
+    } else for (auto b:{returnCases,openHistory,changeSettings}) b->hide();
     layout->addLayout(header);
-    auto notice=new QHBoxLayout;
-    auto hint=new QLabel(pending?
-        "编辑、草稿或外部变化尚未核对。仿真使用磁盘上的 SV。仅运行可信工程。":
-        "使用磁盘上的 SV 和 sim/Makefile。以下参数只用于本次运行，请仅运行可信工程。");
-    hint->setObjectName(pending?"pending":"summary");
+
+    auto hint=new QLabel;
+    hint->setObjectName("summary");
     hint->setWordWrap(true);
-    auto messages=new QVBoxLayout;
-    messages->setSpacing(3);
-    messages->addWidget(hint);
     auto rule=new QLabel;
     rule->setObjectName("summary");
     rule->setAccessibleName("编译与复用规则");
     rule->setWordWrap(true);
-    messages->addWidget(rule);
-    notice->addLayout(messages,1);
     auto preview=new QPushButton("预览回写");
     preview->setObjectName("previewRun");
-    preview->setVisible(pending && owner);
-    notice->addWidget(preview);
-    layout->addLayout(notice);
-    auto center=new QHBoxLayout;
-    center->setSpacing(18);
-    layout->addLayout(center,1);
+    preview->setVisible(pending && allowJump);
+    const auto card=[](const QString& name,QVBoxLayout*& body,int inset=16) {
+        auto frame=new QFrame;
+        frame->setObjectName(name);
+        frame->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Preferred);
+        body=new QVBoxLayout(frame);
+        body->setContentsMargins(inset,inset,inset,inset);
+        body->setSpacing(12);
+        return frame;
+    };
+    const auto section=[](const QString& text){
+        auto label=new QLabel(text);
+        label->setObjectName("module");
+        return label;
+    };
+    auto surface=new QStackedWidget;
+    surface->setObjectName("runSurface");
+    surface->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
     auto rail=new QScrollArea;
+    rail->setObjectName("runScroll");
     rail->setWidgetResizable(true);
-    rail->setFixedWidth(244);
-    auto setup=new QFrame;
-    setup->setObjectName("settings");
-    auto settings=new QVBoxLayout(setup);
-    settings->setContentsMargins(14,14,14,14);
-    settings->setSpacing(7);
-    auto label=new QLabel("运行设置");
-    label->setObjectName("module");
-    settings->addWidget(label);
+    rail->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    QVBoxLayout* settings=nullptr;
+    auto setup=card(strict?"runForm":"settings",settings,strict?0:14);
+    settings->setSpacing(strict?14:7);
     rail->setWidget(setup);
-    center->addWidget(rail);
-    auto output=new Diagnostics(root,last);
-    center->addWidget(output,1);
+    QVBoxLayout *singleBody=nullptr,*regBody=nullptr,*guardBody=nullptr,*policyBody=nullptr,*metricsBody=nullptr,
+                *queueBody=nullptr;
+    auto single=card("runCard",singleBody), regressionForm=card("runCard",regBody);
+    auto guardCard=card("runCard",guardBody), policyCard=card("runCard",policyBody);
+    auto metrics=card("runCard",metricsBody),queueCard=card("runCard",queueBody);
+    auto singleTop=new QHBoxLayout, regTop=new QHBoxLayout;
+    auto singleFields=new QGridLayout, regFields=new QGridLayout;
+    singleFields->setSpacing(8);
+    regFields->setSpacing(8);
+    auto singleActions=new QHBoxLayout, regActions=new QHBoxLayout, guardActions=new QHBoxLayout;
+    auto pendingMessage=new QLabel;
+    pendingMessage->setWordWrap(true);
+    pendingMessage->setObjectName("runWarning");
+    auto guardTable=new QTreeWidget;
+    guardTable->setObjectName("runGuardSources");
+    guardTable->setHeaderLabels({"来源","工程来源","内容","参与本次运行"});
+    guardTable->setRootIsDecorated(false);
+    guardTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    guardTable->setSelectionMode(QAbstractItemView::NoSelection);
+    guardTable->setMinimumHeight(106);
+    guardTable->setMaximumHeight(125);
+    guardTable->setColumnWidth(0,130);
+    guardTable->setColumnWidth(1,205);
+    guardTable->setColumnWidth(2,260);
+    guardTable->header()->setSectionResizeMode(2,QHeaderView::Stretch);
+    auto guardHelp=new QLabel("仿真只读取磁盘上的 SystemVerilog；未回写的内容不会参与此次运行。");
+    guardHelp->setObjectName("summary");
+    guardHelp->setWordWrap(true);
+    auto advanced=new QPushButton("高级设置 ⌄");
+    advanced->setCheckable(true);
+    auto advancedBox=new QWidget;
+    auto advancedFields=new QHBoxLayout(advancedBox);
+    advancedFields->setContentsMargins(0,0,0,0);
+    auto registrationNote=new QLabel;
+    registrationNote->setObjectName("runVerified");
+    auto compiledNote=new QLabel("读取磁盘输入；条件与编译可复用性在运行时核对。");
+    compiledNote->setObjectName("summary");
+    compiledNote->setWordWrap(true);
+    auto relation=new QLabel;
+    relation->setTextFormat(Qt::PlainText);
+    relation->setObjectName("summary");
+    relation->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    relation->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
+    auto relationHead=new QLabel("所属指令 / 模型");
+    relationHead->setObjectName("summary");
+    auto originNote=new QLabel("sim/Makefile    ·    运行时显示实际命令");
+    originNote->setObjectName("summary");
+    auto helper=new QLabel("ⓘ  启动后在本页查看进度。切到其他页面不会停止正在运行的任务。");
+    helper->setObjectName("runInfo");
+    helper->setWordWrap(true);
+    auto commandControls=new QVBoxLayout;
+    commandControls->setContentsMargins(0,0,0,0);
+
+    auto output=new Diagnostics(root,last,strict);
+    dialog.diagnostics=output;
+    auto queue=new QTreeWidget;
+    queue->setObjectName("runQueue");
+    queue->setRootIsDecorated(false);
+    queue->setUniformRowHeights(true);
+    queue->setHeaderLabels({"用例","seed","状态"});
+    queue->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
+    queue->setMinimumHeight(strict?130:86);
+    if (!strict) queue->setMaximumHeight(132);
+    queue->hide();
+    auto outputPane=new QWidget;
+    outputPane->setObjectName("runOutputCanvas");
+    auto outputLayout=new QVBoxLayout(outputPane);
+    outputLayout->setContentsMargins(0,0,0,0);
+    outputLayout->setSpacing(strict?14:6);
+    auto outputRow=new QHBoxLayout;
+    outputRow->setSpacing(14);
+    auto progress=new QProgressBar;
+    progress->setObjectName("runProgress");
+    progress->setTextVisible(false);
+    progress->setFixedHeight(6);
+    auto stats=new QLabel;
+    stats->setObjectName("summary");
+    auto metricsTitle=section("正在回归");
+    auto completedMetrics=new QWidget(metrics);
+    auto values=new QHBoxLayout(completedMetrics);
+    values->setContentsMargins(0,0,0,0);
+    values->setSpacing(18);
+    QList<QLabel*> metricNumbers;
+    const auto columns=QStringList{"已完成","通过","未通过","并行数","耗时"};
+    for (int i=0;i<columns.size();++i) {
+        auto column=new QWidget;
+        column->setObjectName("runMetricColumn");
+        auto item=new QVBoxLayout(column);
+        item->setContentsMargins(0,0,0,0);
+        item->setSpacing(4);
+        auto name=new QLabel(columns.at(i));
+        name->setObjectName("summary");
+        auto value=new QLabel("—");
+        value->setObjectName("runMetricValue");
+        if (i==1 || i==2) value->setProperty("verdict",i==1?"pass":"fail");
+        item->addWidget(name);
+        item->addWidget(value);
+        metricNumbers.append(value);
+        values->addWidget(column,1);
+    }
+    auto queueMeta=new QLabel;
+    queueMeta->setTextFormat(Qt::PlainText);
+    queueMeta->setObjectName("summary");
+    auto resultToggle=new QPushButton("查看结果");
+    auto metricsHeader=new QHBoxLayout;
+    auto queueHeader=new QHBoxLayout;
+    auto statusBanner=new QLabel;
+    statusBanner->setObjectName("runWarning");
+    statusBanner->setWordWrap(true);
+    auto guardPage=new QWidget;
+    guardPage->setObjectName("runGuardCanvas");
+    auto guardStack=new QVBoxLayout(guardPage);
+    guardStack->setContentsMargins(0,0,0,0);
+    guardStack->setSpacing(14);
+    auto guardRail=new QScrollArea(&dialog);
+    guardRail->setObjectName("runScroll");
+    guardRail->setWidgetResizable(true);
+    guardRail->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+
+    if (strict) {
+        dialog.setAttribute(Qt::WA_StyledBackground);
+        single->setMinimumHeight(277);
+        singleTop->addWidget(section("单次仿真"));
+        singleTop->addWidget(registrationNote);
+        singleTop->addStretch();
+        singleTop->addWidget(advanced);
+        singleBody->addLayout(singleTop);
+        singleBody->addLayout(singleFields);
+        singleBody->addWidget(advancedBox);
+        auto binding=new QHBoxLayout;
+        binding->addWidget(relationHead);
+        binding->addWidget(relation,1);
+        singleBody->addLayout(binding);
+        auto separator=new QFrame;
+        separator->setObjectName("runDivider");
+        separator->setFixedHeight(1);
+        singleBody->addWidget(separator);
+        singleBody->addWidget(compiledNote);
+        singleActions->addWidget(originNote);
+        singleBody->addLayout(singleActions);
+        regTop->addWidget(section("回归所选"));
+        regTop->addStretch();
+        regBody->addLayout(regTop);
+        regBody->addLayout(regFields);
+        regBody->addLayout(regActions);
+        settings->addWidget(single);
+        settings->addWidget(regressionForm);
+        settings->addWidget(helper);
+        settings->addStretch();
+        QObject::connect(advanced,&QPushButton::toggled,advancedBox,&QWidget::setVisible);
+        advancedBox->hide();
+
+        auto guardHeading=new QHBoxLayout;
+        guardHeading->addWidget(section("运行前核对"));
+        auto risk=new QLabel("需要确认");
+        risk->setObjectName("runRisk");
+        guardHeading->addWidget(risk);
+        guardHeading->addStretch();
+        guardBody->addLayout(guardHeading);
+        guardBody->addWidget(pendingMessage);
+        guardBody->addWidget(guardTable);
+        guardHelp->setParent(guardCard);
+        guardHelp->hide();
+        guardCard->setMinimumHeight(351);
+        guardBody->addLayout(guardActions);
+        preview->setText("先审阅回写");
+        preview->setProperty("runPrimary",true);
+        guardActions->addWidget(preview);
+        policyCard->setMinimumHeight(230);
+        policyBody->addWidget(section("编译策略"));
+        auto policyLine=[policyBody](QString title,QLabel* value){
+            auto row=new QHBoxLayout;
+            auto name=new QLabel(std::move(title));
+            name->setObjectName("summary");
+            row->addWidget(name);
+            row->addStretch();
+            value->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
+            value->setWordWrap(true);
+            value->setObjectName("summary");
+            row->addWidget(value,5);
+            policyBody->addLayout(row);
+            auto separator=new QFrame;
+            separator->setObjectName("runDivider");
+            separator->setFixedHeight(1);
+            policyBody->addWidget(separator);
+        };
+        policyLine("当前运行",rule);
+        policyLine("普通单次仿真",new QLabel("仅在本次会话的输入和编译产物均匹配时复用"));
+        policyLine("目标与模式",new QLabel("all / comp / sim / regress / report / gui / cov_gui"));
+        policyBody->addStretch();
+        guardStack->addWidget(guardCard);
+        guardStack->addWidget(policyCard);
+        guardStack->addStretch();
+
+        metricsHeader->addWidget(metricsTitle);
+        metricsHeader->addStretch();
+        metricsHeader->addWidget(resultToggle);
+        metricsBody->addLayout(metricsHeader);
+        metricsBody->addWidget(progress);
+        metricsBody->addWidget(stats);
+        metricsBody->addWidget(completedMetrics);
+        queueHeader->addWidget(section("任务队列"));
+        queueHeader->addStretch();
+        queueHeader->addWidget(queueMeta);
+        queueBody->addLayout(queueHeader);
+        queueBody->addWidget(queue,1);
+        outputRow->addWidget(queueCard,6);
+        outputRow->addWidget(output,4);
+        outputLayout->addWidget(metrics);
+        outputLayout->addLayout(outputRow,1);
+        outputLayout->addWidget(statusBanner);
+        if (auto history=output->findChild<QPushButton*>("runHistory")) history->hide();
+        surface->addWidget(rail);
+        guardRail->setWidget(guardPage);
+        surface->addWidget(guardRail);
+        surface->addWidget(outputPane);
+        layout->addWidget(surface,1);
+    } else {
+        for (auto w:{single,regressionForm,guardCard,policyCard,metrics,queueCard}) {
+            w->setParent(&dialog);
+            w->hide();
+        }
+        for (auto w:QList<QWidget*>{advancedBox,helper,statusBanner,guardPage,guardRail,surface}) {
+            w->setParent(&dialog);
+            w->hide();
+        }
+        advanced->setParent(advancedBox);
+        registrationNote->setParent(advancedBox);
+        compiledNote->setParent(advancedBox);
+        relation->setParent(advancedBox);
+        relationHead->setParent(advancedBox);
+        originNote->setParent(advancedBox);
+        singleBody->addLayout(singleFields);
+        singleBody->addLayout(singleTop);
+        singleBody->addLayout(singleActions);
+        regBody->addLayout(regFields);
+        regBody->addLayout(regTop);
+        regBody->addLayout(regActions);
+        guardBody->addWidget(pendingMessage);
+        guardBody->addWidget(guardTable);
+        guardBody->addWidget(guardHelp);
+        guardBody->addLayout(guardActions);
+        policyBody->addLayout(commandControls);
+        metricsBody->addLayout(metricsHeader);
+        metricsHeader->addWidget(metricsTitle);
+        metricsHeader->addWidget(resultToggle);
+        metricsBody->addWidget(progress);
+        metricsBody->addWidget(stats);
+        queueBody->addLayout(queueHeader);
+        queueHeader->addWidget(queueMeta);
+        queueBody->addLayout(outputRow);
+        auto notice=new QHBoxLayout;
+        auto messages=new QVBoxLayout;
+        messages->setSpacing(3);
+        messages->addWidget(hint);
+        messages->addWidget(rule);
+        notice->addLayout(messages,1);
+        notice->addWidget(preview);
+        layout->addLayout(notice);
+        auto center=new QHBoxLayout;
+        center->setSpacing(18);
+        layout->addLayout(center,1);
+        rail->setFixedWidth(244);
+        settings->addWidget(section("运行设置"));
+        center->addWidget(rail);
+        outputLayout->addWidget(queue);
+        outputLayout->addWidget(output,1);
+        center->addWidget(outputPane,1);
+    }
     auto field=[&](QString title,QWidget* control,QString id) {
         auto text=new QLabel(title);
-        text->setObjectName("summary");
+        text->setObjectName(strict?"runField":"summary");
         text->setBuddy(control);
         control->setObjectName(id);
         control->setAccessibleName(title);
@@ -288,14 +867,22 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
     };
     auto target=new Choice;
     target->addItems({"all","comp","sim","regress","report","gui","cov_gui"});
-    field("目标",target,"target");
+    auto targetTitle=field("目标",target,"target");
     auto mode=new Choice;
     mode->addItems({"normal","fast","debug","coverage"});
     auto modeTitle=field("模式",mode,"mode");
-    auto jobs=new QSpinBox;
+    auto jobs=new QSpinBox(setup);
     jobs->setButtonSymbols(QAbstractSpinBox::PlusMinus);
     jobs->setRange(1,64);
-    auto jobsTitle=field("并发数",jobs,"jobs");
+    const auto projectKey=QString::fromLatin1(QCryptographicHash::hash(QFileInfo(projectRoot).canonicalFilePath().toUtf8(),
+                                                                      QCryptographicHash::Sha256).toHex());
+    const auto jobsKey="runPreferences/"+projectKey+"/jobs";
+    const auto savedJobs=QSettings("SVUT","Studio").value(jobsKey,"1").toString();
+    auto rawJobs=new QLineEdit(savedJobs,setup);
+    QWidget* jobsField=strict?static_cast<QWidget*>(rawJobs):static_cast<QWidget*>(jobs);
+    if (strict) jobs->hide();
+    else rawJobs->hide();
+    auto jobsTitle=field("并发数（1–64）",jobsField,"jobs");
     auto tc=new Choice;
     tc->setEditable(true);
     for (QJsonValue name : document["sync_meta"]["builtin_cases"].toArray()) tc->addItem(name.toString());
@@ -307,10 +894,10 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         }
         tc->addItem(name);
     }
-    QSet<QString> availableCases;
-    for (int i=0;i<tc->count();++i) availableCases.insert(tc->itemText(i));
-    availableCases.remove("all");
-    tc->addItem("all");
+    auto& availableCases=dialog.availableCases;
+    availableCases=configuredCases(document);
+    if (!strict) tc->addItem("all");
+    else { tc->setEditable(false); tc->setCurrentIndex(-1); }
     if (!run["case"].toString().isEmpty()) tc->setCurrentText(run["case"].toString());
     auto caseTitle=field("用例",tc,"testcase");
     auto seed=new QLineEdit(run["seed"].toString());
@@ -319,24 +906,151 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
     auto count=new QLineEdit(run["txn_num"].toString());
     count->setPlaceholderText("默认 100");
     auto countTitle=field("事务数",count,"count");
-    auto cases=new QLineEdit("all");
+    auto cases=new QLineEdit(strict?QString():QString("all"));
     auto casesTitle=field("回归用例    空格分隔",cases,"cases");
+    auto allCases=new QPushButton("选择全部可运行项");
+    allCases->setObjectName("allRunCases");
+    settings->addWidget(allCases);
+    auto workload=new QLabel;
+    workload->setObjectName("summary");
+    workload->setToolTip("实际并行数受许可证和内存限制。");
+    workload->setWordWrap(false);
+    settings->addWidget(workload);
     auto seeds=new QLineEdit("101 102 103 104 105");
     auto seedsTitle=field("回归种子",seeds,"seeds");
+    auto seedTools=new QPushButton("生成连续种子");
+    seedTools->setObjectName("seedRangeTools");
+    seedTools->setCheckable(true);
+    settings->addWidget(seedTools);
+    auto rangeBox=new QWidget;
+    auto range=new QHBoxLayout(rangeBox);
+    range->setContentsMargins(0,0,0,0);
+    range->setSpacing(5);
+    auto seedFrom=new QLineEdit("101"), seedCount=new QLineEdit("5");
+    seedFrom->setObjectName("firstRegressionSeed");
+    seedCount->setObjectName("regressionSeedCount");
+    seedFrom->setAccessibleName("起始种子");
+    seedFrom->setToolTip("起始种子（非负整数）");
+    seedCount->setAccessibleName("种子个数");
+    seedCount->setToolTip("连续种子个数（1–1000）");
+    auto fillSeeds=new QPushButton("填入");
+    fillSeeds->setObjectName("fillRegressionSeeds");
+    range->addWidget(seedFrom,2);
+    range->addWidget(seedCount,1);
+    range->addWidget(fillSeeds);
+    settings->addWidget(rangeBox);
+    QObject::connect(seedTools,&QPushButton::toggled,rangeBox,[rangeBox](bool expanded){
+        rangeBox->setEnabled(expanded);
+        rangeBox->setVisible(expanded);
+    });
+    QObject::connect(fillSeeds,&QPushButton::clicked,&dialog,[=]{
+        static const QRegularExpression figures("^[0-9]+$");
+        bool firstOK=false,countOK=false;
+        const auto first=seedFrom->text().toULongLong(&firstOK);
+        const auto amount=seedCount->text().toUInt(&countOK);
+        if (!firstOK || !countOK || !figures.match(seedFrom->text()).hasMatch() ||
+            !figures.match(seedCount->text()).hasMatch() || amount<1 || amount>1000 ||
+            first>std::numeric_limits<qulonglong>::max()-(amount-1)) {
+            state->setText("起始种子必须非负，连续种子个数必须为 1–1000，且序列不得溢出。");
+            return;
+        }
+        QStringList generated;
+        generated.reserve(amount);
+        for (uint i=0;i<amount;++i) generated.append(QString::number(first+i));
+        seeds->setText(generated.join(' ')); // only edits the form; never starts a run
+    });
     auto wave=new QCheckBox("波形"), cov=new QCheckBox("覆盖率");
     cov->setChecked(true);
     auto checks=new QHBoxLayout;
     checks->addWidget(wave);
     checks->addWidget(cov);
-    settings->addLayout(checks);
-    settings->addStretch();
-    const auto noticeText=hint->text();
-    const auto versionText=diskNotice(gui,document["sync_meta"].toObject(),dirty,stale);
-    auto updateNotice=[=]{
+    if (strict) {
+        auto place=[settings](QGridLayout* grid,QWidget* title,QWidget* widget,int row,int col,int span=1) {
+            settings->removeWidget(title);
+            settings->removeWidget(widget);
+            grid->addWidget(title,row,col);
+            grid->addWidget(widget,row,col+1,1,span);
+        };
+        auto move=[settings](QWidget* widget,QLayout* to) {
+            settings->removeWidget(widget);
+            to->addWidget(widget);
+        };
+        move(targetTitle,advancedFields);
+        move(target,advancedFields);
+        move(allCases,regTop);
+        place(singleFields,caseTitle,tc,0,0);
+        place(singleFields,seedTitle,seed,0,2);
+        place(singleFields,countTitle,count,0,4);
+        place(singleFields,modeTitle,mode,0,6);
+        singleFields->setColumnStretch(1,5);
+        for (auto col:{3,5,7}) singleFields->setColumnStretch(col,2);
+        casesTitle->setText("用例");
+        place(regFields,casesTitle,cases,0,0,5);
+        place(regFields,seedsTitle,seeds,1,0);
+        jobsTitle->setText("并行数");
+        place(regFields,jobsTitle,jobsField,1,3);
+        regFields->setColumnStretch(1,4);
+        regFields->setColumnStretch(4,1);
+        settings->removeWidget(seedTools);
+        regFields->addWidget(seedTools,1,2);
+        settings->removeWidget(rangeBox);
+        regFields->addWidget(rangeBox,2,0,1,6);
+        move(workload,regActions);
+        regActions->insertLayout(0,checks);
+        // Avoid a second source of transaction-count truth: the two cards
+        // edit exactly the same canonical field.
+        auto localCount=new QLineEdit(count->text());
+        localCount->setPlaceholderText(count->placeholderText());
+        regFields->addWidget(new QLabel("事务数"),1,5);
+        regFields->addWidget(localCount,1,6);
+        regFields->setColumnStretch(6,1);
+        QObject::connect(count,&QLineEdit::textChanged,localCount,&QLineEdit::setText);
+        QObject::connect(localCount,&QLineEdit::textChanged,count,&QLineEdit::setText);
+        cases->setPlaceholderText("从测试用例页选择，或填写已注册的用例名");
+        hint->setParent(&dialog);
+        hint->hide();
+    } else {
+        settings->addLayout(checks);
+        settings->addStretch();
+    }
+    auto updateNotice=[=,&dialog]{
         const auto policy=buildNotice(target->currentText(),mode->currentText());
-        hint->setText(policy.isEmpty()?noticeText:versionText);
+        const auto gui=dialog.view.document["gui"].toObject();
+        const auto description=diskNotice(gui,dialog.view.document["sync_meta"].toObject(),dialog.view.dirty,dialog.view.stale);
+        hint->setText(description);
+        hint->setProperty("pendingDisk",isPending());
+        pendingMessage->setText(description);
         rule->setText(policy);
         rule->setVisible(!policy.isEmpty());
+        if (strict) {
+            auto context=QString("选择用例后查看");
+            const auto selected=tc->currentText();
+            if (!selected.isEmpty()) {
+                context="未识别";
+                for (const QJsonValue item:gui["cases"].toArray()) {
+                    auto name=item["name"].toString();
+                    if (item["meta"]["origin"]!="external") {
+                        name=name.toLower();
+                        if (!name.startsWith("tc_")) name.prepend("tc_");
+                    }
+                    if (name!=selected) continue;
+                    const auto kind=item["kind"].toString();
+                    if (!kind.isEmpty()) context=kind+(isPending()?"（当前配置）":"");
+                    break;
+                }
+            }
+            relation->setText(context);
+            registrationNote->setText(isPending()?"磁盘版本待核对":"✓ 磁盘版本已核对");
+            registrationNote->setProperty("verified",!isPending());
+            registrationNote->style()->unpolish(registrationNote);
+            registrationNote->style()->polish(registrationNote);
+            guardTable->clear();
+            const auto revision=dialog.view.document["_revision"].toString();
+            new QTreeWidgetItem(guardTable,{"磁盘 SV","工程目录 / tb、rtl",
+                revision.isEmpty()?"版本暂未识别":"已加载版本 "+revision.left(12),"是"});
+            new QTreeWidgetItem(guardTable,{dialog.view.stale?"外部变化":"本地编辑 / 草稿",
+                "工作台当前配置","不自动回写或覆盖磁盘文件","否"});
+        }
     };
     auto update=[=]{
         const auto t=target->currentText();
@@ -345,65 +1059,202 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         auto show=[](bool enabled,QList<QWidget*> widgets){
             for (auto w:widgets) { w->setEnabled(enabled); w->setVisible(enabled); }
         };
-        show(reg,{cases,seeds,jobs,wave,cov,casesTitle,seedsTitle,jobsTitle});
-        show(single,{tc,seed,caseTitle,seedTitle});
-        show(t=="sim" || t=="all" || reg,{count,countTitle});
-        show(t=="comp" || reg || t=="sim" || t=="all",{mode,modeTitle});
+        show(strict || reg,{cases,seeds,jobsField,wave,cov,casesTitle,seedsTitle,jobsTitle});
+        show(strict,{allCases,workload,seedTools});
+        show(strict && seedTools->isChecked(),{rangeBox});
+        show(strict || single,{tc,seed,caseTitle,seedTitle});
+        show(strict || t=="sim" || t=="all" || reg,{count,countTitle});
+        show(strict || t=="comp" || reg || t=="sim" || t=="all",{mode,modeTitle});
     };
     QObject::connect(target,&QComboBox::currentTextChanged,&dialog,update);
     QObject::connect(mode,&QComboBox::currentTextChanged,&dialog,updateNotice);
+    if (strict) QObject::connect(tc,&QComboBox::currentTextChanged,&dialog,updateNotice);
     update();
     auto bar=new QHBoxLayout;
-    layout->addLayout(bar);
-    const auto sim=root+"/sim";
-    const auto html=sim+"/log/report.html";
-    auto button=[&](QString text,QString id){
+    auto mainActionBar=new QHBoxLayout;
+    if (!strict) layout->addLayout(bar);
+    const auto sim=projectRoot+"/sim";
+    const auto reportPath=[=,&last]{
+        return sim+"/log/"+(last.evidenceDir.isEmpty()?QString():last.evidenceDir+"/")+"report.html";
+    };
+    auto button=[&](QString text,QString id,QHBoxLayout* to=nullptr){
         auto b=new QPushButton(text);
         b->setObjectName(id);
         b->setAutoDefault(false);
-        bar->addWidget(b);
+        (to?to:bar)->addWidget(b);
         return b;
     };
     auto folder=button("日志目录","folder"), page=button("打开报告","report");
-    page->setEnabled(QFileInfo::exists(html));
-    auto rm=button("用例与 RM","runCase"), timing=button("查看协议时序","runTiming");
-    auto waveform=button("查看波形","waveform");
-    bar->addStretch();
-    auto ack=new QCheckBox("确认用磁盘 SV");
+    page->setEnabled(QFileInfo::exists(reportPath()));
+    auto rm=button("用例与 RM","runCase"), timing=button("查看配置时序","runTiming");
+    timing->setToolTip("这里打开配置中的理论时序，不代表实际失败拍。");
+    auto waveform=button("打开 UVD","waveform");
+    if (strict) {
+        waveform->setProperty("runPrimary",true);
+        bar->setContentsMargins(0,0,0,0);
+        bar->setSpacing(6);
+        output->mountRunLinks(bar);
+    } else bar->addStretch();
+    auto trust=new QCheckBox("确认运行此工程的自定义 Makefile");
+    trust->setObjectName("confirmMakefile");
+    trust->hide();
+    layout->addWidget(trust);
+    auto ack=new QCheckBox(strict?"我已核对差异，确认本次使用磁盘 SV":"确认用磁盘 SV");
     ack->setObjectName("ackDisk");
     ack->setVisible(pending);
-    bar->addWidget(ack);
-    auto cancel=button("停止","cancel"),start=button("▷  执行","start");
+    auto actionBar=strict?mainActionBar:bar;
+    if (strict) guardBody->insertWidget(guardBody->count()-1,ack);
+    else actionBar->addWidget(ack);
+    auto cancel=button(strict?"×  取消运行":"停止","cancel",actionBar);
+    auto start=button(strict?"▷  启动仿真":"▷  执行","start",actionBar);
+    if (strict) {
+        actionBar->removeWidget(cancel);
+        actionBar->removeWidget(start);
+        delete actionBar;
+        delete commandControls;
+        header->addWidget(cancel);
+        auto reviewVersion=new QPushButton("核对磁盘版本");
+        auto tuneRun=new QPushButton("调整运行设置");
+        guardActions->insertWidget(0,tuneRun);
+        singleTop->insertWidget(singleTop->count()-1,reviewVersion);
+        auto launchSingle=new QPushButton("▷  启动仿真");
+        auto launchBatch=new QPushButton("▷  启动回归");
+        for (auto b:{launchSingle,launchBatch}) b->setProperty("runPrimary",true);
+        singleActions->addStretch();
+        regActions->addStretch();
+        singleActions->addWidget(launchSingle);
+        regActions->addWidget(launchBatch);
+        guardActions->insertStretch(0);
+        const auto moveStart=[=](QHBoxLayout* slot){
+            if (slot->indexOf(start)>=0) return;
+            for (auto row:{singleActions,regActions,guardActions}) row->removeWidget(start);
+            slot->insertWidget(slot==guardActions?1:slot->count(),start);
+        };
+        auto inspectResults=std::make_shared<bool>(false);
+        auto configurationRequested=std::make_shared<bool>(last.state.isEmpty());
+        auto stagedSettings=std::make_shared<bool>(false);
+        dialog.updatePrimary=[=,&dialog,&last]{
+            const bool busy=dialog.inFlight, guarded=isPending();
+            const bool guardVisible=guarded && !*stagedSettings;
+            const bool showWork=busy || (!*configurationRequested && !last.state.isEmpty()) || *inspectResults;
+            if (busy || showWork) surface->setCurrentWidget(outputPane);
+            else if (guardVisible) surface->setCurrentWidget(guardRail);
+            else surface->setCurrentWidget(rail);
+            const bool queueMode=(busy || last.state=="已停止") && !*inspectResults &&
+                                 !last.regression.requestedPairs.isEmpty() && !output->evidenceMode();
+            queueCard->setVisible(queueMode);
+            metrics->setVisible(!last.regression.requestedPairs.isEmpty() && !output->evidenceMode());
+            metricsTitle->setVisible(queueMode);
+            progress->setVisible(queueMode);
+            stats->setVisible(queueMode);
+            completedMetrics->setVisible(!queueMode);
+            metrics->setMinimumHeight(queueMode?118:0);
+            metricsBody->setSpacing(queueMode?10:0);
+            metricsHeader->setSpacing(queueMode?10:0);
+            output->setRunPresentation(queueMode);
+            statusBanner->setVisible(queueMode);
+            statusBanner->setText(busy?"⚠  取消会停止整组进程，并清空待启动项。已完成项与日志保留。":
+                                       "✓  停止完成。已完成项与部分日志保留；未启动项不会自动恢复。");
+            statusBanner->setProperty("stopped",!busy);
+            statusBanner->style()->unpolish(statusBanner);
+            statusBanner->style()->polish(statusBanner);
+            resultToggle->setVisible(!busy && last.state=="已停止");
+            resultToggle->setText(*inspectResults?"返回任务队列":"查看回归结果");
+            ack->setVisible(guardVisible && !showWork);
+            returnCases->setVisible(guardVisible && !showWork);
+            reviewVersion->setVisible(guarded && *stagedSettings && !showWork);
+            openHistory->setVisible(!busy && !(guardVisible && !showWork));
+            changeSettings->setVisible(!busy && showWork);
+            cancel->setVisible(busy);
+            const auto selectedTarget=target->currentText();
+            const bool batch=selectedTarget=="regress";
+            const auto launchLabel=selectedTarget=="comp"?QString("▷  编译"):
+                selectedTarget=="report"?QString("▷  生成报告"):
+                selectedTarget=="gui"?QString("▷  打开 UVD"):
+                selectedTarget=="cov_gui"?QString("▷  打开覆盖率"):
+                batch?QString("▷  启动回归"):QString("▷  启动仿真");
+            moveStart(guardVisible?guardActions:batch?regActions:singleActions);
+            launchSingle->setVisible(batch);
+            launchBatch->setVisible(!batch);
+            start->setText(guardVisible?QString("按磁盘版本运行"):launchLabel);
+        };
+        QObject::connect(target,&QComboBox::currentTextChanged,&dialog,[&dialog]{ dialog.updatePrimary(); });
+        QObject::connect(launchSingle,&QPushButton::clicked,&dialog,[=]{target->setCurrentText("all");start->click();});
+        QObject::connect(launchBatch,&QPushButton::clicked,&dialog,[=]{target->setCurrentText("regress");start->click();});
+        QObject::connect(tuneRun,&QPushButton::clicked,&dialog,[=,&dialog]{
+            *stagedSettings=true;
+            dialog.updatePrimary();
+        });
+        QObject::connect(reviewVersion,&QPushButton::clicked,&dialog,[=,&dialog]{
+            *stagedSettings=false;
+            dialog.updatePrimary();
+        });
+        QObject::connect(openHistory,&QPushButton::clicked,&dialog,[=]{if(onJump) onJump({Jump::RunHistory,{},{}});});
+        QObject::connect(returnCases,&QPushButton::clicked,&dialog,[=]{if(onJump) onJump({Jump::CaseList,{},{}});});
+        QObject::connect(resultToggle,&QPushButton::clicked,&dialog,[=,&dialog]{
+            *inspectResults=!*inspectResults;
+            dialog.updatePrimary();
+        });
+        dialog.configure=[=,&dialog](bool staged){
+            *inspectResults=false;
+            *configurationRequested=true;
+            *stagedSettings=staged;
+            output->leaveEvidence();
+            dialog.updatePrimary();
+        };
+        QObject::connect(changeSettings,&QPushButton::clicked,&dialog,[&dialog]{dialog.configure(false);});
+        QObject::connect(start,&QPushButton::clicked,&dialog,[=]{
+            *inspectResults=false;
+            *configurationRequested=false;
+        });
+        output->onEvidenceMode=[&dialog]{dialog.updatePrimary();};
+        // Keep the canonical run controls available to cross-page actions and
+        // test drivers even when the form is not the active page.
+        dialog.updatePrimary();
+    }
     cancel->setEnabled(false);
     start->setEnabled(!pending);
-    QObject::connect(ack,&QCheckBox::toggled,start,&QPushButton::setEnabled);
+    QObject::connect(ack,&QCheckBox::toggled,&dialog,[=,&dialog](bool yes){
+        dialog.confirmation=yes?gateKey(dialog.view):QByteArray();
+        start->setEnabled(dialog.canLeave() && (!isPending() || yes));
+    });
     QObject::connect(ack,&QCheckBox::toggled,output,&Diagnostics::allowReplay);
+    QObject::connect(trust,&QCheckBox::toggled,&dialog,[&dialog](bool checked){
+        dialog.acceptedMake=checked?dialog.pendingMake:QString();
+    });
+    if (strict) {
+        const auto resetAck=[ack]{ if (ack->isChecked()) ack->setChecked(false); };
+        for (auto combo:{target,mode,tc}) QObject::connect(combo,&QComboBox::currentTextChanged,&dialog,resetAck);
+        for (auto field:{seed,count,cases,seeds,rawJobs}) QObject::connect(field,&QLineEdit::textChanged,&dialog,resetAck);
+        for (auto field:{wave,cov}) QObject::connect(field,&QCheckBox::toggled,&dialog,resetAck);
+    }
     QObject::connect(folder,&QPushButton::clicked,&dialog,[=]{QDesktopServices::openUrl(QUrl::fromLocalFile(sim+"/log"));});
-    QObject::connect(page,&QPushButton::clicked,&dialog,[=]{QDesktopServices::openUrl(QUrl::fromLocalFile(html));});
-    auto navigate=[&](Jump::Target where){
-        jump={where,output->testcase(),output->failureContext()};
-        dialog.reject();
+    QObject::connect(page,&QPushButton::clicked,&dialog,[=]{QDesktopServices::openUrl(QUrl::fromLocalFile(reportPath()));});
+    auto navigate=[=](Jump::Target where){
+        if (onJump) onJump({where,output->testcase(),output->failureContext()});
     };
-    auto links=[&](bool enabled){
+    auto links=[=,&last](bool enabled){
         preview->setEnabled(enabled);
-        rm->setEnabled(enabled && owner && !last.command.isEmpty());
+        rm->setEnabled(enabled && allowJump && !last.command.isEmpty());
         timing->setEnabled(rm->isEnabled());
         waveform->setEnabled(enabled && !last.command.isEmpty());
         ack->setEnabled(enabled);
-        output->allowReplay(enabled && (!pending || ack->isChecked()));
+        output->allowReplay(enabled && (!isPending() || ack->isChecked()));
     };
     links(true);
-    QObject::connect(preview,&QPushButton::clicked,&dialog,[&]{navigate(Jump::Preview);});
-    QObject::connect(rm,&QPushButton::clicked,&dialog,[&]{navigate(Jump::Case);});
-    QObject::connect(timing,&QPushButton::clicked,&dialog,[&]{navigate(Jump::Timing);});
-    QObject::connect(waveform,&QPushButton::clicked,&dialog,[&]{
-        if (output->testcase().isEmpty()) {
+    QObject::connect(preview,&QPushButton::clicked,&dialog,[=]{navigate(Jump::Preview);});
+    QObject::connect(rm,&QPushButton::clicked,&dialog,[=]{navigate(Jump::Case);});
+    QObject::connect(timing,&QPushButton::clicked,&dialog,[=]{navigate(Jump::Timing);});
+    QObject::connect(waveform,&QPushButton::clicked,&dialog,[=,&last]{
+        const auto tcName=output->testcase().isEmpty()?last.testcase:output->testcase();
+        const auto seedName=output->seed().isEmpty()?last.seed:output->seed();
+        if (tcName.isEmpty()) {
             state->setText("请先选择用例和种子");
             return;
         }
         target->setCurrentText("gui");
-        tc->setCurrentText(output->testcase());
-        seed->setText(output->seed());
+        tc->setCurrentText(tcName);
+        seed->setText(seedName);
         start->click();
     });
     auto& proc=dialog.process;
@@ -418,39 +1269,119 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         args->flags|=CREATE_SUSPENDED;
     });
 #endif
-    QStringDecoder decoder(QStringDecoder::Utf8);
-    auto drain=[&]{output->feed(decoder.decode(proc.readAllStandardOutput()));};
+    QHash<RunPair,QTreeWidgetItem*>* queueRows=new QHash<RunPair,QTreeWidgetItem*>;
+    // The bounded display does not truncate the actual requested task set.
+    QObject::connect(queue,&QObject::destroyed,[queueRows]{delete queueRows;});
+    auto refreshQueue=[=,&last,&dialog] {
+        const auto& reg=last.regression;
+        queue->setVisible(strict && !queueRows->empty());
+        if (strict) {
+            progress->setRange(0,qMax(1,reg.total));
+            progress->setValue(reg.completed);
+            stats->setText(QString("%1 已完成 / %2 项    ·    %3 已通过    ·    %4 未通过    ·    并行数 %5")
+                .arg(reg.completed).arg(reg.total).arg(reg.passed).arg(reg.unpassed())
+                .arg(qMin(reg.total,rawJobs->text().toInt())));
+            const auto runLabel=reg.runId.isEmpty()?QString():("R-"+reg.runId.left(8)+"    ·    ");
+            metricsTitle->setText(runLabel+(dialog.inFlight?"正在回归":reg.stopped?"已停止":"本次回归结果"));
+            queueMeta->setText("seed    "+seeds->text().simplified());
+            metricNumbers[0]->setText(QString("%1 / %2").arg(reg.completed).arg(reg.total));
+            metricNumbers[1]->setText(QString::number(reg.passed));
+            metricNumbers[2]->setText(QString::number(reg.unpassed()));
+            metricNumbers[3]->setText(QString::number(qMin(reg.total,rawJobs->text().toInt())));
+            metricNumbers[4]->setText(dialog.clock.isValid()?QString::number(dialog.clock.elapsed()/1000.0,'f',1)+" s":"—");
+        }
+        for (auto it=queueRows->cbegin();it!=queueRows->cend();++it)
+            it.value()->setText(2,reg.taskStates.value(it.key(),"待分配"));
+        const bool active=dialog.inFlight && dialog.requestTarget=="regress";
+        if (active && reg.total>0)
+            state->setText(QString("回归中    %1 / %2").arg(reg.completed).arg(reg.total));
+    };
+    auto queueTimer=new QTimer(&dialog);
+    queueTimer->setInterval(125);
+    QObject::connect(queueTimer,&QTimer::timeout,&dialog,refreshQueue);
+    auto& decoder=dialog.decoder;
+    auto drain=[output,&decoder,&proc,&dialog]{
+        const QString text=decoder.decode(proc.readAllStandardOutput());
+        if (dialog.singleTarget) {
+            dialog.passLine+=text;
+            for (qsizetype end;(end=dialog.passLine.indexOf(u'\n'))>=0;) {
+                const auto line=dialog.passLine.left(end);
+                static const QRegularExpression pass(R"(\[TB_TOP\] SIMULATION PASS +\|)");
+            if (pass.match(line).hasMatch()) ++dialog.passMarkers;
+                dialog.passLine.remove(0,end+1);
+            }
+            if (dialog.passLine.size()>8192) dialog.passLine=dialog.passLine.right(8192);
+        }
+        output->feed(text);
+    };
     auto highlightStatus=[state](bool failed){
         state->setProperty("problem",failed);
         state->style()->unpolish(state);
         state->style()->polish(state);
     };
-    Build compiling;
-    QStringList afterCompile;
-    struct ReplayQueue {
-        QList<RunPair> pairs;
-        int started=0, problems=0, skipped=0;
-    } replay;
-    std::function<void()> runNext;
-    auto finish=[&](QString text,bool completed=false){
+    auto& compiling=dialog.compiling;
+    auto& afterCompile=dialog.afterCompile;
+    auto& replay=dialog.replay;
+    auto& runNext=dialog.runNext;
+    auto finish=[=,&dialog,&last,&compiling,&afterCompile,&replay,&runNext](QString text,bool completed=false){
         compiling={};
         afterCompile.clear();
-        if (text!="执行完成") last.normalBuild.clear();
+        if (!text.startsWith("执行完成")) last.normalBuild.clear();
         dialog.stopping=false;
         dialog.group=0;
 #ifdef Q_OS_WIN
         dialog.release((target->currentText()=="gui" || target->currentText()=="cov_gui") && text=="执行完成");
 #endif
-        last.history.prepend(QDateTime::currentDateTime().toString("MM-dd  HH:mm:ss")+"    "+text+
-            "    "+last.command+"\n\n"+last.tail.right(128*1024));
-        if (last.history.size()>8) last.history.removeLast();
+        auto& reg=last.regression;
+        if (strict && !reg.requestedPairs.empty() && last.replayDir.isEmpty() && dialog.requestTarget=="regress") {
+            const bool stopped=text=="已停止";
+            reg.stopped=stopped;
+            for (const auto& pair:reg.requestedPairs) {
+                if (reg.completedPairs.contains(pair)) continue;
+                const auto old=reg.taskStates.value(pair);
+                if (old=="PASS" || old=="FAIL" || old=="ERROR" || old=="TIMEOUT" || old=="UNCHECKED") continue;
+                reg.taskStates[pair]=stopped ? (!reg.eventStream?"中止 · 启动未核实":
+                     old=="运行中"?"已停止":"已取消") : "未完成 · 核对日志";
+            }
+            queueTimer->stop();
+            if (!replayBlock(projectRoot,readDiskInputs(projectRoot),reg).isEmpty())
+                reg.sourceInputs.clear(); // observed changes during the producing run invalidate replay proof
+            refreshQueue();
+        }
+        const auto subdir=last.replayDir.isEmpty()?last.evidenceDir:last.replayDir;
+        if (strict && !subdir.isEmpty() &&
+            (dialog.requestTarget=="all" || dialog.requestTarget=="sim" ||
+             dialog.requestTarget=="replay" || dialog.requestTarget=="regress") &&
+            text!="已停止" && QFileInfo::exists(projectRoot+"/sim/wave/"+subdir)) {
+            const auto proof=databaseIdentity(projectRoot,dialog.startedAt);
+            if (!proof.isEmpty()) {
+                dialog.designProofs.insert(subdir,proof);
+                snapshotWaves(projectRoot,subdir,last,dialog.waveProofs);
+            }
+        }
+        if (!last.command.isEmpty()) {
+            if (strict && dialog.requestTarget!="gui" && dialog.requestTarget!="report" &&
+                dialog.requestTarget!="cov_gui") snapshotLogs(projectRoot,last);
+            if (strict && !storeRunHistory(projectRoot,last,dialog.requestTarget,text,
+                                           dialog.clock.isValid()?dialog.clock.elapsed():0,dialog.exitCode))
+                text+=" · 历史仅保留在本次会话";
+            last.history.prepend(QDateTime::currentDateTime().toString("yyyy-MM-dd  HH:mm:ss")+"    "+text+
+                "    "+last.command+"\n\n"+last.tail.right(128*1024));
+            if (last.history.size()>8) last.history.removeLast();
+        }
         if (!replay.pairs.empty()) {
             if (completed) {
-                if (text!="执行完成") ++replay.problems;
-                if (replay.started<replay.pairs.size()) return runNext();
-                text=QString("调试 %1 项    异常 %2    跳过 %3")
-                    .arg(replay.started).arg(replay.problems).arg(replay.skipped);
-                last.failed=replay.problems>0 || replay.skipped>0;
+                if (!text.startsWith("执行完成") || last.failed) ++replay.problems;
+                if (replay.started<replay.pairs.size()) {
+                    const auto block=strict?replayBlock(projectRoot,readDiskInputs(projectRoot),reg):QString();
+                    if (block.isEmpty()) return runNext();
+                    text=block;
+                    last.failed=true;
+                } else {
+                    text=QString("调试 %1 项    异常 %2    跳过 %3")
+                        .arg(replay.started).arg(replay.problems).arg(replay.skipped);
+                    last.failed=replay.problems>0 || replay.skipped>0;
+                }
             }
             replay={}; // Stop, launch error and crash also discard the remaining pairs.
         }
@@ -459,26 +1390,31 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         state->setText(text);
         state->setToolTip(text.toHtmlEscaped());
         setup->setEnabled(true);
+        dialog.inFlight=false;
+        if (strict) refreshQueue();
+        if (dialog.updatePrimary) dialog.updatePrimary();
+        if (onBusy) onBusy(false);
+        if (strict) ack->setChecked(false); // A disk acknowledgement is per request.
         links(true);
-        start->setEnabled(!pending || ack->isChecked());
+        start->setEnabled(!isPending() || ack->isChecked());
         cancel->setEnabled(false);
-        page->setEnabled(QFileInfo::exists(html));
+        page->setEnabled(QFileInfo::exists(reportPath()));
     };
-    auto check=[&](auto done){
+    auto check=[=,&dialog](auto done){
         auto watch=new QFutureWatcher<Build>(&dialog);
         dialog.checking=watch;
         cancel->setEnabled(true);
         state->setText("正在核对编译输入和产物…");
-        QObject::connect(watch,&QFutureWatcher<Build>::finished,&dialog,[&,watch,done]{
+        QObject::connect(watch,&QFutureWatcher<Build>::finished,&dialog,[=,&dialog]{
             watch->deleteLater();
             if (dialog.checking!=watch) return;
             dialog.checking=nullptr;
             cancel->setEnabled(false);
             done(watch->result());
         });
-        watch->setFuture(QtConcurrent::run(inspectBuild,root));
+        watch->setFuture(QtConcurrent::run(inspectBuild,projectRoot));
     };
-    auto launch=[&](const QStringList& args,QString note=QString()){
+    auto launch=[=,&dialog,&last,&decoder,&replay,&proc](const QStringList& args,QString note=QString()){
         // The displayed command must match the actual target, including
         // fallback to all. Never pass the display string through a shell.
         auto display=args;
@@ -500,13 +1436,25 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
                        QString("正在调试    %1 / %2").arg(replay.started).arg(replay.pairs.size()));
         proc.start("make",args);
     };
-    runNext=[&]{
+    runNext=[=,&last,&replay,&dialog]{
+        dialog.clock.restart();
+        dialog.startedAt=QDateTime::currentDateTime();
+        dialog.exitCode=-1;
         const auto pair=replay.pairs.at(replay.started++);
         auto history=std::move(last.history);
         auto original=std::move(last.regression);
+        const auto evidenceDir=last.evidenceDir;
+        const auto revision=last.regression.sourceRevision;
+        auto originalDigests=std::move(last.logDigests);
         last={};
         last.history=std::move(history);
         last.regression=std::move(original);
+        last.evidenceDir=evidenceDir;
+        last.revision=revision;
+        last.evidenceRevision=revision;
+        last.parentEvidenceRun=last.regression.runId;
+        last.logDigests=std::move(originalDigests);
+        last.runId=QUuid::createUuid().toString(QUuid::WithoutBraces);
         last.testcase=pair.first;
         last.seed=pair.second;
         last.replayDir="replay-"+QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -520,16 +1468,36 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
                          "WAVE=1","COV=0","LOG_DIR=log/"+last.replayDir,"WAVE_DIR=wave/"+last.replayDir};
         if (!last.regression.transactions.isEmpty()) args<<"TXN_NUM="+last.regression.transactions;
         cancel->setEnabled(false);
+        if (strict) dialog.process.setProcessEnvironment(environment());
         launch(args,QString("调试 %1 / %2    %3    SEED=%4")
                .arg(replay.started).arg(replay.pairs.size()).arg(pair.first,pair.second));
     };
-    auto enqueue=[&](bool selected){
+    auto enqueue=[=,&dialog,&last,&availableCases,&replay,&runNext](bool selected){
         if (!start->isEnabled() || !last.regression.requested || (selected && !output->hasSelection())) return;
         // Pairs come only from the strict result parser. Never use the editable
         // combo's current text as proof that an old case still exists.
+        auto registry=availableCases;
+        if (strict) {
+            if (snapshot) dialog.refresh(snapshot());
+            if (!start->isEnabled()) return;
+            const auto disk=readDiskInputs(projectRoot);
+            if (!disk.error.isEmpty() || disk.revision!=dialog.view.document["_revision"]) {
+                highlightStatus(true);
+                state->setText("磁盘版本无法核对，请重新加载后重试");
+                return;
+            }
+            const auto block=replayBlock(projectRoot,disk,last.regression);
+            if (!block.isEmpty()) {
+                highlightStatus(true);
+                state->setText(block);
+                state->setToolTip(block.toHtmlEscaped());
+                return;
+            }
+            registry=disk.registered;
+        }
         const auto candidates=selected ? QList<RunPair>{{output->testcase(),output->seed()}} : last.regression.retries;
         for (const auto& pair:candidates) {
-            if (availableCases.contains(pair.first)) replay.pairs.append(pair);
+            if (registry.contains(pair.first)) replay.pairs.append(pair);
             else ++replay.skipped;
         }
         if (replay.pairs.empty()) {
@@ -543,19 +1511,29 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         setup->setEnabled(false);
         start->setEnabled(false);
         highlightStatus(false);
+        dialog.inFlight=true;
+        if (dialog.updatePrimary) dialog.updatePrimary();
+        dialog.singleTarget=false;
+        dialog.requestTarget="replay";
+        dialog.exitCode=-1;
+        dialog.clock.restart();
+        dialog.passMarkers=0;
+        dialog.passLine.clear();
+        if (onBusy) onBusy(true);
         runNext();
     };
-    QObject::connect(output->debugSelected,&QPushButton::clicked,&dialog,[&]{enqueue(true);});
-    QObject::connect(output->retryFailed,&QPushButton::clicked,&dialog,[&]{enqueue(false);});
+    QObject::connect(output->debugSelected,&QPushButton::clicked,&dialog,[=]{enqueue(true);});
+    QObject::connect(output->retryFailed,&QPushButton::clicked,&dialog,[=]{enqueue(false);});
     QObject::connect(&proc,&QProcess::readyReadStandardOutput,&dialog,drain);
-    QObject::connect(&proc,&QProcess::errorOccurred,&dialog,[&](QProcess::ProcessError error){
+    QObject::connect(&proc,&QProcess::errorOccurred,&dialog,[=,&proc](QProcess::ProcessError error){
         if (error==QProcess::FailedToStart) {
             output->finish();
             finish("无法启动 make    "+proc.errorString());
         }
     });
-    QObject::connect(&proc,&QProcess::finished,&dialog,[&](int rc,QProcess::ExitStatus how){
+    QObject::connect(&proc,&QProcess::finished,&dialog,[=,&dialog,&last,&compiling,&afterCompile](int rc,QProcess::ExitStatus how){
         drain();
+        if (!dialog.stopping) dialog.exitCode=how==QProcess::NormalExit?rc:-1;
         if (!dialog.stopping && how==QProcess::NormalExit && !rc && !compiling.inputs.empty()) {
             dialog.group=0;
 #ifdef Q_OS_WIN
@@ -563,7 +1541,7 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
 #endif
             output->feed("\n");
             if (!last.failed) {
-                check([&](const Build& built) {
+                check([=,&last,&compiling,&afterCompile](const Build& built) {
                     if (built.inputs!=compiling.inputs || built.binary.empty() || built.binary==compiling.binary) {
                         output->feed("编译期间输入发生变化，或未生成新的可执行文件。请核对后重新编译。\n");
                         output->finish();
@@ -587,9 +1565,16 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
             finish("进程异常结束");
         } else if (rc!=0) finish(QString("执行失败    返回码 %1").arg(rc),true);
         else if (last.failed) finish("执行完成    日志含未通过项",true);
+        else if (strict && dialog.requestTarget=="regress" && last.regression.requested &&
+                 (!last.regression.total || last.regression.completed!=last.regression.total))
+            finish("执行结束    回归结果不完整",true);
+        else if (strict && dialog.singleTarget &&
+                 dialog.passMarkers+int(QRegularExpression(R"(\[TB_TOP\] SIMULATION PASS +\|)")
+                     .match(dialog.passLine).hasMatch())!=1)
+            finish("执行完成    未确认仿真通过",true);
         else finish("执行完成",true);
     });
-    QObject::connect(&proc,&QProcess::started,&dialog,[&]{
+    QObject::connect(&proc,&QProcess::started,&dialog,[=,&dialog,&proc]{
         dialog.group=proc.processId();
 #ifdef Q_OS_WIN
         if (!dialog.attach()) {
@@ -600,7 +1585,7 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
 #endif
         cancel->setEnabled(true);
     });
-    QObject::connect(cancel,&QPushButton::clicked,&dialog,[&]{
+    QObject::connect(cancel,&QPushButton::clicked,&dialog,[=,&dialog,&last,&proc]{
         if (dialog.checking) {
             // The worker owns only a path. Its eventual result must never
             // start make after a cancellation, even if another run has begun.
@@ -619,7 +1604,7 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
 #else
         TerminateJobObject(dialog.job,1);
 #endif
-        QTimer::singleShot(1200,&dialog,[&,id]{
+        QTimer::singleShot(1200,&dialog,[=,&dialog,&proc]{
 #ifdef Q_OS_UNIX
             // The make leader may exit before an unresponsive simulator.
             ::kill(-id,SIGKILL);
@@ -627,12 +1612,35 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
             if (proc.processId()==id) proc.kill();
 #endif
             if (proc.state()==QProcess::NotRunning) finish("已停止");
-            else QObject::connect(&proc,&QProcess::finished,&dialog,[&]{finish("已停止");},Qt::SingleShotConnection);
+            else QObject::connect(&proc,&QProcess::finished,&dialog,[=,&dialog,&last,&compiling,&afterCompile]{finish("已停止");},Qt::SingleShotConnection);
         });
     });
-    QObject::connect(start,&QPushButton::clicked,&dialog,[&]{
-        if (dialog.checking || proc.state()!=QProcess::NotRunning || dialog.stopping) return;
+    QObject::connect(start,&QPushButton::clicked,&dialog,[=,&dialog,&last,&proc,&compiling,&afterCompile]{
+        if (!dialog.canLeave()) return;
+        if (strict && snapshot) dialog.refresh(snapshot());
+        if (isPending() && (!ack->isChecked() || dialog.confirmation!=gateKey(dialog.view))) return;
         const auto t=target->currentText();
+        DiskInputs disk;
+        auto invalid=[=](const QString& error){
+            highlightStatus(true);
+            state->setText(error);
+            state->setToolTip(error.toHtmlEscaped());
+        };
+        if (strict) {
+            disk=readDiskInputs(projectRoot);
+            if (!disk.error.isEmpty()) return invalid("无法核对磁盘工程    "+disk.error);
+            if (disk.revision!=dialog.view.document["_revision"]) {
+                ack->setChecked(false);
+                return invalid("磁盘版本已变化，请重新加载后重试");
+            }
+            if (!disk.standard && disk.makeIdentity!=dialog.acceptedMake) {
+                dialog.pendingMake=disk.makeIdentity;
+                trust->setChecked(false);
+                trust->show();
+                return invalid("此操作将执行工程自定义命令。核对 Makefile 后确认。");
+            }
+            if (disk.standard) trust->hide();
+        }
         QStringList args{t,"MODE="+mode->currentText()};
         auto append=[&](QString key,QString value,QString pattern,bool optional=false){
             value=value.simplified();
@@ -646,35 +1654,127 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
             return true;
         };
         const QString name="[A-Za-z_][A-Za-z0-9_]*";
-        if (tc->isEnabled() && (!append("TC",tc->currentText(),name) ||
-            !append("SEED",seed->text(),"[0-9]+",true))) return;
-        if (count->isEnabled() && !append("TXN_NUM",count->text(),"[1-9][0-9]*",true)) return;
+        const bool attachesCase=t=="all" || t=="sim" || t=="gui" || t=="cov_gui";
+        const bool attachesCount=t=="all" || t=="sim" || t=="regress";
+        if (attachesCase) {
+            if (!append("TC",tc->currentText(),name) || !append("SEED",seed->text(),"[0-9]+",true)) return;
+            if (strict && !disk.registered.contains(tc->currentText()))
+                return invalid("该用例未在磁盘注册，请回写或选择已注册用例");
+        }
+        if (attachesCount && !append("TXN_NUM",count->text(),"[1-9][0-9]*",true)) return;
         if (t=="regress") {
-            if (!append("REGRESS_TCS",cases->text(),name+"( "+name+")*") ||
-                !append("REGRESS_SEEDS",seeds->text(),"[0-9]+( [0-9]+)*")) return;
-            args<<"REGRESS_JOBS="+QString::number(jobs->value())
-                <<"REGRESS_WAVE="+QString::number(wave->isChecked())
+            auto names=cases->text().simplified().split(' ',Qt::SkipEmptyParts);
+            auto seedTokens=seeds->text().simplified().split(' ',Qt::SkipEmptyParts);
+            names.removeDuplicates();
+            seedTokens.removeDuplicates(); // text tokens; preserve leading zeroes
+            if (!append("REGRESS_TCS",names.join(' '),name+"( "+name+")*") ||
+                !append("REGRESS_SEEDS",seedTokens.join(' '),"[0-9]+( [0-9]+)*")) return;
+            const auto jobText=strict?rawJobs->text():QString::number(jobs->value());
+            static const QRegularExpression jobPattern("^(?:[1-9]|[1-5][0-9]|6[0-4])$");
+            if (!jobPattern.match(jobText).hasMatch()) return invalid("并发数必须为 1–64 的整数，无前导零");
+            if (strict) {
+                for (const auto& n:names) if (!disk.registered.contains(n))
+                    return invalid("无法回归未注册或失效的磁盘用例    "+n);
+                if (!disk.standard) return invalid("当前 Makefile 未通过名单与种子传递核验，未启动回归");
+                const auto currentEnv=environment();
+                for (const auto key:{"MAKEFLAGS","MFLAGS","GNUMAKEFLAGS","MAKEFILES"})
+                    if (!currentEnv.value(key).isEmpty())
+                        return invalid(QString("外部 %1 可能更改回归规则；已阻止运行").arg(key));
+                QSet<QString> numericalSeeds;
+                for (const auto& token:seedTokens) {
+                    auto normalized=token;
+                    while (normalized.size()>1 && normalized.front()==u'0') normalized.removeFirst();
+                    if (numericalSeeds.contains(normalized))
+                        return invalid("存在数值相同但拼写不同的种子，请保留一种写法");
+                    numericalSeeds.insert(normalized);
+                }
+                if (seedTokens.size()>1000 || names.size()>10000/seedTokens.size() ||
+                    names.join(' ').toUtf8().size()+seedTokens.join(' ').toUtf8().size()>20000)
+                    return invalid("任务或参数过多，请拆批回归");
+            }
+            args<<"REGRESS_JOBS="+jobText<<"REGRESS_WAVE="+QString::number(wave->isChecked())
                 <<"REGRESS_COV="+QString::number(cov->isChecked());
+        }
+        QString explicitWave;
+        if (strict && t=="gui") {
+            const RunPair pair{tc->currentText(),seed->text().simplified()};
+            auto sub=last.regression.debugDirs.value(pair);
+            if (sub.isEmpty()) sub=last.evidenceDir;
+            explicitWave=verifiedWaveDirectory(projectRoot,sub,pair,dialog.designProofs,dialog.waveProofs);
+            if (!disk.standard || explicitWave.isEmpty()) {
+                return invalid("无法核对对应波形与编译数据库（未采集、已变化或超过校验上限）。请按原种子采集后重试。");
+            }
         }
         auto history=std::move(last.history);
         auto proof=std::move(last.normalBuild);
         RegressionRecord original;
-        QString waveDir;
-        if (t=="gui" && last.regression.requested) {
-            original=std::move(last.regression);
-            waveDir=original.debugDirs.value({tc->currentText().simplified(),seed->text().simplified()});
-            if (!waveDir.isEmpty()) args<<"WAVE_DIR=wave/"+waveDir;
+        QString evidenceDir, evidenceRevision, parentEvidenceRun;
+        const auto runId=QUuid::createUuid().toString(QUuid::WithoutBraces);
+        if (strict && disk.standard && (t=="regress" || t=="all" || t=="sim" || t=="comp")) {
+            evidenceDir="run-"+runId;
+            evidenceRevision=disk.revision.toString();
+            args<<"LOG_DIR=log/"+evidenceDir<<"WAVE_DIR=wave/"+evidenceDir;
+        } else if (strict && disk.standard && (t=="report" || t=="gui" || t=="cov_gui")) {
+            evidenceDir=last.evidenceDir;
+            evidenceRevision=last.evidenceRevision;
+            parentEvidenceRun=last.parentEvidenceRun.isEmpty()?last.runId:last.parentEvidenceRun;
+            if (t=="report" && !evidenceDir.isEmpty()) args<<"LOG_DIR=log/"+evidenceDir;
         }
+        auto env=strict?environment():proc.processEnvironment();
+        if (strict && t=="regress") env.insert("SVUT_RUN_EVENTS",runId);
+        else env.remove("SVUT_RUN_EVENTS");
+        proc.setProcessEnvironment(env);
+        QString waveDir;
+        QHash<QString,QByteArray> savedDigests;
+        if ((t=="gui" || (strict && (t=="report" || t=="cov_gui"))) && last.regression.requested) {
+            original=std::move(last.regression);
+            savedDigests=std::move(last.logDigests);
+            if (!strict) waveDir=original.debugDirs.value({tc->currentText().simplified(),seed->text().simplified()});
+        }
+        if (strict) waveDir=explicitWave;
+        if (!waveDir.isEmpty()) args<<"WAVE_DIR=wave/"+waveDir;
         last={};
+        last.runId=runId;
+        last.evidenceDir=evidenceDir;
+        last.evidenceRevision=evidenceRevision;
+        last.parentEvidenceRun=parentEvidenceRun;
+        last.logDigests=std::move(savedDigests);
+        last.revision=disk.revision.toString();
+        queueRows->clear();
+        queue->clear();
+        dialog.requestTarget=t;
+        dialog.exitCode=-1;
+        dialog.clock.restart();
+        dialog.startedAt=QDateTime::currentDateTime();
         if (t=="regress") {
             last.regression.requested=true;
             last.regression.transactions=count->text().simplified();
+            if (strict) {
+                QSettings("SVUT","Studio").setValue(jobsKey,rawJobs->text());
+                auto names=cases->text().simplified().split(' ',Qt::SkipEmptyParts);
+                auto tokens=seeds->text().simplified().split(' ',Qt::SkipEmptyParts);
+                names.removeDuplicates();
+                tokens.removeDuplicates();
+                last.regression.runId=runId;
+                last.regression.sourceRevision=disk.revision.toString();
+                last.regression.sourceMake=disk.makeIdentity;
+                last.regression.sourceInputs=regressSourceInputs(projectRoot);
+                last.regression.total=int(names.size()*tokens.size());
+                for (const auto& n:names) for (const auto& seed:tokens) {
+                    const RunPair pair{n,seed};
+                    last.regression.requestedPairs.append(pair);
+                    last.regression.taskStates.insert(pair,"待分配");
+                    if (queueRows->size()<2000) queueRows->insert(pair,new QTreeWidgetItem(queue,{n,seed,"待分配"}));
+                }
+                queueTimer->start();
+            }
         } else if (original.requested) {
             last.regression=std::move(original);
             last.replayDir=waveDir;
         }
         last.history=std::move(history);
-        if (tc->isEnabled()) {
+        refreshQueue();
+        if (attachesCase) {
             last.testcase=tc->currentText().simplified();
             last.seed=seed->text().simplified();
         }
@@ -682,21 +1782,27 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
         setup->setEnabled(false);
         start->setEnabled(false);
         highlightStatus(false);
+        dialog.inFlight=true;
+        if (dialog.updatePrimary) dialog.updatePrimary();
+        dialog.singleTarget=t=="all" || t=="sim";
+        dialog.passMarkers=0;
+        dialog.passLine.clear();
+        if (onBusy) onBusy(true);
+        if (strict) refreshQueue();
         if (t!="all" && t!="sim" && t!="comp") return launch(args);
 
         // Fast mode always goes through the native compiler cache. Wave and
         // coverage builds also require databases we cannot certify here.
-        const auto fallback=[&,args,t]{
+        const auto fallback=[=]{
             auto command=args;
             if (t=="sim") command[0]="all";
             launch(command,t=="sim" ? "先由 make all 核对编译产物。" : "");
         };
         if (mode->currentText()!="normal") return fallback();
-        const auto env=proc.processEnvironment();
         for (auto var : {"MAKEFLAGS","MFLAGS","GNUMAKEFLAGS","MAKEFILES","WAVE","COV","DEFINES"})
             if (!env.value(var).isEmpty()) return fallback();
 
-        check([&,args,t,proof=std::move(proof),fallback](const Build& current) {
+        check([=,&last,&afterCompile,&compiling,proof=std::move(proof)](const Build& current) {
             if (current.inputs.empty()) return fallback();
             auto next=args;
             if (t!="comp") {
@@ -712,9 +1818,208 @@ Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,boo
             launch(next,t=="sim" ? "未找到匹配的编译产物，先编译再仿真。" : "");
         });
     });
-    output->restoreSelection(failuresOnly);
+    dialog.refresh=[=,&dialog,&availableCases](const RunSnapshot& current) {
+        if (!dialog.canLeave()) return;
+        const bool changed=gateKey(current)!=gateKey(dialog.view);
+        if (changed) {
+            dialog.view=current;
+            // The list is presentation only. Confirm registration against disk at start.
+            const auto next=configuredCases(current.document);
+            if (next!=availableCases) {
+                QSignalBlocker block(tc);
+                const auto former=tc->currentText();
+                tc->clear();
+                auto names=next.values();
+                names.sort(Qt::CaseInsensitive);
+                tc->addItems(names);
+                tc->setCurrentIndex(tc->findText(former));
+                availableCases=next;
+            }
+            ack->setChecked(false);
+        }
+        ack->setVisible(isPending());
+        preview->setVisible(isPending() && allowJump);
+        if (dialog.updatePrimary) dialog.updatePrimary();
+        updateNotice();
+        start->setEnabled(!isPending() || ack->isChecked());
+        links(true);
+    };
+    auto updateWork=[=]{
+        auto names=cases->text().simplified().split(' ',Qt::SkipEmptyParts);
+        auto tokens=seeds->text().simplified().split(' ',Qt::SkipEmptyParts);
+        names.removeDuplicates();
+        tokens.removeDuplicates();
+        const qint64 total=qint64(names.size())*qint64(tokens.size());
+        bool ok=false;
+        const auto jobs=rawJobs->text().toInt(&ok);
+        workload->setText(QString("%1 项任务 · %2 并行")
+                              .arg(total).arg(ok && jobs>=1 && jobs<=64?qMin(total,qint64(jobs)):0));
+    };
+    QObject::connect(cases,&QLineEdit::textChanged,&dialog,updateWork);
+    QObject::connect(seeds,&QLineEdit::textChanged,&dialog,updateWork);
+    QObject::connect(rawJobs,&QLineEdit::textChanged,&dialog,updateWork);
+    QObject::connect(allCases,&QPushButton::clicked,&dialog,[=,&dialog]{
+        if (snapshot) dialog.refresh(snapshot());
+        const auto disk=readDiskInputs(projectRoot);
+        if (!disk.error.isEmpty() || disk.revision!=dialog.view.document["_revision"]) {
+            state->setText("磁盘版本无法核对，请重新加载后重试");
+            return;
+        }
+        auto names=disk.registered.values();
+        names.sort(Qt::CaseInsensitive);
+        cases->setText(names.join(' '));
+    });
+    dialog.dispatch=[=,&dialog](const QStringList& names,bool regression,bool launchNow) {
+        if (!dialog.canLeave() || names.empty() || (!regression && names.size()!=1)) return;
+        if (snapshot) dialog.refresh(snapshot());
+        if (regression) {
+            target->setCurrentText("regress");
+            cases->setText(names.join(' '));
+        } else {
+            target->setCurrentText("all");
+            auto i=tc->findText(names.first());
+            if (i<0) { tc->addItem(names.first()); i=tc->count()-1; }
+            tc->setCurrentIndex(i);
+        }
+        if (dialog.configure) dialog.configure(!launchNow);
+        if (launchNow && start->isEnabled()) start->click();
+    };
+    dialog.failures=[=](bool only){output->restoreSelection(only);};
+    updateWork();
+    output->restoreSelection(false);
+    return session;
+}
+}
+
+QString runSurfaceStyle(bool dark) {
+    const auto card=QString(dark?"#192940":"#FFFFFF"), canvas=QString(dark?"#101B2B":"#F5F7FB");
+    const auto border=QString(dark?"#364A66":"#D7E0EC"), head=QString(dark?"#16263B":"#F1F5FA");
+    const auto muted=QString(dark?"#B1C2DA":"#536981"), ink=QString(dark?"#EBF2FF":"#172B45");
+    const auto lightInk=QString(dark?"#C9DAF5":"#365274"), lightBg=QString(dark?"#1D365D":"#E9F0FF");
+    return QString(R"css(
+        #runLinks { background:transparent; }
+        #runPage, #runHistory, #runForm, #runScroll, #runSurface, #runOutputCanvas,
+        #runGuardCanvas, #runPresentationCanvas, #runTraceCanvas, #runResultsCanvas { background:%1; }
+        #runPage QLabel, #runHistory QLabel { background:transparent; }
+        #runPage #runDivider { background:%3; }
+        #runCard { background:%2; border:1px solid %3; border-radius:8px; }
+        #runCard QLabel, #runCard QCheckBox { background:transparent; }
+        #runPage #runStatus { color:%5; font-weight:normal; }
+        #runPage #runStatus[problem="true"] { color:%9; font-weight:bold; }
+        #runPage #runField { color:%6; font-weight:600; }
+        #runPage #runRisk { background:%10; color:%11; border-radius:4px; padding:4px 8px; }
+        #runPage #runWarning { background:%10; color:%11; border-radius:5px; padding:9px 12px; }
+        #runPage #runWarning[stopped="true"], #runPage #runVerified[verified="true"] {
+            background:%12; color:%13; border-radius:4px; padding:4px 8px;
+        }
+        #runPage #runVerified { color:%5; }
+        #runPage #runInfo, #runPage #runInfoTag {
+            background:%7; color:%8; border-radius:5px; padding:8px 12px;
+        }
+        #runPage QLineEdit, #runPage QComboBox { min-height:23px; padding:5px 7px; border-radius:6px; }
+        #runPage QPushButton[runPrimary="true"]:enabled, #runPage #start:enabled, #runPage #debugSelected:enabled {
+            background:#244FC2; color:#FFFFFF; border:1px solid #244FC2; font-weight:600; }
+        #runPage QPushButton[runPrimary="true"]:hover:enabled, #runPage #start:hover:enabled, #runPage #debugSelected:hover:enabled {
+            background:#315BD1; color:#FFFFFF; }
+        #runPage #runMetricColumn { background:%2; border-right:1px solid %3; }
+        #runPage #runMetricValue { font-size:24px; font-weight:700; color:%6; }
+        #runPage #runMetricValue[verdict="pass"] { color:%13; }
+        #runPage #runMetricValue[verdict="fail"] { color:%9; }
+        #runPage #runProgress { background:%3; border:none; border-radius:3px; }
+        #runPage #runProgress::chunk { background:#244FC2; border-radius:3px; }
+        #runPage QTreeWidget, #runHistory QTreeWidget { background:%2; border:none; }
+        #runPage QTreeView::item, #runHistory QTreeView::item { min-height:32px; border-bottom:1px solid %3; }
+        #runPage QHeaderView::section, #runHistory QHeaderView::section {
+            background:%4; color:%5; padding:8px; border:0; border-bottom:1px solid %3; }
+        #runPage #console, #runPage #evidence, #runPage #runExcerpt, #runHistory #runHistoryLog {
+            background:%4; color:%5; border:1px solid %3; border-radius:6px;
+            padding:10px 12px; selection-background-color:%7; selection-color:%8; }
+    )css").arg(canvas,card,border,head,muted,ink,lightBg,lightInk)
+        .arg(dark?"#FF9AA6":"#AB2743",dark?"#47351E":"#FFF3D8",dark?"#FFD58D":"#825613",
+             dark?"#163B38":"#E6F7EF",dark?"#79DAC0":"#116F56");
+}
+
+QList<RunHistoryEntry> loadRunHistory(const QString& root) {
+    QList<RunHistoryEntry> snapshots;
+    const auto location=historyDirectory(root);
+    if (location.isEmpty()) return snapshots;
+    const auto files=QDir(location).entryInfoList({"*.json"},QDir::Files|QDir::NoSymLinks,
+                                                    QDir::Name|QDir::Reversed);
+    for (const auto& info:files) {
+        if (snapshots.size()>=32) break;
+        QFile file(info.absoluteFilePath());
+        if (info.size()>8*1024*1024 || !file.open(QIODevice::ReadOnly)) continue;
+        const auto doc=QJsonDocument::fromJson(file.readAll()).object();
+        if (doc.value("version").toInt()!=1 || doc.value("runId").toString().isEmpty()) continue;
+        auto text=doc.value("at").toString()+"    "+doc.value("state").toString()+"    "+doc.value("target").toString();
+        text+="\n\n用例    "+doc.value("testcase").toString()+"    SEED="+doc.value("seed").toString()+
+            "    TXN_NUM="+doc.value("transactions").toString();
+        text+="\n记录    "+doc.value("runId").toString()+"    "+doc.value("revision").toString()+
+            QString("    %1 ms    退出码 %2").arg(doc.value("elapsedMs").toInteger()).arg(doc.value("exitCode").toInt(-1));
+        text+="\n"+doc.value("command").toString()+"\n";
+        // Keep history review useful without rendering an unbounded text block.
+        const auto pairs=doc.value("pairs").toArray();
+        for (qsizetype i=0;i<qMin<qsizetype>(pairs.size(),2000);++i) {
+            const QJsonValue pair=pairs.at(i);
+            text+=pair["testcase"].toString()+"    SEED="+pair["seed"].toString()+"    "+pair["status"].toString()+"\n";
+        }
+        if (pairs.size()>2000) text+=QString("… 另有 %1 项留存在快照 …\n").arg(pairs.size()-2000);
+        text+="\n"+doc.value("tail").toString();
+        snapshots.append({doc.value("runId").toString(),doc.value("at").toString(),
+            doc.value("state").toString(),doc.value("target").toString(),std::move(text),
+            doc.value("total").toInt(),doc.value("completed").toInt(),doc.value("passed").toInt(),pairs});
+    }
+    return snapshots;
+}
+
+QWidget* createRunPage(QWidget* owner,const QString& root,std::shared_ptr<RunRecord> record,
+                       std::function<RunSnapshot()> snapshot,std::function<void(Jump)> onJump,
+                       std::function<void(bool)> onBusy) {
+    if (!snapshot) return nullptr;
+    const auto initial=snapshot();
+    return makeSession(owner,root,initial,std::move(record),std::move(snapshot),std::move(onJump),
+                       std::move(onBusy),true,true);
+}
+
+void refreshRunPage(QWidget* page,const RunSnapshot& snapshot) {
+    if (auto p=dynamic_cast<Session*>(page)) p->refresh(snapshot);
+}
+void selectRunFailures(QWidget* page,bool failedOnly) {
+    if (auto p=dynamic_cast<Session*>(page); p && p->canLeave()) p->failures(failedOnly);
+}
+void dispatchRunPage(QWidget* page,const QStringList& names,bool regression,bool launch) {
+    if (auto p=dynamic_cast<Session*>(page)) p->dispatch(names,regression,launch);
+}
+
+Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,bool dirty,
+              std::shared_ptr<RunRecord> previous,bool stale,bool failuresOnly) {
+    struct Dialog : QDialog {
+        using QDialog::QDialog;
+        Session* content=nullptr;
+        void reject() override {
+            if (!content || content->canLeave()) QDialog::reject();
+        }
+        void closeEvent(QCloseEvent* e) override {
+            if (content && !content->canLeave()) e->ignore();
+            else QDialog::closeEvent(e);
+        }
+    } dialog(owner);
+    dialog.setObjectName("activity");
+    dialog.setWindowTitle("仿真与回归  ·  "+document["dut"]["module"].toString());
+    sizeForScreen(dialog,1120,738);
+    auto layout=new QVBoxLayout(&dialog);
+    layout->setContentsMargins(0,0,0,0);
+    Jump result;
+    dialog.content=makeSession(&dialog,root,{document,dirty,stale},std::move(previous),{},
+        [&](Jump jump){ result=std::move(jump); dialog.reject(); },{},false,owner!=nullptr);
+    layout->addWidget(dialog.content);
+    if (!owner) {
+        QListWidget nav;
+        styleStudio(&dialog,&nav,false,14);
+    }
+    dialog.content->failures(failuresOnly);
     dialog.exec();
-    output->rememberSelection();
-    return jump;
+    dialog.content->diagnostics->rememberSelection();
+    return result;
 }
 } // namespace svut::desktop

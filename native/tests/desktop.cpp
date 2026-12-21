@@ -112,11 +112,14 @@ int main(int argc,char** argv) {
     auto model=table->model();
     QAbstractItemModelTester tester(model,QAbstractItemModelTester::FailureReportingMode::Fatal);
     auto wait=[&]{ return QTest::qWaitFor([&]{return !window.loading();},10000); };
-    CHECK(nav->count()==8 && model->rowCount()==0);
+    CHECK(nav->count()==9 && model->rowCount()==0);
+    CHECK(window.currentPage()==svut::desktop::Overview);
     window.openProject(root);
     CHECK(wait() && window.project()==root);
     CHECK(!QFile::exists(root+"/ut_gui_config.json"));
-    CHECK(model->rowCount()==5 && model->columnCount()==4);
+    CHECK(window.currentPage()==svut::desktop::Overview);
+    window.selectPage(svut::desktop::Ports);
+    CHECK(model->rowCount()==5 && model->columnCount()==5);
     CHECK(!model->flags(model->index(0,0)).testFlag(Qt::ItemIsEditable));
     QTest::qWait(120);
     const auto shot=qEnvironmentVariable("SVUT_SCREENSHOT");
@@ -138,25 +141,25 @@ int main(int argc,char** argv) {
     CHECK(model->index(0,0).data().toString()=="rst_n");
     window.resize(800,560);
     app.processEvents();
-    const QStringList order{"DUT 端口","工程概览","模块参数","指令时序","随机激励","测试用例","回归管理","问题定位"};
-    const QStringList groups{"工程","工程","工程","验证配置","验证配置","验证配置","运行分析","运行分析"};
+    const QStringList order{"工程概览","DUT 端口","参数","指令与首拍","随机激励","测试用例","运行与结果","回归历史","同步提示"};
+    const QStringList groups{"","工程","工程","验证配置","验证配置","验证配置","运行分析","运行分析","运行分析"};
     auto heading=window.findChild<QLabel*>("heading");
-    CHECK(nav->verticalScrollBar()->maximum()>0 && nav->currentRow()==0);
+    CHECK(!nav->isVisible());
+    window.activateWindow();
+    CHECK(QTest::qWaitForWindowActive(&window));
+    QTest::keyClick(&window,Qt::Key_B,Qt::ControlModifier);
+    CHECK(QTest::qWaitFor([&]{return nav->isVisible();}));
+    window.selectPage(svut::desktop::Overview);
     for (int i=0;i<nav->count();++i) {
         if (i) QTest::keyClick(nav,Qt::Key_Down);
         app.processEvents();
-        CHECK(nav->currentRow()==i && table->isVisible() && table->width()>300);
+        CHECK(nav->currentRow()==i);
         CHECK(heading->text()==order[i] && nav->currentItem()->text()==order[i]);
         CHECK(nav->currentItem()->data(Qt::AccessibleDescriptionRole).toString()==groups[i]);
         CHECK(nav->viewport()->rect().contains(nav->visualItemRect(nav->currentItem())));
         if (i==5) CHECK(model->index(0,0).data().toString()=="tc_sanity");
     }
-    CHECK(nav->verticalScrollBar()->value()>0);
-    // Xvfb without a window manager does not focus a newly shown window.
-    window.activateWindow();
-    CHECK(QTest::qWaitForWindowActive(&window));
     nav->setFocus();
-    // QPushButton shortcuts animate before delivering clicked().
     QTest::keyClick(nav,Qt::Key_B,Qt::ControlModifier);
     CHECK(QTest::qWaitFor([&]{return !nav->isVisible();}));
     QTest::keyClick(&window,Qt::Key_B,Qt::ControlModifier);
@@ -168,7 +171,7 @@ int main(int argc,char** argv) {
     nav->setFocus();
     QTest::keyClick(nav,Qt::Key_Home);
     app.processEvents();
-    CHECK(nav->verticalScrollBar()->value()==0 && window.currentPage()==svut::desktop::Ports);
+    CHECK(nav->verticalScrollBar()->value()==0 && window.currentPage()==svut::desktop::Overview);
     // A group heading is not a page or an extra keyboard stop.
     auto timing=nav->item(3);
     QTest::mouseClick(nav->viewport(),Qt::LeftButton,{},nav->visualItemRect(timing).topLeft()+QPoint(25,12));
@@ -183,7 +186,7 @@ int main(int argc,char** argv) {
     CHECK(model->index(0,0).data().toString()=="W");
     QFile cfg(root+"/ut_gui_config.json");
     CHECK(cfg.open(QIODevice::WriteOnly));
-    cfg.write(R"({"gui":{"draft":true,"instrs":[{"name":"add"}],"cases":[{"name":"sample"}],
+    cfg.write(R"({"gui":{"draft":true,"instrs":[{"name":"add"}],"cases":[{"name":"sample","kind":"add"}],
                   "stim":[{"sig":"din","typ":"fixed","val":"1"}],"run":{"seed":"42"}}})");
     cfg.close();
     window.openProject(root);
@@ -210,13 +213,16 @@ int main(int argc,char** argv) {
     window.resize(1180,810);
     app.processEvents();
     CHECK(window.findChild<QLabel*>("version")->text().contains("草稿"));
-    CHECK(button("projectTools")->menu()->actions().size()>=8);
+    CHECK(window.findChild<QMenu*>("projectMenu")->actions().size()>=8);
     const auto height=table->verticalHeader()->defaultSectionSize();
     button("density")->click();
     CHECK(table->verticalHeader()->defaultSectionSize()!=height);
     button("density")->click();
     auto side=window.findChild<QFrame*>("inspector");
-    CHECK(side && side->isVisible());
+    const auto runSurface=window.findChild<QWidget*>("runPage");
+    CHECK(side && !side->isVisible() && runSurface && runSurface->isVisible());
+    window.selectPage(svut::desktop::Ports);
+    CHECK(side->isVisible());
     button("toggleInfo")->click();
     CHECK(!side->isVisible());
     button("toggleInfo")->click();
@@ -232,21 +238,24 @@ int main(int argc,char** argv) {
     }
     window.selectPage(svut::desktop::Instructions);
     auto wave=window.findChild<QWidget*>("timingView");
-    CHECK(wave && wave->isVisible());
+    auto timingToggle=button("configAuxAction");
+    CHECK(timingToggle && timingToggle->isVisible() && wave && !wave->isVisible());
+    QTest::mouseClick(timingToggle,Qt::LeftButton);
+    CHECK(wave->isVisible());
     CHECK(model->setData(model->index(0,1),"2"));
     CHECK(model->setData(model->index(0,2),"1 3 5"));
     QTest::keyClick(wave,Qt::Key_Right);
     CHECK(wave->accessibleDescription().contains("1 3 5") && !wave->grab().isNull());
+    QTest::mouseClick(timingToggle,Qt::LeftButton);
+    CHECK(!wave->isVisible());
     history->undo();
     history->undo();
     CHECK(model->setData(model->index(0,3),"beat.din[2]"));
-    QTimer::singleShot(0,[&]{
-        auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
-        if (!dialog) return;
-        dialog->findChild<QPushButton*>("merge")->click();
-        dialog->accept();
-    });
-    button("signals")->click();
+    table->selectRow(0);
+    button("merge")->click();
+    window.findChild<QComboBox*>("conditionMergeMode")->setCurrentIndex(1);
+    CHECK(button("conditionApplyGeneration")->isEnabled());
+    button("conditionApplyGeneration")->click();
     CHECK(sample->text()=="din[2]");
     history->undo();
     history->undo();
@@ -289,8 +298,11 @@ int main(int argc,char** argv) {
     history->redo();
     CHECK(!button("preview")->isEnabled());
     history->undo();
-    sample->setText("din[1]");
-    emit sample->editingFinished();
+    sample->setFocus();
+    sample->selectAll();
+    QTest::keyClicks(sample,"din[1]");
+    CHECK(button("conditionApply")->isEnabled());
+    button("conditionApply")->click();
     QApplication::clipboard()->setText("sub\t1\t0\tdin[0]\nmul\t1\t1\t!din[0]");
     button("paste")->click();
     CHECK(model->rowCount()==3);
@@ -310,31 +322,37 @@ int main(int argc,char** argv) {
     window.selectPage(svut::desktop::Cases);
     CHECK(!model->flags(model->index(0,0)).testFlag(Qt::ItemIsEditable));
     table->selectRow(1);
-    CHECK(model->setData(model->index(1,1),"add"));
+    CHECK(!model->flags(model->index(1,1)).testFlag(Qt::ItemIsEditable));
     CHECK(button("editCase")->isEnabled());
-    bool edited=false;
-    QTimer::singleShot(0,[&]{
-        auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
-        if (!dialog) return;
-        auto code=dialog->findChild<QPlainTextEdit*>("rmCode");
-        for (auto b : dialog->findChildren<QPushButton*>())
-            if (b->text()=="填入模板") b->click();
-        edited=code && code->toPlainText().contains("function void calc_expected");
-        if (edited) code->setPlainText(code->toPlainText().replace("endfunction","    exp_txn.dout = in_txn.din;\nendfunction"));
-        dialog->findChild<QPlainTextEdit*>("custom")->setPlainText("din = 2");
-        dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
-        if (dialog->isVisible()) dialog->reject();
-    });
     button("editCase")->click();
-    CHECK(edited && model->index(1,3).data().toString().contains("din = 2"));
-    CHECK(window.findChild<QPlainTextEdit*>("caseCode")->toPlainText().contains("exp_txn.dout"));
+    CHECK(!app.activeModalWidget() && window.findChild<QWidget*>("caseForm")->isVisible());
+    window.findChild<QComboBox*>("caseOverrideSignal")->setCurrentText("din");
+    window.findChild<QLineEdit*>("caseOverrideValue")->setText("2");
+    button("caseOverrideSet")->click();
+    button("caseFormApply")->click();
+    CHECK(model->index(1,3).data().toString().contains("din = 16'd2"));
+    button("caseRmJump")->click();
+    CHECK(window.currentPage()==svut::desktop::Instructions);
+    auto rm=window.findChild<QPlainTextEdit*>("caseCode");
+    CHECK(!rm->isReadOnly());
+    button("instructionRmTemplate")->click();
+    CHECK(rm->toPlainText().contains("function void calc_expected"));
+    rm->setPlainText(rm->toPlainText().replace("endfunction","    exp_txn.dout = in_txn.din;\nendfunction"));
+    button("instructionRmApply")->click();
+    button("returnToCase")->click();
+    CHECK(rm->isReadOnly() && rm->toPlainText().contains("exp_txn.dout"));
     button("copy")->click();
     button("paste")->click();
-    CHECK(model->rowCount()==3 && !button("preview")->isEnabled());
-    history->undo();
+    CHECK(window.findChild<QWidget*>("caseForm")->isVisible());
+    button("caseFormApply")->click();
+    CHECK(model->rowCount()==2 && window.findChild<QLabel*>("caseFormError")->text().contains("同名"));
+    button("caseFormCancel")->click();
     CHECK(model->rowCount()==2 && button("preview")->isEnabled());
     button("draft")->click();
-    CHECK(wait() && history->isClean() && content(proto)==original);
+    const auto waited=wait();
+    if (!waited || !history->isClean() || content(proto)!=original)
+        qWarning().noquote()<<window.findChild<QLabel*>("status")->text();
+    CHECK(waited && history->isClean() && content(proto)==original);
     CHECK(QJsonDocument::fromJson(content(cfg.fileName())).object().value("gui")["draft"].toBool());
     const auto testcase=root+"/tb/tests/tc_sample.sv";
     auto write=[](const QString& path,const QByteArray& bytes) {
@@ -352,10 +370,10 @@ int main(int argc,char** argv) {
             if (!dialog) return;
             auto diff=dialog->findChild<QPlainTextEdit*>("diff");
             found=diff && diff->toPlainText().contains("tc_sample.sv");
-            auto list=dialog->findChild<QListWidget*>("changedFiles");
-            found=found && list && list->count()>=3;
+            auto list=dialog->findChild<QTableWidget*>("reviewTable");
+            found=found && list && list->rowCount()>=3;
             if (found) {
-                list->setCurrentRow(1);
+                list->setCurrentCell(1,0);
                 found=!diff->extraSelections().empty() && !diff->toPlainText().contains("+++ new/ut_gui_config.json");
                 if (restoring) {
                     auto apply=dialog->findChild<QPushButton*>("apply");

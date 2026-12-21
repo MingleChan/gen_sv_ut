@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <atomic>
 #include <fstream>
+#include <cstdlib>
+#include <limits>
 #include <iomanip>
 #include <iostream>
 #include <mutex>
@@ -59,7 +61,14 @@ int regress(const Args& a) {
     if (!number(a[9])) throw std::invalid_argument("Invalid TXN_NUM");
     const auto cases=uniqueWords(a[5],false), seeds=uniqueWords(a[6],true);
     const auto jobs=std::stoul(a[4]);
+    if (cases.size()>std::numeric_limits<size_t>::max()/seeds.size())
+        throw std::invalid_argument("Too many regression tasks");
     const size_t total=cases.size()*seeds.size();
+    const auto requested=std::getenv("SVUT_RUN_EVENTS");
+    const string runId=requested?requested:"";
+    const bool events=runId.size()==36 && std::all_of(runId.begin(),runId.end(),[](char c){
+        return (c>='0' && c<='9') || (c>='a' && c<='f') || c=='-';
+    });
     fs::create_directories(dir);
     const auto path=dir/"regress_summary.log", temp=dir/"regress_summary.tmp";
     const string header="  DUT: "+a[3]+" | UVS 回归开始 (WAVE="+a[7]+", COV="+a[8]+
@@ -84,6 +93,10 @@ int regress(const Args& a) {
             const auto& tc=cases[i/seeds.size()];
             const auto& seed=seeds[i%seeds.size()];
             const auto tag=tc+"_"+seed;
+            if (events) {
+                std::lock_guard<std::mutex> guard(mutex);
+                std::cout<<"[SVUT_RUN_V1] "<<runId<<" START "<<tc<<" "<<seed<<'\n'<<std::flush;
+            }
             string tail;
             try {
                 const auto log=dir/("sim_"+tag+".log");
@@ -99,6 +112,8 @@ int regress(const Args& a) {
             std::lock_guard<std::mutex> guard(mutex);
             if (!tail.empty() && results[i]=="ERROR") std::cerr<<"["<<tag<<"] "<<tail<<'\n';
             progress<<line(i)<<std::flush;
+            if (events)
+                std::cout<<"[SVUT_RUN_V1] "<<runId<<" END "<<tc<<" "<<seed<<" "<<results[i]<<'\n';
             std::cout<<line(i)<<std::flush;
         }
     };

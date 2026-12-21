@@ -1,4 +1,5 @@
 #include "core/project.hpp"
+#include "core/workbench/graph.hpp"
 #include "core/regions.hpp"
 #include "core/sv_text.hpp"
 #include "third_party/json.hpp"
@@ -127,6 +128,7 @@ std::vector<Region> regions(const string& key, string_view text) {
 
 Generation plan_generation(ProjectTree& tree, const DutInfo& dut, const string& timestamp,
                            const std::filesystem::path& templates, bool force) {
+    require_legacy_workbench_schema(tree);
     const auto raw = tree.text(state_file);
     const auto before = raw ? read_state(*raw) : Json::object();
     const auto created = before.value("created", timestamp);
