@@ -89,7 +89,7 @@ if(BUILD_TESTING)
         add_test(NAME simulation_parity COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/native/tests/simulation.py" $<TARGET_FILE:gen_sv_ut>)
         add_test(NAME workbench_parity COMMAND "${Python3_EXECUTABLE}"
-            "${PROJECT_SOURCE_DIR}/native/tests/workbench.py" $<TARGET_FILE:gen_sv_ut>)
+            "${PROJECT_SOURCE_DIR}/native/tests/workbench.py" $<TARGET_FILE:gen_sv_ut> $<TARGET_FILE:group_graph_probe>)
         add_test(NAME update_parity COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/native/tests/update.py" $<TARGET_FILE:gen_sv_ut>)
         add_test(NAME cutover COMMAND "${Python3_EXECUTABLE}"

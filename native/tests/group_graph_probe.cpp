@@ -1,5 +1,6 @@
 // Only a test adapter: there is no production grouped-write command.
 #include "core/workbench/graph.hpp"
+#include "core/workbench.hpp"
 #include "core/sv_text.hpp"
 #include "third_party/json.hpp"
 
@@ -27,6 +28,29 @@ J project(const InstructionGraph& graph) {
 int run(const std::vector<string>& args) try {
     if (args.size()<2) return 2;
     const auto root=sv::path_from_utf8(args[1]);
+    if (args[0]=="case-identities") {
+        EditRequest request;
+        request.include_case_identities=true;
+        const auto result=J::parse(edit_project(root,request).document);
+        std::cout<<result.at("_case_identities").dump()<<'\n';
+        return 0;
+    }
+    if (args[0]=="inject-case-rebuild") {
+        if (args.size()!=3) return 2;
+        std::ifstream input(sv::path_from_utf8(args[2]),std::ios::binary);
+        if (!input) return 2;
+        EditRequest request;
+        request.action=EditAction::patch;
+        request.document=string(std::istreambuf_iterator<char>(input),{});
+        ProjectTree tree(root);
+        const auto plan=plan_edit(tree,request);
+        if (!plan.changes.contains("tb/tests/tc_add_carry.sv")) return 2;
+        tree.commit(true,[](std::string_view step,const string& path) {
+            if (step=="done" && path=="tb/tests/tc_add_carry.sv")
+                throw std::runtime_error("injected same-path rebuild failure");
+        });
+        return 0;
+    }
     if (args[0]=="graph") {
         std::cout<<project(read_instruction_graph(root)).dump()<<'\n';
         return 0;

@@ -2200,13 +2200,22 @@ void Window::updateValidation() {
     preview->setEnabled(!root.isEmpty() && message.isEmpty());
 }
 
-void Window::change(int page,const QString& key,const QJsonValue& next,int changedRow) {
+void Window::change(int page,const QString& key,const QJsonValue& next,int changedRow,const QString& restoredCase) {
     // A stimulus cell edit stores just the affected row in the undo stack.
     // Whole-page operations still own their complete before/after arrays.
     const bool single=page==Stimulus && changedRow>=0;
     const auto before=single?document.value("gui")[key].toArray().at(changedRow):document.value("gui")[key];
     if (before==next) return;
-    history->push(new Change([this,page,key,before,next,changedRow,single](bool forward){
+    const auto removal=caseRemovals.value(restoredCase);
+    const bool diskAbsent=absentDiskCasesAtLoad.contains(restoredCase);
+    history->push(new Change([this,page,key,before,next,changedRow,single,restoredCase,removal,diskAbsent](bool forward){
+        if (!restoredCase.isEmpty()) {
+            if (forward) {caseRemovals.remove(restoredCase);absentDiskCasesAtLoad.remove(restoredCase);}
+            else {
+                if (!removal.project.isEmpty()) caseRemovals.insert(restoredCase,removal);
+                if (diskAbsent) absentDiskCasesAtLoad.insert(restoredCase);
+            }
+        }
         const auto value=forward?next:before;
         auto gui=document.take("gui").toObject();
         if (single) {
@@ -2426,7 +2435,17 @@ void Window::requestDelete() {
         const auto previousChecks=checkedCases;
         auto nextChecks=previousChecks;
         for (const auto& reg:registrations) nextChecks.remove(reg);
-        history->push(new Change([this,page,field,original,next,removeRows,previousChecks,nextChecks](bool forward){
+        const auto beforeRemovals=caseRemovals;
+        auto afterRemovals=beforeRemovals;
+        if (page==Cases) for (const int index:removeRows) {
+            const auto row=original.at(index).toObject();
+            const auto reg=caseRegistration(row);
+            const auto id=scannedIdentity(caseIdentities,reg);
+            if (id.value("managed_v4").toBool() && id.value("rebuild_safe").toBool())
+                afterRemovals.insert(reg,{project,revision,id,row,index});
+        }
+        history->push(new Change([this,page,field,original,next,removeRows,previousChecks,nextChecks,beforeRemovals,afterRemovals](bool forward){
+            if (page==Cases) caseRemovals=forward?afterRemovals:beforeRemovals;
             auto gui=document.value("gui").toObject();
             gui[field]=forward?next:original;
             document["gui"]=gui;

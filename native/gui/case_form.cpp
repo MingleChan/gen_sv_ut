@@ -7,8 +7,12 @@
 #include "gui/view_state.hpp"
 #include "gui/window.hpp"
 #include "core/rm_template.hpp"
+#include "core/workbench.hpp"
+#include "core/project.hpp"
+#include <sstream>
 #include <QtWidgets>
 #include <algorithm>
+#include <QCryptographicHash>
 
 namespace svut::desktop {
 namespace {
@@ -267,9 +271,8 @@ void RmCodeView::useEditor(bool allowEditing,const QJsonObject& dut) {
 }
 
 QString normalizedCaseName(const QString& text) {
-    auto name=text.trimmed().toLower();
-    if(name.startsWith("tc_")) name.remove(0,3);
-    return name;
+    const auto registration=managed_case_registration(text.toStdString());
+    return registration.empty()?QString{}:QString::fromStdString(registration.substr(3));
 }
 QString caseRegistration(const QJsonObject& item) {
     const auto meta=item["meta"].toObject();
@@ -428,6 +431,45 @@ CaseForm::CaseForm(QWidget* parent):QWidget(parent) {
     tools->addWidget(restoreButton,1,4,1,2);
     layout->addWidget(overrideControls);
 
+    reuseChoices=new QWidget;
+    reuseChoices->setObjectName("caseReuseChoices");
+    auto reuseLayout=new QVBoxLayout(reuseChoices);
+    reuseLayout->setContentsMargins(0,0,0,0);
+    reuseImpact=plain();
+    reuseImpact->setObjectName("caseReuseImpact");
+    reuseImpact->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    reuseLayout->addWidget(reuseImpact);
+    auto reuseButtons=new QHBoxLayout;
+    reuseRestore=new QPushButton("恢复原用例");
+    reuseRestore->setObjectName("caseRestoreOriginal");
+    reuseRestore->setProperty("caseMain",true);
+    reuseRebuild=new QPushButton("用当前表单重建");
+    reuseRebuild->setObjectName("caseRebuildFromForm");
+    auto reuseCancel=new QPushButton("返回表单");
+    reuseCancel->setObjectName("caseRebuildCancel");
+    for (auto button:{reuseRestore,reuseRebuild,reuseCancel}) reuseButtons->addWidget(button);
+    reuseButtons->addStretch();
+    reuseLayout->addLayout(reuseButtons);
+    reuseDiffButton=new QPushButton("查看完整 RM 差异");
+    reuseDiffButton->setObjectName("caseReuseShowDiff");
+    reuseDiffButton->setCheckable(true);
+    reuseLayout->addWidget(reuseDiffButton,0,Qt::AlignLeft);
+    reuseDiff=new QPlainTextEdit;
+    reuseDiff->setObjectName("caseReuseRmDiff");
+    reuseDiff->setReadOnly(true);
+    reuseDiff->setLineWrapMode(QPlainTextEdit::NoWrap);
+    reuseDiff->setMaximumHeight(130);
+    reuseDiff->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    reuseLayout->addWidget(reuseDiff);
+    connect(reuseDiffButton,&QPushButton::toggled,reuseDiff,&QWidget::setVisible);
+    layout->addWidget(reuseChoices);
+    reuseChoices->hide();
+    connect(reuseRestore,&QPushButton::clicked,this,[this]{if(reuse) reuse(reuseProposal,1);});
+    connect(reuseRebuild,&QPushButton::clicked,this,[this]{if(reuse) reuse(reuseProposal,2);});
+    connect(reuseCancel,&QPushButton::clicked,this,&CaseForm::resetReuse);
+    connect(name,&QLineEdit::textChanged,this,&CaseForm::resetReuse);
+    connect(instruction,&QComboBox::currentIndexChanged,this,&CaseForm::resetReuse);
+    connect(value,&QLineEdit::textChanged,this,&CaseForm::resetReuse);
     layout->addStretch(1);
     auto buttons=new QHBoxLayout;
     buttons->addStretch();
@@ -470,6 +512,7 @@ CaseForm::CaseForm(QWidget* parent):QWidget(parent) {
 }
 
 void CaseForm::begin(const QJsonObject& item,const QJsonObject& document,bool isNew) {
+    resetReuse();
     original=item;
     snapshot=document;
     creating=isNew;
@@ -591,6 +634,7 @@ void CaseForm::selectSignal(const QString& pin) {
 }
 
 void CaseForm::setOverride(const QString& expression) {
+    resetReuse();
     if(complex) return;
     const auto pin=signal->currentText().trimmed();
     if(!inputs.contains(pin)){setStatus("请选择有效的输入信号。");return;}
@@ -614,6 +658,7 @@ void CaseForm::setOverride(const QString& expression) {
 }
 
 void CaseForm::restore() {
+    resetReuse();
     if(complex) return;
     const auto pin=signal->currentText().trimmed();
     if(!inputs.contains(pin)){setStatus("请选择有效的输入信号。");return;}
@@ -636,6 +681,35 @@ void CaseForm::setStatus(const QString& message,const char* tone) {
     error->setVisible(!message.isEmpty());
 }
 
+void CaseForm::resetReuse() {
+    if (creating && !reuseProposal.isEmpty()) {
+        title->setText("新增测试用例");
+        formBadge->setText("尚未生成文件");
+        fileStrip->setText("▤   尚未生成 SV 文件");
+    }
+    reuseChoices->hide();
+    reuseProposal={};
+}
+void CaseForm::showReuse(const QJsonObject& proposed,const QString& explanation,const QString& blocked,const QString& modelDiff) {
+    reuseProposal=proposed;
+    title->setText("复用受管用例");
+    formBadge->setText("磁盘已注册");
+    fileStrip->setText("▤   已有磁盘 SV · 仅更改草稿");
+    reuseDiff->setPlainText(modelDiff);
+    reuseDiffButton->setChecked(false);
+    reuseDiffButton->setVisible(!modelDiff.isEmpty());
+    reuseDiff->hide();
+    reuseImpact->setText(explanation+(blocked.isEmpty()?QString{}:"\n不可重建："+blocked));
+    reuseRebuild->setEnabled(blocked.isEmpty());
+    reuseRebuild->setToolTip(blocked);
+    setStatus({});
+    reuseChoices->show();
+    reuseRestore->setFocus(Qt::OtherFocusReason);
+}
+void CaseForm::setConflict(const QString& explanation) {
+    resetReuse();
+    setStatus(explanation);
+}
 void CaseForm::submit() {
     const auto originalName=original["name"].toString();
     const auto requestedName=normalizedCaseName(name->text());
@@ -652,7 +726,7 @@ void CaseForm::submit() {
         const auto reg="tc_"+nextName;
         if (nextName=="sanity") {setStatus("tc_sanity 是保留用例名。");return;}
         const auto indexed=snapshot["_case_identities"].toObject();
-        if (hasScannedRegistration(indexed,reg)) {
+        if (rename && hasScannedRegistration(indexed,reg)) {
             setStatus("工程中已存在同名的已注册用例。");return;
         }
         for(const auto& other:snapshot.value("gui")["cases"].toArray()) if(caseRegistration(other.toObject()).compare(reg,Qt::CaseInsensitive)==0){
@@ -664,6 +738,12 @@ void CaseForm::submit() {
     result["kind"]=nextKind;
     if(!complex && (creating || values!=original["custom"].toArray())) result["custom"]=values;
     if (creating) result["rm_code"]="";
+    if (creating && hasScannedRegistration(snapshot.value("_case_identities").toObject(),caseRegistration(result))) {
+        if (reuse) reuse(result,0);
+        else setConflict("工程中已存在同名的已注册用例。");
+        return;
+    }
+    resetReuse();
     if(apply) apply(result);
 }
 
@@ -1180,25 +1260,9 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
         refreshCasePane();
         updateCaseControls();
     };
-    caseForm->apply=[this](const QJsonObject& next) {
-        if(!caseFormOpen || busy || root!=formRoot || document["_revision"]!=formRevision)
-            return report("磁盘版本已变，保留表单供核对；本次没有改动草稿。");
-        auto cases=document.value("gui")["cases"].toArray();
-        if(!caseFormCreating && (formIndex<0 || formIndex>=cases.size() || cases[formIndex].toObject()!=formBefore))
-            return report("该用例在表单打开后已变；未覆盖。请重新打开配置。");
-        const auto kind=next["kind"].toString();
-        if (caseFormCreating) {
-            const auto instrs=document.value("gui")["instrs"].toArray();
-            if(!std::any_of(instrs.begin(),instrs.end(),[&](QJsonValue item){return item["name"].toString()==kind;}))
-                return report("关联指令已变；未新增用例。");
-            const auto reg=caseRegistration(next);
-            if (hasScannedRegistration(caseIdentities,reg) || std::any_of(cases.begin(),cases.end(),[&](const auto& item){
-                return caseRegistration(item.toObject()).compare(reg,Qt::CaseInsensitive)==0;
-            })) return report("用例名已存在；未新增用例。");
-            cases.append(next);
-        } else cases[formIndex]=next;
+    auto commit=[this](const QJsonObject& next,QJsonArray cases,const QString& restored={}) {
         caseFormOpen=false;
-        change(Cases,"cases",cases);
+        change(Cases,"cases",cases,-1,restored);
         const auto name=next["name"].toString();
         for(int row=0;row<table->model()->rowCount();++row) {
             const auto idx=table->model()->index(row,0);
@@ -1212,6 +1276,131 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
         refreshCasePane();
         updateCaseControls();
         report("用例已应用到草稿，未写入 SV。");
+    };
+    caseForm->apply=[this,commit](const QJsonObject& next) {
+        if(!caseFormOpen || busy || stale || root!=formRoot || document["_revision"]!=formRevision)
+            return report("磁盘版本已变，保留表单供核对；本次没有改动草稿。");
+        auto cases=document.value("gui")["cases"].toArray();
+        if(!caseFormCreating && (formIndex<0 || formIndex>=cases.size() || cases[formIndex].toObject()!=formBefore))
+            return report("该用例在表单打开后已变；未覆盖。请重新打开配置。");
+        const auto kind=next["kind"].toString();
+        if (caseFormCreating) {
+            const auto instrs=document.value("gui")["instrs"].toArray();
+            if(!std::any_of(instrs.begin(),instrs.end(),[&](QJsonValue item){return item["name"].toString()==kind;}))
+                return report("关联指令已变；未新增用例。");
+        }
+        const auto reg=caseRegistration(next);
+        if (caseFormCreating || reg!=caseRegistration(formBefore)) {
+            if (hasScannedRegistration(caseIdentities,reg)) return report("工程中已存在同名的已注册用例。");
+            for (int i=0;i<cases.size();++i)
+                if ((caseFormCreating || i!=formIndex) && caseRegistration(cases.at(i).toObject()).compare(reg,Qt::CaseInsensitive)==0)
+                    return report("用例名已存在；未新增用例。");
+        }
+        if (caseFormCreating) cases.append(next);
+        else cases[formIndex]=next;
+        commit(next,cases);
+    };
+    caseForm->reuse=[this,commit,shown=QJsonObject{}](const QJsonObject& proposed,int action) mutable {
+        const auto reject=[this,&shown](const QString& text){shown={};caseForm->setConflict(text);};
+        if (!caseFormOpen || !caseFormCreating || busy || stale || root!=formRoot || document.value("_revision")!=formRevision)
+            return reject("工程或磁盘版本已变化，未修改草稿。请重新加载并核对源文件。");
+        const auto reg=caseRegistration(proposed);
+        auto cases=document.value("gui")["cases"].toArray();
+        int identityCount=0;
+        for (const auto& name:scannedRegistrations(caseIdentities))
+            if (name.compare(reg,Qt::CaseInsensitive)==0) ++identityCount;
+        for (const auto& row:cases)
+            if (caseRegistration(row.toObject()).compare(reg,Qt::CaseInsensitive)==0)
+                return reject("已存在同名的用例草稿；请选择不同名称。");
+        const auto identity=scannedIdentity(caseIdentities,reg);
+        if (identityCount!=1 || !identity.value("managed_v4").toBool() || !identity.value("rebuild_safe").toBool())
+            return reject("无法证明可安全复用 "+reg+"。"+identity.value("rebuild_reason").toString()+
+                          " 请核对原 SV 与回写差异，或另取名称。");
+        auto matchDisk=[this](const QJsonObject& id) {
+            const auto relative=id.value("source_file").toString();
+            const auto digest=id.value("source_digest").toString();
+            if (relative.isEmpty() || digest.size()!=64 || QDir::isAbsolutePath(relative)) return false;
+            const auto base=QDir(root).canonicalPath();
+            const QFileInfo info(QDir(root).filePath(relative));
+            const auto path=info.canonicalFilePath();
+            if (base.isEmpty() || info.isSymLink() || !path.startsWith(base+'/')) return false;
+            QFile file(path);
+            if (!file.open(QIODevice::ReadOnly)) return false;
+            QCryptographicHash hash(QCryptographicHash::Sha256);
+            return hash.addData(&file) && QString::fromLatin1(hash.result().toHex())==digest;
+        };
+        if (!matchDisk(identity)) return reject("原定义文件已变化或不可读取；未修改草稿。请重新加载并查看差异。");
+        const auto removal=caseRemovals.value(reg);
+        const bool sameSession=removal.project==root && removal.identity==identity;
+        if (!sameSession && !absentDiskCasesAtLoad.contains(reg))
+            return reject("没有该用例的删除授权；仅改名不构成同名重建。请撤销改名或另取名称。");
+        const auto orig=sameSession?removal.original:identity.value("original_row").toObject();
+        // Do not take identity or ownership metadata from an old draft row.
+        if (caseRegistration(orig)!=reg || !orig.value("rm_code").isString() || !orig.value("custom").isArray())
+            return reject("无法可靠恢复原用例内容；请从原定义核对或另取名称。");
+        QJsonObject restored{{"name",orig["name"]},{"kind",orig["kind"]},{"custom",orig["custom"]},{"rm_code",orig["rm_code"]}};
+        auto rebuilt=proposed;
+        const auto from=orig.value("kind").toString(), to=proposed.value("kind").toString();
+        rebuilt["rm_code"]=orig.value("rm_code");
+        QString blocked;
+        QStringList targetOwners;
+        const auto instrs=document.value("gui")["instrs"].toArray();
+        const auto validInstruction=[&](const QString& name){
+            return !name.isEmpty() && std::count_if(instrs.begin(),instrs.end(),[&](const QJsonValue row){return row["name"].toString()==name;})==1;
+        };
+        if (!validInstruction(to)) blocked="目标指令已缺失或不唯一。";
+        if (from!=to && blocked.isEmpty()) {
+            for (const QJsonValue row:cases) {
+                if (row["kind"].toString()!=to) continue;
+                const auto other=scannedIdentity(caseIdentities,caseRegistration(row.toObject()));
+                if (!other.value("managed_v4").toBool() || !other.value("rebuild_safe").toBool() || !matchDisk(other) ||
+                    !row["rm_code"].isString() || other["original_row"]["rm_code"]!=row["rm_code"]) {
+                    blocked="目标指令存在不能核对的 RM 源码或待回写的 RM；不会猜测。";
+                    break;
+                }
+                if (!targetOwners.isEmpty() && rebuilt["rm_code"]!=row["rm_code"]) {
+                    blocked="目标指令的多个 RM 内容不同；不能自动选取。";
+                    break;
+                }
+                rebuilt["rm_code"]=row["rm_code"];
+                targetOwners<<caseRegistration(row.toObject());
+            }
+            if (targetOwners.isEmpty() && blocked.isEmpty()) blocked="目标指令没有可核实的 RM 来源。";
+        }
+        const QJsonObject current{{"project",root},{"revision",formRevision},{"identity",identity},{"original",restored},
+            {"rebuilt",rebuilt},{"blocked",blocked},{"same_session",sameSession},{"owners",QJsonArray::fromStringList(targetOwners)}};
+        if (action==0) {
+            shown=current;
+            const auto rmText=orig["rm_code"].toString();
+            const auto targetText=rebuilt["rm_code"].toString();
+            auto impact=QString("%1  ·  %2\n%3\n恢复：保留原关联 %4、自定义信号及 RM。重建：仅替换 %1 草稿，原文件等待回写审阅。")
+                .arg(reg,identity["source_file"].toString(),sameSession?"本次会话明确删除的用例。":"已重开草稿；请明确核对并确认所指的原磁盘定义。",
+                     from);
+            if (from!=to) impact+=QString("\n指令 %1 → %2；目标 RM 来源：%3（只读，不会改动）。")
+                .arg(from,to,targetOwners.isEmpty()?"未确认":targetOwners.join("、"));
+            if (rmText!=targetText && blocked.isEmpty()) {
+                const auto oldLines=rmText.split('\n'), newLines=targetText.split('\n');
+                qsizetype first=0;
+                while (first<qMin(oldLines.size(),newLines.size()) && oldLines[first]==newLines[first]) ++first;
+                impact+=QString("\nRM 从第 %1 行不同（%2 → %3 行）。\n原：%4\n新：%5")
+                    .arg(first+1).arg(oldLines.size()).arg(newLines.size())
+                    .arg(oldLines.value(first).left(120),newLines.value(first).left(120));
+            }
+            std::ostringstream modelDiff;
+            if (rmText!=targetText && blocked.isEmpty())
+                unified_diff(modelDiff,rmText.toStdString(),targetText.toStdString(),
+                    ("original/"+reg+"-RM").toStdString(),("rebuilt/"+reg+"-RM").toStdString());
+            return caseForm->showReuse(proposed,impact,blocked,QString::fromStdString(modelDiff.str()));
+        }
+        if (shown!=current) return reject("上次确认的原文件、目标 RM 或表单已经变化；请重查影响。");
+        if (action!=1 && (action!=2 || !blocked.isEmpty())) return reject("当前不能安全重建；未改变草稿。");
+        const auto next=action==1?restored:rebuilt;
+        const auto finalKind=next.value("kind").toString();
+        if (!(action==1 && finalKind.isEmpty()) && !validInstruction(finalKind)) return reject("该用例的关联指令不再唯一或已缺失；未改变草稿。");
+        shown={};
+        if (sameSession && removal.ordinal>=0) cases.insert(qMin<qsizetype>(cases.size(),removal.ordinal),next);
+        else cases.append(next);
+        commit(next,cases,reg);
     };
 }
 

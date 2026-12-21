@@ -3,6 +3,7 @@ import contextlib
 import copy
 import difflib
 import importlib.util
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -180,6 +181,129 @@ def ordering(tmp):
     doc["gui"]["cases"] = []
     patch(out, doc, ok=False)
     print("Case order, unrelated edits, literal marker protection")
+
+
+def managed_rebuild_ownership(tmp):
+    """Only byte-proven v4 sources may be replaced by a same-name draft."""
+    rm = ("virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);\n"
+          "    exp_txn.check_result_o = 1'b1;\nendfunction")
+    alu = ROOT/"examples/demo_alu.sv"
+    probe = Path(sys.argv[2]).resolve() if len(sys.argv)>2 else None
+
+    def inspect(out, expect_safe, reason=""):
+        if not probe:
+            return
+        before = snapshot(out)
+        result = subprocess.run([probe, "case-identities", out], check=True,
+                                capture_output=True, encoding="utf8", timeout=20)
+        identities = json.loads(result.stdout)
+        identity = identities["tc_add_carry"]
+        assert identity["name"] == "tc_add_carry" and identity["source_file"] == case_path.as_posix()
+        assert identity["managed_v4"] and identity["rebuild_safe"] == expect_safe, identity
+        assert reason in identity["rebuild_reason"], identity
+        if expect_safe:
+            assert identity["rebuild_reason"] == ""
+        assert identity["source_digest"] == hashlib.sha256((out/case_path).read_bytes()).hexdigest()
+        assert identity["original_row"]["name"] == "add_carry"
+        assert identity["original_row"]["kind"] == "ADD"
+        assert identity["original_row"]["custom"] == [dict(sig="data_a_i", val="16'd7")]
+        assert "exp_txn.check_result_o" in identity["original_row"]["rm_code"]
+        assert not identities["tc_sanity"]["managed_v4"] and not identities["tc_sanity"]["rebuild_safe"]
+        assert "_case_identities" not in json.loads((out/CFG).read_text(encoding="utf8"))
+        assert before == snapshot(out)
+
+    case_path = Path("tb/tests/tc_add_carry.sv")
+    siblings = (Path("tb/tests/tc_add_smoke.sv"), Path("tb/tests/tc_xor_mask.sv"))
+
+    def setup(mode):
+        out = tmp/("managed-rebuild-"+mode)
+        run(tmp, "-f", alu, "-o", out)
+        data = export(out)
+        data["gui"].update(in_cond="valid_i", instrs=[
+            dict(name="ADD", beats="1", lat="2", cond="valid_i && !opcode_i"),
+            dict(name="XOR", beats="1", lat="2", cond="valid_i && opcode_i"),
+        ], cases=[
+            dict(name="add_smoke", kind="ADD", custom=[], rm_code=""),
+            dict(name="add_carry", kind="ADD", custom=[dict(sig="data_a_i", val="16'd7")], rm_code=rm),
+            dict(name="xor_mask", kind="XOR", custom=[], rm_code=""),
+        ])
+        patch(out, data)
+        assert (out/PKG).read_bytes().count(b'"tc_add_carry.sv"') == 1
+        return out
+
+    def rebind(data):
+        cases = data["gui"]["cases"]
+        index = next(i for i, r in enumerate(cases) if r["name"] == "add_carry")
+        cases[index] = dict(name="TC_ADD_CARRY", kind="XOR",
+                            custom=[dict(sig="data_a_i", val="16'd12")], rm_code="")
+
+    out = setup("clean")
+    inspect(out, True)
+    before = snapshot(out)
+    doc = export(out)
+    rebind(doc)
+    assert "tc_add_carry.sv" in patch(out, doc, write=False).stdout
+    if probe:
+        args = [probe, "inject-case-rebuild", out, put(tmp, doc)]
+        fault = subprocess.run(args, capture_output=True, encoding="utf8", timeout=20)
+        assert fault.returncode == 1 and "injected same-path rebuild failure" in fault.stderr, fault
+        # Replacing/rolling back entries necessarily touches directory mtimes,
+        # but no file bytes, file timestamps, or path membership may change.
+        after_fault = snapshot(out)
+        comparable = lambda data: {p: None if entry[1] is None else entry for p, entry in data.items()}
+        assert comparable(after_fault) == comparable(before), sorted(
+            p for p in before.keys() | after_fault.keys()
+            if comparable(before).get(p) != comparable(after_fault).get(p))
+    patch(out, doc)
+    rows = export(out)["gui"]["cases"]
+    assert [(r["kind"], r["custom"]) for r in rows if r["name"] == "add_carry"] == [
+        ("XOR", [dict(sig="data_a_i", val="16'd12")])]
+    assert (out/PKG).read_bytes().count(b'"tc_add_carry.sv"') == 1
+    assert [(out/sib).read_bytes() for sib in siblings] == [before[sib.as_posix()][1] for sib in siblings]
+
+    for mode in ("annotation", "annotation-removal", "duplicate-include", "class-collision", "raw-bytes"):
+        out = setup(mode)
+        previous_revision = export(out)["_revision"]
+        case = out/case_path
+        if mode in ("annotation", "annotation-removal"):
+            with case.open("ab") as f:
+                f.write(b"// user-maintained note, not generated\n")
+        elif mode == "duplicate-include":
+            p = out/PKG
+            marker = b'endpackage'
+            raw = p.read_bytes()
+            assert raw.count(marker) == 1
+            p.write_bytes(raw.replace(marker, b'    `include "tc_add_carry.sv"\n'+marker))
+        elif mode == "class-collision":
+            (out/"tb/tests/manual.svh").write_text("class TC_ADD_CARRY; endclass\n", encoding="utf8")
+        else:
+            case.write_bytes(case.read_bytes().replace(b"\n", b"\r\n"))
+        # Fresh revision: stale-document rejection is not ownership validation.
+        doc = export(out)
+        if mode != "raw-bytes":
+            assert doc["_revision"] != previous_revision
+        assert "tc_add_carry" in doc["generated_tcs"]
+        if mode == "annotation-removal":
+            doc["gui"]["cases"] = [r for r in doc["gui"]["cases"] if r["name"] != "add_carry"]
+        else:
+            rebind(doc)
+        before = snapshot(out)
+        expected = {"annotation": "not byte-identical", "annotation-removal": "not byte-identical",
+                    "duplicate-include": "unique managed include", "class-collision": "ambiguous class",
+                    "raw-bytes": "not byte-identical"}[mode]
+        inspect(out, False, expected)
+        # Request-side metadata is not an authorization, even with a valid revision.
+        doc["_case_identities"] = {"tc_add_carry": {"managed_v4": True, "rebuild_safe": True}}
+        for write in (False, True):
+            rejected = patch(out, doc, write=write, ok=False)
+            assert expected in rejected.stderr, rejected.stderr
+            assert snapshot(out) == before
+
+    out = setup("duplicate-prefix")
+    doc = export(out)
+    doc["gui"]["cases"].append(dict(name="tc_tc_extra", kind="ADD", custom=[], rm_code=""))
+    assert "Invalid case name" in patch(out, doc, write=False, ok=False).stderr
+    print("Managed v4 same-name rebuild, raw byte ownership, duplicate include and class protection")
 
 
 def external(tmp):
@@ -373,6 +497,7 @@ if __name__ == "__main__":
         tmp = Path(folder)
         roundtrip(tmp)
         ordering(tmp)
+        managed_rebuild_ownership(tmp)
         external(tmp)
         builtin(tmp)
         conflicts(tmp)

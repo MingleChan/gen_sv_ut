@@ -73,7 +73,7 @@ private:
     void initEditing(QVBoxLayout* body);
     void updateActions();
     void updateValidation();
-    void change(int page,const QString& key,const QJsonValue& next,int changedRow=-1);
+    void change(int page,const QString& key,const QJsonValue& next,int changedRow=-1,const QString& restoredCase={});
     void editCell(int row,int col,const QString& value);
     void alterRows(bool remove,bool paste);
     QString deleteBlocker(const QModelIndexList& selected) const;
@@ -229,6 +229,9 @@ private:
     bool filtering=false;
     bool busy=false, polling=false;
     QJsonObject document, caseIdentities;
+    struct PendingCaseRemoval { QString project; QJsonValue revision; QJsonObject identity, original; int ordinal=-1; };
+    QHash<QString,PendingCaseRemoval> caseRemovals;
+    QSet<QString> absentDiskCasesAtLoad;
     QStringList warnings;
     QListWidget* nav;
     QLabel *module, *path, *heading, *summary, *count, *status, *validation;

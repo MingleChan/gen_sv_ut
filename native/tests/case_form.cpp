@@ -1,4 +1,5 @@
 #include "gui/case_form.hpp"
+#include "core/workbench.hpp"
 #include "gui/window.hpp"
 #include "gui/studio.hpp"
 #include "gui/editor.hpp"
@@ -281,5 +282,36 @@ int main(int argc,char** argv) {
     CHECK(checked.currentPage()==Regression && configured && target &&
           target->currentText()=="regress" && configured->text().contains("tc_sanity") &&
           configured->text().contains("tc_manual") && !checked.loading());
+    // The active handwritten registration must not open either reuse
+    // action when the form is otherwise valid.
+    auto protectedDocument=QJsonDocument::fromJson(QByteArray::fromStdString(
+        svut::edit_project(checkedRoot.toStdString(),{}).document)).object();
+    auto protectedGui=protectedDocument.value("gui").toObject();
+    protectedGui["instrs"]=QJsonArray{QJsonObject{{"name","inc"},{"beats","1"},{"lat","2"},{"cond","in_valid"}}};
+    protectedDocument["gui"]=protectedGui;
+    svut::EditRequest createInstruction;
+    createInstruction.action=svut::EditAction::patch;
+    createInstruction.document=QJsonDocument(protectedDocument).toJson().toStdString();
+    createInstruction.write=true;
+    svut::edit_project(checkedRoot.toStdString(),createInstruction);
+    Window protectedWindow;
+    protectedWindow.resize(1320,780);
+    protectedWindow.show();
+    protectedWindow.openProject(checkedRoot);
+    CHECK(QTest::qWaitFor([&]{return !protectedWindow.loading() && protectedWindow.project()==checkedRoot;},10000));
+    protectedWindow.selectPage(Cases);
+    const auto indexBefore=protectedWindow.observedCaseIdentities();
+    CHECK(!indexBefore.value("tc_manual").toObject().isEmpty());
+    auto protectedButton=[&](const char* id){return protectedWindow.findChild<QPushButton*>(id);};
+    QTest::mouseClick(protectedButton("caseAddShortcut"),Qt::LeftButton);
+    protectedWindow.findChild<QLineEdit*>("caseName")->setText("TC_MANUAL");
+    auto protectedKind=protectedWindow.findChild<QComboBox*>("caseInstruction");
+    protectedKind->setCurrentText("inc");
+    CHECK(protectedKind->currentText()=="inc");
+    QTest::mouseClick(protectedButton("caseFormApply"),Qt::LeftButton);
+    CHECK(!protectedButton("caseRebuildFromForm")->isVisible() && !protectedButton("caseRestoreOriginal")->isVisible());
+    CHECK(!protectedWindow.findChild<QLabel*>("caseFormError")->text().isEmpty());
+    QTest::mouseClick(protectedButton("caseFormCancel"),Qt::LeftButton);
+    CHECK(protectedWindow.observedCaseIdentities()==indexBefore);
     return 0;
 }

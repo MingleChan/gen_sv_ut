@@ -1,6 +1,18 @@
 #include "core/workbench/detail.hpp"
 #include "core/regions.hpp"
 
+namespace svut {
+std::string managed_case_registration(std::string_view raw) {
+    auto name=wb::lower(wb::trim(raw));
+    if (name.starts_with("tc_")) name.erase(0,3);
+    if (name.empty() || name.starts_with("tc_") || name.front()<'a' || name.front()>'z' ||
+        !std::all_of(name.begin(),name.end(),[](char c) {
+            return (c>='a' && c<='z') || (c>='0' && c<='9') || c=='_';
+        })) return {};
+    return "tc_"+name;
+}
+} // namespace svut
+
 namespace svut::wb {
 namespace {
 string kinds(const string& kind) {
@@ -206,8 +218,117 @@ void patch_model(string& body, const string& code, const string& fn, bool builti
 }
 } // namespace
 
+namespace {
+struct IncludeOwnership {
+    Names exact;
+    std::map<string,size_t> count;
+    bool recognized=false, markers=false;
+};
+
+IncludeOwnership managed_includes(V package) {
+    const Code code(package);
+    IncludeOwnership out;
+    vector<size_t> starts, ends;
+    for (const auto& [a,b]:code.comments) {
+        if (indented_start(package,a)!=bol(package,a)) continue;
+        const auto text=sv::trim(package.substr(a,b-a));
+        if (text.starts_with(begin_key) || text.starts_with(end_key)) {
+            if (text!=string(begin_key)+" (由 ut_gui 生成, 请勿手工修改此区块)" && text!=end_key)
+                return IncludeOwnership{{},{},false,true};
+        }
+        if (text==string(begin_key)+" (由 ut_gui 生成, 请勿手工修改此区块)") starts.push_back(eol(package,b));
+        else if (text==end_key) ends.push_back(bol(package,a));
+    }
+    out.markers=!starts.empty() || !ends.empty();
+    if (starts.size()==1 && ends.size()==1 && starts.front()<=ends.front()) {
+        out.recognized=true;
+        for (size_t pos=starts.front();pos<ends.front();) {
+            const auto next=eol(package,pos);
+            if (next>ends.front()) {out.recognized=false;break;}
+            const auto line=sv::trim(package.substr(pos,next-pos));
+            if (!line.empty()) {
+                const Code include(line);
+                if (include.size()!=3 || !include.at(0,{"`","include"}) || !quoted(include[2]) ||
+                    !include.comments.empty()) {out.recognized=false;break;}
+                if (!out.exact.insert(unquote(include[2])).second) {out.recognized=false;break;}
+            }
+            pos=next;
+        }
+    }
+    for (size_t i=0;i<code.size();++i) {
+        if (code.at(i,{"`","include"}) && quoted(code[i+2])) {
+            const auto path=unquote(code[i+2]);
+            ++out.count[lower(path.substr(path.find_last_of("/\\")+1))];
+        }
+    }
+    return out;
+}
+
+void require_safe_replacement(const CaseOwnerships& ownership,const string& name) {
+    const auto it=ownership.find(name);
+    if (it==ownership.end()) fail("Cannot verify prior managed testcase: "+name);
+    if (!it->second.safe()) fail("Protected managed testcase "+name+": "+it->second.reason);
+}
+} // namespace
+
+CaseOwnerships verify_managed_cases(const Files& files,const Signals& signals,const Disk& disk,
+                                   const Index& index,const string& top,const CaseBytes& raw) {
+    CaseOwnerships ownership;
+    if (index.managed.empty()) return ownership;
+    const auto includes=managed_includes(files.at(pkg));
+    std::map<string,size_t> class_count, registration_count, path_count;
+    for (const auto& [key,cls]:index.classes) {
+        ++class_count[lower(key)];
+        if (!cls.reg.empty()) ++registration_count[lower(cls.reg)];
+    }
+    for (const auto& [path,_]:files) ++path_count[lower(path)];
+    const auto signatures=models(disk.gui.at("instrs"),false);
+    for (const auto& row:disk.gui.at("cases")) {
+        if (val(row.at("meta"),"origin")!="gui") continue;
+        const auto reg="tc_"+val(row,"name"), filename=reg+".sv", path="tb/tests/"+filename;
+        const auto bytes=raw(path);
+        auto& owner=ownership[reg];
+        owner.row={{"name",row.at("name")},{"kind",row.at("kind")},{"custom",row.at("custom")},{"rm_code",row.at("rm_code")}};
+        if (bytes) owner.digest=sha256(*bytes);
+        if (!bytes || !index.managed.contains(reg) || path_count[path]!=1 ||
+            !index.classes.contains(reg) || index.classes.at(reg).file!=path) {
+            owner.reason="unknown path or class ownership";
+            continue;
+        }
+        if (class_count[reg]!=1 || registration_count[reg]!=1) {
+            owner.reason="ambiguous class or registration";
+            continue;
+        }
+        const auto count=includes.count.find(filename);
+        if (!includes.recognized || !includes.exact.contains(filename) ||
+            count==includes.count.end() || count->second!=1) {
+            owner.reason="no unique managed include in dut_pkg.sv";
+            continue;
+        }
+        const auto kind=val(row,"kind");
+        if (!kind.empty() && !signatures.contains(kind)) {
+            owner.reason="unrecognized original instruction";
+            continue;
+        }
+        const auto model=kind.empty()?Model{}:signatures.at(kind);
+        const auto rm=reg.substr(3)+"_dut_rm_"+model.base;
+        if (class_count[rm]!=1 || !index.classes.contains(rm) || index.classes.at(rm).file!=path) {
+            owner.reason="ambiguous class or unrecognized RM owner";
+            continue;
+        }
+        try {
+            if (*bytes!=render_v4_case(top,reg,row,model,signals))
+                owner.reason="source is not byte-identical to the recognized v4 renderer";
+        } catch (const std::runtime_error&) {
+            owner.reason="original testcase cannot be reconstructed safely";
+        }
+    }
+    return ownership;
+}
+
 void patch_cases(Files& files, const Signals& signals, const J& gui, const Disk& disk,
-                 const Index& index, const string& top, EditResult& result) {
+                 const Index& index, const string& top, const CaseOwnerships& ownership,
+                 EditResult& result) {
     const auto by_name=models(gui.at("instrs"),gui.at("instrs")!=disk.gui.at("instrs"));
     const auto prior_models=models(disk.gui.at("instrs"),false);
     std::map<string,J> existing;
@@ -236,10 +357,13 @@ void patch_cases(Files& files, const Signals& signals, const J& gui, const Disk&
         const auto name=val(row,"name"), kind=val(row,"kind");
         const auto info=row.value("meta",J::object());
         if (val(info,"origin")!="external") {
-            const auto tc=tc_name(name);
+            const auto tc=managed_case_registration(name);
+            if (tc.empty()) fail("Invalid case name: "+name);
+            if (tc!="tc_"+lower(name) && prior_managed.contains("tc_"+lower(name)))
+                fail("Ambiguous legacy testcase name: "+name);
             const auto path="tb/tests/"+tc+".sv";
-            if (!seen.insert(tc).second || tc=="tc_sanity" || reserved.contains(tc) ||
-                (files.contains(path) && !index.managed.contains(tc))) fail("Duplicate or protected test: "+tc);
+            if (!seen.insert(tc).second || tc=="tc_sanity" || (!prior_managed.contains(tc) &&
+                (reserved.contains(tc) || files.contains(path)))) fail("Duplicate or protected test: "+tc);
             if (!kind.empty() && !by_name.contains(kind)) fail("Unknown instruction: "+kind);
             const auto model=kind.empty()?Model{}:by_name.at(kind);
             const auto rm=tc.substr(3)+"_dut_rm_"+model.base;
@@ -252,6 +376,7 @@ void patch_cases(Files& files, const Signals& signals, const J& gui, const Disk&
                 if (val(prior,"kind")==kind && before.base==model.base && before.param==model.param &&
                     before.fn==model.fn && prior.at("custom")==row.value("custom",J::array()) &&
                     field(prior,"rm_code")==field(row,"rm_code")) continue;
+                require_safe_replacement(ownership,tc);
             }
             files[path]=render_v4_case(top,tc,row,model,signals);
             continue;
@@ -297,9 +422,31 @@ void patch_cases(Files& files, const Signals& signals, const J& gui, const Disk&
     }
     Names removed;
     for (const auto& tc : index.managed) if (!seen.contains(tc)) {
+        require_safe_replacement(ownership,tc);
         files.erase("tb/tests/"+tc+".sv");
         removed.insert(tc);
     }
-    if (managed!=disk.managed || !removed.empty()) patch_includes(files.at(pkg),managed,removed);
+    if (managed!=disk.managed || !removed.empty()) {
+        const auto include=managed_includes(files.at(pkg));
+        Names expected;
+        for (const auto& tc:disk.managed) expected.insert(tc+".sv");
+        // A fresh project has no generated include region until the first
+        // testcase is created. Anything partial or nonempty is not ours.
+        if ((!include.recognized && (include.markers || !expected.empty())) || include.exact!=expected)
+            fail("Cannot update ambiguous managed include region in dut_pkg.sv");
+        for (const auto& tc:managed) {
+            const auto filename=tc+".sv";
+            const auto it=include.count.find(filename);
+            const auto count=it==include.count.end()?0:it->second;
+            if (count!=(expected.contains(filename)?1u:0u))
+                fail("Cannot find unique managed include: "+filename);
+        }
+        for (const auto& tc:removed) {
+            const auto it=include.count.find(tc+".sv");
+            if (it==include.count.end() || it->second!=1)
+                fail("Cannot find unique managed include: "+tc+".sv");
+        }
+        patch_includes(files.at(pkg),managed,removed);
+    }
 }
 } // namespace svut::wb

@@ -7,6 +7,11 @@ namespace svut {
 // Use the same validation and formatting as the stimulus SV writeback.
 std::string preview_stimulus(std::string_view signal,std::string_view type,std::string_view value);
 
+// Canonical v4 managed registration, or empty for an invalid name. Accept
+// either a bare name or one case-insensitive tc_ prefix; the caller handles the
+// reserved tc_sanity name separately for more precise diagnostics.
+std::string managed_case_registration(std::string_view name);
+
 enum class EditAction { sync, draft, patch };
 
 struct EditRequest {

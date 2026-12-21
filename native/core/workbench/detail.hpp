@@ -6,6 +6,7 @@
 #include "third_party/json.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <set>
 
 namespace svut::wb {
@@ -140,7 +141,17 @@ string render_v4_case(const string& top, const string& tc, const J& row,
                       const Model& model, const Signals& signals);
 string render_group_file(const string& owner, const string& key, const J& rm_row,
                          const Model& model, const Signals& signals, const vector<J>& cases);
+struct CaseOwnership {
+    string digest, reason;
+    J row;
+    bool safe() const {return !digest.empty() && row.is_object() && reason.empty();}
+};
+using CaseOwnerships = std::map<string,CaseOwnership>;
+using CaseBytes = std::function<FileImage(const string&)>;
+CaseOwnerships verify_managed_cases(const Files& files, const Signals& signals, const Disk& disk,
+                                   const Index& index, const string& top, const CaseBytes& raw);
 void patch_cases(Files& files, const Signals& signals, const J& gui, const Disk& disk,
-                 const Index& index, const string& top, EditResult& result);
+                 const Index& index, const string& top, const CaseOwnerships& ownership,
+                 EditResult& result);
 void patch_includes(string& text, const vector<string>& names, const Names& removed);
 } // namespace svut::wb

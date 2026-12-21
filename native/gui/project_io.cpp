@@ -1,4 +1,6 @@
 #include "gui/window.hpp"
+#include "gui/case_form.hpp"
+#include <algorithm>
 #include "gui/pages/conditions.hpp"
 #include "gui/view_state.hpp"
 #include "gui/editor.hpp"
@@ -220,7 +222,21 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
         caseIdentities=document.take("_case_identities").toObject();
         warnings=result.warnings;
         if (op==Operation::Draft) history->setClean();
-        else history->clear();
+        else {
+            history->clear();
+            caseRemovals.clear();
+            absentDiskCasesAtLoad.clear();
+            if (document.value("gui")["draft"].toBool()) {
+                const auto cases=document.value("gui")["cases"].toArray();
+                for (auto it=caseIdentities.constBegin();it!=caseIdentities.constEnd();++it) {
+                    const auto identity=it.value().toObject();
+                    if (!identity.value("managed_v4").toBool() || !identity.value("rebuild_safe").toBool()) continue;
+                    if (std::none_of(cases.begin(),cases.end(),[&](const auto& row){
+                        return caseRegistration(row.toObject()).compare(it.key(),Qt::CaseInsensitive)==0;
+                    })) absentDiskCasesAtLoad.insert(it.key());
+                }
+            }
+        }
         const auto dut=document.value("dut").toObject();
         delegate->inputs=portNames(dut,true);
         const auto name=dut["module"].toString();

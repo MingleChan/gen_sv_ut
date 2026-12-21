@@ -41,6 +41,11 @@ public:
     explicit CaseForm(QWidget* parent=nullptr);
     void begin(const QJsonObject& item,const QJsonObject& document,bool isNew);
     std::function<void(const QJsonObject&)> apply;
+    // 0 previews an existing identity; 1 restores; 2 rebuilds.
+    std::function<void(const QJsonObject&,int)> reuse;
+    void showReuse(const QJsonObject& proposed,const QString& explanation,const QString& blocked,const QString& modelDiff);
+    void setConflict(const QString& explanation);
+    void resetReuse();
     std::function<void()> cancel;
     bool isDirty() const;
 private:
@@ -58,7 +63,11 @@ private:
     QStringList inputs, visibleSignals;
     bool creating=false, complex=false, external=false;
     QLabel *title, *explain, *error, *fileStrip, *formBadge;
-    QWidget *overrideControls;
+    QWidget *overrideControls, *reuseChoices;
+    QLabel *reuseImpact;
+    QPushButton *reuseRestore, *reuseRebuild, *reuseDiffButton;
+    QPlainTextEdit *reuseDiff;
+    QJsonObject reuseProposal;
     QLineEdit *name, *value;
     QComboBox *instruction, *signal;
     QTableWidget* overrides;

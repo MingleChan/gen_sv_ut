@@ -79,6 +79,19 @@ void validate_gui(const J& gui) {
     }
 }
 
+void describe_case_ownership(J& identities,const CaseOwnerships& ownership) {
+    for (auto& [registration,identity]:identities.items()) {
+        const auto it=ownership.find(registration);
+        const bool managed=it!=ownership.end();
+        identity["managed_v4"]=managed;
+        identity["rebuild_safe"]=managed && it->second.safe();
+        identity["rebuild_reason"]=managed?it->second.reason:"not a managed v4 testcase";
+        identity["source_digest"]=managed?it->second.digest:"";
+        if (managed) identity["original_row"]=it->second.row;
+    }
+}
+
+
 bool parsed(const Disk& disk, const string& key) {
     if (key=="cases") return true;
     if (key=="stim") return !disk.meta.value("stim_unparsed",false);
@@ -169,6 +182,8 @@ EditResult edit(ProjectTree& tree, const EditRequest& req, bool prepare=false) {
     auto disk=scan(files,index,signals,saved.contains("cases_snapshot") ? saved.at("cases_snapshot") :
                    old.value("gui",J::object()).value("cases",J::array()),
                    req.include_case_identities && req.action!=EditAction::patch ? &identities : nullptr);
+    const auto top=val(dut,"module");
+    const CaseBytes scanned_bytes=[&tree](const string& path) {return tree.bytes(path);};
     EditResult result;
     J gui;
     if (req.document) {
@@ -189,13 +204,31 @@ EditResult edit(ProjectTree& tree, const EditRequest& req, bool prepare=false) {
     if (req.action==EditAction::patch) {
         auto next=files;
         patch_protocol(next,signals,gui,disk,req.keep_external_stimulus);
-        patch_cases(next,signals,gui,disk,index,val(dut,"module"),result);
+        const auto ownership=verify_managed_cases(files,signals,disk,index,top,scanned_bytes);
+        patch_cases(next,signals,gui,disk,index,top,ownership,result);
         if (req.write && !result.shared.empty() && !req.allow_shared_rm)
             fail("Shared RM confirmation required (--allow-shared-rm): "+join(result.shared,", "));
         // Re-read the proposed sources in memory. Refresh the actual owning
         // class, dependent children, hashes and all shared-model snapshots.
         const Index after(next);
         auto updated=scan(next,after,signals,gui.at("cases"),req.include_case_identities ? &identities : nullptr);
+        const CaseBytes proposed_bytes=[&](const string& path)->FileImage {
+            const auto file=next.find(path);
+            if (file==next.end()) return std::nullopt;
+            const auto previous=files.find(path);
+            return previous!=files.end() && previous->second==file->second ? tree.bytes(path) : FileImage(file->second);
+        };
+        const auto after_ownership=verify_managed_cases(next,signals,updated,after,top,proposed_bytes);
+        for (const auto& name:after.managed) {
+            const auto path="tb/tests/"+name+".sv";
+            const auto before=files.find(path);
+            if (before!=files.end() && before->second==next.at(path)) continue;
+            const auto owner=after_ownership.find(name);
+            if (owner==after_ownership.end() || !owner->second.safe())
+                fail("Cannot safely read back rebuilt testcase "+name+
+                     (owner==after_ownership.end() ? "" : ": "+owner->second.reason));
+        }
+        if (req.include_case_identities) describe_case_ownership(identities,after_ownership);
         for (const string key : {"in_cond","instrs","stim","cases"}) {
             if (!parsed(updated,key)) {
                 if (gui.at(key)!=disk.gui.at(key)) fail("Cannot read back "+key);
@@ -217,8 +250,11 @@ EditResult edit(ProjectTree& tree, const EditRequest& req, bool prepare=false) {
         hashes=hashes_of(next);
         gui.erase("draft");
         result.changes=tree.changes();
+    } else if (req.include_case_identities) {
+        describe_case_ownership(identities,verify_managed_cases(files,signals,disk,index,top,scanned_bytes));
     }
     J cfg=old;
+    cfg.erase("_case_identities"); // authoritative scan data is never persisted
     cfg["dut"]=dut;
     cfg["sync_version"]=4;
     cfg["file_hashes"]=hashes;
