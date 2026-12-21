@@ -1,3 +1,4 @@
+#include "gui/run_history.hpp"
 #include "gui/simulation.hpp"
 #include "gui/diagnostics.hpp"
 #include "gui/window.hpp"
@@ -56,7 +57,7 @@ if [ "$1" = all ]; then
     printf wave-identity >"$wave/wave_tc_sanity_101.usdb"
     printf synthetic-db >design.db
     touch replay_launched
-    printf '%s\n' '[SCB] PASS'
+    printf '%s\n' '[TB_TOP] SIMULATION PASS  |  DUT: increment  |  TIME: 99'
     exit 0
 fi
 if [ "$1" = gui ]; then
@@ -194,11 +195,29 @@ touch cancellation_failed
     if (trace->isVisible() || !evidence->toPlainText().contains("原始日志已变化")) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
     window.selectPage(svut::desktop::History);
     shot("19-history");
-    const auto history=window.findChild<QPlainTextEdit*>("runHistoryLog");
-    if (!history || !history->toPlainText().contains("00102    已停止")) {
-        qWarning()<<"Missing frozen pair in run history";
-        return false;
+    const auto taskHistory=window.findChild<QTreeWidget*>("runHistoryTasks");
+    bool stoppedRaw=false;
+    for (int i=0;taskHistory && i<taskHistory->topLevelItemCount();++i) {
+        const auto* row=taskHistory->topLevelItem(i);
+        stoppedRaw |= row->text(0)=="tc_sanity" && row->text(1)=="00102" && row->text(2).contains("停止");
     }
+    if (!stoppedRaw) {qWarning()<<"Missing frozen pair in history task grid"; return false;}
+    const auto parentPage=svut::desktop::readRunHistory(root);
+    if (parentPage.entries.isEmpty()) return false;
+    const auto parent=parentPage.entries.first();
+    if (parent.summary.request.kind!=svut::desktop::RunKind::Regression ||
+        parent.summary.counts.tasks!=2 || parent.summary.counts.unpassed!=1 || parent.summary.counts.stopped!=1)
+        return false;
+    const auto projectKey=QCryptographicHash::hash(QFileInfo(root).canonicalFilePath().toUtf8(),QCryptographicHash::Sha256).toHex();
+    const QDir recordDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)+"/runs/"+QString::fromLatin1(projectKey));
+    const auto recorded=recordDir.entryList({"*-"+parent.summary.request.runId+".json"},QDir::Files);
+    if (recorded.size()!=1) return false;
+    const auto parentBytes=[&]{
+        QFile file(recordDir.filePath(recorded.first()));
+        return file.open(QIODevice::ReadOnly)?file.readAll():QByteArray{};
+    };
+    const auto frozenParent=parentBytes();
+    if (frozenParent.isEmpty()) return false;
     window.selectPage(svut::desktop::Regression);
     results->setCurrentItem(results->topLevelItem(0));
     const auto debug=p->findChild<QPushButton*>("debugSelected");
@@ -210,6 +229,16 @@ touch cancellation_failed
     if (!QTest::qWaitFor([&]{return !window.loading();},5000) ||
         !QFile::exists(launchMarker) || !QFile::remove(launchMarker)) {
         qWarning()<<"Unchanged-source replay failed"<<status->text();
+        return false;
+    }
+    const auto childPage=svut::desktop::readRunHistory(root);
+    if (childPage.entries.size()<2) return false;
+    const auto child=childPage.entries.first().summary;
+    if (child.request.kind!=svut::desktop::RunKind::Replay ||
+        child.request.parentRun!=parent.summary.request.runId ||
+        child.tasks.size()!=1 || child.tasks.first().pair!=svut::desktop::RunPair{"tc_sanity","101"} ||
+        child.counts.passed!=1 || child.counts.tasks!=1 || parentBytes()!=frozenParent) {
+        qWarning()<<"Replay snapshot must be a successful independent child"<<child.counts.passed<<child.counts.tasks;
         return false;
     }
     // A matched synthetic .usdb can open. A regular file with exactly the
@@ -227,6 +256,12 @@ touch cancellation_failed
     if (!QTest::qWaitFor([&]{return !window.loading();},5000) ||
         !QFile::exists(uvdMarker) || !QFile::remove(uvdMarker)) {
         qWarning()<<"Matched-wave fixture failed"<<status->text();
+        return false;
+    }
+    const auto toolPage=svut::desktop::readRunHistory(root);
+    if (toolPage.entries.isEmpty() || toolPage.entries.first().summary.request.kind!=svut::desktop::RunKind::Tool ||
+        toolPage.entries.first().summary.counts.applicable || parentBytes()!=frozenParent) {
+        qWarning()<<"Auxiliary tool must be non-applicable and leave parent archive intact";
         return false;
     }
     QFile waveform(waveBase.filePath(dirs.first()+"/wave_tc_sanity_101.usdb"));
@@ -466,7 +501,7 @@ gui:
     QFile script(a+"/sim/Makefile");
     if (!script.open(QIODevice::WriteOnly)) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
     script.write("all:\n\t@printf '%s\\n' \"$$PWD\" '$(MAKEFILE_LIST)' '$(TC)' '$(MODE)' >> launch-count\n"
-                 "\t@echo 'active-run'; sleep 0.2\n\t@echo '  tc_sanity SEED=11 : FAIL'\n");
+                 "\t@echo 'active-run'; sleep 0.2\n\t@echo '  [TB_TOP] SIMULATION FAIL  |  DUT: increment  |  TIME: 11'\n");
     script.close();
     svut::desktop::Window window;
     window.show();

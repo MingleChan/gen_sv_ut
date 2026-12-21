@@ -182,7 +182,13 @@ void RunRecord::parse(const QString& line,int number) {
         location(R"rx(([^\s"(),]+?\.(?:svh?|vh?))\s*["]?\s*[:(,]\s*(\d+))rx",QRegularExpression::CaseInsensitiveOption);
     if (line.isEmpty()) return;
     auto& reg=regression;
-    if (!reg.runId.isEmpty() && replayDir.isEmpty() && line.startsWith("[SVUT_RUN_V1]")) {
+    const bool frozen=ledger.active();
+    if (frozen) {
+        ledger.observeLine(line);
+        syncSummary();
+        if (line.startsWith("[SVUT_RUN_V1]")) return;
+    }
+    if (!frozen && !reg.runId.isEmpty() && replayDir.isEmpty() && line.startsWith("[SVUT_RUN_V1]")) {
         auto m=event.match(line);
         const RunPair pair{m.captured(3),m.captured(4)};
         if (m.hasMatch() && m.captured(1)==reg.runId && reg.taskStates.contains(pair)) {
@@ -194,11 +200,12 @@ void RunRecord::parse(const QString& line,int number) {
         }
         return;
     }
-    if (reg.requestedPairs.empty() && replayDir.isEmpty() && line.contains("TASKS=") && line.contains("回归开始"))
+    if (!frozen && reg.requestedPairs.empty() && replayDir.isEmpty() && line.contains("TASKS=") && line.contains("回归开始"))
         reg.total=tasks.match(line).captured(1).toInt();
     if (line.contains("SEED=")) {
         auto m=result.match(line);
         if (m.hasMatch()) {
+            if (frozen) return; // Already reconciled by the frozen ledger.
             const bool pass=m.captured(3)=="PASS";
             const RunPair pair{m.captured(1),m.captured(2)};
             if (!replayDir.isEmpty()) {
@@ -254,6 +261,61 @@ void RunRecord::parse(const QString& line,int number) {
         auto m=location.match(line);
         issues.append({{"诊断",m.captured(1),m.captured(2),{},line.trimmed()},line,number});
     }
+}
+
+void RunRecord::syncSummary() {
+    if (!ledger.active()) return;
+    const auto& summary=ledger.summary();
+    auto changed=ledger.takeChangedTasks();
+    if (summary.request.kind!=RunKind::Regression && summary.request.kind!=RunKind::Single)
+        return; // A replay or tool may show its parent's evidence; never mutate it.
+    auto& reg=regression;
+    const bool isRegression=summary.request.kind==RunKind::Regression;
+    if (isRegression) {
+        reg.total=summary.counts.tasks;
+        reg.completed=summary.counts.completed;
+        reg.passed=summary.counts.passed;
+    }
+    for (const int i:changed) {
+        const auto& result=summary.tasks.at(i);
+        const auto& pair=result.pair;
+        const auto text=taskStateLabel(result.state);
+        if (isRegression) {
+            reg.taskStates.insert(pair,text);
+            if (isCountedVerdict(result.state)) reg.completedPairs.insert(pair);
+            else reg.completedPairs.remove(pair);
+            if (isRetryableVerdict(result.state)) {
+                if (!reg.seen.contains(pair)) {
+                    reg.seen.insert(pair);
+                    reg.retries.append(pair);
+                }
+            } else if (reg.seen.remove(pair)) reg.retries.removeAll(pair);
+        }
+        if (result.state==TaskState::Queued || result.state==TaskState::Started ||
+            (isRegression && (result.state==TaskState::Stopped || result.state==TaskState::Cancelled ||
+                              result.state==TaskState::Unknown))) continue;
+        const QStringList cells{pair.first,pair.second,text};
+        if (const auto row=reg.primaryResultRows.constFind(pair);row!=reg.primaryResultRows.cend())
+            reg.outcomes[*row]=cells;
+        else if (const auto row=reg.extraResultRows.constFind(pair);row!=reg.extraResultRows.cend())
+            reg.laterFailures[*row]=cells;
+        else if (reg.outcomes.size()<rowLimit) {
+            reg.primaryResultRows.insert(pair,int(reg.outcomes.size()));
+            reg.outcomes.append(cells);
+        } else {
+            limited=true;
+            if (result.state!=TaskState::Passed && reg.laterFailures.size()<rowLimit) {
+                reg.extraResultRows.insert(pair,int(reg.laterFailures.size()));
+                reg.laterFailures.append(cells);
+            }
+        }
+        ++reg.outputVersion;
+    }
+}
+
+void RunRecord::finishSummary(ProcessDisposition disposition, QString reason, qint64 elapsedMs) {
+    ledger.finish(disposition,std::move(reason),elapsedMs);
+    syncSummary();
 }
 
 Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(dir),record(last),styledRun(styled) {
@@ -901,18 +963,32 @@ void Diagnostics::selectLog(bool debug) {
     replayLog->setText(debug ? "查看原始日志" : "查看调试日志");
     auto row=results->currentItem();
     failurePoint.reset();
-    if (!row) return;
-    if (styledRun && row->text(2)!="PASS") row->setText(4,"未采集");
+    readingTrace=false;
     issues->clear();
     source->setEnabled(false);
     disk={};
+    evidence->setExtraSelections({});
+    evidence->clear();
+    if (!row) {
+        file->clear();
+        file->setToolTip({});
+        selectOutput(true);
+        updateReplay();
+        return;
+    }
+    if (styledRun && row->text(2)!="PASS") row->setText(4,"未采集");
     live->show();
     selectOutput(false);
-    evidence->setExtraSelections({});
     const auto subdir=debug?record.regression.debugDirs.value({testcase(),seed()}):record.evidenceDir;
     const auto path=subdir.isEmpty()?row->text(3):subdir+"/"+row->text(3);
     file->setText((debug ? "调试  /  " : "磁盘  /  ")+row->text(3));
     file->setToolTip(path);
+    if (record.ledger.active() && (subdir.isEmpty() || !record.logDigests.contains(path))) {
+        evidence->setPlainText("未采集本次用例与种子对应的可核对日志；请查阅实时输出。");
+        displayIssues();
+        updateReplay();
+        return;
+    }
     QFile log(root+"/sim/log/"+path);
     const auto info=QFileInfo(log);
     if (!info.isFile() || info.canonicalFilePath()!=QDir(root).absoluteFilePath("sim/log/"+path) ||
@@ -998,7 +1074,8 @@ void Diagnostics::begin() {
     timer.stop();
     pending.clear();
     partial.clear();
-    clipped=displayLimited=false;
+    clipped=displayLimited=droppedLine=false;
+    renderedResultsVersion=0;
     rawTail="$ "+record.command+"\n";
     if (record.replayDir.isEmpty()) results->clear();
     issues->clear();
@@ -1035,11 +1112,16 @@ void Diagnostics::feed(QString text) {
     while (pos<text.size()) {
         const auto end=text.indexOf('\n',pos);
         auto part=QStringView(text).mid(pos,end<0?-1:end-pos);
-        if (part.size()+partial.size()>lineLimit) record.limited=true;
-        partial+=part.left(lineLimit-partial.size());
+        if (!droppedLine && part.size()+partial.size()>lineLimit) {
+            record.limited=droppedLine=true;
+            record.ledger.incompleteLine();
+            partial.clear(); // Never accept a truncated prefix as terminal evidence.
+        }
+        if (!droppedLine) partial+=part;
         if (end<0) break;
-        record.parse(partial);
+        if (!droppedLine) record.parse(partial);
         partial.clear();
+        droppedLine=false;
         pos=end+1;
     }
     if (!timer.isActive()) timer.start(48);
@@ -1091,9 +1173,15 @@ void Diagnostics::flush() {
     summary->setToolTip(text);
     failures->setVisible(regression);
     const auto limit=reg.outcomes.size();
-    for (int i=results->topLevelItemCount();i<limit+reg.laterFailures.size();++i) {
+    const bool refreshExisting=renderedResultsVersion!=reg.outputVersion;
+    renderedResultsVersion=reg.outputVersion;
+    for (int i=refreshExisting?0:results->topLevelItemCount();i<limit+reg.laterFailures.size();++i) {
         const auto& cells=i<limit?reg.outcomes.at(i):reg.laterFailures.at(i-limit);
-        auto row=new QTreeWidgetItem(results,cells);
+        const auto existing=results->topLevelItem(i);
+        auto row=existing?existing:new QTreeWidgetItem(results,cells);
+        if (existing && row->text(0)==cells[0] && row->text(1)==cells[1] && row->text(2)==cells[2])
+            continue;
+        if (existing) for (int c=0;c<3;++c) row->setText(c,cells[c]);
         row->setText(3,"sim_"+cells[0]+"_"+cells[1]+".log");
         if (styledRun) {
             row->setText(4,cells[2]=="PASS"?"—":"未采集");

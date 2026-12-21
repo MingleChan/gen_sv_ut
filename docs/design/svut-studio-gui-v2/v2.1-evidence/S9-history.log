@@ -1,0 +1,47 @@
+=== Red: S8 legacy single and actual Qt regression ===
+FAIL S9 v1 single displays one actual testcase and one request with exact 00102
+FAIL S9 legacy unverified score is explicitly not collected and disk bytes unchanged
+FAIL S9 first record explicitly has no comparable regression
+PASS S9 different project does not inherit old run records
+PASS S9 live run has exactly 6 requested pairs and preserves terminal state
+FAIL S9 frozen results persist as v2 with duplicate/wrong identity ignored and END counted
+FAIL S9 history view displays 3 cases / 6 tasks / 5 passed / 1 not passed
+=== Strict aggregation and result table, exact direct Qt ===
+Conflict observed without duplicating Qt result rows: 6 requested / 0 complete / 0 pass / 0 failed / 0 stopped / 0 cancelled / 1 unknown
+Three cases × two seeds: 6 requested / 6 complete / 5 pass / 1 failed / 0 stopped / 0 cancelled / 0 unknown peak 2
+Stopped regression, authoritative events = true 6 requested / 3 complete / 2 pass / 1 failed / 1 stopped / 2 cancelled / 0 unknown
+Stopped regression, authoritative events = false 6 requested / 3 complete / 2 pass / 1 failed / 1 stopped / 0 cancelled / 2 unknown
+Last failure beyond display cap preserved: 2001 requested / 2001 complete / 2000 pass / 1 failed / 0 stopped / 0 cancelled / 0 unknown
+0
+=== Actual native scheduler, simulated EDA ===
+6: S9 native scheduler: 3 cases × 2 seeds, peak=2, PASS=5 FAIL=1, exact sample marker=37
+=== Immutable legacy, archive faults, 33 records and evidence ===
+legacy v1 unchanged; pagination 32/33; two rejected snapshots; archived tasks 2001; log and wave proofs scoped; newest write failure merged once beside disk records
+=== Complete Qt workflow, actual restart in new process ===
+PASS S9 v1 single displays one actual testcase and one request with exact 00102
+PASS S9 legacy unverified score is explicitly not collected and disk bytes unchanged
+PASS S9 first record explicitly has no comparable regression
+PASS S9 different project does not inherit old run records
+PASS S9 live run has exactly 6 requested pairs and preserves terminal state
+PASS S9 frozen results persist as v2 with duplicate/wrong identity ignored and END counted
+PASS S9 history view displays 3 cases / 6 tasks / 5 passed / 1 not passed
+Independent Qt process read the same runId and 3/6/5/1/0 counters
+
+PASS S9 independent Qt restart reads the same run and leaves project/archive bytes untouched
+=== Whole suite exact final candidate ===
+33/39 Test  #4: transactions .....................   Passed    0.02 sec
+      Start  3: cli_reject
+34/39 Test  #3: cli_reject .......................   Passed    0.00 sec
+      Start  1: cli_help
+35/39 Test #27: run_history ......................   Passed    0.08 sec
+      Start  2: cli_version
+36/39 Test  #1: cli_help .........................   Passed    0.00 sec
+37/39 Test  #2: cli_version ......................   Passed    0.00 sec
+38/39 Test  #6: simulation_parity ................   Passed    3.19 sec
+39/39 Test #34: simulation_gui ...................   Passed    6.25 sec
+
+100% tests passed out of 39
+
+Total Test time (real) =  21.26 sec
+=== Target scope ===
+Company standard regression symptom: not revalidated on target desktop/actual EDA.

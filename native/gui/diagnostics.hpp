@@ -1,5 +1,6 @@
 #pragma once
 #include "gui/simulation.hpp"
+#include "gui/run_summary.hpp"
 #include <QtWidgets>
 #include <optional>
 
@@ -10,7 +11,6 @@ struct Issue {
     int line=0;
     bool mismatch=false;
 };
-using RunPair=QPair<QString,QString>;
 struct FailurePoint {
     QString channel, epoch, sample, outputSequence;
     int line=0;
@@ -31,6 +31,9 @@ struct RegressionRecord {
     QList<RunPair> requestedPairs;
     QHash<RunPair,QString> taskStates;
     QSet<RunPair> completedPairs;
+    // Projection of the authoritative RunLedger for legacy evidence widgets.
+    QHash<RunPair,int> primaryResultRows, extraResultRows;
+    quint64 outputVersion=0;
     QString runId;
     // Frozen before the producing run. Later UI reads and auxiliary tools
     // must never replace the source proof with today's disk identity.
@@ -49,6 +52,7 @@ struct RunRecord {
     QStringList history;
     std::string normalBuild; // Valid only for this project's last verified normal build.
     RegressionRecord regression;
+    RunLedger ledger;
     QString replayDir;
     QString runId, evidenceDir, revision, parentEvidenceRun, evidenceRevision;
     QHash<QString,QByteArray> logDigests;
@@ -56,6 +60,9 @@ struct RunRecord {
     QString channel, inputs;
     bool failed=false, limited=false;
     void parse(const QString& line,int number=0);
+    void syncSummary();
+    void finishSummary(ProcessDisposition disposition, QString reason, qint64 elapsedMs);
+
 };
 
 class Diagnostics final : public QWidget {
@@ -73,7 +80,8 @@ class Diagnostics final : public QWidget {
     QWidget* liveOutput=nullptr;
     QString pending, partial, rawTail;
     QTimer timer;
-    bool clipped=false, displayLimited=false;
+    bool clipped=false, displayLimited=false, droppedLine=false;
+    quint64 renderedResultsVersion=0;
     QLabel* replayNote;
     QPushButton* replayLog;
     bool idle=false, liveSelected=true;
@@ -112,6 +120,7 @@ public:
     void begin();
     void feed(QString text);
     void finish();
+    void refreshSummary() { flush(); }
     void restoreSelection(bool failuresOnly);
     void rememberSelection();
     QString failureContext() const;

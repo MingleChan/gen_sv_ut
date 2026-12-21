@@ -156,6 +156,14 @@ case "$SCENARIO" in
   fail) echo 'SIMULATION FAIL' >> "$2";;
   timeout) echo 'DRAIN TIMEOUT' >> "$2";;
   nonzero) exit 3;;
+  selective)
+    case "$2" in
+      *sim_tc_add_carry_102.log)
+        printf '%s\n' '[SCB MISMATCH][ch=ADD] RM txn_id=7 (@ 100) vs DUT out_seq=28 (@ 101)' \
+          '[SVUT_FAIL_V1] tc=tc_add_carry seed=102 ch=ADD epoch=1 sample=37 out_seq=28' \
+          '[DIFF] dout | EXP: 42 | ACT: 41' '[TB_TOP] SIMULATION FAIL' > "$2";;
+    esac
+    sleep 0.04;;
 esac""")
     args = ["make", "log", "increment", "2", "alpha beta alpha", "1 2 1", "0", "0", "50"]
     run_id = "77777777-7777-7777-7777-777777777777"
@@ -179,6 +187,31 @@ esac""")
             finished.add(pair)
     assert not active and finished == {("alpha", "1"), ("alpha", "2"), ("beta", "1"), ("beta", "2")}
     assert "[SVUT_RUN_V1]" not in (sim/"log/regress_summary.log").read_text()
+    names, seeds = ("tc_add_smoke", "tc_add_carry", "tc_xor_mask"), ("101", "102")
+    captured = invoke(sim, EXE, "uvs", "regress", "make", "log", "increment", "2",
+                      " ".join(names), " ".join(seeds), "0", "0", "50", "NEVER",
+                      ok=False, SCENARIO="selective", SVUT=str(EXE), SVUT_RUN_EVENTS=run_id)
+    executing, verdicts, peak = set(), {}, 0
+    for line in captured.splitlines():
+        if not line.startswith("[SVUT_RUN_V1] "):
+            continue
+        _, identifier, action, testcase, seed, *state = line.split()
+        assert identifier == run_id
+        pair = (testcase, seed)
+        if action == "START":
+            assert pair not in executing and pair not in verdicts
+            executing.add(pair)
+            peak = max(peak, len(executing))
+        else:
+            assert action == "END" and pair in executing and len(state) == 1
+            executing.remove(pair)
+            verdicts[pair] = state[0]
+    assert not executing and set(verdicts) == {(tc, seed) for tc in names for seed in seeds}
+    assert peak == 2 and list(verdicts.values()).count("PASS") == 5
+    assert verdicts[("tc_add_carry", "102")] == "FAIL"
+    assert "sample=37" in (sim/"log/sim_tc_add_carry_102.log").read_text()
+    print("S9 native scheduler: 3 cases × 2 seeds, peak=2, PASS=5 FAIL=1, exact sample marker=37")
+
     for scenario, pattern, verdict in [("ok", "bad$", "FAIL"), ("ok", "NEVER", "PASS"),
         ("double", "NEVER", "ERROR"), ("fail", "NEVER", "FAIL"), ("timeout", "NEVER", "TIMEOUT"),
         ("nonzero", "NEVER", "ERROR"), ("ok", "[", "ERROR")]:

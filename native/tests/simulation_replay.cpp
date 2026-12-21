@@ -170,17 +170,29 @@ bool diagnosis(const QString& root) {
 bool overflow(const QString& root) {
     RunRecord record;
     record.regression.requested=true;
-    for (int i=0;i<2000;++i) record.parse("tc_a SEED=1 : PASS");
-    record.parse("tc_b SEED=00001 : ERROR");
-    record.parse("tc_b SEED=00001 : FAIL");
+    RunRequest frozen;
+    frozen.runId="11111111-1111-1111-1111-111111111111";
+    frozen.kind=RunKind::Regression;
+    frozen.target="regress";
+    for (int i=1;i<=2000;++i) frozen.pairs<<RunPair{"tc_a",QString::number(i)};
+    frozen.pairs<<RunPair{"tc_b","02001"};
+    record.regression.requestedPairs=frozen.pairs;
+    record.ledger.begin(std::move(frozen));
+    record.ledger.beginSegment(true);
+    for (int i=1;i<=2000;++i) record.parse(QString("tc_a SEED=%1 : PASS").arg(i));
+    record.parse("tc_b SEED=02001 : ERROR");
+    record.parse("tc_b SEED=02001 : ERROR");
     record.parse("tc_b;touch SEED=3 : FAIL");
     record.parse("tc_b SEED=4$ : FAIL");
+    record.parse("tc_b SEED=99999 : FAIL");
+    record.finishSummary(ProcessDisposition::Nonzero,"回归终止",1);
+    CHECK(record.ledger.summary().counts.tasks==2001 && record.ledger.summary().counts.passed==2000);
     CHECK(record.limited && record.regression.outcomes.size()==2000);
-    CHECK(record.regression.unpassed()==2 && record.regression.laterFailures.size()==2);
-    CHECK(record.regression.retries.size()==1 && record.regression.retries.first().second=="00001");
+    CHECK(record.regression.unpassed()==1 && record.regression.laterFailures.size()==1);
+    CHECK(record.regression.retries.size()==1 && record.regression.retries.first().second=="02001");
     Diagnostics view(root,record);
     view.restoreSelection(true);
-    CHECK(view.testcase()=="tc_b" && view.seed()=="00001" && view.hasSelection());
+    CHECK(view.testcase()=="tc_b" && view.seed()=="02001" && view.hasSelection());
     return true;
 }
 }

@@ -1,0 +1,541 @@
+#include "gui/run_history.hpp"
+#include "core/project.hpp"
+#include "core/sv_text.hpp"
+#include <QCryptographicHash>
+#include <QDateTime>
+#include <QDir>
+#include <QDirIterator>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QMap>
+#include <QMutex>
+#include <QRegularExpression>
+#include <QSaveFile>
+#include <QSet>
+#include <QStandardPaths>
+#include <algorithm>
+#include <optional>
+
+namespace svut::desktop {
+namespace {
+constexpr qint64 fileLimit=8*1024*1024;
+constexpr qsizetype tasksLimit=10000;
+constexpr qsizetype proofLimit=5000;
+constexpr qsizetype tailLimit=128*1024;
+const QRegularExpression idPattern("^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$");
+const QRegularExpression tcPattern("^[A-Za-z_][A-Za-z0-9_]{0,255}$");
+const QRegularExpression seedPattern("^[0-9]+$");
+const QRegularExpression directoryPattern(
+    "^(?:run|replay)-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$");
+const QRegularExpression hashPattern("^[0-9a-f]{64}$");
+
+QString canonicalProject(const QString& root) {
+    const QFileInfo fi(root);
+    return root.isEmpty() || !fi.isDir()?QString{}:fi.canonicalFilePath();
+}
+
+QString projectKey(const QString& canonical) {
+    return QString::fromLatin1(QCryptographicHash::hash(canonical.toUtf8(),QCryptographicHash::Sha256).toHex());
+}
+
+QString historyDirectory(const QString& canonical) {
+    if (canonical.isEmpty()) return {};
+    const auto path=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    if (path.isEmpty()) return {};
+    const QFileInfo base(path);
+    const auto normalized=base.exists()?base.canonicalFilePath():QDir::cleanPath(base.absoluteFilePath());
+    if (normalized.isEmpty()) return {};
+    return normalized+"/runs/"+projectKey(canonical);
+}
+
+bool validPair(const RunPair& pair) {
+    return pair.first.size()<=256 && pair.second.size()<=20000 &&
+           tcPattern.match(pair.first).hasMatch() && seedPattern.match(pair.second).hasMatch();
+}
+
+QString kindName(RunKind kind) {
+    switch(kind) {
+    case RunKind::Single:return "single";
+    case RunKind::Regression:return "regression";
+    case RunKind::Replay:return "replay";
+    case RunKind::Tool:return "tool";
+    }
+    return {};
+}
+std::optional<RunKind> kindFrom(const QString& s) {
+    if (s=="single") return RunKind::Single;
+    if (s=="regression") return RunKind::Regression;
+    if (s=="replay") return RunKind::Replay;
+    if (s=="tool") return RunKind::Tool;
+    return {};
+}
+RunKind legacyKind(const QString& target) {
+    if (target=="regress") return RunKind::Regression;
+    if (target=="replay") return RunKind::Replay;
+    if (target=="sim" || target=="all") return RunKind::Single;
+    return RunKind::Tool;
+}
+QString stateName(TaskState state) {
+    switch(state) {
+    case TaskState::Queued:return "QUEUED";
+    case TaskState::Started:return "STARTED";
+    case TaskState::Passed:return "PASS";
+    case TaskState::Failed:return "FAIL";
+    case TaskState::Error:return "ERROR";
+    case TaskState::Timeout:return "TIMEOUT";
+    case TaskState::Unchecked:return "UNCHECKED";
+    case TaskState::Stopped:return "STOPPED";
+    case TaskState::Cancelled:return "CANCELLED";
+    case TaskState::Unknown:return "UNKNOWN";
+    case TaskState::Conflict:return "CONFLICT";
+    }
+    return {};
+}
+std::optional<TaskState> stateFrom(const QString& s) {
+    for (const auto state:{TaskState::Queued,TaskState::Started,TaskState::Passed,TaskState::Failed,
+             TaskState::Error,TaskState::Timeout,TaskState::Unchecked,TaskState::Stopped,
+             TaskState::Cancelled,TaskState::Unknown,TaskState::Conflict})
+        if (s==stateName(state)) return state;
+    return {};
+}
+TaskState legacyState(const QString& s) {
+    if (s=="已停止") return TaskState::Stopped;
+    if (s=="已取消") return TaskState::Cancelled;
+    const auto state=stateFrom(s).value_or(TaskState::Unknown);
+    return state==TaskState::Queued || state==TaskState::Started?TaskState::Unknown:state;
+}
+
+RunCounts countRows(const QList<RunTask>& tasks) {
+    RunCounts count;
+    count.tasks=static_cast<int>(tasks.size());
+    for (const auto& item:tasks) {
+        switch(item.state) {
+        case TaskState::Passed:   ++count.passed;++count.completed; break;
+        case TaskState::Failed:
+        case TaskState::Error:
+        case TaskState::Timeout:
+        case TaskState::Unchecked:++count.unpassed;++count.completed; break;
+        case TaskState::Stopped:  ++count.stopped; break;
+        case TaskState::Cancelled:++count.cancelled; break;
+        case TaskState::Started:  ++count.running; break;
+        case TaskState::Queued:   ++count.queued; break;
+        case TaskState::Conflict:
+        case TaskState::Unknown:  ++count.unknown; break;
+        }
+    }
+    return count;
+}
+
+QString taskLog(const QString& dir,const RunPair& p) {
+    return dir+"/sim_"+p.first+"_"+p.second+".log";
+}
+QString taskWaveKey(const QString& dir,const RunPair& p) {
+    return dir+"/"+p.first+"/"+p.second;
+}
+QString taskWaveFile(const QString& dir,const RunPair& p) {
+    return dir+"/wave_"+p.first+"_"+p.second+".usdb";
+}
+bool validDirectory(const RunRequest& request,const QString& dir) {
+    if (!directoryPattern.match(dir).hasMatch()) return false;
+    if (request.kind==RunKind::Replay) return dir.startsWith("replay-");
+    return request.kind!=RunKind::Tool && dir=="run-"+request.runId;
+}
+QString bounded(const QJsonObject& object,const char* key,qsizetype max=4096) {
+    return object.value(QLatin1String(key)).toString().left(max);
+}
+
+struct SessionHistory {
+    QMutex mutex;
+    QHash<QString,QList<RunHistoryEntry>> projects;
+    QStringList rootOrder;
+    QHash<QString,int> evicted;
+};
+SessionHistory& sessionHistory() {static SessionHistory cache;return cache;}
+void keepSession(const QString& root,const RunHistoryEntry& entry,bool saved) {
+    auto& cache=sessionHistory();
+    QMutexLocker lock(&cache.mutex);
+    cache.rootOrder.removeAll(root);
+    auto& entries=cache.projects[root];
+    entries.removeIf([&](const auto& e){return e.summary.request.runId==entry.summary.request.runId;});
+    if (!saved) {
+        auto copy=entry;
+        copy.sessionOnly=true;
+        entries.prepend(std::move(copy));
+        if (entries.size()>32) {
+            cache.evicted[root]+=int(entries.size()-32);
+            entries.resize(32);
+        }
+        // Budget real task rows across the latest unpersisted records.
+        qsizetype total=0;
+        for (qsizetype i=0;i<entries.size();++i) {
+            total+=entries.at(i).summary.tasks.size();
+            if (total<=32000) continue;
+            cache.evicted[root]+=int(entries.size()-i);
+            entries.resize(i);
+            break;
+        }
+    }
+    if (entries.isEmpty()) cache.projects.remove(root);
+    else cache.rootOrder.prepend(root);
+    while (cache.rootOrder.size()>8) {
+        const auto dropped=cache.rootOrder.takeLast();
+        cache.evicted[dropped]+=int(cache.projects.take(dropped).size());
+    }
+}
+
+QJsonObject proofMap(const QHash<QString,QByteArray>& map) {
+    QJsonObject doc;
+    for (auto it=map.cbegin();it!=map.cend();++it)
+        if (it.value().size()==32) doc.insert(it.key(),QString::fromLatin1(it.value().toHex()));
+    return doc;
+}
+
+QJsonObject serialize(const RunHistoryEntry& e) {
+    const auto& s=e.summary;
+    const auto& r=s.request;
+    const auto& c=s.counts;
+    QJsonArray pairs;
+    for (const auto& p:s.tasks) pairs.append(QJsonObject{
+        {"testcase",p.pair.first},{"seed",p.pair.second},{"status",stateName(p.state)},
+        {"started",p.started},{"evidenceSources",int(p.evidenceSources)}});
+    const auto dir=e.proof.directory;
+    return {{"version",2},{"runId",r.runId},{"kind",kindName(r.kind)},{"target",r.target},{"projectKey",e.projectKey},
+        {"parentRun",r.parentRun},{"at",e.at},{"state",e.state},{"command",e.command},
+        {"testcase",r.testcase},{"seed",r.seed},{"transactions",r.transactions},
+        {"requestedJobs",r.requestedJobs},{"effectiveJobs",r.effectiveJobs},
+        {"authoritativeEvents",r.authoritativeEvents},{"elapsedMs",s.elapsedMs},{"exitCode",e.exitCode},
+        {"processDisposition",int(s.process)},{"reason",s.reason},
+        {"applicable",c.applicable},{"collected",c.collected},
+        {"total",c.tasks},{"completed",c.completed},{"passed",c.passed},{"unpassed",c.unpassed},
+        {"stopped",c.stopped},{"cancelled",c.cancelled},{"unknown",c.unknown},
+        {"running",c.running},{"queued",c.queued},{"pairs",pairs},
+        {"revision",e.revision},{"evidenceRevision",e.evidenceRevision},{"sourceRevision",e.sourceRevision},
+        {"sourceFingerprint",e.sourceFingerprint},{"sourceMake",e.sourceMake},
+        {"logSubdirectory",dir.startsWith("run-")?dir:QString{}},
+        {"replaySubdirectory",dir.startsWith("replay-")?dir:QString{}},
+        {"logFingerprints",proofMap(e.proof.logs)},{"waveFingerprints",proofMap(e.proof.waves)},
+        {"databaseFingerprint",e.proof.database},{"tail",e.tail.right(tailLimit)}};
+}
+
+void copyProof(const QJsonObject& doc,RunHistoryEntry& result,int version) {
+    const auto& r=result.summary.request;
+    const auto dir=bounded(doc,r.kind==RunKind::Replay?"replaySubdirectory":"logSubdirectory",80);
+    if (!validDirectory(r,dir)) return;
+    result.proof.directory=dir;
+    const auto logs=doc.value("logFingerprints").toObject();
+    const auto waves=doc.value("waveFingerprints").toObject();
+    const auto db=bounded(doc,"databaseFingerprint",65);
+    if (version==2 && hashPattern.match(db).hasMatch()) result.proof.database=db;
+    const auto copy=[](const QJsonObject& values,QHash<QString,QByteArray>& to,const QString& key){
+        const auto hash=values.value(key).toString();
+        if (to.size()<proofLimit && hashPattern.match(hash).hasMatch())
+            to.insert(key,QByteArray::fromHex(hash.toLatin1()));
+    };
+    for (const auto& t:result.summary.tasks) {
+        if (!validPair(t.pair)) continue;
+        copy(logs,result.proof.logs,taskLog(dir,t.pair));
+        if (version==2) copy(waves,result.proof.waves,taskWaveKey(dir,t.pair));
+    }
+}
+
+std::optional<RunHistoryEntry> decode(const QJsonObject& doc,QString& error) {
+    const int version=doc.value("version").toInt();
+    if (version!=1 && version!=2) {error="版本不支持";return {};}
+    RunHistoryEntry e;
+    auto& s=e.summary;
+    auto& r=s.request;
+    r.runId=bounded(doc,"runId",129);
+    if (!idPattern.match(r.runId).hasMatch()) {error="运行编号缺失或不合法";return {};}
+    r.parentRun=bounded(doc,"parentRun",129);
+    if (!idPattern.match(r.parentRun).hasMatch() || r.parentRun==r.runId) r.parentRun.clear();
+    r.target=bounded(doc,"target",64);
+    const auto kind=version==1?std::optional<RunKind>(legacyKind(r.target)):kindFrom(bounded(doc,"kind",32));
+    if (!kind) {error="运行类型不合法";return {};}
+    r.kind=*kind;
+    r.testcase=bounded(doc,"testcase",20000);
+    r.seed=bounded(doc,"seed",20000);
+    r.transactions=bounded(doc,"transactions",32);
+    r.requestedJobs=qBound(0,doc.value("requestedJobs").toInt(),64);
+    r.effectiveJobs=qBound(0,doc.value("effectiveJobs").toInt(),r.requestedJobs);
+    r.authoritativeEvents=doc.value("authoritativeEvents").toBool();
+    e.at=bounded(doc,"at",64);
+    e.projectKey=bounded(doc,"projectKey",65);
+    e.state=bounded(doc,"state",1024);
+    e.command=bounded(doc,"command",32*1024);
+    e.tail=doc.value("tail").toString().right(tailLimit);
+    e.revision=bounded(doc,"revision",256);
+    e.evidenceRevision=bounded(doc,"evidenceRevision",256);
+    e.sourceRevision=bounded(doc,"sourceRevision",256);
+    e.sourceFingerprint=bounded(doc,"sourceFingerprint",256);
+    e.sourceMake=bounded(doc,"sourceMake",256);
+    e.exitCode=doc.value("exitCode").toInt(-1);
+    s.reason=bounded(doc,"reason",2048);
+    s.elapsedMs=qMax<qint64>(0,doc.value("elapsedMs").toInteger());
+    const auto pairs=doc.value("pairs").toArray();
+    if (pairs.size()>tasksLimit) {error="任务清单超限";return {};}
+    QHash<RunPair,qsizetype> index;
+    bool duplicateLegacyPair=false;
+    if (r.kind!=RunKind::Tool && (version==2 || r.kind==RunKind::Regression)) {
+        for (const auto& value:pairs) {
+            const auto o=value.toObject();
+            const RunPair pair{o.value("testcase").toString(),o.value("seed").toString()};
+            const bool unknownSingleSeed=version==2 && r.kind==RunKind::Single && pair.second.isEmpty() &&
+                                         pair.first==r.testcase && r.seed.isEmpty() &&
+                                         tcPattern.match(pair.first).hasMatch();
+            if (!validPair(pair) && !unknownSingleSeed) {error="任务身份不合法";return {};}
+            const auto state=version==1?std::optional<TaskState>(legacyState(bounded(o,"status",96))):
+                                       stateFrom(bounded(o,"status",32));
+            if (!state) {error="任务状态不合法";return {};}
+            const auto present=index.constFind(pair);
+            if (present!=index.cend()) {
+                if (version==2) {error="任务身份重复";return {};}
+                duplicateLegacyPair=true;
+                auto& earlier=s.tasks[present.value()];
+                if (earlier.state!=*state) earlier.state=TaskState::Conflict;
+                continue;
+            }
+            index.insert(pair,s.tasks.size());
+            s.tasks.append({pair,*state,version==2?o.value("started").toBool():*state==TaskState::Stopped,
+                static_cast<quint8>(version==2?qBound(0,o.value("evidenceSources").toInt(),255):0)});
+            r.pairs.append(pair);
+        }
+    } else if (version==1 && (r.kind==RunKind::Single || r.kind==RunKind::Replay) &&
+        r.testcase.compare("all",Qt::CaseInsensitive)!=0 && tcPattern.match(r.testcase).hasMatch()) {
+        // Older singles/replays used top-level identity. Old child rows can
+        // accidentally contain their parent's pairs, so do not import them.
+        const RunPair pair{r.testcase,seedPattern.match(r.seed).hasMatch()?r.seed:QString{}};
+        s.tasks.append({pair,TaskState::Unknown,false,0});
+        r.pairs.append(pair);
+    }
+    s.counts=countRows(s.tasks);
+    auto& c=s.counts;
+    c.applicable=r.kind!=RunKind::Tool;
+    c.collected=version==2?doc.value("collected").toBool():false;
+    if (version==2) {
+        const auto disposition=doc.value("processDisposition").toInt(-1);
+        if (disposition>=int(ProcessDisposition::Pending) && disposition<=int(ProcessDisposition::CompileFailed)) s.process=static_cast<ProcessDisposition>(disposition);
+        if (r.kind==RunKind::Tool && !pairs.isEmpty()) {error="工具记录包含任务";return {};}
+        if (doc.value("total").toInt(-1)!=c.tasks || doc.value("completed").toInt(-1)!=c.completed ||
+            doc.value("passed").toInt(-1)!=c.passed || doc.value("unpassed").toInt(-1)!=c.unpassed ||
+            doc.value("stopped").toInt(-1)!=c.stopped || doc.value("cancelled").toInt(-1)!=c.cancelled ||
+            doc.value("unknown").toInt(-1)!=c.unknown || doc.value("running").toInt(-1)!=c.running ||
+            doc.value("queued").toInt(-1)!=c.queued) {
+            error="摘要与任务明细不一致";
+            return {};
+        }
+    } else if (r.kind==RunKind::Regression) {
+        const int total=doc.value("total").toInt(-1),completed=doc.value("completed").toInt(-1),
+                  passed=doc.value("passed").toInt(-1);
+        const int missing=total-c.tasks;
+        const bool valid=!duplicateLegacyPair && total>0 && total<=tasksLimit && missing>=0 && passed>=0 &&
+            completed>=passed && completed<=total && passed>=c.passed &&
+            completed-passed>=c.unpassed && (completed-c.completed<=missing) &&
+            completed+c.stopped+c.cancelled<=total &&
+            std::none_of(s.tasks.cbegin(),s.tasks.cend(),[](const auto& row){return row.state==TaskState::Conflict;});
+        if (valid) {
+            c.tasks=total;
+            c.completed=completed;
+            c.passed=passed;
+            c.unpassed=completed-passed;
+            c.unknown=total-completed-c.stopped-c.cancelled;
+            c.collected=true;
+        } else {
+            c.collected=c.completed || c.stopped || c.cancelled;
+            if (duplicateLegacyPair || total>0)
+                s.reason="旧快照汇总与明细不一致，仅保留可核对的各项结果。";
+        }
+    }
+    copyProof(doc,e,version);
+    return e;
+}
+
+std::optional<QByteArray> exactFile(const QString& expected,qint64 limit) {
+    const QFileInfo before(expected);
+    if (!before.isFile() || before.canonicalFilePath()!=expected || before.size()<=0 || before.size()>limit) return {};
+    QFile file(expected);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    const auto bytes=file.read(before.size()+1);
+    const QFileInfo after(expected);
+    if (bytes.size()!=before.size() || file.error()!=QFile::NoError || after.size()!=before.size() ||
+        after.lastModified()!=before.lastModified() || after.canonicalFilePath()!=expected) return {};
+    return bytes;
+}
+
+QString databaseIdentityForHistory(const QString& sim) try {
+    const QDir base(sim);
+    const auto list=base.entryInfoList({"*.db"},QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot|QDir::NoSymLinks);
+    if (list.size()!=1 || list.first().canonicalPath()!=sim) return {};
+    const auto db=list.first();
+    QStringList entries;
+    auto budget=qint64(64*1024*1024);
+    if (db.isDir()) {
+        QDirIterator it(db.absoluteFilePath(),QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot|QDir::Hidden|QDir::System,
+                        QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const auto path=it.next();
+            const auto info=it.fileInfo();
+            if (info.isSymLink()) return {};
+            if (info.isDir()) continue;
+            if (!info.isFile() || info.size()<0 || info.size()>budget || entries.size()>=2500 ||
+                info.canonicalFilePath()!=path) return {};
+            budget-=info.size();
+            entries<<base.relativeFilePath(path)+'='+
+                QString::fromStdString(svut::sha256_file(sv::path_from_utf8(path.toStdString())));
+        }
+        if (entries.isEmpty()) return {};
+        entries.sort();
+    } else {
+        if (db.size()>budget || db.canonicalFilePath()!=db.absoluteFilePath()) return {};
+        entries<<QString::fromStdString(svut::sha256_file(sv::path_from_utf8(db.absoluteFilePath().toStdString())));
+    }
+    entries.prepend(db.fileName());
+    return QString::fromStdString(svut::sha256(entries.join(u'\n').toStdString()));
+} catch (const std::exception&) {
+    return {};
+}
+}
+
+bool persistRunHistory(const QString& root,RunHistoryEntry entry) {
+    const auto canonical=canonicalProject(root);
+    if (canonical.isEmpty() || !idPattern.match(entry.summary.request.runId).hasMatch()) return false;
+    const auto now=QDateTime::currentDateTimeUtc();
+    entry.projectKey=projectKey(canonical);
+    if (entry.at.isEmpty()) entry.at=now.toString(Qt::ISODateWithMs);
+    entry.tail=entry.tail.right(tailLimit);
+    const auto location=historyDirectory(canonical);
+    bool saved=false;
+    const auto parent=QFileInfo(location).absolutePath();
+    const auto data=QFileInfo(parent).absolutePath();
+    // Validate each known parent before creating descendants; a replaced
+    // "runs" symlink must not cause a write outside AppLocalDataLocation.
+    if (!location.isEmpty() && QDir().mkpath(data) && QFileInfo(data).canonicalFilePath()==data &&
+        (QFileInfo(parent).isDir() || QDir(data).mkdir("runs")) &&
+        QFileInfo(parent).canonicalFilePath()==parent &&
+        (QFileInfo(location).isDir() || QDir(parent).mkdir(projectKey(canonical))) &&
+        QFileInfo(location).canonicalFilePath()==location) {
+        const auto base=now.toString("yyyyMMddhhmmsszzz")+"-"+entry.summary.request.runId+".json";
+        QSaveFile file(location+"/"+base);
+        file.setDirectWriteFallback(false);
+        const auto bytes=QJsonDocument(serialize(entry)).toJson(QJsonDocument::Compact);
+        const QFileInfo destination(file.fileName());
+        if (bytes.size()<=fileLimit && !destination.exists() && !destination.isSymLink() &&
+            file.open(QIODevice::WriteOnly) && file.write(bytes)==bytes.size())
+            saved=file.commit();
+    }
+    keepSession(canonical,entry,saved);
+    return saved;
+}
+
+RunHistoryPage readRunHistory(const QString& root,int limit) {
+    RunHistoryPage result;
+    const auto canonical=canonicalProject(root);
+    if (canonical.isEmpty()) return result;
+    limit=qMax(1,limit);
+    QSet<QString> ids;
+    QMap<QString,int> reasons;
+    const auto rejected=[&](const QString& why){++reasons[why];++result.skipped;};
+    {
+        auto& cache=sessionHistory();
+        QMutexLocker lock(&cache.mutex);
+        const int evicted=cache.evicted.value(canonical);
+        if (evicted>0) {
+            result.skipped+=evicted;
+            reasons.insert("本次会话中更早的未落盘记录已超过保留上限",evicted);
+        }
+        const auto held=cache.projects.constFind(canonical);
+        if (held!=cache.projects.cend()) for (const auto& entry:held.value()) {
+            ids.insert(entry.summary.request.runId);
+            ++result.total;
+            result.entries.append(entry);
+        }
+    }
+    const auto location=historyDirectory(canonical);
+    const QFileInfo dir(location);
+    if (!location.isEmpty() && dir.exists()) {
+        if (!dir.isDir() || dir.canonicalFilePath()!=location) rejected("记录目录不是受管目录");
+        else {
+            const auto files=QDir(location).entryInfoList({"*.json"},QDir::Files|QDir::Hidden|QDir::System,
+                                                        QDir::Name|QDir::Reversed);
+            for (const auto& info:files) {
+                if (info.canonicalFilePath()!=info.absoluteFilePath() || !info.isFile()) {
+                    rejected("记录路径无效");continue;
+                }
+                if (info.size()>fileLimit) {rejected("记录大小超限");continue;}
+                QFile file(info.absoluteFilePath());
+                if (!file.open(QIODevice::ReadOnly)) {rejected("记录不可读");continue;}
+                QJsonParseError syntax;
+                const auto bytes=file.read(fileLimit+1);
+                if (bytes.size()>fileLimit) {rejected("记录大小超限");continue;}
+                const auto doc=QJsonDocument::fromJson(bytes,&syntax);
+                if (syntax.error!=QJsonParseError::NoError || !doc.isObject()) {rejected("记录 JSON 损坏");continue;}
+                QString reason;
+                auto entry=decode(doc.object(),reason);
+                if (!entry) {rejected(reason);continue;}
+                const auto scope=projectKey(canonical);
+                if (!entry->projectKey.isEmpty() && entry->projectKey!=scope) {
+                    rejected("记录属于其他工程");continue;
+                }
+                entry->projectKey=scope;
+                if (ids.contains(entry->summary.request.runId)) continue;
+                ids.insert(entry->summary.request.runId);
+                ++result.total;
+                // Native records use chronological filenames; the sort below
+                // interleaves any in-memory fallback without parsing tail views.
+                if (result.entries.size()<limit+32) result.entries.append(std::move(*entry));
+            }
+        }
+    }
+    std::stable_sort(result.entries.begin(),result.entries.end(),[](const auto& a,const auto& b){
+        const auto left=QDateTime::fromString(a.at,Qt::ISODateWithMs);
+        const auto right=QDateTime::fromString(b.at,Qt::ISODateWithMs);
+        return left.isValid()!=right.isValid()?left.isValid():left>right;
+    });
+    if (result.entries.size()>limit) result.entries.resize(limit);
+    for (auto it=reasons.cbegin();it!=reasons.cend();++it)
+        result.skipReasons<<QString("%1：%2").arg(it.key()).arg(it.value());
+    return result;
+}
+
+HistoryEvidence verifyHistoryEvidence(const QString& root,const RunHistoryEntry& e,
+                                      const RunPair& pair,bool includeWave) {
+    HistoryEvidence result;
+    const auto base=canonicalProject(root);
+    const auto dir=e.proof.directory;
+    const auto& req=e.summary.request;
+    if (base.isEmpty() || (!e.projectKey.isEmpty() && e.projectKey!=projectKey(base)) ||
+        !validPair(pair) || !validDirectory(req,dir) ||
+        std::none_of(e.summary.tasks.cbegin(),e.summary.tasks.cend(),[&](const auto& t){return t.pair==pair;})) {
+        result.logProblem="缺少此运行、用例与种子对应的隔离日志证据。";
+        if (includeWave) result.waveProblem="缺少此任务的隔离波形证据。";
+        return result;
+    }
+    const auto sim=base+"/sim";
+    const auto log=taskLog(dir,pair);
+    const auto path=sim+"/log/"+log;
+    const auto expected=e.proof.logs.value(log);
+    if (expected.size()!=32) result.logProblem="原始日志未采集或未留下指纹。";
+    else {
+        const auto bytes=exactFile(path,fileLimit);
+        if (!bytes || QCryptographicHash::hash(*bytes,QCryptographicHash::Sha256)!=expected)
+            result.logProblem="原始日志缺失、路径越界或内容已变化。";
+        else {result.logPath=path;result.bytes=*bytes;}
+    }
+    if (includeWave) {
+        const auto waveExpected=e.proof.waves.value(taskWaveKey(dir,pair));
+        const auto wave=sim+"/wave/"+taskWaveFile(dir,pair);
+        if (waveExpected.size()!=32 || !hashPattern.match(e.proof.database).hasMatch())
+            result.waveProblem="波形或配套编译数据库未留下可核对的指纹。";
+        else {
+            const auto bytes=exactFile(wave,32*1024*1024);
+            if (!bytes || QCryptographicHash::hash(*bytes,QCryptographicHash::Sha256)!=waveExpected ||
+                QFileInfo(sim).canonicalFilePath()!=sim || databaseIdentityForHistory(sim)!=e.proof.database)
+                result.waveProblem="波形路径、文件或配套编译数据库已经变化。";
+            else result.wavePath=wave;
+        }
+    }
+    return result;
+}
+}

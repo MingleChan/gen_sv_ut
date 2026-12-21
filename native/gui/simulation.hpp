@@ -22,12 +22,6 @@ QWidget* createRunPage(QWidget* owner,const QString& root,std::shared_ptr<RunRec
 void refreshRunPage(QWidget* page,const RunSnapshot& snapshot);
 void selectRunFailures(QWidget* page,bool failedOnly);
 void dispatchRunPage(QWidget* page,const QStringList& names,bool regression,bool launch=true);
-struct RunHistoryEntry {
-    QString uid, at, state, target, text;
-    int total=0, completed=0, passed=0;
-    QJsonArray pairs;
-};
-QList<RunHistoryEntry> loadRunHistory(const QString& root);
 Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,bool dirty,
               std::shared_ptr<RunRecord> previous={},bool stale=false,bool failuresOnly=false);
 }

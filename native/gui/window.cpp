@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include "gui/diagnostics.hpp"
+#include "gui/run_history.hpp"
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
 #include "gui/case_form.hpp"
@@ -1074,6 +1075,555 @@ void Window::restoreRunSurface() {
     hiddenForRun.clear();
 }
 
+namespace {
+QString historyKind(RunKind kind) {
+    switch (kind) {
+    case RunKind::Single: return "单次仿真";
+    case RunKind::Regression: return "回归";
+    case RunKind::Replay: return "重试 / 调试";
+    case RunKind::Tool: return "工具操作";
+    }
+    return "未识别";
+}
+
+QString historyTaskState(TaskState state) {
+    switch (state) {
+    case TaskState::Passed: return "通过";
+    case TaskState::Failed: return "失败";
+    case TaskState::Error: return "执行异常";
+    case TaskState::Timeout: return "超时";
+    case TaskState::Unchecked: return "未校验";
+    default: return taskStateLabel(state);
+    }
+}
+
+QString historyResult(const RunHistoryEntry& entry) {
+    const auto& sum=entry.summary;
+    if (!sum.counts.applicable)
+        return entry.state.isEmpty()?"工具操作 · 不适用":entry.state+" · 不适用";
+    if (!sum.counts.collected) return "未采集";
+    if (sum.counts.running || sum.counts.queued) return "运行中";
+    const auto& counts=sum.counts;
+    if (sum.process==ProcessDisposition::Stopped) return "已停止";
+    if (sum.process==ProcessDisposition::CompileFailed) return "编译失败";
+    if (sum.process==ProcessDisposition::Crashed || sum.process==ProcessDisposition::LaunchFailed) return "执行异常";
+    if (counts.unpassed>0) return "未通过";
+    if (counts.unknown>0) return "证据不足";
+    if (counts.tasks>0 && counts.passed==counts.tasks) return "通过";
+    return entry.state.isEmpty()?"未采集":entry.state;
+}
+
+QStringList historyCells(const RunHistoryEntry& entry) {
+    const auto& sum=entry.summary;
+    const auto& req=sum.request;
+    const auto& c=sum.counts;
+    const auto count=[&](int value){return !c.applicable?QString("不适用"):c.collected?QString::number(value):QString("未采集");};
+    QSet<QString> cases,seenSeed;
+    QStringList seeds;
+    auto collect=[&](const RunPair& pair) {
+        if (!pair.first.isEmpty() && pair.first.compare("all",Qt::CaseInsensitive)!=0) cases.insert(pair.first);
+        if (!pair.second.isEmpty() && !seenSeed.contains(pair.second)) {
+            seenSeed.insert(pair.second);
+            seeds.append(pair.second);
+        }
+    };
+    collect({req.testcase,req.seed});
+    for (const auto& pair:req.pairs) collect(pair);
+    for (const auto& item:sum.tasks) collect(item.pair);
+    const auto local=QDateTime::fromString(entry.at,Qt::ISODateWithMs).toLocalTime();
+    const auto when=local.isValid()?local.toString("yyyy-MM-dd HH:mm:ss"):QString("未采集");
+    const auto elapsed=sum.elapsedMs>=0 && (sum.elapsedMs>0 || sum.process!=ProcessDisposition::Pending)?
+        QString::number(sum.elapsedMs/1000.0,'f',3)+" s":QString("未采集");
+    auto kind=historyKind(req.kind);
+    if (entry.sessionOnly) kind+="（仅本次会话）";
+    // Number of requested tasks can be proven independently of outcomes;
+    // in particular an old single-run snapshot kept one exact TC / seed.
+    const auto knownTasks=c.tasks>0 || !req.pairs.isEmpty() || c.collected;
+    const auto taskTotal=knownTasks?QString::number(qMax<qsizetype>(c.tasks,req.pairs.size())):QString("未采集");
+    auto seedCell=seeds.isEmpty()?QString("未采集"):seeds.join(' ');
+    if (seeds.size()>4) seedCell=seeds.mid(0,3).join(' ')+QString(" 等 %1 个").arg(seeds.size());
+    return {kind,when,historyResult(entry),
+        c.applicable?(cases.isEmpty()?"未采集":QString::number(cases.size())):"不适用",
+        c.applicable?taskTotal:"不适用",c.applicable?seedCell:"不适用",
+        count(c.passed),count(c.unpassed),count(c.stopped),count(c.cancelled),count(c.unknown),
+        elapsed,count(c.running),count(c.queued)};
+}
+
+class RunHistoryBoard final : public QWidget {
+public:
+    RunHistoryBoard(QWidget* parent,QString project,std::function<void(Jump)> jump,
+                    std::function<void(RunPair,QString)> stageRetry,std::function<void()> backToRun)
+        : QWidget(parent),project(std::move(project)),navigate(std::move(jump)),stage(std::move(stageRetry)) {
+        setObjectName("runHistory");
+        setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
+        auto* layout=new QVBoxLayout(this);
+        layout->setContentsMargins(0,0,0,0);
+        layout->setSpacing(10);
+        auto* head=new QHBoxLayout;
+        head->addWidget(label("运行历史","heading"));
+        head->addWidget(count=label({},"summary"),1);
+        count->setObjectName("runHistoryCount");
+        auto back=button("返回运行与结果","runHistoryBack");
+        head->addWidget(back);
+        layout->addLayout(head);
+        connect(back,&QPushButton::clicked,this,std::move(backToRun));
+        split=new WorkspaceSplit("historyCards");
+        split->setHandleWidth(14);
+        layout->addWidget(split,1);
+
+        auto* top=card();
+        auto* tools=new QHBoxLayout;
+        tools->addWidget(label("本工程已有记录","module"),1);
+        previousPage=button("加载更早记录","runHistoryMore");
+        auto refresh=button("刷新","runHistoryRefresh");
+        tools->addWidget(previousPage);
+        tools->addWidget(refresh);
+        top->addLayout(tools);
+        scope=label({},"summary");
+        scope->setObjectName("runHistoryScope");
+        top->addWidget(scope);
+        table=grid("runHistoryList",{"类型","运行时间","最终状态","用例数","任务数","原始种子","通过","未通过","停止","取消","未知","耗时","运行中","排队"},
+            {126,163,108,76,76,151,73,84,73,73,73,83,73,73});
+        table->setMinimumHeight(100);
+        top->addWidget(table,1);
+        table->setContextMenuPolicy(Qt::CustomContextMenu);
+        connect(table,&QTreeWidget::customContextMenuRequested,this,[this](QPoint pos) {
+            if (auto* row=table->itemAt(pos)) table->setCurrentItem(row);
+            else return;
+            auto* menu=new QMenu(table);
+            menu->setAttribute(Qt::WA_DeleteOnClose);
+            menu->addAction("复制运行标识",this,[this]{
+                if (auto* e=entry()) QApplication::clipboard()->setText(e->summary.request.runId);
+            });
+            menu->popup(table->viewport()->mapToGlobal(pos));
+        });
+
+        auto* detail=card();
+        detailCard=detail->parentWidget();
+        auto* detailHeader=new QHBoxLayout;
+        detailHeader->addWidget(label("运行详情","module"));
+        detailHeader->addWidget(identity=label({},"summary"),1);
+        identity->setObjectName("runHistoryIdentity");
+        detail->addLayout(detailHeader);
+        compareNotice=label("没有可比较的上次回归","summary");
+        compareNotice->setObjectName("runHistoryCompareStatus");
+        detail->addWidget(compareNotice);
+        auto tabs=new QTabWidget;
+        tabs->setObjectName("runHistoryTabs");
+        detail->addWidget(tabs,1);
+
+        auto detailPage=new QWidget;
+        auto taskLayout=new QVBoxLayout(detailPage);
+        taskLayout->setContentsMargins(0,8,0,0);
+        taskLayout->setSpacing(7);
+        auto taskTools=new QHBoxLayout;
+        taskTools->addWidget(taskCount=label({},"summary"),1);
+        taskCount->setObjectName("runHistoryTaskCount");
+        moreTasks=button("加载更多任务","runHistoryMoreTasks");
+        taskTools->addWidget(moreTasks);
+        taskLayout->addLayout(taskTools);
+        auto evidenceSplit=new WorkspaceSplit("historyTaskEvidence");
+        evidenceSplit->setHandleWidth(12);
+        taskLayout->addWidget(evidenceSplit,1);
+        tasks=grid("runHistoryTasks",{"原始用例","原始种子","任务状态","采集来源"},
+            {145,78,99,118});
+        tasks->setMinimumSize(200,90);
+        evidenceSplit->addWidget(tasks);
+        auto evidencePanel=new QWidget;
+        auto eBox=new QVBoxLayout(evidencePanel);
+        eBox->setContentsMargins(0,0,0,0);
+        eBox->setSpacing(7);
+        taskIdentity=label({},"summary");
+        taskIdentity->setObjectName("runHistoryTaskIdentity");
+        eBox->addWidget(taskIdentity);
+        auto actions=new QHBoxLayout;
+        locateCase=button("用例","runHistoryLocateCase");
+        locateCase->setToolTip("定位当前工程中的同名注册用例。");
+        retry=button("重试配置","runHistoryStageRetry");
+        retry->setToolTip("只填入同一个用例和原始种子，不会启动仿真。");
+        openLog=button("原日志","runHistoryOpenLog");
+        wave=button("波形路径","runHistoryWave");
+        sample=button("实际失败拍","runHistorySample");
+        for (auto* b:{locateCase,retry,openLog,wave,sample}) actions->addWidget(b);
+        eBox->addLayout(actions);
+        evidenceNote=label({},"summary");
+        evidenceNote->setObjectName("runHistoryEvidenceStatus");
+        evidenceNote->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
+        eBox->addWidget(evidenceNote);
+        evidence=terminal("runHistoryEvidence");
+        eBox->addWidget(evidence,1);
+        evidenceSplit->addWidget(evidencePanel);
+        this->evidenceSplit=evidenceSplit;
+        auto* taskScroll=new QScrollArea;
+        taskScroll->setObjectName("runHistoryTaskScroll");
+        taskScroll->setFrameShape(QFrame::NoFrame);
+        taskScroll->setWidgetResizable(true);
+        taskScroll->setWidget(detailPage);
+        tabs->addTab(taskScroll,"任务与证据");
+
+        auto comparePage=new QWidget;
+        auto compareLayout=new QVBoxLayout(comparePage);
+        compareLayout->setContentsMargins(0,8,0,0);
+        compareLayout->setSpacing(7);
+        comparePicker=new QWidget;
+        auto compareTools=new QHBoxLayout(comparePicker);
+        compareTools->setContentsMargins(0,0,0,0);
+        compareTools->addWidget(baselineLabel=label("比较基准","summary"));
+        baseline=new QComboBox;
+        baseline->setObjectName("runHistoryBaseline");
+        baseline->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
+        compareTools->addWidget(baseline,1);
+        moreCompare=button("加载更多比较项","runHistoryMoreCompare");
+        compareTools->addWidget(moreCompare);
+        compareLayout->addWidget(comparePicker);
+        compareSummary=label({},"summary");
+        compareSummary->setObjectName("runHistoryCompareSummary");
+        compareLayout->addWidget(compareSummary);
+        comparison=grid("historyComparison",{"原始用例","原始种子","基准状态","当前状态","变化"},
+            {175,95,115,115,115});
+        compareLayout->addWidget(comparison,1);
+        auto* compareScroll=new QScrollArea;
+        compareScroll->setObjectName("runHistoryCompareScroll");
+        compareScroll->setFrameShape(QFrame::NoFrame);
+        compareScroll->setWidgetResizable(true);
+        compareScroll->setWidget(comparePage);
+        tabs->addTab(compareScroll,"运行对比");
+
+        auto excerptPage=new QWidget;
+        auto excerptLayout=new QVBoxLayout(excerptPage);
+        excerptLayout->setContentsMargins(0,8,0,0);
+        excerptLayout->addWidget(label("终端摘录仅供回看，不代表已验证的原始日志，也不能用来推断失败拍。","summary"));
+        excerpt=terminal("runHistoryLog");
+        excerptLayout->addWidget(excerpt,1);
+        tabs->addTab(excerptPage,"终端摘录");
+
+        connect(previousPage,&QPushButton::clicked,this,[this]{pageSize+=32;reload();});
+        connect(refresh,&QPushButton::clicked,this,[this]{reload();});
+        connect(table,&QTreeWidget::currentItemChanged,this,[this]{runSelected();});
+        connect(tasks,&QTreeWidget::currentItemChanged,this,[this]{taskSelected();});
+        connect(moreTasks,&QPushButton::clicked,this,[this]{taskLimit+=2000;appendTasks();});
+        connect(baseline,&QComboBox::currentIndexChanged,this,[this]{compareLimit=2000;renderComparison();});
+        connect(moreCompare,&QPushButton::clicked,this,[this]{compareLimit+=2000;renderComparison();});
+        connect(locateCase,&QPushButton::clicked,this,[this] {
+            if (const auto pair=selectedPair();!pair.first.isEmpty() && navigate)
+                navigate({Jump::Case,pair.first,"历史用例 · 原始 seed "+pair.second});
+        });
+        connect(retry,&QPushButton::clicked,this,[this]{
+            if (const auto* e=entry();e && stage && retryable(*e))
+                stage(selectedPair(),e->summary.request.transactions);
+        });
+        connect(openLog,&QPushButton::clicked,this,[this]{taskSelected();});
+        connect(wave,&QPushButton::clicked,this,[this]{
+            const auto pair=selectedPair();
+            if (auto* e=entry();e && !pair.first.isEmpty()) {
+                const auto proof=verifyHistoryEvidence(this->project,*e,pair,true);
+                if (!proof.wavePath.isEmpty() && proof.waveProblem.isEmpty())
+                    QApplication::clipboard()->setText(proof.wavePath);
+                else taskSelected();
+            }
+        });
+        connect(sample,&QPushButton::clicked,this,[this]{
+            taskSelected(); // Revalidate file and exact pair again immediately before jump.
+            if (!point) return;
+            const auto line=evidence->document()->findBlockByNumber(point->line-1);
+            if (!line.isValid()) return;
+            auto cursor=QTextCursor(line);
+            cursor.select(QTextCursor::LineUnderCursor);
+            evidence->setTextCursor(cursor);
+            evidence->centerCursor();
+            evidence->horizontalScrollBar()->setValue(0);
+        });
+        clearEvidence();
+    }
+
+    void reload() {
+        const auto id=entry()?entry()->summary.request.runId:QString{};
+        const auto pair=selectedPair();
+        const auto oldBaseline=baseline->currentText();
+        {
+            const QSignalBlocker block(table);
+            table->clear();
+            data=readRunHistory(project,pageSize);
+            QTreeWidgetItem* retained=nullptr;
+            for (int i=0;i<data.entries.size();++i) {
+                const auto& e=data.entries.at(i);
+                auto* row=makeRow(table,historyCells(e));
+                row->setData(0,Qt::UserRole,i);
+                row->setToolTip(0,e.summary.request.runId+"  ·  "+e.summary.request.target);
+                if (!id.isEmpty() && e.summary.request.runId==id) retained=row;
+            }
+            if (retained || table->topLevelItemCount())
+                table->setCurrentItem(retained?retained:table->topLevelItem(0));
+        }
+        count->setText(QString("已显示 %1 / %2 条").arg(data.entries.size()).arg(data.total));
+        QString description=data.entries.isEmpty()?
+            "此项目没有已保存的本机运行记录。只读取当前工程的历史，不扫描工程日志。":
+            "只读记录 · 当前工程本机历史";
+        if (data.skipped) description+=QString("  ·  跳过 %1 条：%2").arg(data.skipped).arg(data.skipReasons.join("； "));
+        scope->setText(description);
+        scope->setToolTip(description.toHtmlEscaped());
+        previousPage->setVisible(data.entries.size()<data.total);
+        detailCard->setVisible(!data.entries.isEmpty());
+        preservePair=pair;
+        preserveBaseline=oldBaseline;
+        runSelected();
+    }
+
+protected:
+    void resizeEvent(QResizeEvent* e) override {
+        QWidget::resizeEvent(e);
+        split->configure("history/list-details",Qt::Vertical,width()<900,3850);
+        const bool narrow=width()<780;
+        evidenceSplit->configure("history/tasks-evidence",narrow?Qt::Vertical:Qt::Horizontal,narrow,4300);
+    }
+private:
+    QString project;
+    std::function<void(Jump)> navigate;
+    std::function<void(RunPair,QString)> stage;
+    RunHistoryPage data;
+    QWidget *detailCard=nullptr,*comparePicker=nullptr;
+    QTreeWidget *table=nullptr,*tasks=nullptr,*comparison=nullptr;
+    QLabel *count=nullptr,*scope=nullptr,*identity=nullptr,*compareNotice=nullptr,*taskCount=nullptr,
+           *taskIdentity=nullptr,*evidenceNote=nullptr,*compareSummary=nullptr,*baselineLabel=nullptr;
+    QPushButton *previousPage=nullptr,*moreTasks=nullptr,*moreCompare=nullptr,*locateCase=nullptr,
+                *openLog=nullptr,*wave=nullptr,*sample=nullptr,*retry=nullptr;
+    QComboBox* baseline=nullptr;
+    QPlainTextEdit *excerpt=nullptr,*evidence=nullptr;
+    WorkspaceSplit *split=nullptr,*evidenceSplit=nullptr;
+    std::optional<FailurePoint> point;
+    RunPair preservePair;
+    QString preserveBaseline;
+    int pageSize=32, taskLimit=2000, compareLimit=2000;
+
+    static QLabel* label(const QString& text,const char* name) {
+        auto* result=new QLabel(text);
+        result->setTextFormat(Qt::PlainText);
+        result->setObjectName(name);
+        result->setWordWrap(true);
+        return result;
+    }
+    static QPlainTextEdit* terminal(const char* name) {
+        auto* result=new QPlainTextEdit;
+        result->setObjectName(name);
+        result->setReadOnly(true);
+        result->setLineWrapMode(QPlainTextEdit::NoWrap);
+        result->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+        result->setMinimumHeight(82);
+        return result;
+    }
+    static QPushButton* button(const QString& title,const char* name) {
+        auto* result=new QPushButton(title);
+        result->setObjectName(name);
+        result->setAutoDefault(false);
+        return result;
+    }
+    QVBoxLayout* card() {
+        auto* frame=new QFrame;
+        frame->setObjectName("runCard");
+        auto* box=new QVBoxLayout(frame);
+        box->setContentsMargins(14,12,14,12);
+        box->setSpacing(8);
+        split->addWidget(frame);
+        return box;
+    }
+    static QTreeWidget* grid(const char* name,const QStringList& headers,const QList<int>& widths) {
+        auto* result=new QTreeWidget;
+        result->setObjectName(name);
+        result->setHeaderLabels(headers);
+        result->setRootIsDecorated(false);
+        result->setUniformRowHeights(true);
+        result->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
+        result->setSelectionBehavior(QAbstractItemView::SelectRows);
+        result->setSelectionMode(QAbstractItemView::SingleSelection);
+        result->setTextElideMode(Qt::ElideRight);
+        result->header()->setSectionsMovable(false);
+        result->header()->setStretchLastSection(false);
+        for (int i=0;i<widths.size();++i) result->setColumnWidth(i,widths[i]);
+        return result;
+    }
+    static QTreeWidgetItem* makeRow(QTreeWidget* into,const QStringList& cells) {
+        auto* result=new QTreeWidgetItem(into,cells);
+        for (int col=0;col<cells.size();++col) result->setToolTip(col,cells.at(col).toHtmlEscaped());
+        return result;
+    }
+    const RunHistoryEntry* entry() const {
+        auto* row=table->currentItem();
+        const auto i=row?row->data(0,Qt::UserRole).toInt():-1;
+        return i>=0 && i<data.entries.size()?&data.entries.at(i):nullptr;
+    }
+    RunPair selectedPair() const {
+        auto* row=tasks->currentItem();
+        return row?RunPair{row->text(0),row->text(1)}:RunPair{};
+    }
+    static bool comparable(const RunHistoryEntry& e) {
+        return e.summary.request.kind==RunKind::Regression && !e.summary.tasks.isEmpty() &&
+            e.summary.counts.collected;
+    }
+    void runSelected() {
+        auto* e=entry();
+        taskLimit=compareLimit=2000;
+        tasks->clear();
+        comparison->clear();
+        clearEvidence();
+        if (e) {
+            const auto& req=e->summary.request;
+            identity->setText(req.runId+(req.parentRun.isEmpty()?QString():"  ·  父运行 "+req.parentRun)+
+                (req.transactions.isEmpty()?QString():"  ·  事务数 "+req.transactions)+
+                (req.requestedJobs>0?QString("  ·  并行请求 %1 / 实际 %2").arg(req.requestedJobs).arg(req.effectiveJobs):QString())+
+                (e->summary.reason.isEmpty()?QString():"  ·  "+e->summary.reason));
+            identity->setToolTip(identity->text().toHtmlEscaped());
+            excerpt->setPlainText(e->tail.isEmpty()?"终端摘录未采集。":e->tail);
+        } else {
+            identity->clear();
+            excerpt->setPlainText("本项目没有已保留的运行记录。");
+        }
+        if (!preservePair.first.isEmpty() && e) {
+            const auto& saved=e->summary.tasks;
+            const auto found=std::find_if(saved.begin(),saved.end(),[&](const RunTask& t){return t.pair==preservePair;});
+            if (found!=saved.end()) taskLimit=qMax(2000,(int(std::distance(saved.begin(),found))/2000+1)*2000);
+        }
+        appendTasks();
+        if (!preservePair.first.isEmpty() && e) {
+            for (int i=0;i<tasks->topLevelItemCount();++i) {
+                auto* row=tasks->topLevelItem(i);
+                if (RunPair{row->text(0),row->text(1)}==preservePair) {tasks->setCurrentItem(row);break;}
+            }
+        }
+        preservePair={};
+        {
+            QSignalBlocker block(baseline);
+            baseline->clear();
+            if (e && comparable(*e)) {
+                const auto selected=table->indexOfTopLevelItem(table->currentItem());
+                for (int i=selected+1;i<data.entries.size();++i) {
+                    const auto& other=data.entries.at(i);
+                    if (comparable(other))
+                        baseline->addItem(other.summary.request.runId,i);
+                }
+                const auto keep=baseline->findText(preserveBaseline);
+                if (keep>=0) baseline->setCurrentIndex(keep);
+            }
+        }
+        preserveBaseline.clear();
+        renderComparison();
+    }
+    void appendTasks() {
+        auto* e=entry();
+        const auto actual=e?e->summary.tasks.size():0;
+        const auto total=e?qMax<qsizetype>(actual,e->summary.counts.tasks):0;
+        if (e) for (qsizetype i=tasks->topLevelItemCount();i<actual && i<taskLimit;++i) {
+            const auto& task=e->summary.tasks.at(i);
+            const auto state=e->summary.counts.collected?historyTaskState(task.state):QString("未采集");
+            QStringList sources;
+            if (task.evidenceSources&1) sources<<"任务结束事件";
+            if (task.evidenceSources&2) sources<<"回归汇总";
+            if (task.evidenceSources&4) sources<<"单次仿真证据";
+            makeRow(tasks,{task.pair.first,task.pair.second,state,
+                           sources.isEmpty()?QString("未标注"):sources.join(" + ")});
+        }
+        taskCount->setText(actual?QString("已显示 %1 / %2 项").arg(tasks->topLevelItemCount()).arg(total):
+            total?QString("有 %1 个请求；任务明细未采集").arg(total):QString("无可查看任务"));
+        if (actual && total>actual)
+            taskCount->setText(taskCount->text()+QString("  ·  %1 项未采集明细").arg(total-actual));
+        moreTasks->setVisible(tasks->topLevelItemCount()<actual);
+        tasks->setVisible(actual>0);
+    }
+    void clearEvidence() {
+        point.reset();
+        taskIdentity->setText("选择一个具体任务查看原始证据");
+        evidence->clear();
+        evidenceNote->setText("未选择任务。终端摘录不能当作本任务的原始证据。");
+        for (auto* b:{locateCase,retry,openLog,wave,sample}) b->setEnabled(false);
+    }
+    bool retryable(const RunHistoryEntry& e) const {
+        const auto i=tasks->currentItem()?tasks->indexOfTopLevelItem(tasks->currentItem()):-1;
+        return e.summary.counts.collected && i>=0 && i<e.summary.tasks.size() &&
+            isRetryableVerdict(e.summary.tasks.at(i).state);
+    }
+    void taskSelected() {
+        clearEvidence(); // A new selection can never retain the previous file or failure sample.
+        auto* e=entry();
+        const auto pair=selectedPair();
+        if (!e || pair.first.isEmpty() || pair.second.isEmpty()) return;
+        taskIdentity->setText(pair.first+"  ·  原始种子 "+pair.second);
+        locateCase->setEnabled(true);
+        retry->setEnabled(retryable(*e));
+        const auto proof=verifyHistoryEvidence(project,*e,pair,true);
+        const bool haveLog=!proof.logPath.isEmpty() && proof.logProblem.isEmpty();
+        const bool haveWave=!proof.wavePath.isEmpty() && proof.waveProblem.isEmpty();
+        openLog->setEnabled(haveLog);
+        openLog->setToolTip(haveLog?proof.logPath.toHtmlEscaped():proof.logProblem.toHtmlEscaped());
+        wave->setEnabled(haveWave);
+        wave->setToolTip(haveWave?("复制已核对的波形路径："+proof.wavePath).toHtmlEscaped():
+                                             proof.waveProblem.toHtmlEscaped());
+        if (haveLog) {
+            const auto text=QString::fromUtf8(proof.bytes).replace("\r\n","\n").replace('\r','\n');
+            evidence->setPlainText(text);
+            if (retryable(*e)) point=sampledFailure(text,pair);
+        }
+        sample->setEnabled(point.has_value());
+        const auto sampleText=point?QString("实际失败拍 %1（复位段 %2）").arg(point->sample,point->epoch):
+                             QString("实际失败拍未采集");
+        const auto logText=haveLog?QString("原日志已核对"):proof.logProblem.contains("已变化")?
+                               QString("原日志缺失或已变化"):QString("原日志未采集");
+        const auto waveText=haveWave?QString("波形已核对"):proof.waveProblem.contains("已经变化")?
+                                QString("波形已变化"):QString("波形未采集");
+        evidenceNote->setText(QStringList{logText,waveText,sampleText}.join("  ·  "));
+        evidenceNote->setToolTip(QStringList{haveLog?logText:proof.logProblem,
+                                            haveWave?waveText:proof.waveProblem,sampleText}.join("  ·  ").toHtmlEscaped());
+    }
+    void renderComparison() {
+        comparison->clear();
+        auto* now=entry();
+        const auto idx=baseline->currentData().toInt();
+        const bool can=now && baseline->currentIndex()>=0 && idx>=0 && idx<data.entries.size();
+        baseline->setEnabled(can);
+        const bool chooseBaseline=can && baseline->count()>1;
+        baseline->setVisible(chooseBaseline);
+        baselineLabel->setVisible(chooseBaseline);
+        comparePicker->hide();
+        moreCompare->hide();
+        comparison->setVisible(can);
+        if (!can) {
+            compareNotice->setText("没有可比较的上次回归");
+            compareSummary->setText("需要同工程两次采集到任务明细的回归；没有用例或种子信息时不会猜测。");
+            return;
+        }
+        const auto& prior=data.entries.at(idx);
+        const auto& curr=now->summary;
+        QMap<RunPair,TaskState> previous;
+        for (const auto& t:prior.summary.tasks) previous.insert(t.pair,t.state);
+        int total=0, added=0, missing=0, changed=0;
+        for (const auto& t:curr.tasks) {
+            const auto found=previous.find(t.pair);
+            if (found==previous.end()) {
+                ++added;
+                if (total++<compareLimit)
+                    makeRow(comparison,{t.pair.first,t.pair.second,"不适用",historyTaskState(t.state),"新增"});
+                continue;
+            }
+            const auto old=*found;
+            previous.erase(found);
+            if (old!=t.state) ++changed;
+            if (total++<compareLimit)
+                makeRow(comparison,{t.pair.first,t.pair.second,historyTaskState(old),historyTaskState(t.state),
+                                    old==t.state?"一致":"状态变化"});
+        }
+        for (auto i=previous.cbegin();i!=previous.cend();++i) {
+            ++missing;
+            if (total++<compareLimit)
+                makeRow(comparison,{i.key().first,i.key().second,historyTaskState(i.value()),"不适用","缺失"});
+        }
+        compareNotice->setText("已找到可比较的回归  ·  仅按相同注册名和原始种子配对");
+        compareSummary->setText(QString("基准 %1  →  当前 %2\n已显示 %3 / %4 项  ·  变化 %5  ·  新增 %6  ·  缺失 %7。改名、换绑需人工核对。")
+            .arg(prior.summary.request.runId,curr.request.runId).arg(comparison->topLevelItemCount())
+            .arg(total).arg(changed).arg(added).arg(missing));
+        moreCompare->setVisible(total>compareLimit);
+        comparePicker->setVisible(chooseBaseline || total>compareLimit);
+    }
+};
+} // namespace
+
 void Window::showRunSurface(int page) {
     if (page!=Regression && page!=History) return;
     if (root.isEmpty()) return;
@@ -1097,131 +1647,16 @@ void Window::showRunSurface(int page) {
         runPage->hide();
     }
     if (page==History && !runHistory) {
-        runHistory=new QWidget(this);
-        runHistory->setObjectName("runHistory");
-        auto layout=new QVBoxLayout(runHistory);
-        layout->setContentsMargins(0,0,0,0);
-        layout->setSpacing(14);
-        auto head=new QHBoxLayout;
-        auto title=new QLabel("回归历史");
-        title->setObjectName("heading");
-        head->addWidget(title);
-        auto historyCount=new QLabel;
-        historyCount->setObjectName("runHistoryCount");
-        head->addWidget(historyCount);
-        head->addStretch();
-        auto back=new QPushButton("‹  返回运行与结果");
-        head->addWidget(back);
-        layout->addLayout(head);
-        auto split=new WorkspaceSplit("historyCards");
-        split->setHandleWidth(14);
-        layout->addWidget(split,1);
-        auto card=[split]() {
-            auto frame=new QFrame;
-            frame->setObjectName("runCard");
-            auto body=new QVBoxLayout(frame);
-            body->setContentsMargins(15,14,15,14);
-            body->setSpacing(10);
-            split->addWidget(frame);
-            return body;
-        };
-        auto heading=[](QString text){
-            auto h=new QLabel(std::move(text));
-            h->setObjectName("module");
-            return h;
-        };
-        auto top=card();
-        auto topTools=new QHBoxLayout;
-        topTools->addWidget(heading("已有记录"));
-        topTools->addStretch();
-        auto refresh=new QPushButton("⟳  刷新");
-        topTools->addWidget(refresh);
-        top->addLayout(topTools);
-        auto history=new QTreeWidget;
-        history->setObjectName("runHistoryList");
-        history->setHeaderLabels({"回归 / 运行时间","用例数","种子","通过","未通过","中止或取消","结果"});
-        history->setRootIsDecorated(false);
-        history->setUniformRowHeights(true);
-        history->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
-        history->setColumnWidth(0,165);
-        history->setColumnWidth(1,65);
-        history->setColumnWidth(2,117);
-        history->setColumnWidth(3,54);
-        history->setColumnWidth(4,62);
-        history->setColumnWidth(5,80);
-        history->setSelectionMode(QAbstractItemView::SingleSelection);
-        top->addWidget(history,1);
-
-        auto bottom=card();
-        split->configure("history/list-details",Qt::Vertical,width()<1050,4000);
-        auto comparisonHeading=new QHBoxLayout;
-        comparisonHeading->addWidget(heading("与上一次回归对比"));
-        comparisonHeading->addStretch();
-        auto origin=new QLabel("只读快照 · 按原注册名与种子比对");
-        origin->setObjectName("summary");
-        comparisonHeading->addWidget(origin);
-        auto switchDetails=new QPushButton("查阅原始输出");
-        switchDetails->setCheckable(true);
-        comparisonHeading->addWidget(switchDetails);
-        bottom->addLayout(comparisonHeading);
-        auto details=new QStackedWidget;
-        auto log=new QPlainTextEdit;
-        log->setObjectName("runHistoryLog");
-        log->setReadOnly(true);
-        auto comparison=new QTreeWidget;
-        comparison->setObjectName("historyComparison");
-        comparison->setHeaderLabels({"用例（按名称）","原始种子","上次结果","本次结果","证据"});
-        comparison->setRootIsDecorated(false);
-        comparison->setUniformRowHeights(true);
-        comparison->setColumnWidth(0,161);
-        comparison->setColumnWidth(1,102);
-        comparison->setColumnWidth(2,106);
-        comparison->setColumnWidth(3,106);
-        details->addWidget(comparison);
-        details->addWidget(log);
-        bottom->addWidget(details,1);
-        auto note=new QLabel("最近运行记录保存在本机。历史结果不作为本次运行或当前波形的验证依据。");
-        note->setObjectName("summary");
-        note->setWordWrap(true);
-        bottom->addWidget(note);
-        connect(switchDetails,&QPushButton::toggled,details,[=](bool raw){
-            details->setCurrentWidget(raw?static_cast<QWidget*>(log):static_cast<QWidget*>(comparison));
-            switchDetails->setText(raw?"返回回归对比":"查阅原始输出");
-        });
-        connect(history,&QTreeWidget::currentItemChanged,log,[history,log,comparison](QTreeWidgetItem* item){
-            log->setPlainText(item?item->data(0,Qt::UserRole).toString():QString());
-            comparison->clear();
-            const auto current=item?item->data(0,Qt::UserRole+1).toJsonArray():QJsonArray();
-            if (!item || current.isEmpty()) return;
-            const auto index=history->indexOfTopLevelItem(item);
-            QJsonArray earlier;
-            for (int i=index+1;i<history->topLevelItemCount();++i) {
-                earlier=history->topLevelItem(i)->data(0,Qt::UserRole+1).toJsonArray();
-                if (!earlier.isEmpty()) break;
-            }
-            if (earlier.isEmpty()) return;
-            QMap<RunPair,QString> previous;
-            for (QJsonValue row:earlier)
-                previous.insert({row["testcase"].toString(),row["seed"].toString()},row["status"].toString());
-            for (QJsonValue row:current) {
-                const RunPair pair{row["testcase"].toString(),row["seed"].toString()};
-                new QTreeWidgetItem(comparison,{pair.first,pair.second,previous.take(pair),row["status"].toString(),"见原始输出"});
-                if (comparison->topLevelItemCount()==2000) break;
-            }
-            for (auto it=previous.cbegin();it!=previous.cend() && comparison->topLevelItemCount()<2000;++it)
-                new QTreeWidgetItem(comparison,{it.key().first,it.key().second,it.value(),"—"});
-            comparison->setToolTip("旧记录按注册名和原始种子比对，改名、换绑后需人工核对。");
-        });
-        connect(refresh,&QPushButton::clicked,this,[this]{showRunSurface(History);});
-        connect(back,&QPushButton::clicked,this,[this]{selectPage(Regression);});
-        history->setContextMenuPolicy(Qt::CustomContextMenu);
-        connect(history,&QTreeWidget::customContextMenuRequested,history,[history,log](QPoint pos){
-            if (auto item=history->itemAt(pos)) history->setCurrentItem(item);
-            else return;
-            QMenu menu;
-            menu.addAction("复制运行记录",log,[log]{QApplication::clipboard()->setText(log->toPlainText());});
-            menu.exec(history->viewport()->mapToGlobal(pos));
-        });
+        runHistory=new RunHistoryBoard(this,root,[this](Jump jump){jumpFromRun(jump);},
+            [this](RunPair pair,const QString& transactions) {
+                if (busy || pair.first.isEmpty() || pair.second.isEmpty()) return;
+                dispatchRun({pair.first},false,false);
+                if (currentPage()!=Regression || !runPage) return;
+                if (auto* seed=runPage->findChild<QLineEdit*>("seed")) seed->setText(pair.second);
+                if (auto* count=runPage->findChild<QLineEdit*>("count");count && !transactions.isEmpty())
+                    count->setText(transactions);
+                report("已带入历史用例与原始种子；尚未启动。");
+            },[this]{selectPage(Regression);});
         pageLayout->addWidget(runHistory,1);
     }
     // Hide the generic editor pane and actions on these pages. Remember only
@@ -1243,40 +1678,8 @@ void Window::showRunSurface(int page) {
     inspector->hide();
     runPage->setVisible(page==Regression);
     if (runHistory) runHistory->setVisible(page==History);
-    if (page==History) {
-        const auto list=runHistory->findChild<QTreeWidget*>("runHistoryList");
-        const auto selected=list->currentItem()?list->currentItem()->data(0,Qt::UserRole+2).toString():QString{};
-        list->clear();
-        QTreeWidgetItem* retained=nullptr;
-        const auto snapshots=loadRunHistory(root);
-        if (auto count=runHistory->findChild<QLabel*>("runHistoryCount"))
-            count->setText(QString("·  %1 条记录").arg(snapshots.size()));
-        for (const auto& entry:snapshots) {
-            QStringList seeds;
-            QSet<QString> cases;
-            for (const QJsonValue row:entry.pairs) {
-                const auto name=row["testcase"].toString(), seed=row["seed"].toString();
-                if (!name.isEmpty()) cases.insert(name);
-                if (!seed.isEmpty() && !seeds.contains(seed)) seeds.append(seed);
-            }
-            const auto aborted=entry.state.startsWith("已停止")?QString::number(qMax(0,entry.total-entry.completed)):"—";
-            auto item=new QTreeWidgetItem(list,{QDateTime::fromString(entry.at,Qt::ISODateWithMs).toLocalTime().toString("MM-dd  HH:mm:ss"),
-                cases.isEmpty()?QString("—"):QString::number(cases.size()),seeds.isEmpty()?QString("—"):seeds.join(' '),
-                entry.total?QString::number(entry.passed):QString("—"),
-                entry.total?QString::number(qMax(0,entry.completed-entry.passed)):QString("—"),aborted,entry.state});
-            item->setData(0,Qt::UserRole,entry.text);
-            item->setData(0,Qt::UserRole+2,entry.uid);
-            if (!selected.isEmpty() && entry.uid==selected) retained=item;
-            item->setToolTip(0,entry.at+"  ·  "+entry.target+"  ·  "+entry.uid);
-            if (entry.target=="regress") item->setData(0,Qt::UserRole+1,entry.pairs);
-        }
-        if (snapshots.isEmpty()) for (const auto& text:lastRun->history) {
-            auto item=new QTreeWidgetItem(list,{text.section(u'\n',0,0),"本次会话"});
-            item->setData(0,Qt::UserRole,text);
-        }
-        if (auto item=list->topLevelItem(0)) list->setCurrentItem(retained?retained:item);
-        else runHistory->findChild<QPlainTextEdit*>("runHistoryLog")->setPlainText("本项目没有已保留的运行记录");
-    } else refreshRunPage(runPage,{document,!history->isClean() || configPanelEditing() || pendingCaseInput(),stale});
+    if (page==History) static_cast<RunHistoryBoard*>(runHistory)->reload();
+    else refreshRunPage(runPage,{document,!history->isClean() || configPanelEditing() || pendingCaseInput(),stale});
     updateLayout();
 }
 

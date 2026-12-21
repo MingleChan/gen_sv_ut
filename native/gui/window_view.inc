@@ -16,8 +16,13 @@ void Window::updateOverview() {
     }
     const auto instructions=gui["instrs"].toArray().size();
     const auto stimulus=gui["stim"].toArray().size(), cases=gui["cases"].toArray().size();
-    const auto failures=lastRun?lastRun->regression.unpassed():0;
-    d.history=lastRun && lastRun->regression.completed;
+    // The same frozen summary drives run, history and overview. Reading the
+    // newest persisted record is only needed after a process/project restart.
+    const auto historic=(!lastRun || !lastRun->ledger.active()) && d.loaded?readRunHistory(root,1):RunHistoryPage{};
+    const auto* result=lastRun && lastRun->ledger.active()?&lastRun->ledger.summary():
+        historic.entries.isEmpty()?nullptr:&historic.entries.first().summary;
+    const auto failures=result && result->counts.applicable?result->counts.unpassed:0;
+    d.history=result && (!historic.entries.isEmpty() || result->process!=ProcessDisposition::Pending);
     d.failed=failures>0 && !stale && history->isClean() && !gui["draft"].toBool();
     d.title="可以运行验证";
     d.note="运行前会核对磁盘上的 SV 版本。";
@@ -34,12 +39,15 @@ void Window::updateOverview() {
         d.action="审阅回写";
         overviewTarget=-3;
     } else if (failures) {
-        d.title=QString("上次回归有 %1 项失败").arg(failures);
-        const auto outcome=lastRun->regression.retries.value(0);
+        d.title=QString("最近运行有 %1 项未通过").arg(failures);
+        RunPair outcome;
+        for (const auto& task:result->tasks) if (isRetryableVerdict(task.state)) {outcome=task.pair;break;}
         d.note=outcome.first.isEmpty()?QString("查看实际执行记录、种子与日志。"):
             outcome.first+"    ·    seed "+outcome.second;
-        d.action="定位失败";
-        overviewTarget=-4;
+        const bool canOpenLive=lastRun && result==&lastRun->ledger.summary() &&
+            result->request.kind==RunKind::Regression && !lastRun->regression.retries.isEmpty();
+        d.action=canOpenLive?"定位失败":"查看历史";
+        overviewTarget=canOpenLive?-4:History;
     } else if (!instructions || !cases) {
         d.title="先完成验证配置";
         d.note=!instructions?"添加指令并设置首拍条件。":"添加至少一条业务用例以覆盖指定指令。";
@@ -52,10 +60,12 @@ void Window::updateOverview() {
     auto rtlDisplay=QDir(root).relativeFilePath(rtlPath);
     if (rtlDisplay.startsWith("../") || QDir::isAbsolutePath(rtlDisplay)) rtlDisplay=QFileInfo(rtlPath).fileName();
     const auto projectName=QFileInfo(root).fileName();
-    d.counts={QString::number(totalPorts),QString::number(instructions),QString::number(cases),d.history?
-        QString("%1 / %2").arg(lastRun->regression.passed).arg(lastRun->regression.completed):QString("暂无")};
+    QString recent="暂无";
+    if (d.history) recent=!result->counts.applicable?"不适用":!result->counts.collected?"未采集":
+                           QString("%1 / %2").arg(result->counts.passed).arg(result->counts.tasks);
+    d.counts={QString::number(totalPorts),QString::number(instructions),QString::number(cases),recent};
     d.countDetails={QString("%1 输入 / %2 输出").arg(inputs).arg(outputs)+(inouts?QString(" / %1 双向").arg(inouts):QString()),
-        instrNames.join("  ·  "),QString{},d.history?QString("通过"):QString{}};
+        instrNames.join("  ·  "),QString{},d.history && result->counts.collected?QString("通过 / 请求"):QString{}};
     d.states={totalPorts?QString("顶层与参数已读取"):QString("未读取端口"),
         QString("%1 条指令，%2").arg(instructions).arg(gui["in_cond"].toString().isEmpty()?"默认采样":"自定义采样"),
         QString("%1 条项目约束").arg(stimulus),QString("%1 条业务用例").arg(cases)};

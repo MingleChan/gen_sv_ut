@@ -120,6 +120,35 @@ QJsonObject draft() {
 }
 
 int main(int argc,char** argv) {
+    if (argc==5 && QByteArray(argv[1])=="--restart-s9-history") {
+        QApplication app(argc,argv);
+        QCoreApplication::setOrganizationName("SVUT-V21-Test");
+        QCoreApplication::setApplicationName("Workflow");
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        const auto target=QString::fromLocal8Bit(argv[2]);
+        const auto run=QString::fromLocal8Bit(argv[3]);
+        const auto destination=QString::fromLocal8Bit(argv[4]);
+        Window w;
+        w.resize(1320,780);
+        w.show();
+        w.openProject(target);
+        if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==target;},10000) || !page(w,History))
+            return 2;
+        auto* grid=w.findChild<QTreeWidget*>("runHistoryList");
+        if (!grid || grid->topLevelItemCount()!=1) return 2;
+        auto* row=grid->topLevelItem(0);
+        const auto value=[&](QString label){
+            for (int c=0;c<grid->columnCount();++c) if (grid->headerItem()->text(c)==label) return row->text(c);
+            return QString{};
+        };
+        auto* identity=w.findChild<QLabel*>("runHistoryIdentity");
+        if (!identity || !identity->text().contains(run) || value("用例数")!="3" || value("任务数")!="6" ||
+            value("通过")!="5" || value("未通过")!="1" || value("未知")!="0")
+            return 1;
+        if (!w.grab().save(QDir(destination).filePath("S9-restarted-app-3x2.png"))) return 2;
+        qInfo()<<"Independent Qt process read the same runId and 3/6/5/1/0 counters";
+        return 0;
+    }
     QTemporaryDir tmp;
     if (!tmp.isValid() || argc!=4) return 2;
     const auto original=QDir::current();
@@ -580,7 +609,138 @@ exit 2
         if (!shot("S8-after-failed")) return 2;
         return failures?1:0;
     }
+    if (qEnvironmentVariable("SVUT_V21_STAGE")=="S9-regression") {
+        const auto mock=tmp.filePath("make");
+        if (!write(mock,R"sh(#!/bin/sh
+[ "$1" = regress ] || exit 10
+for arg; do
+    case "$arg" in
+      REGRESS_TCS=*) tcs=${arg#REGRESS_TCS=} ;;
+      REGRESS_SEEDS=*) seeds=${arg#REGRESS_SEEDS=} ;;
+      REGRESS_JOBS=*) jobs=${arg#REGRESS_JOBS=} ;;
+      LOG_DIR=*) log=${arg#LOG_DIR=} ;;
+    esac
+done
+[ "$tcs" = 'tc_add_smoke tc_add_carry tc_xor_mask' ] || exit 11
+[ "$seeds" = '101 102' ] && [ "$jobs" = 2 ] && [ -n "$SVUT_RUN_EVENTS" ] || exit 12
+/bin/mkdir -p "$log" || exit 13
+for tc in $tcs; do
+    for seed in $seeds; do
+        status=PASS
+        printf '[SVUT_RUN_V1] %s START %s %s\n' "$SVUT_RUN_EVENTS" "$tc" "$seed"
+        if [ "$tc/$seed" = tc_add_carry/102 ]; then
+            status=FAIL
+            printf '%s\n'                 '[SCB MISMATCH][ch=ADD] RM txn_id=7 (@ 100) vs DUT out_seq=28 (@ 101)'                 '[SVUT_FAIL_V1] tc=tc_add_carry seed=102 ch=ADD epoch=1 sample=37 out_seq=28'                 '[DIFF] dout | EXP: 42 | ACT: 41' > "$log/sim_${tc}_$seed.log"
+        else
+            printf '  [TB_TOP] SIMULATION PASS  |  DUT: demo_alu  |  TIME: 999\n' > "$log/sim_${tc}_$seed.log"
+        fi
+        printf '[SVUT_RUN_V1] %s END %s %s %s\n' "$SVUT_RUN_EVENTS" "$tc" "$seed" "$status"
+        # Exercise one repeated record and one END with no summary at all.
+        if [ "$tc/$seed" = tc_add_carry/102 ]; then
+            printf '%s SEED=%s : %s\n%s SEED=%s : %s\n' "$tc" "$seed" "$status" "$tc" "$seed" "$status"
+        elif [ "$tc/$seed" != tc_xor_mask/102 ]; then
+            printf '%s SEED=%s : %s\n' "$tc" "$seed" "$status"
+        fi
+    done
+done
+printf 'tc_add_carry SEED=999 : FAIL\n[SVUT_RUN_V1] 00000000-0000-0000-0000-000000000000 END tc_add_smoke 101 FAIL\n'
+exit 1
+)sh") || !QFile::setPermissions(mock,QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner))
+            return 2;
+        w.openProject(b);
+        if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==b;},10000) || !page(w,Regression)) return 2;
+        auto* panel=w.findChild<QWidget*>("runPage");
+        if (!panel) return 2;
+        const auto set=[&](const char* id,const QString& text){
+            auto* field=panel->findChild<QLineEdit*>(id);
+            if (!field || !click(field)) return false;
+            QTest::keyClick(field,Qt::Key_A,Qt::ControlModifier);
+            QTest::keyClicks(field,text);
+            return field->text()==text;
+        };
+        if (!set("cases","tc_add_smoke tc_add_carry tc_xor_mask") || !set("seeds","101 102") || !set("jobs","2")) return 2;
+        QPushButton* startBatch=nullptr;
+        for (auto* candidate:panel->findChildren<QPushButton*>())
+            if (candidate->isVisible() && candidate->text().contains("启动回归")) startBatch=candidate;
+        if (!click(startBatch)) return 2;
+        auto* states=panel->findChild<QTreeWidget*>("runQueue");
+        auto* terminal=panel->findChild<QPlainTextEdit*>("console");
+        if (!QTest::qWaitFor([&]{return !w.loading() && terminal &&
+               terminal->toPlainText().contains("tc_add_carry SEED=999");},10000)) return 2;
+        check("S9 live run has exactly 6 requested pairs and preserves terminal state",
+              states && states->topLevelItemCount()==6 && terminal->toPlainText().contains("tc_xor_mask 102 PASS"));
+        const auto data=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+        const auto key=QCryptographicHash::hash(QFileInfo(b).canonicalFilePath().toUtf8(),QCryptographicHash::Sha256).toHex();
+        const QDir saved(data+"/runs/"+QString::fromLatin1(key));
+        const auto files=saved.entryList({"*.json"},QDir::Files);
+        const auto stored=files.size()==1?QJsonDocument::fromJson(read(saved.filePath(files.first()))).object():QJsonObject{};
+        check("S9 frozen results persist as v2 with duplicate/wrong identity ignored and END counted",
+              stored.value("version").toInt()==2 && stored.value("total").toInt()==6 &&
+              stored.value("completed").toInt()==6 && stored.value("passed").toInt()==5);
+        if (!page(w,History)) return 2;
+        auto* grid=w.findChild<QTreeWidget*>("runHistoryList");
+        if (!grid || grid->topLevelItemCount()!=1) return 2;
+        auto* result=grid->topLevelItem(0);
+        const auto value=[&](QString key){
+            for (int c=0;c<grid->columnCount();++c) if (grid->headerItem()->text(c)==key) return result->text(c);
+            return QString{};
+        };
+        check("S9 history view displays 3 cases / 6 tasks / 5 passed / 1 not passed",
+              value("用例数")=="3" && value("任务数")=="6" && value("通过")=="5" && value("未通过")=="1");
+        if (!shot("S9-history-after-3x2")) return 2;
+        const auto sourceBytes=inventory(b);
+        QProcess restarted;
+        restarted.setProcessChannelMode(QProcess::MergedChannels);
+        restarted.start(QCoreApplication::applicationFilePath(),
+            {"--restart-s9-history",b,stored.value("runId").toString(),output});
+        const bool independent=restarted.waitForStarted(4000) && restarted.waitForFinished(15000)
+            && restarted.exitStatus()==QProcess::NormalExit && restarted.exitCode()==0;
+        qInfo().noquote()<<QString::fromUtf8(restarted.readAll());
+        check("S9 independent Qt restart reads the same run and leaves project/archive bytes untouched",
+              independent && inventory(b)==sourceBytes && files.size()==1 &&
+              QJsonDocument::fromJson(read(saved.filePath(files.first()))).object()==stored);
+        return failures?1:0;
+    }
+
 #endif
+
+    if (qEnvironmentVariable("SVUT_V21_STAGE")=="S9") {
+        const auto data=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+        const auto key=QCryptographicHash::hash(QFileInfo(a).canonicalFilePath().toUtf8(),QCryptographicHash::Sha256).toHex();
+        const auto historyPath=data+"/runs/"+QString::fromLatin1(key);
+        const auto legacyFile=historyPath+"/2001-01-01-v1-single.json";
+        const QByteArray legacy=R"json({"version":1,"runId":"legacy-single","at":"2001-01-01T01:01:00Z","target":"sim","testcase":"tc_add_smoke","seed":"00102","pairs":[],"total":0})json";
+        if (!QDir().mkpath(historyPath) || !write(legacyFile,legacy) || !page(w,History)) return 2;
+        auto* board=w.findChild<QWidget*>("runHistory");
+        auto* grid=board?board->findChild<QTreeWidget*>("runHistoryList"):nullptr;
+        if (!grid || grid->topLevelItemCount()!=1) return 2;
+        auto* item=grid->topLevelItem(0);
+        const auto pos=grid->visualItemRect(item).intersected(grid->viewport()->rect()).center();
+        if (grid->itemAt(pos)!=item || !pointHits(grid->viewport(),pos)) return 2;
+        QTest::mouseClick(grid->viewport(),Qt::LeftButton,Qt::NoModifier,pos);
+        const auto value=[&](QStringList aliases){
+            for (int i=0;i<grid->columnCount();++i) if (aliases.contains(grid->headerItem()->text(i))) return item->text(i);
+            return QString{};
+        };
+        check("S9 v1 single displays one actual testcase and one request with exact 00102",
+              value({"用例数","独立用例数"})=="1" && value({"任务数","请求数"})=="1" &&
+              value({"种子","原种子","原始种子"})=="00102");
+        check("S9 legacy unverified score is explicitly not collected and disk bytes unchanged",
+              value({"通过"})=="未采集" && value({"未通过"})=="未采集" && read(legacyFile)==legacy);
+        const auto noComparison=[&]{
+            for (auto* label:board->findChildren<QLabel*>())
+                if (label->isVisible() && label->text().contains("没有可比较的上次回归")) return true;
+            return false;
+        };
+        check("S9 first record explicitly has no comparable regression",noComparison());
+        if (!shot("S9-v1-single")) return 2;
+        w.openProject(b);
+        if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==b;},10000) || !page(w,History)) return 2;
+        auto* other=w.findChild<QTreeWidget*>("runHistoryList");
+        check("S9 different project does not inherit old run records",
+              other && other->topLevelItemCount()==0 && read(legacyFile)==legacy);
+        return failures?1:0;
+    }
 
     auto drag=[&](QSplitter* split,int amount) {
         if (!split || !split->isVisible()) {

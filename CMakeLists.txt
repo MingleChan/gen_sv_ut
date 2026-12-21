@@ -122,6 +122,8 @@ if(SVUT_GUI)
         native/gui/project_io.cpp
         native/gui/review.cpp
         native/gui/diagnostics.cpp
+        native/gui/run_summary.cpp
+        native/gui/run_history.cpp
         native/gui/simulation.cpp)
     target_link_libraries(svut_desktop PUBLIC svut_core Qt6::Widgets PRIVATE Qt6::Concurrent)
     qt_add_executable(gen_sv_ut_gui WIN32 native/gui/main.cpp)
@@ -200,6 +202,18 @@ if(SVUT_GUI)
         add_dependencies(project_tools_test gen_sv_ut)
         add_test(NAME project_tools COMMAND project_tools_test "${PROJECT_SOURCE_DIR}/examples/increment.sv")
         set_tests_properties(project_tools PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
+        add_executable(run_summary_test native/tests/run_summary.cpp)
+        target_link_libraries(run_summary_test PRIVATE svut_desktop)
+        add_test(NAME run_summary COMMAND run_summary_test)
+        add_executable(run_history_test native/tests/run_history.cpp)
+        target_link_libraries(run_history_test PRIVATE svut_desktop)
+        add_test(NAME run_history COMMAND run_history_test)
+        add_executable(run_history_ui_test native/tests/run_history_ui.cpp)
+        target_link_libraries(run_history_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(run_history_ui_test gen_sv_ut)
+        add_test(NAME run_history_ui COMMAND run_history_ui_test $<TARGET_FILE:gen_sv_ut>
+            "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv")
+        set_tests_properties(run_history_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 50)
         add_executable(run_output_test native/tests/run_output.cpp)
         target_link_libraries(run_output_test PRIVATE svut_desktop Qt6::Test)
         add_test(NAME run_output COMMAND run_output_test)
