@@ -18,58 +18,67 @@ QByteArray read(const QString& path) {
     return file.readAll();
 }
 
-bool inspect(svut::desktop::Window& window,const QString& evidence,bool approve,
-             std::function<void()> trigger) {
-    bool verified=false;
-    QTimer check;
-    QObject::connect(&check,&QTimer::timeout,&window,[&]{
-        auto dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget());
-        if (!dialog) return;
-        check.stop();
-        auto impact=dialog->findChild<QLabel*>("impact");
-        auto diff=dialog->findChild<QPlainTextEdit*>("diff");
-        const auto detail=evidence=="in_cond" && diff ? diff->toPlainText():impact ? impact->text():QString{};
-        auto files=dialog->findChild<QTableWidget*>("reviewTable");
-        auto confirm=dialog->findChild<QCheckBox*>("confirmImpact");
-        auto apply=dialog->findChild<QPushButton*>("apply");
-        if (detail.contains(evidence) && diff && diff->isReadOnly() && files &&
-            files->editTriggers()==QAbstractItemView::NoEditTriggers && confirm && confirm->isVisible()
-            && !confirm->isChecked() && apply && !apply->isEnabled()) {
-            const auto shots=qEnvironmentVariable("SVUT_G3_SHOTS");
-            if (!shots.isEmpty()) {
-                const auto name=evidence=="in_cond"?"/conflict":dialog->windowTitle().contains("恢复")?"/shared-restore":"/shared";
-                QApplication::processEvents();
-                dialog->grab().save(shots+name+".png");
-                if (dialog->property("anchoredReview").toBool()) {
-                    auto frame=window.grab();
-                    QPainter painter(&frame);
-                    painter.drawPixmap(window.mapFromGlobal(dialog->mapToGlobal(QPoint{})),dialog->grab());
-                    painter.end();
-                    frame.save(shots+name+"-workbench.png");
-                }
-            }
-            confirm->click();
-            auto gutter=dialog->findChild<QWidget*>("diffNumbers");
-            auto scope=dialog->findChild<QLabel*>("count");
-            verified=apply->isEnabled() && files && gutter && gutter->isVisible() &&
-                     scope && scope->text().contains("1 配置") &&
-                     apply->text().contains(QString::number(files->rowCount())+" 项");
-            if (dialog->property("anchoredReview").toBool()) {
-                auto pane=window.findChild<QWidget*>("workspacePane");
-                if (!pane) pane=window.findChild<QLabel*>("heading")->parentWidget();
-                QRect target(pane->mapToGlobal(QPoint{}),pane->size());
-                const auto central=window.centralWidget();
-                target.setRight(central->mapToGlobal(QPoint(central->width()-1,0)).x());
-                verified=verified && dialog->geometry()==target.intersected(window.screen()->availableGeometry());
-            }
-        }
-        if (approve && verified) apply->click();
-        else QTest::keyClick(dialog,Qt::Key_Escape);
-    });
-    check.start(10);
-    trigger();
-    return QTest::qWaitFor([&]{return !window.loading();},10000) && verified;
+bool clickReview(QWidget* control) {
+    if (!control || !control->isVisible() || !control->isEnabled() ||
+        !control->visibleRegion().contains(control->rect().center())) return false;
+    QTest::mouseClick(control,Qt::LeftButton);
+    return true;
 }
+
+QMap<QString,QByteArray> manifest(const QString& root) {
+    QMap<QString,QByteArray> result;
+    QDirIterator files(root,QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot|QDir::Hidden,
+                       QDirIterator::Subdirectories);
+    while (files.hasNext()) {
+        const auto path=files.next();
+        result.insert(QDir(root).relativeFilePath(path),
+                      files.fileInfo().isDir()?QByteArray("D:"):"F:"+read(path));
+    }
+    return result;
+}
+
+bool inspect(svut::desktop::Window& window,const QString& evidence,bool approve,
+             std::function<void()> trigger,std::function<bool()> beforeAction={}) {
+    trigger();
+    auto* pane=window.findChild<QWidget*>("reviewPage");
+    if (!pane || !QTest::qWaitFor([&]{
+        auto* files=pane->findChild<QTableWidget*>("reviewTable");
+        return pane->isVisible() && files && files->isVisible() && files->rowCount()>0;
+    },10000) || QApplication::activeModalWidget() || window.loading() ||
+        window.currentPage()!=svut::desktop::Review) return false;
+    auto impact=pane->findChild<QLabel*>("impact");
+    auto diff=pane->findChild<QPlainTextEdit*>("diff");
+    const auto detail=evidence=="in_cond" && diff ? diff->toPlainText():impact ? impact->text():QString{};
+    auto files=pane->findChild<QTableWidget*>("reviewTable");
+    auto confirm=pane->findChild<QCheckBox*>("confirmImpact");
+    auto apply=pane->findChild<QPushButton*>("apply");
+    const bool inspected=detail.contains(evidence) && diff && diff->isReadOnly() &&
+        files && files->editTriggers()==QAbstractItemView::NoEditTriggers && confirm &&
+        confirm->isVisible() && !confirm->isChecked() && apply && !apply->isEnabled();
+    if (!inspected) return false;
+    const auto shots=qEnvironmentVariable("SVUT_G3_SHOTS");
+    if (!shots.isEmpty()) {
+        const auto title=pane->findChild<QLabel*>("reviewTitle");
+        const auto name=evidence=="in_cond"?"/conflict":
+            title && title->text().contains("恢复")?"/shared-restore":"/shared";
+        QApplication::processEvents();
+        window.grab().save(shots+name+"-workbench.png");
+    }
+    if (!clickReview(confirm)) return false;
+    auto gutter=pane->findChild<QWidget*>("diffNumbers");
+    auto scope=pane->findChild<QLabel*>("count");
+    if (!apply->isEnabled() || !gutter || !gutter->isVisible() || !scope ||
+        !scope->text().contains("1 配置") ||
+        !apply->text().contains(QString::number(files->rowCount())+" 项")) return false;
+    if (beforeAction && !beforeAction()) return false;
+    const bool clicked=approve?clickReview(apply):clickReview(pane->findChild<QPushButton*>("reviewCancel"));
+    if (clicked && approve) {
+        if (apply->isEnabled()) return false;
+        QTest::mouseClick(apply,Qt::LeftButton); // duplicate click must not fire a second write
+    }
+    return clicked && QTest::qWaitFor([&]{return !window.loading();},10000);
+}
+
 }
 int main(int argc,char** argv) {
     QApplication app(argc,argv);
@@ -118,7 +127,7 @@ endclass
                    "return kind == \"ALU\" && beat.beat_valid;");
     CHECK(write(protocol,source));
     svut::desktop::Window window;
-    if (!qEnvironmentVariable("SVUT_G3_SHOTS").isEmpty()) window.setGeometry(30,35,1320,780);
+    window.setGeometry(30,35,1320,780);
     window.show();
     window.openProject(a);
     const auto wait=[&]{return QTest::qWaitFor([&]{return !window.loading();},10000);};
@@ -134,10 +143,18 @@ endclass
     code->setPlainText(code->toPlainText().replace("1'b1","1'b0"));
     window.findChild<QPushButton*>("instructionRmApply")->click();
     window.findChild<QPushButton*>("returnToCase")->click();
-    auto preview=[&]{window.findChild<QPushButton*>("preview")->click();};
+    auto preview=[&]{
+        window.findChild<QPushButton*>("preview")->click();
+        if (auto* regen=window.findChild<QPushButton*>("reviewRegenerate"); regen && regen->isVisible())
+            (void)clickReview(regen);
+    };
     CHECK(inspect(window,"tc_two",false,preview) && read(parent)==original);
     CHECK(!QFile::exists(a+"/ut_gui_config.json") &&
           QDir(a).entryList({".ut-backup-*"},QDir::Dirs|QDir::Hidden).empty());
+    const auto beforeFailedWrite=manifest(a);
+    CHECK(inspect(window,"tc_two",true,preview,[&]{return QDir(a).mkdir(".ut-write-lock");}));
+    CHECK(window.findChild<QLabel*>("status")->text().contains("Project busy"));
+    CHECK(QDir(a).rmdir(".ut-write-lock") && manifest(a)==beforeFailedWrite);
     CHECK(inspect(window,"tc_two",true,preview) && read(parent).contains("1'b0"));
     const auto backups=QDir(a).entryList({".ut-backup-*"},QDir::Dirs|QDir::Hidden);
     CHECK(backups.size()==1);
@@ -146,7 +163,7 @@ endclass
     auto status=window.findChild<QLabel*>("status");
     CHECK(read(backup)==original && write(backup,"// tampered"));
     undo->trigger();
-    CHECK(wait() && status->text().contains("备份文件") && read(parent).contains("1'b0"));
+    CHECK(QTest::qWaitFor([&]{return status->text().contains("备份文件");},10000) && read(parent).contains("1'b0"));
     CHECK(write(backup,original));
     CHECK(inspect(window,"tc_two",true,[&]{undo->trigger();}));
     CHECK(read(parent)==original && !QFile::exists(a+"/ut_gui_config.json"));
@@ -169,6 +186,16 @@ endclass
     CHECK(write(proto,updated));
     auto open=[&]{window.openProject(b);};
     CHECK(inspect(window,"in_cond",false,open) && window.project()==a && saved==read(cfg));
+    open();
+    auto* page=window.findChild<QWidget*>("reviewPage");
+    auto* accept=page->findChild<QPushButton*>("apply");
+    auto* consent=page->findChild<QCheckBox*>("confirmImpact");
+    CHECK(QTest::qWaitFor([&]{return consent->isVisible() && consent->isEnabled() && !window.loading();},10000));
+    CHECK(clickReview(consent) && accept->isEnabled());
+    CHECK(write(proto,updated+"// another edit\n"));
+    CHECK(QTest::qWaitFor([&]{return !accept->isEnabled() && !consent->isChecked();},4000));
+    CHECK(saved==read(cfg) && window.project()==a && read(proto)==updated+"// another edit\n");
+    CHECK(clickReview(page->findChild<QPushButton*>("reviewCancel")) && write(proto,updated));
     CHECK(inspect(window,"in_cond",true,open) && window.project()==b && saved!=read(cfg));
     CHECK(read(proto)==updated && read(parent)==original);
     CHECK(QJsonDocument::fromJson(read(cfg)).object().value("gui")["in_cond"]=="din[1]");

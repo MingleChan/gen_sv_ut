@@ -7,7 +7,7 @@
 class QPlainTextEdit;
 
 namespace svut::desktop {
-enum Page { Ports, Instructions, Stimulus, Cases, Regression, Overview, Issues, Parameters, History };
+enum Page { Ports, Instructions, Stimulus, Cases, Regression, Overview, Issues, Parameters, History, Review };
 QString fieldKey(int page);
 QStringList fields(int page);
 QString portRole(const QJsonObject& dut,const QJsonObject& port);

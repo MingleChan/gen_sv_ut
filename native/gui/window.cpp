@@ -14,15 +14,16 @@
 #include "core/workbench.hpp"
 #include <QtWidgets>
 #include "gui/studio.hpp"
+#include "gui/review.hpp"
 #include "gui/overview_pane.hpp"
 #include "gui/port_details.hpp"
 #include "gui/view_state.hpp"
 
 namespace svut::desktop {
 namespace {
-const QStringList pages{"DUT 端口","指令与采样","随机激励","测试用例","运行与结果","工程概览","同步提示","参数","回归历史"};
+const QStringList pages{"DUT 端口","指令与采样","随机激励","测试用例","运行与结果","工程概览","同步提示","参数","回归历史","回写审阅"};
 QString pageKey(int page) {
-    static const QStringList keys{"ports","instructions","stimulus","cases","run","overview","issues","parameters","history"};
+    static const QStringList keys{"ports","instructions","stimulus","cases","run","overview","issues","parameters","history","review"};
     return keys.value(page);
 }
 QStringList columnKeys(int page) {
@@ -49,54 +50,39 @@ bool editableTable(int page) {
     return page==Instructions || page==Stimulus || page==Cases;
 }
 
-// Section headings belong to the space above the first page in each group.
-// They are never rows; keyboard stops are actual pages only.
+// Headers are real disabled items. The view's selection model skips them
+// without a pixel hit-test or synthetic page entry.
 struct NavEntry { Page page; const char* section=nullptr; };
 constexpr NavEntry navigationOrder[]{
     {Overview},{Ports,"工程"},{Parameters},
-    {Instructions,"验证配置"},{Stimulus},{Cases},
+    {Instructions,"验证配置"},{Stimulus},{Cases},{Review},
     {Regression,"运行分析"},{History},{Issues}
 };
-enum NavRole { SectionRole=Qt::UserRole+1, CountRole };
-
-int sectionHeight(const QModelIndex& index,const QFontMetrics&) {
-    if (!index.data(SectionRole).isValid()) return 0;
-    return index.data(Qt::UserRole).toInt()==Regression?86:43;
-}
+enum NavRole { SectionRole=Qt::UserRole+1, CountRole, PendingReviewRole };
 
 class NavigationDelegate final : public QStyledItemDelegate {
 public:
     using QStyledItemDelegate::QStyledItemDelegate;
     QSize sizeHint(const QStyleOptionViewItem& opt,const QModelIndex& index) const override {
         auto size=QStyledItemDelegate::sizeHint(opt,index);
-        size.rheight()=43+sectionHeight(index,opt.fontMetrics);
+        size.rheight()=43;
         return size;
     }
     void paint(QPainter* p,const QStyleOptionViewItem& opt,const QModelIndex& index) const override {
-        auto row=opt;
-        const int header=sectionHeight(index,opt.fontMetrics);
-        if (header) {
-            row.rect.adjust(0,header,0,0);
+        if (index.data(SectionRole).toBool()) {
             p->save();
-            if (index.data(Qt::UserRole).toInt()==Regression) {
-                const auto icon=studioGlyph(-2,opt.palette.windowText().color(),p->device()->devicePixelRatioF());
-                icon.paint(p,QRect(opt.rect.x()+12,opt.rect.y()+11,18,18));
-                auto f=opt.font; f.setPixelSize(15);p->setFont(f);p->setPen(opt.palette.windowText().color());
-                p->drawText(QRect(opt.rect.x()+41,opt.rect.y(),opt.rect.width()-46,43),
-                    Qt::AlignLeft|Qt::AlignVCenter,"回写审阅");
-            }
             auto font=opt.font;
             font.setPixelSize(12);
             font.setWeight(QFont::Medium);
             p->setFont(font);
             p->setPen(opt.palette.windowText().color());
-            const auto area=opt.rect.adjusted(11,0,0,-row.rect.height()-9);
-            p->drawText(area,Qt::AlignLeft|Qt::AlignBottom,index.data(SectionRole).toString());
+            p->drawText(opt.rect.adjusted(11,0,0,-9),Qt::AlignLeft|Qt::AlignBottom,index.data().toString());
             p->restore();
+            return;
         }
         const bool on=opt.state.testFlag(QStyle::State_Selected);
         const auto palette=opt.palette;
-        const auto rect=row.rect.adjusted(0,2,0,-2);
+        const auto rect=opt.rect.adjusted(0,2,0,-2);
         p->save();
         p->setRenderHint(QPainter::Antialiasing);
         if (on || opt.state.testFlag(QStyle::State_MouseOver)) {
@@ -112,33 +98,25 @@ public:
         icon.paint(p,QRect(rect.x()+12,rect.center().y()-9,18,18),Qt::AlignCenter,on?QIcon::Selected:QIcon::Normal);
         auto textFont=opt.font; textFont.setPixelSize(15); textFont.setBold(on); p->setFont(textFont);
         p->setPen(on?palette.highlightedText().color():palette.windowText().color());
-        p->drawText(rect.adjusted(41,0,-7,0),Qt::AlignLeft|Qt::AlignVCenter,index.data().toString());
+        const bool pending=index.data(PendingReviewRole).toBool();
+        p->drawText(rect.adjusted(41,0,pending?-44:-7,0),Qt::AlignLeft|Qt::AlignVCenter,index.data().toString());
+        if (pending) {
+            textFont.setPixelSize(10);
+            p->setFont(textFont);
+            p->drawText(rect.adjusted(0,0,-4,0),Qt::AlignRight|Qt::AlignVCenter,"待审阅");
+        }
         p->restore();
 
     }
 };
 
 class Navigation final : public QListWidget {
-    std::function<void()> review;
-    bool viewportEvent(QEvent* event) override {
-        if (event->type()==QEvent::MouseButtonPress || event->type()==QEvent::MouseButtonRelease ||
-            event->type()==QEvent::MouseButtonDblClick) {
-            const auto pos=static_cast<QMouseEvent*>(event)->position().toPoint();
-            const auto index=indexAt(pos);
-            if (index.isValid() && pos.y()<visualRect(index).top()+sectionHeight(index,fontMetrics())) {
-                if (event->type()==QEvent::MouseButtonRelease && review && index.data(Qt::UserRole).toInt()==Regression &&
-                    pos.y()<visualRect(index).top()+43 && static_cast<QMouseEvent*>(event)->button()==Qt::LeftButton) review();
-                return true;
-            }
-        }
-        return QListWidget::viewportEvent(event);
-    }
     void resizeEvent(QResizeEvent* event) override {
         QListWidget::resizeEvent(event);
         if (currentItem()) scrollToItem(currentItem());
     }
 public:
-    explicit Navigation(std::function<void()> onReview):review(std::move(onReview)) {
+    Navigation() {
         setObjectName("navigation");
         setItemDelegate(new NavigationDelegate(this));
         setVerticalScrollMode(ScrollPerPixel);
@@ -147,12 +125,15 @@ public:
         setAccessibleName("工作区导航");
         QString section;
         for (const auto [page,heading]:navigationOrder) {
-            auto item=new QListWidgetItem(pages.at(page),this);
-            item->setData(Qt::UserRole,int(page));
             if (heading) {
                 section=heading;
-                item->setData(SectionRole,section);
+                auto* header=new QListWidgetItem(section,this);
+                header->setData(Qt::UserRole,-1);
+                header->setData(SectionRole,true);
+                header->setFlags(Qt::NoItemFlags);
             }
+            auto item=new QListWidgetItem(pages.at(page),this);
+            item->setData(Qt::UserRole,int(page));
             item->setData(Qt::AccessibleDescriptionRole,section);
             if (page==Issues) item->setToolTip("仅统计本次读取工程时的同步提示");
         }
@@ -488,7 +469,7 @@ Window::Window() {
     railProject->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     railFields->addWidget(railProject); railFields->addWidget(module);
     rail->addWidget(railInfo); rail->addSpacing(7);
-    nav=new Navigation([this]{preview->click();});
+    nav=new Navigation;
     rail->addWidget(nav,1);
     reload=new QPushButton("刷新");
     reload->setObjectName("reload");
@@ -983,6 +964,7 @@ Window::Window() {
     appearance();
     densityChanged();
     connect(reload,&QPushButton::clicked,this,[this]{ openProject(root); });
+    initReviewPane(pageLayout);
     connect(nav,&QListWidget::currentRowChanged,this,[this]{showPage(currentPage());});
     auto findTable=viewMenu->addAction("搜索当前表格",this,[this]{
         const int page=currentPage();
@@ -1020,7 +1002,7 @@ Window::Window() {
 
 int Window::currentPage() const {
     const auto row=nav->currentRow();
-    return row<0 ? -1 : nav->currentItem()->data(Qt::UserRole).toInt();
+    return row<0 || !nav->currentItem() ? -1 : nav->currentItem()->data(Qt::UserRole).toInt();
 }
 
 void Window::selectPage(int page) {
@@ -1107,6 +1089,7 @@ void Window::showRunSurface(int page) {
             [this](bool active){
                 busy=active;
                 ++generation;
+                refreshReviewActions();
                 if (!active) updateFailureLink();
                 if (lastRun && !lastRun->state.isEmpty() && !active) report(lastRun->state);
             });
@@ -1333,17 +1316,20 @@ void Window::showPage(int page) {
         if (b->property("fileLink").toBool()) b->setEnabled(!root.isEmpty());
     const bool landing=page==Overview;
     const bool config=page==Instructions || page==Stimulus;
+    const bool review=page==Review;
     overview->setVisible(landing);
-    contentSplit->setVisible(!landing && !config);
-    tableSplit->setVisible(!landing);
-    findChild<QWidget*>("sharedSearch")->setVisible(!landing && !config && page!=Parameters);
+    if (reviewPane) reviewPane->setVisible(review);
+    heading->setVisible(!review);
+    contentSplit->setVisible(!landing && !config && !review);
+    tableSplit->setVisible(!landing && !review);
+    findChild<QWidget*>("sharedSearch")->setVisible(!landing && !config && !review && page!=Parameters);
     filter->setPlaceholderText(page==Ports?"按名称、用途或声明搜索":"筛选当前表格   Ctrl+F");
     portFilters->setVisible(page==Ports);
     findChild<QPushButton*>("portSample")->setVisible(page==Ports);
     findChild<QPushButton*>("portStimulus")->setVisible(page==Ports);
-    count->setVisible(!landing && !config && page!=Parameters);
+    count->setVisible(!landing && !config && !review && page!=Parameters);
     toolbar->setVisible(editableTable(page) && !config);
-    if (auto b=findChild<QPushButton*>("toggleInfo")) b->setVisible(!landing && !config);
+    if (auto b=findChild<QPushButton*>("toggleInfo")) b->setVisible(!landing && !config && !review);
     swapConfigSurface(page);
     heading->setText(pages.at(page));
     table->setAccessibleName(heading->text());
@@ -1536,6 +1522,8 @@ void Window::showPage(int page) {
     updateValidation();
     updateLayout();
     if (page==Regression || page==History) showRunSurface(page);
+    if (review && reviewSession.state==ReviewState::Idle) beginReview(Operation::Preview,root);
+    refreshReviewActions();
 }
 
 void Window::refreshDetails() {
@@ -1880,10 +1868,7 @@ void Window::initEditing(QVBoxLayout* body) {
         save->setFocus();
         perform(Operation::Draft,root);
     });
-    connect(preview,&QPushButton::clicked,this,[this]{
-        preview->setFocus();
-        if (validation->text().isEmpty()) perform(Operation::Preview,root);
-    });
+    connect(preview,&QPushButton::clicked,this,&Window::requestReview);
 
     rows->editable=[this](int row,int col) {
         const int page=currentPage(), i=row-offset();
@@ -1927,7 +1912,7 @@ void Window::initEditing(QVBoxLayout* body) {
     auto timer=new QTimer(this);
     timer->start(15000);
     for (auto t : {timer,debounce})
-        connect(t,&QTimer::timeout,this,[this]{ perform(Operation::Poll,root); });
+        connect(t,&QTimer::timeout,this,[this]{verifyReview();perform(Operation::Poll,root);});
 }
 
 void Window::initConditionPanel(QVBoxLayout* body) {
@@ -2196,8 +2181,8 @@ void Window::updateActions() {
 void Window::updateValidation() {
     const auto message=validate(document.value("gui").toObject(),storedInputNames(document["dut"].toObject()));
     validation->setText(message);
-    validation->setVisible(!message.isEmpty());
-    preview->setEnabled(!root.isEmpty() && message.isEmpty());
+    validation->setVisible(currentPage()!=Review && !message.isEmpty());
+    preview->setEnabled(!root.isEmpty());
 }
 
 void Window::change(int page,const QString& key,const QJsonValue& next,int changedRow,const QString& restoredCase) {

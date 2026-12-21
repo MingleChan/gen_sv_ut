@@ -109,7 +109,7 @@ void Window::activateOverviewPrimary() {
 }
 
 void Window::rememberView(bool saveLayout) {
-    if (restoringView || !viewState || viewPage<0 || viewPage==Overview || viewPage==History) return;
+    if (restoringView || !viewState || viewPage<0 || viewPage==Overview || viewPage==History || viewPage==Review) return;
     const auto page=pageKey(viewPage);
     const auto keys=columnKeys(viewPage);
     auto header=table->horizontalHeader();
@@ -248,7 +248,7 @@ void Window::updateViewLayout() {
 }
 
 void Window::resetCurrentView() {
-    if (viewPage<0 || viewPage==Overview || viewPage==History) return;
+    if (viewPage<0 || viewPage==Overview || viewPage==History || viewPage==Review) return;
     rememberView();
     viewState->resetLayout(pageKey(viewPage),viewNarrow);
     if (auto* policy=TableWidths::lookup(table)) policy->adaptAll();

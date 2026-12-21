@@ -56,6 +56,22 @@ bool page(Window& w, Page target) {
     }
     return false;
 }
+bool pageTitle(Window& w,const QString& name) {
+    auto* nav=w.findChild<QListWidget*>("navigation");
+    if (!nav) return false;
+    for (int i=0;i<nav->count();++i) {
+        auto* entry=nav->item(i);
+        if (entry->text()!=name) continue;
+        nav->scrollToItem(entry);
+        QApplication::processEvents();
+        const auto rect=nav->visualItemRect(entry);
+        const QPoint point(rect.center().x(),rect.bottom()-20);
+        if (nav->itemAt(point)!=entry || !pointHits(nav->viewport(),point)) return false;
+        QTest::mouseClick(nav->viewport(),Qt::LeftButton,Qt::NoModifier,point);
+        return nav->currentItem()==entry;
+    }
+    return false;
+}
 bool row(QTableView* view, const QString& text) {
     if (!view || !view->model()) return false;
     for (int i=0; i<view->model()->rowCount(); ++i) {
@@ -305,13 +321,21 @@ int main(int argc,char** argv) {
             QTimer poll;
             QObject::connect(&poll,&QTimer::timeout,&w,[&]{
                 auto* modal=qobject_cast<QDialog*>(QApplication::activeModalWidget());
-                if (!modal) return;
+                auto* review=modal?static_cast<QWidget*>(modal):w.findChild<QWidget*>("reviewPage");
+                if (!review || !review->isVisible()) return;
+                auto* files=review->findChild<QTableWidget*>("reviewTable");
+                if (!files || !files->isVisible() || files->rowCount()==0) return;
                 didSee=true;
                 poll.stop();
-                if (!accept) {QTest::keyClick(modal,Qt::Key_Escape);return;}
-                auto* ack=modal->findChild<QCheckBox*>("confirmImpact");
-                if (ack && ack->isVisible() && !click(ack)) {modal->reject();return;}
-                if (!click(modal->findChild<QPushButton*>("apply"))) modal->reject();
+                if (!accept) {
+                    if (modal) QTest::keyClick(modal,Qt::Key_Escape);
+                    else if (!click(review->findChild<QPushButton*>("reviewCancel"))) didSee=false;
+                    return;
+                }
+                auto* ack=review->findChild<QCheckBox*>("confirmImpact");
+                if (ack && ack->isVisible() && !click(ack)) didSee=false;
+                if (didSee && !click(review->findChild<QPushButton*>("apply"))) didSee=false;
+                if (!didSee && modal) modal->reject();
             });
             poll.start(10);
             const bool initiated=click(button("preview"));
@@ -347,6 +371,111 @@ int main(int argc,char** argv) {
             check("S6b save/reopen recreates original registered draft row without altering SV",
                   unique() && listed("add_carry",1)=="XOR" && after==reference);
         }
+        return failures?1:0;
+    }
+
+    if (qEnvironmentVariable("SVUT_V21_STAGE")=="S7") {
+        const auto original=inventory(a);
+        bool wasModal=false;
+        QTimer modalProbe;
+        QObject::connect(&modalProbe,&QTimer::timeout,&w,[&]{
+            if (auto* dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget())) {
+                wasModal=true;
+                modalProbe.stop();
+                shot("S7-baseline-modal");
+                QTest::keyClick(dialog,Qt::Key_Escape);
+            }
+        });
+        auto* preview=button("preview");
+        modalProbe.start(15);
+        if (!click(preview)) return 2;
+        auto visibleReview=[&]() -> QWidget* {
+            auto* p=w.findChild<QWidget*>("reviewPage");
+            return p && p->isVisible()?p:nullptr;
+        };
+        auto reviewFiles=[&]() -> QTableWidget* {
+            auto* p=visibleReview();
+            return p?p->findChild<QTableWidget*>("reviewTable"):nullptr;
+        };
+        const auto ready=QTest::qWaitFor([&]{
+            auto* files=reviewFiles();
+            return wasModal || (files && files->isVisible() && files->rowCount()>0 && !w.loading());
+        },9000);
+        modalProbe.stop();
+        check("S7 opens a real selected review page, no modal window",ready && !wasModal && visibleReview());
+        if (!ready || wasModal || !visibleReview()) return 1;
+        if (!pageTitle(w,"回写审阅")) return 2;
+        auto* files=reviewFiles();
+        if (!files || files->rowCount()<2) return 2;
+        const auto index=files->model()->index(1,1);
+        files->scrollTo(index);
+        app.processEvents();
+        const auto pos=files->visualRect(index).intersected(files->viewport()->rect()).center();
+        if (files->indexAt(pos)!=index || !pointHits(files->viewport(),pos)) return 2;
+        QTest::mouseClick(files->viewport(),Qt::LeftButton,Qt::NoModifier,pos);
+        const auto selectedFile=files->item(1,1)->text();
+        if (!shot("S7-ready")) return 2;
+        QElapsedTimer quiet;
+        quiet.start();
+        bool browsed=page(w,Ports) && !QApplication::activeModalWidget() &&
+                     page(w,Cases) && page(w,History) && pageTitle(w,"回写审阅");
+        check("S7 normal mouse navigation leaves and returns with same selected file",
+              browsed && reviewFiles()==files && files->currentRow()==1 &&
+              files->item(files->currentRow(),1)->text()==selectedFile && inventory(a)==original);
+        if (!QTest::qWaitFor([&]{return quiet.elapsed()>=30500;},33000)) return 2;
+        check("S7 prepared plan and selection survive two poll intervals without writes",
+              !QApplication::activeModalWidget() && reviewFiles()==files && files->currentRow()==1 && inventory(a)==original);
+        if (!page(w,Instructions)) return 2;
+        auto* sampling=w.findChild<QLineEdit*>("sampling");
+        auto* applySampling=button("conditionApplySampling");
+        if (!sampling || !applySampling) return 2;
+        if (auto* right=w.findChild<QScrollArea*>("instructionConditionScroll"))
+            right->ensureWidgetVisible(sampling,0,12);
+        if (!click(sampling)) return 2;
+        QTest::keyClick(sampling,Qt::Key_A,Qt::ControlModifier);
+        QTest::keyClicks(sampling,"valid_i && opcode_i");
+        if (auto* right=w.findChild<QScrollArea*>("instructionConditionScroll"))
+            right->ensureWidgetVisible(applySampling,0,12);
+        if (!click(applySampling) || !pageTitle(w,"回写审阅")) return 2;
+        auto* apply=visibleReview()?visibleReview()->findChild<QPushButton*>("apply"):nullptr;
+        check("S7 changing the draft invalidates old confirmation without writing",
+              (!apply || !apply->isEnabled()) && inventory(a)==original);
+        if (!shot("S7-stale")) return 2;
+        auto* undo=w.findChild<QUndoStack*>();
+        if (!undo || !undo->canUndo()) return 2;
+        undo->undo();
+        if (!pageTitle(w,"回写审阅")) return 2;
+        apply=visibleReview()?visibleReview()->findChild<QPushButton*>("apply"):nullptr;
+        check("S7 undo returning to the same bytes does not revive stale acknowledgement",
+              (!apply || !apply->isEnabled()) && inventory(a)==original);
+        if (auto* cancel=visibleReview()?visibleReview()->findChild<QPushButton*>("reviewCancel"):nullptr;
+            cancel && cancel->isVisible() && !click(cancel)) return 2;
+        check("S7 explicit cancel leaves files untouched",inventory(a)==original);
+        if (!click(preview) || !QTest::qWaitFor([&]{
+                const auto p=visibleReview();
+                const auto confirm=p?p->findChild<QPushButton*>("apply"):nullptr;
+                return confirm && confirm->isEnabled() && !w.loading();
+            },10000)) return 2;
+        const auto source=a+"/tb/env/dut_protocol.sv";
+        const auto modified=read(source)+"\n// isolated external writer while review is ready\n";
+        if (!write(source,modified)) return 2;
+        const auto afterExternal=inventory(a);
+        QPointer<QPushButton> oldApply=visibleReview()->findChild<QPushButton*>("apply");
+        if (oldApply && oldApply->isEnabled() && pointHits(oldApply,oldApply->rect().center()))
+            QTest::mouseDClick(oldApply,Qt::LeftButton,Qt::NoModifier,oldApply->rect().center());
+        check("S7 external byte change rejects old confirmation and preserves the external writer",
+              QTest::qWaitFor([&]{return !w.loading() && (!oldApply || !oldApply->isEnabled());},10000)
+              && inventory(a)==afterExternal && read(source)==modified);
+        w.openProject(b);
+        if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==b;},10000)) return 2;
+        const auto clean=inventory(b);
+        const bool empty=click(preview) && QTest::qWaitFor([&]{
+            const auto p=visibleReview();
+            const auto state=p?p->findChild<QLabel*>("reviewStatus"):nullptr;
+            const auto confirm=p?p->findChild<QPushButton*>("apply"):nullptr;
+            return state && state->isVisible() && (state->text().contains("无") || state->text().contains("没有") || state->text().contains("已是最新")) && confirm && !confirm->isEnabled();
+        },10000);
+        check("S7 clean project opens an empty review without enabling writes",empty && inventory(b)==clean);
         return failures?1:0;
     }
 

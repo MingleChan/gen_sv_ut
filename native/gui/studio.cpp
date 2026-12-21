@@ -1,4 +1,5 @@
 #include "gui/studio.hpp"
+#include "gui/editor.hpp"
 #include "gui/simulation.hpp"
 #include "gui/pages/config_style.hpp"
 #include <QtWidgets>
@@ -29,7 +30,8 @@ QIcon glyph(int page,QColor color,qreal scale) {
         p.drawPolyline(QPolygon{{6,3},{6,8},{13,8},{13,3}});
         p.drawPolyline(QPolygon{{6,17},{6,12},{14,12},{14,17}});
         break;
-    case PreviewDiff: {
+    case PreviewDiff:
+    case Review: {
         QPainterPath eye;
         eye.moveTo(1,10);
         eye.cubicTo(5,2,15,2,19,10);
@@ -118,6 +120,7 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
     w->setPalette(palette);
     for (int i=0;i<nav->count();++i) {
         const auto id=nav->item(i)->data(Qt::UserRole).toInt();
+        if (id<0) continue;
         auto icons=glyph(id,QColor(muted),w->devicePixelRatioF());
         icons.addPixmap(glyph(id,QColor(accent),w->devicePixelRatioF()).pixmap(20,20),QIcon::Selected);
         nav->item(i)->setIcon(icons);

@@ -103,13 +103,22 @@ int main(int argc,char** argv) {
     const auto opened=clock.nsecsElapsed();
     clock.restart();
     if (!output.isEmpty() && !measure) w.resize(screen.boundedTo(QSize(1920,1080)));
-    const QStringList names{"ports","timing","stimulus","cases","run","overview","issues","parameters","history"};
-    CHECK(nav && table && nav->count()==names.size());
+    const QStringList names{"ports","timing","stimulus","cases","run","overview","issues","parameters","history","review"};
+    CHECK(nav && table);
+    int navPages=0;
     for (int i=0;i<nav->count();++i) {
+        if(nav->item(i)->data(Qt::UserRole).toInt()>=0) ++navPages;
+    }
+    CHECK(navPages==names.size());
+    for (int i=0;i<names.size();++i) {
         w.selectPage(i);
         table->selectRow(i==3?1:0);
         capture(&w,names[i]);
         if (i==svut::desktop::Overview) CHECK(!table->isVisible());
+        else if (i==svut::desktop::Review) {
+            const auto page=w.findChild<QWidget*>("reviewPage");
+            CHECK(page && page->isVisible() && !QApplication::activeModalWidget());
+        }
         else if (i==svut::desktop::Regression) {
             const auto page=w.findChild<QWidget*>("runPage");
             CHECK(page && page->isVisible());
@@ -144,28 +153,22 @@ int main(int argc,char** argv) {
     table->selectRow(1);
     qint64 prepared=0;
     auto inspect=[&](const char* action,const QString& name){
-        bool shown=false;
-        QTimer timer;
-        QObject::connect(&timer,&QTimer::timeout,&w,[&]{
-            auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
-            if (!dialog) return;
-            timer.stop();
-            auto apply=dialog->findChild<QPushButton*>("apply");
-            if (name=="review") {
-                const auto files=dialog->findChild<QTableWidget*>("reviewTable");
-                shown=apply && apply->isEnabled() && files && files->rowCount()>0;
-            }
-            if (!shown) return dialog->reject();
-            capture(dialog,name);
-            if (measure && name=="review") {
-                prepared=clock.nsecsElapsed();
-                clock.restart();
-                apply->click();
-            } else dialog->reject();
-        });
-        timer.start(20);
         button(action)->click();
-        return QTest::qWaitFor([&]{return !w.loading();},10000) && shown;
+        if (auto* regen=button("reviewRegenerate"); regen && regen->isVisible() && regen->isEnabled())
+            QTest::mouseClick(regen,Qt::LeftButton);
+        auto* pane=w.findChild<QWidget*>("reviewPage");
+        if (!pane || !QTest::qWaitFor([&]{
+            const auto* files=pane->findChild<QTableWidget*>("reviewTable");
+            const auto* apply=pane->findChild<QPushButton*>("apply");
+            return pane->isVisible() && apply && apply->isEnabled() && files && files->rowCount()>0;
+        },10000) || app.activeModalWidget() || w.loading()) return false;
+        capture(&w,name);
+        auto* target=pane->findChild<QPushButton*>(measure?"apply":"reviewCancel");
+        if (!target || !target->isVisible() || !target->isEnabled() ||
+            !target->visibleRegion().contains(target->rect().center())) return false;
+        if (measure) {prepared=clock.nsecsElapsed();clock.restart();}
+        QTest::mouseClick(target,Qt::LeftButton);
+        return QTest::qWaitFor([&]{return !w.loading();},10000);
     };
     CHECK(button("editCase"));
     button("editCase")->click();

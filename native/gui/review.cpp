@@ -2,7 +2,6 @@
 #include "gui/workspace_split.hpp"
 #include "gui/review.hpp"
 #include "gui/review_ui.hpp"
-#include "gui/studio.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
 #include <QtWidgets>
@@ -44,67 +43,6 @@ Images fingerprints(ProjectTree& tree) {
     for (const auto& key:{state_file,"ut_gui_config.json"}) hashes[key]=digest(tree.bytes(key));
     return hashes;
 }
-
-// Align the actual modal sheet with the workbench on compositors that
-// support positioning top-level windows. No styling trick makes it a second
-// writer: QDialog::exec, Escape, the owner's busy flag and commit guards stay
-// unchanged. Compact workbenches and Wayland retain ordinary window chrome.
-class ReviewAnchor final : public QObject {
-    QPointer<QWidget> owner, workspace;
-    QDialog& dialog;
-    QSize minimum;
-    QRect bounds() const {
-        QRect target(workspace->mapToGlobal(QPoint{}),workspace->size());
-        // Cover the workspace and its obsolete inspector, but keep the genuine
-        // top bar, rail and footer visible while the modal guard owns focus.
-        if (const auto shell=qobject_cast<const QMainWindow*>(owner.data()))
-            if (auto central=shell->centralWidget())
-                target.setRight(central->mapToGlobal(QPoint(central->width()-1,0)).x());
-        // mapToGlobal returns logical screen coordinates, including a negative
-        // left-hand screen origin and fractional display scaling.
-        if (auto screen=workspace->screen()) target=target.intersected(screen->availableGeometry());
-        return target;
-    }
-    void align() {
-        if (!owner || !workspace || !dialog.isVisible()) return;
-        const auto target=bounds();
-        if (target.size().expandedTo(minimum)!=target.size() || dialog.geometry()==target) return;
-        dialog.setGeometry(target);
-    }
-    bool eventFilter(QObject*,QEvent* event) override {
-        switch (event->type()) {
-        case QEvent::Move:
-        case QEvent::Resize:
-        case QEvent::Show:
-        case QEvent::WindowStateChange:
-            QTimer::singleShot(0,this,[this]{align();});
-            break;
-        default: break;
-        }
-        return false;
-    }
-public:
-    ReviewAnchor(QDialog& dlg,QWidget* parent) : owner(parent),dialog(dlg) {
-        if (!owner || !owner->isVisible() || QGuiApplication::platformName().startsWith("wayland")) return;
-        workspace=owner->findChild<QWidget*>("workspacePane");
-        // Earlier workbench builds provided the same well-scoped heading
-        // without a workspace name. Its immediate parent is the existing pane.
-        if (!workspace) {
-            auto heading=owner->findChild<QLabel*>("heading");
-            if (heading) workspace=heading->parentWidget();
-        }
-        if (!workspace || !workspace->isVisible() || !workspace->screen()) return;
-        minimum=dialog.minimumSizeHint().expandedTo({700,490});
-        const auto target=bounds();
-        if (target.size().expandedTo(minimum)!=target.size()) return;
-        dialog.setWindowFlag(Qt::FramelessWindowHint,true);
-        dialog.setGeometry(target);
-        dialog.setProperty("anchoredReview",true);
-        dialog.installEventFilter(this);
-        owner->installEventFilter(this);
-        workspace->installEventFilter(this);
-    }
-};
 
 class DiffView final : public QPlainTextEdit {
     QWidget* gutter=new QWidget(this);
@@ -184,6 +122,12 @@ public:
         connect(this,&QPlainTextEdit::updateRequest,gutter,[this]{gutter->update();});
         connect(verticalScrollBar(),&QScrollBar::valueChanged,this,[this]{highlight();});
     }
+    void setDark(bool value) {
+        if (dark==value) return;
+        dark=value;
+        gutter->update();
+        highlight();
+    }
     void showText(const QString& text) {
         lines=diffLineNumbers(text);
         int largest=0;
@@ -205,6 +149,10 @@ QPlainTextEdit* reviewui::fileDiff(bool dark,const QString& name) {
     auto view=new DiffView(dark);
     view->setObjectName(name);
     return view;
+}
+
+void reviewui::setDiffDark(QPlainTextEdit* view,bool dark) {
+    static_cast<DiffView*>(view)->setDark(dark);
 }
 
 void reviewui::showFileDiff(QPlainTextEdit* view,const QString& text) {
@@ -293,149 +241,335 @@ void Pending::describe() {
     }
 }
 
-bool Pending::review(QWidget* owner) const {
+struct ReviewPane::View {
+    QVBoxLayout* page=nullptr;
+    QLabel *title=nullptr,*context=nullptr,*root=nullptr,*notice=nullptr;
+    QLabel *indexHeading=nullptr,*count=nullptr,*scope=nullptr,*name=nullptr,*lines=nullptr,*impact=nullptr;
+    WorkspaceSplit* split=nullptr;
+    QTableWidget* index=nullptr;
+    QPlainTextEdit* diff=nullptr;
+    QScrollArea* impactRail=nullptr;
+    QCheckBox* confirm=nullptr;
+    QPushButton *apply=nullptr,*cancel=nullptr,*regenerate=nullptr,*jumpInput=nullptr;
+    QBoxLayout* actions=nullptr;
+    TableWidths* widths=nullptr;
+    std::shared_ptr<const Pending> pending;
+    bool stale=false,applying=false,required=false,blocked=false;
+    bool dark=false,themeQueued=false;
+    QPointer<QWidget> themeShell;
+};
+
+ReviewPane::ReviewPane(QWidget* parent):QWidget(parent),view(std::make_unique<View>()) {
     using namespace reviewui;
-    QDialog dialog(owner);
-    dialog.setProperty("reviewSurface",true);
-    const bool restoring=kind==Restore, conflict=kind==Resolve;
-    dialog.setWindowTitle(restoring?"恢复上次写入":conflict?"草稿与磁盘冲突":"回写预览");
-    const auto dark=isDark(owner);
-    appearance(&dialog,dark);
-    sizeForScreen(dialog,1128,698);
-    auto body=new QVBoxLayout(&dialog);
-    body->setContentsMargins(24,21,24,20);
-    body->setSpacing(15);
-
+    setObjectName("reviewPage");
+    setProperty("reviewSurface",true);
+    auto& v=*view;
+    v.dark=isDark(this);
+    v.page=new QVBoxLayout(this);
+    v.page->setContentsMargins(16,14,16,14);
+    v.page->setSpacing(10);
     auto head=new QHBoxLayout;
-    head->setSpacing(12);
-    head->addWidget(label("回写审阅","title"));
-    head->addWidget(label(restoring?"备份恢复 / 待确认":conflict?"草稿与磁盘 / 冲突":"待确认","context"));
-    head->addStretch();
-    auto path=label(QString::fromStdString(sv::utf8(tree.root())),"context");
-    path->setToolTip(path->text().toHtmlEscaped());
-    path->setText(QFileInfo(path->text()).fileName());
-    head->addWidget(path);
-    body->addLayout(head);
+    v.title=label("回写审阅","title",true);
+    v.title->setObjectName("reviewTitle");
+    v.context=label({},"context",true);
+    v.root=label({},"context");
+    v.root->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    v.root->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
+    head->addWidget(v.title,2);
+    head->addWidget(v.context,1);
+    head->addWidget(v.root,1);
+    v.page->addLayout(head);
 
-    if (conflict) body->addWidget(label("×   磁盘与草稿中的字段不同。确认前不会更新配置；磁盘源文件不会被改写。","danger",true));
-    else if (restoring) body->addWidget(label("△   恢复原文件并移除上次新增的文件；当前版本也会备份。","notice",true));
-
-    auto split=new WorkspaceSplit("reviewFilesDiff");
-    auto splitHost=[split] {
+    v.notice=label({},"notice",true);
+    v.notice->setObjectName("reviewStatus");
+    v.notice->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    v.page->addWidget(v.notice);
+    v.split=new WorkspaceSplit("reviewFilesDiff");
+    auto splitHost=[&v] {
         auto panel=new QWidget;
         auto layout=new QVBoxLayout(panel);
         layout->setContentsMargins(0,0,0,0);
-        split->addWidget(panel);
+        v.split->addWidget(panel);
         return layout;
     };
-    split->setHandleWidth(12);
-    body->addWidget(split,1);
+    v.page->addWidget(v.split,1);
     auto indexCard=card(splitHost(),1,0);
     auto indexTitle=new QHBoxLayout;
-    indexTitle->setContentsMargins(16,0,16,0);
-    indexTitle->setSpacing(9);
-    indexTitle->addWidget(label(conflict?"需要核对的文件":restoring?"将恢复的文件":"将修改的文件","heading"));
-    const auto count=QString::number(files.size())+" 项";
-    indexTitle->addWidget(label(count,"chip"));
+    indexTitle->setContentsMargins(12,0,12,0);
+    indexTitle->addWidget(v.indexHeading=label({},"heading"));
+    indexTitle->addWidget(v.count=label({},"chip"));
     indexTitle->addStretch();
-    int sv=0,config=0;
-    for (const auto& f:files) {
-        if (f.name.endsWith(".sv",Qt::CaseInsensitive) || f.name.endsWith(".svh",Qt::CaseInsensitive)) ++sv;
-        else if (f.name.endsWith(".json",Qt::CaseInsensitive)) ++config;
-    }
-    QString scope=QString("%1 SV + %2 配置").arg(sv).arg(config);
-    if (const auto other=files.size()-sv-config;other) scope+=QString(" + %1 其他").arg(other);
-    auto scopeLabel=label(scope,"context");
-    scopeLabel->setObjectName("count");
-    indexTitle->addWidget(scopeLabel);
+    indexTitle->addWidget(v.scope=label({},"context"));
+    v.scope->setObjectName("count");
     indexCard->addLayout(indexTitle);
-
-    auto index=table({"操作","相对路径","变更","影响范围"});
-    index->setObjectName("reviewTable");
-    index->setAccessibleName("变更文件");
-    index->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Fixed);
-    index->setColumnWidth(0,145);
-    index->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Fixed);
-    index->setColumnWidth(2,146);
-    index->horizontalHeader()->setSectionResizeMode(3,QHeaderView::Fixed);
-    index->setColumnWidth(3,130);
-    for (const auto& f:files) {
-        QString impact;
-        const auto match=" ("+f.name+"): ";
-        for (const auto& note:shared)
-            if (const auto comma=note.indexOf(match);comma>=0) {
-                const auto names=note.mid(comma+match.size());
-                impact=QString("%1 个用例").arg(names.count(',')+1);
-                break;
-            }
-        if (impact.isEmpty()) impact=f.name.endsWith(".json")?"工作区":"文件";
-        row(index,{f.kind,f.name,QString("+%1  /  −%2").arg(f.added).arg(f.removed),impact},{1});
+    v.index=table({"操作","相对路径","变更","影响范围"});
+    v.index->setAccessibleName("变更文件");
+    v.index->setMinimumHeight(87);
+    v.index->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
+    auto header=v.index->horizontalHeader();
+    for (const auto& [col,width]:{std::pair{0,62},{2,95},{3,96}}) {
+        header->setSectionResizeMode(col,QHeaderView::Fixed);
+        v.index->setColumnWidth(col,width);
     }
-    if (files.isEmpty()) index->setFixedHeight(36);
-    indexCard->addWidget(index);
-    TableWidths::attach(index,index->horizontalHeader())->configure("review/files",
-        {"action","path","count","impact"},dialog.width()<950);
+    indexCard->addWidget(v.index,1);
+    v.widths=TableWidths::attach(v.index,header);
 
-    auto detail=card(splitHost(),1);
-    split->configure("review/files-diff",Qt::Vertical,dialog.width()<950,3850);
+    auto detail=card(splitHost(),1,12);
     auto detailHead=new QHBoxLayout;
-    auto name=label({},"heading");
-    name->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    detailHead->addWidget(name,1);
-    auto state=label({},"context");
-    detailHead->addWidget(state);
+    v.name=label({},"heading");
+    v.name->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    detailHead->addWidget(v.name,1);
+    detailHead->addWidget(v.lines=label({},"context"));
     detail->addLayout(detailHead);
-    auto diff=fileDiff(dark);
-    diff->setMinimumHeight(100);
-    detail->addWidget(diff,1);
-    auto show=[&](int row){
-        const auto f=row>=0 && row<files.size()?&files.at(row):nullptr;
-        name->setText(conflict?"草稿与磁盘   /   冲突字段":f?QFileInfo(f->name).fileName():"无待写入变更");
-        name->setToolTip(f?f->name.toHtmlEscaped():QString{});
-        state->setText(conflict?"− 草稿   /   + 磁盘":f?"旧行号   /   新行号":"当前工程已是最新版本");
-        showFileDiff(diff,conflict?conflicts:f?f->text:QString{});
-    };
-    QObject::connect(index,&QTableWidget::currentCellChanged,&dialog,
-                     [&](int current,int,int,int){show(current);});
-    if (!files.isEmpty()) index->setCurrentCell(0,0);
-    show(files.isEmpty()?-1:0);
+    v.diff=fileDiff(v.dark);
+    v.diff->setMinimumHeight(92);
+    detail->addWidget(v.diff,1);
 
-    if (!shared.empty()) {
-        auto impact=label("△   共享影响   "+shared.join("； "),"notice",true);
-        impact->setObjectName("impact");
-        impact->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        auto rail=new QScrollArea;
-        rail->setWidgetResizable(true);
-        rail->setWidget(impact);
-        rail->setMaximumHeight(76);
-        rail->setMinimumHeight(48);
-        rail->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        detail->addWidget(rail);
+    v.impact=label({},"notice",true);
+    v.impact->setObjectName("impact");
+    v.impact->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    v.impactRail=new QScrollArea;
+    v.impactRail->setWidgetResizable(true);
+    v.impactRail->setWidget(v.impact);
+    v.impactRail->setMinimumHeight(46);
+    v.impactRail->setMaximumHeight(68);
+    v.impactRail->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    detail->addWidget(v.impactRail);
+
+    v.actions=new QBoxLayout(QBoxLayout::LeftToRight);
+    v.confirm=new QCheckBox;
+    v.confirm->setObjectName("confirmImpact");
+    v.actions->addWidget(v.confirm);
+    v.actions->addStretch();
+    auto buttons=new QHBoxLayout;
+    v.regenerate=new QPushButton("重新生成差异");
+    v.regenerate->setObjectName("reviewRegenerate");
+    v.jumpInput=new QPushButton("处理未应用输入");
+    v.jumpInput->setObjectName("reviewJumpInput");
+    v.cancel=new QPushButton;
+    v.cancel->setObjectName("reviewCancel");
+    v.apply=new QPushButton;
+    v.apply->setObjectName("apply");
+    for (auto button:{v.jumpInput,v.regenerate,v.cancel,v.apply}) {
+        button->setAutoDefault(false);
+        buttons->addWidget(button);
     }
-    auto footer=new QHBoxLayout;
-    footer->setSpacing(10);
-    auto confirm=new QCheckBox(conflict?"确认用磁盘版本解决冲突":restoring?"确认恢复以上文件":"已核对共享影响和差异");
-    confirm->setObjectName("confirmImpact");
-    const bool required=conflict || restoring || !shared.empty();
-    confirm->setVisible(required);
-    if (restoring && !shared.empty()) confirm->setText("确认恢复共享 RM 及以上关联用例");
-    footer->addWidget(confirm);
-    footer->addStretch();
-    auto cancel=new QPushButton(files.empty()?"关闭":conflict?"保留草稿":restoring?"取消恢复":"取消回写");
-    cancel->setObjectName("reviewCancel");
-    auto apply=new QPushButton(restoring?"恢复备份":conflict?"更新配置":"确认回写");
-    if (!files.empty()) apply->setText(apply->text()+QString(" %1 项").arg(files.size()));
-    apply->setObjectName("apply");
-    apply->setEnabled(!required && !files.empty());
-    apply->setAutoDefault(false);
-    cancel->setDefault(true);
-    footer->addWidget(cancel);
-    footer->addWidget(apply);
-    detail->addLayout(footer);
-    QObject::connect(confirm,&QCheckBox::toggled,apply,[&](bool checked){apply->setEnabled(checked && !files.empty());});
-    QObject::connect(cancel,&QPushButton::clicked,&dialog,&QDialog::reject);
-    QObject::connect(apply,&QPushButton::clicked,&dialog,&QDialog::accept);
-    const ReviewAnchor anchor(dialog,owner);
-    return dialog.exec()==QDialog::Accepted && (!required || confirm->isChecked()) && !files.empty();
+    v.actions->addLayout(buttons);
+    v.page->addLayout(v.actions);
+    connect(v.index,&QTableWidget::currentCellChanged,this,[this](int selected,int,int,int){
+        auto& v=*view;
+        if (!v.pending) return;
+        const bool conflict=v.pending->kind==Pending::Resolve;
+        const auto& files=v.pending->files;
+        const auto f=selected>=0 && selected<files.size()?&files.at(selected):nullptr;
+        v.name->setText(conflict?"草稿与磁盘 / 冲突字段":f?QFileInfo(f->name).fileName():"");
+        v.name->setToolTip(f?f->name.toHtmlEscaped():QString{});
+        v.lines->setText(conflict?"− 草稿 / + 磁盘":f?"旧行号 / 新行号":"");
+        showFileDiff(v.diff,conflict?v.pending->conflicts:f?f->text:QString{});
+    });
+    connect(v.confirm,&QCheckBox::toggled,this,[this]{view->apply->setEnabled(approved());});
+    connect(v.apply,&QPushButton::clicked,this,[this]{
+        if (!approved()) return;
+        if (auto action=onApply) action();
+    });
+    connect(v.cancel,&QPushButton::clicked,this,[this]{if (auto action=onCancel) action();});
+    connect(v.regenerate,&QPushButton::clicked,this,[this]{if (auto action=onRegenerate) action();});
+    connect(v.jumpInput,&QPushButton::clicked,this,[this]{if (auto action=onJumpInput) action();});
+    appearance(this,v.dark);
+    showStatus("回写审阅","暂无待审阅的变更。");
+}
+
+ReviewPane::~ReviewPane()=default;
+
+void ReviewPane::showPending(std::shared_ptr<Pending> incoming) {
+    using namespace reviewui;
+    auto& v=*view;
+    if (!incoming || incoming->files.empty()) {
+        showStatus("无待写入变更","当前工程没有需要应用的差异。");
+        return;
+    }
+    v.pending=std::move(incoming);
+    const auto* pending=v.pending.get();
+    v.stale=v.applying=false;
+    const bool restoring=pending->kind==Pending::Restore, conflict=pending->kind==Pending::Resolve;
+    v.required=conflict || restoring || !pending->shared.empty();
+    v.context->setText(restoring?"备份恢复 / 待确认":conflict?"草稿与磁盘 / 冲突":"待确认");
+    v.title->setText(restoring?"恢复上次写入":conflict?"草稿与磁盘冲突":"回写审阅");
+    const auto root=QString::fromStdString(sv::utf8(pending->tree.root()));
+    v.root->setText(QFileInfo(root).fileName());
+    v.root->setToolTip(root.toHtmlEscaped());
+    v.notice->setText(conflict?QString("磁盘与草稿不同。确认只更新配置，不改写源文件。目的工程：%1").arg(root):
+                      restoring?"恢复原文件并移除上次新增的文件；当前版本也会备份。":"");
+    v.notice->setVisible(!v.notice->text().isEmpty());
+    v.indexHeading->setText(conflict?"需要核对的文件":restoring?"将恢复的文件":"将修改的文件");
+    v.count->setText(QString("%1 项").arg(pending->files.size()));
+    int sv=0,config=0;
+    {
+        const QSignalBlocker block(v.index);
+        v.index->setRowCount(0);
+        for (const auto& f:pending->files) {
+            if (f.name.endsWith(".sv",Qt::CaseInsensitive) || f.name.endsWith(".svh",Qt::CaseInsensitive)) ++sv;
+            else if (f.name.endsWith(".json",Qt::CaseInsensitive)) ++config;
+            QString impact;
+            const auto match=" ("+f.name+"): ";
+            for (const auto& note:pending->shared)
+                if (const auto pos=note.indexOf(match);pos>=0) {
+                    impact=QString("%1 个用例").arg(note.mid(pos+match.size()).count(',')+1);
+                    break;
+                }
+            if (impact.isEmpty()) impact=f.name.endsWith(".json")?"工作区":"文件";
+            row(v.index,{f.kind,f.name,QString("+%1 / −%2").arg(f.added).arg(f.removed),impact},{1},false);
+        }
+    }
+    const auto other=pending->files.size()-sv-config;
+    v.scope->setText(QString("%1 SV + %2 配置").arg(sv).arg(config)+(other?QString(" + %1 其他").arg(other):QString{}));
+    v.impact->setText("共享影响   "+pending->shared.join("； "));
+    v.impactRail->setVisible(!pending->shared.empty());
+    v.confirm->setText(conflict?"确认用磁盘版本解决冲突":restoring?
+        (pending->shared.empty()?"确认恢复以上文件":"确认恢复共享 RM 及以上关联用例"):"已核对共享影响和差异");
+    v.confirm->setChecked(false);
+    v.confirm->setVisible(v.required);
+    v.confirm->setEnabled(true);
+    v.regenerate->hide();
+    v.jumpInput->hide();
+    v.cancel->setText(conflict?"保留草稿":restoring?"取消恢复":"取消回写");
+    v.cancel->setEnabled(true);
+    v.cancel->show();
+    v.apply->setText(QString("%1 %2 项").arg(restoring?"恢复备份":conflict?"更新配置":"确认回写").arg(pending->files.size()));
+    v.apply->setEnabled(approved());
+    v.apply->show();
+    v.split->show();
+    v.index->setCurrentCell(0,0);
+    reflow();
+}
+
+void ReviewPane::showStatus(const QString& title,const QString& message,bool regen) {
+    auto& v=*view;
+    v.pending.reset();
+    v.stale=v.applying=v.required=false;
+    v.title->setText(title);
+    v.context->clear();
+    v.root->clear();
+    v.root->setToolTip({});
+    v.notice->setText(message);
+    v.notice->show();
+    v.split->hide();
+    v.confirm->setChecked(false);
+    v.confirm->hide();
+    v.apply->setEnabled(false);
+    v.apply->hide();
+    v.cancel->setText("取消审阅");
+    v.cancel->setEnabled(true);
+    v.cancel->show();
+    v.regenerate->setVisible(regen);
+    v.jumpInput->hide();
+}
+
+void ReviewPane::markStale(const QString& reason) {
+    auto& v=*view;
+    v.stale=true;
+    v.applying=false;
+    v.context->setText("差异已过期");
+    v.notice->setText(reason);
+    v.notice->show();
+    v.confirm->setChecked(false);
+    v.confirm->setEnabled(false);
+    v.apply->setEnabled(false);
+    v.cancel->setEnabled(true);
+    v.regenerate->show();
+}
+
+void ReviewPane::setApplying() {
+    auto& v=*view;
+    v.applying=true;
+    v.context->setText("正在应用");
+    v.confirm->setEnabled(false);
+    v.apply->setEnabled(false);
+    v.cancel->setEnabled(false);
+    v.regenerate->hide();
+    v.jumpInput->hide();
+}
+
+void ReviewPane::setJumpInputVisible(bool visible) {
+    view->jumpInput->setVisible(visible);
+}
+
+void ReviewPane::setBlocked(bool blocked) {
+    view->blocked=blocked;
+    view->apply->setEnabled(approved());
+}
+
+bool ReviewPane::approved() const {
+    const auto& v=*view;
+    return v.pending && !v.pending->files.empty() && !v.stale && !v.applying && !v.blocked && (!v.required || v.confirm->isChecked());
+}
+
+void ReviewPane::refreshTheme() {
+    if (!view->diff) return;
+    const auto dark=reviewui::isDark(this);
+    if (dark==view->dark) return;
+    view->dark=dark;
+    reviewui::setDiffDark(view->diff,dark);
+    reviewui::appearance(this,dark);
+}
+
+void ReviewPane::reflow() {
+    auto& v=*view;
+    if (!v.split) return;
+    const bool narrow=width()<950;
+    v.split->configure("review/files-diff",narrow?Qt::Vertical:Qt::Horizontal,narrow,3850);
+    v.widths->configure("review/files",{"action","path","count","impact"},narrow,
+                        {{"action",70},{"count",108},{"impact",94}});
+    v.actions->setDirection(width()<615?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
+}
+
+void ReviewPane::resizeEvent(QResizeEvent* e) {
+    QWidget::resizeEvent(e);
+    reflow();
+}
+
+void ReviewPane::showEvent(QShowEvent* e) {
+    QWidget::showEvent(e);
+    trackTheme();
+    queueTheme();
+    reflow();
+}
+
+void ReviewPane::trackTheme() {
+    auto* shell=window();
+    if (shell==this) shell=nullptr; // The pane already receives its own events.
+    if (shell==view->themeShell) return;
+    if (view->themeShell) view->themeShell->removeEventFilter(this);
+    view->themeShell=shell;
+    if (shell) shell->installEventFilter(this);
+}
+
+void ReviewPane::queueTheme() {
+    if (!view || view->themeQueued) return;
+    // Update after polish and reparenting, not inside style propagation.
+    view->themeQueued=true;
+    QTimer::singleShot(0,this,[this]{
+        view->themeQueued=false;
+        trackTheme();
+        refreshTheme();
+    });
+}
+
+namespace {
+bool reviewThemeEvent(QEvent* event) {
+    return event->type()==QEvent::PaletteChange || event->type()==QEvent::StyleChange ||
+        (event->type()==QEvent::DynamicPropertyChange &&
+         static_cast<QDynamicPropertyChangeEvent*>(event)->propertyName()=="studioDark");
+}
+}
+
+bool ReviewPane::event(QEvent* e) {
+    if (e->type()==QEvent::ParentChange || reviewThemeEvent(e)) queueTheme();
+    return QWidget::event(e);
+}
+
+bool ReviewPane::eventFilter(QObject* target,QEvent* e) {
+    if (view && target==view->themeShell && reviewThemeEvent(e)) queueTheme();
+    return QWidget::eventFilter(target,e);
 }
 } // namespace svut::desktop

@@ -6,8 +6,9 @@ namespace svut::desktop::reviewui {
 // Shared visual grammar for P20/P21/P32. A preview owns only a view, not a writer.
 inline bool isDark(const QWidget* owner) {
     if (!owner) return false;
-    const auto mode=owner->window()->property("studioDark");
-    return mode.isValid()?mode.toBool():owner->palette().color(QPalette::Window).lightness()<120;
+    const auto shell=owner->window();
+    const auto mode=shell->property("studioDark");
+    return mode.isValid()?mode.toBool():shell->palette().color(QPalette::Window).lightness()<120;
 }
 
 inline QFont mono(int px=14) {
@@ -22,52 +23,52 @@ inline void appearance(QWidget* surface,bool dark) {
                   rule=dark?"#364A66":"#D0DDED", table=dark?"#21344E":"#EEF3F9",
                   selected=dark?"#254372":"#E7EEFD", blue=dark?"#9DBDFF":"#244FC2";
     surface->setStyleSheet(QString(R"css(
-        QDialog[reviewSurface="true"] { background:%1; color:%3; }
+        QWidget[reviewSurface="true"] { background:%1; color:%3; }
         QFrame#reviewCard { background:%2; border:1px solid %5; border-radius:9px; }
-        QDialog[reviewSurface="true"] QLabel, QDialog[reviewSurface="true"] QCheckBox {
+        QWidget[reviewSurface="true"] QLabel, QWidget[reviewSurface="true"] QCheckBox {
             background:transparent; color:%3; border:0;
         }
-        QDialog[reviewSurface="true"] QLabel[reviewRole="title"] { font-size:24px; font-weight:700; }
-        QDialog[reviewSurface="true"] QLabel[reviewRole="heading"] { font-size:17px; font-weight:700; }
-        QDialog[reviewSurface="true"] QLabel[reviewRole="context"] { font-size:13px; color:%4; }
-        QDialog[reviewSurface="true"] QLabel[reviewRole="chip"] {
+        QWidget[reviewSurface="true"] QLabel[reviewRole="title"] { font-size:24px; font-weight:700; }
+        QWidget[reviewSurface="true"] QLabel[reviewRole="heading"] { font-size:17px; font-weight:700; }
+        QWidget[reviewSurface="true"] QLabel[reviewRole="context"] { font-size:13px; color:%4; }
+        QWidget[reviewSurface="true"] QLabel[reviewRole="chip"] {
             font-size:13px; padding:3px 8px; color:%9; background:%10; border-radius:5px;
         }
-        QDialog[reviewSurface="true"] QLabel[reviewRole="notice"] {
+        QWidget[reviewSurface="true"] QLabel[reviewRole="notice"] {
             font-size:14px; padding:12px 16px; color:%9; background:%10; border-radius:7px;
         }
-        QDialog[reviewSurface="true"] QLabel[reviewRole="danger"] {
+        QWidget[reviewSurface="true"] QLabel[reviewRole="danger"] {
             font-size:14px; padding:12px 16px; color:%11; background:%12; border-radius:7px;
         }
-        QDialog[reviewSurface="true"] QLabel[reviewRole="success"] { color:%13; background:%14; padding:4px 7px; border-radius:5px; }
-        QDialog[reviewSurface="true"] QTableWidget#reviewTable { background:%2; color:%3; border:0; gridline-color:%5; }
-        QDialog[reviewSurface="true"] QTableWidget#reviewTable::item { padding:0 12px; color:%3; border-bottom:1px solid %5; }
-        QDialog[reviewSurface="true"] QTableWidget#reviewTable::item:selected { background:%7; color:%3; }
-        QDialog[reviewSurface="true"] QHeaderView::section {
+        QWidget[reviewSurface="true"] QLabel[reviewRole="success"] { color:%13; background:%14; padding:4px 7px; border-radius:5px; }
+        QWidget[reviewSurface="true"] QTableWidget#reviewTable { background:%2; color:%3; border:0; gridline-color:%5; }
+        QWidget[reviewSurface="true"] QTableWidget#reviewTable::item { padding:0 12px; color:%3; border-bottom:1px solid %5; }
+        QWidget[reviewSurface="true"] QTableWidget#reviewTable::item:selected { background:%7; color:%3; }
+        QWidget[reviewSurface="true"] QHeaderView::section {
             background:%6; color:%4; border:0; border-bottom:1px solid %5; padding:0 12px;
             font-size:13px; font-weight:500;
         }
-        QDialog[reviewSurface="true"] QPushButton { background:%2; color:%3; border:1px solid %5; border-radius:6px;
+        QWidget[reviewSurface="true"] QPushButton { background:%2; color:%3; border:1px solid %5; border-radius:6px;
             padding:0 12px; min-height:32px; font-size:14px; }
-        QDialog[reviewSurface="true"] QPushButton:hover { color:%8; background:%7; }
-        QDialog[reviewSurface="true"] QPushButton#apply:enabled { background:#244FC2; color:white; border-color:#244FC2;
+        QWidget[reviewSurface="true"] QPushButton:hover { color:%8; background:%7; }
+        QWidget[reviewSurface="true"] QPushButton#apply:enabled { background:#244FC2; color:white; border-color:#244FC2;
             font-weight:700; }
-        QDialog[reviewSurface="true"] QPushButton:disabled { color:%4; background:%1; border-style:dashed; }
-        QDialog[reviewSurface="true"] QPlainTextEdit[reviewRole="code"] {
+        QWidget[reviewSurface="true"] QPushButton:disabled { color:%4; background:%1; border-style:dashed; }
+        QWidget[reviewSurface="true"] QPlainTextEdit[reviewRole="code"] {
             background:%1; color:%3; border:1px solid %5; border-radius:6px; padding:7px 0;
         }
-        QDialog[reviewSurface="true"] QPlainTextEdit[reviewRole="notes"] {
+        QWidget[reviewSurface="true"] QPlainTextEdit[reviewRole="notes"] {
             background:%1; color:%4; border:1px solid %5; border-radius:6px; padding:7px 10px;
         }
-        QDialog[reviewSurface="true"] QTabWidget::pane { border:none; }
-        QDialog[reviewSurface="true"] QTabBar::tab { background:%6; color:%4; border:1px solid %5;
+        QWidget[reviewSurface="true"] QTabWidget::pane { border:none; }
+        QWidget[reviewSurface="true"] QTabBar::tab { background:%6; color:%4; border:1px solid %5;
             padding:6px 14px; margin-right:5px; border-radius:5px; }
-        QDialog[reviewSurface="true"] QTabBar::tab:selected { background:%7; color:%8; }
-        QDialog[reviewSurface="true"] QTabBar::tab:disabled { color:%4; background:%1; border-style:dashed; }
-        QDialog[reviewSurface="true"] QScrollArea { background:transparent; border:0; }
+        QWidget[reviewSurface="true"] QTabBar::tab:selected { background:%7; color:%8; }
+        QWidget[reviewSurface="true"] QTabBar::tab:disabled { color:%4; background:%1; border-style:dashed; }
+        QWidget[reviewSurface="true"] QScrollArea { background:transparent; border:0; }
         #reviewStack, #reviewPage { background:transparent; }
         #reviewRule { background:%5; border:0; }
-        QDialog[reviewSurface="true"] QCheckBox::indicator:unchecked {
+        QWidget[reviewSurface="true"] QCheckBox::indicator:unchecked {
             width:14px; height:14px; border:1px solid %4; background:%2; border-radius:4px;
         }
     )css").arg(page,card,ink,subtle,rule,table,selected,blue)
@@ -147,7 +148,7 @@ inline QTableWidget* table(const QStringList& headers) {
     return result;
 }
 
-inline void row(QTableWidget* table,const QStringList& cells,std::initializer_list<int> monos={}) {
+inline void row(QTableWidget* table,const QStringList& cells,std::initializer_list<int> monos={},bool fixedHeight=true) {
     const auto y=table->rowCount();
     table->insertRow(y);
     for (qsizetype x=0;x<cells.size();++x) {
@@ -160,9 +161,10 @@ inline void row(QTableWidget* table,const QStringList& cells,std::initializer_li
     }
     // Show three rows without scrolling, like the reference. Longer lists
     // scroll independently; horizontal scrolling/selection remains native.
-    table->setFixedHeight(36+qMin(table->rowCount(),3)*45+1);
+    if (fixedHeight) table->setFixedHeight(36+qMin(table->rowCount(),3)*45+1);
 }
 
+void setDiffDark(QPlainTextEdit* view,bool dark);
 QPlainTextEdit* fileDiff(bool dark,const QString& objectName="diff");
 void showFileDiff(QPlainTextEdit* view,const QString& text);
 }

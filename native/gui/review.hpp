@@ -2,8 +2,9 @@
 #include "core/workbench.hpp"
 #include <QJsonObject>
 #include <memory>
+#include <functional>
+#include <QWidget>
 
-class QWidget;
 namespace svut::desktop {
 struct Recovery {
     std::filesystem::path backup;
@@ -33,8 +34,34 @@ struct Pending {
     explicit Pending(const std::filesystem::path& root):tree(root) {}
     void prepare(const EditRequest& request);
     void restore(const Recovery& previous);
-    bool review(QWidget* owner) const;
 private:
     void describe();
+};
+
+// Presentation only. The caller owns the review session and all disk operations.
+class ReviewPane final : public QWidget {
+public:
+    explicit ReviewPane(QWidget* parent=nullptr);
+    ~ReviewPane() override;
+    void showPending(std::shared_ptr<Pending>);
+    void showStatus(const QString& title,const QString& message,bool regen=false);
+    void markStale(const QString&);
+    void setApplying();
+    void setBlocked(bool);
+    void setJumpInputVisible(bool);
+    void refreshTheme();
+    bool approved() const;
+    std::function<void()> onApply,onCancel,onRegenerate,onJumpInput;
+protected:
+    void resizeEvent(QResizeEvent*) override;
+    void showEvent(QShowEvent*) override;
+    bool event(QEvent*) override;
+    bool eventFilter(QObject*,QEvent*) override;
+private:
+    struct View;
+    std::unique_ptr<View> view;
+    void reflow();
+    void trackTheme();
+    void queueTheme();
 };
 }

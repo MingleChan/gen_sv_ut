@@ -122,7 +122,7 @@ int main(int argc,char** argv) {
     auto model=table->model();
     QAbstractItemModelTester tester(model,QAbstractItemModelTester::FailureReportingMode::Fatal);
     auto wait=[&]{ return QTest::qWaitFor([&]{return !window.loading();},10000); };
-    CHECK(nav->count()==9 && model->rowCount()==0);
+    CHECK(nav->count()==13 && model->rowCount()==0);
     CHECK(window.currentPage()==svut::desktop::Overview);
     window.openProject(root);
     CHECK(wait() && window.project()==root);
@@ -151,8 +151,8 @@ int main(int argc,char** argv) {
     CHECK(model->index(0,0).data().toString()=="rst_n");
     window.resize(800,560);
     app.processEvents();
-    const QStringList order{"工程概览","DUT 端口","参数","指令与采样","随机激励","测试用例","运行与结果","回归历史","同步提示"};
-    const QStringList groups{"","工程","工程","验证配置","验证配置","验证配置","运行分析","运行分析","运行分析"};
+    const QStringList order{"工程概览","DUT 端口","参数","指令与采样","随机激励","测试用例","回写审阅","运行与结果","回归历史","同步提示"};
+    const QStringList groups{"","工程","工程","验证配置","验证配置","验证配置","验证配置","运行分析","运行分析","运行分析"};
     auto heading=window.findChild<QLabel*>("heading");
     CHECK(!nav->isVisible());
     window.activateWindow();
@@ -160,12 +160,13 @@ int main(int argc,char** argv) {
     QTest::keyClick(&window,Qt::Key_B,Qt::ControlModifier);
     CHECK(QTest::qWaitFor([&]{return nav->isVisible();}));
     window.selectPage(svut::desktop::Overview);
-    for (int i=0;i<nav->count();++i) {
+    for (int i=0;i<order.size();++i) {
         if (i) QTest::keyClick(nav,Qt::Key_Down);
         app.processEvents();
-        CHECK(nav->currentRow()==i);
+        CHECK(nav->currentItem()->flags().testFlag(Qt::ItemIsSelectable));
         CHECK(heading->text()==order[i] && nav->currentItem()->text()==order[i]);
-        CHECK(nav->currentItem()->data(Qt::AccessibleDescriptionRole).toString()==groups[i]);
+        const auto accessibleGroup=nav->currentItem()->data(Qt::AccessibleDescriptionRole).toString();
+        CHECK(i==6?accessibleGroup.startsWith(groups[i]):accessibleGroup==groups[i]);
         CHECK(nav->viewport()->rect().contains(nav->visualItemRect(nav->currentItem())));
         if (i==5) CHECK(model->index(0,0).data().toString()=="tc_sanity");
     }
@@ -183,10 +184,12 @@ int main(int argc,char** argv) {
     app.processEvents();
     CHECK(nav->verticalScrollBar()->value()==0 && window.currentPage()==svut::desktop::Overview);
     // A group heading is not a page or an extra keyboard stop.
-    auto timing=nav->item(3);
-    QTest::mouseClick(nav->viewport(),Qt::LeftButton,{},nav->visualItemRect(timing).topLeft()+QPoint(25,12));
-    CHECK(nav->currentRow()==0 && nav->currentItem()->isSelected());
-    QTest::mouseClick(nav->viewport(),Qt::LeftButton,{},nav->visualItemRect(timing).bottomLeft()+QPoint(25,-12));
+    auto section=nav->item(4);
+    CHECK(section->text()=="验证配置" && !section->flags().testFlag(Qt::ItemIsSelectable));
+    QTest::mouseClick(nav->viewport(),Qt::LeftButton,{},nav->visualItemRect(section).center());
+    CHECK(nav->currentRow()==0);
+    auto timing=nav->item(5);
+    QTest::mouseClick(nav->viewport(),Qt::LeftButton,{},nav->visualItemRect(timing).center());
     CHECK(window.currentPage()==svut::desktop::Instructions);
     QTest::keyClick(nav,Qt::Key_Up);
     CHECK(window.currentPage()==svut::desktop::Parameters);
@@ -290,9 +293,11 @@ int main(int argc,char** argv) {
     QTest::keyClicks(constraint,"bad;");
     CHECK(!button("stimApply")->isEnabled() && model->index(0,2).data().toString()=="'h2a");
     QTest::mouseClick(button("preview"),Qt::LeftButton);
-    CHECK(button("stimTransitionStay")->isVisible() && !app.activeModalWidget());
-    QTest::mouseClick(button("stimTransitionStay"),Qt::LeftButton);
-    CHECK(constraint->text()=="bad;");
+    CHECK(window.currentPage()==svut::desktop::Review && !app.activeModalWidget());
+    auto* jumpInput=button("reviewJumpInput");
+    CHECK(jumpInput && jumpInput->isVisible() && jumpInput->isEnabled());
+    QTest::mouseClick(jumpInput,Qt::LeftButton);
+    CHECK(window.currentPage()==svut::desktop::Stimulus && constraint->text()=="bad;");
     auto* stimulusScroll=window.findChild<QScrollArea*>("configSurface");
     if (stimulusScroll) stimulusScroll->ensureWidgetVisible(button("stimCancel"));
     app.processEvents();
@@ -329,11 +334,23 @@ int main(int argc,char** argv) {
     CHECK(window.currentPage()==svut::desktop::Ports && table->currentIndex().data().toString()=="din");
     window.selectPage(svut::desktop::Instructions);
     CHECK(model->setData(model->index(0,1),"-1"));
-    CHECK(!button("preview")->isEnabled());
+    auto invalidReview=[&] {
+        if (!button("preview")->isEnabled()) return false;
+        QTest::mouseClick(button("preview"),Qt::LeftButton);
+        if (auto* regen=button("reviewRegenerate"); regen && regen->isVisible() && regen->isEnabled())
+            QTest::mouseClick(regen,Qt::LeftButton);
+        auto* pane=window.findChild<QWidget*>("reviewPage");
+        return pane && pane->isVisible() && !app.activeModalWidget() &&
+            pane->findChild<QLabel*>("reviewStatus")->text().contains("校验未通过") &&
+            !pane->findChild<QPushButton*>("apply")->isEnabled();
+    };
+    CHECK(invalidReview());
+    window.selectPage(svut::desktop::Instructions);
     history->undo();
     CHECK(button("preview")->isEnabled() && history->isClean());
     history->redo();
-    CHECK(!button("preview")->isEnabled());
+    CHECK(invalidReview());
+    window.selectPage(svut::desktop::Instructions);
     history->undo();
     sample->setFocus();
     sample->selectAll();
@@ -407,37 +424,44 @@ int main(int argc,char** argv) {
     CHECK(restore);
     const auto draft=content(cfg.fileName());
     auto review=[&](bool accept,bool restoring=false,bool race=false) {
-        bool found=false;
-        QTimer timer;
-        QObject::connect(&timer,&QTimer::timeout,&window,[&]{
-            auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
-            if (!dialog) return;
-            auto diff=dialog->findChild<QPlainTextEdit*>("diff");
-            found=diff && diff->toPlainText().contains("tc_sample.sv");
-            auto list=dialog->findChild<QTableWidget*>("reviewTable");
-            found=found && list && list->rowCount()>=3;
-            if (found) {
-                list->setCurrentCell(1,0);
-                found=!diff->extraSelections().empty() && !diff->toPlainText().contains("+++ new/ut_gui_config.json");
-                if (restoring) {
-                    auto apply=dialog->findChild<QPushButton*>("apply");
-                    auto confirm=dialog->findChild<QCheckBox*>("confirmImpact");
-                    found=found && !apply->isEnabled() && confirm->isVisible();
-                    confirm->click();
-                }
-                const auto shots=qEnvironmentVariable("SVUT_G3_SHOTS");
-                if (!shots.isEmpty()) dialog->grab().save(shots+(restoring?"/restore.png":"/review.png"));
-                if (race) found=found && write(proto,original+"// other editor\n");
-            }
-            if (found && accept) dialog->findChild<QPushButton*>("apply")->click();
-            else dialog->reject();
-        });
-        timer.start(10);
         if (restoring) restore->trigger();
-        else button("preview")->click();
-        const bool ok=wait();
-        if (!found) qWarning()<<status->text();
-        return ok && found;
+        else {
+            button("preview")->click();
+            if (auto regen=button("reviewRegenerate"); regen && regen->isVisible() && regen->isEnabled())
+                QTest::mouseClick(regen,Qt::LeftButton);
+        }
+        auto* pane=window.findChild<QWidget*>("reviewPage");
+        if (!pane || !QTest::qWaitFor([&]{
+            auto* files=pane->findChild<QTableWidget*>("reviewTable");
+            return pane->isVisible() && files && files->isVisible() && files->rowCount()>=3;
+        },10000) || QApplication::activeModalWidget() || window.loading()) return false;
+        auto diff=pane->findChild<QPlainTextEdit*>("diff");
+        auto list=pane->findChild<QTableWidget*>("reviewTable");
+        if (!diff || !diff->toPlainText().contains("tc_sample.sv")) return false;
+        const auto index=list->model()->index(1,0);
+        list->scrollTo(index);
+        QCoreApplication::processEvents();
+        const auto point=list->visualRect(index).center();
+        if (list->indexAt(point)!=index || !list->viewport()->visibleRegion().contains(point)) return false;
+        QTest::mouseClick(list->viewport(),Qt::LeftButton,{},point);
+        if (diff->extraSelections().empty() || diff->toPlainText().contains("+++ new/ut_gui_config.json"))
+            return false;
+        auto click=[&](QWidget* control) {
+            if (!control || !control->isEnabled() || !control->isVisible() ||
+                !control->visibleRegion().contains(control->rect().center())) return false;
+            QTest::mouseClick(control,Qt::LeftButton);
+            return true;
+        };
+        auto* apply=pane->findChild<QPushButton*>("apply");
+        if (restoring) {
+            auto* confirm=pane->findChild<QCheckBox*>("confirmImpact");
+            if (!apply || apply->isEnabled() || !click(confirm) || !apply->isEnabled()) return false;
+        }
+        const auto shots=qEnvironmentVariable("SVUT_G3_SHOTS");
+        if (!shots.isEmpty()) window.grab().save(shots+(restoring?"/restore.png":"/review.png"));
+        if (race && !write(proto,original+"// other editor\n")) return false;
+        if (!(accept?click(apply):click(pane->findChild<QPushButton*>("reviewCancel")))) return false;
+        return wait();
     };
     CHECK(review(false) && !QFile::exists(testcase) && content(proto)==original);
     CHECK(review(true,false,true));
@@ -452,7 +476,8 @@ int main(int argc,char** argv) {
     const auto generated=content(testcase);
     CHECK(write(testcase,generated+"// concurrent edit\n"));
     restore->trigger();
-    CHECK(wait() && status->text().contains("Stale") && content(testcase).endsWith("// concurrent edit\n"));
+    CHECK(QTest::qWaitFor([&]{return status->text().contains("Stale");},10000) &&
+          content(testcase).endsWith("// concurrent edit\n"));
     CHECK(write(testcase,generated));
     CHECK(content(testcase).contains("exp_txn.dout = in_txn.din;"));
     CHECK(content(proto).contains("vif.mon_cb.din[1]"));

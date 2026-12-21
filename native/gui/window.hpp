@@ -38,6 +38,7 @@ class PortDetails;
 class CaseForm;
 class ConditionsPage;
 class StimulusPage;
+class ReviewPane;
 class TimingView;
 class Search;
 class Delegate;
@@ -46,7 +47,7 @@ struct Recovery;
 struct RunRecord;
 struct Jump;
 struct CaseModelView;
-enum class Operation { Open, Poll, Draft, Preview, Restore, Apply };
+enum class Operation { Open, Poll, Draft, Preview, Restore, Resolve, Apply };
 class Window final : public QMainWindow {
 public:
     Window();
@@ -62,6 +63,32 @@ private:
     bool discardChanges(std::function<void()> saved);
     void perform(Operation operation,const QString& dir,std::shared_ptr<Pending> pending={},
                  std::function<void()> completed={});
+    enum class ReviewState { Idle, Preparing, Ready, Empty, Stale, Applying, Done, Error, Cancelled };
+    struct ReviewSession {
+        quint64 id=0, editEpoch=0;
+        QString sourceRoot,targetRoot;
+        Operation request=Operation::Preview;
+        QJsonValue revision;
+        QByteArray inputDigest;
+        std::shared_ptr<Pending> prepared;
+        ReviewState state=ReviewState::Idle;
+    } reviewSession;
+    quint64 nextReviewId=0, editEpoch=0, verifyingReviewId=0;
+    bool installingProjectSnapshot=false;
+    ReviewPane* reviewPane=nullptr;
+    void initReviewPane(QVBoxLayout*);
+    void requestReview();
+    void beginReview(Operation, const QString&);
+    void finishReview(std::shared_ptr<Pending>);
+    void applyReview();
+    void cancelReview(bool pageMessage);
+    void invalidateReview(const QString&);
+    void refreshReviewActions();
+    void verifyReview();
+    void jumpToReviewInput();
+    QByteArray reviewInputDigest() const;
+    QString reviewPendingReason() const;
+    bool reviewInputCurrent() const;
     std::shared_ptr<Recovery> recovery;
     std::shared_ptr<RunRecord> lastRun;
     bool stale=false;

@@ -1,6 +1,7 @@
 #include "gui/table_widths.hpp"
 #include "gui/workspace_split.hpp"
 #include "gui/window.hpp"
+#include "gui/review.hpp"
 #include "gui/simulation.hpp"
 #include "gui/editor.hpp"
 #include "gui/case_form.hpp"
@@ -23,6 +24,7 @@ void Window::appearance() {
     themeButton->setToolTip(theme==0?"浅色 · 点击切换":theme==1?"深色 · 点击切换":"跟随系统 · 点击切换");
     const bool dark=darkTheme(theme);
     styleStudio(this,nav,dark,fontSize);
+    if (reviewPane) reviewPane->refreshTheme();
     if (auto code=findChild<QPlainTextEdit*>("parameterRtlCode"))
         static_cast<RmCodeView*>(code)->setCodeTheme(dark);
     updateVersion();
@@ -42,7 +44,7 @@ void Window::updateLayout() {
     const bool ports=page==Ports;
     const bool runSurface=!root.isEmpty() && (page==Regression || page==History);
     const bool parameters=page==Parameters;
-    const bool noSharedDetails=page==Cases || page==Instructions || page==Stimulus || parameters;
+    const bool noSharedDetails=page==Cases || page==Instructions || page==Stimulus || page==Review || parameters;
     if (auto top=findChild<QWidget*>("studioTopBar")) {
         top->setFixedHeight(small?43:51);
         top->layout()->setContentsMargins(small?12:18,0,12,0);
