@@ -21,13 +21,19 @@ public:
     explicit ConditionsPage(QWidget* parent=nullptr);
     QLineEdit* sampling() const {return sample;}
     // The callbacks are on the main thread, and all changes go through Window history.
-    std::function<void(const QPersistentModelIndex&,const QString&,const QString&)> applyDraft;
-    std::function<void(const QString&)> applySampling;
-    std::function<void()> editRm,undoEdit;
+    struct EditBase {
+        QString project, instruction, original; // empty instruction denotes the project sample
+        QJsonValue revision;
+    };
+    std::function<bool(const EditBase&,const QString&)> applyCondition;
+    std::function<void()> undoEdit;
     std::function<QList<QPair<QString,QString>>()> selectedConditions;
     void sync(const QString& project,const QJsonObject& document,const QModelIndex& headRow);
     void focusEditor(bool firstBeat,const QStringList& selectedPins={});
     bool editing() const;
+    QStringList pendingEntries() const;
+    bool hasSamplingDraft() const;
+    QString firstPendingInstruction() const;
     void clearNotice() {showMessage({});}
 protected:
     void resizeEvent(QResizeEvent*) override;
@@ -44,24 +50,42 @@ private:
     QString chosen() const;
     QJsonObject dut;
     QString root, loadedHead, loadedSample, loadedName;
-    QHash<QString,QPair<QString,QString>> headDrafts;
+    struct Draft {
+        EditBase base;
+        QString value;
+        int cursor=0,selection=-1,length=0;
+        bool orphaned=false;
+    };
+    QHash<QString,QHash<QString,Draft>> drafts;
+    QHash<QString,int> owners;
+    bool validHeadOwner() const;
+    void resolveOrphan(bool discard);
+    const Draft* draft(const QString& name) const;
+    EditBase base(const QString& name) const;
+    bool matches(const EditBase& basis,const QString& original) const;
+    void storeDraft(QLineEdit* editor,bool changed);
+    void displayDraft(QLineEdit* editor,const QString& name,const QString& original);
+    void applyField(QLineEdit* editor,const QString& value);
+    void cancelField(QLineEdit* editor);
+    QJsonValue previewRevision;
+    QString previewProject;
     QJsonValue revision;
     QStringList subset;
     QPersistentModelIndex targetRow;
     QPointer<QLineEdit> target;
     int cursorAt=0, selectionAt=-1, selectionLength=0;
     int batchValue=-1;
-    bool headTouched=false,sampleTouched=false;
+    bool synchronizing=false;
     QString previewValue;
     QList<QPair<QString,QString>> previewSources;
     QString previewOld;
     QLineEdit *head, *sample, *search, *customValue;
     QTableView* candidates;
     QLabel *headLabel, *message, *generationDetails,*generationNotice,*oldText,*sourceOrder,*sampleClock;
-    QWidget *generateBox, *batchBox,*editorBox,*notice;
+    QWidget *generateBox, *batchBox,*editorBox,*notice,*orphanDrafts;
     QPlainTextEdit* generated;
-    QComboBox *group, *method;
-    QPushButton *generate, *acceptGeneration, *apply, *cancel, *custom,*undoSampling;
+    QComboBox *group, *method,*orphanChoice;
+    QPushButton *generate, *acceptGeneration, *apply, *cancel, *sampleApply,*sampleCancel,*custom,*undoSampling;
     QList<QPushButton*> pinActions;
 };
 }

@@ -398,7 +398,11 @@ int main(int argc,char** argv) {
         if (!page(w,target) || !row(table,name)) return 2;
         auto* remove=button("deleteSelected");
         if (!remove) remove=button("remove");
-        check(QString(key)+" delete is reachable",remove && pointHits(remove,remove->rect().center()));
+        const bool reachable=remove && remove->isVisible() && remove->visibleRegion().contains(remove->rect().center());
+        // ADD has live dependent cases: that button should be visible but
+        // intentionally disabled. The separate S3 fixture clicks free NOP.
+        check(QString(key)+" delete is visible with expected protection",
+              reachable && (target==Instructions?!remove->isEnabled():pointHits(remove,remove->rect().center())));
     }
     if (!page(w,Instructions)) return 2;
     check("S4 instruction page is named 指令与采样",

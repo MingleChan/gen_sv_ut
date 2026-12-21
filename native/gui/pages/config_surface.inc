@@ -15,20 +15,15 @@ void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
         if (currentPage()==Stimulus) {
             if (auto batch=findChild<QPushButton*>("batch")) batch->click();
         } else if (currentPage()==Instructions) {
-            if (rmOpen) rmTools->click();
-            configTimingOpen=!configTimingOpen;
-            refreshCasePane();
-            updateLayout();
+            configTimingOpen=rmOpen || !configTimingOpen;
+            switchInstructionMode(false);
+            if (configTimingOpen) QTimer::singleShot(0,this,[this]{
+                if (currentPage()==Instructions && !rmOpen && configTimingOpen)
+                    ensureInstructionVisible(timing);
+            });
         }
     });
     connect(configAdd,&QPushButton::clicked,add,&QPushButton::click);
-    connect(table,&QTableView::clicked,this,[this](const QModelIndex& index){
-        if(currentPage()==Instructions && index.column()==5) openConfigRm(index,false);
-    });
-    connect(table,&QTableView::activated,this,[this](const QModelIndex& index){
-        if(currentPage()==Instructions && index.column()==5) openConfigRm(index,false);
-    });
-
     configSurface=new QScrollArea;
     configSurface->setObjectName("configSurface");
     configSurface->setWidgetResizable(true);
@@ -115,7 +110,47 @@ void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
     configLeftLayout->addWidget(order);
     configLeftLayout->addStretch(1);
     configColumns->addWidget(configLeft);
-    configColumns->addWidget(sampleBox);
+    instructionWork=new QWidget;
+    instructionWork->setObjectName("instructionWorkspace");
+    instructionWork->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    auto work=new QVBoxLayout(instructionWork);
+    work->setContentsMargins(0,0,0,0);
+    work->setSpacing(12);
+    auto modes=new QHBoxLayout;
+    instructionConditionsMode=new QPushButton("条件与时序");
+    instructionConditionsMode->setObjectName("instructionConditionsMode");
+    instructionRmMode=new QPushButton("编辑 RM");
+    instructionRmMode->setObjectName("instructionRmMode");
+    auto choices=new QButtonGroup(instructionWork);
+    for (auto* button:{instructionConditionsMode,instructionRmMode}) {
+        button->setProperty("configAction","choice");
+        button->setCheckable(true);
+        button->setMinimumHeight(35);
+        choices->addButton(button);
+        modes->addWidget(button);
+    }
+    modes->addStretch(1);
+    work->addLayout(modes);
+    connect(instructionConditionsMode,&QPushButton::clicked,this,[this]{switchInstructionMode(false);});
+    connect(instructionRmMode,&QPushButton::clicked,this,[this]{switchInstructionMode(true);});
+    instructionModes=new QStackedWidget;
+    instructionModes->setObjectName("instructionModes");
+    instructionModes->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    instructionConditions=new QWidget;
+    auto conditionLayout=new QVBoxLayout(instructionConditions);
+    conditionLayout->setContentsMargins(0,0,0,0);
+    conditionLayout->setSpacing(12);
+    conditionLayout->addWidget(sampleBox,1);
+    conditionLayout->addWidget(timing);
+    instructionConditionScroll=new QScrollArea;
+    instructionConditionScroll->setObjectName("instructionConditionScroll");
+    instructionConditionScroll->setFrameShape(QFrame::NoFrame);
+    instructionConditionScroll->setWidgetResizable(true);
+    instructionConditionScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    instructionConditionScroll->setWidget(instructionConditions);
+    instructionModes->addWidget(instructionConditionScroll);
+    work->addWidget(instructionModes,1);
+    configColumns->addWidget(instructionWork);
     configColumns->addWidget(stimulusPanel);
     configSurface->setWidget(stack);
     body->addWidget(configSurface,1);
@@ -125,6 +160,14 @@ void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
 void Window::swapConfigSurface(int page) {
     const bool active=page==Instructions || page==Stimulus;
     const bool stim=page==Stimulus;
+    const bool instruction=page==Instructions;
+    if (instruction && instructionModes->indexOf(codeBox)<0) instructionModes->addWidget(codeBox);
+    if (!instruction && instructionModes->indexOf(codeBox)>=0) {
+        instructionModes->removeWidget(codeBox);
+        tableSplit->addWidget(codeBox);
+    }
+    instructionWork->setVisible(instruction);
+    if (!instruction) configSurface->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     if (active) {
         if (stim) {
             if (tableSplit->parentWidget()!=stimListCard)
@@ -181,7 +224,7 @@ void Window::updateConfigContext() {
                             selected>1?QString("已选 %1 条").arg(selected):
                             current.isEmpty()?QString("请选择指令"):"当前指令   "+current);
     configAdd->setText(page==Stimulus?"＋ 新增信号配置":"＋ 新增指令");
-    configAux->setText(page==Stimulus?"批量设置":configTimingOpen&&!rmOpen?"条件":"时序图");
+    configAux->setText(page==Stimulus?"批量设置":configTimingOpen&&!rmOpen?"收起时序图":"展开时序图");
     configAdd->setEnabled(!root.isEmpty() && !busy);
     configAux->setEnabled(!root.isEmpty() && !busy);
     stimCount->setText(QString("%1 项").arg(rows->rowCount()));
@@ -191,18 +234,20 @@ void Window::updateConfigSurface() {
     const auto page=currentPage();
     if(page!=Instructions && page!=Stimulus) return;
     const bool stim=page==Stimulus;
-    const bool tableOnly=!stim && (rmOpen || configTimingOpen);
-    const bool horizontal=!tableOnly && width()>=1050;
+    const auto rail=sidebar->isVisibleTo(this)?sidebar->width():0;
+    const auto edges=pageLayout->contentsMargins();
+    const bool horizontal=width()>=1050 && (stim || width()-rail-edges.left()-edges.right()>=835);
     auto* split=static_cast<WorkspaceSplit*>(configColumns);
+    if (stim) split->setMinimumHeight(0);
     split->configure(stim?"stimulus/cards":"instructions/conditions",
                      horizontal?Qt::Horizontal:Qt::Vertical,width()<1050,
-                     horizontal?4200:3300);
+                     stim?(horizontal?4200:3300):(horizontal?3150:2250));
     // Under the wide design reference a short list is exactly the height of
     // its contents; long lists scroll inside that card. The detail editor
     // and the tables remain reachable on short displays by outer scrolling.
     const int rowHeight=compact?29:height()<610?37:45;
     table->verticalHeader()->setDefaultSectionSize(rowHeight);
-    if (tableOnly) {
+    if (!stim) {
         table->setMinimumHeight(92);
         table->setMaximumHeight(QWIDGETSIZE_MAX);
         tableSplit->setMaximumHeight(QWIDGETSIZE_MAX);
@@ -214,19 +259,47 @@ void Window::updateConfigSurface() {
         tableSplit->setMaximumHeight(listHeight);
         tableSplit->setMinimumHeight(listHeight);
     }
-    sampleBox->setMinimumHeight(height()<610?400:460);
+    // Allow the condition layout's intrinsic minimum to determine the inner
+    // scroll extent. A fixed minimum here replaces Qt's natural size hints
+    // and compresses stacked fields until buttons overlap the candidate rows.
+    sampleBox->setMinimumHeight(0);
     stimulusPanel->setMinimumHeight(horizontal?570:590);
-    configLeftLayout->setStretch(0,tableOnly?1:0);
-    configLeftLayout->setStretch(configLeftLayout->count()-1,tableOnly?0:1);
+    configLeftLayout->setStretch(0,stim?0:1);
+    configLeftLayout->setStretch(configLeftLayout->count()-1,stim?1:0);
+    if (!stim) {
+        // Keep the outer split stable. On wide screens only the right
+        // editor scrolls; on narrow screens the list remains stacked above
+        // the controls and both retain their own usable height.
+        configSurface->setVerticalScrollBarPolicy(horizontal?Qt::ScrollBarAlwaysOff:Qt::ScrollBarAlwaysOn);
+        const int rightReserve=horizontal?0:510;
+        instructionModes->setSizePolicy(QSizePolicy::Ignored,
+                                        horizontal?QSizePolicy::Preferred:QSizePolicy::Ignored);
+        instructionModes->setMinimumHeight(rightReserve);
+        split->setMinimumHeight(horizontal?0:rightReserve+260);
+        instructionConditionsMode->setChecked(!rmOpen);
+        instructionRmMode->setChecked(rmOpen);
+        instructionModes->setCurrentWidget(rmOpen?codeBox:instructionConditionScroll);
+        sampleBox->setVisible(!root.isEmpty());
+        timing->setVisible(!root.isEmpty() && configTimingOpen);
+    }
     updateConfigContext();
 }
-void Window::openConfigRm(const QModelIndex& index,bool editModel) {
-    if(!index.isValid() || currentPage()!=Instructions || root.isEmpty() || busy) return;
-    if(!table->selectionModel()->isRowSelected(index.row(),{}))
-        table->selectRow(index.row());
-    configTimingOpen=false;
-    if(!rmOpen) rmTools->click();
-    if(editModel && rmEdit->isEnabled()) rmEdit->click();
+void Window::ensureInstructionVisible(QWidget* control) {
+    if (!control || currentPage()!=Instructions) return;
+    if (instructionConditionScroll && instructionConditionScroll->isAncestorOf(control))
+        instructionConditionScroll->ensureWidgetVisible(control,0,12);
+    if (configSurface) configSurface->ensureWidgetVisible(control,0,12);
+}
+void Window::switchInstructionMode(bool model) {
+    if (currentPage()!=Instructions) return;
+    rmOpen=model;
+    updateConfigSurface();
     refreshCasePane();
-    updateLayout();
+}
+void Window::openConfigRm(const QModelIndex& index,bool focusEditor) {
+    if(!index.isValid() || currentPage()!=Instructions || root.isEmpty() || busy) return;
+    if (!table->selectionModel()->isRowSelected(index.row(),{}))
+        table->selectRow(index.row());
+    switchInstructionMode(true);
+    if (focusEditor && !code->isReadOnly()) code->setFocus(Qt::OtherFocusReason);
 }

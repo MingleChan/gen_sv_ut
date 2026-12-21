@@ -98,19 +98,35 @@ int main(int argc,char** argv) {
     auto edit=[&](const char* id){return window.findChild<QLineEdit*>(id);};
     auto history=window.findChild<QUndoStack*>();
     auto scroll=window.findChild<QScrollArea*>("configSurface");
+    auto rightScroll=window.findChild<QScrollArea*>("instructionConditionScroll");
     window.selectPage(Instructions);
     table->selectRow(0);
     auto expression=edit("expression");
     auto sampling=edit("sampling");
-    CHECK(expression && sampling && scroll && history);
+    CHECK(expression && sampling && scroll && rightScroll && history);
     expression->setFocus(Qt::OtherFocusReason);
     CHECK(shot("04-conditions"));
     auto candidate=window.findChild<QTableView*>("conditionPins");
     CHECK(candidate && candidate->model()->rowCount()==5);
+    const auto candidateBottom=candidate->mapTo(&window,QPoint(0,candidate->height())).y();
+    auto one=button("conditionOne");
+    CHECK(one && one->mapTo(&window,QPoint()).y()>=candidateBottom);
+    const auto listAt=QRect(table->mapTo(&window,QPoint()),table->size());
+    auto* rightBar=rightScroll->verticalScrollBar();
+    const auto previousScroll=rightBar->value();
+    if (rightBar->maximum()>previousScroll) {
+        QTest::keyClick(rightBar,Qt::Key_End);
+        CHECK(QTest::qWaitFor([&]{return rightBar->value()==rightBar->maximum();},600));
+        CHECK(QRect(table->mapTo(&window,QPoint()),table->size())==listAt);
+    }
+    CHECK(shot("S4-candidates-scrolled"));
+    rightScroll->ensureWidgetVisible(candidate,0,12);
+    QApplication::processEvents();
     CHECK(candidate->model()->index(0,0).data()=="valid_i");
     const auto original=expression->text();
     expression->selectAll();
     const auto pin=candidate->visualRect(candidate->model()->index(1,0)).center();
+    CHECK(candidate->viewport()->visibleRegion().contains(pin));
     QTest::mouseClick(candidate->viewport(),Qt::LeftButton,Qt::NoModifier,pin);
     QTest::mouseDClick(candidate->viewport(),Qt::LeftButton,Qt::NoModifier,pin);
     if(expression->text()!="opcode_i") qCritical()<<"Double click yielded:"<<expression->text();
@@ -137,6 +153,7 @@ int main(int argc,char** argv) {
     CHECK(sampling->text()=="valid_i");
     window.resize(800,560);
     QTest::qWait(20);
+    rightScroll->ensureWidgetVisible(candidate,0,12);
     scroll->ensureWidgetVisible(candidate,0,12);
     CHECK(scroll->verticalScrollBar()->maximum()>0);
     CHECK(shot("04-conditions-800x560",800,560));

@@ -19,7 +19,7 @@
 
 namespace svut::desktop {
 namespace {
-const QStringList pages{"DUT 端口","指令与首拍","随机激励","测试用例","运行与结果","工程概览","同步提示","参数","回归历史"};
+const QStringList pages{"DUT 端口","指令与采样","随机激励","测试用例","运行与结果","工程概览","同步提示","参数","回归历史"};
 QString pageKey(int page) {
     static const QStringList keys{"ports","instructions","stimulus","cases","run","overview","issues","parameters","history"};
     return keys.value(page);
@@ -28,7 +28,7 @@ QStringList columnKeys(int page) {
     switch(page) {
     case Ports:return {"name","direction","width","purpose","basis"};
     case Parameters:return {"name","kind","value","ports","references"};
-    case Instructions:return {"name","beats","latency","condition","select","rm"};
+    case Instructions:return {"name","beats","latency","condition","select"};
     case Stimulus:return {"name","type","value","width"};
     case Cases:return {"name","instruction","origin","custom","selected"};
     case Regression:return {"name","seed","transactions"};
@@ -791,6 +791,9 @@ Window::Window() {
     connect(follow,&QPushButton::clicked,this,&Window::followSelection);
     initCaseModelPane(codeLayout);
     initConfigSurface(body,tools);
+    connect(layout,&QSplitter::splitterMoved,this,[this]{
+        if (currentPage()==Instructions) updateConfigSurface();
+    });
     deleteShortcut=new QPushButton;
     deleteShortcut->setObjectName("deleteSelected");
     deleteShortcut->hide();
@@ -982,7 +985,7 @@ Window::Window() {
     connect(nav,&QListWidget::currentRowChanged,this,[this]{showPage(currentPage());});
     auto findTable=viewMenu->addAction("搜索当前表格",this,[this]{
         const int page=currentPage();
-        if (page==Cases || (page==Instructions && rmOpen)) {
+        if (page==Cases) {
             caseSearchExpanded=true;
             fitCasePane();
         } else if (page==Instructions || page==Stimulus || page==Parameters) {
@@ -1050,11 +1053,14 @@ void Window::jumpFromRun(const Jump& jump) {
         if (jump.target==Jump::Timing) {
             followSelection();
             if (currentPage()==Instructions && table->currentIndex().isValid()) {
-                rmOpen=rmEditMode=false;
+                rmOpen=false;
                 configTimingOpen=true;
-                refreshCasePane();
-                updateLayout();
-                timing->setFocus(Qt::OtherFocusReason);
+                switchInstructionMode(false);
+                QTimer::singleShot(0,this,[this]{
+                    if (currentPage()!=Instructions || rmOpen || !configTimingOpen) return;
+                    ensureInstructionVisible(timing);
+                    timing->setFocus(Qt::OtherFocusReason);
+                });
             }
         }
         if (!jump.context.isEmpty()) {
@@ -1439,10 +1445,10 @@ void Window::showPage(int page) {
         break;
     }
     case Instructions:
-        columns={"指令","输入拍数","输出延迟","首拍条件","","参考模型"};
+        columns={"指令","输入拍数","输出延迟","首拍条件","选择"};
         hint="多输出延迟用空格分隔，条件中直接使用输入信号名";
         for (QJsonValue v : gui["instrs"].toArray())
-            add({v["name"].toString(),v["beats"].toString(),v["lat"].toString(),v["cond"].toString(),{}, "查看 RM"});
+            add({v["name"].toString(),v["beats"].toString(),v["lat"].toString(),v["cond"].toString(),{}});
         break;
     case Stimulus:
         hint="类型可填 fixed、rand、inside 或 dist，例如 (0:10,1:90)";
@@ -1914,24 +1920,36 @@ void Window::initConditionPanel(QVBoxLayout* body) {
     sample=conditionPanel->sampling();
     sampleBox->hide();
     body->insertWidget(4,sampleBox);
-    conditionPanel->editRm=[this]{openConfigRm(table->currentIndex(),true);};
     conditionPanel->undoEdit=[this]{if(!busy && history->canUndo()) history->undo();};
     // The banner can undo only the condition edit just applied. Any later
     // document action (including menu undo/redo) invalidates that shortcut.
     connect(history,&QUndoStack::indexChanged,conditionPanel,[this]{conditionPanel->clearNotice();});
-    conditionPanel->applyDraft=[this](const QPersistentModelIndex& current,const QString& head,const QString& sampling){
-        if (busy || root.isEmpty() || currentPage()!=Instructions) return;
-        const auto oldSample=document.value("gui")["in_cond"].toString();
-        const bool headChanged=current.isValid() && current.data().toString()!=head;
-        if (!headChanged && sampling==oldSample) return;
-        auto undoLabel=QString("编辑指令条件");
-        history->beginMacro(undoLabel);
-        if (headChanged) table->model()->setData(current,head);
-        if (sampling!=oldSample) change(Instructions,"in_cond",sampling);
-        history->endMacro();
-    };
-    conditionPanel->applySampling=[this](const QString& sampling){
-        if (!busy && currentPage()==Instructions && !root.isEmpty()) change(Instructions,"in_cond",sampling);
+    conditionPanel->applyCondition=[this](const ConditionsPage::EditBase& base,const QString& next){
+        if (busy || stale || root.isEmpty() || root!=base.project || currentPage()!=Instructions ||
+            document.value("_revision")!=base.revision) return false;
+        const auto gui=document.value("gui").toObject();
+        if (base.instruction.isEmpty()) {
+            if (gui.value("in_cond").toString()!=base.original) return false;
+            change(Instructions,"in_cond",next);
+            return true;
+        }
+        // The instruction name is unique for valid v4 edits, independent of
+        // proxy ordering and column geometry. Never apply a draft to a
+        // currently visible row unless its identity and original value agree.
+        auto instructions=gui.value("instrs").toArray();
+        int position=-1;
+        for (int i=0;i<instructions.size();++i) {
+            const auto item=instructions.at(i).toObject();
+            if (item.value("name").toString()!=base.instruction) continue;
+            if (position>=0 || item.value("cond").toString()!=base.original) return false;
+            position=i;
+        }
+        if (position<0) return false;
+        auto item=instructions.at(position).toObject();
+        item["cond"]=next;
+        instructions[position]=item;
+        change(Instructions,"instrs",instructions,position);
+        return true;
     };
     conditionPanel->selectedConditions=[this]{
         QList<QPair<QString,QString>> selected;
@@ -1954,13 +1972,11 @@ void Window::syncConditionPanel() {
 void Window::signalsMenu(bool firstBeat,const QStringList& fromPorts) {
     if (busy || root.isEmpty()) return;
     if (currentPage()!=Instructions) selectPage(Instructions);
-    if(rmOpen || configTimingOpen) {
-        rmOpen=configTimingOpen=false;
-        refreshCasePane();
-        updateLayout();
-    }
+    if(rmOpen) switchInstructionMode(false);
     syncConditionPanel();
     conditionPanel->focusEditor(firstBeat,fromPorts);
+    if (auto* field=conditionPanel->findChild<QLineEdit*>(firstBeat?"expression":"sampling"))
+        ensureInstructionVisible(field);
 }
 void Window::sampleSelection() {
     if (currentPage()!=Ports || root.isEmpty() || busy) return;
@@ -2110,7 +2126,7 @@ void Window::change(int page,const QString& key,const QJsonValue& next,int chang
             for (const auto& k : fields(page)) cells<<item[k].toString();
             // Appended visual columns are not persisted fields. Recreate
             // them on in-place row updates as well as whole-page loads.
-            if (page==Instructions) cells<<QString{}<<QString("查看 RM");
+            if (page==Instructions) cells<<QString{};
             else if (page==Stimulus) {
                 const int bits=signalWidth(document["dut"].toObject(),item["sig"].toString());
                 cells<<(bits?QString::number(bits):QString("—"));

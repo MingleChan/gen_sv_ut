@@ -1,4 +1,5 @@
 #include "gui/window.hpp"
+#include "gui/pages/conditions.hpp"
 #include "gui/view_state.hpp"
 #include "gui/editor.hpp"
 #include "core/workbench.hpp"
@@ -82,7 +83,9 @@ void Window::report(const QString& text) {
 bool Window::discardChanges(std::function<void()> saved) {
     if (auto focus=focusWidget()) focus->clearFocus();
     if (pendingCaseInput() || configPanelEditing()) {
-        report("有未应用的页面编辑；请先应用到草稿或取消。");
+        const auto pending=conditionPanel?conditionPanel->pendingEntries():QStringList{};
+        report(pending.isEmpty()?"有未应用的页面编辑；请先应用到草稿或取消。":
+               "以下条件尚未应用："+pending.join("、")+"。请先应用或逐项取消。");
         return false;
     }
     if (history->isClean()) return true;
@@ -123,8 +126,31 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
                      std::function<void()> completed) {
     const bool poll=op==Operation::Poll;
     if (busy || dir.isEmpty()) return;
-    if ((op==Operation::Open || op==Operation::Draft || op==Operation::Preview) && (pendingCaseInput() || configPanelEditing()))
-        return report("有未应用的页面编辑；请先应用到草稿或取消。");
+    if ((op==Operation::Open || op==Operation::Draft || op==Operation::Preview) && (pendingCaseInput() || configPanelEditing())) {
+        const auto entries=conditionPanel?conditionPanel->pendingEntries():QStringList{};
+        if (entries.isEmpty()) return report("有未应用的页面编辑；请先应用到草稿或取消。");
+        if (op==Operation::Draft || op==Operation::Preview) {
+            // The blocked command leads back to the unresolved owner,
+            // not whichever table row happened to be selected.
+            const auto pendingInstruction=conditionPanel->firstPendingInstruction();
+            if (conditionPanel->hasSamplingDraft() || pendingInstruction.isEmpty()) signalsMenu(false);
+            else {
+                selectPage(Instructions);
+                auto locate=[&]{
+                    for (int r=0;r<table->model()->rowCount();++r) {
+                        const auto index=table->model()->index(r,0);
+                        if (index.data().toString()!=pendingInstruction) continue;
+                        table->selectRow(r);table->scrollTo(index);
+                        return true;
+                    }
+                    return false;
+                };
+                if (!locate()) {filter->clear();locate();}
+                signalsMenu(true);
+            }
+        }
+        return report("以下条件尚未应用："+entries.join("、")+"。请先应用或逐项取消。");
+    }
     const auto revision=document.value("_revision");
     if (poll) {
         if (polling || QApplication::activeModalWidget()) return;

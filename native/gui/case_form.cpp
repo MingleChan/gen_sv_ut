@@ -711,25 +711,21 @@ void Window::fitCasePane() {
     auto split=findChild<QSplitter*>("studioMainSplit");
     if(!split || !caseListFrame || !caseStack) return;
     const bool cases=currentPage()==Cases && !root.isEmpty();
-    const bool instruction=currentPage()==Instructions && rmOpen && !root.isEmpty();
+    const bool instruction=currentPage()==Instructions && !root.isEmpty();
     const bool batch=cases && !caseFormOpen && checkedCases.size()>1;
-    const bool local=cases || instruction;
-    const int mode=local?(batch?3:instruction?2:1):0;
-    const auto orientation=local && !batch && width()>=1050?Qt::Horizontal:Qt::Vertical;
+    const bool local=cases;
+    const int mode=cases?(batch?3:1):instruction?2:0;
+    const auto orientation=cases && !batch && width()>=1050?Qt::Horizontal:Qt::Vertical;
     const bool dark=theme==1 || (theme==2 && qApp->palette().color(QPalette::Window).lightness()<128);
     const int display=local && !batch && orientation==Qt::Horizontal?currentPage():-1;
     if(caseColumnPresentation!=display) {
         const QSignalBlocker header(table->horizontalHeader());
-        if(caseColumnPresentation==currentPage()) {
+        if(caseColumnPresentation==currentPage())
             for(auto column:caseAutoHiddenColumns) table->showColumn(column);
-            for(auto it=caseColumnWidths.begin();it!=caseColumnWidths.end();++it) table->setColumnWidth(it.key(),it.value());
-        }
         caseAutoHiddenColumns.clear();
-        caseColumnWidths.clear();
         caseColumnPresentation=display;
     }
     table->setProperty("caseCompactColumns",display==Cases);
-    table->setProperty("instructionRmCompactColumns",display==Instructions);
     if (display>=0 && !restoringView) {
         const QSignalBlocker header(table->horizontalHeader());
         const auto hideColumn=[this](int column) {
@@ -739,16 +735,6 @@ void Window::fitCasePane() {
             }
         };
         if(cases) for(int column:{2,3}) hideColumn(column);
-        else if (instruction) {
-            for(int column=3;column<table->model()->columnCount();++column) hideColumn(column);
-            for (int column=0;column<qMin(3,table->model()->columnCount());++column) {
-                const auto target=QList<int>{122,67,70}.at(column);
-                if(table->columnWidth(column)>target && !caseColumnWidths.contains(column)) {
-                    caseColumnWidths[column]=table->columnWidth(column);
-                    table->setColumnWidth(column,target);
-                }
-            }
-        }
     }
     if(caseSurface!=mode || caseVisualDark!=dark) {
         const auto css=caseStyle(dark);
@@ -766,15 +752,7 @@ void Window::fitCasePane() {
     }
     caseSurface=mode;
     caseListHead->setVisible(local);
-    caseReferences->setVisible(instruction);
-    if(auto pocket=caseListFrame->findChild<QWidget*>("caseTablePocket")) {
-        auto list=qobject_cast<QVBoxLayout*>(caseListFrame->layout());
-        pocket->setMaximumHeight(instruction?39+qBound(1,table->model()->rowCount(),6)*(compact?32:height()<610?37:45)
-                                            :QWIDGETSIZE_MAX);
-        list->setStretch(1,instruction?0:1);
-        list->setStretch(3,instruction?1:0);
-    }
-    if(instruction || cases) codeBox->show();
+    if(cases) codeBox->show();
     if(local) {
         if(inspector) inspector->hide();
         if(path) path->hide();
@@ -787,8 +765,7 @@ void Window::fitCasePane() {
     if(auto toolbar=findChild<QToolBar*>("editorTools"))
         if(caseHeadingTools) toolbar->setVisible(!local && currentPage()==Instructions && !configSurface);
 
-    if(instruction) caseListLabel->setText("指令");
-    else caseListLabel->setText(batch?"选择回归范围":"用例列表");
+    caseListLabel->setText(batch?"选择回归范围":"用例列表");
     if (local) {
         auto header=table->horizontalHeader();
         auto rowsHeader=table->verticalHeader();
@@ -806,10 +783,8 @@ void Window::fitCasePane() {
     }
     if (auto* managed=dynamic_cast<WorkspaceSplit*>(split)) {
         const bool narrow=width()<1050;
-        const auto scope=local?(instruction?"instructions/rm":batch?"cases/batch":"cases/details")
-                              :"workspace/table-stack";
-        managed->configure(scope,orientation,narrow,orientation==Qt::Horizontal?
-                            (instruction?2500:3100):(batch?3900:3500));
+        const auto scope=local?(batch?"cases/batch":"cases/details"):"workspace/table-stack";
+        managed->configure(scope,orientation,narrow,orientation==Qt::Horizontal?3100:(batch?3900:3500));
     }
 }
 
@@ -843,16 +818,9 @@ void Window::initCaseControls(QToolBar* toolbar) {
     };
     caseAddShortcut=action("caseAddShortcut","＋  新增用例");
     connect(caseAddShortcut,&QPushButton::clicked,this,[this]{add->click();});
-    rmTools=action("instructionRmTools","参考模型");
     caseRun=action("runCurrentCase","▷  运行当前用例");
     caseRegression=action("runSelectedCases","回归所选","caseMain");
     clearHiddenCases=action("clearHiddenCases","清除隐藏选择","caseLink");
-    connect(rmTools,&QPushButton::clicked,this,[this]{
-        rmOpen=!rmOpen;
-        if (!rmOpen) rmEditMode=false;
-        refreshCasePane();
-        updateLayout();
-    });
     connect(caseRun,&QPushButton::clicked,this,[this]{
         const auto indexes=table->selectionModel()->selectedRows();
         if (indexes.size()==1) runCaseRows(indexes,false);
@@ -873,7 +841,7 @@ void Window::initCaseControls(QToolBar* toolbar) {
 }
 
 void Window::updateCaseControls() {
-    if(!caseRun || !rmTools) return;
+    if(!caseRun) return;
     const auto toolbar=findChild<QToolBar*>("editorTools");
     if(!toolbar) return;
     const int page=currentPage();
@@ -883,18 +851,15 @@ void Window::updateCaseControls() {
     const auto hidden=checkedCases.size()-checks.size();
     if(caseHeadingTools) {
         caseAddShortcut->setVisible(page==Cases);
-        rmTools->setVisible(page==Instructions && !rmOpen && !configSurface);
         caseRun->setVisible(page==Cases);
         caseRegression->setVisible(page==Cases);
         clearHiddenCases->setVisible(page==Cases && hidden>0);
     }
     for(const auto item:toolbar->actions()) {
         const auto widget=toolbar->widgetForAction(item);
-        if(widget==rmTools) item->setVisible(page==Instructions);
-        else if(widget==caseRun || widget==caseRegression || widget==caseAddShortcut) item->setVisible(page==Cases);
+        if(widget==caseRun || widget==caseRegression || widget==caseAddShortcut) item->setVisible(page==Cases);
         else if(widget==clearHiddenCases) item->setVisible(page==Cases && hidden>0);
     }
-    rmTools->setEnabled(active && table->currentIndex().isValid());
     if(page!=Cases) return;
     const auto batch=checkedCases.isEmpty()?selected:checks;
     const auto validBatch=!batch.isEmpty() && std::all_of(batch.begin(),batch.end(),[this](const QModelIndex& index){
@@ -1037,24 +1002,9 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     pocketLayout->setSpacing(0);
     pocketLayout->addWidget(table);
     listLayout->addWidget(pocket,1);
-    caseReferences=new QFrame(caseListFrame);
-    caseReferences->setObjectName("caseReferenceList");
-    auto references=new QVBoxLayout(caseReferences);
-    references->setContentsMargins(15,12,15,13);
-    references->setSpacing(6);
-    auto refsTitle=plain("引用此模型的用例");
-    refsTitle->setObjectName("caseReferenceTitle");
-    references->addWidget(refsTitle);
-    auto refs=plain();
-    refs->setObjectName("caseReferenceNames");
-    refs->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    references->addWidget(refs);
-    listLayout->addWidget(caseReferences);
-    listLayout->addStretch(0);
     caseListHead->hide();
-    caseReferences->hide();
     if(auto search=findChild<QWidget*>("sharedSearch")) connect(filter,&QLineEdit::textChanged,search,[this,search](const QString& text){
-        if((currentPage()==Cases || (currentPage()==Instructions && rmOpen)) && !text.isEmpty()) search->show();
+        if((currentPage()==Cases || currentPage()==Instructions) && !text.isEmpty()) search->show();
     });
 
     codeBox->setObjectName("caseRightCard");
@@ -1080,8 +1030,6 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     auto controls=new QHBoxLayout(tabs);
     controls->setContentsMargins(0,0,0,0);
     controls->setSpacing(13);
-    rmEdit=visualButton("instructionRmEdit","编辑 RM","caseTab");
-    rmPreview=visualButton("instructionRmPreview","预览 RM","caseTab");
     rmApply=visualButton("instructionRmApply","应用到草稿","caseMain");
     rmDiscard=visualButton("instructionRmDiscard","取消编辑");
     rmTemplate=visualButton("instructionRmTemplate","生成模板");
@@ -1089,8 +1037,7 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     rmJump=visualButton("caseRmJump","前往编辑","caseMain");
     caseTabValues=visualButton("caseTabValues","自定义信号","caseTab");
     caseTabPreview=visualButton("caseTabPreview","参考模型 · 只读","caseTab");
-    rmTabTiming=visualButton("instructionTimingTab","条件与时序","caseTab");
-    for(auto tab:{caseTabValues,caseTabPreview,rmTabTiming,rmEdit,rmPreview}) controls->addWidget(tab);
+    for(auto tab:{caseTabValues,caseTabPreview}) controls->addWidget(tab);
     controls->addStretch(1);
     if (caseHeadingTools) {
         auto row=qobject_cast<QHBoxLayout*>(caseHeadingTools->layout());
@@ -1192,11 +1139,8 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     });
 
     connect(caseTabValues,&QPushButton::clicked,this,[this]{beginCaseForm(false);});
-    connect(rmTabTiming,&QPushButton::clicked,rmTools,&QPushButton::click);
     connect(rmJump,&QPushButton::clicked,this,&Window::jumpToInstructionRm);
     connect(rmBack,&QPushButton::clicked,this,&Window::returnToCase);
-    connect(rmEdit,&QPushButton::clicked,this,[this]{rmEditMode=true;refreshCasePane();code->setFocus();});
-    connect(rmPreview,&QPushButton::clicked,this,[this]{rmEditMode=false;refreshCasePane();});
     connect(rmApply,&QPushButton::clicked,this,&Window::applyInstructionRm);
     connect(rmDiscard,&QPushButton::clicked,this,[this]{
         rmDrafts.remove(activeRmKey);
@@ -1205,17 +1149,19 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     });
     connect(code,&QPlainTextEdit::textChanged,this,[this]{
         if(currentPage()!=Instructions || activeRmKey.isEmpty() || code->isReadOnly()) return;
-        const auto model=instructionModel(document.value("gui")["cases"].toArray(),caseIdentities,activeRmKey);
+        const auto cases=document.value("gui")["cases"].toArray();
+        const auto model=instructionModel(cases,caseIdentities,activeRmKey);
         if(!model.editable) return;
         const auto edited=code->toPlainText();
         if(model.text==edited) {
             rmDrafts.remove(activeRmKey);
             rmDraftBases.remove(activeRmKey);
         } else {
-            if(!rmDraftBases.contains(activeRmKey)) rmDraftBases[activeRmKey]=model.text;
+            if(!rmDraftBases.contains(activeRmKey)) rmDraftBases.insert(activeRmKey,instructionRmBaseline(cases,model));
             rmDrafts[activeRmKey]=edited;
         }
-        rmApply->setEnabled(rmDrafts.contains(activeRmKey));
+        rmApply->setEnabled(!stale && rmDrafts.contains(activeRmKey) &&
+                            rmDraftBases.value(activeRmKey)==instructionRmBaseline(cases,model));
         rmDiscard->setEnabled(rmDrafts.contains(activeRmKey));
     });
     connect(rmTemplate,&QPushButton::clicked,this,[this]{
@@ -1310,7 +1256,6 @@ void Window::refreshCasePane() {
         caseReturn={};
         caseFormOpen=false;
         rmOpen=false;
-        rmEditMode=false;
         rmDrafts.clear();
         rmDraftBases.clear();
         caseSearchExpanded=false;
@@ -1321,17 +1266,13 @@ void Window::refreshCasePane() {
     const auto idx=table->currentIndex();
     const bool instruction=page==Instructions;
     const bool cases=page==Cases;
-    if (instruction) {
-        rmTools->setText(rmOpen?"条件与时序":"参考模型");
-        timing->setVisible(!rmOpen && !root.isEmpty() && configTimingOpen);
-        sampleBox->setVisible(!rmOpen && !root.isEmpty() && !configTimingOpen);
-    }
     const bool batch=cases && !caseFormOpen && checkedCases.size()>1;
-    codeBox->setVisible(!root.isEmpty() && (cases || (instruction && rmOpen)));
+    if (!instruction) codeBox->setVisible(!root.isEmpty() && cases);
+    if (auto* tabs=codeBox->findChild<QWidget*>("caseTabBar")) tabs->setVisible(cases);
+    if (rmBack) rmBack->setVisible(instruction && caseReturn.root==root && !caseReturn.key.isEmpty());
     if(!(cases || (instruction && rmOpen)) || root.isEmpty()) {
         static_cast<RmCodeView*>(code)->useEditor(false);
         activeRmKey.clear();
-        if(rmBack) rmBack->hide();
         return;
     }
     if(caseListCount) {
@@ -1368,9 +1309,6 @@ void Window::refreshCasePane() {
 
     auto view=static_cast<RmCodeView*>(code);
     activeRmKey.clear();
-    rmEdit->setVisible(instruction);
-    rmPreview->setVisible(instruction);
-    rmTabTiming->setVisible(instruction);
     caseTabValues->setVisible(cases);
     caseTabPreview->setVisible(cases);
     rmBack->setVisible(instruction && caseReturn.root==root && !caseReturn.key.isEmpty());
@@ -1443,45 +1381,56 @@ void Window::refreshCasePane() {
     }
     const auto model=instructionModel(available,caseIdentities,activeRmKey);
     const auto pending=rmDrafts.contains(activeRmKey);
-    const bool conflict=pending && (!model.editable || rmDraftBases[activeRmKey]!=model.text);
-    const bool writable=model.editable && !conflict && !busy;
+    const bool conflict=pending && (!model.editable || stale ||
+        rmDraftBases.value(activeRmKey)!=instructionRmBaseline(available,model));
+    const bool writable=model.editable && !conflict && !busy && !stale;
     caseRmTitle->setText(activeRmKey.isEmpty()?"参考模型":activeRmKey+"  ·  参考模型");
-    tabState(rmEdit,rmEditMode);
-    tabState(rmPreview,!rmEditMode);
-    rmEdit->setEnabled(writable);
-    rmPreview->setEnabled(true);
-    rmApply->setEnabled(writable && pending && rmEditMode);
+    rmApply->setEnabled(writable && pending);
     rmDiscard->setEnabled(pending);
-    rmTemplate->setEnabled(writable && rmEditMode && !pending && model.text.isEmpty());
+    rmTemplate->setEnabled(writable && !pending && model.text.isEmpty());
     view->loadText(pending?rmDrafts[activeRmKey]:model.text);
-    view->useEditor(writable && rmEditMode,document["dut"].toObject());
+    view->useEditor(writable,document["dut"].toObject());
     code->setFixedHeight(236);
     view->setPlaceholderText("没有已确认的算法。可编辑时用“生成模板”开始。");
     caseRmSource->setText(model.source.isEmpty()?"▤   未确认来源":"▤   "+model.source+(pending?"  ·  暂存，尚未应用到草稿":""));
     QStringList affected;
     for(int i:model.affected) affected<<caseRegistration(available[i].toObject());
-    if(auto refs=caseReferences->findChild<QLabel*>("caseReferenceNames")) {
-        refs->setText(affected.isEmpty()?"没有已确认的引用":affected.join(u'\n'));
-        refs->setToolTip(affected.join(u'\n'));
-    }
-    if(auto title=caseReferences->findChild<QLabel*>("caseReferenceTitle"))
-        title->setText(model.editable?"引用此模型的用例":"关联指令的用例 · 未合并定义");
-    caseRmOrigin->setText(writable?(rmEditMode?"可编辑 · 更改先应用为草稿":"只读预览 · 仅检查本次编辑"):
+    caseRmOrigin->setText(writable?"可编辑 · 更改先应用为草稿":
                                   "只读 · 当前指令没有可确认的单一模型定义");
-    caseRmFormat->setText(rmEditMode?"Tab / Enter 接受候选    ·    输入停顿 150 ms 后提示    ·    UTF-8":
+    caseRmFormat->setText(writable?"Tab / Enter 接受候选    ·    输入停顿 150 ms 后提示    ·    UTF-8":
         "来自当前工作区    ·    未写入磁盘    ·    4 空格    ·    UTF-8");
     statusTone(caseRmHint,"warn");
-    caseRmHint->setText(conflict?"⚠  基线已变，保留输入但不能覆盖。请复制后取消这份编辑。":
-        model.reason.isEmpty()?QString("⚠  回写将影响 %1，提交前请审阅。").arg(affected.join("、")):model.reason);
+    caseRmHint->setText(conflict?"⚠  工程、绑定、来源或基线已变。保留输入，暂不能覆盖；请复制后取消这份编辑。":
+        stale?"⚠  磁盘有变化；重新读取并核对版本后才能编辑。":
+        model.reason.isEmpty()?QString("⚠  回写将影响 %1，提交前请审阅。").arg(affected.join("、")):
+        model.reason+(affected.isEmpty()?QString{}:"\n关联用例："+affected.join("、")));
     caseRmHint->setVisible(!caseRmHint->text().isEmpty());
+}
+
+Window::RmDraftBase Window::instructionRmBaseline(const QJsonArray& cases,const CaseModelView& model) const {
+    RmDraftBase baseline{root,model.text,model.source,document.value("_revision"),{}};
+    for (const int i:model.affected) {
+        const auto item=cases.at(i).toObject();
+        // Match complete registered identity and backing definition, not only
+        // equal source text. Canonical JSON avoids delimiter collisions.
+        const auto registration=caseRegistration(item);
+        const QJsonObject identity{{"case",registration},{"id",item.value("id")},
+            {"kind",item.value("kind")},{"owner",ownerKey(item,caseIdentities)},
+            {"disk",caseIdentities.value(registration).toObject()}};
+        baseline.affected<<QString::fromUtf8(QJsonDocument(identity).toJson(QJsonDocument::Compact));
+    }
+    baseline.affected.sort();
+    return baseline;
 }
 
 void Window::applyInstructionRm() {
     if(currentPage()!=Instructions || activeRmKey.isEmpty() || !rmDrafts.contains(activeRmKey) || busy) return;
     auto cases=document.value("gui")["cases"].toArray();
     const auto model=instructionModel(cases,caseIdentities,activeRmKey);
-    if(!model.editable || model.text!=rmDraftBases[activeRmKey])
-        return report("参考模型来源或内容已变；未覆盖草稿。");
+    if(stale || !model.editable || rmDraftBases.value(activeRmKey)!=instructionRmBaseline(cases,model)) {
+        refreshCasePane();
+        return report("参考模型来源、绑定、内容或工程版本已变；未覆盖草稿。");
+    }
     const auto anchor=activeRmKey;
     const auto next=rmDrafts.take(anchor);
     rmDraftBases.remove(anchor);
@@ -1508,10 +1457,9 @@ void Window::jumpToInstructionRm() {
     if(index<0 || index>=cases.size() || busy || caseFormOpen) return;
     const auto kind=cases.at(index)["kind"].toString();
     if(kind.isEmpty()) return;
-    caseReturn={root,caseKey(current),filter->text(),{},table->verticalScrollBar()->value(),current.row()};
+    caseReturn={root,caseKey(current),filter->text(),{},table->verticalScrollBar()->value()};
     for(const auto& selected:table->selectionModel()->selectedRows()) caseReturn.selection<<caseKey(selected);
     rmOpen=true;
-    rmEditMode=instructionModel(cases,caseIdentities,kind).editable;
     selectPage(Instructions);
     auto locate=[this,&kind]() {
         for(int row=0;row<table->model()->rowCount();++row) {
@@ -1521,7 +1469,7 @@ void Window::jumpToInstructionRm() {
         return false;
     };
     if(!locate()) {filter->clear();if(!locate()) report("未找到该用例的所属指令。");}
-    refreshCasePane();
+    switchInstructionMode(true);
 }
 
 void Window::returnToCase() {
@@ -1543,9 +1491,8 @@ void Window::returnToCase() {
         if(!table->selectionModel()->isRowSelected(target.row(),{}))
             table->selectionModel()->select(target,QItemSelectionModel::Select|QItemSelectionModel::Rows);
     } else {
-        const auto fallback=std::clamp(saved.row,0,std::max(0,table->model()->rowCount()-1));
-        table->selectRow(fallback);
-        report("原用例已不可见；定位到当前筛选结果中最近的一项。");
+        table->selectionModel()->clear();
+        report("原用例已不可见，未选择其他用例。可清除筛选或从用例列表重新选择。");
     }
     table->verticalScrollBar()->setValue(saved.scroll);
     refreshCasePane();

@@ -106,7 +106,7 @@ public:
         h->addWidget(studioLabel("cardTitle","验证准备"),1);
         h->addWidget(studioLabel("studioMuted","核对磁盘与工作区配置"));
         left->addWidget(heading);
-        const QStringList list{"DUT 端口","指令与首拍","随机激励","测试用例"};
+        const QStringList list{"DUT 端口","指令与采样","随机激励","测试用例"};
         const QStringList actions{"检查端口","查看条件","编辑激励","选择用例"};
         const QStringList titles{"任务","当前配置","状态","操作"};
         for (int row=-1;row<4;++row) {

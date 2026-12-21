@@ -182,12 +182,12 @@ void Window::restoreView(int page) {
         const int normal=page==Ports?QList<int>{307,82,73,145,123}.value(c,145):
                          page==Parameters?QList<int>{145,178,123,472,140}.value(c,120):
                          page==Cases?QList<int>{160,99,146,132,56}.value(c,120):
-                         page==Instructions?QList<int>{114,162,162,qMax(210,width()-929),87,161}.value(c,112):
+                         page==Instructions?QList<int>{114,162,162,qMax(210,width()-929),87}.value(c,112):
                          page==Stimulus?QList<int>{124,102,145,70}.value(c,105):c==0?205:c==total-1?245:128;
         const int narrow=page==Ports?QList<int>{322,84,76,153,121}.value(c,130):
                          page==Parameters?QList<int>{122,113,91,285,140}.value(c,106):
                          page==Cases?QList<int>{165,94,124,112,56}.value(c,108):
-                         page==Instructions?QList<int>{83,91,91,qMax(155,width()-(narrowNavOpen?638:465)),62,101}.value(c,100):
+                         page==Instructions?QList<int>{83,91,91,qMax(155,width()-(narrowNavOpen?638:465)),62}.value(c,100):
                          page==Stimulus?QList<int>{124,112,205,70}.value(c,105):c==0?165:c==total-1?195:104;
         const auto col=keys.at(c);
         const bool hide=c && prefs.hidden.contains(col);
@@ -240,6 +240,7 @@ void Window::updateViewLayout() {
     viewNarrow=narrow;
     filtering=true;
     restoreView(viewPage);
+    updateConfigColumns();
     filtering=false;
     refreshDetails();
     updateActions();
@@ -252,6 +253,7 @@ void Window::resetCurrentView() {
     if (auto* policy=TableWidths::lookup(table)) policy->adaptAll();
     filtering=true;
     restoreView(viewPage);
+    updateConfigColumns();
     filtering=false;
     refreshDetails();
     updateActions();
@@ -358,8 +360,11 @@ void Window::showTableMenu(const QPoint& pos) {
         const auto declaration=index.data(Qt::UserRole).toString();
         menu->addAction("复制参数声明",this,[declaration]{QApplication::clipboard()->setText(declaration);});
     } else if (page==Instructions) {
-        menu->addAction("编辑所选指令首拍",this,[this]{
-            if (auto button=findChild<QPushButton*>("firstBeatPresets")) button->click();
+        const QPersistentModelIndex target(index.siblingAtColumn(0));
+        menu->addAction("编辑所选指令首拍",this,[this,target]{
+            if (!target.isValid() || currentPage()!=Instructions || busy) return;
+            table->selectionModel()->setCurrentIndex(target,QItemSelectionModel::NoUpdate);
+            signalsMenu(true);
         });
         menu->addAction("查看关联用例",this,&Window::followSelection);
         menu->addAction("复制指令",this,&Window::copyRows);

@@ -45,6 +45,7 @@ struct Pending;
 struct Recovery;
 struct RunRecord;
 struct Jump;
+struct CaseModelView;
 enum class Operation { Open, Poll, Draft, Preview, Restore, Apply };
 class Window final : public QMainWindow {
 public:
@@ -104,29 +105,34 @@ private:
         QString root, key, filter;
         QStringList selection;
         int scroll=0;
-        int row=-1;
     } caseReturn;
     bool caseFormOpen=false, caseFormCreating=false;
-    bool rmOpen=false, rmEditMode=false;
+    bool rmOpen=false;
     int formIndex=-1;
     QString paneRoot, formRoot, activeRmKey;
     QJsonValue formRevision;
     QJsonObject formBefore;
-    QHash<QString,QString> rmDrafts, rmDraftBases;
+    struct RmDraftBase {
+        QString project, text, source;
+        QJsonValue revision;
+        QStringList affected;
+        bool operator==(const RmDraftBase&) const = default;
+    };
+    RmDraftBase instructionRmBaseline(const QJsonArray&,const CaseModelView&) const;
+    QHash<QString,QString> rmDrafts;
+    QHash<QString,RmDraftBase> rmDraftBases;
     QStackedWidget* caseStack=nullptr;
     CaseForm* caseForm=nullptr;
     QLabel *caseRmSource=nullptr, *caseRmOrigin=nullptr, *caseRmHint=nullptr, *caseRmFormat=nullptr, *caseRmTitle=nullptr;
     QLabel *caseListLabel=nullptr, *caseListCount=nullptr;
     QWidget *caseListFrame=nullptr, *caseListHead=nullptr, *caseHeadingTools=nullptr;
-    QPushButton *caseTabValues=nullptr, *caseTabPreview=nullptr, *rmTabTiming=nullptr, *caseSearch=nullptr;
+    QPushButton *caseTabValues=nullptr, *caseTabPreview=nullptr, *caseSearch=nullptr;
     QPushButton *caseAddShortcut=nullptr;
-    QFrame *caseReferences=nullptr;
     int caseSurface=-1;
     bool caseVisualDark=false, caseSearchExpanded=false;
     int caseColumnPresentation=-1;
-    QHash<int,int> caseColumnWidths;
     QSet<int> caseAutoHiddenColumns;
-    QPushButton *rmTools=nullptr, *rmEdit=nullptr, *rmPreview=nullptr, *rmApply=nullptr,
+    QPushButton *rmApply=nullptr,
                 *rmDiscard=nullptr, *rmTemplate=nullptr, *rmBack=nullptr, *rmJump=nullptr,
                 *caseRun=nullptr, *caseRegression=nullptr, *clearHiddenCases=nullptr;
     std::function<void(const QStringList&,bool)> caseRunHandler;
@@ -180,12 +186,17 @@ private:
     void updateConfigSurface();
     void updateConfigContext();
     void updateConfigColumns();
-    void openConfigRm(const QModelIndex&,bool editModel);
-    QScrollArea* configSurface=nullptr;
+    void openConfigRm(const QModelIndex&,bool focusEditor);
+    void switchInstructionMode(bool model);
+    void ensureInstructionVisible(QWidget*);
+    QScrollArea *configSurface=nullptr,*instructionConditionScroll=nullptr;
     QWidget *configLeft=nullptr,*stimListCard=nullptr,*stimOrderCard=nullptr;
     QLabel *configContext=nullptr,*stimCount=nullptr;
     QSplitter* configColumns=nullptr;
     QVBoxLayout* configLeftLayout=nullptr;
+    QWidget *instructionWork=nullptr,*instructionConditions=nullptr;
+    QStackedWidget* instructionModes=nullptr;
+    QPushButton *instructionConditionsMode=nullptr,*instructionRmMode=nullptr;
     QPushButton *configAdd=nullptr,*configAux=nullptr;
     bool configTimingOpen=false;
     void sampleSelection();

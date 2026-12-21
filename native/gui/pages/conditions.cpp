@@ -1,4 +1,7 @@
 #include "gui/pages/conditions.hpp"
+#include <QScopedValueRollback>
+#include <QJsonArray>
+#include <optional>
 #include "core/condition_config.hpp"
 #include "gui/editor.hpp"
 #include "gui/quick_values.hpp"
@@ -98,11 +101,6 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     scope->setProperty("configBadge","blue");
     firstHeading->addWidget(scope);
     firstHeading->addStretch(1);
-    auto rmLink=push("‹/› 编辑 RM","conditionEditRm");
-    rmLink->setProperty("configAction","link");
-    rmLink->setFixedHeight(25);
-    firstHeading->addWidget(rmLink);
-    connect(rmLink,&QPushButton::clicked,this,[this]{if(editRm) editRm();});
     fields->addLayout(firstHeading);
 
     head=new QLineEdit;
@@ -127,6 +125,14 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
         });
     }
     signs->addStretch(1);
+    auto headActions=new QHBoxLayout;
+    headActions->addStretch(1);
+    cancel=push("取消首拍","conditionCancel");
+    apply=push("应用首拍","conditionApply");
+    apply->setProperty("configAction","primary");
+    headActions->addWidget(cancel);
+    headActions->addWidget(apply);
+    fields->addLayout(headActions);
     const auto divider=[]{
         auto rule=new QFrame;
         rule->setProperty("configRule",true);
@@ -140,7 +146,8 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     auto samplingTitle=title("输入采样条件");
     samplingTitle->setProperty("configTitle",true);
     samplingHeader->addWidget(samplingTitle);
-    auto global=title("全局");
+    auto global=title("整个工程 · 所有指令共用");
+    global->setWordWrap(true);
     global->setProperty("configBadge","neutral");
     samplingHeader->addWidget(global);
     samplingHeader->addStretch(1);
@@ -282,18 +289,39 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     });
     note->hide();
     fields->addWidget(note);
+    orphanDrafts=new QWidget;
+    orphanDrafts->setObjectName("conditionOrphans");
+    auto orphanLayout=new QVBoxLayout(orphanDrafts);
+    orphanLayout->setContentsMargins(0,0,0,0);
+    auto orphanHint=title("有首拍草稿失去所属指令，不能直接应用。");
+    orphanHint->setWordWrap(true);
+    orphanLayout->addWidget(orphanHint);
+    orphanChoice=new QComboBox;
+    orphanChoice->setAccessibleName("失去所属指令的首拍草稿");
+    orphanLayout->addWidget(orphanChoice);
+    auto actions=new QHBoxLayout;
+    auto copyOrphan=push("复制草稿","conditionCopyOrphan");
+    auto discardOrphan=push("仅丢弃此草稿","conditionDiscardOrphan");
+    actions->addWidget(copyOrphan);
+    actions->addWidget(discardOrphan);
+    actions->addStretch(1);
+    orphanLayout->addLayout(actions);
+    orphanDrafts->hide();
+    fields->addWidget(orphanDrafts);
+    connect(copyOrphan,&QPushButton::clicked,this,[this]{resolveOrphan(false);});
+    connect(discardOrphan,&QPushButton::clicked,this,[this]{resolveOrphan(true);});
     fields->addStretch(1);
     auto actionLine=new QHBoxLayout;
     auto clock=title("采样时序   mon_cb · 请在接口源文件核对");
     clock->setProperty("configMuted",true);
     clock->setWordWrap(true);
     sampleClock=clock;
-    cancel=push("取消编辑","conditionCancel");
-    apply=push("应用条件","conditionApply");
-    apply->setProperty("configAction","primary");
+    sampleCancel=push("取消采样","conditionCancelSampling");
+    sampleApply=push("应用采样","conditionApplySampling");
+    sampleApply->setProperty("configAction","primary");
     actionLine->addWidget(clock,1);
-    actionLine->addWidget(cancel);
-    actionLine->addWidget(apply);
+    actionLine->addWidget(sampleCancel);
+    actionLine->addWidget(sampleApply);
     fields->addLayout(actionLine);
 
     auto genCard=new QFrame;
@@ -407,11 +435,17 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     });
     connect(candidates->selectionModel(),&QItemSelectionModel::currentChanged,this,[this]{updateButtons();});
     for (auto line:{head,sample}) {
-        connect(line,&QLineEdit::cursorPositionChanged,this,[this,line]{if (line->hasFocus()) focusChanged(line);});
-        connect(line,&QLineEdit::selectionChanged,this,[this,line]{if(line->hasFocus()) focusChanged(line);});
+        const auto rememberPosition=[this,line]{
+            if (!synchronizing && line->hasFocus()) {
+                focusChanged(line);
+                storeDraft(line,false);
+            }
+        };
+        connect(line,&QLineEdit::cursorPositionChanged,this,rememberPosition);
+        connect(line,&QLineEdit::selectionChanged,this,rememberPosition);
         connect(line,&QLineEdit::textEdited,this,[this,line]{
             focusChanged(line);
-            if (line==head) headTouched=true; else sampleTouched=true;
+            storeDraft(line,true);
             if (generateBox->isVisible()) {closeGeneration();showMessage("条件有修改，请重新生成预览");}
             updateButtons();
         });
@@ -425,34 +459,25 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     connect(rejectGeneration,&QPushButton::clicked,this,&ConditionsPage::closeGeneration);
     connect(acceptGeneration,&QPushButton::clicked,this,[this]{
         const auto before=previewSources;
-        const auto old=previewOld, value=previewValue;
+        const auto old=previewOld,value=previewValue;
+        const auto initialProject=previewProject;
+        const auto initialRevision=previewRevision;
         previewGeneration(false);
-        if (!acceptGeneration->isEnabled() || before!=previewSources || old!=previewOld || value!=previewValue) {
-            acceptGeneration->setEnabled(false);
-            showMessage("预览来源有变化，请重新生成");
+        if (!acceptGeneration->isEnabled() || before!=previewSources || old!=previewOld || value!=previewValue ||
+            initialProject!=root || initialRevision!=revision) {
             closeGeneration();
+            showMessage("预览来源有变化，请重新生成");
             return;
         }
         closeGeneration();
-        if (applySampling) applySampling(value);
-        showMessage("✓   仅更新采样条件，尚未回写 SV。",true,true);
+        applyField(sample,value);
     });
-    connect(apply,&QPushButton::clicked,this,[this]{
-        if (applyDraft) applyDraft(targetRow,head->text().trimmed(),sample->text().trimmed());
-        showMessage("✓   条件已更新，尚未回写 SV。",true,true);
-    });
-    connect(cancel,&QPushButton::clicked,this,[this]{
-        const bool currentDirty=(headTouched && head->text()!=loadedHead) ||
-                                (sampleTouched && sample->text()!=loadedSample);
-        head->setText(loadedHead);sample->setText(loadedSample);
-        headTouched=sampleTouched=false;
-        if (currentDirty) headDrafts.remove(loadedName);
-        else headDrafts.clear();
-        closeGeneration();showMessage({});
-        updateButtons();
-    });
+    connect(apply,&QPushButton::clicked,this,[this]{applyField(head,head->text());});
+    connect(sampleApply,&QPushButton::clicked,this,[this]{applyField(sample,sample->text());});
+    connect(cancel,&QPushButton::clicked,this,[this]{cancelField(head);});
+    connect(sampleCancel,&QPushButton::clicked,this,[this]{cancelField(sample);});
     connect(head,&QLineEdit::returnPressed,apply,&QPushButton::click);
-    connect(sample,&QLineEdit::returnPressed,apply,&QPushButton::click);
+    connect(sample,&QLineEdit::returnPressed,sampleApply,&QPushButton::click);
 }
 void ConditionsPage::syncGenerationButtons() {
     for (const auto& [id,combo]:QList<QPair<QString,QComboBox*>>{{"conditionGroupChoice",group},{"conditionMergeChoice",method}}) {
@@ -475,8 +500,10 @@ void ConditionsPage::closeGeneration() {
 }
 void ConditionsPage::resizeEvent(QResizeEvent* e) {
     QWidget::resizeEvent(e);
-    static_cast<QBoxLayout*>(editorBox->layout())->setDirection(e->size().width()>=720?
-                                                            QBoxLayout::LeftToRight:QBoxLayout::TopToBottom);
+    auto* cards=static_cast<QBoxLayout*>(editorBox->layout());
+    const int needed=cards->itemAt(0)->minimumSize().width()+cards->itemAt(1)->minimumSize().width()+cards->spacing();
+    cards->setDirection(e->size().width()>=qMax(680,needed+8)?
+                        QBoxLayout::LeftToRight:QBoxLayout::TopToBottom);
 }
 QString ConditionsPage::chosen() const {
     return candidates->currentIndex().siblingAtColumn(0).data().toString();
@@ -492,8 +519,8 @@ void ConditionsPage::insert(const QString& value) {
     if (selectionAt>=0 && selectionAt+selectionLength<=target->text().size())
         target->setSelection(selectionAt,selectionLength);
     else target->setCursorPosition(qMin(cursorAt,int(target->text().size())));
-    if (target==head) headTouched=true; else sampleTouched=true;
     target->insert(value);
+    storeDraft(target,true);
     target->setFocus();
     focusChanged(target);
     updateButtons();
@@ -509,19 +536,159 @@ void ConditionsPage::rebuildCandidates() {
     if (!names.isEmpty()) candidates->setCurrentIndex(model->index(qMax(0,int(names.indexOf(previous))),0));
     updateButtons();
 }
-bool ConditionsPage::editing() const {
-    return !root.isEmpty() &&
-        ((targetRow.isValid() && headTouched && head->text()!=loadedHead) || (sampleTouched && sample->text()!=loadedSample) || !headDrafts.isEmpty());
+const ConditionsPage::Draft* ConditionsPage::draft(const QString& name) const {
+    const auto project=drafts.constFind(root);
+    if (project==drafts.cend()) return nullptr;
+    const auto item=project.value().constFind(name);
+    return item==project.value().cend()?nullptr:&item.value();
 }
+ConditionsPage::EditBase ConditionsPage::base(const QString& name) const {
+    return {root,name,name.isEmpty()?loadedSample:loadedHead,revision};
+}
+bool ConditionsPage::matches(const EditBase& basis,const QString& original) const {
+    return basis.project==root && basis.revision==revision && basis.original==original;
+}
+bool ConditionsPage::hasSamplingDraft() const {return draft({})!=nullptr;}
+QString ConditionsPage::firstPendingInstruction() const {
+    QStringList pending;
+    const auto items=drafts.value(root);
+    for (auto it=items.cbegin();it!=items.cend();++it)
+        if (!it.key().isEmpty() && !it->orphaned) pending<<it.key();
+    pending.sort();
+    return pending.value(0);
+}
+QStringList ConditionsPage::pendingEntries() const {
+    auto names=drafts.value(root).keys();
+    names.sort();
+    for (auto& name:names) {
+        const auto* pending=draft(name);
+        name=name.isEmpty()?QString("工程输入采样"):name+" 首拍"+
+            (pending && pending->orphaned?"（没有可靠所属指令）":"");
+    }
+    return names;
+}
+bool ConditionsPage::validHeadOwner() const {
+    const auto* entry=draft(loadedName);
+    return targetRow.isValid() && !loadedName.isEmpty() && owners.value(loadedName)==1 &&
+           !(entry && entry->orphaned);
+}
+void ConditionsPage::resolveOrphan(bool discard) {
+    const auto name=orphanChoice->currentText();
+    const auto* entry=draft(name);
+    if (!entry || name.isEmpty() || !entry->orphaned) return;
+    if (!discard) {
+        QApplication::clipboard()->setText(entry->value);
+        return;
+    }
+    drafts[root].remove(name);
+    head->setEnabled(validHeadOwner());
+    if (loadedName==name) {
+        const QScopedValueRollback guard(synchronizing,true);
+        head->setText(validHeadOwner()?loadedHead:QString{});
+    }
+    updateButtons();
+}
+void ConditionsPage::storeDraft(QLineEdit* editor,bool changed) {
+    if (synchronizing || root.isEmpty() || (editor==head && !validHeadOwner())) return;
+    const auto name=editor==head?loadedName:QString{};
+    if (editor==head && name.isEmpty()) return;
+    const auto* existing=draft(name);
+    if (!changed && !existing) return;
+    const auto original=existing?existing->base:base(name);
+    const bool edited=editor->text()!=original.original;
+    if (changed && !edited && matches(original,base(name).original)) {
+        drafts[root].remove(name);
+    } else {
+        drafts[root].insert(name,{original,editor->text(),editor->cursorPosition(),editor->selectionStart(),
+                                  int(editor->selectedText().size())});
+    }
+}
+void ConditionsPage::displayDraft(QLineEdit* editor,const QString& name,const QString& original) {
+    auto* entry=editor==head && name.isEmpty()?nullptr:draft(name);
+    if (entry && entry->orphaned) entry=nullptr;
+    const auto text=entry?entry->value:original;
+    if (editor->text()!=text) editor->setText(text);
+    if (entry) {
+        if (entry->selection>=0 && entry->selection+entry->length<=text.size())
+            editor->setSelection(entry->selection,entry->length);
+        else editor->setCursorPosition(qBound(0,entry->cursor,int(text.size())));
+    }
+}
+void ConditionsPage::applyField(QLineEdit* editor,const QString& value) {
+    const auto name=editor==head?loadedName:QString{};
+    if (root.isEmpty() || (editor==head && !validHeadOwner())) return;
+    const auto current=base(name);
+    const auto* entry=draft(name);
+    const auto prior=entry?std::optional<Draft>(*entry):std::nullopt;
+    const auto basis=prior?prior->base:current;
+    if (!matches(basis,current.original)) {
+        showMessage("此项基线已变化。编辑保留，请复制内容后取消此项，再按新值修改。");
+        return;
+    }
+    if (prior) drafts[root].remove(name);
+    const auto next=value.trimmed();
+    if (next!=current.original &&
+        (!applyCondition || !applyCondition(basis,next))) {
+        if (prior) drafts[basis.project].insert(name,*prior);
+        showMessage("工程、版本或原值已变化；本次未应用。");
+        return;
+    }
+    if (next==current.original) {
+        const QScopedValueRollback guard(synchronizing,true);
+        editor->setText(current.original);
+        showMessage(name.isEmpty()?"采样条件未变化。":"首拍条件未变化。");
+        updateButtons();
+        return;
+    }
+    undoSampling->setText(name.isEmpty()?"撤销采样":"撤销首拍");
+    showMessage(name.isEmpty()?"✓   仅更新工程输入采样，尚未回写 SV。":
+                                "✓   仅更新 "+name+" 的首拍，尚未回写 SV。",true,true);
+    updateButtons();
+}
+void ConditionsPage::cancelField(QLineEdit* editor) {
+    if (editor==head && !validHeadOwner()) return;
+    const auto name=editor==head?loadedName:QString{};
+    if (!draft(name)) return;
+    drafts[root].remove(name);
+    const QScopedValueRollback guard(synchronizing,true);
+    editor->setText(base(name).original);
+    closeGeneration();
+    showMessage({});
+    updateButtons();
+}
+bool ConditionsPage::editing() const {return !drafts.value(root).isEmpty();}
 void ConditionsPage::updateButtons() {
     for (auto b:pinActions) b->setEnabled(target && target->isEnabled() && !chosen().isEmpty());
     const auto selected=selectedConditions?selectedConditions():QList<QPair<QString,QString>>{};
-    generate->setEnabled(!root.isEmpty() && !selected.isEmpty());
-    const bool liveDraft=(targetRow.isValid() && headTouched && head->text()!=loadedHead) ||
-                         (sampleTouched && sample->text()!=loadedSample);
-    apply->setEnabled(liveDraft);
-    cancel->setText(!liveDraft && !headDrafts.isEmpty()?"取消未应用编辑":"取消编辑");
-    cancel->setEnabled(liveDraft || !headDrafts.isEmpty() || !generateBox->isHidden());
+    bool hasSource=false;
+    for (const auto& source:selected) {
+        const auto* pending=draft(source.first);
+        hasSource|=!(pending?pending->value:source.second).trimmed().isEmpty();
+    }
+    generate->setEnabled(!root.isEmpty() && hasSource);
+    auto adjust=[this](QPushButton* accept,QPushButton* reject,const QString& name,bool enabled){
+        const auto* entry=enabled?draft(name):nullptr;
+        const bool conflict=entry && !matches(entry->base,base(name).original);
+        accept->setEnabled(entry && !conflict);
+        accept->setToolTip(conflict?"基线已变化；草稿保留，请复制内容后取消此项。":QString{});
+        reject->setEnabled(entry);
+    };
+    adjust(apply,cancel,loadedName,validHeadOwner());
+    adjust(sampleApply,sampleCancel,{},!root.isEmpty());
+    const auto items=drafts.value(root);
+    QStringList orphanNames;
+    for (auto it=items.cbegin();it!=items.cend();++it) if (it->orphaned) orphanNames<<it.key();
+    orphanNames.sort();
+    const auto selectedName=orphanChoice->currentText();
+    QStringList prior;
+    for (int i=0;i<orphanChoice->count();++i) prior<<orphanChoice->itemText(i);
+    if (prior!=orphanNames) {
+        const QSignalBlocker guard(orphanChoice);
+        orphanChoice->clear();
+        orphanChoice->addItems(orphanNames);
+        orphanChoice->setCurrentIndex(qMax(0,int(orphanNames.indexOf(selectedName))));
+    }
+    orphanDrafts->setVisible(!orphanNames.isEmpty());
 }
 void ConditionsPage::focusEditor(bool firstBeat,const QStringList& selectedPins) {
     subset=selectedPins;
@@ -534,17 +701,30 @@ void ConditionsPage::focusEditor(bool firstBeat,const QStringList& selectedPins)
     updateButtons();
 }
 void ConditionsPage::sync(const QString& project,const QJsonObject& doc,const QModelIndex& row) {
+    const QScopedValueRollback guard(synchronizing,true);
     const auto nextRevision=doc["_revision"];
     const bool fresh=root!=project || nextRevision!=revision;
     const auto nextDut=doc["dut"].toObject();
     const bool catalog=dut!=nextDut;
     const auto baseline=doc["gui"]["in_cond"].toString();
     const auto headValue=row.data().toString();
-    const bool rowChanged=row!=targetRow;
-    if (fresh || baseline!=loadedSample) {
-        loadedSample=baseline; sample->setText(baseline); sampleTouched=false;
-    }
     const auto name=row.siblingAtColumn(0).data().toString();
+    const bool scopeChanged=name!=loadedName || root!=project;
+    const bool rowChanged=row!=targetRow;
+    const auto previousSample=loadedSample,previousHead=loadedHead;
+    root=project; revision=nextRevision; dut=nextDut; targetRow=row;
+    loadedHead=headValue; loadedName=name; loadedSample=baseline;
+    owners.clear();
+    for (const QJsonValue item:doc["gui"]["instrs"].toArray()) {
+        const auto owner=item["name"].toString();
+        if (!owner.isEmpty()) ++owners[owner];
+    }
+    if (auto projectDrafts=drafts.find(root);projectDrafts!=drafts.end())
+        for (auto it=projectDrafts.value().begin();it!=projectDrafts.value().end();++it)
+            if (!it.key().isEmpty() && owners.value(it.key())!=1) it->orphaned=true;
+    if (fresh || baseline!=previousSample) displayDraft(sample,{},baseline);
+    if (fresh || scopeChanged || headValue!=previousHead || !validHeadOwner())
+        displayDraft(head,validHeadOwner()?name:QString{},validHeadOwner()?headValue:QString{});
     if (fresh) {
         auto edge=QString("请在接口源文件核对");
         if(!project.isEmpty()) {
@@ -562,28 +742,21 @@ void ConditionsPage::sync(const QString& project,const QJsonObject& doc,const QM
             }
         }
         sampleClock->setText("采样时序   mon_cb · "+edge);
-        headDrafts.clear();
         showMessage({});subset.clear();batchBox->hide();closeGeneration();
-    } else if (rowChanged && !loadedName.isEmpty()) {
-        if (headTouched && head->text()!=loadedHead) headDrafts[loadedName]={loadedHead,head->text()};
-        else headDrafts.remove(loadedName);
-    } else if (headValue!=loadedHead) headDrafts.remove(loadedName);
-    if (fresh || rowChanged || headValue!=loadedHead) {
-        loadedHead=headValue;
-        loadedName=name;
-        const auto remembered=headDrafts.value(name);
-        headTouched=headDrafts.contains(name) && remembered.first==headValue;
-        if (headTouched) head->setText(remembered.second);
-        else {head->setText(headValue);headDrafts.remove(name);}
-    }
-    if (rowChanged && batchValue<0 && !generateBox->isHidden()) {
+        if (editing()) showMessage("工程版本已变化。未应用编辑保留；过期的内容不会写入。");
+    } else if ((scopeChanged || rowChanged) && batchValue<0 && !generateBox->isHidden()) {
         closeGeneration();showMessage("选择已变化，请重新生成预览");
+    } else if (scopeChanged) {
+        showMessage({});
     }
-    root=project; revision=nextRevision; dut=nextDut;targetRow=row;
     headLabel->setText(name.isEmpty()?"首拍条件":name+" · 首拍条件");
-    head->setEnabled(row.isValid()&&!root.isEmpty());
+    head->setEnabled(validHeadOwner()&&!root.isEmpty());
+    head->setToolTip(row.isValid()&&!validHeadOwner()?
+        "先给这一行设置唯一的指令名；如果有失去归属的草稿，请先选择复制或丢弃。":QString{});
     sample->setEnabled(!root.isEmpty());
-    if (!target || (target==head && !row.isValid())) focusChanged(row.isValid()?head:sample);
+    if (!target || (target==head && !validHeadOwner())) focusChanged(validHeadOwner()?head:sample);
+    else if ((target==head && (scopeChanged || headValue!=previousHead)) ||
+             (target==sample && baseline!=previousSample)) focusChanged(target);
     if (fresh || catalog) {
         const auto pins=portNames(dut,true);
         completeExpression(head,pins);completeExpression(sample,pins);
@@ -605,11 +778,17 @@ void ConditionsPage::previewGeneration(bool reset) {
                     sources.push_back({pin,comparePort(pin,width,*val)});
             }
     } else if (selectedConditions) sources=selectedConditions();
+    QStringList draftNames,emptyNames,conflicted;
     if (batchValue<0) for (auto& source:sources) {
-        if (source.first==loadedName && targetRow.isValid()) source.second=head->text();
-        else if (const auto draft=headDrafts.constFind(source.first);draft!=headDrafts.cend() && draft->first==source.second)
-            source.second=draft->second;
+        if (const auto* pending=draft(source.first)) {
+            if (pending->orphaned || !matches(pending->base,source.second)) conflicted<<source.first;
+            source.second=pending->value;
+            draftNames<<source.first;
+        }
+        if (source.second.trimmed().isEmpty()) emptyNames<<source.first;
     }
+    const auto* pendingSample=draft({});
+    if (pendingSample && !matches(pendingSample->base,loadedSample)) conflicted<<"工程输入采样";
     if (reset) {
         const QSignalBlocker a(group),b(method);
         group->setCurrentIndex(0);method->setCurrentIndex(0);
@@ -624,13 +803,15 @@ void ConditionsPage::previewGeneration(bool reset) {
     const auto result=conditions::preview(input,names,original.toStdString(),group->currentIndex()==1,
         static_cast<conditions::Merge>(method->currentIndex()));
     previewSources=sources; previewOld=original; previewValue=QString::fromStdString(result.value);
+    previewProject=root;previewRevision=revision;
     generated->setPlainText(previewValue);
-    acceptGeneration->setEnabled(result.ready && result.invalid.empty());
+    acceptGeneration->setEnabled(result.ready && result.invalid.empty() && conflicted.isEmpty());
     oldText->setText(original.trimmed().isEmpty()?QString("—"):original.trimmed());
     oldText->setToolTip(original);
     QStringList sourceNames;
     for (const auto& source:sources) sourceNames<<source.first;
-    sourceOrder->setText("按指令原始顺序连接 "+sourceNames.join("、"));
+    sourceOrder->setText("整个工程 · 按原始顺序连接 "+sourceNames.join("、"));
+    if (!draftNames.isEmpty()) sourceOrder->setText(sourceOrder->text()+" · 未应用草稿："+draftNames.join("、"));
     generationDetails->setText(QString("所选 %1 条   跳过空值 %2   去重 %3")
                                 .arg(sources.size()).arg(result.empty).arg(result.duplicates));
     QString hint;
@@ -639,6 +820,8 @@ void ConditionsPage::previewGeneration(bool reset) {
     else if (!result.ready && !original.trimmed().isEmpty() && method->currentIndex()==0)
         hint="ⓘ   当前保留原值。选择写入方式后，才可将预览应用到采样条件。";
     else hint="ⓘ   预览还没有应用，磁盘上的 SV 也没有变化。";
+    if (!emptyNames.isEmpty()) hint+="  已跳过空值："+emptyNames.join("、")+"。";
+    if (!conflicted.isEmpty()) hint="基线已变化，禁止应用。请处理："+conflicted.join("、")+"。";
     if (group->currentIndex()==1 && sources.size()>1)
         hint+="  如果各指令互斥，全部成立可能导致没有采样。";
     generationNotice->setText(hint);

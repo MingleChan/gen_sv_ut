@@ -58,6 +58,12 @@ int main(int argc,char** argv) {
             for (int mode=0;mode<3;++mode) {
                 if (mode) button("theme")->click();
                 if (mode==2) button("theme")->click(); // Skip system theme on return.
+                auto surface=w.findChild<QScrollArea*>("configSurface");
+                CHECK(surface && timing->isVisible());
+                auto inner=w.findChild<QScrollArea*>("instructionConditionScroll");
+                CHECK(inner);
+                inner->ensureWidgetVisible(timing,0,12);
+                surface->ensureWidgetVisible(timing,0,12);
                 timing->setFocus(Qt::TabFocusReason);
                 app.processEvents();
                 CHECK(timing->hasFocus() && w.size()==size);

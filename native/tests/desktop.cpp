@@ -141,7 +141,7 @@ int main(int argc,char** argv) {
     CHECK(model->index(0,0).data().toString()=="rst_n");
     window.resize(800,560);
     app.processEvents();
-    const QStringList order{"工程概览","DUT 端口","参数","指令与首拍","随机激励","测试用例","运行与结果","回归历史","同步提示"};
+    const QStringList order{"工程概览","DUT 端口","参数","指令与采样","随机激励","测试用例","运行与结果","回归历史","同步提示"};
     const QStringList groups{"","工程","工程","验证配置","验证配置","验证配置","运行分析","运行分析","运行分析"};
     auto heading=window.findChild<QLabel*>("heading");
     CHECK(!nav->isVisible());
@@ -301,8 +301,8 @@ int main(int argc,char** argv) {
     sample->setFocus();
     sample->selectAll();
     QTest::keyClicks(sample,"din[1]");
-    CHECK(button("conditionApply")->isEnabled());
-    button("conditionApply")->click();
+    CHECK(button("conditionApplySampling")->isEnabled() && !button("conditionApply")->isEnabled());
+    button("conditionApplySampling")->click();
     QApplication::clipboard()->setText("sub\t1\t0\tdin[0]\nmul\t1\t1\t!din[0]");
     button("paste")->click();
     CHECK(model->rowCount()==3);

@@ -1,0 +1,9 @@
+S4 toggles QSize(1320, 780) list QRect(223,123 333x605) selection 2 scroll 3 20 passed
+S4 toggles QSize(800, 560) list QRect(16,100 754x170) selection 2 scroll 4 20 passed
+ 7/31 Test #19: studio_layout ....................   Passed    1.21 sec
+10/31 Test #14: case_form ........................   Passed    1.98 sec
+12/31 Test #18: config_visual ....................   Passed    1.69 sec
+13/31 Test #20: timing_focus .....................   Passed    1.15 sec
+24/31 Test #16: condition_isolation ..............   Passed    0.10 sec
+100% tests passed out of 31
+Total Test time (real) =   9.94 sec

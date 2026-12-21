@@ -17,7 +17,21 @@ int main(int argc,char** argv) {
     CHECK(QProcess::execute(QString::fromLocal8Bit(argv[1]),{"-f",QString::fromLocal8Bit(argv[2]),"-o",root})==0);
 
     const QByteArray draft=R"json({"gui":{"draft":true,"in_cond":"in_valid",
-      "instrs":[{"name":"inc","beats":"1","lat":"2","cond":"in_valid"}],
+      "instrs":[{"name":"inc","beats":"1","lat":"2","cond":"in_valid"},
+{"name":"inc_01","beats":"1","lat":"2","cond":"in_valid"},
+{"name":"inc_02","beats":"1","lat":"2","cond":"in_valid"},
+{"name":"inc_03","beats":"1","lat":"2","cond":"in_valid"},
+{"name":"inc_04","beats":"1","lat":"2","cond":"in_valid"},
+{"name":"inc_05","beats":"1","lat":"2","cond":"in_valid"},
+{"name":"inc_06","beats":"1","lat":"2","cond":"in_valid"},
+{"name":"inc_07","beats":"1","lat":"2","cond":"in_valid"},
+{"name":"inc_08","beats":"1","lat":"2","cond":"in_valid"},
+{"name":"inc_09","beats":"1","lat":"2","cond":"in_valid"},
+{"name":"inc_10","beats":"1","lat":"2","cond":"in_valid"},
+{"name":"inc_11","beats":"1","lat":"2","cond":"in_valid"},
+{"name":"inc_12","beats":"1","lat":"2","cond":"in_valid"},
+{"name":"inc_13","beats":"1","lat":"2","cond":"in_valid"},
+{"name":"inc_14","beats":"1","lat":"2","cond":"in_valid"}],
       "stim":[{"sig":"din","typ":"inside","val":"[0:55]"}],
       "cases":[{"name":"demo","kind":"inc","custom":[{"sig":"din","val":"3"}],
       "rm_code":"virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);\n\texp_txn.check_dout = 1'b1;\nendfunction"}]}})json";
@@ -83,10 +97,27 @@ int main(int argc,char** argv) {
     code->paste();
     CHECK(code->toPlainText()==exact && !origin->text().isEmpty());
 
-    button("caseRmJump")->click();
+    const auto mouse=[&](QWidget* target) {
+        app.processEvents();
+        if (!target || !target->isVisible() || !target->isEnabled()) return false;
+        const auto point=target->rect().center();
+        const auto global=target->mapToGlobal(point);
+        auto* hit=QApplication::widgetAt(global);
+        // The default stock Qt offscreen canvas may stop at x=800. Hit-test
+        // against the real window's descendants in its off-canvas region;
+        // the full-canvas capture run uses QApplication's global check.
+        if (!hit && QGuiApplication::platformName()=="offscreen" && !w.screen()->geometry().contains(global))
+            hit=w.childAt(w.mapFromGlobal(global));
+        if (!target->visibleRegion().contains(point) || !hit ||
+            (hit!=target && !target->isAncestorOf(hit))) return false;
+        QTest::mouseClick(target,Qt::LeftButton,Qt::NoModifier,point);
+        return true;
+    };
+    CHECK(mouse(button("caseRmJump")));
     CHECK(w.currentPage()==Instructions && !code->isReadOnly() && code->toPlainText()==exact &&
           code->tabStopDistance()==tab);
-    CHECK(button("instructionRmEdit")->property("activeTab").toBool());
+    CHECK(mainTable->model()->columnCount()==5);
+    CHECK(!button("instructionRmPreview"));
     app.processEvents();
     for (const auto id:{"instructionRmApply","instructionRmDiscard"}) {
         const auto control=button(id);
@@ -98,15 +129,45 @@ int main(int argc,char** argv) {
     code->setTextCursor(cursor);
     code->insertPlainText("\n// draft only");
     CHECK(button("instructionRmApply")->isEnabled());
-    button("instructionRmPreview")->click();
-    CHECK(code->isReadOnly() && code->toPlainText()==exact+"\n// draft only");
-    button("instructionRmEdit")->click();
-    CHECK(!code->isReadOnly() && code->toPlainText()==exact+"\n// draft only");
+    const auto tableGeometry=[&]{return QRect(mainTable->mapTo(&w,QPoint()),mainTable->size());};
+    const auto notMoved=[](QRect a,QRect b){
+        return qAbs(a.x()-b.x())<=2 && qAbs(a.y()-b.y())<=2 &&
+            qAbs(a.width()-b.width())<=2 && qAbs(a.height()-b.height())<=2;
+    };
+    for (const auto size:{QSize(1320,780),QSize(800,560)}) {
+        w.resize(size);
+        app.processEvents();
+        CHECK(mainTable->horizontalHeader()->visualIndex(4)==0);
+        mainTable->selectionModel()->select(mainTable->model()->index(1,0),
+            QItemSelectionModel::Select|QItemSelectionModel::Rows);
+        mainTable->verticalScrollBar()->setValue(qMin(4,mainTable->verticalScrollBar()->maximum()));
+        const auto geometry=tableGeometry();
+        const auto originalRow=mainTable->currentIndex().siblingAtColumn(0).data().toString();
+        const auto selected=mainTable->selectionModel()->selectedRows();
+        const auto scroll=mainTable->verticalScrollBar()->value();
+        // Small windows may reserve a scroll bar on the right, never remount or
+        // resize the left list itself when switching the active work panel.
+        for (int i=0;i<20;++i) {
+            CHECK(mouse(button("instructionConditionsMode")));
+            CHECK(notMoved(tableGeometry(),geometry) && !code->isVisible());
+            CHECK(mouse(button("instructionRmMode")));
+            if (!notMoved(tableGeometry(),geometry) || !code->isVisible() || code->isReadOnly()) qInfo()<<"mode check"<<size<<i<<geometry<<tableGeometry()<<code->isVisible()<<code->isReadOnly();
+            CHECK(notMoved(tableGeometry(),geometry) && code->isVisible() && !code->isReadOnly());
+            CHECK(mainTable->currentIndex().siblingAtColumn(0).data().toString()==originalRow);
+            CHECK(mainTable->selectionModel()->selectedRows()==selected && mainTable->verticalScrollBar()->value()==scroll);
+            CHECK(code->toPlainText()==exact+"\n// draft only");
+        }
+        CHECK(selected.size()==2 && scroll>0);
+        CHECK(capture(QString("v2.1-instruction-rm-fixed-list-%1").arg(size.width())));
+        qInfo()<<"S4 toggles"<<size<<"list"<<geometry<<"selection"<<selected.size()<<"scroll"<<scroll<<"20 passed";
+    }
+    w.resize(1320,780);
+    app.processEvents();
     QTest::keyClick(code,Qt::Key_Z,Qt::ControlModifier);
     CHECK(code->toPlainText()==exact && !button("instructionRmApply")->isEnabled());
     code->insertPlainText("\n// draft only");
-    button("instructionRmApply")->click();
-    button("returnToCase")->click();
+    CHECK(mouse(button("instructionRmApply")));
+    CHECK(mouse(button("returnToCase")));
     CHECK(w.currentPage()==Cases && filter->text()=="demo" && mainTable->model()->rowCount()==1 &&
           mainTable->currentIndex().data().toString()=="demo" && code->isReadOnly() &&
           code->toPlainText()==exact+"\n// draft only");
@@ -127,10 +188,20 @@ int main(int argc,char** argv) {
     CHECK(mainTable->model()->index(2,0).data().toString()=="carry");
     CHECK(mainTable->model()->index(2,3).data().toString().contains("16'd17"));
     CHECK(mainTable->currentIndex().data().toString()=="carry");
-    button("caseRmJump")->click();
+    CHECK(mouse(button("caseRmJump")));
     CHECK(w.currentPage()==Instructions && code->isReadOnly() &&
-          !button("instructionRmApply")->isEnabled() && !button("instructionRmEdit")->isEnabled());
+          !button("instructionRmApply")->isEnabled());
     CHECK(w.findChild<QLabel*>("caseRmHint")->text().contains("多个模型定义"));
+
+    w.selectPage(Cases);
+    const auto carry=mainTable->model()->match(mainTable->model()->index(0,0),Qt::DisplayRole,"carry",1,Qt::MatchExactly);
+    CHECK(carry.size()==1);
+    mainTable->selectRow(carry.first().row());
+    CHECK(mouse(button("deleteSelected")) && mainTable->model()->rowCount()==2);
+    w.selectPage(Instructions);
+    CHECK(mouse(button("returnToCase")));
+    CHECK(w.currentPage()==Cases && !mainTable->currentIndex().isValid() && !mainTable->selectionModel()->hasSelection());
+
     CHECK(cfg.open(QIODevice::ReadOnly) && cfg.readAll()==draft);
     cfg.close();
 
