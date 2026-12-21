@@ -9,7 +9,10 @@
 int main(int argc,char** argv) {
     QTemporaryDir tmp;
     CHECK(tmp.isValid() && argc==3);
+    qputenv("XDG_CONFIG_HOME",QFile::encodeName(tmp.filePath("prefs")));
+    qputenv("XDG_DATA_HOME",QFile::encodeName(tmp.filePath("data")));
     QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::NativeFormat,QSettings::UserScope,tmp.filePath("prefs"));
     QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,tmp.filePath("prefs"));
     QApplication app(argc,argv);
     const auto a=tmp.filePath("increment-demo"), b=tmp.filePath("other-demo");
@@ -82,7 +85,17 @@ int main(int argc,char** argv) {
         CHECK(action(columns,"依据") && !action(columns,"信号名称")->isEnabled());
         action(columns,"依据")->setChecked(false);
         CHECK(table->isColumnHidden(4));
-        table->setColumnWidth(0,312);
+        auto resizeColumn=[&](int value) {
+            app.processEvents();
+            const auto delta=value-header->sectionSize(0);
+            const QPoint edge(header->sectionViewportPosition(0)+header->sectionSize(0)-2,header->height()/2);
+            if (!header->viewport()->rect().contains(edge)) return false;
+            QTest::mousePress(header->viewport(),Qt::LeftButton,Qt::NoModifier,edge);
+            QTest::mouseMove(header->viewport(),edge+QPoint(delta,0));
+            QTest::mouseRelease(header->viewport(),Qt::LeftButton,Qt::NoModifier,edge+QPoint(delta,0));
+            return QTest::qWaitFor([&]{return table->columnWidth(0)==value;},1500);
+        };
+        CHECK(resizeColumn(312));
         header->moveSection(header->visualIndex(4),1);
         table->sortByColumn(0,Qt::DescendingOrder);
         search->setText("din");
@@ -96,7 +109,7 @@ int main(int argc,char** argv) {
         app.processEvents();
         CHECK(QTest::qWaitFor([&]{return w.size()==QSize(800,560) && !nav->isVisible() && search->width()>300;}));
         CHECK(capture(w,"03-dut-narrow-actual"));
-        table->setColumnWidth(0,286);
+        CHECK(resizeColumn(286));
         w.resize(1320,780);
         app.processEvents();
         CHECK(table->columnWidth(0)==312);

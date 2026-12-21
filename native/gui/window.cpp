@@ -1,3 +1,4 @@
+#include "gui/table_widths.hpp"
 #include "gui/workspace_split.hpp"
 #include <optional>
 #include <algorithm>
@@ -362,7 +363,11 @@ public:
     bool filterAcceptsRow(int row,const QModelIndex&) const override {
         const auto m=sourceModel();
         if (!direction.isEmpty() && m->index(row,1).data().toString()!=direction) return false;
-        if (!purpose.isEmpty() && !m->index(row,3).data().toString().startsWith(purpose)) return false;
+        if (!purpose.isEmpty()) {
+            const auto value=m->index(row,3).data().toString();
+            const bool opcode=purpose=="操作码" && value=="指令选择";
+            if (!opcode && !value.startsWith(purpose)) return false;
+        }
         return !active || static_cast<Rows*>(m)->matches(row,needle);
     }
 };
@@ -555,10 +560,11 @@ Window::Window() {
     searchIcon->setText("按名称、用途或声明搜索");
     auto searchRow=new QWidget;
     searchRow->setObjectName("sharedSearch");
-    auto searchLayout=new QHBoxLayout(searchRow);
+    auto searchLayout=new QGridLayout(searchRow);
     searchLayout->setContentsMargins(0,0,0,0);
     searchLayout->setSpacing(10);
-    searchLayout->addWidget(filter,1);
+    searchLayout->addWidget(filter,0,0);
+    searchLayout->setColumnStretch(0,1);
     portFilters=new QWidget;
     auto portFilterRow=new QHBoxLayout(portFilters);
     portFilterRow->setContentsMargins(0,0,0,0);
@@ -566,7 +572,6 @@ Window::Window() {
     portDirection=new QComboBox;
     portDirection->setObjectName("portDirectionFilter");
     portDirection->setAccessibleName("端口方向");
-    portDirection->setFixedWidth(109);
     portDirection->addItem("全部方向");
     portDirection->addItem("输入","输入");
     portDirection->addItem("输出","输出");
@@ -574,19 +579,17 @@ Window::Window() {
     portPurpose=new QComboBox;
     portPurpose->setObjectName("portPurposeFilter");
     portPurpose->setAccessibleName("端口用途");
-    portPurpose->setFixedWidth(109);
     portPurpose->addItem("全部用途");
     for(const QString& purpose:QStringList{"时钟","复位","握手","请求","应答","操作码","使能","地址","数据","掩码","状态","追踪标记","其他"})
         portPurpose->addItem(purpose,purpose);
     auto visibleCols=new QPushButton("显示列");
     visibleCols->setObjectName("portColumns");
-    visibleCols->setFixedWidth(95);
     auto dutColumns=new QMenu(visibleCols);
     visibleCols->setMenu(dutColumns);
     portFilterRow->addWidget(portDirection);
     portFilterRow->addWidget(portPurpose);
     portFilterRow->addWidget(visibleCols);
-    searchLayout->addWidget(portFilters);
+    searchLayout->addWidget(portFilters,0,1);
     auto toggle=new QPushButton("属性");
     toggle->setObjectName("toggleInfo");
     toggle->setToolTip("切换属性栏");
@@ -711,6 +714,7 @@ Window::Window() {
     proxy=new Search(this);
     proxy->setSourceModel(rows);
     table->setModel(proxy);
+    TableWidths::attach(table,header,true);
     table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::ExtendedSelection);
@@ -896,7 +900,10 @@ Window::Window() {
     connect(header,&QHeaderView::customContextMenuRequested,this,[this,header,populateColumns](const QPoint& pos){
         auto menu=new QMenu(this);
         menu->setAttribute(Qt::WA_DeleteOnClose);
-        populateColumns(menu);
+        if (auto* policy=TableWidths::lookup(table)) policy->addSizeActions(menu,header->logicalIndexAt(pos));
+        auto* shown=menu->addMenu("显示列");
+        populateColumns(shown);
+        menu->addAction("恢复默认",this,&Window::resetCurrentView);
         menu->popup(header->mapToGlobal(pos));
     });
     viewMenu->addAction("重置当前表格布局",this,&Window::resetCurrentView);
@@ -1207,7 +1214,9 @@ void Window::showRunSurface(int page) {
     if (runHistory) runHistory->setVisible(page==History);
     if (page==History) {
         const auto list=runHistory->findChild<QTreeWidget*>("runHistoryList");
+        const auto selected=list->currentItem()?list->currentItem()->data(0,Qt::UserRole+2).toString():QString{};
         list->clear();
+        QTreeWidgetItem* retained=nullptr;
         const auto snapshots=loadRunHistory(root);
         if (auto count=runHistory->findChild<QLabel*>("runHistoryCount"))
             count->setText(QString("·  %1 条记录").arg(snapshots.size()));
@@ -1225,6 +1234,8 @@ void Window::showRunSurface(int page) {
                 entry.total?QString::number(entry.passed):QString("—"),
                 entry.total?QString::number(qMax(0,entry.completed-entry.passed)):QString("—"),aborted,entry.state});
             item->setData(0,Qt::UserRole,entry.text);
+            item->setData(0,Qt::UserRole+2,entry.uid);
+            if (!selected.isEmpty() && entry.uid==selected) retained=item;
             item->setToolTip(0,entry.at+"  ·  "+entry.target+"  ·  "+entry.uid);
             if (entry.target=="regress") item->setData(0,Qt::UserRole+1,entry.pairs);
         }
@@ -1232,9 +1243,10 @@ void Window::showRunSurface(int page) {
             auto item=new QTreeWidgetItem(list,{text.section(u'\n',0,0),"本次会话"});
             item->setData(0,Qt::UserRole,text);
         }
-        if (auto item=list->topLevelItem(0)) list->setCurrentItem(item);
+        if (auto item=list->topLevelItem(0)) list->setCurrentItem(retained?retained:item);
         else runHistory->findChild<QPlainTextEdit*>("runHistoryLog")->setPlainText("本项目没有已保留的运行记录");
     } else refreshRunPage(runPage,{document,!history->isClean() || configPanelEditing() || pendingCaseInput(),stale});
+    updateLayout();
 }
 
 void Window::dispatchRun(const QStringList& registeredNames,bool regression,bool launch) {

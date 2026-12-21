@@ -1,3 +1,4 @@
+#include "gui/table_widths.hpp"
 #include "gui/workspace_split.hpp"
 #include "gui/window.hpp"
 #include "gui/simulation.hpp"
@@ -52,6 +53,37 @@ void Window::updateLayout() {
     if (auto box=findChild<QFrame*>("narrowFilterHint"))
         box->setVisible(ports && small && (!filter->text().isEmpty() || portDirection->currentIndex()!=0 ||
                                           portPurpose->currentIndex()!=0));
+    if (ports) {
+        auto* host=findChild<QWidget*>("sharedSearch");
+        auto* grid=host?qobject_cast<QGridLayout*>(host->layout()):nullptr;
+        auto comboWidth=[](QComboBox* box) {
+            int text=0;
+            for (int i=0;i<box->count();++i)
+                text=qMax(text,box->fontMetrics().horizontalAdvance(box->itemText(i)));
+            QStyleOptionComboBox option;
+            option.initFrom(box);
+            option.rect=QRect(0,0,qMax(120,box->width()),box->height());
+            const auto area=box->style()->subControlRect(QStyle::CC_ComboBox,&option,QStyle::SC_ComboBoxEditField,box);
+            const auto preferred=box->style()->sizeFromContents(QStyle::CT_ComboBox,&option,
+                QSize(text,box->fontMetrics().height()),box).width();
+            return qMax(preferred,text+option.rect.width()-area.width()+5);
+        };
+        if (grid) {
+            portDirection->setMinimumWidth(comboWidth(portDirection));
+            portPurpose->setMinimumWidth(comboWidth(portPurpose));
+            auto* columns=findChild<QPushButton*>("portColumns");
+            if (columns) columns->setMinimumWidth(columns->sizeHint().width()+4);
+            const bool stacked=small || (host->width()>0 && host->width()<portFilters->sizeHint().width()+320);
+            if (host->property("portsStacked").toBool()!=stacked || !host->property("portsStacked").isValid()) {
+                host->setProperty("portsStacked",stacked);
+                grid->removeWidget(filter);
+                grid->removeWidget(portFilters);
+                grid->addWidget(filter,0,0,1,stacked?2:1);
+                grid->addWidget(portFilters,stacked?1:0,stacked?0:1,1,stacked?2:1,
+                                stacked?Qt::AlignLeft:Qt::Alignment{});
+            }
+        }
+    }
     path->hide();
     if (auto h=findChild<QWidget*>("parameterHeader")) h->setVisible(parameters);
     if (auto b=findChild<QWidget*>("parameterSourcePane")) b->setVisible(parameters);
@@ -160,6 +192,31 @@ void Window::updateLayout() {
             contentSplit->setMaximumHeight(QWIDGETSIZE_MAX);
         }
     }
+    const QHash<QString,QStringList> tableKeys{
+        {"conditionPins",{"name","width","purpose"}},{"conditionSources",{"name","condition","source"}},
+        {"caseValues",{"name","value","source","status"}},{"caseLocalOverrides",{"name","value","source"}},
+        {"runQueue",{"name","seed","status"}},{"results",{"name","seed","status","path","sample","evidence"}},
+        {"diagnostics",{"source","name","expected","actual","message"}},
+        {"runHistoryList",{"name","cases","seed","pass","fail","cancel","status"}},
+        {"historyComparison",{"name","seed","prior","current","evidence"}},
+        {"guardTable",{"source","path","message","status"}},
+        {"runGuardSources",{"source","path","message","status"}},
+        {"runSamples",{"name","pre2","pre1","sample","post1","post2"}}
+    };
+    for (auto* view:findChildren<QAbstractItemView*>()) {
+        const auto id=view->objectName();
+        if (!tableKeys.contains(id) || !view->isVisible()) continue;
+        auto* tab=qobject_cast<QTableView*>(view);
+        auto* tree=qobject_cast<QTreeView*>(view);
+        auto* head=tab?tab->horizontalHeader():tree?tree->header():nullptr;
+        if (!head || view==table || !view->model()) continue;
+        auto* policy=TableWidths::lookup(view);
+        if (!policy) policy=TableWidths::attach(view,head);
+        auto keys=tableKeys.value(id);
+        while (keys.size()<head->count()) keys<<"extra"+QString::number(keys.size());
+        policy->configure(id,keys,small);
+    }
+
 }
 void Window::updateVersion() {
     if (runPage && runPage->isVisible() && runRoot==root) refreshRunPage(runPage,{document,!history->isClean() || configPanelEditing() || pendingCaseInput(),stale});

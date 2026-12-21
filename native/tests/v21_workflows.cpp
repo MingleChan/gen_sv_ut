@@ -162,11 +162,12 @@ int main(int argc,char** argv) {
     };
     auto shot=[&](const QString& scenario) {
         QApplication::processEvents();
+        QWidget* target=QApplication::activeModalWidget();
+        if (!target) target=&w;
         const auto name=QString("%1-%2-%3-%4x%5-dpr%6-light.png")
-            .arg(scenario,sha,QGuiApplication::platformName()).arg(w.width()).arg(w.height()).arg(w.devicePixelRatioF());
-        if (auto* modal=QApplication::activeModalWidget())
-            return modal->grab().save(QDir(output).filePath(name));
-        return w.grab().save(QDir(output).filePath(name));
+            .arg(scenario,sha,QGuiApplication::platformName()).arg(target->width()).arg(target->height())
+            .arg(target->devicePixelRatioF());
+        return target->grab().save(QDir(output).filePath(name));
     };
     auto button=[&](const char* id){return w.findChild<QPushButton*>(id);};
 
@@ -278,6 +279,59 @@ int main(int argc,char** argv) {
         return all;
     }());
     if (!shot("S2-ports")) return 2;
+    if (qEnvironmentVariable("SVUT_V21_STAGE")=="S2") {
+        auto* head=table->horizontalHeader();
+        const auto fixWidth=[&](int col,int width) {
+            const int pos=head->sectionViewportPosition(col)+head->sectionSize(col)-2;
+            const QPoint point(pos,head->height()/2);
+            if (!pointHits(head->viewport(),point)) return false;
+            const int delta=width-head->sectionSize(col);
+            QTest::mousePress(head->viewport(),Qt::LeftButton,Qt::NoModifier,point);
+            QTest::mouseMove(head->viewport(),point+QPoint(delta,0));
+            QTest::mouseRelease(head->viewport(),Qt::LeftButton,Qt::NoModifier,point+QPoint(delta,0));
+            return QTest::qWaitFor([&]{return head->sectionSize(col)==width;},600);
+        };
+        const auto oldWidth=head->sectionSize(0);
+        const bool locked=fixWidth(0,312);
+        qInfo()<<"manual section width"<<oldWidth<<"→"<<head->sectionSize(0);
+        check("S2 actual header drag to 312",locked);
+        bool kept=locked;
+        for (int i=0;i<10 && kept;++i) {
+            QTest::keyClick(&w,Qt::Key_F5);
+            kept=QTest::qWaitFor([&]{return !w.loading() && head->sectionSize(0)==312;},2000);
+        }
+        if (kept) kept=page(w,Instructions) && page(w,Ports) &&
+                       QTest::qWaitFor([&]{return head->sectionSize(0)==312;},800);
+        check("S2 312 retained over 10 reloads and page switch",kept);
+        for (int width:{1320,1024,800}) {
+            w.resize(width,width==1320?780:width==1024?640:560);
+            QApplication::processEvents();
+            auto* search=w.findChild<QLineEdit*>("filter");
+            bool fits=search && search->width()>=300;
+            for (const auto id:{"portDirectionFilter","portPurposeFilter"}) {
+                auto* combo=w.findChild<QComboBox*>(id);
+                if (!combo) {fits=false;continue;}
+                for (int i=0;i<combo->count();++i) {
+                    combo->setCurrentIndex(i);
+                    QStyleOptionComboBox option;
+                    option.initFrom(combo);
+                    option.currentText=combo->currentText();
+                    const auto room=combo->style()->subControlRect(QStyle::CC_ComboBox,&option,
+                        QStyle::SC_ComboBoxEditField,combo).width();
+                    fits &= room>=combo->fontMetrics().horizontalAdvance(option.currentText);
+                }
+                combo->setCurrentIndex(0);
+            }
+            qInfo()<<"viewport/search"<<w.width()<<(search?search->width():0);
+            check(QString("S2 full filter labels at %1").arg(width),fits);
+            if (!shot(QString("S2-width-%1").arg(width))) return 2;
+        }
+        w.resize(1320,780);
+        check("S2 wide manual width not overwritten by narrow layout",
+              QTest::qWaitFor([&]{return head->sectionSize(0)==312;},1000));
+        return failures?1:0;
+    }
+
 
     for (auto [target,key,name]:{std::tuple{Instructions,"S3 instructions","ADD"},
                                  std::tuple{Stimulus,"S3 stimulus","data_a_i"},

@@ -1,0 +1,42 @@
+=== 1 ===
+portDirectionFilter required 56 available 61
+portPurposeFilter required 56 available 61
+PASS S2 DUT current labels fit actual style text rectangle
+manual section width 234 → 312
+PASS S2 actual header drag to 312
+PASS S2 312 retained over 10 reloads and page switch
+viewport/search 1320 651
+PASS S2 full filter labels at 1320
+viewport/search 1024 976
+PASS S2 full filter labels at 1024
+viewport/search 800 768
+PASS S2 full filter labels at 800
+PASS S2 wide manual width not overwritten by narrow layout
+=== 1.25 ===
+portDirectionFilter required 56 available 61
+portPurposeFilter required 56 available 61
+PASS S2 DUT current labels fit actual style text rectangle
+manual section width 234 → 312
+PASS S2 actual header drag to 312
+PASS S2 312 retained over 10 reloads and page switch
+viewport/search 1320 651
+PASS S2 full filter labels at 1320
+viewport/search 1024 976
+PASS S2 full filter labels at 1024
+viewport/search 800 768
+PASS S2 full filter labels at 800
+PASS S2 wide manual width not overwritten by narrow layout
+=== 1.5 ===
+portDirectionFilter required 56 available 61
+portPurposeFilter required 56 available 61
+PASS S2 DUT current labels fit actual style text rectangle
+manual section width 234 → 312
+PASS S2 actual header drag to 312
+PASS S2 312 retained over 10 reloads and page switch
+viewport/search 1320 651
+PASS S2 full filter labels at 1320
+viewport/search 1024 976
+PASS S2 full filter labels at 1024
+viewport/search 800 768
+PASS S2 full filter labels at 800
+PASS S2 wide manual width not overwritten by narrow layout

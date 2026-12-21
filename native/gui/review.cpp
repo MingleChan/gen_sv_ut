@@ -1,3 +1,4 @@
+#include "gui/table_widths.hpp"
 #include "gui/workspace_split.hpp"
 #include "gui/review.hpp"
 #include "gui/review_ui.hpp"
@@ -372,6 +373,8 @@ bool Pending::review(QWidget* owner) const {
     }
     if (files.isEmpty()) index->setFixedHeight(36);
     indexCard->addWidget(index);
+    TableWidths::attach(index,index->horizontalHeader())->configure("review/files",
+        {"action","path","count","impact"},dialog.width()<950);
 
     auto detail=card(splitHost(),1);
     split->configure("review/files-diff",Qt::Vertical,dialog.width()<950,3850);

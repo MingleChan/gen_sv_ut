@@ -122,10 +122,8 @@ void Window::rememberView(bool saveLayout) {
         const auto prior=viewState->layout(page,viewNarrow);
         for (int c=0;c<total;++c) {
             const auto& col=keys.at(c);
-            const int width=header->sectionSize(c);
-            if (width>0) layout.widths.insert(col,width);
-            else if (prior.widths.contains(col)) layout.widths.insert(col,prior.widths.value(col));
-            const bool condensed=viewPage==Cases && table->property("caseCompactColumns").toBool() && (c==2 || c==3);
+            if (prior.widths.contains(col)) layout.widths.insert(col,prior.widths.value(col));
+            const bool condensed=caseAutoHiddenColumns.contains(c);
             if (c && (condensed?prior.hidden.contains(col):header->isSectionHidden(c))) layout.hidden<<col;
             const int logical=header->logicalIndex(c);
             if (logical>=0 && logical<keys.size()) layout.order<<keys.at(logical);
@@ -165,6 +163,8 @@ void Window::restoreView(int page) {
     auto selection=table->selectionModel();
     const QSignalBlocker blockHeader(header), blockSelection(selection);
     const auto prefs=viewState->layout(key,viewNarrow);
+    auto* policy=TableWidths::lookup(table);
+    if (policy) policy->configure(key,keys,viewNarrow,prefs.widths);
     const int total=qMin(int(keys.size()),header->count());
     for (int c=0;c<total;++c) {
         const int visual=header->visualIndex(c);
@@ -193,7 +193,8 @@ void Window::restoreView(int page) {
         const bool hide=c && prefs.hidden.contains(col);
         // Explicitly reset Qt's hidden/restored width before replaying view state.
         header->setSectionHidden(c,false);
-        header->resizeSection(c,prefs.widths.value(col,viewNarrow?narrow:normal));
+        const auto fallback=prefs.widths.value(col,viewNarrow?narrow:normal);
+        header->resizeSection(c,policy?policy->fixedWidth(c,fallback):fallback);
         header->setSectionHidden(c,hide);
     }
     const int sort=keys.indexOf(prefs.sort);
@@ -248,6 +249,7 @@ void Window::resetCurrentView() {
     if (viewPage<0 || viewPage==Overview || viewPage==History) return;
     rememberView();
     viewState->resetLayout(pageKey(viewPage),viewNarrow);
+    if (auto* policy=TableWidths::lookup(table)) policy->adaptAll();
     filtering=true;
     restoreView(viewPage);
     filtering=false;
