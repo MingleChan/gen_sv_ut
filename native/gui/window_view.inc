@@ -71,9 +71,9 @@ void Window::updateOverview() {
         QString("%1 条项目约束").arg(stimulus),QString("%1 条业务用例").arg(cases)};
     d.badges={totalPorts?QString("✓ 已解析"):QString("待解析"),instructions?QString("✓ 已配置"):QString("待配置"),
         stimulus?QString("✓ 已配置"):QString("待配置"),cases?QString("✓ 已配置"):QString("待配置")};
-    d.warnings=!warnings.empty();
+    d.projectWarning=actionableProjectWarnings(warnings);
     d.project={dut["module"].toString(),QDir::toNativeSeparators(rtlDisplay),
-        QString("工程文件（v4）"),QString("UVS / UVD"),QString("%1 条同步提示").arg(warnings.size())};
+        QString("工程文件（v4）"),QString("UVS / UVD")};
     d.projectFile="▤  "+projectName+"/sim/Makefile";
     overview->updateSession(d);
 }
@@ -114,7 +114,11 @@ void Window::activateOverviewPrimary() {
     if (busy || root.isEmpty()) return;
     if (overviewTarget==-2) return reload->click();
     if (overviewTarget==-3) return preview->click();
-    if (overviewTarget==-4) return failureLink->click();
+    if (overviewTarget==-4) {
+        selectPage(Regression);
+        if (runPage) selectRunFailures(runPage,true);
+        return;
+    }
     selectPage(overviewTarget);
 }
 
@@ -329,7 +333,7 @@ void Window::showTableMenu(const QPoint& pos) {
         menu->addAction("清除筛选",this,[this]{
             filter->clear(); portDirection->setCurrentIndex(0); portPurpose->setCurrentIndex(0);
         });
-        if (page==Ports || page==Issues) menu->addAction("重新读取工程",reload,&QPushButton::click);
+        if (page==Ports) menu->addAction("重新读取工程",reload,&QPushButton::click);
     } else if (page==Ports) {
         const auto dut=document["dut"].toObject();
         const auto name=index.siblingAtColumn(0).data().toString();

@@ -198,7 +198,20 @@ EditResult edit(ProjectTree& tree, const EditRequest& req, bool prepare=false) {
             fail("SV changed since the last save. Review sync before patching");
         gui=reconcile(old,disk,external,req.accept_disk,result);
     }
-    if (index.sanity.empty() && files.at(pkg).find("\"tc_sanity.sv\"")!=string::npos)
+    // The class index scans source files, even when the package forgot
+    // to include them. Check a real tokenized include (comments do not count)
+    // separately, leaving intentionally sample-free projects quiet.
+    bool sanity_include=false;
+    const Code pkg_code(files.at(pkg));
+    for (size_t i=0;i<pkg_code.size();++i) if (pkg_code.at(i,{"`","include"}) && quoted(pkg_code[i+2])) {
+        const auto path=unquote(pkg_code[i+2]);
+        if (path=="tc_sanity.sv" || path.ends_with("/tc_sanity.sv") || path.ends_with("\\tc_sanity.sv")) {
+            sanity_include=true;
+            break;
+        }
+    }
+    if ((sanity_include && index.sanity.empty()) ||
+        (!sanity_include && tree.bytes("tb/tests/tc_sanity.sv").has_value()))
         result.warnings.push_back("Check the tc_sanity.sv include in dut_pkg.sv");
     if (req.action==EditAction::draft) gui["draft"]=true;
     if (req.action==EditAction::patch) {

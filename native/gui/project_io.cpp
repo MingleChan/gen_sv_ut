@@ -548,8 +548,8 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
                   pending->kind==Pending::Resolve?"已解决草稿冲突":
                   QString("已回写 %1 个文件").arg(pending->files.size());
         if (op==Operation::Draft) state="草稿已保存，SV 未修改";
-        report(QString("%1   ·   %2 个 SV 源文件   ·   %3 条同步提示")
-            .arg(state).arg(document["file_hashes"].toObject().size()).arg(warnings.size())+
+        report(QString("%1   ·   %2 个 SV 源文件")
+            .arg(state).arg(document["file_hashes"].toObject().size())+
             (result.backup.isEmpty()?QString():"   ·   备份 "+result.backup));
         if (op==Operation::Apply) {
             reviewSession.prepared.reset();

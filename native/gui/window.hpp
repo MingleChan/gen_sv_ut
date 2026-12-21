@@ -54,6 +54,7 @@ public:
     void openProject(const QString& folder);
     int currentPage() const;
     void selectPage(int page);
+    void selectPageKey(const QString& key);
     bool loading() const { return busy; }
     QString project() const { return root; }
     // A copy for read-only UI verification, never for writing registrations.
@@ -238,8 +239,7 @@ private:
     QVBoxLayout* pageLayout;
     QWidget *sidebar, *inspector=nullptr, *sampleBox, *codeBox;
     QLabel *objectNameLabel, *context, *version, *info, *caption;
-    QPushButton *follow, *themeButton, *failureLink;
-    void updateFailureLink();
+    QPushButton *follow, *themeButton;
     void showRunSurface(int page);
     void restoreRunSurface();
     void jumpFromRun(const Jump& jump);

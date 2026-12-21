@@ -1,0 +1,45 @@
+=== Baseline 7564988 / real Qt ===
+FAIL S10 no redundant sync page or normal-state counter
+PASS S10 selectable Overview to Review to Run to History navigation
+PASS S10 invalid project still explains real read error without switching away
+=== Stage S10 real mouse/current-state gates ===
+PASS S10 no redundant sync page or normal-state counter
+PASS S10 selectable Overview to Review to Run to History navigation
+PASS S10 invalid project still explains real read error without switching away
+PASS S10 legacy issues route returns to Overview without changing old preference bytes
+PASS S10 missing sanity include is visible in project context without counting it
+PASS S10 Review still explains the actionable include warning without a write
+PASS final starts a visible Qt program window
+PASS final all 9 pages reached with mouse, no modal and all project bytes intact
+=== Final splitter checks, S1 integration with populated history and nonmodal Review ===
+Qt scale 1
+PASS S1 navigation 192 → 268 via visible drag, conserved total
+"historyCards" QList(239, 358) QList(299, 298)
+PASS S1 actual resize: historyCards
+"reviewFilesDiff" QList(367, 586) QList(427, 526)
+PASS S1 reopening restores 268 logical-pixel navigation
+Qt scale 1.25
+PASS S1 navigation 192 → 268 via visible drag, conserved total
+"historyCards" QList(239, 358) QList(299, 298)
+PASS S1 actual resize: historyCards
+"reviewFilesDiff" QList(367, 586) QList(427, 526)
+PASS S1 reopening restores 268 logical-pixel navigation
+Qt scale 1.5
+PASS S1 navigation 192 → 268 via visible drag, conserved total
+"historyCards" QList(239, 358) QList(299, 298)
+PASS S1 actual resize: historyCards
+"reviewFilesDiff" QList(367, 586) QList(427, 526)
+PASS S1 reopening restores 268 logical-pixel navigation
+=== Exact final CTest ===
+34/39 Test  #3: cli_reject .......................   Passed    0.01 sec
+      Start  1: cli_help
+35/39 Test  #1: cli_help .........................   Passed    0.01 sec
+      Start  2: cli_version
+36/39 Test  #2: cli_version ......................   Passed    0.01 sec
+37/39 Test #27: run_history ......................   Passed    0.29 sec
+38/39 Test  #6: simulation_parity ................   Passed    3.75 sec
+39/39 Test #33: desktop ..........................   Passed    5.39 sec
+
+100% tests passed out of 39
+
+Total Test time (real) =  16.00 sec

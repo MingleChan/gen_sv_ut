@@ -742,6 +742,94 @@ exit 1
         return failures?1:0;
     }
 
+    if (qEnvironmentVariable("SVUT_V21_STAGE")=="S10") {
+        auto* nav=w.findChild<QListWidget*>("navigation");
+        if (!nav || !page(w,Overview)) return 2;
+        auto navigationText=[&]{
+            QStringList names;
+            for (int i=0;i<nav->count();++i)
+                if (nav->item(i)->flags().testFlag(Qt::ItemIsSelectable)) names<<nav->item(i)->text();
+            return names;
+        };
+        auto visibleCounts=[&]{
+            QStringList matches;
+            for (auto* label:w.findChildren<QLabel*>())
+                if (label->isVisible() && label->text().contains("同步提示")) matches<<label->text();
+            for (auto* button:w.findChildren<QPushButton*>())
+                if (button->isVisible() && button->text().contains("同步提示")) matches<<button->text();
+            return matches;
+        };
+        check("S10 no redundant sync page or normal-state counter",
+              !navigationText().contains("同步提示") && visibleCounts().isEmpty());
+        const auto names=navigationText();
+        check("S10 selectable Overview to Review to Run to History navigation",
+              !names.isEmpty() && names.first()=="工程概览" &&
+              names.indexOf("回写审阅")>=0 && names.indexOf("回写审阅")<names.indexOf("运行与结果") &&
+              names.indexOf("运行与结果")<names.indexOf("回归历史"));
+        if (!shot("S10-overview")) return 2;
+        const auto malformed=tmp.filePath("empty-target");
+        if (!QDir().mkpath(malformed)) return 2;
+        w.openProject(malformed);
+        if (!QTest::qWaitFor([&]{return !w.loading();},5000)) return 2;
+        QStringList labels;
+        for (auto* label:w.findChildren<QLabel*>()) if (label->isVisible()) labels<<label->text();
+        check("S10 invalid project still explains real read error without switching away",
+              w.project()==a && labels.join(u'\n').contains("失败"));
+        QSettings legacy("SVUT","Studio");
+        const QString oldKey="views/v2/normal/issues";
+        const QVariantMap oldLayout{{"schema",2},{"widths",QVariantMap{{"message",444}}}};
+        legacy.setValue(oldKey,oldLayout);
+        w.selectPageKey("history");
+        const bool historyRoute=w.currentPage()==History;
+        w.selectPageKey("issues");
+        check("S10 legacy issues route returns to Overview without changing old preference bytes",
+              historyRoute && w.currentPage()==Overview && legacy.value(oldKey).toMap()==oldLayout &&
+              visibleCounts().isEmpty() && !navigationText().contains("同步提示"));
+        const auto package=b+"/tb/env/dut_pkg.sv";
+        const auto originalPkg=read(package);
+        QString changed=QString::fromUtf8(originalPkg);
+        const QRegularExpression sanity(R"re(^[^\n]*`include\s+"tc_sanity\.sv"[^\n]*(?:\n|$))re",
+                                        QRegularExpression::MultilineOption);
+        changed.remove(sanity);
+        if (changed.toUtf8()==originalPkg || !write(package,changed.toUtf8())) return 2;
+        const auto intact=inventory(b);
+        w.openProject(b);
+        if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==b;},8000) || !page(w,Overview)) return 2;
+        const auto warning=w.findChild<QLabel*>("projectActionableWarning");
+        check("S10 missing sanity include is visible in project context without counting it",
+              warning && warning->isVisible() && warning->text().contains("dut_pkg.sv") &&
+              warning->text().contains("tc_sanity.sv") && warning->text().contains("include") &&
+              visibleCounts().isEmpty() && inventory(b)==intact);
+        if (!shot("S10-actionable-warning")) return 2;
+        if (!click(button("preview"))) return 2;
+        check("S10 Review still explains the actionable include warning without a write",
+              QTest::qWaitFor([&]{
+                  const auto label=w.findChild<QLabel*>("reviewStatus");
+                  return label && label->isVisible() && label->text().contains("tc_sanity.sv");
+              },8000) && !QApplication::activeModalWidget() && inventory(b)==intact);
+        if (!shot("S10-review-warning")) return 2;
+        return failures?1:0;
+    }
+
+    if (qEnvironmentVariable("SVUT_V21_STAGE")=="final-tour") {
+        check("final starts a visible Qt program window",w.isVisible() && !QApplication::activeModalWidget());
+        if (!page(w,Overview) || !shot("01-overview")) return 2;
+        if (!page(w,Ports) || !row(table,"valid_i") || !shot("02-DUT-ports")) return 2;
+        if (!page(w,Parameters) || !shot("03-parameters")) return 2;
+        if (!page(w,Instructions) || !row(table,"ADD") || !shot("04-instructions-and-sampling")) return 2;
+        if (!page(w,Stimulus) || !row(table,"data_a_i") || !shot("05-stimulus")) return 2;
+        if (!page(w,Cases) || !row(table,"add_carry") || !shot("06-testcases")) return 2;
+        if (!page(w,Review) || !QTest::qWaitFor([&]{
+            const auto files=w.findChild<QTableWidget*>("reviewTable");
+            return files && files->isVisible() && files->rowCount()>0;
+        },9000) || !shot("07-review")) return 2;
+        if (!page(w,Regression) || !shot("08-run-and-results")) return 2;
+        if (!page(w,History) || !shot("09-history")) return 2;
+        check("final all 9 pages reached with mouse, no modal and all project bytes intact",
+              !QApplication::activeModalWidget() && inventory(a)==originals.value("A").toObject());
+        return failures?1:0;
+    }
+
     auto drag=[&](QSplitter* split,int amount) {
         if (!split || !split->isVisible()) {
             qInfo()<<"Splitter missing or hidden"<<(split?split->objectName():QString{});
@@ -793,6 +881,13 @@ exit 1
         return QTest::qWaitFor([&]{return !w.loading() && w.project()==a && side->width()==268;},10000);
     }());
     if (qEnvironmentVariable("SVUT_V21_STAGE")=="S1") {
+        // S9 hides detail on empty history. Supply a real archived record so
+        // the same drag is performed on two visible cards, not a hidden pane.
+        const auto scope=QCryptographicHash::hash(QFileInfo(a).canonicalFilePath().toUtf8(),QCryptographicHash::Sha256).toHex();
+        const auto store=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)+
+            "/runs/"+QString::fromLatin1(scope);
+        const QByteArray fixture=R"json({"version":1,"runId":"legacy-S1-layout","target":"sim","testcase":"tc_add_smoke","seed":"00102","pairs":[],"total":0})json";
+        if (!QDir().mkpath(store) || !write(store+"/0001-layout.json",fixture)) return 2;
         for (const auto& [target,id,delta]:{std::tuple{Overview,"overviewLower",60},
                  std::tuple{Ports,"workspaceContentSplit",-60},std::tuple{Instructions,"configSurfaceBody",-60},
                  std::tuple{Stimulus,"configSurfaceBody",-60},std::tuple{Cases,"studioMainSplit",60},
@@ -807,11 +902,13 @@ exit 1
         QTimer checkReview;
         QObject::connect(&checkReview,&QTimer::timeout,&w,[&]{
             auto* dialog=QApplication::activeModalWidget();
-            if (!dialog) return;
+            auto* review=dialog?dialog:w.findChild<QWidget*>("reviewPage");
+            auto* split=review?review->findChild<QSplitter*>("reviewFilesDiff"):nullptr;
+            if (!split || !split->isVisible()) return;
             checkReview.stop();
-            reviewSplit=drag(dialog->findChild<QSplitter*>("reviewFilesDiff"),60);
-            shot("S1-review-divider");
-            QTest::keyClick(dialog,Qt::Key_Escape);
+            reviewSplit=drag(split,60) && shot("S1-review-divider");
+            if (dialog) QTest::keyClick(dialog,Qt::Key_Escape);
+            else reviewSplit=click(review->findChild<QPushButton*>("reviewCancel")) && reviewSplit;
         });
         checkReview.start(10);
         if (click(button("preview"))) {
@@ -1057,7 +1154,7 @@ exit 1
     check("S9 single run keeps testcase count and original seed; source unchanged",
           record->text(1)=="1" && record->text(2).contains("00102") && read(dir+"/001.json")==legacy);
     if (!shot("S9-history")) return 2;
-    check("S10 redundant issues page not in navigation",!page(w,Issues));
+    check("S10 redundant issues page not in navigation",!pageTitle(w,"同步提示"));
     check("S0 A/B/C immutable without explicit write",
           inventory(a)==originals.value("A").toObject() && inventory(b)==originals.value("B").toObject()
           && inventory(c)==originals.value("C").toObject());

@@ -18,6 +18,7 @@ int main(int argc,char** argv) {
     CHECK(tmp.isValid());
 #ifdef Q_OS_UNIX
     qputenv("XDG_CONFIG_HOME",QFile::encodeName(tmp.path()));
+    qputenv("XDG_DATA_HOME",QFile::encodeName(tmp.filePath("data")));
 #endif
     QApplication app(argc,argv);
     const auto args=app.arguments();
@@ -130,6 +131,19 @@ int main(int argc,char** argv) {
     CHECK(shot("25-start"));
     window.selectPage(History);
     CHECK(shot("19-history"));
+    window.selectPage(Review);
+    CHECK(QTest::qWaitFor([&]{
+        const auto review=window.findChild<QWidget*>("reviewPage");
+        const auto list=review?review->findChild<QTableWidget*>("reviewTable"):nullptr;
+        const auto notice=review?review->findChild<QLabel*>("reviewStatus"):nullptr;
+        // The older visual fixture carries illustrative hand-entered RM.
+        // Capture its honest guard/error, or the real diff if prepared.
+        return review && review->isVisible() && !QApplication::activeModalWidget() &&
+               ((list && list->isVisible() && list->rowCount()>0) ||
+                (notice && notice->isVisible() && !notice->text().isEmpty()
+                 && !notice->text().startsWith("正在读取并准备差异")));
+    },10000));
+    CHECK(shot("20-review"));
     CHECK(write(QDir(output).filePath("widget-rects.json"),QJsonDocument(sizes).toJson()));
     return 0;
 }

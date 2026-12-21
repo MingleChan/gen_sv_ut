@@ -122,7 +122,7 @@ int main(int argc,char** argv) {
     auto model=table->model();
     QAbstractItemModelTester tester(model,QAbstractItemModelTester::FailureReportingMode::Fatal);
     auto wait=[&]{ return QTest::qWaitFor([&]{return !window.loading();},10000); };
-    CHECK(nav->count()==13 && model->rowCount()==0);
+    CHECK(nav->count()==12 && model->rowCount()==0);
     CHECK(window.currentPage()==svut::desktop::Overview);
     window.openProject(root);
     CHECK(wait() && window.project()==root);
@@ -151,8 +151,8 @@ int main(int argc,char** argv) {
     CHECK(model->index(0,0).data().toString()=="rst_n");
     window.resize(800,560);
     app.processEvents();
-    const QStringList order{"工程概览","DUT 端口","参数","指令与采样","随机激励","测试用例","回写审阅","运行与结果","回归历史","同步提示"};
-    const QStringList groups{"","工程","工程","验证配置","验证配置","验证配置","验证配置","运行分析","运行分析","运行分析"};
+    const QStringList order{"工程概览","DUT 端口","参数","指令与采样","随机激励","测试用例","回写审阅","运行与结果","回归历史"};
+    const QStringList groups{"","工程","工程","验证配置","验证配置","验证配置","验证配置","运行分析","运行分析"};
     auto heading=window.findChild<QLabel*>("heading");
     CHECK(!nav->isVisible());
     window.activateWindow();
@@ -175,7 +175,7 @@ int main(int argc,char** argv) {
     CHECK(QTest::qWaitFor([&]{return !nav->isVisible();}));
     QTest::keyClick(&window,Qt::Key_B,Qt::ControlModifier);
     CHECK(QTest::qWaitFor([&]{return nav->isVisible();}));
-    CHECK(window.currentPage()==svut::desktop::Issues);
+    CHECK(window.currentPage()==svut::desktop::History);
     CHECK(nav->viewport()->rect().contains(nav->visualItemRect(nav->currentItem())));
     QTest::keyClick(&window,Qt::Key_F,Qt::ControlModifier);
     CHECK(filter->hasFocus());

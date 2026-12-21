@@ -24,3 +24,22 @@ python3 tools/compare_v2_screens.py \
 ```
 
 比较不对图做平移、拉伸或缩放。几何、关键边界、控件层级和状态分别核对。像素差异可定位残余问题，但数据、字体渲染或状态不同的区域不据此宣称逐像素相等。原稿 P20–22、P26–28 是独立的流程及迁移状态，不以假结果代替尚未开放的生产写入。
+
+## V2.1 最终验收入口
+
+V2.1 执行与证据以 [逐阶段验收报告](SVUT-Studio-v2.1-verification.md)
+为准；遇到冲突时不按过时草图覆盖 V2.1 规则。常规 visual fixture
+增加真实非模态回写页抓图。另用 `v21_workflows` 的 `final-tour` 路径
+逐一鼠标命中九个页面，实际点击 DUT、指令、激励、用例行，留下各页
+原 PNG，而非草图。其他工作流覆盖数据保护、运行前/首行/失败和历史证据。
+
+```sh
+cmake --build build-v21 --target v21_workflows visual_fixture
+# 配置本文报告所示的 Qt offscreen 屏幕，或在真实桌面完全露出窗口。
+SVUT_V21_STAGE=final-tour SVUT_TEST_SHA="$(git rev-parse --short HEAD)" \
+  build-v21/v21_workflows build-v21/gen_sv_ut examples/demo_alu.sv actual-v21-pages
+```
+
+命名含 Qt 平台、实际窗口尺寸和 DPR；完整截图是 Linux Qt 6.8.2
+offscreen 中文字体输出。窄窗、125%/150%、深浅和模拟 EDA 的证据不
+替代 Windows、CentOS 7 X11 或真实 UVS/UVD 的现场验收。

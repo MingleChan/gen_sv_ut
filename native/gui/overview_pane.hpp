@@ -11,8 +11,8 @@ class OverviewPane final : public QScrollArea {
     QLabel *leadTitle,*leadDetail,*bannerMark;
     QPushButton *primary,*recent,*openHistory;
     std::array<QLabel*,4> metrics{},metricMeta{},configStates{},configBadges{};
-    std::array<QLabel*,5> projectValues{};
-    QLabel* projectFile;
+    std::array<QLabel*,4> projectValues{};
+    QLabel *projectFile,*projectWarning;
     std::array<QPushButton*,4> steps{};
     static QFrame* card(const QString& id="studioCard") {
         auto out=new QFrame;
@@ -21,12 +21,12 @@ class OverviewPane final : public QScrollArea {
     }
 public:
     struct Data {
-        QString title,note,action,failureStatus,projectFile;
+        QString title,note,action,failureStatus,projectFile,projectWarning;
         std::array<QString,4> counts,countDetails,states,badges;
-        std::array<QString,5> project;
-        bool loaded=false,failed=false,warnings=false,history=false;
+        std::array<QString,4> project;
+        bool loaded=false,failed=false,history=false;
     };
-    QPushButton *openButton,*createButton,*syncHints;
+    QPushButton *openButton,*createButton;
     OverviewPane() {
         setObjectName("overviewPane");
         setWidgetResizable(true);
@@ -139,9 +139,9 @@ public:
         auto right=new QVBoxLayout(project); right->setContentsMargins(18,18,18,16); right->setSpacing(0);
         right->addWidget(studioLabel("cardTitle","工程信息"));
         right->addSpacing(12);
-        const QStringList propertyNames{"顶层","RTL","文件组织","仿真工具","同步提示"};
-        for (int i=0;i<5;++i) {
-            auto row=new QFrame; row->setObjectName(i<4?"studioPropertyRow":"overviewTableLast");
+        const QStringList propertyNames{"顶层","RTL","文件组织","仿真工具"};
+        for (int i=0;i<4;++i) {
+            auto row=new QFrame; row->setObjectName(i<3?"studioPropertyRow":"overviewTableLast");
             row->setFixedHeight(45);
             auto l=new QHBoxLayout(row); l->setContentsMargins(0,0,0,0);
             l->addWidget(studioLabel("studioMuted",propertyNames.at(i)));
@@ -149,18 +149,19 @@ public:
             projectValues[i]=studioLabel(i==0 || i==1?"portValue":"overviewProjectValue");
             projectValues[i]->setTextInteractionFlags(Qt::TextSelectableByMouse);
             l->addWidget(projectValues[i]);
-            if(i==4) {
-                syncHints=new QPushButton;
-                syncHints->setObjectName("studioLink");
-                l->addWidget(syncHints);
-                projectValues[i]->hide();
-            }
             right->addWidget(row);
         }
         right->addSpacing(12);
         projectFile=studioLabel("overviewFile");
         projectFile->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        right->addWidget(projectFile); right->addStretch();
+        right->addWidget(projectFile);
+        projectWarning=studioLabel("projectActionableWarning");
+        projectWarning->setWordWrap(true);
+        projectWarning->setTextFormat(Qt::PlainText);
+        projectWarning->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        projectWarning->setContentsMargins(0,12,0,0);
+        projectWarning->hide();
+        right->addWidget(projectWarning); right->addStretch();
         lower->addWidget(project);
         rows->addWidget(lower,1);
         vertical->addWidget(body,1);
@@ -191,10 +192,10 @@ public:
             configBadges[i]->setText(d.badges[i]);
             visualize(configBadges[i],"ready",d.badges[i].startsWith(u'✓'));
         }
-        for(int i=0;i<5;++i) projectValues[i]->setText(d.project[i]);
+        for(int i=0;i<4;++i) projectValues[i]->setText(d.project[i]);
         projectFile->setText(d.projectFile);
-        syncHints->setText(d.warnings?d.project[4]:QString("无待处理项"));
-        syncHints->setEnabled(d.warnings);
+        projectWarning->setText(d.projectWarning);
+        projectWarning->setVisible(!d.projectWarning.isEmpty());
     }
 };
 }

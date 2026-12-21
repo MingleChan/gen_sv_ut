@@ -1,3 +1,4 @@
+#include "gui/project_warnings.hpp"
 #include "gui/table_widths.hpp"
 #include "gui/workspace_split.hpp"
 #include "gui/review.hpp"
@@ -384,8 +385,10 @@ ReviewPane::~ReviewPane()=default;
 void ReviewPane::showPending(std::shared_ptr<Pending> incoming) {
     using namespace reviewui;
     auto& v=*view;
+    const auto actionable=incoming?actionableProjectWarnings(incoming->warnings):QString{};
     if (!incoming || incoming->files.empty()) {
-        showStatus("无待写入变更","当前工程没有需要应用的差异。");
+        showStatus("无待写入变更","当前工程没有需要应用的差异。"+
+            (actionable.isEmpty()?QString():"\n"+actionable));
         return;
     }
     v.pending=std::move(incoming);
@@ -400,6 +403,8 @@ void ReviewPane::showPending(std::shared_ptr<Pending> incoming) {
     v.root->setToolTip(root.toHtmlEscaped());
     v.notice->setText(conflict?QString("磁盘与草稿不同。确认只更新配置，不改写源文件。目的工程：%1").arg(root):
                       restoring?"恢复原文件并移除上次新增的文件；当前版本也会备份。":"");
+    if (!actionable.isEmpty())
+        v.notice->setText(v.notice->text().isEmpty()?actionable:v.notice->text()+"\n"+actionable);
     v.notice->setVisible(!v.notice->text().isEmpty());
     v.indexHeading->setText(conflict?"需要核对的文件":restoring?"将恢复的文件":"将修改的文件");
     v.count->setText(QString("%1 项").arg(pending->files.size()));

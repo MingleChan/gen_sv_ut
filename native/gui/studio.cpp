@@ -46,27 +46,25 @@ QIcon glyph(int page,QColor color,qreal scale) {
         p.drawLine(7,11,14,11);
         p.drawLine(7,14,12,14);
         break;
-    case 0:
+    case Ports:
         p.drawRect(5,5,10,10); p.drawRect(8,8,4,4);
         for (int i:{7,13}) { p.drawLine(i,2,i,5); p.drawLine(i,15,i,18); p.drawLine(2,i,5,i); p.drawLine(15,i,18,i); }
         break;
-    case 1: p.drawPolyline(QPolygon{{1,12},{5,12},{5,4},{10,4},{10,16},{15,16},{15,8},{19,8}}); break;
-    case 2:
+    case Instructions: p.drawPolyline(QPolygon{{1,12},{5,12},{5,4},{10,4},{10,16},{15,16},{15,8},{19,8}}); break;
+    case Stimulus:
         p.drawPolyline(QPolygon{{2,5},{6,5},{14,15},{18,15},{15,12}});
         p.drawPolyline(QPolygon{{2,15},{6,15},{14,5},{18,5},{15,8}});
         break;
-    case 3:
+    case Cases:
         p.drawPolyline(QPolygon{{6,4},{3,4},{3,18},{17,18},{17,4},{14,4}});
         p.drawRect(6,2,8,4); p.drawLine(6,10,14,10); p.drawLine(6,14,14,14); break;
-    case 4: p.drawPolygon(QPolygon{{5,2},{17,10},{5,18}}); break;
-    case 5:
+    case Regression: p.drawPolygon(QPolygon{{5,2},{17,10},{5,18}}); break;
+    case Overview:
         for (int x:{3,11}) for (int y:{3,11}) p.drawRect(x,y,6,6);
         break;
-    case 8:
+    case History:
         p.drawArc(3,3,14,14,225*16,320*16); p.drawPolyline(QPolygon{{2,6},{2,11},{7,11}});
         p.drawPolyline(QPolygon{{10,6},{10,11},{13,12}}); break;
-    case 6:
-        p.drawEllipse(2,2,16,16); p.drawLine(10,6,10,11); p.drawPoint(10,14); break;
     default:
         for (int y:{5,10,15}) {
             int x=y==10?13:7;

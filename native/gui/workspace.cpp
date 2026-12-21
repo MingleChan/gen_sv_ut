@@ -245,7 +245,6 @@ void Window::followSelection() {
     auto idx=table->currentIndex();
     const int page=currentPage();
     if (page==Overview) return activateOverviewPrimary();
-    if (page==Issues) return reload->click();
     if (page==Regression || page==History) return findChild<QPushButton*>("simulate")->click();
     const auto target=idx.siblingAtColumn(page==Cases?1:0).data().toString();
     selectPage(page==Instructions?Cases:page==Cases?Instructions:page==Ports?Stimulus:Ports);

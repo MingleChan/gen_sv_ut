@@ -1,3 +1,4 @@
+#include "gui/project_warnings.hpp"
 #include "gui/case_identity.hpp"
 #include "gui/table_widths.hpp"
 #include "gui/workspace_split.hpp"
@@ -22,9 +23,9 @@
 
 namespace svut::desktop {
 namespace {
-const QStringList pages{"DUT 端口","指令与采样","随机激励","测试用例","运行与结果","工程概览","同步提示","参数","回归历史","回写审阅"};
+const QStringList pages{"DUT 端口","指令与采样","随机激励","测试用例","运行与结果","工程概览","参数","回归历史","回写审阅"};
 QString pageKey(int page) {
-    static const QStringList keys{"ports","instructions","stimulus","cases","run","overview","issues","parameters","history","review"};
+    static const QStringList keys{"ports","instructions","stimulus","cases","run","overview","parameters","history","review"};
     return keys.value(page);
 }
 QStringList columnKeys(int page) {
@@ -36,16 +37,12 @@ QStringList columnKeys(int page) {
     case Cases:return {"name","instruction","origin","custom","selected"};
     case Regression:return {"name","seed","transactions"};
     case Overview:return {"name","content"};
-    case Issues:return {"name","message"};
     case History:return {"name"};
     default:return {};
     }
 }
-QString rowKey(const QModelIndex& row,int page) {
-    if (!row.isValid()) return {};
-    const auto name=row.siblingAtColumn(0).data().toString();
-    if (page==Issues) return name+"\n"+row.siblingAtColumn(1).data().toString();
-    return name;
+QString rowKey(const QModelIndex& row,int) {
+    return row.isValid()?row.siblingAtColumn(0).data().toString():QString{};
 }
 bool editableTable(int page) {
     return page==Instructions || page==Stimulus || page==Cases;
@@ -57,7 +54,7 @@ struct NavEntry { Page page; const char* section=nullptr; };
 constexpr NavEntry navigationOrder[]{
     {Overview},{Ports,"工程"},{Parameters},
     {Instructions,"验证配置"},{Stimulus},{Cases},{Review},
-    {Regression,"运行分析"},{History},{Issues}
+    {Regression,"运行分析"},{History}
 };
 enum NavRole { SectionRole=Qt::UserRole+1, CountRole, PendingReviewRole };
 
@@ -136,7 +133,6 @@ public:
             auto item=new QListWidgetItem(pages.at(page),this);
             item->setData(Qt::UserRole,int(page));
             item->setData(Qt::AccessibleDescriptionRole,section);
-            if (page==Issues) item->setToolTip("仅统计本次读取工程时的同步提示");
         }
     }
 };
@@ -442,16 +438,11 @@ Window::Window() {
     auto simulateButton=new QPushButton("运行与结果");
     simulateButton->setObjectName("simulate");
     simulateButton->setProperty("compactTop",true);
-    failureLink=new QPushButton;
-    failureLink->setObjectName("failureLink");
-    auto openRun=[this](bool failuresOnly){
+    connect(simulateButton,&QPushButton::clicked,this,[this]{
         if (root.isEmpty()) return;
         if (currentPage()!=Regression) selectPage(Regression);
         else showRunSurface(Regression);
-        if (runPage && failuresOnly) selectRunFailures(runPage,true);
-    };
-    connect(simulateButton,&QPushButton::clicked,this,[openRun]{openRun(false);});
-    connect(failureLink,&QPushButton::clicked,this,[openRun]{openRun(true);});
+    });
     auto layout=new WorkspaceSplit("workspaceNavigationSplit");
     layout->setHandleWidth(7);
     outer->addWidget(layout,1);
@@ -506,7 +497,6 @@ Window::Window() {
     count->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     tools->addWidget(count);
     tools->addStretch();
-    tools->addWidget(failureLink);
     tools->addWidget(open);
     tools->addWidget(simulateButton);
     auto parameterSearch=new QPushButton("搜索源文件");
@@ -929,7 +919,6 @@ Window::Window() {
     });
     const std::array<Page,4> pagesToOpen{Ports,Instructions,Stimulus,Cases};
     for (int i=0;i<4;++i) connect(overview->step(i),&QPushButton::clicked,this,[this,page=pagesToOpen[i]]{selectPage(page);});
-    connect(overview->syncHints,&QPushButton::clicked,this,[this]{selectPage(Issues);});
     connect(overview->primaryAction(),&QPushButton::clicked,this,&Window::activateOverviewPrimary);
     connect(overview->openButton,&QPushButton::clicked,open,&QPushButton::click);
     connect(overview->historyAction(),&QPushButton::clicked,this,[this]{ selectPage(History); });
@@ -983,7 +972,7 @@ Window::Window() {
     connect(portDirection,&QComboBox::currentIndexChanged,this,&Window::updateFilter);
     connect(portPurpose,&QComboBox::currentIndexChanged,this,&Window::updateFilter);
     connect(table->selectionModel(),&QItemSelectionModel::currentRowChanged,this,[this]{
-        if (currentPage()!=Issues) summary->hide();
+        summary->hide();
         refreshDetails();
     });
     connect(table,&QTableView::doubleClicked,this,[this](const QModelIndex& index){
@@ -1015,14 +1004,12 @@ void Window::selectPage(int page) {
     }
 }
 
-void Window::updateFailureLink() {
-    updateOverview();
-    failureLink->setVisible(currentPage()==Issues && !root.isEmpty());
-    if (failureLink->isHidden()) return;
-    const auto n=lastRun?lastRun->regression.unpassed():0;
-    failureLink->setText(lastRun && lastRun->regression.completed ?
-                         QString("最近运行 · %1 未通过").arg(n) : "暂无回归结果");
-    failureLink->setEnabled(n>0);
+void Window::selectPageKey(const QString& key) {
+    // Old view/layout data stays on disk. An obsolete route must not become
+    // the page whose numeric ordinal happened to follow it.
+    if (key=="issues") return selectPage(Overview);
+    for (const auto& entry:navigationOrder) if (pageKey(entry.page)==key) return selectPage(entry.page);
+    selectPage(Overview);
 }
 
 void Window::jumpFromRun(const Jump& jump) {
@@ -1640,7 +1627,7 @@ void Window::showRunSurface(int page) {
                 busy=active;
                 ++generation;
                 refreshReviewActions();
-                if (!active) updateFailureLink();
+                if (!active) updateOverview();
                 if (lastRun && !lastRun->state.isEmpty() && !active) report(lastRun->state);
             });
         pageLayout->addWidget(runPage,1);
@@ -1752,7 +1739,6 @@ void Window::showPage(int page) {
             case Instructions: total=gui["instrs"].toArray().size(); break;
             case Stimulus: total=gui["stim"].toArray().size(); break;
             case Cases: total=meta["builtin_cases"].toArray().size()+gui["cases"].toArray().size(); break;
-            case Issues: total=warnings.size(); break;
             default: continue;
             }
             auto item=nav->item(row);
@@ -1888,16 +1874,11 @@ void Window::showPage(int page) {
     case History:
         columns={"批次"};
         break;
-    case Issues:
-        columns={"来源","提示"};
-        hint="本次读取工程时的同步提示";
-        for (const auto& message : warnings) add({"SV 同步",message},message);
-        break;
     }
-    updateFailureLink();
+    updateOverview();
     summary->setText(hint);
     summary->setToolTip(hint.toHtmlEscaped());
-    summary->setVisible(page==Issues && !hint.isEmpty() && !root.isEmpty());
+    summary->hide();
     heading->setToolTip(hint);
     rows->replace(std::move(columns),std::move(values));
     // Put the inspector on the correct axis before applying per-profile
@@ -1918,7 +1899,7 @@ void Window::showPage(int page) {
     restoringView=false;
     filtering=false;
     const auto maxCount=QString::number(rows->rowCount());
-    const auto sampleCount=page==Ports?QString("匹配 %1 / %1"):page==Issues?QString("同步 %1 / %1"):QString("%1 / %1");
+    const auto sampleCount=page==Ports?QString("匹配 %1 / %1"):QString("%1 / %1");
     count->setFixedWidth(count->fontMetrics().horizontalAdvance(sampleCount.arg(maxCount))+24);
     refreshDetails();
     updateActions();
@@ -1935,7 +1916,7 @@ void Window::refreshDetails() {
     const auto countText=activePage==Ports
         ? (proxy->rowCount()==rows->rowCount()?QString("%1 个端口").arg(rows->rowCount())
            :QString("匹配 %1 / %2").arg(proxy->rowCount()).arg(rows->rowCount()))
-        : QString(activePage==Issues?"同步 %1 / %2":"%1 / %2").arg(proxy->rowCount()).arg(rows->rowCount());
+        : QString("%1 / %2").arg(proxy->rowCount()).arg(rows->rowCount());
     if (count->text()!=countText) count->setText(countText);
     const auto current=table->currentIndex();
     const int page=currentPage();
@@ -1999,7 +1980,6 @@ void Window::refreshDetails() {
         }
     }
     else if (root.isEmpty()) details->setPlainText("打开工程后可浏览 DUT 端口、指令、激励和测试用例。");
-    else if (page==Issues && !rows->rowCount()) details->setPlainText("暂无同步提示。仿真失败项可从上方的最近运行查看。");
     else details->setPlainText(rows->rowCount()?"没有匹配的记录":"当前工程没有此类记录");
     if (page==Instructions) {
         syncConditionPanel();
@@ -2027,12 +2007,11 @@ void Window::refreshDetails() {
         "自定义信号在用例页设置；参考模型仅在指令页编辑。",
         "默认参数供单次运行使用。仿真读取磁盘上的 SV 文件。",
         "保存草稿只更新配置，预览回写后确认才更新 SV。",
-        "同步提示描述工程读取结果。仿真结论请查看运行报告。",
         "参数值可能参与位宽表达式。请以完整 RTL 声明为准。",
         "回归历史保留原始日志和实际运行的用例、种子。"};
-    static const QStringList links{"查看激励","查看关联用例","查看端口","查看指令首拍","运行与结果","审阅回写","重新读取","查看端口","运行与结果"};
+    static const QStringList links{"查看激励","查看关联用例","查看端口","查看指令首拍","运行与结果","审阅回写","查看端口","运行与结果"};
     if(page>=0 && info->text()!=hints.value(page)) {info->setText(hints.value(page)); follow->setText(links.value(page));}
-    follow->setEnabled(current.isValid() || (!root.isEmpty() && page==Issues));
+    follow->setEnabled(current.isValid());
 }
 
 void Window::initEditing(QVBoxLayout* body) {

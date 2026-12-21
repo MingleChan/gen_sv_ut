@@ -103,7 +103,7 @@ int main(int argc,char** argv) {
     const auto opened=clock.nsecsElapsed();
     clock.restart();
     if (!output.isEmpty() && !measure) w.resize(screen.boundedTo(QSize(1920,1080)));
-    const QStringList names{"ports","timing","stimulus","cases","run","overview","issues","parameters","history","review"};
+    const QStringList names{"ports","timing","stimulus","cases","run","overview","parameters","history","review"};
     CHECK(nav && table);
     int navPages=0;
     for (int i=0;i<nav->count();++i) {
@@ -112,7 +112,7 @@ int main(int argc,char** argv) {
     CHECK(navPages==names.size());
     for (int i=0;i<names.size();++i) {
         w.selectPage(i);
-        table->selectRow(i==3?1:0);
+        table->selectRow(i==svut::desktop::Cases?1:0);
         capture(&w,names[i]);
         if (i==svut::desktop::Overview) CHECK(!table->isVisible());
         else if (i==svut::desktop::Review) {
