@@ -42,10 +42,11 @@ void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
     configLeftLayout->setContentsMargins(0,0,0,0);
     configLeftLayout->setSpacing(14);
     auto configured=new QFrame;
+    configured->setObjectName("stimConfiguredList");
     configured->setProperty("configCard",true);
     stimListCard=configured;
     auto configuredLayout=new QVBoxLayout(configured);
-    configuredLayout->setContentsMargins(0,0,0,15);
+    configuredLayout->setContentsMargins(0,0,0,1);
     configuredLayout->setSpacing(0);
     auto configuredTitle=new QWidget;
     configuredTitle->setProperty("configClear",true);
@@ -60,55 +61,7 @@ void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
     stimCount->setProperty("configMuted",true);
     configuredHeader->addWidget(stimCount);
     configuredLayout->addWidget(configuredTitle);
-    auto configuredFooter=label("stimConfiguredFooter");
-    configuredFooter->setProperty("configMuted",true);
-    configuredFooter->setText("选中一行即可修改。");
-    configuredFooter->setContentsMargins(16,10,0,0);
-    configuredFooter->setMinimumHeight(35);
-    configuredLayout->addWidget(configuredFooter);
-    configLeftLayout->addWidget(configured);
-    auto order=new QFrame;
-    order->setProperty("configCard",true);
-    stimOrderCard=order;
-    auto orderBox=new QVBoxLayout(order);
-    orderBox->setContentsMargins(18,18,18,12);
-    orderBox->setSpacing(0);
-    auto orderTitle=label("stimOrderHeading");
-    orderTitle->setText("应用顺序");
-    orderTitle->setProperty("configTitle",true);
-    orderBox->addWidget(orderTitle);
-    orderBox->addSpacing(14);
-    const QStringList orderTitles={"1    事务随机化","2    协议默认值","3    用例自定义信号"};
-    const QStringList orderDescriptions={"应用范围和权重","按协议规整","覆盖对应字段"};
-    for (int i=0;i<orderTitles.size();++i) {
-        auto columns=new QHBoxLayout;
-        auto name=label("stimOrderStep");
-        name->setProperty("configMuted",true);
-        name->setText(orderTitles.at(i));
-        auto detail=label("stimOrderDetail");
-        detail->setText(orderDescriptions.at(i));
-        columns->addWidget(name,1);
-        columns->addWidget(detail);
-        auto row=new QWidget;
-        row->setProperty("configClear",true);
-        row->setFixedHeight(43);
-        row->setLayout(columns);
-        columns->setContentsMargins(0,0,0,0);
-        orderBox->addWidget(row);
-        if(i<orderTitles.size()-1) {
-            auto rule=new QFrame;
-            rule->setFixedHeight(1);
-            rule->setProperty("configRule",true);
-            orderBox->addWidget(rule);
-        }
-    }
-    auto caseLink=new QPushButton("› 查看用例设置");
-    caseLink->setObjectName("stimCaseSettings");
-    caseLink->setProperty("configAction","link");
-    orderBox->addWidget(caseLink,0,Qt::AlignLeft);
-    connect(caseLink,&QPushButton::clicked,this,[this]{selectPage(Cases);});
-    configLeftLayout->addWidget(order);
-    configLeftLayout->addStretch(1);
+    configLeftLayout->addWidget(configured,1);
     configColumns->addWidget(configLeft);
     instructionWork=new QWidget;
     instructionWork->setObjectName("instructionWorkspace");
@@ -171,7 +124,7 @@ void Window::swapConfigSurface(int page) {
     if (active) {
         if (stim) {
             if (tableSplit->parentWidget()!=stimListCard)
-                static_cast<QVBoxLayout*>(stimListCard->layout())->insertWidget(1,tableSplit);
+                static_cast<QVBoxLayout*>(stimListCard->layout())->addWidget(tableSplit,1);
         } else if (tableSplit->parentWidget()!=configLeft) configLeftLayout->insertWidget(0,tableSplit,1);
         tableSplit->show();
     } else if (auto host=findChild<QWidget*>("workspaceTablePane");
@@ -186,7 +139,6 @@ void Window::swapConfigSurface(int page) {
     configAdd->setVisible(active);
     configAux->setVisible(active);
     stimListCard->setVisible(stim);
-    stimOrderCard->setVisible(stim);
     stimulusPanel->setVisible(stim);
     table->setProperty("configTable",active?(stim?"stimulus":"instruction"):"");
     table->style()->unpolish(table);table->style()->polish(table);
@@ -236,36 +188,30 @@ void Window::updateConfigSurface() {
     const bool stim=page==Stimulus;
     const auto rail=sidebar->isVisibleTo(this)?sidebar->width():0;
     const auto edges=pageLayout->contentsMargins();
-    const bool horizontal=width()>=1050 && (stim || width()-rail-edges.left()-edges.right()>=835);
+    const int available=width()-rail-edges.left()-edges.right();
+    const auto minSide=stim?qMax(835,stimulusPanel->minimumSizeHint().width()+236):835;
+    const bool horizontal=width()>=1050 && available>=minSide;
     auto* split=static_cast<WorkspaceSplit*>(configColumns);
-    if (stim) split->setMinimumHeight(0);
+    // The narrow page scrolls as a whole, with an independent scrollable
+    // list above the editor. Leave adjustable room above the editor's min.
+    if (stim) split->setMinimumHeight(horizontal?0:940);
     split->configure(stim?"stimulus/cards":"instructions/conditions",
                      horizontal?Qt::Horizontal:Qt::Vertical,width()<1050,
                      stim?(horizontal?4200:3300):(horizontal?3150:2250));
-    // Under the wide design reference a short list is exactly the height of
-    // its contents; long lists scroll inside that card. The detail editor
-    // and the tables remain reachable on short displays by outer scrolling.
+    // The configured list owns the full card height, independent of row
+    // count. Long lists scroll inside the table and short lists don't leave
+    // an unused pane outside the list.
     const int rowHeight=compact?29:height()<610?37:45;
     table->verticalHeader()->setDefaultSectionSize(rowHeight);
-    if (!stim) {
-        table->setMinimumHeight(92);
-        table->setMaximumHeight(QWIDGETSIZE_MAX);
-        tableSplit->setMaximumHeight(QWIDGETSIZE_MAX);
-        tableSplit->setMinimumHeight(0);
-    } else {
-        const int listHeight=37+qBound(1,rows->rowCount(),stim?5:3)*rowHeight+2;
-        table->setMinimumHeight(listHeight);
-        table->setMaximumHeight(listHeight);
-        tableSplit->setMaximumHeight(listHeight);
-        tableSplit->setMinimumHeight(listHeight);
-    }
+    table->setMinimumHeight(92);
+    table->setMaximumHeight(QWIDGETSIZE_MAX);
+    tableSplit->setMaximumHeight(QWIDGETSIZE_MAX);
+    tableSplit->setMinimumHeight(0);
     // Allow the condition layout's intrinsic minimum to determine the inner
     // scroll extent. A fixed minimum here replaces Qt's natural size hints
     // and compresses stacked fields until buttons overlap the candidate rows.
     sampleBox->setMinimumHeight(0);
     stimulusPanel->setMinimumHeight(horizontal?570:590);
-    configLeftLayout->setStretch(0,stim?0:1);
-    configLeftLayout->setStretch(configLeftLayout->count()-1,stim?1:0);
     if (!stim) {
         // Keep the outer split stable. On wide screens only the right
         // editor scrolls; on narrow screens the list remains stacked above

@@ -33,6 +33,17 @@ int main(int argc,char** argv) {
     CHECK(rtl.contains("output logic valid_o, carry_o,"));
     rtl.replace("output logic valid_o, carry_o,",
                 "input logic [7:0] issue_queue_request_trace_tag_i,\n    output logic valid_o, carry_o,");
+    const int stressRows=qEnvironmentVariableIntValue("SVUT_S5_STIM_ROWS");
+    QJsonArray extraStim;
+    if (stressRows==50) {
+        QByteArray ports;
+        for (int i=0;i<48;++i) {
+            const auto name=QString("s5_data_%1_i").arg(i,2,10,QChar('0'));
+            ports+="input logic [3:0] "+name.toUtf8()+",\n    ";
+            extraStim.append(QJsonObject{{"sig",name},{"typ","inside"},{"val","[0:15]"}});
+        }
+        rtl.replace("output logic valid_o, carry_o,",ports+"output logic valid_o, carry_o,");
+    }
     const auto designRtl=tmp.filePath("demo_alu.sv");
     const auto root=tmp.filePath("alu_lab");
     CHECK(write(designRtl,rtl) && QProcess::execute(args[1],{"-f",designRtl,"-o",root})==0);
@@ -58,10 +69,12 @@ int main(int argc,char** argv) {
     const auto add=rm("{1'b0, in_txn.data_a_i} + {1'b0, in_txn.data_b_i}");
     const auto xor_=rm("{1'b0, in_txn.data_a_i ^ in_txn.data_b_i}");
     const QJsonArray carry{QJsonObject{{"sig","data_a_i"},{"val","16'hffff"}}};
+    QJsonArray stimulus{QJsonObject{{"sig","data_a_i"},{"typ","inside"},{"val","[0:127]"}},
+                        QJsonObject{{"sig","valid_i"},{"typ","dist"},{"val","0:50, 1:50"}}};
+    for (const auto extra:extraStim) stimulus.append(extra);
     const QJsonObject gui{{"draft",true},{"in_cond","valid_i"},
         {"instrs",QJsonArray{row("ADD","valid_i && !opcode_i"),row("XOR","valid_i && opcode_i")}},
-        {"stim",QJsonArray{QJsonObject{{"sig","data_a_i"},{"typ","inside"},{"val","[0:127]"}},
-                          QJsonObject{{"sig","valid_i"},{"typ","dist"},{"val","0:50, 1:50"}}}},
+        {"stim",stimulus},
         {"cases",QJsonArray{testcase("add_smoke","ADD",add),testcase("add_carry","ADD",add,carry),
                            testcase("xor_mask","XOR",xor_)}},
         {"run",QJsonObject{{"case","tc_add_smoke"},{"seed","101"},{"txn_num","100"}}}};
@@ -93,6 +106,50 @@ int main(int argc,char** argv) {
         sizes[name]=rects;
         return pixels.save(QDir(output).filePath(name+".png"));
     };
+
+    if (stressRows==2 || stressRows==50) {
+        window.selectPage(Stimulus);
+        auto* split=window.findChild<QSplitter*>("configSurfaceBody");
+        auto* editor=window.findChild<QWidget*>("stimQuick");
+        auto* list=window.findChild<QSplitter*>("studioMainSplit");
+        CHECK(split && editor && list && list->parentWidget());
+        auto* listCard=list->parentWidget();
+        QApplication::processEvents();
+        CHECK(table->model()->rowCount()==stressRows);
+        const auto bottom=[&](QWidget* x){return x->mapTo(&window,QPoint()).y()+x->height();};
+        qInfo()<<"S5 before/after"<<stressRows<<"table"<<table->size()<<"left/right bottom"
+               <<bottom(listCard)<<bottom(editor);
+        CHECK(!window.findChild<QWidget*>("stimOrderHeading") && !window.findChild<QWidget*>("stimCaseSettings"));
+        CHECK(qAbs(bottom(listCard)-bottom(editor))<=2 && table->height()>=editor->height()-112);
+        if (stressRows==50) {
+            CHECK(table->verticalScrollBar()->maximum()>0);
+            const auto end=table->model()->index(stressRows-1,0);
+            table->scrollTo(end);
+            QApplication::processEvents();
+            const auto point=table->visualRect(end).center();
+            CHECK(table->viewport()->visibleRegion().contains(point));
+            QTest::mouseClick(table->viewport(),Qt::LeftButton,Qt::NoModifier,point);
+            CHECK(table->currentIndex().siblingAtColumn(0)==end);
+        }
+        CHECK(shot(QString("S5-stimulus-%1-wide").arg(stressRows)));
+        window.resize(800,560);
+        CHECK(QTest::qWaitFor([&]{return split->orientation()==Qt::Vertical && split->handle(2)->isVisible();},1000));
+        auto* handle=split->handle(2);
+        const auto anchor=handle->rect().center();
+        CHECK(handle->visibleRegion().contains(anchor));
+        const auto before=split->sizes();
+        const auto at=handle->mapToGlobal(anchor);
+        CHECK(!QGuiApplication::primaryScreen()->geometry().contains(at) ||
+            QApplication::widgetAt(at)==handle);
+        QTest::mousePress(handle,Qt::LeftButton,Qt::NoModifier,anchor);
+        QTest::mouseMove(handle,anchor+QPoint(0,-60));
+        QTest::mouseRelease(handle,Qt::LeftButton,Qt::NoModifier,anchor);
+        const auto after=split->sizes();
+        qInfo()<<"S5 narrow drag"<<stressRows<<before<<after;
+        CHECK(qAbs(before.first()-after.first()-60)<=2 && qAbs(after.last()-before.last()-60)<=2);
+        CHECK(shot(QString("S5-stimulus-%1-narrow").arg(stressRows),800,560));
+        return 0;
+    }
 
     auto button=[&](const char* id){return window.findChild<QPushButton*>(id);};
     auto edit=[&](const char* id){return window.findChild<QLineEdit*>(id);};

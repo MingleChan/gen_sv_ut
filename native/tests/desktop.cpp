@@ -38,8 +38,18 @@ int benchmark(const QString& root) {
     window.selectPage(svut::desktop::Stimulus);
     QApplication::processEvents();
     CHECK(window.currentPage()==svut::desktop::Stimulus && table->isVisible() && model->rowCount()==count);
-    measure("edit",[&](int i){model->setData(model->index(0,2),QString::number(i+1));});
-    CHECK(model->index(0,2).data().toString()=="21");
+    table->selectRow(0);
+    auto* constraint=window.findChild<QLineEdit*>("constraintValue");
+    auto* apply=window.findChild<QPushButton*>("stimApply");
+    CHECK(constraint && apply && constraint->isVisible());
+    measure("edit",[&](int i){
+        constraint->setFocus();
+        constraint->selectAll();
+        QTest::keyClicks(constraint,QString::number(i+1));
+        if (apply->isEnabled()) apply->click();
+    });
+    const auto result=model->index(0,2).data().toString();
+    CHECK(result=="21" || result.endsWith("'d21"));
     CHECK(window.findChild<QPushButton*>("preview")->isEnabled());
     return 0;
 }
@@ -271,18 +281,45 @@ int main(int argc,char** argv) {
     });
     button("batch")->click();
     CHECK(window.currentPage()==svut::desktop::Stimulus && model->index(0,2).data().toString()=="'h2a");
-    CHECK(model->setData(model->index(0,2),"bad;"));
-    CHECK(!button("preview")->isEnabled());
-    history->undo();
-    CHECK(button("preview")->isEnabled());
+    table->selectRow(0);
+    auto* constraint=window.findChild<QLineEdit*>("constraintValue");
+    CHECK(constraint && constraint->isVisible() && constraint->isEnabled());
+    CHECK(!model->setData(model->index(0,2),"bad;"));
+    constraint->setFocus();
+    constraint->selectAll();
+    QTest::keyClicks(constraint,"bad;");
+    CHECK(!button("stimApply")->isEnabled() && model->index(0,2).data().toString()=="'h2a");
+    QTest::mouseClick(button("preview"),Qt::LeftButton);
+    CHECK(button("stimTransitionStay")->isVisible() && !app.activeModalWidget());
+    QTest::mouseClick(button("stimTransitionStay"),Qt::LeftButton);
+    CHECK(constraint->text()=="bad;");
+    auto* stimulusScroll=window.findChild<QScrollArea*>("configSurface");
+    if (stimulusScroll) stimulusScroll->ensureWidgetVisible(button("stimCancel"));
+    app.processEvents();
+    QTest::mouseClick(button("stimCancel"),Qt::LeftButton);
+    CHECK(constraint->text()=="'h2a" && model->index(0,2).data().toString()=="'h2a" && button("preview")->isEnabled());
     history->undo();
     CHECK(history->isClean() && model->index(0,2).data().toString()=="1");
-    CHECK(model->setData(model->index(0,2),"8"));
-    CHECK(model->setData(model->index(0,1),"rand"));
+    table->selectRow(0);
+    auto* zero=button("stimZero");
+    CHECK(zero && zero->isVisible() && zero->isEnabled());
+    if (stimulusScroll) stimulusScroll->ensureWidgetVisible(zero);
+    app.processEvents();
+    QTest::mouseClick(zero,Qt::LeftButton);
+    if (!button("stimApply")->isEnabled())
+        qInfo()<<"S5 desktop fixed preset"<<window.findChild<QComboBox*>("stimSignal")->currentText()<<
+            window.findChild<QLabel*>("constraintError")->text()<<constraint->text()<<
+            window.findChild<QPlainTextEdit*>("constraintPreview")->toPlainText();
+    CHECK(button("stimApply")->isEnabled());
+    QTest::mouseClick(button("stimApply"),Qt::LeftButton);
+    CHECK(model->index(0,2).data().toString()=="16'd0");
+    QTest::mouseClick(button("stimRandom"),Qt::LeftButton);
+    CHECK(button("stimApply")->isEnabled());
+    QTest::mouseClick(button("stimApply"),Qt::LeftButton);
     CHECK(model->index(0,2).data().toString().isEmpty());
     window.selectPage(svut::desktop::Ports);
     history->undo();
-    CHECK(window.currentPage()==svut::desktop::Stimulus && model->index(0,2).data().toString()=="8");
+    CHECK(window.currentPage()==svut::desktop::Stimulus && model->index(0,2).data().toString()=="16'd0");
     history->redo();
     CHECK(model->index(0,1).data().toString()=="rand" && model->index(0,2).data().toString().isEmpty());
     history->undo();
@@ -314,11 +351,18 @@ int main(int argc,char** argv) {
     history->undo();
     CHECK(model->rowCount()==3);
     window.selectPage(svut::desktop::Stimulus);
-    table->edit(model->index(0,0));
-    auto editor=table->findChild<QLineEdit*>();
-    CHECK(editor && editor->completer() && editor->completer()->model()->rowCount()==2);
-    QTest::keyClick(editor,Qt::Key_Escape);
-    CHECK(model->setData(model->index(0,2),"3"));
+    table->selectRow(0);
+    auto* stimulusSignal=window.findChild<QComboBox*>("stimSignal");
+    CHECK(stimulusSignal && stimulusSignal->count()==2 && stimulusSignal->findText("din")>=0 &&
+          !model->flags(model->index(0,0)).testFlag(Qt::ItemIsEditable));
+    if (stimulusScroll) stimulusScroll->ensureWidgetVisible(constraint);
+    app.processEvents();
+    constraint->setFocus();
+    constraint->selectAll();
+    QTest::keyClicks(constraint,"3");
+    CHECK(button("stimApply")->isEnabled());
+    QTest::mouseClick(button("stimApply"),Qt::LeftButton);
+    CHECK(model->index(0,2).data().toString()=="16'd3");
     window.selectPage(svut::desktop::Cases);
     CHECK(!model->flags(model->index(0,0)).testFlag(Qt::ItemIsEditable));
     table->selectRow(1);

@@ -179,6 +179,11 @@ private:
     StimulusPage* stimulusPanel=nullptr;
     void initStimulusPanel(QVBoxLayout*);
     void syncStimulusPanel();
+    void focusStimulusEditor();
+    bool resolveStimulusEdit(std::function<void()> continuation);
+    QString stimulusSelectionPin,stimulusSelectionRoot,stimulusFilterApplied;
+    bool restoringStimulusSelection=false;
+
     void configurePortStimulus(const QString& pin);
     bool configPanelEditing() const;
     void initConfigSurface(QVBoxLayout*,QHBoxLayout*);
@@ -190,7 +195,7 @@ private:
     void switchInstructionMode(bool model);
     void ensureInstructionVisible(QWidget*);
     QScrollArea *configSurface=nullptr,*instructionConditionScroll=nullptr;
-    QWidget *configLeft=nullptr,*stimListCard=nullptr,*stimOrderCard=nullptr;
+    QWidget *configLeft=nullptr,*stimListCard=nullptr;
     QLabel *configContext=nullptr,*stimCount=nullptr;
     QSplitter* configColumns=nullptr;
     QVBoxLayout* configLeftLayout=nullptr;

@@ -101,11 +101,13 @@ bool Window::discardChanges(std::function<void()> saved) {
     return decision==QMessageBox::Discard;
 }
 void Window::closeEvent(QCloseEvent* event) {
+    if (!busy && resolveStimulusEdit([this]{close();})) {event->ignore();return;}
     if (busy || !discardChanges([this]{close();})) event->ignore();
     else { rememberView(); viewState->flush(); event->accept(); }
 }
 void Window::openProject(const QString& folder) {
     if (busy || folder.isEmpty()) return;
+    if (resolveStimulusEdit([this,folder]{openProject(folder);})) return;
     auto open=[this,dir=QDir(folder).absolutePath()]{perform(Operation::Open,dir);};
     if (discardChanges(open)) open();
 }
@@ -126,6 +128,8 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
                      std::function<void()> completed) {
     const bool poll=op==Operation::Poll;
     if (busy || dir.isEmpty()) return;
+    if ((op==Operation::Open || op==Operation::Draft || op==Operation::Preview) &&
+        resolveStimulusEdit([this,op,dir,completed]{perform(op,dir,{},completed);})) return;
     if ((op==Operation::Open || op==Operation::Draft || op==Operation::Preview) && (pendingCaseInput() || configPanelEditing())) {
         const auto entries=conditionPanel?conditionPanel->pendingEntries():QStringList{};
         if (entries.isEmpty()) return report("有未应用的页面编辑；请先应用到草稿或取消。");

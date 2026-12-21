@@ -203,6 +203,7 @@ void Window::restoreView(int page) {
     proxy->sort(sort<total?sort:-1,dir);
     const auto prefFilter=viewState->filter(key,viewRoot);
     filter->setText(prefFilter.query);
+    if (page==Stimulus) stimulusFilterApplied=prefFilter.query;
     portDirection->setCurrentIndex(qMax(0,portDirection->findData(prefFilter.direction)));
     portPurpose->setCurrentIndex(qMax(0,portPurpose->findData(prefFilter.purpose)));
     proxy->search(prefFilter.query,page==Ports?portDirection->currentData().toString():QString{},
@@ -262,6 +263,21 @@ void Window::resetCurrentView() {
 
 void Window::updateFilter() {
     if (restoringView || viewPage<0) return;
+    if (viewPage==Stimulus) {
+        const auto wanted=filter->text();
+        if (stimulusFilterApplied!=wanted && stimulusPanel && stimulusPanel->editing()) {
+            const auto project=root;
+            {
+                const QSignalBlocker blocked(filter);
+                filter->setText(stimulusFilterApplied);
+            }
+            stimulusPanel->requestTransition([this,project,wanted]{
+                if (root==project && currentPage()==Stimulus) filter->setText(wanted);
+            });
+            return;
+        }
+        stimulusFilterApplied=wanted;
+    }
     filtering=true;
     const bool ports=viewPage==Ports;
     const auto previous=table->currentIndex();
@@ -298,7 +314,7 @@ void Window::showTableMenu(const QPoint& pos) {
     else if (!index.isValid()) {
         if (editableTable(page)) {
             menu->addAction("新增记录",add,&QPushButton::click);
-            menu->addAction("粘贴并校验",paste,&QPushButton::click);
+            if (page!=Stimulus) menu->addAction("粘贴并校验",paste,&QPushButton::click);
         }
         menu->addAction("清除筛选",this,[this]{
             filter->clear(); portDirection->setCurrentIndex(0); portPurpose->setCurrentIndex(0);
@@ -371,7 +387,13 @@ void Window::showTableMenu(const QPoint& pos) {
     } else if (page==Stimulus) {
         for (const auto& [id,label]:std::array<std::pair<const char*,const char*>,2>{{
                  {"stimRange","常见范围…"},{"stimProbability","常见概率…"}}})
-            if (auto button=findChild<QPushButton*>(id)) menu->addAction(label,button,&QPushButton::click);
+            if (auto button=findChild<QPushButton*>(id)) {
+                const auto clicked=index.siblingAtColumn(0).data().toString();
+                menu->addAction(label,this,[this,button,clicked]{
+                    if (currentPage()==Stimulus && table->currentIndex().siblingAtColumn(0).data().toString()==clicked)
+                        button->click();
+                });
+            }
         if (auto button=findChild<QPushButton*>("batch")) menu->addAction("批量设置…",button,&QPushButton::click);
         menu->addAction("复制激励配置",this,&Window::copyRows);
     } else {

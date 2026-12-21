@@ -1002,6 +1002,16 @@ Window::Window() {
         if (currentPage()!=Issues) summary->hide();
         refreshDetails();
     });
+    connect(table,&QTableView::doubleClicked,this,[this](const QModelIndex& index){
+        if (currentPage()==Stimulus && index.isValid() && table->currentIndex().row()==index.row())
+            focusStimulusEditor();
+    });
+    auto* editStimulus=new QShortcut(QKeySequence(Qt::Key_F2),table);
+    editStimulus->setContext(Qt::WidgetShortcut);
+    connect(editStimulus,&QShortcut::activated,this,[this]{
+        if (currentPage()==Stimulus) focusStimulusEditor();
+        else if (table->currentIndex().flags().testFlag(Qt::ItemIsEditable)) table->edit(table->currentIndex());
+    });
     connect(table->selectionModel(),&QItemSelectionModel::selectionChanged,this,&Window::updateActions);
     viewNarrow=width()<1050;
     selectPage(Overview);
@@ -1658,10 +1668,21 @@ void Window::initEditing(QVBoxLayout* body) {
     auto samplingSelection=button("设采样","sampleSelection");
     samplingSelection->setToolTip("用选中的输入信号配置采样条件");
     connect(samplingSelection,&QPushButton::clicked,this,&Window::sampleSelection);
-    connect(batch,&QPushButton::clicked,this,[this]{
+    connect(batch,&QPushButton::clicked,this,[this,batch]{
         const int page=currentPage();
         if (page!=Ports && page!=Stimulus) return;
+        const auto project=root;
         const auto selected=table->selectionModel()->selectedRows();
+        QSet<QString> keys;
+        for (const auto& row:selected) keys.insert(row.data().toString());
+        if (resolveStimulusEdit([this,batch,page,project,keys]{
+            if (project!=root) return;
+            if (currentPage()!=page) selectPage(page);
+            QSet<QString> live;
+            for (const auto& row:table->selectionModel()->selectedRows()) live.insert(row.data().toString());
+            if (live!=keys) {report("所选对象已变化，请重新选择后进入批量设置。");return;}
+            batch->click();
+        })) return;
         if (selected.isEmpty()) return report("请先选择输入信号");
         auto data=document.value("gui")["stim"].toArray();
         QList<int> indices;
@@ -1866,11 +1887,7 @@ void Window::initEditing(QVBoxLayout* body) {
     rows->editable=[this](int row,int col) {
         const int page=currentPage(), i=row-offset();
         if (busy || root.isEmpty() || i<0 || col>=fields(page).size()) return false;
-        if (page==Stimulus) {
-            const auto pin=document.value("gui")["stim"].toArray().at(i)["sig"];
-            for (const auto& locked:document.value("sync_meta")["stim_external"].toArray())
-                if (locked==pin) return false;
-        }
+        if (page==Stimulus) return false;
         if (page!=Cases) return true;
         const QJsonValue item=document.value("gui")["cases"].toArray().at(i);
         const auto m=item["meta"].toObject();
@@ -1995,35 +2012,116 @@ void Window::initStimulusPanel(QVBoxLayout* body) {
     stimulusPanel=new StimulusPage;
     stimulusPanel->hide();
     body->addWidget(stimulusPanel);
+    stimulusPanel->enteredNew=[this]{
+        if (currentPage()!=Stimulus) return;
+        const QSignalBlocker blocked(table->selectionModel());
+        table->selectionModel()->clear();
+        stimulusSelectionRoot=root;
+        stimulusSelectionPin.clear();
+        updateActions();
+    };
     stimulusPanel->apply=[this](int row,const QJsonObject& original,const QJsonObject& item){
-        if (busy || root.isEmpty() || currentPage()!=Stimulus) return;
-        auto data=document.value("gui")["stim"].toArray();
-        if (row>=0 && (row>=data.size() || data.at(row).toObject()!=original))
-            return report("激励配置已有变化，请重新打开该行");
-        for (qsizetype i=0;i<data.size();++i)
-            if (i!=row && data.at(i)["sig"]==item["sig"]) return report("该信号已有配置");
-        if (row>=0) change(Stimulus,"stim",item,row);
-        else {
-            const int next=data.size();
-            data.append(item);
-            change(Stimulus,"stim",data);
-            const auto index=proxy->mapFromSource(rows->index(next,0));
-            if (index.isValid()) {table->selectRow(index.row());table->scrollTo(index);}
+        if (busy || stale || root.isEmpty() || currentPage()!=Stimulus ||
+            stimulusPanel->sourceProject()!=root || stimulusPanel->sourceRevision()!=document.value("_revision")) {
+            report("激励草稿对应的工程或版本已变化，未写入。");
+            return false;
         }
-        report("已应用到工作区，尚未回写 SV");
+        auto data=document.value("gui")["stim"].toArray();
+        const auto protectedPins=document.value("sync_meta")["stim_external"].toArray();
+        if (row>=0 && (row>=data.size() || data.at(row).toObject()!=original)) {
+            report("激励配置已有变化，未写入；请核对当前编辑。");
+            return false;
+        }
+        const auto name=item.value("sig").toString();
+        if (!eligibleInput(document.value("dut").toObject(),name) || protectedPins.contains(name) ||
+            (row>=0 && protectedPins.contains(original.value("sig")))) {
+            report("只允许修改合法且未受保护的输入信号。");
+            return false;
+        }
+        for (qsizetype i=0;i<data.size();++i) if (i!=row && data.at(i)["sig"]==name) {
+            report("该信号已有配置。");
+            return false;
+        }
+        const auto prior=restoringStimulusSelection;
+        restoringStimulusSelection=true;
+        if (row>=0) change(Stimulus,"stim",item,row);
+        else {data.append(item);change(Stimulus,"stim",data);}
+        for (int i=0;i<proxy->rowCount();++i) {
+            const auto index=proxy->index(i,0);
+            if (index.data().toString()!=name) continue;
+            table->selectRow(i);
+            table->scrollTo(index);
+            break;
+        }
+        restoringStimulusSelection=prior;
+        const auto project=root;
+        QTimer::singleShot(0,this,[this,project]{
+            if (root==project && currentPage()==Stimulus) {syncStimulusPanel();updateActions();}
+        });
+        report("已应用到工作区，尚未回写 SV。");
+        return true;
     };
 }
 void Window::syncStimulusPanel() {
-    if (stimulusPanel && currentPage()==Stimulus) {
-        const auto row=proxy->mapToSource(table->currentIndex()).row();
-        stimulusPanel->sync(root,document,row);
+    if (!stimulusPanel || currentPage()!=Stimulus || restoringStimulusSelection) return;
+    const auto current=table->currentIndex().siblingAtColumn(0);
+    const auto target=current.data().toString();
+    const auto row=proxy->mapToSource(current).row();
+    if (stimulusPanel->sync(root,document,row)) {
+        stimulusSelectionRoot=root;
+        stimulusSelectionPin=target;
+        return;
     }
+    if (stimulusSelectionRoot!=root || target==stimulusSelectionPin) return;
+    const auto project=root;
+    auto selectSignal=[this](const QString& name) {
+        if (!name.isEmpty()) for (int i=0;i<proxy->rowCount();++i) {
+            const auto index=proxy->index(i,0);
+            if (index.data().toString()!=name) continue;
+            table->selectionModel()->setCurrentIndex(index,QItemSelectionModel::ClearAndSelect|QItemSelectionModel::Rows);
+            table->scrollTo(index);
+            return;
+        }
+        table->selectionModel()->clear();
+    };
+    const auto owner=stimulusPanel->sourceSignal();
+    auto restoreOwner=[this,project,owner,selectSignal] {
+        if (project!=root || currentPage()!=Stimulus || !stimulusPanel->editing() ||
+            stimulusPanel->sourceSignal()!=owner) return;
+        restoringStimulusSelection=true;
+        {
+            const QSignalBlocker blocked(table->selectionModel());
+            selectSignal(owner);
+        }
+        restoringStimulusSelection=false;
+        updateActions();
+    };
+    restoreOwner();
+    // Qt can finish the original mouse selection after emitting currentRowChanged.
+    // Reconcile the painted selected row after that event, not just currentIndex.
+    QTimer::singleShot(0,this,restoreOwner);
+    stimulusPanel->requestTransition([this,project,target,selectSignal]{
+        if (project!=root || currentPage()!=Stimulus) return;
+        selectSignal(target);
+        syncStimulusPanel();
+        updateActions();
+    });
+}
+void Window::focusStimulusEditor() {
+    if (stimulusPanel) stimulusPanel->focusEditor();
+}
+bool Window::resolveStimulusEdit(std::function<void()> continuation) {
+    if (!stimulusPanel || !stimulusPanel->editing()) return false;
+    if (currentPage()!=Stimulus) selectPage(Stimulus);
+    stimulusPanel->requestTransition(std::move(continuation));
+    return true;
 }
 void Window::configurePortStimulus(const QString& pin) {
-    if (busy || root.isEmpty() || !eligibleInput(document["dut"].toObject(),pin)) return;
+    if (busy || root.isEmpty() || !eligibleInput(document.value("dut").toObject(),pin)) return;
+    const auto project=root;
+    if (resolveStimulusEdit([this,project,pin]{if (root==project) configurePortStimulus(pin);})) return;
     selectPage(Stimulus);
     syncStimulusPanel();
-    if (stimulusPanel->editing()) return report("请先应用或取消当前激励编辑");
     for (int i=0;i<table->model()->rowCount();++i) {
         const auto index=table->model()->index(i,0);
         if (index.data().toString()==pin) {table->selectRow(i);table->scrollTo(index);break;}
@@ -2044,7 +2142,7 @@ void Window::updateActions() {
     const bool active=!root.isEmpty();
     const bool canAdd=active && editableTable(page);
     add->setEnabled(canAdd);
-    paste->setEnabled(canAdd);
+    paste->setEnabled(canAdd && page!=Stimulus);
     const auto selection=canAdd?table->selectionModel()->selectedRows():QModelIndexList{};
     if (page==Instructions) syncConditionPanel();
     if (stimulusPanel) stimulusPanel->setEnabled(active && page==Stimulus);
@@ -2062,7 +2160,10 @@ void Window::updateActions() {
     if (deleteSelection && deleteShortcut) {
         const QString text=QString("删除所选 (%1)").arg(selection.size());
         deleteSelection->setText(text);
-        deleteSelection->setToolTip(block.isEmpty()?QString("仅从草稿删除，可撤销；此操作不会直接删文件。"):block);
+        const bool pendingStimulus=page==Stimulus && stimulusPanel && stimulusPanel->editing();
+        deleteSelection->setToolTip(!block.isEmpty()?block:pendingStimulus?
+            QString("有未应用激励；先选择应用、放弃或留在当前项，再删除。"):
+            QString("仅从草稿删除，可撤销；此操作不会直接删文件。"));
         deleteSelection->setEnabled(deletable);
         deleteShortcut->setVisible(editableTable(page));
         deleteShortcut->setEnabled(deletable);
@@ -2148,19 +2249,7 @@ void Window::change(int page,const QString& key,const QJsonValue& next,int chang
 void Window::editCell(int row,int col,const QString& text) {
     const auto page=currentPage();
     const auto key=fieldKey(page), field=fields(page).at(col);
-    if (page==Stimulus) {
-        auto item=document.value("gui")[key].toArray().at(row).toObject();
-        if (field=="sig" && item[field]!=text) {
-            if (!delegate->inputs.contains(text)) return report("请选择合法输入");
-            for (const QJsonValue candidate:document.value("gui")["stim"].toArray())
-                if (candidate["sig"]==text) return report("该信号已有配置");
-            if (document.value("sync_meta")["stim_external"].toArray().contains(text))
-                return report("该信号已有只读手写约束");
-        }
-        item[field]=text;
-        if (field=="typ" && text=="rand") item["val"]="";
-        return change(page,key,item,row);
-    }
+    if (page==Stimulus) {focusStimulusEditor();return;}
     const auto old=document.value("gui")[key];
     if (page==Regression) {
         auto data=old.toObject();
@@ -2253,7 +2342,8 @@ QString Window::deleteBlocker(const QModelIndexList& selection) const {
     if (root.isEmpty() || !editableTable(page)) return "此页没有可删除的记录。";
     if (busy) return "当前运行或读取尚未结束。";
     if (selection.isEmpty()) return "请先选择要删除的可见行。";
-    if (pendingCaseInput() || configPanelEditing()) return "请先应用或取消未完成的编辑。";
+    if (pendingCaseInput() || (conditionPanel && conditionPanel->editing()) ||
+        (page!=Stimulus && stimulusPanel && stimulusPanel->editing())) return "请先应用或取消未完成的编辑。";
     const auto data=document.value("gui")[fieldKey(page)].toArray();
     for (const auto& viewIndex:selection) {
         const auto source=proxy->mapToSource(viewIndex);
@@ -2284,6 +2374,18 @@ void Window::requestDelete() {
     const auto blocked=deleteBlocker(selected);
     if (!blocked.isEmpty()) return report(blocked);
     const auto page=currentPage();
+    if (page==Stimulus) {
+        const auto project=root;
+        QSet<QString> keys;
+        for (const auto& row:selected) keys.insert(row.data().toString());
+        if (resolveStimulusEdit([this,project,keys]{
+            if (root!=project || currentPage()!=Stimulus) return;
+            QSet<QString> now;
+            for (const auto& row:table->selectionModel()->selectedRows()) now.insert(row.data().toString());
+            if (now!=keys) {report("所选对象已变化，请重新选择后删除。");return;}
+            requestDelete();
+        })) return;
+    }
     const auto field=fieldKey(page);
     const auto original=document.value("gui")[field].toArray();
     const auto project=root;
@@ -2357,6 +2459,11 @@ void Window::alterRows(bool erase,bool fromClipboard) {
     }
     const int page=currentPage();
     if (busy || root.isEmpty() || !editableTable(page)) return;
+    if (page==Stimulus) {
+        if (fromClipboard) report("激励列表只读；请在右侧配置或使用批量设置。");
+        else if (stimulusPanel) stimulusPanel->addSignal();
+        return;
+    }
     const auto key=fieldKey(page);
     const auto keys=fields(page);
     if (page==Cases && !erase) {

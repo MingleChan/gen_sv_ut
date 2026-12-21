@@ -17,6 +17,82 @@ QLabel* heading(const QString& text) {
     label->setTextFormat(Qt::PlainText);
     return label;
 }
+// Use the actual combo view for all entry points. A second completer popup
+// races the native list, steals Escape, and often replaces partially typed
+// input. Filtering the single model preserves both the text and cursor.
+class SignalPicker final : public QComboBox {
+public:
+    SignalPicker() {
+        setEditable(true);
+        catalog=new QStringListModel(this);
+        filter=new QSortFilterProxyModel(this);
+        filter->setSourceModel(catalog);
+        filter->setFilterCaseSensitivity(Qt::CaseInsensitive);
+        setModel(filter);
+        setCompleter(nullptr);
+        lineEdit()->installEventFilter(this);
+        view()->installEventFilter(this);
+        view()->viewport()->installEventFilter(this);
+        connect(lineEdit(),&QLineEdit::textEdited,this,[this](const QString& query){
+            setFilter(query);
+        });
+        connect(this,QOverload<int>::of(&QComboBox::activated),this,[this](int){
+            setFilter({});
+        });
+    }
+    void setChoices(const QStringList& names,const QString& shown,bool resetQuery) {
+        const int cursor=lineEdit()->cursorPosition();
+        const QSignalBlocker combo(this), input(lineEdit());
+        catalog->setStringList(names);
+        if (resetQuery) filter->setFilterFixedString({});
+        setCurrentIndex(findText(shown,Qt::MatchExactly | Qt::MatchCaseSensitive));
+        setEditText(shown);
+        lineEdit()->setCursorPosition(qMin(cursor,int(shown.size())));
+    }
+    int available() const {return catalog->rowCount();}
+    void showPopup() override {
+        if (view()->isVisible() || filter->rowCount()==0) return;
+        QComboBox::showPopup();
+    }
+protected:
+    bool eventFilter(QObject* watched,QEvent* event) override {
+        if (watched==lineEdit() && event->type()==QEvent::MouseButtonRelease) {
+            const auto* mouse=static_cast<QMouseEvent*>(event);
+            if (mouse->button()==Qt::LeftButton) {
+                // Defer until the opening click is fully released.
+                QTimer::singleShot(0,this,[this]{if (isVisible() && isEnabled()) showPopup();});
+            }
+        }
+        if (event->type()==QEvent::KeyPress) {
+            const auto* key=static_cast<QKeyEvent*>(event);
+            if (key->key()==Qt::Key_Down && key->modifiers().testFlag(Qt::AltModifier)) {
+                if (isEnabled()) showPopup();
+                return true;
+            }
+            if (watched!=lineEdit() && view()->isVisible() &&
+                (key->key()==Qt::Key_Backspace || key->key()==Qt::Key_Delete ||
+                 (!key->text().isEmpty() && key->text().at(0).isPrint() &&
+                  !(key->modifiers()&(Qt::ControlModifier|Qt::AltModifier|Qt::MetaModifier))))) {
+                QKeyEvent typed(QEvent::KeyPress,key->key(),key->modifiers(),key->text(),key->isAutoRepeat());
+                QCoreApplication::sendEvent(lineEdit(),&typed);
+                return true;
+            }
+        }
+        return QComboBox::eventFilter(watched,event);
+    }
+private:
+    void setFilter(const QString& query) {
+        const auto text=lineEdit()->text();
+        const auto cursor=lineEdit()->cursorPosition();
+        const QSignalBlocker combo(this), input(lineEdit());
+        filter->setFilterFixedString(query.trimmed());
+        setCurrentIndex(findText(text,Qt::MatchExactly | Qt::MatchCaseSensitive));
+        setEditText(text);
+        lineEdit()->setCursorPosition(qMin(cursor,int(text.size())));
+    }
+    QStringListModel* catalog=nullptr;
+    QSortFilterProxyModel* filter=nullptr;
+};
 }
 StimulusPage::StimulusPage(QWidget* parent):QWidget(parent) {
     setObjectName("stimQuick");
@@ -43,7 +119,7 @@ StimulusPage::StimulusPage(QWidget* parent):QWidget(parent) {
     auto identityContent=new QHBoxLayout(identityFrame);
     identityContent->setContentsMargins(5,0,5,0);
     identityContent->setSpacing(6);
-    pin=new QComboBox;
+    pin=new SignalPicker;
     pin->setObjectName("stimSignal");
     pin->setProperty("configCode",true);
     pin->setEditable(true);
@@ -51,10 +127,6 @@ StimulusPage::StimulusPage(QWidget* parent):QWidget(parent) {
     pin->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     pin->setMinimumContentsLength(10);
     pin->setFixedHeight(36);
-    pin->setCompleter(new QCompleter(pin->model(),pin));
-    pin->completer()->setCaseSensitivity(Qt::CaseInsensitive);
-    pin->completer()->setFilterMode(Qt::MatchContains);
-    pin->completer()->setCompletionMode(QCompleter::PopupCompletion);
     pinLabel->setBuddy(pin);
     identityContent->addWidget(pin,1);
     pinDetails=heading({});
@@ -142,7 +214,7 @@ StimulusPage::StimulusPage(QWidget* parent):QWidget(parent) {
     range->addLayout(bounds);
     outer->addWidget(rangeBox);
     rangeBox->hide();
-    connect(rangeButton,&QPushButton::clicked,this,&StimulusPage::showRange);
+    connect(rangeButton,&QPushButton::clicked,this,[this]{showRange();});
 
     probBox=new QWidget;
     auto probability=new QVBoxLayout(probBox);
@@ -252,16 +324,42 @@ StimulusPage::StimulusPage(QWidget* parent):QWidget(parent) {
     footer->addWidget(cancel);
     footer->addWidget(applyButton);
     outer->addLayout(footer);
-    connect(cancel,&QPushButton::clicked,this,[this]{load(selected);});
+    decision=new QWidget;
+    decision->setObjectName("stimTransition");
+    auto transitionBox=new QVBoxLayout(decision);
+    transitionBox->setContentsMargins(0,4,0,0);
+    auto decisionHint=heading("当前激励有未应用的输入。先选择如何处理，再继续刚才的操作。");
+    decisionHint->setWordWrap(true);
+    transitionBox->addWidget(decisionHint);
+    auto choices=new QHBoxLayout;
+    applyTransition=button("应用后切换","stimTransitionApply");
+    auto discard=button("放弃后切换","stimTransitionDiscard");
+    auto stay=button("留在当前项","stimTransitionStay");
+    for (auto* b:{applyTransition,discard,stay}) choices->addWidget(b);
+    choices->addStretch(1);
+    transitionBox->addLayout(choices);
+    outer->insertWidget(outer->count()-1,decision);
+    decision->hide();
+    connect(stay,&QPushButton::clicked,this,[this]{clearTransition();});
+    connect(discard,&QPushButton::clicked,this,[this]{
+        auto action=std::move(transition);
+        clearTransition();
+        discardCurrent();
+        if (action) action();
+    });
+    connect(applyTransition,&QPushButton::clicked,this,[this]{
+        if (!commitCurrent()) return;
+        auto action=std::move(transition);
+        clearTransition();
+        if (action) action();
+    });
+    connect(cancel,&QPushButton::clicked,this,[this]{clearTransition();discardCurrent();});
     connect(applyButton,&QPushButton::clicked,this,[this]{
-        if (applyButton->isEnabled() && apply) apply(current,original,staged);
+        if (commitCurrent()) clearTransition();
     });
     connect(pin,&QComboBox::currentTextChanged,this,[this]{
         if (syncing) return;
-        if (mode==Range) {showRange();return;}
-        if (mode==Probability && width()!=1) {
-            mode=Manual; value->clear(); type->setCurrentText("rand");
-        }
+        if (mode==Range && width()>0 && width()!=presetWidth) {showRange(false);return;}
         update();
     });
     connect(pin,&QComboBox::activated,this,[this]{touched=true;update();});
@@ -274,57 +372,179 @@ StimulusPage::StimulusPage(QWidget* parent):QWidget(parent) {
 }
 QString StimulusPage::signal() const {return pin->currentText().trimmed();}
 int StimulusPage::width() const {return stimulus::presetWidth(dut,signal());}
-void StimulusPage::sync(const QString& project,const QJsonObject& doc,int row) {
-    const auto newRows=doc["gui"]["stim"].toArray();
-    const auto newDut=doc["dut"].toObject();
-    QStringList protect;
-    for (const auto& item:doc["sync_meta"]["stim_external"].toArray()) protect<<item.toString();
-    const bool dataChanged=project!=root || newDut!=dut || newRows!=rows || protect!=protectedNames;
-    const bool selectionChanged=row!=selected;
-    root=project; rows=newRows; dut=newDut; protectedNames=protect; selected=row;
-    if (dataChanged || (selectionChanged && !dirty)) load(row);
-    else if (selectionChanged) problem->setText("正在编辑 "+signal()+"；应用或取消后切换配置");
+int StimulusPage::sourcePosition(const QJsonArray& candidates) const {
+    const auto key=sourceSignal();
+    if (key.isEmpty()) return -1;
+    int result=-1;
+    for (int i=0;i<candidates.size();++i) if (candidates.at(i)["sig"]==key) {
+        if (result>=0) return -1;
+        result=i;
+    }
+    return result;
 }
-void StimulusPage::addSignal() {
-    if (dirty) {problem->setText("请先应用或取消当前配置");return;}
-    load(-1);
-    pin->setFocus();
-    pin->showPopup();
-}
-bool StimulusPage::configureSignal(const QString& name) {
-    if (dirty) {problem->setText("请先应用或取消当前配置");return false;}
-    for (qsizetype i=0;i<rows.size();++i) if (rows.at(i)["sig"]==name) {
-        load(i);
-        pin->setFocus();
+bool StimulusPage::sync(const QString& project,const QJsonObject& doc,int row) {
+    if (submitting) {
+        deferredSync=Refresh{project,doc,row};
         return true;
     }
-    if (!portNames(dut,true).contains(name) || protectedNames.contains(name)) return false;
-    load(-1);
-    pin->setCurrentText(name);
-    touched=true;
-    update();
-    pin->setFocus();
+    const auto newRows=doc["gui"]["stim"].toArray();
+    const auto newDut=doc["dut"].toObject();
+    const auto newRevision=doc["_revision"];
+    QStringList protect;
+    for (const QJsonValue item:doc["sync_meta"]["stim_external"].toArray()) protect<<item.toString();
+    const bool dataChanged=project!=root || newRevision!=revision || newDut!=dut || newRows!=rows || protect!=protectedNames;
+    const bool selectionChanged=row!=selected;
+    if (dirty) {
+        if (project!=root) return false;
+        const auto source=sourcePosition(newRows);
+        const auto valid=original.isEmpty() || (source>=0 && newRows.at(source).toObject()==original);
+        if (!valid || originalRevision!=newRevision || newDut!=dut ||
+            protect.contains(sourceSignal()) || protect.contains(signal())) {
+            ownerChanged=true;
+            latestConflict=Refresh{project,doc,row};
+            update();
+            return false;
+        }
+        const auto previousSelection=selected>=0 && selected<rows.size()?rows.at(selected)["sig"].toString():QString{};
+        const auto nextSelection=row>=0 && row<newRows.size()?newRows.at(row)["sig"].toString():QString{};
+        if (nextSelection!=previousSelection) return false;
+        if (newRows!=rows || protect!=protectedNames) {
+            rows=newRows;protectedNames=protect;
+            current=source;
+            refreshChoices();
+            update();
+        }
+        selected=row;
+        return true;
+    }
+    root=project; rows=newRows; dut=newDut; protectedNames=protect;revision=newRevision;
+    selected=row;
+    if (dataChanged || selectionChanged || ownerChanged) load(row);
     return true;
+}
+void StimulusPage::clearTransition() {
+    transition={};
+    decision->hide();
+}
+void StimulusPage::updateDecision() {
+    if (!transition) return;
+    applyTransition->setEnabled(applyButton->isEnabled());
+}
+void StimulusPage::requestTransition(std::function<void()> action) {
+    clearTransition();
+    if (!dirty) {if (action) action();return;}
+    transition=std::move(action);
+    if (!transition) return;
+    updateDecision();
+    decision->show();
+    QTimer::singleShot(0,this,[this]{
+        if (decision->isHidden()) return;
+        for (auto* parent=parentWidget();parent;parent=parent->parentWidget())
+            if (auto* scroll=qobject_cast<QScrollArea*>(parent)) {
+                scroll->ensureWidgetVisible(decision,4,8);
+                break;
+            }
+    });
+}
+bool StimulusPage::commitCurrent() {
+    if (!applyButton->isEnabled() || !apply || submitting) return false;
+    const auto proposed=staged;
+    // A Window refresh is synchronous on undo-stack changes. Adopt it only
+    // after the host confirms the exact staged document was accepted.
+    submitting=true;
+    deferredSync.reset();
+    const bool accepted=apply(current,original,proposed);
+    submitting=false;
+    if (!accepted) {
+        deferredSync.reset();
+        ownerChanged=true;
+        update();
+        return false;
+    }
+    auto refresh=std::move(deferredSync);
+    deferredSync.reset();
+    touched=dirty=false;
+    ownerChanged=false;
+    latestConflict.reset();
+    if (refresh) {
+        sync(refresh->project,refresh->document,refresh->row);
+        // In a same-row refresh a host may redraw before moving its proxy
+        // selection after a rename. Prefer the newly bound identity.
+        for (int i=0;i<rows.size();++i) if (rows.at(i)["sig"]==proposed.value("sig")) {
+            selected=i;
+            load(i);
+            return true;
+        }
+        // A refresh without the committed identity must not invent a row.
+        return true;
+    }
+    const int output=current>=0?current:int(rows.size());
+    if (current>=0 && current<rows.size()) rows[current]=proposed;
+    else rows.append(proposed);
+    load(output);
+    return true;
+}
+void StimulusPage::discardCurrent() {
+    touched=dirty=false;
+    const auto refresh=std::move(latestConflict);
+    latestConflict.reset();
+    if (refresh) {
+        ownerChanged=true;
+        // Keep the former owner's row when still present, rather than the
+        // row previously attempted before the inline choice.
+        const auto source=sourcePosition(refresh->document["gui"]["stim"].toArray());
+        sync(refresh->project,refresh->document,source>=0?source:refresh->row);
+    } else load(selected);
+}
+void StimulusPage::focusEditor() {
+    if (pin->isEnabled()) pin->setFocus(Qt::OtherFocusReason);
+}
+void StimulusPage::addSignal() {
+    requestTransition([this]{
+        selected=-1;
+        load(-1);
+        if (enteredNew) enteredNew();
+        focusEditor();
+        pin->showPopup();
+    });
+}
+bool StimulusPage::configureSignal(const QString& name) {
+    if (!portNames(dut,true).contains(name) || protectedNames.contains(name)) return false;
+    requestTransition([this,name]{
+        for (int i=0;i<rows.size();++i) if (rows.at(i)["sig"]==name) {
+            load(i);
+            focusEditor();
+            return;
+        }
+        if (!portNames(dut,true).contains(name) || protectedNames.contains(name)) return;
+        selected=-1;
+        load(-1);
+        if (enteredNew) enteredNew();
+        pin->setCurrentText(name);
+        touched=true;
+        update();
+        focusEditor();
+    });
+    return true;
+}
+void StimulusPage::refreshChoices(bool resetQuery) {
+    auto available=portNames(dut,true);
+    for (int i=0;i<rows.size();++i)
+        if (i!=current) available.removeAll(rows.at(i)["sig"].toString());
+    for (const auto& blocked:protectedNames) available.removeAll(blocked);
+    static_cast<SignalPicker*>(pin)->setChoices(available,resetQuery?sourceSignal():pin->currentText(),resetQuery);
+    pin->lineEdit()->setPlaceholderText(available.isEmpty()?"没有可配置的输入信号":"从下拉列表选择未配置的输入");
+    pin->setToolTip(available.isEmpty()?"没有未配置、可编辑的输入信号":QString{});
 }
 void StimulusPage::load(int row) {
     syncing=true;
     current=row>=0 && row<rows.size()?row:-1;
     original=current>=0?rows.at(current).toObject():QJsonObject{};
-    const auto currentPin=original["sig"].toString();
-    QStringList choices;
-    auto available=portNames(dut,true);
-    for (qsizetype i=0;i<rows.size();++i)
-        if (i!=current) available.removeAll(rows.at(i)["sig"].toString());
-    for (const auto& protectedName:protectedNames)
-        if (protectedName!=currentPin) available.removeAll(protectedName);
-    pin->clear();
-    if (!currentPin.isEmpty() && !available.contains(currentPin)) choices<<currentPin;
-    choices.append(available);
-    pin->addItems(choices);
-    if (currentPin.isEmpty()) {
-        pin->setCurrentIndex(-1);
-        pin->lineEdit()->setPlaceholderText("从下拉列表选择未配置的输入");
-    } else pin->setCurrentText(currentPin);
+    originalRevision=revision;
+    ownerChanged=false;
+    latestConflict.reset();
+    presetWidth=0;
+    refreshChoices(true);
     mode=Manual;
     type->setCurrentText(original["typ"].toString().isEmpty()?"rand":original["typ"].toString());
     value->setText(original["val"].toString()); writeMode->setCurrentIndex(0);
@@ -344,9 +564,11 @@ void StimulusPage::setPattern(const QString& kind,const QString& text) {
     syncing=false;
     update();
 }
-void StimulusPage::showRange() {
+void StimulusPage::showRange(bool reset) {
     if (width()<1) {update();return;}
-    mode=Range; touched=true;
+    mode=Range;
+    if (reset) touched=true;
+    presetWidth=width();
     syncing=true;
     const auto max=unsignedDecimalLimit(width());
     const QString mid=width()==1?"1":stimulus::greaterByOne(unsignedDecimalLimit(width()-1));
@@ -359,7 +581,7 @@ void StimulusPage::showRange() {
     add(mid,max);
     if(presets.isEmpty()) add("0",max);
     while (auto item=ranges->takeAt(0)) {
-        if (item->widget()) item->widget()->deleteLater();
+        if (auto* old=item->widget()) {old->hide();old->deleteLater();}
         delete item;
     }
     for (const auto& [a,b]:presets) {
@@ -379,9 +601,11 @@ void StimulusPage::showRange() {
     connect(customRange,&QPushButton::clicked,lower,[this]{lower->setFocus();lower->selectAll();});
     ranges->addWidget(customRange);
     ranges->addStretch(1);
-    lower->setText("0");
-    upper->setText(presets.front().second);
-    writeMode->setCurrentIndex(0);
+    if (reset) {
+        lower->setText("0");
+        upper->setText(presets.front().second);
+        writeMode->setCurrentIndex(0);
+    }
     syncing=false;
     update();
 }
@@ -442,15 +666,20 @@ void StimulusPage::update() {
                          "仅适用于 1 位输入；多位值使用高级 dist 权重");
     boundary->setEnabled(rangeButton->isEnabled());
     pattern->setEnabled(allowed && !protectedPin);
-    dirty=false;
-    pending->setVisible(false);
+    // Invalid input is still user input. Do not treat failed validation as
+    // permission to reset or transition the editor.
+    dirty=touched;
+    pending->setVisible(dirty);
+    staged={};
     problem->setVisible(!root.isEmpty());
     applyButton->setEnabled(false);
     preview->clear();
-    if (root.isEmpty()) {problem->clear();return;}
+    if (root.isEmpty()) {problem->clear();updateDecision();return;}
     try {
+        if (ownerChanged) throw std::runtime_error("工程版本或原始信号配置已经变化；输入保留，请核对后放弃或另行复制。");
         if (protectedPin) throw std::runtime_error("手写约束，只读；请在原始 SV 中修改");
-        if (name.isEmpty()) throw std::runtime_error("请选择输入信号");
+        if (name.isEmpty()) throw std::runtime_error(static_cast<SignalPicker*>(pin)->available()?
+            "请选择输入信号":"没有未配置、可编辑的输入信号");
         if (!allowed) throw std::runtime_error("只能配置非时钟、非复位的输入");
         for (qsizetype i=0;i<rows.size();++i)
             if (i!=current && rows.at(i)["sig"]==name) throw std::runtime_error("这个信号已有配置，请选择该行");
@@ -510,12 +739,14 @@ void StimulusPage::update() {
         }
         problem->setText(note);
         problem->setVisible(!note.isEmpty());
-        if (!value->isModified() && mode==Manual && samePin && original["typ"]==kind && original["val"]==value->text())
-            return;
-        staged={{"sig",name},{"typ",kind},{"val",text}};
-        dirty=touched && staged!=original;
+        staged=original;
+        staged["sig"]=name;staged["typ"]=kind;staged["val"]=text;
+        const bool unchangedRaw=mode==Manual && writeMode->currentIndex()==0 && samePin &&
+            original["typ"]==type->currentText() && original["val"].toString()==value->text();
+        dirty=touched && !unchangedRaw && staged!=original;
         applyButton->setEnabled(dirty);
         pending->setVisible(dirty);
     } catch (const std::exception& e) {problem->show();problem->setText(QString::fromUtf8(e.what()));}
+    updateDecision();
 }
 }

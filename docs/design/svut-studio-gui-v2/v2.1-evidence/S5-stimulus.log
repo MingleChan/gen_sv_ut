@@ -1,0 +1,12 @@
+v21-s5-green-2.log:S5 before/after 2 table QSize(442, 548) left/right bottom 728 728
+v21-s5-green-2.log:S5 narrow drag 2 QList(354, 0, 570) QList(294, 0, 630)
+v21-s5-green-50.log:S5 before/after 50 table QSize(442, 548) left/right bottom 728 728
+v21-s5-green-50.log:S5 narrow drag 50 QList(354, 0, 570) QList(294, 0, 630)
+      Start 20: stimulus_layout_2
+16/34 Test #20: stimulus_layout_2 ................   Passed    0.52 sec
+      Start 21: stimulus_layout_50
+19/34 Test #21: stimulus_layout_50 ...............   Passed    0.66 sec
+34/34 Test #18: stimulus_draft ...................   Passed    1.22 sec
+97% tests passed, 1 tests failed out of 34
+1/1 Test #29: desktop ..........................   Passed    4.45 sec
+100% tests passed out of 1
