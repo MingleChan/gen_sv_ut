@@ -91,15 +91,33 @@ int main(int argc,char** argv) {
     QTest::mouseClick(clear,Qt::LeftButton); // Incomplete parser line must survive too.
     CHECK(console->toPlainText().isEmpty());
     feed("SS\n"+second+"tc_carry SEED=00102 : FAIL\n[TB_TOP] SIMULATION PASS | marker\n");
-    QTest::qWait(100);
-    CHECK(console->toPlainText().contains("line 9999") && !console->toPlainText().contains("line 42\n"));
     auto* scroll=console->verticalScrollBar();
-    CHECK(scroll->maximum()>30 && scroll->value()==scroll->maximum());
+    CHECK(QTest::qWaitFor([&]{
+        return scroll->isVisible() && scroll->maximum()>30 && scroll->value()==scroll->maximum() &&
+               console->toPlainText().contains("line 9999");
+    },3000));
+    CHECK(!console->toPlainText().contains("line 42\n"));
     // Real page-step click on the vertical scrollbar pauses follow even
     // while new chunks arrive. The display-only clear controls must not
     // affect logical results, the parser, raw tail or files.
-    auto scrollPosition=QPoint(scroll->width()/2,scroll->height()/2);
-    QTest::mouseClick(scroll,Qt::LeftButton,Qt::NoModifier,scrollPosition);
+    const auto clickPageUp=[&]{
+        // Geometry can change when results appear or we return from evidence.
+        // Click the style's actual page-up track, never the thumb or a stale point.
+        QStyleOptionSlider option;
+        option.initFrom(scroll);
+        option.orientation=Qt::Vertical;
+        option.minimum=scroll->minimum();
+        option.maximum=scroll->maximum();
+        option.pageStep=scroll->pageStep();
+        option.sliderPosition=scroll->sliderPosition();
+        option.sliderValue=scroll->value();
+        const auto track=scroll->style()->subControlRect(QStyle::CC_ScrollBar,&option,
+                                                        QStyle::SC_ScrollBarSubPage,scroll);
+        if (track.isEmpty() || !scroll->visibleRegion().contains(track.center())) return false;
+        QTest::mouseClick(scroll,Qt::LeftButton,Qt::NoModifier,track.center());
+        return true;
+    };
+    CHECK(clickPageUp());
     CHECK(scroll->value()<scroll->maximum() && !follow->isChecked());
     const int paused=scroll->value();
     feed("arrived while reading\n");
@@ -118,7 +136,7 @@ int main(int argc,char** argv) {
     CHECK(scroll->value()<=paused);
     QTest::mouseClick(follow,Qt::LeftButton,Qt::NoModifier,QPoint(6,follow->height()/2));
     CHECK(follow->isChecked() && scroll->value()==scroll->maximum());
-    QTest::mouseClick(scroll,Qt::LeftButton,Qt::NoModifier,scrollPosition);
+    CHECK(clickPageUp());
     CHECK(scroll->value()<scroll->maximum());
     QTest::mouseClick(bottom,Qt::LeftButton);
     CHECK(scroll->value()==scroll->maximum());
