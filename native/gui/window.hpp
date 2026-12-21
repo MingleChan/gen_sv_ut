@@ -73,6 +73,15 @@ private:
     void change(int page,const QString& key,const QJsonValue& next,int changedRow=-1);
     void editCell(int row,int col,const QString& value);
     void alterRows(bool remove,bool paste);
+    QString deleteBlocker(const QModelIndexList& selected) const;
+    void requestDelete();
+    void clearDeletion();
+    QAction* deleteSelection=nullptr;
+    QPushButton* deleteShortcut=nullptr;
+    QFrame* deleteImpact=nullptr;
+    QLabel* deleteTargets=nullptr;
+    std::function<void()> confirmDeletion;
+
     void copyRows();
     void caseEditor();
     void initCaseControls(QToolBar*);

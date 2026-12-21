@@ -1000,8 +1000,6 @@ void Window::appendCaseActions(QMenu& menu,const QModelIndex& index) {
     menu.addSeparator();
     auto pasteCase=menu.addAction("粘贴并校验用例配置",paste,&QPushButton::click);
     pasteCase->setEnabled(paste->isEnabled()&&!caseFormOpen);
-    auto removeCase=menu.addAction("从草稿删除",remove,&QPushButton::click);
-    removeCase->setEnabled(remove->isEnabled()&&!caseFormOpen);
 }
 
 void Window::initCaseModelPane(QVBoxLayout* layout) {

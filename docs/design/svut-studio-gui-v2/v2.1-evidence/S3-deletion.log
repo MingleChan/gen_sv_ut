@@ -1,0 +1,11 @@
+PASS S3 ADD with two associated tests cannot be deleted
+PASS S3 mouse button removes only the unbound draft instruction
+PASS S3 undo restores NOP
+PASS S3 table-focused Delete removes only the listed stimulus
+PASS S3 selected subset opens visible impact, changes nothing yet
+PASS S3 cancelling a batch leaves rows
+PASS S3 batch deletes only the two filtered rows
+PASS S3 undo restores both original rows
+PASS S3 redo removes the same rows
+PASS S3 no disk writes in tested operations
+PASS S3 mixed selection with built-in/handwritten case cannot be removed

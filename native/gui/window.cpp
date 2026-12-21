@@ -791,6 +791,37 @@ Window::Window() {
     connect(follow,&QPushButton::clicked,this,&Window::followSelection);
     initCaseModelPane(codeLayout);
     initConfigSurface(body,tools);
+    deleteShortcut=new QPushButton;
+    deleteShortcut->setObjectName("deleteSelected");
+    deleteShortcut->hide();
+    tools->addWidget(deleteShortcut);
+    deleteSelection=new QAction(this);
+    deleteSelection->setObjectName("deleteSelectionCommand");
+    connect(deleteSelection,&QAction::triggered,this,&Window::requestDelete);
+    connect(deleteShortcut,&QPushButton::clicked,deleteSelection,&QAction::trigger);
+    deleteImpact=new QFrame;
+    deleteImpact->setObjectName("deleteImpact");
+    auto impact=new QHBoxLayout(deleteImpact);
+    impact->setContentsMargins(10,5,10,5);
+    deleteTargets=label("deleteTargets");
+    deleteTargets->setWordWrap(true);
+    impact->addWidget(deleteTargets,1);
+    auto noDelete=new QPushButton("取消");
+    noDelete->setObjectName("cancelDeletion");
+    auto yesDelete=new QPushButton("从草稿删除");
+    yesDelete->setObjectName("confirmDeletion");
+    impact->addWidget(noDelete);
+    impact->addWidget(yesDelete);
+    body->insertWidget(3,deleteImpact);
+    deleteImpact->hide();
+    connect(noDelete,&QPushButton::clicked,this,&Window::clearDeletion);
+    connect(yesDelete,&QPushButton::clicked,this,[this]{
+        // Release the stored plan before performing it so repeat events cannot
+        // execute it twice. Validation in the captured plan precedes mutation.
+        auto action=std::move(confirmDeletion);
+        clearDeletion();
+        if (action) action();
+    });
     split->setSizes({125,370,370});
     auto footer=new QFrame;
     footer->setObjectName("footer");
@@ -1259,6 +1290,7 @@ void Window::dispatchRun(const QStringList& registeredNames,bool regression,bool
 
 void Window::showPage(int page) {
     if (page<0) return;
+    clearDeletion();
     restoreRunSurface();
     rememberView();
     viewState->flush();
@@ -2001,20 +2033,25 @@ void Window::updateActions() {
     if (page==Instructions) syncConditionPanel();
     if (stimulusPanel) stimulusPanel->setEnabled(active && page==Stimulus);
     updateConfigContext();
-    bool deletable=canAdd && !selection.isEmpty();
+    const auto block=deleteBlocker(selection);
+    const bool deletable=block.isEmpty();
     bool configurable=false;
     if (page==Cases) {
         const auto cases=document.value("gui")["cases"].toArray();
         for (const auto& index : selection) {
             const int i=proxy->mapToSource(index).row()-offset();
             configurable=selection.size()==1 && i>=0 && i<cases.size();
-            if (i<0 || i>=cases.size() || cases.at(i)["meta"]["origin"]=="external") deletable=false;
         }
     }
-    if (page==Stimulus) {
-        const auto protectedPins=document.value("sync_meta")["stim_external"].toArray();
-        for (const auto& index:selection)
-            if (protectedPins.contains(index.data().toString())) deletable=false;
+    if (deleteSelection && deleteShortcut) {
+        const QString text=QString("删除所选 (%1)").arg(selection.size());
+        deleteSelection->setText(text);
+        deleteSelection->setToolTip(block.isEmpty()?QString("仅从草稿删除，可撤销；此操作不会直接删文件。"):block);
+        deleteSelection->setEnabled(deletable);
+        deleteShortcut->setVisible(editableTable(page));
+        deleteShortcut->setEnabled(deletable);
+        deleteShortcut->setText(text);
+        deleteShortcut->setToolTip(deleteSelection->toolTip());
     }
     edit->setEnabled(configurable);
     updateCaseControls();
@@ -2117,6 +2154,38 @@ void Window::editCell(int row,int col,const QString& text) {
         const int i=row-offset();
         auto data=old.toArray();
         auto item=data.at(i).toObject();
+        if (page==Instructions && field=="name" && item["name"].toString()!=text) {
+            const auto oldName=item["name"].toString();
+            const auto newName=text.trimmed();
+            if (newName.isEmpty()) return report("指令名不能为空。");
+            for (int n=0;n<data.size();++n) if (n!=i && data.at(n)["name"].toString().compare(newName,Qt::CaseInsensitive)==0)
+                return report("指令名已使用。");
+            if (pendingCaseInput() || configPanelEditing()) return report("请先应用或取消未完成的编辑。");
+            const auto before=document.value("gui").toObject();
+            auto after=before;
+            auto cases=before.value("cases").toArray();
+            for (int n=0;n<cases.size();++n) {
+                auto tc=cases.at(n).toObject();
+                if (tc["kind"].toString()!=oldName || oldName.isEmpty()) continue;
+                if (tc.value("meta")["origin"]=="external" || tc.value("meta")["rm_shared"].toBool())
+                    return report("指令仍关联手写或共享 RM 的用例 "+tc["name"].toString()+"；请先安全换绑。");
+                tc["kind"]=newName;
+                cases[n]=tc;
+            }
+            item[field]=newName;
+            data[i]=item;
+            after["instrs"]=data;
+            after["cases"]=cases;
+            history->push(new Change([this,before,after,i](bool forward){
+                document["gui"]=forward?after:before;
+                if (currentPage()!=Instructions) selectPage(Instructions);
+                else showPage(Instructions);
+                const auto mapped=proxy->mapFromSource(rows->index(i,0));
+                if (mapped.isValid()) { table->selectRow(mapped.row()); table->scrollTo(mapped); }
+                else report("指令被筛选隐藏；清除筛选后查看。");
+            }));
+            return;
+        }
         if (page==Cases && field=="name") {
             const auto normalized=normalizedCaseName(text);
             static const QRegularExpression legal("^[a-z][a-z0-9_]*$");
@@ -2163,8 +2232,115 @@ void Window::copyRows() {
     QApplication::clipboard()->setMimeData(mime);
 }
 
+QString Window::deleteBlocker(const QModelIndexList& selection) const {
+    const auto page=currentPage();
+    if (root.isEmpty() || !editableTable(page)) return "此页没有可删除的记录。";
+    if (busy) return "当前运行或读取尚未结束。";
+    if (selection.isEmpty()) return "请先选择要删除的可见行。";
+    if (pendingCaseInput() || configPanelEditing()) return "请先应用或取消未完成的编辑。";
+    const auto data=document.value("gui")[fieldKey(page)].toArray();
+    for (const auto& viewIndex:selection) {
+        const auto source=proxy->mapToSource(viewIndex);
+        const auto i=source.row()-offset();
+        if (!source.isValid() || i<0 || i>=data.size()) return "所选包含内置或失效记录。";
+        const auto item=data.at(i).toObject();
+        if (item["meta"]["origin"]=="external") return "所选包含不可删除的手写记录。";
+        if (page==Stimulus && document.value("sync_meta")["stim_external"].toArray().contains(item["sig"]))
+            return "所选包含只读手写约束。";
+        if (page==Instructions) {
+            const auto name=item["name"].toString();
+            QStringList references;
+            for (const QJsonValue tc:document.value("gui")["cases"].toArray())
+                if (tc["kind"].toString()==name && !name.isEmpty()) references<<tc["name"].toString();
+            if (!references.isEmpty()) return "指令 "+name+" 仍关联 "+references.join("、")+"；请先在测试用例页换绑。";
+        }
+    }
+    return {};
+}
+
+void Window::clearDeletion() {
+    confirmDeletion={};
+    if (deleteImpact) deleteImpact->hide();
+}
+
+void Window::requestDelete() {
+    const auto selected=table->selectionModel()->selectedRows();
+    const auto blocked=deleteBlocker(selected);
+    if (!blocked.isEmpty()) return report(blocked);
+    const auto page=currentPage();
+    const auto field=fieldKey(page);
+    const auto original=document.value("gui")[field].toArray();
+    const auto project=root;
+    const auto revision=document.value("_revision");
+    const auto originalGui=document.value("gui");
+    QStringList names;
+    QList<int> removeRows;
+    QSet<QString> registrations;
+    bool needsConfirmation=selected.size()>1 || !originalGui["draft"].toBool();
+    for (const auto& index:selected) {
+        const auto source=proxy->mapToSource(index).row()-offset();
+        removeRows<<source;
+        const auto item=original.at(source).toObject();
+        const auto text=index.siblingAtColumn(0).data().toString();
+        names<<(text.isEmpty()?QString("未命名行 %1").arg(source+1):text);
+        if (page==Cases) {
+            const auto reg=caseRegistration(item);
+            if (!reg.isEmpty()) {
+                registrations.insert(caseKey(index));
+                const auto identity=caseIdentities.value(reg).toObject();
+                needsConfirmation |= !identity.isEmpty() && identity.value("name").toString()==reg;
+            }
+        }
+    }
+    std::sort(removeRows.begin(),removeRows.end(),std::greater<int>());
+    auto apply=[this,page,field,project,revision,originalGui,original,removeRows,registrations]{
+        const auto selected=table->selectionModel()->selectedRows();
+        QList<int> current;
+        for (const auto& index:selected) current<<proxy->mapToSource(index).row()-offset();
+        std::sort(current.begin(),current.end(),std::greater<int>());
+        if (current!=removeRows || !deleteBlocker(selected).isEmpty() || root!=project || currentPage()!=page || document.value("_revision")!=revision ||
+            document.value("gui")!=originalGui || busy || stale || pendingCaseInput() || configPanelEditing()) {
+            report("工程或草稿已变化，删除未执行；请重新选择。");
+            return;
+        }
+        auto next=original;
+        for (int i:removeRows) next.removeAt(i);
+        const auto previousChecks=checkedCases;
+        auto nextChecks=previousChecks;
+        for (const auto& reg:registrations) nextChecks.remove(reg);
+        history->push(new Change([this,page,field,original,next,removeRows,previousChecks,nextChecks](bool forward){
+            auto gui=document.value("gui").toObject();
+            gui[field]=forward?next:original;
+            document["gui"]=gui;
+            if (page==Cases) checkedCases=forward?nextChecks:previousChecks;
+            if (currentPage()!=page) selectPage(page);
+            else showPage(page);
+            if (!forward) {
+                QItemSelection selection;
+                for (int i:removeRows) {
+                    const auto first=proxy->mapFromSource(rows->index(i+offset(),0));
+                    if (first.isValid()) selection.select(first,first.siblingAtColumn(proxy->columnCount()-1));
+                }
+                table->selectionModel()->select(selection,QItemSelectionModel::ClearAndSelect|QItemSelectionModel::Rows);
+            }
+        }));
+        report("已从草稿删除；原文件未修改，可以撤销。");
+    };
+    if (!needsConfirmation) {apply();return;}
+    confirmDeletion=std::move(apply);
+    deleteTargets->setText(QString("将从草稿移除 %1 项：%2。确认回写前不会修改源文件。")
+                          .arg(removeRows.size()).arg(names.join("、")));
+    deleteImpact->show();
+}
+
 void Window::alterRows(bool erase,bool fromClipboard) {
+    if (erase) {
+        if (deleteSelection && deleteSelection->isEnabled()) deleteSelection->trigger();
+        else report(deleteBlocker(table->selectionModel()->selectedRows()));
+        return;
+    }
     const int page=currentPage();
+    if (busy || root.isEmpty() || !editableTable(page)) return;
     const auto key=fieldKey(page);
     const auto keys=fields(page);
     if (page==Cases && !erase) {
@@ -2188,21 +2364,8 @@ void Window::alterRows(bool erase,bool fromClipboard) {
         return beginCaseForm(true,safe);
     }
     auto data=document.value("gui")[key].toArray();
-    int target=data.size();
-    if (erase) {
-        QList<int> indices;
-        for (const auto& index : table->selectionModel()->selectedRows()) {
-            const int i=proxy->mapToSource(index).row()-offset();
-            if (i<0 || data.at(i)["meta"]["origin"]=="external") return;
-            if (page==Stimulus && document.value("sync_meta")["stim_external"].toArray().contains(data.at(i)["sig"]))
-                return report("手写约束不可在此删除");
-            indices<<i;
-        }
-        if (indices.empty()) return;
-        std::sort(indices.begin(),indices.end(),std::greater<int>());
-        target=indices.last();
-        for (auto i : indices) data.removeAt(i);
-    } else if (fromClipboard) {
+    const int target=data.size();
+    if (fromClipboard) {
         const auto mime=QApplication::clipboard()->mimeData();
         if (!mime) return;
         for (const auto& line : mime->text().split('\n',Qt::SkipEmptyParts)) {
@@ -2220,13 +2383,18 @@ void Window::alterRows(bool erase,bool fromClipboard) {
         if (page==Stimulus) item["typ"]="rand";
         data.append(item);
     }
+    if (target==data.size()) return;
     change(page,key,data);
-    if (rows->rowCount()) {
-        const auto index=proxy->index(std::min<int>(target+offset(),rows->rowCount()-1),0);
-        table->selectRow(index.row());
-        table->scrollTo(index);
-        if (!erase && !fromClipboard) table->edit(index);
+    const auto index=proxy->mapFromSource(rows->index(target+offset(),0));
+    if (!index.isValid()) {
+        table->setCurrentIndex({});
+        report("新增项被筛选隐藏；清除筛选后再定位编辑。");
+        return;
     }
+    table->setCurrentIndex(index);
+    table->selectRow(index.row());
+    table->scrollTo(index);
+    if (!fromClipboard && page!=Stimulus) table->edit(index);
 }
 
 void Window::caseEditor() { beginCaseForm(false); }

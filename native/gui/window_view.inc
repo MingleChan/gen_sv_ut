@@ -375,5 +375,9 @@ void Window::showTableMenu(const QPoint& pos) {
     }
     if (menu->actions().empty()) {delete menu; return;}
     menu->setToolTipsVisible(true);
+    if (index.isValid() && deleteSelection && editableTable(page)) {
+        menu->addSeparator();
+        menu->addAction(deleteSelection);
+    }
     menu->popup(table->viewport()->mapToGlobal(pos));
 }

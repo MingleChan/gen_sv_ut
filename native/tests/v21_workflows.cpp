@@ -126,8 +126,16 @@ int main(int argc,char** argv) {
     auto setup=[&](const QString& name,bool managed,bool external) {
         const auto root=tmp.filePath(name);
         const auto cfg=root+"/ut_gui_config.json";
+        auto document=draft();
+        if (name=="A-draft" && qEnvironmentVariable("SVUT_V21_STAGE")=="S3") {
+            auto gui=document.value("gui").toObject();
+            auto items=gui.value("instrs").toArray();
+            items<<QJsonObject{{"name","NOP"},{"beats","1"},{"lat","1"},{"cond","valid_i"}};
+            gui["instrs"]=items;
+            document["gui"]=gui;
+        }
         if (!run(cli,{"-f",rtl,"-o",root},tmp.path())
-            || !write(cfg,QJsonDocument(draft()).toJson())) return QString{};
+            || !write(cfg,QJsonDocument(document).toJson())) return QString{};
         if (managed) {
             QByteArray exported;
             if (!run(cli,{"sync",root},tmp.path(),&exported)) return QString{};
@@ -333,11 +341,63 @@ int main(int argc,char** argv) {
     }
 
 
+    if (qEnvironmentVariable("SVUT_V21_STAGE")=="S3") {
+        auto visible=[&](const QString& text) {
+            for (int i=0;i<table->model()->rowCount();++i)
+                if (table->model()->index(i,0).data().toString()==text) return true;
+            return false;
+        };
+        const auto before=inventory(a);
+        auto* undo=w.findChild<QUndoStack*>();
+        if (!undo || !page(w,Instructions) || !row(table,"ADD")) return 2;
+        auto* remove=button("deleteSelected");
+        check("S3 ADD with two associated tests cannot be deleted",
+              remove && remove->isVisible() && !remove->isEnabled() && remove->toolTip().contains("add_carry"));
+        if (!row(table,"NOP")) return 2;
+        check("S3 mouse button removes only the unbound draft instruction",
+              click(remove) && !visible("NOP") && visible("ADD") && visible("XOR"));
+        undo->undo();
+        check("S3 undo restores NOP",visible("NOP"));
+        if (!page(w,Stimulus) || !row(table,"data_a_i")) return 2;
+        QTest::keyClick(table,Qt::Key_Delete);
+        check("S3 table-focused Delete removes only the listed stimulus",
+              !visible("data_a_i") && visible("valid_i"));
+        undo->undo();
+        if (!page(w,Cases) || !row(table,"add_carry")) return 2;
+        table->sortByColumn(0,Qt::DescendingOrder);
+        auto* filter=w.findChild<QLineEdit*>("filter");
+        if (filter && !filter->isVisible() && !click(button("caseListSearch"))) return 2;
+        if (!click(filter)) return 2;
+        QTest::keyClicks(filter,"add");
+        if (!QTest::qWaitFor([&]{return table->model()->rowCount()==2;},1500)) return 2;
+        if (!row(table,"add_carry")) return 2;
+        table->selectAll();
+        check("S3 selected subset opens visible impact, changes nothing yet",
+              click(remove) && button("confirmDeletion")->isVisible() && table->model()->rowCount()==2);
+        if (!shot("S3-delete-impact") || !click(button("cancelDeletion"))) return 2;
+        check("S3 cancelling a batch leaves rows",table->model()->rowCount()==2);
+        if (!click(remove) || !click(button("confirmDeletion"))) return 2;
+        check("S3 batch deletes only the two filtered rows",table->model()->rowCount()==0);
+        undo->undo();
+        check("S3 undo restores both original rows",visible("add_carry") && visible("add_smoke"));
+        undo->redo();
+        check("S3 redo removes the same rows",table->model()->rowCount()==0);
+        undo->undo();
+        check("S3 no disk writes in tested operations",inventory(a)==before);
+        w.openProject(c);
+        if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==c;},10000) || !page(w,Cases)) return 2;
+        if (!row(table,"add_carry")) return 2;
+        table->selectAll();
+        check("S3 mixed selection with built-in/handwritten case cannot be removed",
+              !remove->isEnabled() && table->model()->rowCount()>=4 && inventory(c)==originals.value("C").toObject());
+        return failures?1:0;
+    }
     for (auto [target,key,name]:{std::tuple{Instructions,"S3 instructions","ADD"},
                                  std::tuple{Stimulus,"S3 stimulus","data_a_i"},
                                  std::tuple{Cases,"S3 testcases","add_carry"}}) {
         if (!page(w,target) || !row(table,name)) return 2;
-        auto* remove=button("remove");
+        auto* remove=button("deleteSelected");
+        if (!remove) remove=button("remove");
         check(QString(key)+" delete is reachable",remove && pointHits(remove,remove->rect().center()));
     }
     if (!page(w,Instructions)) return 2;
@@ -363,6 +423,7 @@ int main(int argc,char** argv) {
         // shortcut with table focus (rather than activating a hidden button).
         if (!table->hasFocus()) return 2;
         QTest::keyClick(table,Qt::Key_Delete);
+        if (auto* confirm=button("confirmDeletion"); confirm && confirm->isVisible() && !click(confirm)) return 2;
         const bool removed=QTest::qWaitFor([&]{return table->model()->rowCount()==before-1;},500);
         const auto* add=button("caseAddShortcut");
         if (!removed || !add || !click(button("caseAddShortcut"))) {
