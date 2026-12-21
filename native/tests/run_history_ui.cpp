@@ -137,6 +137,15 @@ int main(int argc,char** argv) {
     CHECK(value(records,0,"用例数")=="1" && value(records,0,"任务数")=="2001" &&
           value(records,0,"通过")=="2000" && value(records,0,"未通过")=="1" && value(records,0,"停止")=="0");
     CHECK(tasks->topLevelItemCount()==2000 && label("runHistoryTaskCount")->text().contains("2000 / 2001"));
+    auto* comparison=tree("historyComparison");
+    CHECK(comparison && comparison->topLevelItemCount()==0);
+    CHECK(click(btn("runHistoryNextFailure")) && tasks->topLevelItemCount()==2001 &&
+          tasks->currentItem() && tasks->currentItem()->text(1)=="02101" &&
+          evidence->toPlainText()==QString::fromUtf8(log));
+    CHECK(QTest::qWaitFor([&]{
+        return tasks->viewport()->visibleRegion().contains(tasks->visualItemRect(tasks->currentItem()).center());
+    },1200));
+    CHECK(pick(records,1) && pick(records,0) && tasks->topLevelItemCount()==2000);
     CHECK(click(btn("runHistoryMoreTasks")) && tasks->topLevelItemCount()==2001);
     CHECK(pick(tasks,2000) && tasks->currentItem()->text(1)=="02101" &&
           tasks->currentItem()->text(2)=="失败" && evidence->toPlainText()==QString::fromUtf8(log));

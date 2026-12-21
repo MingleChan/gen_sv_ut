@@ -12,12 +12,12 @@ namespace svut::desktop {
 namespace {
 class Candidates final : public QAbstractTableModel {
     QStringList names;
-    QJsonObject dut;
+    SignalWidths widths;
 public:
     using QAbstractTableModel::QAbstractTableModel;
     void replace(const QStringList& entries,const QJsonObject& dto) {
         beginResetModel();
-        names=entries; dut=dto;
+        names=entries; widths.reset(dto);
         endResetModel();
     }
     int rowCount(const QModelIndex& parent={}) const override {return parent.isValid()?0:names.size();}
@@ -33,7 +33,7 @@ public:
         if (!i.isValid() || i.row()>=names.size() || (role!=Qt::DisplayRole && role!=Qt::ToolTipRole)) return {};
         const auto& name=names.at(i.row());
         if (!i.column()) return name;
-        const int bits=signalWidth(dut,name);
+        const int bits=widths.width(name);
         return bits?QVariant(bits):QVariant("未知");
     }
 };
@@ -87,7 +87,7 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
         auto frame=new QFrame;
         frame->setProperty("configCard",true);
         auto content=new QVBoxLayout(frame);
-        content->setContentsMargins(18,18,18,18);
+        content->setContentsMargins(14,14,14,14);
         content->setSpacing(12);
         main->addWidget(frame,stretch);
         return content;
@@ -146,8 +146,8 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     auto samplingTitle=title("输入采样条件");
     samplingTitle->setProperty("configTitle",true);
     samplingHeader->addWidget(samplingTitle);
-    auto global=title("整个工程 · 所有指令共用");
-    global->setWordWrap(true);
+    auto global=title("全工程共用");
+    global->setToolTip("所有指令共用同一个输入采样条件");
     global->setProperty("configBadge","neutral");
     samplingHeader->addWidget(global);
     samplingHeader->addStretch(1);
@@ -186,7 +186,7 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     search->setObjectName("conditionSearch");
     search->setPlaceholderText("筛选输入信号");
     search->setClearButtonEnabled(true);
-    search->hide();
+    search->setAccessibleName("筛选输入候选");
     pins->addWidget(search);
     candidates=new QTableView;
     candidates->setObjectName("conditionPins");
@@ -206,9 +206,9 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     candidates->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);
     candidates->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Fixed);
     candidates->horizontalHeader()->resizeSection(1,52);
-    // The wide mockup keeps five 45 px rows visible under a 37 px
-    // header. On short windows the enclosing form scrolls, not this card.
-    candidates->setFixedHeight(262);
+    // Leave room for the selection actions below the list on short screens.
+    candidates->setMinimumHeight(148);
+    candidates->setMaximumHeight(352);
     candidates->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
     candidates->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     pins->addWidget(candidates,1);
@@ -310,7 +310,6 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     fields->addWidget(orphanDrafts);
     connect(copyOrphan,&QPushButton::clicked,this,[this]{resolveOrphan(false);});
     connect(discardOrphan,&QPushButton::clicked,this,[this]{resolveOrphan(true);});
-    fields->addStretch(1);
     auto actionLine=new QHBoxLayout;
     auto clock=title("采样时序   mon_cb · 请在接口源文件核对");
     clock->setProperty("configMuted",true);
@@ -323,6 +322,7 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     actionLine->addWidget(sampleCancel);
     actionLine->addWidget(sampleApply);
     fields->addLayout(actionLine);
+    fields->addStretch(1);
 
     auto genCard=new QFrame;
     genCard->setObjectName("conditionGeneratePanel");
@@ -418,9 +418,7 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
         if (i.isValid() && i.column()==0) insert(i.data().toString());
     });
     connect(pinInsert,&QPushButton::clicked,this,[this]{insert(chosen());});
-    auto findPin=new QShortcut(QKeySequence::Find,candidates);
-    findPin->setContext(Qt::WidgetShortcut);
-    connect(findPin,&QShortcut::activated,this,[this]{search->show();search->setFocus();});
+
     candidates->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(candidates,&QTableView::customContextMenuRequested,this,[this](const QPoint& point){
         const auto index=candidates->indexAt(point).siblingAtColumn(0);
@@ -502,7 +500,7 @@ void ConditionsPage::resizeEvent(QResizeEvent* e) {
     QWidget::resizeEvent(e);
     auto* cards=static_cast<QBoxLayout*>(editorBox->layout());
     const int needed=cards->itemAt(0)->minimumSize().width()+cards->itemAt(1)->minimumSize().width()+cards->spacing();
-    cards->setDirection(e->size().width()>=qMax(680,needed+8)?
+    cards->setDirection(e->size().width()>=qMax(600,needed+4)?
                         QBoxLayout::LeftToRight:QBoxLayout::TopToBottom);
 }
 QString ConditionsPage::chosen() const {
@@ -528,8 +526,10 @@ void ConditionsPage::insert(const QString& value) {
 void ConditionsPage::rebuildCandidates() {
     const auto previous=chosen();
     QStringList names;
-    for (const auto& pin:portNames(dut,true))
-        if ((subset.isEmpty()||subset.contains(pin)) && pin.contains(search->text(),Qt::CaseInsensitive))
+    const QSet<QString> selected(subset.cbegin(),subset.cend());
+    const auto query=search->text().trimmed();
+    for (const auto& pin:std::as_const(inputOrder))
+        if ((selected.isEmpty()||selected.contains(pin)) && pin.contains(query,Qt::CaseInsensitive))
             names<<pin;
     auto model=static_cast<Candidates*>(candidates->model());
     model->replace(names,dut);
@@ -712,6 +712,10 @@ void ConditionsPage::sync(const QString& project,const QJsonObject& doc,const QM
     const bool scopeChanged=name!=loadedName || root!=project;
     const bool rowChanged=row!=targetRow;
     const auto previousSample=loadedSample,previousHead=loadedHead;
+    if (root!=project) {
+        const QSignalBlocker guard(search);
+        search->clear();
+    }
     root=project; revision=nextRevision; dut=nextDut; targetRow=row;
     loadedHead=headValue; loadedName=name; loadedSample=baseline;
     owners.clear();
@@ -758,8 +762,8 @@ void ConditionsPage::sync(const QString& project,const QJsonObject& doc,const QM
     else if ((target==head && (scopeChanged || headValue!=previousHead)) ||
              (target==sample && baseline!=previousSample)) focusChanged(target);
     if (fresh || catalog) {
-        const auto pins=portNames(dut,true);
-        completeExpression(head,pins);completeExpression(sample,pins);
+        inputOrder=portNames(dut,true);
+        completeExpression(head,inputOrder);completeExpression(sample,inputOrder);
         rebuildCandidates();
     }
     updateButtons();
@@ -771,9 +775,12 @@ void ConditionsPage::previewBatch(int value) {
 void ConditionsPage::previewGeneration(bool reset) {
     QList<QPair<QString,QString>> sources;
     if (batchValue>=0) {
+        SignalWidths widths;
+        widths.reset(dut);
+        const QSet<QString> selected(subset.cbegin(),subset.cend());
         for (const auto& pin:portNames(dut,true))
-            if (subset.contains(pin)) {
-                const auto width=signalWidth(dut,pin);
+            if (selected.contains(pin)) {
+                const auto width=widths.width(pin);
                 if (const auto val=portValue(QString::number(batchValue),width))
                     sources.push_back({pin,comparePort(pin,width,*val)});
             }

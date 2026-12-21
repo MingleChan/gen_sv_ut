@@ -70,6 +70,8 @@ int main(int argc,char** argv) {
     Window window;
     window.resize(1320,780);
     window.show();
+    QTest::qWait(50);
+    CHECK(window.grab().save(QDir(output).filePath("00-welcome.png")));
     window.openProject(root);
     CHECK(QTest::qWaitFor([&]{return !window.loading();},10000) && window.project()==root);
     auto table=window.findChild<QTableView*>();
@@ -103,6 +105,12 @@ int main(int argc,char** argv) {
         if (table->model()->index(i,0).data().toString()=="issue_queue_request_trace_tag_i")
             table->selectRow(i);
     CHECK(shot("02-ports"));
+    auto* theme=window.findChild<QPushButton*>("theme");
+    CHECK(theme);
+    theme->click();
+    CHECK(shot("02-ports-dark"));
+    theme->click();
+    theme->click();
     auto filter=window.findChild<QLineEdit*>("filter");
     CHECK(filter);
     filter->setFocus();
@@ -115,6 +123,8 @@ int main(int argc,char** argv) {
     window.selectPage(Instructions);
     table->selectRow(0);
     CHECK(shot("04-conditions"));
+    CHECK(shot("04-conditions-narrow",800,560));
+    window.resize(1320,780);
     window.selectPage(Stimulus);
     table->selectRow(0);
     if (auto range=window.findChild<QPushButton*>("stimRange")) range->click();

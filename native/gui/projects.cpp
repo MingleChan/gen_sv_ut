@@ -248,7 +248,7 @@ void Window::initProjectMenu(QMenu* fileMenu,QMenu* menu,QMenu* editMenu) {
     create->setShortcut(QKeySequence::New);
     connect(overview->createButton,&QPushButton::clicked,create,&QAction::trigger);
     auto projects=menu->addMenu("最近工程");
-    overview->setRecentMenu(projects);
+    overview->setRecentMenu(projects,recent(),launch);
     connect(projects,&QMenu::aboutToShow,this,[projects,launch]{
         projects->clear();
         for (const auto& dir:recent())

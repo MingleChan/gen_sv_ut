@@ -3,6 +3,7 @@
 void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
     configContext=label("configContext");
     configContext->setProperty("configMuted",true);
+    configContext->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);
     headingTools->insertWidget(2,configContext);
     configAux=new QPushButton;
     configAux->setObjectName("configAuxAction");
@@ -197,7 +198,7 @@ void Window::updateConfigSurface() {
     if (stim) split->setMinimumHeight(horizontal?0:940);
     split->configure(stim?"stimulus/cards":"instructions/conditions",
                      horizontal?Qt::Horizontal:Qt::Vertical,width()<1050,
-                     stim?(horizontal?4200:3300):(horizontal?3150:2250));
+                     stim?(horizontal?4200:3300):(horizontal?3650:2250));
     // The configured list owns the full card height, independent of row
     // count. Long lists scroll inside the table and short lists don't leave
     // an unused pane outside the list.

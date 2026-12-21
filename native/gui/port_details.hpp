@@ -12,10 +12,10 @@ inline QLabel* studioLabel(const QString& id,const QString& value={}) {
 
 class PortDetails final : public QWidget {
     QLabel *title,*name,*declaration,*basisBadge,*rtlPath;
-    QWidget *fields,*rtlRow,*buttons,*labelRow;
+    QWidget *fields,*rtlRow,*labelRow;
     std::array<QLabel*,4> values{};
 public:
-    QPushButton *viewRtl,*configure,*sample,*editPurpose;
+    QPushButton *viewRtl,*editPurpose;
     PortDetails() {
         setObjectName("portDetails");
         auto box=new QVBoxLayout(this);
@@ -68,16 +68,9 @@ public:
         viewRtl->setObjectName("studioLink");
         rtl->addWidget(viewRtl);
         box->addWidget(rtlRow);
-        buttons=new QWidget;
-        auto buttonsLay=new QVBoxLayout(buttons); buttonsLay->setContentsMargins(0,0,0,0); buttonsLay->setSpacing(12);
-        configure=new QPushButton("配置随机激励");
-        configure->setObjectName("studioSecondary");
-        sample=new QPushButton("设置采样条件");
-        buttonsLay->addWidget(configure);buttonsLay->addWidget(sample);
-        box->addWidget(buttons);
         box->addStretch();
     }
-    void setPort(QString pin,const QStringList& value,const QString& decl,const QString& source,bool narrow,bool eligible,bool editable) {
+    void setPort(QString pin,const QStringList& value,const QString& decl,const QString& source,bool narrow,bool editable) {
         const bool hasPort=!pin.isEmpty();
         title->setText("端口详情");
         name->setText(hasPort?pin:QString("请选择一个端口"));
@@ -87,13 +80,11 @@ public:
         basisBadge->setText(value.value(3));
         for(int i=0;i<4;++i) values[i]->setText(value.value(i)+(i==1 && value.value(i).toInt()>0?" bit":""));
         declaration->setVisible(hasPort); declaration->setText(decl);
-        rtlPath->setVisible(narrow);
+        rtlPath->setVisible(hasPort);
+        rtlPath->setToolTip(source);
         rtlPath->setText(source);
         viewRtl->setEnabled(hasPort);
-        buttons->setVisible(!narrow && hasPort);
-        configure->setEnabled(eligible);
-        sample->setEnabled(eligible);
-        editPurpose->setVisible(narrow && editable);
+        editPurpose->setVisible(editable);
         if (declaration->property("narrowDeclaration").toBool()!=narrow) {
             declaration->setProperty("narrowDeclaration",narrow);
             declaration->style()->unpolish(declaration);

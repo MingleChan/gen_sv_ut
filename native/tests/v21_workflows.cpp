@@ -1108,8 +1108,26 @@ exit 1
         if (!click(button("caseFormApply"))) return 2;
         auto* error=w.findChild<QLabel*>("caseFormError");
         if (error && error->isVisible()) qInfo().noquote()<<error->text();
-        check(QString(key)+" delete and immediately add same registration",
-              table->model()->rowCount()==before);
+        if (root==b) {
+            // B already owns a generated file. Reusing its name must wait for
+            // explicit consent, and restoring it must preserve the override.
+            auto* restore=button("caseRestoreOriginal");
+            check("S6b disk-backed reuse waits for an explicit choice",
+                  table->model()->rowCount()==before-1 && restore && restore->isVisible() &&
+                  inventory(b)==originals.value("B").toObject());
+            if (!click(restore)) return 2;
+        }
+        int matches=0;
+        for (int i=0;i<table->model()->rowCount();++i) {
+            const auto id=table->model()->index(i,0);
+            if (id.data().toString()!="add_carry") continue;
+            ++matches;
+            check(QString(key)+" keeps ADD and any restored override",
+                  id.siblingAtColumn(1).data().toString()=="ADD" &&
+                  (root!=b || id.siblingAtColumn(3).data().toString().contains("ffff",Qt::CaseInsensitive)));
+        }
+        check(QString(key)+" delete and add same registration exactly once",
+              matches==1 && table->model()->rowCount()==before);
         if (!shot(QString(key).replace(' ','-'))) return 2;
         if (button("caseFormCancel")->isVisible()) click(button("caseFormCancel"));
         auto* undo=w.findChild<QUndoStack*>();
@@ -1150,9 +1168,14 @@ exit 1
     auto* records=w.findChild<QTreeWidget*>("runHistoryList");
     if (!records || records->topLevelItemCount()!=1) return 2;
     auto* record=records->topLevelItem(0);
-    qInfo()<<record->text(1)<<record->text(2)<<record->text(3);
+    auto field=[&](const QString& header) {
+        for (int i=0;i<records->columnCount();++i)
+            if (records->headerItem()->text(i)==header) return record->text(i);
+        return QString{};
+    };
     check("S9 single run keeps testcase count and original seed; source unchanged",
-          record->text(1)=="1" && record->text(2).contains("00102") && read(dir+"/001.json")==legacy);
+          field("用例数")=="1" && field("任务数")=="1" && field("原始种子")=="00102" &&
+          field("通过")=="未采集" && field("未通过")=="未采集" && read(dir+"/001.json")==legacy);
     if (!shot("S9-history")) return 2;
     check("S10 redundant issues page not in navigation",!pageTitle(w,"同步提示"));
     check("S0 A/B/C immutable without explicit write",

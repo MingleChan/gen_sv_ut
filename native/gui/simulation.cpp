@@ -2203,6 +2203,16 @@ QString runSurfaceStyle(bool dark) {
         #runPage #runProgress { background:%3; border:none; border-radius:3px; }
         #runPage #runProgress::chunk { background:#244FC2; border-radius:3px; }
         #runPage QTreeWidget, #runHistory QTreeWidget { background:%2; border:none; }
+        #runHistory QTabWidget::pane { border:none; border-top:1px solid %3; }
+        #runHistory QTabBar::tab {
+            background:%2; color:%5; border-bottom:2px solid transparent; padding:4px 13px; }
+        #runHistory QTabBar::tab:hover { color:%6; background:%4; }
+        #runHistory QTabBar::tab:selected { color:%8; border-bottom-color:#497AE3; font-weight:bold; }
+        #runHistory #runHistoryNextFailure { background:%7; color:%8; border-color:%7; font-weight:bold; }
+        #runHistory #runHistoryNextFailure:hover { border-color:#497AE3; }
+        #runHistory QTreeView::item:selected { background:%7; color:%8; }
+        #runHistory #runHistoryEvidence {
+            background:%4; color:%6; padding:4px; font-family:"DejaVu Sans Mono","Consolas",monospace; }
         #runPage QTreeView::item, #runHistory QTreeView::item { min-height:32px; border-bottom:1px solid %3; }
         #runPage QHeaderView::section, #runHistory QHeaderView::section {
             background:%4; color:%5; padding:8px; border:0; border-bottom:1px solid %3; }

@@ -899,7 +899,7 @@ void Window::initCaseControls(QToolBar* toolbar) {
     };
     caseAddShortcut=action("caseAddShortcut","＋  新增用例");
     connect(caseAddShortcut,&QPushButton::clicked,this,[this]{add->click();});
-    caseRun=action("runCurrentCase","▷  运行当前用例");
+    caseRun=action("runCurrentCase","运行当前用例");
     caseRegression=action("runSelectedCases","回归所选","caseMain");
     clearHiddenCases=action("clearHiddenCases","清除隐藏选择","caseLink");
     connect(caseRun,&QPushButton::clicked,this,[this]{
@@ -941,8 +941,11 @@ void Window::updateCaseControls() {
         if(widget==caseRun || widget==caseRegression || widget==caseAddShortcut) item->setVisible(page==Cases);
         else if(widget==clearHiddenCases) item->setVisible(page==Cases && hidden>0);
     }
-    if(page!=Cases) return;
     const auto batch=checkedCases.isEmpty()?selected:checks;
+    if (auto hint=caseListFrame?caseListFrame->findChild<QLabel*>("caseRegistrationHint"):nullptr)
+        hint->setVisible(page==Cases && !caseFormOpen && !batch.isEmpty() &&
+            std::any_of(batch.begin(),batch.end(),[this](const auto& idx){return !caseRowRegistered(idx);}));
+    if(page!=Cases) return;
     const auto validBatch=!batch.isEmpty() && std::all_of(batch.begin(),batch.end(),[this](const QModelIndex& index){
         return caseRowRegistered(index);
     });
@@ -1065,7 +1068,7 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     caseListCount=plain();
     caseListCount->setObjectName("caseListCount");
     listHead->addWidget(caseListCount);
-    caseSearch=visualButton("caseListSearch","⌕","caseLink");
+    caseSearch=visualButton("caseListSearch","筛选","caseLink");
     caseSearch->setToolTip("筛选当前列表  Ctrl+F");
     caseSearch->setAccessibleName("筛选当前列表");
     listHead->addWidget(caseSearch);
@@ -1083,6 +1086,12 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     pocketLayout->setSpacing(0);
     pocketLayout->addWidget(table);
     listLayout->addWidget(pocket,1);
+    auto* pendingRun=plain("所选用例尚未注册，请先审阅回写。");
+    pendingRun->setObjectName("caseRegistrationHint");
+    pendingRun->setWordWrap(true);
+    pendingRun->setContentsMargins(12,8,12,8);
+    pendingRun->hide();
+    listLayout->addWidget(pendingRun);
     caseListHead->hide();
     if(auto search=findChild<QWidget*>("sharedSearch")) connect(filter,&QLineEdit::textChanged,search,[this,search](const QString& text){
         if((currentPage()==Cases || currentPage()==Instructions) && !text.isEmpty()) search->show();

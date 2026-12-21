@@ -51,10 +51,6 @@ void Window::updateLayout() {
     }
     if (auto bottom=findChild<QFrame*>("footer")) bottom->setFixedHeight(small?28:32);
     if (auto help=findChild<QMenu*>("studioHelpMenu")) help->menuAction()->setVisible(!small);
-    if (auto box=findChild<QWidget*>("narrowDutFooter")) box->setVisible(ports && small && !root.isEmpty());
-    if (auto box=findChild<QFrame*>("narrowFilterHint"))
-        box->setVisible(ports && small && (!filter->text().isEmpty() || portDirection->currentIndex()!=0 ||
-                                          portPurpose->currentIndex()!=0));
     if (ports) {
         auto* host=findChild<QWidget*>("sharedSearch");
         auto* grid=host?qobject_cast<QGridLayout*>(host->layout()):nullptr;
@@ -75,7 +71,9 @@ void Window::updateLayout() {
             portPurpose->setMinimumWidth(comboWidth(portPurpose));
             auto* columns=findChild<QPushButton*>("portColumns");
             if (columns) columns->setMinimumWidth(columns->sizeHint().width()+4);
-            const bool stacked=small || (host->width()>0 && host->width()<portFilters->sizeHint().width()+320);
+            const int available=width()-(sidebar->isVisibleTo(this)?sidebar->width()+7:0)-
+                                (shortScreen?32:48);
+            const bool stacked=available<portFilters->sizeHint().width()+324;
             if (host->property("portsStacked").toBool()!=stacked || !host->property("portsStacked").isValid()) {
                 host->setProperty("portsStacked",stacked);
                 grid->removeWidget(filter);
@@ -116,8 +114,12 @@ void Window::updateLayout() {
     preview->setVisible(!small);
     if (brand) brand->setVisible(true);
     if (auto b=findChild<QPushButton*>("reload")) b->setVisible(ports && !small);
-    if (auto b=findChild<QPushButton*>("portSample")) b->setVisible(ports && small);
-    if (auto b=findChild<QPushButton*>("toggleInfo")) b->setVisible(!landing && !ports && !runSurface && !noSharedDetails);
+    if (auto b=findChild<QPushButton*>("portSample")) b->setVisible(ports);
+    if (auto b=findChild<QPushButton*>("portStimulus")) b->setVisible(ports);
+    if (auto b=findChild<QPushButton*>("toggleInfo")) {
+        b->setVisible(ports);
+        b->setText(hideInfo?"显示详情":"收起详情");
+    }
     module->setTextFormat(Qt::PlainText);
     const QString projectName=QFileInfo(root).fileName();
     const auto dut=document["dut"].toObject();
@@ -194,13 +196,15 @@ void Window::updateLayout() {
             contentSplit->setMaximumHeight(QWIDGETSIZE_MAX);
         }
     }
-    const QHash<QString,QStringList> tableKeys{
-        {"conditionPins",{"name","width","purpose"}},{"conditionSources",{"name","condition","source"}},
+    static const QHash<QString,QStringList> tableKeys{
+        {"conditionPins",{"name","width"}},{"conditionSources",{"name","condition","source"}},
         {"caseValues",{"name","value","source","status"}},{"caseLocalOverrides",{"name","value","source"}},
         {"runQueue",{"name","seed","status"}},{"results",{"name","seed","status","path","sample","evidence"}},
         {"diagnostics",{"source","name","expected","actual","message"}},
-        {"runHistoryList",{"name","cases","seed","pass","fail","cancel","status"}},
+        {"runHistoryList",{"kind","time","verdict","cases","tasks","seeds","passed","failed",
+                           "stopped","cancelled","unknown","elapsed","running","queued"}},
         {"historyComparison",{"name","seed","prior","current","evidence"}},
+        {"runHistoryTasks",{"name","seed","status","source"}},
         {"guardTable",{"source","path","message","status"}},
         {"runGuardSources",{"source","path","message","status"}},
         {"runSamples",{"name","pre2","pre1","sample","post1","post2"}}

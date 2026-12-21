@@ -6,7 +6,7 @@ namespace svut::desktop {
 // theme still owns shell typography, navigation, dialogs and all other pages.
 inline QString configStyle(bool dark,int font) {
     return QString(R"css(
-#configSurface, #configSurfaceBody, #configSurfaceLeft { background:%1; border:0; }
+#instructionWorkspace, #instructionModes, #instructionConditionScroll, #configSurface, #configSurfaceBody, #configSurfaceLeft { background:%1; border:0; }
 QWidget[configCard="true"] { background:%2; border:1px solid %3; border-radius:9px; }
 QWidget[configClear="true"] { background:transparent; }
 QLabel[configTitle="true"] { font-size:%8px; font-weight:700; }
@@ -39,14 +39,15 @@ QPushButton[configAction="primary"], QPushButton[configAction="secondary"], QPus
 QPushButton[configAction="primary"]:enabled { background:#244FC2; color:white; border-color:#244FC2; font-weight:650; }
 QPushButton[configAction="primary"]:enabled:hover { background:#315AD1; color:white; }
 QPushButton[configAction="primary"]:disabled { background:%7; color:%4; border:1px dashed %3; }
-#conditionApply:disabled { background:#244FC2; color:#dfe8ff; border:1px solid #244FC2; }
+#conditionApply:disabled { background:%7; color:%4; border:1px solid %3; }
+#instructionConditionsMode:checked,#instructionRmMode:checked { background:%5; border:1px solid %6; color:%6; }
 QPushButton[configAction="secondary"], QPushButton[configAction="choice"]:checked {
     background:%5; border:1px solid transparent; color:%6; font-weight:650;
 }
 QPushButton[configAction="secondary"]:disabled, QPushButton[configAction="choice"]:disabled { background:%7; border:1px dashed %3; color:%4; }
 QPushButton[configAction="link"] { border:none; background:transparent; color:%6; padding:2px 0; }
 QPushButton[configAction="link"]:hover { text-decoration:underline; }
-QPushButton[configAction="operator"] { padding:5px 9px; min-width:12px; min-height:23px; }
+QPushButton[configAction="operator"] { padding:5px 6px; min-width:12px; min-height:23px; }
 QWidget[configCode="true"], #conditionPins::item {
     font-family:"DejaVu Sans Mono", Consolas, monospace; font-size:%9px;
 }

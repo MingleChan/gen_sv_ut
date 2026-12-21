@@ -37,6 +37,7 @@ public:
         }
         queue(changed);
     }
+    bool adjusting() const {return resizing;}
     int fixedWidth(int index,int fallback) const {
         return fixed.value(columns.value(index),fallback);
     }
@@ -110,7 +111,16 @@ private:
         connect(view->model(),&QAbstractItemModel::modelReset,this,[this]{queue(true);});
         connect(view->model(),&QAbstractItemModel::rowsInserted,this,[this]{queue(true);});
         connect(view->model(),&QAbstractItemModel::rowsRemoved,this,[this]{queue(true);});
-        connect(view->model(),&QAbstractItemModel::dataChanged,this,[this]{queue(true);});
+        // Live simulation queues can receive thousands of cell updates.
+        // Bound the measurement rate; selection/colour changes need no layout.
+        auto* contentTimer=new QTimer(this);
+        contentTimer->setSingleShot(true);
+        connect(contentTimer,&QTimer::timeout,this,[this]{queue(true);});
+        connect(view->model(),&QAbstractItemModel::dataChanged,this,
+            [this,contentTimer](const QModelIndex&,const QModelIndex&,const QList<int>& roles){
+                if (!roles.isEmpty() && !roles.contains(Qt::DisplayRole) && !roles.contains(Qt::FontRole)) return;
+                if (view->isVisible() && !contentTimer->isActive()) contentTimer->start(120);
+            });
         if (!shared) {
             header->setSectionsMovable(true);
             connect(header,&QHeaderView::sectionMoved,this,[this]{persistLayout();});
@@ -210,7 +220,8 @@ private:
         for (int c=0;c<header->count() && c<columns.size();++c) {
             const QString label=model->headerData(c,Qt::Horizontal).toString();
             // Header stylesheet padding, indicator and sort arrow take real space.
-            const int title=header->fontMetrics().horizontalAdvance(label)+32;
+            const int title=header->fontMetrics().horizontalAdvance(label)+
+                (header->isSortIndicatorShown()?32:24);
             const int limit=elastic(columns.at(c))?420:240;
             int cell=0;
             const auto inspect=[&](int row){
@@ -221,12 +232,15 @@ private:
                 cell=qMax(cell,view->fontMetrics().horizontalAdvance(text)+(check?39:20));
             };
             auto top=view->indexAt({1,1});
-            if (top.isValid()) for (int r=0;r<72;++r) inspect(top.row()+r);
+            const int start=top.isValid()?top.row():0;
+            const int end=qMin(model->rowCount(),start+72);
+            for (int r=start;r<end;++r) inspect(r);
             const int n=model->rowCount();
             const int stride=qMax(1,(n+127)/128);
-            for (int r=0;r<n;r+=stride) inspect(r);
-            minimum<<qMax(42,title);
-            measured<<qMax(title,qBound(42,cell,limit));
+            for (int r=0;r<n;r+=stride) if (r<start || r>=end) inspect(r);
+            const int floor=columns.at(c)=="name"?qBound(90,cell,146):42;
+            minimum<<qMax(floor,title);
+            measured<<qMax(minimum.last(),qBound(42,cell,limit));
         }
     }
     void queue(bool remeasure) {
@@ -252,16 +266,23 @@ private:
                 for (int c=0;c<sizes.size();++c)
                     if (!header->isSectionHidden(c) && !fixed.contains(columns.at(c))) {stretch<<c;break;}
             int excess=qMax(0,total-view->viewport()->width());
-            for (int i=0;i<stretch.size() && excess>0;++i) {
-                const int c=stretch.at(i);
-                const int reduction=qMin(sizes.at(c)-minimum.value(c),excess);
+            // Share pressure between long fields. Shrinking the first elastic
+            // column to its header width used to erase the actual signal name.
+            int capacity=0;
+            for (int c:stretch) capacity+=qMax(0,sizes.at(c)-minimum.value(c));
+            for (int c:stretch) {
+                if (!capacity || !excess) break;
+                const int room=qMax(0,sizes.at(c)-minimum.value(c));
+                const int reduction=qMin(room,int((qint64(excess)*room+capacity-1)/capacity));
+                capacity-=room;
                 sizes[c]-=reduction;
                 total-=reduction;
                 excess-=reduction;
             }
             int remaining=qMax(0,view->viewport()->width()-total);
-            // Calculate only once; never save auto widths or emit resize loops.
-            const QSignalBlocker block(header);
+            // QTableView needs sectionResized to update its scroll range.
+            // Ignore auto sizing in the preference writer only.
+            QScopedValueRollback<bool> guard(resizing,true);
             for (int c=0;c<sizes.size();++c) if (!header->isSectionHidden(c)) {
                 if (stretch.contains(c)) {
                     const auto share=remaining/qMax(1,int(stretch.size())-stretch.indexOf(c));
@@ -281,6 +302,6 @@ private:
     QList<int> measured,minimum;
     QSet<int> defaultHidden;
     int dragging=-1;
-    bool queued=false,measureNeeded=false;
+    bool resizing=false,queued=false,measureNeeded=false;
 };
 }

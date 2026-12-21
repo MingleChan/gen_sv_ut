@@ -16,6 +16,23 @@ int main(int argc,char** argv) {
     CHECK(tmp.isValid() && argc==3);
     qputenv("XDG_CONFIG_HOME",QFile::encodeName(tmp.path()));
     QApplication app(argc,argv);
+    // Reuse the same names across projects and change only the parameter.
+    // Width caches must follow the DUT snapshot, including unresolved bounds.
+    {
+        SignalWidths widths;
+        QJsonObject dut{{"ports",QJsonArray{
+            QJsonObject{{"name","bus"},{"text","input logic [W-1:0] bus"}},
+            QJsonObject{{"name","valid"},{"text","input logic valid"}},
+            QJsonObject{{"name","bus"},{"text","input logic bus"}}}}};
+        for (const int bits:{0,16,8}) {
+            if (bits) dut["params"]=QJsonArray{QJsonObject{{"name","W"},{"text",QString("parameter W = %1").arg(bits)}}};
+            widths.reset(dut);
+            CHECK(widths.width("bus")==bits && widths.width("bus")==signalWidth(dut,"bus"));
+            CHECK(widths.width("valid")==1 && widths.width("missing")==0);
+        }
+        widths.reset({});
+        CHECK(widths.width("bus")==0);
+    }
     const auto root=tmp.filePath("increment");
     CHECK(QProcess::execute(QString::fromLocal8Bit(argv[1]),{"-f",QString::fromLocal8Bit(argv[2]),"-o",root})==0);
     QFile cfg(root+"/ut_gui_config.json");
@@ -90,7 +107,7 @@ int main(int argc,char** argv) {
     auto expression=w.findChild<QLineEdit*>("expression");
     auto candidates=w.findChild<QTableView*>("conditionPins");
     auto search=w.findChild<QLineEdit*>("conditionSearch");
-    CHECK(expression && candidates && search);
+    CHECK(expression && candidates && search && search->isVisible());
     CHECK(candidates->model()->index(0,0).data().toString()=="in_valid");
     CHECK(!candidates->model()->setData(candidates->model()->index(0,0),"illegal"));
     CHECK(!(candidates->model()->flags(candidates->model()->index(0,0))&Qt::ItemIsEditable));

@@ -70,7 +70,7 @@ private:
     QJsonValue previewRevision;
     QString previewProject;
     QJsonValue revision;
-    QStringList subset;
+    QStringList subset,inputOrder;
     QPersistentModelIndex targetRow;
     QPointer<QLineEdit> target;
     int cursorAt=0, selectionAt=-1, selectionLength=0;

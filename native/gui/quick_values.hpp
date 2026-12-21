@@ -2,6 +2,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
+#include <QHash>
 #include <QRegularExpression>
 #include <QString>
 #include <optional>
@@ -60,6 +61,36 @@ inline int signalWidth(const QJsonObject& dut,const QString& name) {
     }
     return 0;
 }
+
+// A page-local snapshot. Preserve the single-signal helper's first-match
+// and scalar semantics without scanning all ports per table cell.
+class SignalWidths {
+    QJsonObject source;
+    QHash<QString,QString> declarations;
+    mutable QHash<QString,int> resolved;
+public:
+    void reset(const QJsonObject& dut) {
+        if (source==dut) return;
+        source=dut;
+        resolved.clear();
+        declarations.clear();
+        const auto ports=dut["ports"].toArray();
+        declarations.reserve(ports.size());
+        for (QJsonValue port:ports) {
+            const auto name=port["name"].toString();
+            if (!declarations.contains(name)) declarations.insert(name,port["text"].toString());
+        }
+    }
+    int width(const QString& name) const {
+        const auto cached=resolved.constFind(name);
+        if (cached!=resolved.cend()) return *cached;
+        const auto it=declarations.constFind(name);
+        if (it==declarations.cend()) return 0;
+        const auto bits=it->contains('[')?packedWidth(*it,source):1;
+        resolved.insert(name,bits);
+        return bits;
+    }
+};
 
 inline QString unsignedDecimalLimit(int width) {
     // Multiply the decimal string in place; values never pass through a

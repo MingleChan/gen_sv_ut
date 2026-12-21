@@ -2,6 +2,7 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QWidget>
+#include <QSet>
 #include <optional>
 #include <functional>
 
@@ -51,7 +52,8 @@ private:
     int presetWidth=0;
     QJsonObject dut, original;
     QJsonArray rows;
-    QStringList protectedNames;
+    QStringList protectedNames,inputOrder;
+    QSet<QString> inputNames,configuredElsewhere;
     int current=-1, selected=-1;
     Mode mode=Manual;
     bool syncing=false, dirty=false, touched=false;

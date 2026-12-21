@@ -417,6 +417,10 @@ bool StimulusPage::sync(const QString& project,const QJsonObject& doc,int row) {
         selected=row;
         return true;
     }
+    if (newDut!=dut) {
+        inputOrder=portNames(newDut,true);
+        inputNames=QSet<QString>(inputOrder.cbegin(),inputOrder.cend());
+    }
     root=project; rows=newRows; dut=newDut; protectedNames=protect;revision=newRevision;
     selected=row;
     if (dataChanged || selectionChanged || ownerChanged) load(row);
@@ -509,14 +513,14 @@ void StimulusPage::addSignal() {
     });
 }
 bool StimulusPage::configureSignal(const QString& name) {
-    if (!portNames(dut,true).contains(name) || protectedNames.contains(name)) return false;
+    if (!inputNames.contains(name) || protectedNames.contains(name)) return false;
     requestTransition([this,name]{
         for (int i=0;i<rows.size();++i) if (rows.at(i)["sig"]==name) {
             load(i);
             focusEditor();
             return;
         }
-        if (!portNames(dut,true).contains(name) || protectedNames.contains(name)) return;
+        if (!inputNames.contains(name) || protectedNames.contains(name)) return;
         selected=-1;
         load(-1);
         if (enteredNew) enteredNew();
@@ -528,10 +532,14 @@ bool StimulusPage::configureSignal(const QString& name) {
     return true;
 }
 void StimulusPage::refreshChoices(bool resetQuery) {
-    auto available=portNames(dut,true);
+    configuredElsewhere.clear();
+    configuredElsewhere.reserve(rows.size());
     for (int i=0;i<rows.size();++i)
-        if (i!=current) available.removeAll(rows.at(i)["sig"].toString());
-    for (const auto& blocked:protectedNames) available.removeAll(blocked);
+        if (i!=current) configuredElsewhere.insert(rows.at(i)["sig"].toString());
+    const QSet<QString> locked(protectedNames.cbegin(),protectedNames.cend());
+    QStringList available;
+    for (const auto& input:std::as_const(inputOrder))
+        if (!configuredElsewhere.contains(input) && !locked.contains(input)) available.append(input);
     static_cast<SignalPicker*>(pin)->setChoices(available,resetQuery?sourceSignal():pin->currentText(),resetQuery);
     pin->lineEdit()->setPlaceholderText(available.isEmpty()?"没有可配置的输入信号":"从下拉列表选择未配置的输入");
     pin->setToolTip(available.isEmpty()?"没有未配置、可编辑的输入信号":QString{});
@@ -621,8 +629,7 @@ void StimulusPage::showProbability() {
 void StimulusPage::update() {
     if (syncing) return;
     const auto name=signal();
-    const auto dutInputs=portNames(dut,true);
-    const bool allowed=dutInputs.contains(name);
+    const bool allowed=inputNames.contains(name);
     const bool protectedPin=protectedNames.contains(name)||protectedNames.contains(original["sig"].toString());
     const int bits=width();
     rangeBox->setVisible(mode==Range);
@@ -681,8 +688,7 @@ void StimulusPage::update() {
         if (name.isEmpty()) throw std::runtime_error(static_cast<SignalPicker*>(pin)->available()?
             "请选择输入信号":"没有未配置、可编辑的输入信号");
         if (!allowed) throw std::runtime_error("只能配置非时钟、非复位的输入");
-        for (qsizetype i=0;i<rows.size();++i)
-            if (i!=current && rows.at(i)["sig"]==name) throw std::runtime_error("这个信号已有配置，请选择该行");
+        if (configuredElsewhere.contains(name)) throw std::runtime_error("这个信号已有配置，请选择该行");
         const auto append=canAppend && writeMode->currentIndex()==1?original["val"].toString():QString{};
         auto kind=type->currentText(), text=value->text().trimmed();
         QString note;

@@ -1,12 +1,49 @@
 #pragma once
 #include <QtWidgets>
 #include <array>
+#include <functional>
 #include "gui/port_details.hpp"
 #include "gui/workspace_split.hpp"
 namespace svut::desktop {
+// Decorative timing diagram, drawn at device resolution in both themes.
+class TimingMark final : public QWidget {
+public:
+    TimingMark() {
+        setMinimumHeight(104);
+        setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+    }
+    void paintEvent(QPaintEvent*) override {
+        if (width()<120) return;
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.translate(8,height()/2-42);
+        const qreal beat=(width()-18)/10.;
+        const QColor accent(window()->property("studioDark").toBool()?"#95B8FA":"#345CD1");
+        auto faint=accent;
+        faint.setAlpha(33);
+        p.setPen(faint);
+        for (int i=0;i<=10;++i) p.drawLine(QPointF(i*beat,0),QPointF(i*beat,84));
+        p.fillRect(QRectF(beat*4,0,2*beat,84),faint);
+        for (int row=0;row<3;++row) {
+            const auto bits=std::array<int,3>{0x155,0x0cc,0x038}[row];
+            QPainterPath path;
+            for (int n=0;n<10;++n) {
+                const int y=30*row+((bits>>n)&1?5:19);
+                if (n==0) path.moveTo(0,y);
+                else path.lineTo(n*beat,y);
+                path.lineTo((n+1)*beat,y);
+            }
+            p.setPen(QPen(row==1?QColor("#10aa91"):accent,2,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+            p.drawPath(path);
+        }
+    }
+};
+
 class OverviewPane final : public QScrollArea {
     QWidget *empty,*body;
     WorkspaceSplit* lower;
+    QVBoxLayout* recentRows;
     QFrame* banner;
     QLabel *leadTitle,*leadDetail,*bannerMark;
     QPushButton *primary,*recent,*openHistory;
@@ -36,21 +73,47 @@ public:
         auto vertical=new QVBoxLayout(content);
         vertical->setContentsMargins(0,0,0,0); vertical->setSpacing(0);
         setWidget(content);
-        empty=card();
-        auto layout=new QVBoxLayout(empty);
-        layout->setContentsMargins(18,16,18,16); layout->setSpacing(9);
-        layout->addWidget(studioLabel("cardTitle","打开验证工程"));
-        auto hint=studioLabel("studioMuted","打开已有的 UT 目录，或从 RTL 生成新的工程。未打开工程时不会改动任何文件。");
-        hint->setWordWrap(true); layout->addWidget(hint);
+        empty=new QWidget;
+        empty->setObjectName("welcome");
+        auto home=new QVBoxLayout(empty);
+        home->setContentsMargins(0,0,0,0);
+        home->setSpacing(16);
+        auto hero=card();
+        auto strip=new QHBoxLayout(hero);
+        strip->setContentsMargins(28,26,28,26);
+        auto layout=new QVBoxLayout;
+        layout->setSpacing(10);
+        layout->addWidget(studioLabel("welcomeTitle","开始验证"));
+        auto hint=studioLabel("studioMuted","选择已有的 UT 工程目录，或从 SystemVerilog 文件创建工程。");
+        hint->setWordWrap(true);
+        layout->addWidget(hint);
+        layout->addSpacing(10);
         auto start=new QHBoxLayout;
         openButton=new QPushButton("打开工程…");
         openButton->setObjectName("overviewOpen");
         createButton=new QPushButton("从 DUT 新建…");
         createButton->setObjectName("overviewCreate");
-        recent=new QPushButton("最近工程");
-        recent->setObjectName("overviewRecent");
-        start->addWidget(openButton); start->addWidget(createButton); start->addWidget(recent); start->addStretch();
+        openButton->setToolTip("选择 UT 工程目录   Ctrl+O");
+        createButton->setToolTip("选择顶层 RTL   Ctrl+N");
+        start->addWidget(openButton);
+        start->addWidget(createButton);
+        start->addStretch();
         layout->addLayout(start);
+        strip->addLayout(layout,3);
+        strip->addWidget(new TimingMark,2);
+        home->addWidget(hero);
+        auto recentCard=card();
+        recentRows=new QVBoxLayout(recentCard);
+        recentRows->setContentsMargins(22,16,22,18);
+        recentRows->setSpacing(4);
+        auto head=new QHBoxLayout;
+        head->addWidget(studioLabel("cardTitle","最近工程"),1);
+        recent=new QPushButton("全部工程");
+        recent->setObjectName("overviewRecent");
+        head->addWidget(recent);
+        recentRows->addLayout(head);
+        home->addWidget(recentCard);
+        home->addStretch();
         vertical->addWidget(empty);
 
         body=new QWidget;
@@ -80,7 +143,7 @@ public:
         totals->setFixedHeight(99);
         auto metricsLayout=new QHBoxLayout(totals);
         metricsLayout->setContentsMargins(22,17,22,17); metricsLayout->setSpacing(21);
-        const QStringList metricTitles{"DUT 端口","指令","业务用例","上次回归"};
+        const QStringList metricTitles{"DUT 端口","指令","业务用例","最近运行"};
         for (int i=0;i<4;++i) {
             if (i) {
                 auto divider=new QFrame; divider->setObjectName("topDivider"); divider->setFixedWidth(1);
@@ -169,7 +232,44 @@ public:
     QPushButton* step(int i) const {return steps[i];}
     QPushButton* primaryAction() const {return primary;}
     QPushButton* historyAction() const {return openHistory;}
-    void setRecentMenu(QMenu* menu) {recent->setMenu(menu);}
+    void setRecentMenu(QMenu* menu,QStringList paths,const std::function<void(QString)>& launch) {
+        recent->setMenu(menu);
+        paths.removeAll(QString{});
+        paths.removeDuplicates();
+        recent->setVisible(paths.size()>5);
+        if (paths.isEmpty()) {
+            auto note=studioLabel("studioMuted","还没有打开过工程。最近使用的目录会显示在这里。");
+            note->setWordWrap(true);
+            note->setContentsMargins(0,14,0,6);
+            recentRows->addWidget(note);
+        }
+        // No synchronous stat() calls on potentially disconnected network mounts.
+        for (const auto& path:paths.mid(0,5)) {
+            auto row=new QFrame;
+            row->setObjectName("studioPropertyRow");
+            auto line=new QHBoxLayout(row);
+            line->setContentsMargins(0,7,0,7);
+            auto name=QDir(path).dirName();
+            if (name.isEmpty()) name=path;
+            auto button=new QPushButton(name.replace("&","&&"));
+            button->setObjectName("recentProject");
+            button->setProperty("studioLink",true);
+            button->setMaximumWidth(220);
+            button->setToolTip(path);
+            connect(button,&QPushButton::clicked,this,[path,launch]{launch(path);});
+            line->addWidget(button);
+            auto location=studioLabel("studioMuted",QDir::toNativeSeparators(path));
+            location->setToolTip(path);
+            location->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+            location->setTextInteractionFlags(Qt::TextSelectableByMouse);
+            line->addWidget(location,1);
+            auto enter=new QPushButton("打开");
+            enter->setAccessibleName("打开 "+path);
+            connect(enter,&QPushButton::clicked,button,&QPushButton::click);
+            line->addWidget(enter);
+            recentRows->addWidget(row);
+        }
+    }
     void compact(bool narrow) {
         lower->configure("overview/cards",narrow?Qt::Vertical:Qt::Horizontal,narrow,narrow?5400:6500);
     }
@@ -184,10 +284,13 @@ public:
         visualize(banner,"failed",d.failed); visualize(bannerMark,"failed",d.failed);
         bannerMark->setText(d.failed?"×":"ⓘ");
         leadTitle->setText(d.title); leadDetail->setText(d.note); primary->setText(d.action);
-        openHistory->setEnabled(d.history); openHistory->setVisible(d.history);
+        openHistory->setEnabled(d.history);
+        openHistory->setVisible(d.history && d.action!="查看历史");
         for (int i=0;i<4;++i) {
             metrics[i]->setText(d.counts[i]);
             metricMeta[i]->setText(d.countDetails[i]);
+            metricMeta[i]->setToolTip(d.countDetails[i]);
+            metrics[i]->setToolTip(d.countDetails[i]);
             configStates[i]->setText(d.states[i]);
             configBadges[i]->setText(d.badges[i]);
             visualize(configBadges[i],"ready",d.badges[i].startsWith(u'✓'));

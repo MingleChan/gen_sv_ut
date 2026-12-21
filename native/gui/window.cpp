@@ -58,12 +58,26 @@ constexpr NavEntry navigationOrder[]{
 };
 enum NavRole { SectionRole=Qt::UserRole+1, CountRole, PendingReviewRole };
 
+class TableFilter final : public QLineEdit {
+public:
+    std::function<void()> escape;
+protected:
+    void keyPressEvent(QKeyEvent* event) override {
+        if (event->key()==Qt::Key_Escape && !event->modifiers() && escape) {
+            event->accept();
+            escape();
+            return;
+        }
+        QLineEdit::keyPressEvent(event);
+    }
+};
+
 class NavigationDelegate final : public QStyledItemDelegate {
 public:
     using QStyledItemDelegate::QStyledItemDelegate;
     QSize sizeHint(const QStyleOptionViewItem& opt,const QModelIndex& index) const override {
         auto size=QStyledItemDelegate::sizeHint(opt,index);
-        size.rheight()=43;
+        size.rheight()=index.data(SectionRole).toBool()?32:42;
         return size;
     }
     void paint(QPainter* p,const QStyleOptionViewItem& opt,const QModelIndex& index) const override {
@@ -97,7 +111,17 @@ public:
         auto textFont=opt.font; textFont.setPixelSize(15); textFont.setBold(on); p->setFont(textFont);
         p->setPen(on?palette.highlightedText().color():palette.windowText().color());
         const bool pending=index.data(PendingReviewRole).toBool();
-        p->drawText(rect.adjusted(41,0,pending?-44:-7,0),Qt::AlignLeft|Qt::AlignVCenter,index.data().toString());
+        const auto title=index.data().toString();
+        p->drawText(rect.adjusted(38,0,pending?-39:-3,0),Qt::AlignLeft|Qt::AlignVCenter,title);
+        const auto count=index.data(CountRole).toString();
+        if (!count.isEmpty() && !pending) {
+            const auto space=rect.width()-46-p->fontMetrics().horizontalAdvance(title);
+            textFont.setPixelSize(12);
+            textFont.setBold(false);
+            p->setFont(textFont);
+            if (space>p->fontMetrics().horizontalAdvance(count)+5)
+                p->drawText(rect.adjusted(0,0,-9,0),Qt::AlignRight|Qt::AlignVCenter,count);
+        }
         if (pending) {
             textFont.setPixelSize(10);
             p->setFont(textFont);
@@ -200,6 +224,11 @@ class Grid final : public SolidViewport<QTableView> {
         painter.fillRect(dirty,viewport()->palette().base());
         QStyleOptionViewItem opt;
         initViewItemOption(&opt);
+        auto signalFont=QFontDatabase::systemFont(QFontDatabase::FixedFont);
+        signalFont.setPixelSize(opt.font.pixelSize()>0?opt.font.pixelSize():14);
+        const QFontMetrics signalMetrics(signalFont);
+        const bool dark=window()->property("studioDark").toBool();
+        const QColor line=dark?QColor("#364A66"):QColor("#D7E0EC");
         const int rows=model()->rowCount(),columns=model()->columnCount();
         for (int row=rowAt(dirty.top());row>=0 && row<rows;++row) {
             const int top=rowViewportPosition(row);
@@ -215,15 +244,28 @@ class Grid final : public SolidViewport<QTableView> {
                 opt.rect=QRect(columnViewportPosition(col),top,columnWidth(col),rowHeight(row));
                 if (!dirty.intersects(opt.rect)) continue;
                 const auto index=model()->index(row,col);
-                auto font=col==0?QFontDatabase::systemFont(QFontDatabase::FixedFont):opt.font;
-                if (col==0) font.setPixelSize(opt.font.pixelSize()>0?opt.font.pixelSize():14);
-                painter.setFont(font);
+                const auto value=index.data().toString();
+                const auto textRect=opt.rect.adjusted(10,0,-8,0);
+                painter.setFont(col==0?signalFont:opt.font);
+                const auto badgeWidth=opt.fontMetrics.horizontalAdvance(value)+10;
+                if (col==1 && textRect.width()>=badgeWidth) {
+                    const bool input=value=="输入",output=value=="输出";
+                    const auto ink=input?QColor(dark?"#74E3CD":"#087662"):
+                        output?QColor(dark?"#B9C9FF":"#3558AE"):opt.palette.windowText().color();
+                    auto fill=ink;
+                    fill.setAlpha(dark?35:21);
+                    const QRect badge(textRect.left(),textRect.center().y()-opt.fontMetrics.height()/2-1,badgeWidth,opt.fontMetrics.height()+2);
+                    painter.setPen(Qt::NoPen);
+                    painter.setBrush(fill);
+                    painter.drawRoundedRect(badge,5,5);
+                    painter.setPen(ink);
+                    painter.drawText(badge,Qt::AlignCenter,value);
+                    continue;
+                }
                 painter.setPen(col==4?opt.palette.windowText().color():opt.palette.text().color());
-                const auto textRect=opt.rect.adjusted(12,0,-9,0);
-                painter.drawText(textRect,Qt::AlignLeft|Qt::AlignVCenter,QFontMetrics(font).elidedText(index.data().toString(),
-                    Qt::ElideRight,textRect.width()));
+                painter.drawText(textRect,Qt::AlignLeft|Qt::AlignVCenter,
+                    (col==0?signalMetrics:opt.fontMetrics).elidedText(value,col==0?Qt::ElideMiddle:Qt::ElideRight,textRect.width()));
             }
-            const QColor line=palette().window().color().lightness()<128?QColor("#364A66"):QColor("#D7E0EC");
             painter.fillRect(QRect(0,top+rowHeight(row)-1,viewport()->width(),1),line);
             if (selected) painter.fillRect(QRect(0,top,3,rowHeight(row)-1),opt.palette.highlightedText());
         }
@@ -268,6 +310,7 @@ class Rows final : public QAbstractTableModel {
     QStringList headers;
     QList<Row> items;
 public:
+    QSet<QString> eligiblePorts;
     using QAbstractTableModel::QAbstractTableModel;
     std::function<bool(int,int)> editable;
     std::function<void(int,int,QString)> commit;
@@ -334,9 +377,11 @@ class Search final : public QSortFilterProxyModel {
 public:
     using QSortFilterProxyModel::QSortFilterProxyModel;
     void search(const QString& text,const QString& dir={},const QString& role={}) {
-        active=!text.isEmpty();
+        const auto folded=text.toCaseFolded();
+        if (direction==dir && purpose==role && needle.pattern()==folded) return;
+        active=!folded.isEmpty();
         direction=dir; purpose=role;
-        needle.setPattern(text.toCaseFolded());
+        needle.setPattern(folded);
         invalidateRowsFilter();
     }
     bool filterAcceptsRow(int row,const QModelIndex&) const override {
@@ -454,9 +499,9 @@ Window::Window() {
     rail->setSpacing(0);
     auto railInfo=new QFrame;
     railInfo->setObjectName("railProjectCard");
-    railInfo->setFixedHeight(79);
+    railInfo->setFixedHeight(70);
     auto railFields=new QVBoxLayout(railInfo);
-    railFields->setContentsMargins(11,14,11,15); railFields->setSpacing(2);
+    railFields->setContentsMargins(11,10,11,10); railFields->setSpacing(2);
     railProject=label("railProject"); railProject->setText("验证工作台");
     railProject->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     railFields->addWidget(railProject); railFields->addWidget(module);
@@ -507,7 +552,8 @@ Window::Window() {
     connect(parameterSearch,&QPushButton::clicked,this,[this]{
         if (auto command=findChild<QAction*>("searchProjectSource")) command->trigger();
     });
-    filter=new QLineEdit;
+    auto* queryField=new TableFilter;
+    filter=queryField;
     filter->setObjectName("filter");
     // A standard trailing action clears the query without an opacity
     // animation invalidating the input on subsequent keystrokes.
@@ -515,18 +561,23 @@ Window::Window() {
     clearQuery->setText("清除筛选");
     // Keep the icon in the layout so first input only changes its enabled state.
     clearQuery->setEnabled(false);
-    connect(clearQuery,&QAction::triggered,this,[this]{
-        filter->clear();
+    connect(clearQuery,&QAction::triggered,this,[this,clearQuery]{
         if (currentPage()==Ports) {
-            portDirection->setCurrentIndex(0);
-            portPurpose->setCurrentIndex(0);
-        }
+            {
+                const QSignalBlocker d(portDirection),p(portPurpose),q(filter);
+                portDirection->setCurrentIndex(0);
+                portPurpose->setCurrentIndex(0);
+                filter->clear();
+            }
+            updateFilter();
+            clearQuery->setEnabled(false);
+        } else filter->clear();
+        filter->setFocus();
     });
-    connect(filter,&QLineEdit::textChanged,clearQuery,[clearQuery](const QString& text){
-        clearQuery->setEnabled(!text.isEmpty());
-    });
+
     filter->setPlaceholderText("筛选当前表格   Ctrl+F");
     filter->setAccessibleName("筛选当前表格");
+    filter->setToolTip("Ctrl+F 搜索，Esc 清除筛选");
     filter->setMinimumWidth(180);
     filter->setMinimumHeight(38);
     auto searchIcon=filter->addAction(studioGlyph(-6,QColor("#536981"),devicePixelRatioF()),QLineEdit::LeadingPosition);
@@ -562,10 +613,33 @@ Window::Window() {
     portFilterRow->addWidget(portDirection);
     portFilterRow->addWidget(portPurpose);
     portFilterRow->addWidget(visibleCols);
+    const auto updateClear=[this,clearQuery]{
+        const bool selected=currentPage()==Ports && (portDirection->currentIndex()>0 || portPurpose->currentIndex()>0);
+        clearQuery->setEnabled(selected || !filter->text().isEmpty());
+        clearQuery->setToolTip(selected?"清除搜索、方向和用途":"清除搜索");
+    };
+    connect(filter,&QLineEdit::textChanged,this,updateClear);
+    connect(portDirection,&QComboBox::currentIndexChanged,this,updateClear);
+    connect(portPurpose,&QComboBox::currentIndexChanged,this,updateClear);
     searchLayout->addWidget(portFilters,0,1);
+    auto searchToggle=new QPushButton("筛选");
+    searchToggle->setObjectName("showTableFilter");
+    searchToggle->setToolTip("筛选当前表格   Ctrl+F");
+    searchToggle->setIcon(studioGlyph(-6,QColor("#536981"),devicePixelRatioF()));
+    tools->addWidget(searchToggle);
+    connect(searchToggle,&QPushButton::clicked,this,[this,searchRow]{
+        if (searchRow->isVisible() && filter->text().isEmpty()) {
+            searchRow->hide();
+            table->setFocus();
+        } else {
+            searchRow->show();
+            filter->setFocus();
+            filter->selectAll();
+        }
+    });
     auto toggle=new QPushButton("属性");
     toggle->setObjectName("toggleInfo");
-    toggle->setToolTip("切换属性栏");
+    toggle->setToolTip("切换端口详情");
     tools->addWidget(toggle);
     connect(toggle,&QPushButton::clicked,this,[this]{hideInfo=!hideInfo;updateLayout();});
     auto portSample=new QPushButton("设置采样条件");
@@ -604,35 +678,10 @@ Window::Window() {
     tableLayout->addWidget(parameterHeader);
     parameterHeader->hide();
     tableLayout->addWidget(split,1);
-    auto filterHint=new QFrame;
-    filterHint->setObjectName("narrowFilterHint"); filterHint->setFixedHeight(52);
-    auto filterHintRow=new QHBoxLayout(filterHint);
-    filterHintRow->setContentsMargins(16,0,16,0);
-    filterHintRow->addWidget(studioLabel("studioMuted","只显示匹配项"),1);
-    auto clearFilter=new QPushButton("清除筛选");
-    clearFilter->setObjectName("studioLink");
-    filterHintRow->addWidget(clearFilter);
-    connect(clearFilter,&QPushButton::clicked,this,[this]{
-        filter->clear(); portDirection->setCurrentIndex(0); portPurpose->setCurrentIndex(0);
-    });
-    tableLayout->addWidget(filterHint); filterHint->hide();
     contentSplit=new WorkspaceSplit("workspaceContentSplit");
     contentSplit->setChildrenCollapsible(false); contentSplit->setHandleWidth(16);
     body->addWidget(contentSplit,1);
     contentSplit->addWidget(workTablePane);
-    auto narrowFooter=new QWidget;
-    narrowFooter->setObjectName("narrowDutFooter");
-    narrowFooter->setFixedHeight(21);
-    auto narrowFootRow=new QHBoxLayout(narrowFooter);
-    narrowFootRow->setContentsMargins(0,0,0,0); narrowFootRow->setSpacing(0);
-    narrowFootRow->addWidget(studioLabel("studioMuted","已保留列宽与筛选"),1);
-    auto fullList=new QPushButton("返回完整列表"); fullList->setObjectName("studioLink");
-    narrowFootRow->addWidget(fullList);
-    connect(fullList,&QPushButton::clicked,this,[this]{
-        filter->clear(); portDirection->setCurrentIndex(0); portPurpose->setCurrentIndex(0);
-        table->scrollToTop();
-    });
-    body->addWidget(narrowFooter); narrowFooter->hide();
     auto paramCard=new QFrame;
     paramCard->setObjectName("parameterSourceCard");
     auto paramBody=new QVBoxLayout(paramCard);
@@ -687,7 +736,16 @@ Window::Window() {
     proxy=new Search(this);
     proxy->setSourceModel(rows);
     table->setModel(proxy);
-    TableWidths::attach(table,header,true);
+    auto* blank=studioLabel("emptyTableHint");
+    blank->setParent(table->viewport());
+    blank->setAttribute(Qt::WA_TransparentForMouseEvents);
+    blank->setAlignment(Qt::AlignCenter);
+    blank->setWordWrap(true);
+    blank->hide();
+    auto* emptyLayout=new QVBoxLayout(table->viewport());
+    emptyLayout->setContentsMargins(6,0,6,0);
+    emptyLayout->addWidget(blank);
+    auto* widths=TableWidths::attach(table,header,true);
     table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::ExtendedSelection);
@@ -731,8 +789,6 @@ Window::Window() {
     right->setContentsMargins(16,20,16,14);
     right->setSpacing(15);
     portDetails=new PortDetails; right->addWidget(portDetails,1);
-    connect(portDetails->configure,&QPushButton::clicked,portStimulus,&QPushButton::click);
-    connect(portDetails->sample,&QPushButton::clicked,portSample,&QPushButton::click);
     connect(portDetails->viewRtl,&QPushButton::clicked,this,&Window::showDutSource);
     connect(portDetails->editPurpose,&QPushButton::clicked,this,[this]{
         const auto pin=table->currentIndex().siblingAtColumn(0).data().toString();
@@ -826,7 +882,9 @@ Window::Window() {
         if (!restoringView && viewPage>=0) rememberView(true);
     };
     connect(header,&QHeaderView::sectionMoved,this,changedView);
-    connect(header,&QHeaderView::sectionResized,this,changedView);
+    connect(header,&QHeaderView::sectionResized,this,[widths,changedView]{
+        if (!widths->adjusting()) changedView();
+    });
     connect(header,&QHeaderView::sortIndicatorChanged,this,changedView);
     QSettings settings("SVUT","Studio");
     theme=qBound(0,settings.value("theme",0).toInt(),2);
@@ -958,16 +1016,31 @@ Window::Window() {
     connect(nav,&QListWidget::currentRowChanged,this,[this]{showPage(currentPage());});
     auto findTable=viewMenu->addAction("搜索当前表格",this,[this]{
         const int page=currentPage();
+        if (page==Instructions && !rmOpen) {
+            auto* pins=conditionPanel->findChild<QTableView*>("conditionPins");
+            auto* query=conditionPanel->findChild<QLineEdit*>("conditionSearch");
+            if (query && (query->hasFocus() || (pins && pins->hasFocus()))) {
+                query->setFocus();
+                query->selectAll();
+                return;
+            }
+        }
         if (page==Cases) {
             caseSearchExpanded=true;
             fitCasePane();
         } else if (page==Instructions || page==Stimulus || page==Parameters) {
             if (auto search=findChild<QWidget*>("sharedSearch")) search->show();
         }
-        if (!filter->isVisible()) selectPage(Ports);
+        if (page!=Ports && page!=Cases && page!=Instructions && page!=Stimulus && page!=Parameters) return;
         if (filter->isVisible()) {filter->setFocus(); filter->selectAll();}
     });
     findTable->setShortcut(QKeySequence::Find);
+    queryField->escape=[this,clearQuery,searchRow]{
+        if (clearQuery->isEnabled()) {clearQuery->trigger();return;}
+        if (currentPage()!=Ports) searchRow->hide();
+        if (currentPage()==Cases) caseSearchExpanded=false;
+        table->setFocus();
+    };
     connect(filter,&QLineEdit::textChanged,this,&Window::updateFilter);
     connect(portDirection,&QComboBox::currentIndexChanged,this,&Window::updateFilter);
     connect(portPurpose,&QComboBox::currentIndexChanged,this,&Window::updateFilter);
@@ -1147,7 +1220,7 @@ public:
         layout->setContentsMargins(0,0,0,0);
         layout->setSpacing(10);
         auto* head=new QHBoxLayout;
-        head->addWidget(label("运行历史","heading"));
+        head->addWidget(label("回归历史","heading"));
         head->addWidget(count=label({},"summary"),1);
         count->setObjectName("runHistoryCount");
         auto back=button("返回运行与结果","runHistoryBack");
@@ -1160,7 +1233,7 @@ public:
 
         auto* top=card();
         auto* tools=new QHBoxLayout;
-        tools->addWidget(label("本工程已有记录","module"),1);
+        tools->addWidget(label("运行记录","module"),1);
         previousPage=button("加载更早记录","runHistoryMore");
         auto refresh=button("刷新","runHistoryRefresh");
         tools->addWidget(previousPage);
@@ -1195,23 +1268,33 @@ public:
         compareNotice=label("没有可比较的上次回归","summary");
         compareNotice->setObjectName("runHistoryCompareStatus");
         detail->addWidget(compareNotice);
-        auto tabs=new QTabWidget;
+        tabs=new QTabWidget;
         tabs->setObjectName("runHistoryTabs");
         detail->addWidget(tabs,1);
 
         auto detailPage=new QWidget;
         auto taskLayout=new QVBoxLayout(detailPage);
-        taskLayout->setContentsMargins(0,8,0,0);
-        taskLayout->setSpacing(7);
+        taskLayout->setContentsMargins(0,4,0,0);
+        taskLayout->setSpacing(4);
         auto taskTools=new QHBoxLayout;
         taskTools->addWidget(taskCount=label({},"summary"),1);
         taskCount->setObjectName("runHistoryTaskCount");
         moreTasks=button("加载更多任务","runHistoryMoreTasks");
+        nextFailure=button("定位未通过","runHistoryNextFailure");
+        nextFailure->setToolTip("从当前任务向后查找未通过项，包含尚未展开的任务");
+        nextFailure->setAccessibleName("定位下一个未通过的任务");
+        taskTools->addWidget(nextFailure);
         taskTools->addWidget(moreTasks);
         taskLayout->addLayout(taskTools);
         auto evidenceSplit=new WorkspaceSplit("historyTaskEvidence");
         evidenceSplit->setHandleWidth(12);
-        taskLayout->addWidget(evidenceSplit,1);
+        // The navigation actions stay reachable even if a short window
+        // needs to scroll the task list and evidence together.
+        auto* taskScroll=new QScrollArea;
+        taskScroll->setObjectName("runHistoryTaskScroll");
+        taskScroll->setFrameShape(QFrame::NoFrame);
+        taskScroll->setWidgetResizable(true);
+        taskLayout->addWidget(taskScroll,1);
         tasks=grid("runHistoryTasks",{"原始用例","原始种子","任务状态","采集来源"},
             {145,78,99,118});
         tasks->setMinimumSize(200,90);
@@ -1219,7 +1302,7 @@ public:
         auto evidencePanel=new QWidget;
         auto eBox=new QVBoxLayout(evidencePanel);
         eBox->setContentsMargins(0,0,0,0);
-        eBox->setSpacing(7);
+        eBox->setSpacing(4);
         taskIdentity=label({},"summary");
         taskIdentity->setObjectName("runHistoryTaskIdentity");
         eBox->addWidget(taskIdentity);
@@ -1238,15 +1321,12 @@ public:
         evidenceNote->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
         eBox->addWidget(evidenceNote);
         evidence=terminal("runHistoryEvidence");
+        evidence->setMinimumHeight(62);
         eBox->addWidget(evidence,1);
         evidenceSplit->addWidget(evidencePanel);
         this->evidenceSplit=evidenceSplit;
-        auto* taskScroll=new QScrollArea;
-        taskScroll->setObjectName("runHistoryTaskScroll");
-        taskScroll->setFrameShape(QFrame::NoFrame);
-        taskScroll->setWidgetResizable(true);
-        taskScroll->setWidget(detailPage);
-        tabs->addTab(taskScroll,"任务与证据");
+        taskScroll->setWidget(evidenceSplit);
+        tabs->addTab(detailPage,"任务与证据");
 
         auto comparePage=new QWidget;
         auto compareLayout=new QVBoxLayout(comparePage);
@@ -1284,6 +1364,38 @@ public:
         excerptLayout->addWidget(excerpt,1);
         tabs->addTab(excerptPage,"终端摘录");
 
+        const auto revealTask=[this,taskScroll]{
+            QTimer::singleShot(0,taskScroll,[this,taskScroll]{
+                if (!tasks->isVisible() || !tasks->currentItem()) return;
+                const auto rect=tasks->visualItemRect(tasks->currentItem());
+                const auto pt=tasks->viewport()->mapTo(taskScroll->widget(),rect.center());
+                taskScroll->ensureVisible(pt.x(),pt.y(),0,rect.height()/2+2);
+            });
+        };
+        connect(nextFailure,&QPushButton::clicked,this,[this,revealTask]{
+            const auto* current=entry();
+            if (!current || !current->summary.counts.collected) return;
+            const auto& list=current->summary.tasks;
+            const int start=tasks->indexOfTopLevelItem(tasks->currentItem())+1;
+            for (int n=0;n<list.size();++n) {
+                const int i=(start+n)%list.size();
+                if (!isRetryableVerdict(list.at(i).state)) continue;
+                if (i>=tasks->topLevelItemCount()) {
+                    taskLimit=(i/2000+1)*2000;
+                    appendTasks();
+                }
+                auto* row=tasks->topLevelItem(i);
+                if (row==tasks->currentItem()) taskSelected();
+                else tasks->setCurrentItem(row);
+                tasks->scrollToItem(row,QAbstractItemView::PositionAtCenter);
+                tasks->setFocus();
+                revealTask();
+                return;
+            }
+        });
+        connect(tabs,&QTabWidget::currentChanged,this,[this](int index){
+            if (index==1 && comparisonPending) renderComparison();
+        });
         connect(previousPage,&QPushButton::clicked,this,[this]{pageSize+=32;reload();});
         connect(refresh,&QPushButton::clicked,this,[this]{reload();});
         connect(table,&QTreeWidget::currentItemChanged,this,[this]{runSelected();});
@@ -1309,7 +1421,7 @@ public:
                 else taskSelected();
             }
         });
-        connect(sample,&QPushButton::clicked,this,[this]{
+        connect(sample,&QPushButton::clicked,this,[this,revealTask]{
             taskSelected(); // Revalidate file and exact pair again immediately before jump.
             if (!point) return;
             const auto line=evidence->document()->findBlockByNumber(point->line-1);
@@ -1319,6 +1431,7 @@ public:
             evidence->setTextCursor(cursor);
             evidence->centerCursor();
             evidence->horizontalScrollBar()->setValue(0);
+            if (this->evidenceSplit->orientation()==Qt::Horizontal) revealTask();
         });
         clearEvidence();
     }
@@ -1347,6 +1460,7 @@ public:
             "此项目没有已保存的本机运行记录。只读取当前工程的历史，不扫描工程日志。":
             "只读记录 · 当前工程本机历史";
         if (data.skipped) description+=QString("  ·  跳过 %1 条：%2").arg(data.skipped).arg(data.skipReasons.join("； "));
+        scope->setVisible(data.entries.isEmpty() || data.skipped>0);
         scope->setText(description);
         scope->setToolTip(description.toHtmlEscaped());
         previousPage->setVisible(data.entries.size()<data.total);
@@ -1359,7 +1473,7 @@ public:
 protected:
     void resizeEvent(QResizeEvent* e) override {
         QWidget::resizeEvent(e);
-        split->configure("history/list-details",Qt::Vertical,width()<900,3850);
+        split->configure("history/list-details",Qt::Vertical,width()<900,3600);
         const bool narrow=width()<780;
         evidenceSplit->configure("history/tasks-evidence",narrow?Qt::Vertical:Qt::Horizontal,narrow,4300);
     }
@@ -1368,6 +1482,9 @@ private:
     std::function<void(Jump)> navigate;
     std::function<void(RunPair,QString)> stage;
     RunHistoryPage data;
+    QTabWidget* tabs=nullptr;
+    QPushButton* nextFailure=nullptr;
+    bool comparisonPending=false;
     QWidget *detailCard=nullptr,*comparePicker=nullptr;
     QTreeWidget *table=nullptr,*tasks=nullptr,*comparison=nullptr;
     QLabel *count=nullptr,*scope=nullptr,*identity=nullptr,*compareNotice=nullptr,*taskCount=nullptr,
@@ -1449,6 +1566,9 @@ private:
     void runSelected() {
         auto* e=entry();
         taskLimit=compareLimit=2000;
+        nextFailure->setVisible(e && e->summary.counts.collected &&
+            std::any_of(e->summary.tasks.cbegin(),e->summary.tasks.cend(),
+                        [](const RunTask& task){return isRetryableVerdict(task.state);}));
         tasks->clear();
         comparison->clear();
         clearEvidence();
@@ -1492,7 +1612,12 @@ private:
             }
         }
         preserveBaseline.clear();
-        renderComparison();
+        comparisonPending=tabs->currentIndex()!=1;
+        // Do not materialize thousands of invisible comparison rows when
+        // selecting a run to read its logs.
+        compareNotice->setVisible(e && !baseline->count());
+        compareNotice->setText("没有可比较的上次回归");
+        if (!comparisonPending) renderComparison();
     }
     void appendTasks() {
         auto* e=entry();
@@ -1560,6 +1685,7 @@ private:
                                             haveWave?waveText:proof.waveProblem,sampleText}.join("  ·  ").toHtmlEscaped());
     }
     void renderComparison() {
+        comparisonPending=false;
         comparison->clear();
         auto* now=entry();
         const auto idx=baseline->currentData().toInt();
@@ -1572,7 +1698,6 @@ private:
         moreCompare->hide();
         comparison->setVisible(can);
         if (!can) {
-            compareNotice->setText("没有可比较的上次回归");
             compareSummary->setText("需要同工程两次采集到任务明细的回归；没有用例或种子信息时不会猜测。");
             return;
         }
@@ -1601,7 +1726,7 @@ private:
             if (total++<compareLimit)
                 makeRow(comparison,{i.key().first,i.key().second,historyTaskState(i.value()),"不适用","缺失"});
         }
-        compareNotice->setText("已找到可比较的回归  ·  仅按相同注册名和原始种子配对");
+        comparison->setToolTip("仅按相同注册名和原始种子配对");
         compareSummary->setText(QString("基准 %1  →  当前 %2\n已显示 %3 / %4 项  ·  变化 %5  ·  新增 %6  ·  缺失 %7。改名、换绑需人工核对。")
             .arg(prior.summary.request.runId,curr.request.runId).arg(comparison->topLevelItemCount())
             .arg(total).arg(changed).arg(added).arg(missing));
@@ -1713,7 +1838,10 @@ void Window::showPage(int page) {
     contentSplit->setVisible(!landing && !config && !review);
     tableSplit->setVisible(!landing && !review);
     findChild<QWidget*>("sharedSearch")->setVisible(!landing && !config && !review && page!=Parameters);
-    filter->setPlaceholderText(page==Ports?"按名称、用途或声明搜索":"筛选当前表格   Ctrl+F");
+    findChild<QPushButton*>("showTableFilter")->setVisible(config || page==Parameters);
+    filter->setPlaceholderText(page==Ports?"搜索信号名、用途或声明    Ctrl+F":
+        page==Instructions?"搜索指令名或首拍条件":page==Stimulus?"搜索信号名、类型或取值":
+        page==Cases?"搜索用例、指令或自定义信号":"搜索参数名、声明值或引用端口");
     portFilters->setVisible(page==Ports);
     findChild<QPushButton*>("portSample")->setVisible(page==Ports);
     findChild<QPushButton*>("portStimulus")->setVisible(page==Ports);
@@ -1770,6 +1898,7 @@ void Window::showPage(int page) {
     case Ports: {
         columns={"信号名称","方向","位宽","用途","依据"};
         hint="原始声明在详情中只读显示；用途标注只保存在本机，不会改写 SV。";
+        rows->eligiblePorts=QSet<QString>(delegate->inputs.cbegin(),delegate->inputs.cend());
         const auto localPurposes=ViewStateStore::purposes(root);
         for (QJsonValue p : dut["ports"].toArray()) {
             const auto port=p.toObject();
@@ -1831,20 +1960,23 @@ void Window::showPage(int page) {
         break;
     }
     case Instructions:
-        columns={"指令","输入拍数","输出延迟","首拍条件","选择"};
+        columns={"指令","拍数","延迟","首拍条件","选择"};
         hint="多输出延迟用空格分隔，条件中直接使用输入信号名";
         for (QJsonValue v : gui["instrs"].toArray())
             add({v["name"].toString(),v["beats"].toString(),v["lat"].toString(),v["cond"].toString(),{}});
         break;
-    case Stimulus:
+    case Stimulus: {
+        SignalWidths widths;
+        if (!gui["stim"].toArray().isEmpty()) widths.reset(dut);
         hint="类型可填 fixed、rand、inside 或 dist，例如 (0:10,1:90)";
         columns={"信号","类型","现有取值","位宽"};
         for (QJsonValue v : gui["stim"].toArray()) {
             const auto pin=v["sig"].toString();
-            const int bits=signalWidth(dut,pin);
+            const int bits=widths.width(pin);
             add({pin,v["typ"].toString(),v["val"].toString(),bits?QString::number(bits):"—"});
         }
         break;
+    }
     case Cases:
         columns={"用例","指令","来源","自定义信号","回归"};
         hint="选择用例查看自定义信号和参考模型。RM 只能在指令页编辑。";
@@ -1918,6 +2050,19 @@ void Window::refreshDetails() {
            :QString("匹配 %1 / %2").arg(proxy->rowCount()).arg(rows->rowCount()))
         : QString("%1 / %2").arg(proxy->rowCount()).arg(rows->rowCount());
     if (count->text()!=countText) count->setText(countText);
+    if (auto* blank=table->viewport()->findChild<QLabel*>("emptyTableHint",Qt::FindDirectChildrenOnly)) {
+        const bool empty=proxy->rowCount()==0;
+        if (empty) {
+            const auto message=root.isEmpty()?"请先在工程概览打开或新建工程":
+                rows->rowCount()?"没有匹配项，清除筛选后重试":
+                activePage==Instructions?"暂无指令，点击「新增指令」开始配置":
+                activePage==Stimulus?"暂无配置，点击「新增信号配置」选择输入":
+                activePage==Parameters?"当前模块没有顶层参数":
+                activePage==Cases?"点击「新增用例」关联指令":"当前模块没有端口";
+            blank->setText(message);
+        }
+        blank->setVisible(empty);
+    }
     const auto current=table->currentIndex();
     const int page=currentPage();
     updateConfigContext();
@@ -1994,11 +2139,7 @@ void Window::refreshDetails() {
         }
     }
     refreshCasePane();
-    if (page==Ports) {
-        refreshPortDetails();
-        if (auto box=findChild<QFrame*>("narrowFilterHint"))
-            box->setVisible(width()<1050 && proxy->rowCount()<rows->rowCount());
-    }
+    if (page==Ports) refreshPortDetails();
     if (page==Stimulus) syncStimulusPanel();
     static const QStringList hints{
         "完整端口声明可选择复制。通过信号名筛选激励配置。",
@@ -2548,7 +2689,7 @@ void Window::updateActions() {
     copyViewAction->setEnabled(active && table->currentIndex().isValid());
     if (page==Ports) {
         const auto selected=table->selectionModel()->selectedRows();
-        const QSet<QString> eligible(delegate->inputs.cbegin(),delegate->inputs.cend());
+        const auto& eligible=rows->eligiblePorts;
         const bool allowed=active && !busy && !selected.isEmpty() &&
             std::all_of(selected.begin(),selected.end(),[&](const auto& row){return eligible.contains(row.data().toString());});
         for (const char* id:{"portSample","portStimulus"}) {

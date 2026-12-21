@@ -35,8 +35,11 @@ int benchmark(const QString& root) {
     };
     measure("filter",[&](int i){filter->setText("data_"+QString::number(i%10));});
     CHECK(model->rowCount()==1);
+    QElapsedTimer activation;
+    activation.start();
     window.selectPage(svut::desktop::Stimulus);
     QApplication::processEvents();
+    qInfo()<<"Qt stimulus page"<<activation.elapsed();
     CHECK(window.currentPage()==svut::desktop::Stimulus && table->isVisible() && model->rowCount()==count);
     table->selectRow(0);
     auto* constraint=window.findChild<QLineEdit*>("constraintValue");
@@ -178,7 +181,10 @@ int main(int argc,char** argv) {
     CHECK(window.currentPage()==svut::desktop::History);
     CHECK(nav->viewport()->rect().contains(nav->visualItemRect(nav->currentItem())));
     QTest::keyClick(&window,Qt::Key_F,Qt::ControlModifier);
-    CHECK(filter->hasFocus());
+    CHECK(window.currentPage()==svut::desktop::History && !filter->hasFocus());
+    window.selectPage(svut::desktop::Ports);
+    QTest::keyClick(&window,Qt::Key_F,Qt::ControlModifier);
+    CHECK(filter->hasFocus() && window.currentPage()==svut::desktop::Ports);
     nav->setFocus();
     QTest::keyClick(nav,Qt::Key_Home);
     app.processEvents();

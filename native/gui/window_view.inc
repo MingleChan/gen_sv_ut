@@ -91,7 +91,6 @@ void Window::refreshPortDetails() {
     source=QDir(root).relativeFilePath(source);
     if (source.startsWith("../") || QDir::isAbsolutePath(source)) source=QFileInfo(source).fileName();
     portDetails->setPort(name,values,index.data(Qt::UserRole).toString(),source,width()<1050,
-        !busy && !name.isEmpty() && delegate->inputs.contains(name),
         !busy && !name.isEmpty() && !bound);
 }
 

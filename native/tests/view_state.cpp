@@ -32,6 +32,7 @@ int main(int argc,char** argv) {
     };
     using namespace svut::desktop;
     {
+        QSettings("SVUT","Studio").setValue("projects",QStringList{a,a});
         Window w;
         auto loaded=[&]{return !w.loading();};
         auto nav=w.findChild<QListWidget*>("navigation");
@@ -43,9 +44,14 @@ int main(int argc,char** argv) {
         w.resize(1320,780);
         w.show();
         CHECK(w.currentPage()==Overview && nav->item(0)->data(Qt::UserRole).toInt()==Overview);
-        w.openProject(a);
+        app.processEvents();
+        const auto recent=w.findChildren<QPushButton*>("recentProject");
+        CHECK(recent.size()==1 && recent.first()->isVisible() && recent.first()->toolTip()==a);
+        QTest::mouseClick(recent.first(),Qt::LeftButton);
         CHECK(QTest::qWaitFor(loaded,10000) && w.project()==a && w.currentPage()==Overview);
         CHECK(capture(w,"01-overview-actual"));
+        QTest::keyClick(&w,Qt::Key_F,Qt::ControlModifier);
+        CHECK(w.currentPage()==Overview);
         w.selectPage(Ports);
         CHECK(table->model()->columnCount()==5 && search->width()>250);
         CHECK(table->model()->headerData(3,Qt::Horizontal).toString()=="用途");
@@ -102,6 +108,12 @@ int main(int argc,char** argv) {
         CHECK(table->model()->rowCount()==1);
         table->selectRow(0);
         w.selectPage(Instructions);
+        auto* toggle=w.findChild<QPushButton*>("showTableFilter");
+        CHECK(toggle && toggle->isVisible() && !search->isVisible());
+        QTest::mouseClick(toggle,Qt::LeftButton);
+        CHECK(search->isVisible());
+        QTest::keyClick(search,Qt::Key_Escape);
+        CHECK(!search->isVisible());
         w.selectPage(Ports);
         CHECK(table->columnWidth(0)==312 && header->visualIndex(4)==1 && table->isColumnHidden(4) &&
               search->text()=="din" && table->currentIndex().data().toString()=="din");
@@ -128,6 +140,12 @@ int main(int argc,char** argv) {
         w.selectPage(Ports);
         CHECK(search->text().isEmpty() && table->columnWidth(0)==312 && table->model()->rowCount()>0);
         CHECK(row("din").siblingAtColumn(3).data().toString()!="追踪标记");
+        auto* empty=table->findChild<QLabel*>("emptyTableHint");
+        purpose->setCurrentIndex(purpose->findData("追踪标记"));
+        CHECK(empty && empty->isVisible() && table->model()->rowCount()==0);
+        search->setFocus();
+        QTest::keyClick(search,Qt::Key_Escape);
+        CHECK(!empty->isVisible() && purpose->currentIndex()==0 && table->model()->rowCount()>0);
         w.close();
     }
     {
