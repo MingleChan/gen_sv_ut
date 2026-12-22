@@ -58,8 +58,8 @@ class DiffView final : public QPlainTextEdit {
         if (obj!=gutter || event->type()!=QEvent::Paint)
             return QPlainTextEdit::eventFilter(obj,event);
         QPainter p(gutter);
-        p.fillRect(gutter->rect(),QColor(dark?"#162439":"#EEF3F9"));
-        p.setPen(QColor(dark?"#364A66":"#D0DDED"));
+        p.fillRect(gutter->rect(),QColor(dark?"#101929":"#EEF2F7"));
+        p.setPen(QColor(dark?"#1E2C42":"#E2E7F0"));
         for (int x:{column-1,2*column-1}) p.drawLine(x,0,x,gutter->height());
         p.setFont(font());
         const auto offset=contentOffset();
@@ -74,8 +74,8 @@ class DiffView final : public QPlainTextEdit {
                 p.drawText(right-8-fontMetrics().horizontalAdvance(text),baseline,text);
             };
             p.setPen(QColor(dark ?
-                (heading?"#BFB4FF":oldLine && newLine?"#ACBDD5":oldLine?"#FFB1B8":"#8CF3C8") :
-                (heading?"#526B86":oldLine && newLine?"#526B86":oldLine?"#B61835":"#006D58")));
+                (heading?"#7DD3FC":oldLine && newLine?"#768CAB":oldLine?"#FB7185":"#34D399") :
+                (heading?"#1D4ED8":oldLine && newLine?"#64748B":oldLine?"#BE123C":"#047857")));
             if (heading || oldLine) draw(column,heading?QString("旧"):QString::number(oldLine));
             if (heading || newLine) draw(2*column,heading?QString("新"):QString::number(newLine));
         }
@@ -90,11 +90,11 @@ class DiffView final : public QPlainTextEdit {
             QColor fg,bg;
             if (text.startsWith("@@") || text.startsWith("--- old/") || (text.startsWith("+++ new/") || text.startsWith("+++ trial/")) ||
                 text=="--- /dev/null" || text=="+++ /dev/null") {
-                fg=dark?"#BFB4FF":"#526B86"; bg=dark?"#242D46":"#EAF0F8";
+                fg=dark?"#7DD3FC":"#1D4ED8"; bg=dark?"#14243D":"#EBF2FF";
             } else if (text.startsWith('+')) {
-                fg=dark?"#8CF3C8":"#006D58"; bg=dark?"#143B39":"#E1F4EE";
+                fg=dark?"#34D399":"#047857"; bg=dark?"#0D2C26":"#ECFDF5";
             } else if (text.startsWith('-')) {
-                fg=dark?"#FFB1B8":"#B61835"; bg=dark?"#482937":"#FDE8EB";
+                fg=dark?"#FB7185":"#BE123C"; bg=dark?"#331520":"#FFF1F2";
             } else continue;
             QTextEdit::ExtraSelection s;
             s.cursor=QTextCursor(b);
@@ -283,6 +283,7 @@ ReviewPane::ReviewPane(QWidget* parent):QWidget(parent),view(std::make_unique<Vi
 
     v.notice=label({},"notice",true);
     v.notice->setObjectName("reviewStatus");
+    v.notice->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
     v.notice->setTextInteractionFlags(Qt::TextSelectableByMouse);
     v.page->addWidget(v.notice);
     v.split=new WorkspaceSplit("reviewFilesDiff");
@@ -294,6 +295,10 @@ ReviewPane::ReviewPane(QWidget* parent):QWidget(parent),view(std::make_unique<Vi
         return layout;
     };
     v.page->addWidget(v.split,1);
+    auto* spacer=new QWidget;
+    spacer->setObjectName("reviewStatusSpacer");
+    spacer->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
+    v.page->addWidget(spacer,1);
     auto indexCard=card(splitHost(),1,0);
     auto indexTitle=new QHBoxLayout;
     indexTitle->setContentsMargins(12,0,12,0);
@@ -388,7 +393,7 @@ void ReviewPane::showPending(std::shared_ptr<Pending> incoming) {
     const auto actionable=incoming?actionableProjectWarnings(incoming->warnings):QString{};
     if (!incoming || incoming->files.empty()) {
         showStatus("无待写入变更","当前工程没有需要应用的差异。"+
-            (actionable.isEmpty()?QString():"\n"+actionable));
+            (actionable.isEmpty()?QString():"\n"+actionable),true);
         return;
     }
     v.pending=std::move(incoming);
@@ -435,7 +440,8 @@ void ReviewPane::showPending(std::shared_ptr<Pending> incoming) {
     v.confirm->setChecked(false);
     v.confirm->setVisible(v.required);
     v.confirm->setEnabled(true);
-    v.regenerate->hide();
+    v.regenerate->show();
+    v.regenerate->setEnabled(!v.blocked);
     v.jumpInput->hide();
     v.cancel->setText(conflict?"保留草稿":restoring?"取消恢复":"取消回写");
     v.cancel->setEnabled(true);
@@ -443,6 +449,7 @@ void ReviewPane::showPending(std::shared_ptr<Pending> incoming) {
     v.apply->setText(QString("%1 %2 项").arg(restoring?"恢复备份":conflict?"更新配置":"确认回写").arg(pending->files.size()));
     v.apply->setEnabled(approved());
     v.apply->show();
+    if (auto* spacer=findChild<QWidget*>("reviewStatusSpacer")) spacer->hide();
     v.split->show();
     v.index->setCurrentCell(0,0);
     reflow();
@@ -459,6 +466,7 @@ void ReviewPane::showStatus(const QString& title,const QString& message,bool reg
     v.notice->setText(message);
     v.notice->show();
     v.split->hide();
+    if (auto* spacer=findChild<QWidget*>("reviewStatusSpacer")) spacer->show();
     v.confirm->setChecked(false);
     v.confirm->hide();
     v.apply->setEnabled(false);
@@ -466,7 +474,8 @@ void ReviewPane::showStatus(const QString& title,const QString& message,bool reg
     v.cancel->setText("取消审阅");
     v.cancel->setEnabled(true);
     v.cancel->show();
-    v.regenerate->setVisible(regen);
+    v.regenerate->show();
+    v.regenerate->setEnabled(regen && !v.blocked);
     v.jumpInput->hide();
 }
 
@@ -482,6 +491,7 @@ void ReviewPane::markStale(const QString& reason) {
     v.apply->setEnabled(false);
     v.cancel->setEnabled(true);
     v.regenerate->show();
+    v.regenerate->setEnabled(!v.blocked);
 }
 
 void ReviewPane::setApplying() {
@@ -491,7 +501,8 @@ void ReviewPane::setApplying() {
     v.confirm->setEnabled(false);
     v.apply->setEnabled(false);
     v.cancel->setEnabled(false);
-    v.regenerate->hide();
+    v.regenerate->show();
+    v.regenerate->setEnabled(false);
     v.jumpInput->hide();
 }
 
@@ -502,6 +513,8 @@ void ReviewPane::setJumpInputVisible(bool visible) {
 void ReviewPane::setBlocked(bool blocked) {
     view->blocked=blocked;
     view->apply->setEnabled(approved());
+    if (view->regenerate)
+        view->regenerate->setEnabled(!blocked && !view->applying && (view->pending || view->stale || view->regenerate->isEnabled()));
 }
 
 bool ReviewPane::approved() const {

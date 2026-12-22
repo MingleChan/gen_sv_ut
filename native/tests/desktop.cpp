@@ -253,7 +253,7 @@ int main(int argc,char** argv) {
         CHECK(nav->currentRow()==currentPage && version->text().contains("草稿"));
         const auto pixels=version->grab().toImage();
         const bool dark=pixels.pixelColor(0,0).lightness()<128;
-        CHECK(version->palette().color(QPalette::WindowText)==QColor(dark?"#ffca74":"#b55a0b"));
+        CHECK(version->palette().color(QPalette::WindowText)==QColor(dark?"#FBBF24":"#B45309"));
     }
     window.selectPage(svut::desktop::Instructions);
     auto wave=window.findChild<QWidget*>("timingView");

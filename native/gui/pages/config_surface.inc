@@ -33,6 +33,13 @@ void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
     configSurface->setMinimumSize(0,0);
     configSurface->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
     configSurface->setFocusPolicy(Qt::NoFocus);
+    auto configRoot=new QWidget;
+    configRoot->setObjectName("configSurfaceRoot");
+    auto configRootLayout=new QVBoxLayout(configRoot);
+    configRootLayout->setContentsMargins(0,0,0,0);
+    configRootLayout->setSpacing(0);
+
+    // Stimulus page split (preserved intact for Stimulus layout and S5 tests)
     auto stack=new WorkspaceSplit("configSurfaceBody");
     configColumns=stack;
     configColumns->setHandleWidth(16);
@@ -53,7 +60,7 @@ void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
     configuredTitle->setProperty("configClear",true);
     auto configuredHeader=new QHBoxLayout(configuredTitle);
     configuredHeader->setContentsMargins(16,0,16,0);
-    configuredTitle->setFixedHeight(54);
+    configuredTitle->setFixedHeight(48);
     auto configuredLabel=label("stimConfiguredHeading");
     configuredLabel->setProperty("configTitle",true);
     configuredLabel->setText("已配置信号");
@@ -64,14 +71,66 @@ void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
     configuredLayout->addWidget(configuredTitle);
     configLeftLayout->addWidget(configured,1);
     configColumns->addWidget(configLeft);
+    auto stimSpacer=new QWidget;
+    stimSpacer->hide();
+    configColumns->addWidget(stimSpacer);
+    configColumns->addWidget(stimulusPanel);
+    configRootLayout->addWidget(configColumns,1);
+
+    // Instructions & Sampling 3-Zone Vertical Architecture:
+    // Zone 1: Independent Project-Global Input Sampling Card (always visible, even in RM mode)
+    // Zone 2: Compact Full-Width Instruction List (sized tightly to actual instruction count)
+    // Zone 3: Full-Width Current Instruction Workspace (First-Beat & Timing / Direct RM Editor)
+    instructionPage=new QWidget;
+    instructionPage->setObjectName("instructionPage");
+    auto instrRoot=new QVBoxLayout(instructionPage);
+    instrRoot->setContentsMargins(0,0,0,0);
+    instrRoot->setSpacing(12);
+    if (conditionPanel && conditionPanel->globalSamplingSection())
+        instrRoot->addWidget(conditionPanel->globalSamplingSection(),0);
+
+    auto instrSplit=new WorkspaceSplit("instructionPageSplit");
+    instructionSplit=instrSplit;
+    instrSplit->setOrientation(Qt::Vertical);
+    instrSplit->setHandleWidth(12);
+
+    auto listCard=new QFrame;
+    listCard->setObjectName("instructionListCard");
+    listCard->setProperty("configCard",true);
+    instructionListCard=listCard;
+    auto listLayout=new QVBoxLayout(listCard);
+    listLayout->setContentsMargins(0,0,0,1);
+    listLayout->setSpacing(0);
+    auto listHead=new QWidget;
+    listHead->setObjectName("instructionListHeader");
+    listHead->setProperty("configClear",true);
+    listHead->setFixedHeight(30);
+    auto listHeadRow=new QHBoxLayout(listHead);
+    listHeadRow->setContentsMargins(14,0,14,0);
+    listHeadRow->setSpacing(8);
+    auto listTitle=label("instructionListHeading");
+    listTitle->setProperty("configTitle",true);
+    listTitle->setText("指令列表");
+    listHeadRow->addWidget(listTitle);
+    instrCount=label("instructionListCount");
+    instrCount->setProperty("configMuted",true);
+    listHeadRow->addWidget(instrCount,1);
+    auto listHint=label("instructionListHint");
+    listHint->setProperty("configMuted",true);
+    listHint->setText("勾选参与全局采样合并 · 拖动下方分栏调整高度");
+    listHeadRow->addWidget(listHint);
+    listLayout->addWidget(listHead);
+    instrSplit->addWidget(listCard);
+
     instructionWork=new QWidget;
     instructionWork->setObjectName("instructionWorkspace");
     instructionWork->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     auto work=new QVBoxLayout(instructionWork);
     work->setContentsMargins(0,0,0,0);
-    work->setSpacing(12);
+    work->setSpacing(8);
     auto modes=new QHBoxLayout;
-    instructionConditionsMode=new QPushButton("条件与时序");
+    modes->setSpacing(8);
+    instructionConditionsMode=new QPushButton("首拍条件与时序");
     instructionConditionsMode->setObjectName("instructionConditionsMode");
     instructionRmMode=new QPushButton("编辑 RM");
     instructionRmMode->setObjectName("instructionRmMode");
@@ -79,7 +138,7 @@ void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
     for (auto* button:{instructionConditionsMode,instructionRmMode}) {
         button->setProperty("configAction","choice");
         button->setCheckable(true);
-        button->setMinimumHeight(35);
+        button->setMinimumHeight(30);
         choices->addButton(button);
         modes->addWidget(button);
     }
@@ -93,7 +152,7 @@ void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
     instructionConditions=new QWidget;
     auto conditionLayout=new QVBoxLayout(instructionConditions);
     conditionLayout->setContentsMargins(0,0,0,0);
-    conditionLayout->setSpacing(12);
+    conditionLayout->setSpacing(10);
     conditionLayout->addWidget(sampleBox,1);
     conditionLayout->addWidget(timing);
     instructionConditionScroll=new QScrollArea;
@@ -104,11 +163,16 @@ void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
     instructionConditionScroll->setWidget(instructionConditions);
     instructionModes->addWidget(instructionConditionScroll);
     work->addWidget(instructionModes,1);
-    configColumns->addWidget(instructionWork);
-    configColumns->addWidget(stimulusPanel);
-    configSurface->setWidget(stack);
+    instrSplit->addWidget(instructionWork);
+    instrSplit->setStretchFactor(0,0);
+    instrSplit->setStretchFactor(1,1);
+    instrRoot->addWidget(instrSplit,1);
+    configRootLayout->addWidget(instructionPage,1);
+
+    configSurface->setWidget(configRoot);
     body->addWidget(configSurface,1);
     configSurface->hide();
+    instructionPage->hide();
     configContext->hide();configAdd->hide();configAux->hide();
 }
 void Window::swapConfigSurface(int page) {
@@ -120,13 +184,17 @@ void Window::swapConfigSurface(int page) {
         instructionModes->removeWidget(codeBox);
         tableSplit->addWidget(codeBox);
     }
+    instructionPage->setVisible(instruction);
+    configColumns->setVisible(stim);
     instructionWork->setVisible(instruction);
     if (!instruction) configSurface->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     if (active) {
         if (stim) {
             if (tableSplit->parentWidget()!=stimListCard)
                 static_cast<QVBoxLayout*>(stimListCard->layout())->addWidget(tableSplit,1);
-        } else if (tableSplit->parentWidget()!=configLeft) configLeftLayout->insertWidget(0,tableSplit,1);
+        } else if (tableSplit->parentWidget()!=instructionListCard) {
+            static_cast<QVBoxLayout*>(instructionListCard->layout())->addWidget(tableSplit,1);
+        }
         tableSplit->show();
     } else if (auto host=findChild<QWidget*>("workspaceTablePane");
                host && tableSplit->parentWidget()!=host) {
@@ -143,7 +211,7 @@ void Window::swapConfigSurface(int page) {
     stimulusPanel->setVisible(stim);
     table->setProperty("configTable",active?(stim?"stimulus":"instruction"):"");
     table->style()->unpolish(table);table->style()->polish(table);
-    if(active) table->horizontalHeader()->setFixedHeight(37);
+    if(active) table->horizontalHeader()->setFixedHeight(32);
     else {
         table->horizontalHeader()->setMinimumHeight(0);
         table->horizontalHeader()->setMaximumHeight(QWIDGETSIZE_MAX);
@@ -151,9 +219,7 @@ void Window::swapConfigSurface(int page) {
         table->setMaximumHeight(QWIDGETSIZE_MAX);
         tableSplit->setMinimumHeight(0);
         tableSplit->setMaximumHeight(QWIDGETSIZE_MAX);
-        tableSplit->setMinimumHeight(0);
-        table->setMinimumHeight(92);
-        table->verticalHeader()->setDefaultSectionSize(compact?34:45);
+        table->verticalHeader()->setDefaultSectionSize(compact?32:45);
     }
     updateConfigContext();
 }
@@ -181,6 +247,11 @@ void Window::updateConfigContext() {
     configAdd->setEnabled(!root.isEmpty() && !busy);
     configAux->setEnabled(!root.isEmpty() && !busy);
     stimCount->setText(QString("%1 项").arg(rows->rowCount()));
+    if (instrCount) {
+        const int total=rows->rowCount();
+        instrCount->setText(selected>1?QString("共 %1 条 · 已勾选 %2 条").arg(total).arg(selected):
+                            QString("共 %1 条").arg(total));
+    }
 }
 void Window::updateConfigSurface() {
     if(!configSurface) return;
@@ -192,37 +263,38 @@ void Window::updateConfigSurface() {
     const int available=width()-rail-edges.left()-edges.right();
     const auto minSide=stim?qMax(835,stimulusPanel->minimumSizeHint().width()+236):835;
     const bool horizontal=width()>=1050 && available>=minSide;
-    auto* split=static_cast<WorkspaceSplit*>(configColumns);
-    // The narrow page scrolls as a whole, with an independent scrollable
-    // list above the editor. Leave adjustable room above the editor's min.
-    if (stim) split->setMinimumHeight(horizontal?0:940);
-    split->configure(stim?"stimulus/cards":"instructions/conditions",
-                     horizontal?Qt::Horizontal:Qt::Vertical,width()<1050,
-                     stim?(horizontal?4200:3300):(horizontal?3650:2250));
-    // The configured list owns the full card height, independent of row
-    // count. Long lists scroll inside the table and short lists don't leave
-    // an unused pane outside the list.
-    const int rowHeight=compact?29:height()<610?37:45;
+    const int rowHeight=compact?26:height()<610?30:32;
     table->verticalHeader()->setDefaultSectionSize(rowHeight);
-    table->setMinimumHeight(92);
+    table->setMinimumHeight(56);
     table->setMaximumHeight(QWIDGETSIZE_MAX);
     tableSplit->setMaximumHeight(QWIDGETSIZE_MAX);
     tableSplit->setMinimumHeight(0);
-    // Allow the condition layout's intrinsic minimum to determine the inner
-    // scroll extent. A fixed minimum here replaces Qt's natural size hints
-    // and compresses stacked fields until buttons overlap the candidate rows.
     sampleBox->setMinimumHeight(0);
-    stimulusPanel->setMinimumHeight(horizontal?570:590);
-    if (!stim) {
-        // Keep the outer split stable. On wide screens only the right
-        // editor scrolls; on narrow screens the list remains stacked above
-        // the controls and both retain their own usable height.
-        configSurface->setVerticalScrollBarPolicy(horizontal?Qt::ScrollBarAlwaysOff:Qt::ScrollBarAlwaysOn);
-        const int rightReserve=horizontal?0:510;
+
+    if (stim) {
+        auto* split=static_cast<WorkspaceSplit*>(configColumns);
+        split->setMinimumHeight(horizontal?0:940);
+        split->configure("stimulus/cards",
+                         horizontal?Qt::Horizontal:Qt::Vertical,width()<1050,
+                         horizontal?4200:3300);
+        stimulusPanel->setMinimumHeight(horizontal?570:590);
+        configSurface->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    } else {
+        const bool compactScreen=width()<1050 || height()<610;
+        const int visibleRows=qBound(1,rows->rowCount(),3);
+        const int idealListH=30+32+visibleRows*rowHeight+8;
+        instructionListCard->setMinimumHeight(86);
+        instructionListCard->setMaximumHeight(QWIDGETSIZE_MAX);
+        auto* isplit=static_cast<WorkspaceSplit*>(instructionSplit);
+        isplit->configure("instructions/list-workspace",Qt::Vertical,compactScreen,idealListH,true);
+        configSurface->setVerticalScrollBarPolicy(compactScreen?Qt::ScrollBarAlwaysOn:Qt::ScrollBarAsNeeded);
+        const int workspaceMin=compactScreen?420:170;
         instructionModes->setSizePolicy(QSizePolicy::Ignored,
-                                        horizontal?QSizePolicy::Preferred:QSizePolicy::Ignored);
-        instructionModes->setMinimumHeight(rightReserve);
-        split->setMinimumHeight(horizontal?0:rightReserve+260);
+                                        compactScreen?QSizePolicy::Ignored:QSizePolicy::Preferred);
+        instructionModes->setMinimumHeight(workspaceMin);
+        instructionPage->setMinimumHeight(compactScreen?workspaceMin+idealListH+180:0);
+        if (conditionPanel && conditionPanel->globalSamplingSection())
+            conditionPanel->globalSamplingSection()->setVisible(!root.isEmpty());
         instructionConditionsMode->setChecked(!rmOpen);
         instructionRmMode->setChecked(rmOpen);
         instructionModes->setCurrentWidget(rmOpen?codeBox:instructionConditionScroll);

@@ -44,16 +44,16 @@ public:
         const bool active=opt.state.testFlag(QStyle::State_Selected);
         const bool dark=opt.palette.text().color().lightness()>128;
         painter->save();
-        if(active) painter->fillRect(opt.rect,QColor(dark?"#254372":"#E7EEFD"));
-        if(active && !item.column()) painter->fillRect(opt.rect.left(),opt.rect.top(),3,opt.rect.height(),QColor(dark?"#AFC8FF":"#244FC2"));
-        const auto color=QColor(dark?"#364A66":"#D2DDEE");
+        if(active) painter->fillRect(opt.rect,QColor(dark?"#182B4B":"#EBF2FF"));
+        if(active && !item.column()) painter->fillRect(opt.rect.left(),opt.rect.top(),3,opt.rect.height(),QColor(dark?"#3B82F6":"#1D4ED8"));
+        const auto color=QColor(dark?"#1E2C42":"#E2E7F0");
         painter->setPen(color);
         if(item.row()!=item.model()->rowCount()-1)
             painter->drawLine(opt.rect.bottomLeft(),opt.rect.bottomRight());
         auto font=QFontDatabase::systemFont(QFontDatabase::FixedFont);
-        font.setPixelSize(opt.font.pixelSize()>0?opt.font.pixelSize():14);
+        font.setPixelSize(opt.font.pixelSize()>0?opt.font.pixelSize()-1:13);
         painter->setFont(font);
-        painter->setPen(opt.palette.text().color());
+        painter->setPen(active?QColor(dark?"#60A5FA":"#1D4ED8"):opt.palette.text().color());
         const auto rect=opt.rect.adjusted(12,0,-5,0);
         painter->drawText(rect,Qt::AlignVCenter|Qt::AlignLeft,
             QFontMetrics(font).elidedText(item.data().toString(),Qt::ElideRight,rect.width()));
@@ -77,182 +77,66 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     setObjectName("conditionEditorPanel");
     auto layout=new QVBoxLayout(this);
     layout->setContentsMargins(0,0,0,0);
-    layout->setSpacing(4);
-    editorBox=new QWidget;
-    auto main=new QBoxLayout(QBoxLayout::LeftToRight,editorBox);
-    main->setContentsMargins(0,0,0,0);
-    main->setSpacing(16);
-    layout->addWidget(editorBox,1);
-    const auto card=[&](int stretch) {
-        auto frame=new QFrame;
-        frame->setProperty("configCard",true);
-        auto content=new QVBoxLayout(frame);
-        content->setContentsMargins(14,14,14,14);
-        content->setSpacing(12);
-        main->addWidget(frame,stretch);
-        return content;
-    };
-    auto fields=card(694), pins=card(370);
-    auto firstHeading=new QHBoxLayout;
-    headLabel=title("首拍条件");
-    headLabel->setProperty("configTitle",true);
-    firstHeading->addWidget(headLabel);
-    auto scope=title("仅当前指令");
-    scope->setProperty("configBadge","blue");
-    firstHeading->addWidget(scope);
-    firstHeading->addStretch(1);
-    fields->addLayout(firstHeading);
+    layout->setSpacing(10);
 
-    head=new QLineEdit;
-    head->setObjectName("expression");
-    head->setAccessibleName("首拍条件");
-    head->setPlaceholderText("空值沿用当前指令的默认首拍");
-    head->setProperty("configCode",true);
-    head->setFixedHeight(38);
-    fields->addWidget(head);
-    auto signs=new QHBoxLayout;
-    signs->setSpacing(4);
-    fields->addLayout(signs);
-    for (QString symbol:{"&&","||","!","(",")","==","===","!=","!=="}) {
-        auto b=push(QString(symbol).replace("&","&&"),"conditionOperator");
-        b->setProperty("operator",symbol);
-        b->setProperty("configAction","operator");
-        b->setFixedHeight(35);
-        b->setFocusPolicy(Qt::NoFocus);
-        signs->addWidget(b);
-        connect(b,&QPushButton::clicked,this,[this,symbol]{
-            insert(symbol=="!" || symbol=="(" || symbol==")"?symbol:" "+symbol+" ");
-        });
-    }
-    signs->addStretch(1);
-    auto headActions=new QHBoxLayout;
-    headActions->addStretch(1);
-    cancel=push("取消首拍","conditionCancel");
-    apply=push("应用首拍","conditionApply");
-    apply->setProperty("configAction","primary");
-    headActions->addWidget(cancel);
-    headActions->addWidget(apply);
-    fields->addLayout(headActions);
-    const auto divider=[]{
-        auto rule=new QFrame;
-        rule->setProperty("configRule",true);
-        rule->setFixedHeight(1);
-        return rule;
-    };
-    fields->addSpacing(6);
-    fields->addWidget(divider());
-    fields->addSpacing(6);
+    // Zone 1: Independent Project-Global Input Sampling Section
+    // Mounted at top of Instructions page by Window (above Instruction List),
+    // and stays inline here when ConditionsPage is used standalone in unit tests.
+    samplingSection=new QWidget;
+    samplingSection->setObjectName("globalSamplingSection");
+    auto samplingRoot=new QVBoxLayout(samplingSection);
+    samplingRoot->setContentsMargins(0,0,0,0);
+    samplingRoot->setSpacing(10);
+
+    auto globalCard=new QFrame;
+    globalCard->setObjectName("globalSamplingCard");
+    globalCard->setProperty("configCard",true);
+    auto globalLayout=new QVBoxLayout(globalCard);
+    globalLayout->setContentsMargins(14,8,14,8);
+    globalLayout->setSpacing(6);
+
     auto samplingHeader=new QHBoxLayout;
+    samplingHeader->setSpacing(8);
     auto samplingTitle=title("输入采样条件");
     samplingTitle->setProperty("configTitle",true);
     samplingHeader->addWidget(samplingTitle);
-    auto global=title("全工程共用");
-    global->setToolTip("所有指令共用同一个输入采样条件");
-    global->setProperty("configBadge","neutral");
-    samplingHeader->addWidget(global);
+    auto globalBadge=title("工程全局 · 独立于指令");
+    globalBadge->setToolTip("所有指令共用同一个输入采样条件（is_in_handshake），不随所选指令变化");
+    globalBadge->setProperty("configBadge","emerald");
+    samplingHeader->addWidget(globalBadge);
     samplingHeader->addStretch(1);
-    generate=push("从首拍条件生成","merge");
+    sampleInsertBtn=push("+ 插入输入信号 ▾","samplingInsertPin");
+    sampleInsertBtn->setProperty("configAction","secondary");
+    sampleInsertBtn->setFixedHeight(28);
+    sampleInsertBtn->setMenu(new QMenu(sampleInsertBtn));
+    samplingHeader->addWidget(sampleInsertBtn);
+    generate=push("从已选指令生成…","merge");
     generate->setProperty("configAction","secondary");
-    generate->setFixedHeight(35);
+    generate->setFixedHeight(28);
     samplingHeader->addWidget(generate);
-    fields->addLayout(samplingHeader);
+    globalLayout->addLayout(samplingHeader);
+
+    auto sampleInputRow=new QHBoxLayout;
+    sampleInputRow->setSpacing(6);
     sample=new QLineEdit;
     sample->setObjectName("sampling");
     sample->setAccessibleName("输入采样条件");
-    sample->setPlaceholderText("留空使用默认采样条件");
+    sample->setPlaceholderText("留空使用默认采样条件（用于 is_in_handshake）");
     sample->setProperty("configCode",true);
-    sample->setFixedHeight(38);
-    fields->addWidget(sample);
-    auto hint=title("用于 is_in_handshake。留空时保留框架的时隙判断。");
-    hint->setProperty("configMuted",true);
-    hint->setWordWrap(true);
-    fields->addWidget(hint,0,Qt::AlignTop);
-
-    auto pinTitle=new QHBoxLayout;
-    auto candidateTitle=title("输入候选");
-    candidateTitle->setProperty("configTitle",true);
-    pinTitle->addWidget(candidateTitle);
-    auto lock=title("只读");
-    lock->setProperty("configBadge","neutral");
-    pinTitle->addWidget(lock);
-    pinTitle->addStretch(1);
-    auto pinInsert=push("插入","conditionInsert");
-    pinInsert->setProperty("configAction","secondary");
-    pinInsert->setFixedHeight(35);
-    pinActions<<pinInsert;
-    pinTitle->addWidget(pinInsert);
-    pins->addLayout(pinTitle);
-    search=new QLineEdit;
-    search->setObjectName("conditionSearch");
-    search->setPlaceholderText("筛选输入信号");
-    search->setClearButtonEnabled(true);
-    search->setAccessibleName("筛选输入候选");
-    pins->addWidget(search);
-    candidates=new QTableView;
-    candidates->setObjectName("conditionPins");
-    candidates->setProperty("configCompactTable",true);
-    candidates->setSelectionBehavior(QAbstractItemView::SelectRows);
-    candidates->setSelectionMode(QAbstractItemView::SingleSelection);
-    candidates->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    candidates->setDragDropMode(QAbstractItemView::NoDragDrop);
-    candidates->setAcceptDrops(false);
-    candidates->setShowGrid(false);
-    candidates->setItemDelegate(new CandidatePaint(candidates));
-    candidates->verticalHeader()->hide();
-    candidates->verticalHeader()->setDefaultSectionSize(45);
-    candidates->setModel(new Candidates(candidates));
-    candidates->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);
-    candidates->horizontalHeader()->setFixedHeight(37);
-    candidates->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);
-    candidates->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Fixed);
-    candidates->horizontalHeader()->resizeSection(1,52);
-    // Leave room for the selection actions below the list on short screens.
-    candidates->setMinimumHeight(148);
-    candidates->setMaximumHeight(352);
-    candidates->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
-    candidates->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    pins->addWidget(candidates,1);
-    auto comparisons=new QHBoxLayout;
-    comparisons->setSpacing(10);
-    pins->addLayout(comparisons);
-    const auto addValue=[&](const char* label,const char* id,const QString& val) {
-        auto b=push(label,id);
-        b->setFixedHeight(35);
-        pinActions<<b;
-        comparisons->addWidget(b);
-        connect(b,&QPushButton::clicked,this,[this,val]{
-            const auto name=chosen();
-            const int w=signalWidth(dut,name);
-            if (const auto v=portValue(val,w)) insert(comparePort(name,w,*v));
+    sample->setFixedHeight(32);
+    sampleInputRow->addWidget(sample,1);
+    for (QString symbol:{"&&","||","!","(",")"}) {
+        auto b=push(QString(symbol).replace("&","&&"),"samplingOperator");
+        b->setProperty("operator",symbol);
+        b->setProperty("configAction","operator");
+        b->setFixedHeight(30);
+        b->setFocusPolicy(Qt::NoFocus);
+        sampleInputRow->addWidget(b);
+        connect(b,&QPushButton::clicked,this,[this,symbol]{
+            insertInto(sample,symbol=="!" || symbol=="(" || symbol==")"?symbol:" "+symbol+" ");
         });
-    };
-    addValue("= 1","conditionOne","1");
-    addValue("= 0","conditionZero","0");
-    addValue("全 1","conditionAllOnes","'1");
-    custom=push("指定值","conditionCustom");
-    custom->setFixedHeight(35);
-    custom->setCheckable(true);
-    pinActions<<custom;
-    comparisons->addWidget(custom);
-    comparisons->addStretch(1);
-    customValue=new QLineEdit;
-    customValue->setObjectName("conditionCustomValue");
-    customValue->setPlaceholderText("实际比较值，回车插入");
-    customValue->hide();
-    pins->addWidget(customValue);
-    auto candidateHint=title("双击名称插入到上次编辑的光标位置。");
-    candidateHint->setProperty("configMuted",true);
-    candidateHint->setWordWrap(true);
-    pins->addWidget(candidateHint);
-    pins->addStretch(0);
-    connect(custom,&QPushButton::toggled,customValue,&QLineEdit::setVisible);
-    connect(customValue,&QLineEdit::returnPressed,this,[this]{
-        const auto name=chosen();
-        if (name.isEmpty()) return;
-        const auto w=signalWidth(dut,name);
-        if (const auto val=portValue(customValue->text(),w)) insert(comparePort(name,w,*val));
-        else showMessage("指定值为空或超出位宽");
-    });
+    }
+    globalLayout->addLayout(sampleInputRow);
 
     batchBox=new QWidget;
     auto batch=new QHBoxLayout(batchBox);
@@ -266,73 +150,36 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     auto all=push("全部候选","conditionAllInputs");
     batch->addWidget(all);
     batch->addStretch(1);
-    fields->addWidget(batchBox);
+    globalLayout->addWidget(batchBox);
     batchBox->hide();
     connect(all,&QPushButton::clicked,this,[this]{subset.clear();batchBox->hide();rebuildCandidates();});
 
-    auto note=new QFrame;
-    note->setObjectName("conditionNotice");
-    note->setProperty("configNotice","success");
-    notice=note;
-    auto noteLayout=new QHBoxLayout(note);
-    noteLayout->setContentsMargins(15,7,15,7);
-    message=title({});
-    message->setObjectName("conditionError");
-    message->setWordWrap(true);
-    noteLayout->addWidget(message,1);
-    undoSampling=push("撤销","conditionUndo");
-    undoSampling->setProperty("configAction","link");
-    noteLayout->addWidget(undoSampling);
-    connect(undoSampling,&QPushButton::clicked,this,[this]{
-        if (undoEdit) undoEdit();
-        showMessage({});
-    });
-    note->hide();
-    fields->addWidget(note);
-    orphanDrafts=new QWidget;
-    orphanDrafts->setObjectName("conditionOrphans");
-    auto orphanLayout=new QVBoxLayout(orphanDrafts);
-    orphanLayout->setContentsMargins(0,0,0,0);
-    auto orphanHint=title("有首拍草稿失去所属指令，不能直接应用。");
-    orphanHint->setWordWrap(true);
-    orphanLayout->addWidget(orphanHint);
-    orphanChoice=new QComboBox;
-    orphanChoice->setAccessibleName("失去所属指令的首拍草稿");
-    orphanLayout->addWidget(orphanChoice);
-    auto actions=new QHBoxLayout;
-    auto copyOrphan=push("复制草稿","conditionCopyOrphan");
-    auto discardOrphan=push("仅丢弃此草稿","conditionDiscardOrphan");
-    actions->addWidget(copyOrphan);
-    actions->addWidget(discardOrphan);
-    actions->addStretch(1);
-    orphanLayout->addLayout(actions);
-    orphanDrafts->hide();
-    fields->addWidget(orphanDrafts);
-    connect(copyOrphan,&QPushButton::clicked,this,[this]{resolveOrphan(false);});
-    connect(discardOrphan,&QPushButton::clicked,this,[this]{resolveOrphan(true);});
     auto actionLine=new QHBoxLayout;
-    auto clock=title("采样时序   mon_cb · 请在接口源文件核对");
+    actionLine->setSpacing(8);
+    auto clock=title("采样时序   mon_cb · 请在接口源文件核对   ·   用于 is_in_handshake");
     clock->setProperty("configMuted",true);
     clock->setWordWrap(true);
     sampleClock=clock;
     sampleCancel=push("取消采样","conditionCancelSampling");
+    sampleCancel->setFixedHeight(30);
     sampleApply=push("应用采样","conditionApplySampling");
     sampleApply->setProperty("configAction","primary");
+    sampleApply->setFixedHeight(30);
     actionLine->addWidget(clock,1);
     actionLine->addWidget(sampleCancel);
     actionLine->addWidget(sampleApply);
-    fields->addLayout(actionLine);
-    fields->addStretch(1);
+    globalLayout->addLayout(actionLine);
+    samplingRoot->addWidget(globalCard);
 
     auto genCard=new QFrame;
     genCard->setObjectName("conditionGeneratePanel");
     genCard->setProperty("configCard",true);
     generateBox=genCard;
     auto gen=new QVBoxLayout(generateBox);
-    gen->setContentsMargins(18,18,18,18);
-    gen->setSpacing(14);
+    gen->setContentsMargins(16,14,16,14);
+    gen->setSpacing(10);
     auto genHeader=new QHBoxLayout;
-    auto genTitle=title("从首拍条件生成");
+    auto genTitle=title("从已选指令首拍生成全局采样条件");
     genTitle->setProperty("configTitle",true);
     genHeader->addWidget(genTitle);
     auto pending=title("预览 · 未应用");
@@ -357,7 +204,7 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
             b->setProperty("configAction","choice");
             b->setCheckable(true);
             b->setChecked(i==combo->currentIndex());
-            b->setFixedHeight(35);
+            b->setFixedHeight(32);
             row->addWidget(b);
             connect(b,&QPushButton::clicked,this,[this,combo,i]{combo->setCurrentIndex(i);syncGenerationButtons();});
         }
@@ -382,7 +229,7 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     auto resultFrame=new QFrame;
     resultFrame->setProperty("configInset",true);
     auto resultLayout=new QVBoxLayout(resultFrame);
-    resultLayout->setContentsMargins(16,12,16,7);
+    resultLayout->setContentsMargins(14,10,14,8);
     resultLayout->setSpacing(4);
     auto resultTitle=title("生成结果");
     resultTitle->setProperty("configTitle",true);
@@ -391,7 +238,7 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     generated->setReadOnly(true);
     generated->setObjectName("conditionGenerated");
     generated->setProperty("configCode",true);
-    generated->setFixedHeight(31);
+    generated->setFixedHeight(32);
     generated->setFrameShape(QFrame::NoFrame);
     resultLayout->addWidget(generated);
     gen->addWidget(resultFrame);
@@ -399,7 +246,6 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     generationNotice->setProperty("configNotice","info");
     generationNotice->setWordWrap(true);
     gen->addWidget(generationNotice);
-    gen->addStretch(1);
     auto generateActions=new QHBoxLayout;
     auto noteGen=title("不会修改所选指令的首拍条件。");
     noteGen->setProperty("configMuted",true);
@@ -410,8 +256,203 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     generateActions->addWidget(rejectGeneration);
     generateActions->addWidget(acceptGeneration);
     gen->addLayout(generateActions);
-    layout->addWidget(generateBox,1);
+    samplingRoot->addWidget(generateBox);
     generateBox->hide();
+
+    layout->addWidget(samplingSection);
+
+    // Zone 3: Current Instruction First-Beat Condition + Read-Only Input Candidates
+    editorBox=new QWidget;
+    auto main=new QBoxLayout(QBoxLayout::LeftToRight,editorBox);
+    main->setContentsMargins(0,0,0,0);
+    main->setSpacing(12);
+    layout->addWidget(editorBox,1);
+    const auto card=[&](int stretch) {
+        auto frame=new QFrame;
+        frame->setProperty("configCard",true);
+        auto content=new QVBoxLayout(frame);
+        content->setContentsMargins(14,10,14,10);
+        content->setSpacing(7);
+        main->addWidget(frame,stretch);
+        return content;
+    };
+    auto fields=card(600), pins=card(400);
+    auto firstHeading=new QHBoxLayout;
+    headLabel=title("首拍条件");
+    headLabel->setProperty("configTitle",true);
+    firstHeading->addWidget(headLabel);
+    auto scope=title("仅当前指令");
+    scope->setProperty("configBadge","blue");
+    firstHeading->addWidget(scope);
+    firstHeading->addStretch(1);
+    fields->addLayout(firstHeading);
+
+    head=new QLineEdit;
+    head->setObjectName("expression");
+    head->setAccessibleName("首拍条件");
+    head->setPlaceholderText("空值沿用当前指令的默认首拍");
+    head->setProperty("configCode",true);
+    head->setFixedHeight(34);
+    fields->addWidget(head);
+    auto signs=new QHBoxLayout;
+    signs->setSpacing(4);
+    fields->addLayout(signs);
+    for (QString symbol:{"&&","||","!","(",")","==","===","!=","!=="}) {
+        auto b=push(QString(symbol).replace("&","&&"),"conditionOperator");
+        b->setProperty("operator",symbol);
+        b->setProperty("configAction","operator");
+        b->setFixedHeight(28);
+        b->setFocusPolicy(Qt::NoFocus);
+        signs->addWidget(b);
+        connect(b,&QPushButton::clicked,this,[this,symbol]{
+            insert(symbol=="!" || symbol=="(" || symbol==")"?symbol:" "+symbol+" ");
+        });
+    }
+    signs->addStretch(1);
+    auto headHint=title("用于判断该指令首拍触发条件，与上方全局输入采样条件相互独立。");
+    headHint->setProperty("configMuted",true);
+    headHint->setWordWrap(true);
+    fields->addWidget(headHint);
+
+    auto note=new QFrame;
+    note->setObjectName("conditionNotice");
+    note->setProperty("configNotice","success");
+    notice=note;
+    auto noteLayout=new QHBoxLayout(note);
+    noteLayout->setContentsMargins(12,6,12,6);
+    message=title({});
+    message->setObjectName("conditionError");
+    message->setWordWrap(true);
+    noteLayout->addWidget(message,1);
+    undoSampling=push("撤销","conditionUndo");
+    undoSampling->setProperty("configAction","link");
+    noteLayout->addWidget(undoSampling);
+    connect(undoSampling,&QPushButton::clicked,this,[this]{
+        if (undoEdit) undoEdit();
+        showMessage({});
+    });
+    note->hide();
+    fields->addWidget(note);
+
+    orphanDrafts=new QWidget;
+    orphanDrafts->setObjectName("conditionOrphans");
+    auto orphanLayout=new QVBoxLayout(orphanDrafts);
+    orphanLayout->setContentsMargins(0,0,0,0);
+    auto orphanHint=title("有首拍草稿失去所属指令，不能直接应用。");
+    orphanHint->setWordWrap(true);
+    orphanLayout->addWidget(orphanHint);
+    orphanChoice=new QComboBox;
+    orphanChoice->setAccessibleName("失去所属指令的首拍草稿");
+    orphanLayout->addWidget(orphanChoice);
+    auto actions=new QHBoxLayout;
+    auto copyOrphan=push("复制草稿","conditionCopyOrphan");
+    auto discardOrphan=push("仅丢弃此草稿","conditionDiscardOrphan");
+    actions->addWidget(copyOrphan);
+    actions->addWidget(discardOrphan);
+    actions->addStretch(1);
+    orphanLayout->addLayout(actions);
+    orphanDrafts->hide();
+    fields->addWidget(orphanDrafts);
+    connect(copyOrphan,&QPushButton::clicked,this,[this]{resolveOrphan(false);});
+    connect(discardOrphan,&QPushButton::clicked,this,[this]{resolveOrphan(true);});
+
+    fields->addStretch(1);
+    auto headActions=new QHBoxLayout;
+    headActions->addStretch(1);
+    cancel=push("取消首拍","conditionCancel");
+    cancel->setFixedHeight(30);
+    apply=push("应用首拍","conditionApply");
+    apply->setProperty("configAction","primary");
+    apply->setFixedHeight(30);
+    headActions->addWidget(cancel);
+    headActions->addWidget(apply);
+    fields->addLayout(headActions);
+
+    auto pinTitle=new QHBoxLayout;
+    auto candidateTitle=title("输入候选");
+    candidateTitle->setProperty("configTitle",true);
+    pinTitle->addWidget(candidateTitle);
+    auto lock=title("只读");
+    lock->setProperty("configBadge","neutral");
+    pinTitle->addWidget(lock);
+    pinTitle->addStretch(1);
+    auto pinInsert=push("插入","conditionInsert");
+    pinInsert->setProperty("configAction","secondary");
+    pinInsert->setFixedHeight(28);
+    pinActions<<pinInsert;
+    pinTitle->addWidget(pinInsert);
+    pins->addLayout(pinTitle);
+    search=new QLineEdit;
+    search->setObjectName("conditionSearch");
+    search->setPlaceholderText("筛选输入信号");
+    search->setClearButtonEnabled(true);
+    search->setAccessibleName("筛选输入候选");
+    search->setFixedHeight(30);
+    pins->addWidget(search);
+    candidates=new QTableView;
+    candidates->setObjectName("conditionPins");
+    candidates->setProperty("configCompactTable",true);
+    candidates->setSelectionBehavior(QAbstractItemView::SelectRows);
+    candidates->setSelectionMode(QAbstractItemView::SingleSelection);
+    candidates->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    candidates->setDragDropMode(QAbstractItemView::NoDragDrop);
+    candidates->setAcceptDrops(false);
+    candidates->setShowGrid(false);
+    candidates->setItemDelegate(new CandidatePaint(candidates));
+    candidates->verticalHeader()->hide();
+    candidates->verticalHeader()->setDefaultSectionSize(28);
+    candidates->setModel(new Candidates(candidates));
+    candidates->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);
+    candidates->horizontalHeader()->setFixedHeight(28);
+    candidates->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);
+    candidates->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Fixed);
+    candidates->horizontalHeader()->resizeSection(1,52);
+    candidates->setMinimumHeight(96);
+    candidates->setMaximumHeight(240);
+    candidates->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
+    candidates->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    pins->addWidget(candidates,1);
+    auto comparisons=new QHBoxLayout;
+    comparisons->setSpacing(6);
+    pins->addLayout(comparisons);
+    const auto addValue=[&](const char* label,const char* id,const QString& val) {
+        auto b=push(label,id);
+        b->setFixedHeight(28);
+        pinActions<<b;
+        comparisons->addWidget(b);
+        connect(b,&QPushButton::clicked,this,[this,val]{
+            const auto name=chosen();
+            const int w=signalWidth(dut,name);
+            if (const auto v=portValue(val,w)) insert(comparePort(name,w,*v));
+        });
+    };
+    addValue("= 1","conditionOne","1");
+    addValue("= 0","conditionZero","0");
+    addValue("全 1","conditionAllOnes","'1");
+    custom=push("指定值","conditionCustom");
+    custom->setFixedHeight(28);
+    custom->setCheckable(true);
+    pinActions<<custom;
+    comparisons->addWidget(custom);
+    comparisons->addStretch(1);
+    customValue=new QLineEdit;
+    customValue->setObjectName("conditionCustomValue");
+    customValue->setPlaceholderText("实际比较值，回车插入");
+    customValue->hide();
+    pins->addWidget(customValue);
+    auto candidateHint=title("双击名称插入到上次编辑的光标位置（首拍条件或全局采样条件）。");
+    candidateHint->setProperty("configMuted",true);
+    candidateHint->setWordWrap(true);
+    pins->addWidget(candidateHint);
+    pins->addStretch(0);
+    connect(custom,&QPushButton::toggled,customValue,&QLineEdit::setVisible);
+    connect(customValue,&QLineEdit::returnPressed,this,[this]{
+        const auto name=chosen();
+        if (name.isEmpty()) return;
+        const auto w=signalWidth(dut,name);
+        if (const auto val=portValue(customValue->text(),w)) insert(comparePort(name,w,*val));
+        else showMessage("指定值为空或超出位宽");
+    });
 
     connect(search,&QLineEdit::textChanged,this,[this]{rebuildCandidates();});
     connect(candidates,&QTableView::doubleClicked,this,[this](const QModelIndex& i){
@@ -512,16 +553,33 @@ void ConditionsPage::focusChanged(QLineEdit* line) {
     selectionAt=line->selectionStart();
     selectionLength=line->selectedText().size();
 }
-void ConditionsPage::insert(const QString& value) {
-    if (!target || !target->isEnabled() || value.isEmpty()) return;
-    if (selectionAt>=0 && selectionAt+selectionLength<=target->text().size())
-        target->setSelection(selectionAt,selectionLength);
-    else target->setCursorPosition(qMin(cursorAt,int(target->text().size())));
-    target->insert(value);
-    storeDraft(target,true);
-    target->setFocus();
-    focusChanged(target);
+void ConditionsPage::insertInto(QLineEdit* editor,const QString& value) {
+    if (!editor || !editor->isEnabled() || value.isEmpty()) return;
+    if (target!=editor) focusChanged(editor);
+    if (selectionAt>=0 && selectionAt+selectionLength<=editor->text().size())
+        editor->setSelection(selectionAt,selectionLength);
+    else editor->setCursorPosition(qMin(cursorAt,int(editor->text().size())));
+    editor->insert(value);
+    storeDraft(editor,true);
+    editor->setFocus();
+    focusChanged(editor);
     updateButtons();
+}
+void ConditionsPage::insert(const QString& value) {
+    insertInto(target,value);
+}
+void ConditionsPage::rebuildSamplingPinMenu() {
+    if (!sampleInsertBtn || !sampleInsertBtn->menu()) return;
+    auto* menu=sampleInsertBtn->menu();
+    menu->clear();
+    SignalWidths widths;
+    widths.reset(dut);
+    for (const auto& pin:std::as_const(inputOrder)) {
+        const int w=widths.width(pin);
+        const QString text=w>0?QString("%1   (%2 bit)").arg(pin).arg(w):pin;
+        menu->addAction(text,this,[this,pin]{ insertInto(sample,pin); });
+    }
+    sampleInsertBtn->setEnabled(!root.isEmpty() && !inputOrder.isEmpty());
 }
 void ConditionsPage::rebuildCandidates() {
     const auto previous=chosen();
@@ -745,7 +803,7 @@ void ConditionsPage::sync(const QString& project,const QJsonObject& doc,const QM
                 }
             }
         }
-        sampleClock->setText("采样时序   mon_cb · "+edge);
+        sampleClock->setText("采样时序   mon_cb · "+edge+"   ·   用于 is_in_handshake");
         showMessage({});subset.clear();batchBox->hide();closeGeneration();
         if (editing()) showMessage("工程版本已变化。未应用编辑保留；过期的内容不会写入。");
     } else if ((scopeChanged || rowChanged) && batchValue<0 && !generateBox->isHidden()) {
@@ -765,6 +823,7 @@ void ConditionsPage::sync(const QString& project,const QJsonObject& doc,const QM
         inputOrder=portNames(dut,true);
         completeExpression(head,inputOrder);completeExpression(sample,inputOrder);
         rebuildCandidates();
+        rebuildSamplingPinMenu();
     }
     updateButtons();
 }
@@ -800,7 +859,7 @@ void ConditionsPage::previewGeneration(bool reset) {
         const QSignalBlocker a(group),b(method);
         group->setCurrentIndex(0);method->setCurrentIndex(0);
         generateBox->show();
-        editorBox->hide();
+        if (samplingSection->parentWidget()==this) editorBox->hide();
     }
     std::set<std::string> names;
     for (const auto& pin:portNames(dut,true)) names.insert(pin.toStdString());
@@ -835,7 +894,7 @@ void ConditionsPage::previewGeneration(bool reset) {
     syncGenerationButtons();
     updateButtons();
     if (reset) {
-        for (auto* widget=parentWidget();widget;widget=widget->parentWidget())
+        for (auto* widget=samplingSection->parentWidget();widget;widget=widget->parentWidget())
             if (auto* area=qobject_cast<QScrollArea*>(widget)) {
                 area->ensureWidgetVisible(generationDetails,4,4);break;
             }

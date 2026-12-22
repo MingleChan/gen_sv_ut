@@ -163,6 +163,17 @@ int main(int argc,char** argv) {
     CHECK(expression && sampling && scroll && rightScroll && history);
     expression->setFocus(Qt::OtherFocusReason);
     CHECK(shot("04-conditions"));
+    auto* globalSampling=window.findChild<QWidget*>("globalSamplingCard");
+    auto* instrList=window.findChild<QWidget*>("instructionListCard");
+    CHECK(globalSampling && instrList && globalSampling->isVisible() && instrList->isVisible());
+    CHECK(globalSampling->mapTo(&window,QPoint(0,globalSampling->height())).y() <=
+          instrList->mapTo(&window,QPoint(0,0)).y());
+    CHECK(instrList->height()<=180);
+    button("instructionRmMode")->click();
+    QApplication::processEvents();
+    CHECK(globalSampling->isVisible() && sampling->isVisible());
+    button("instructionConditionsMode")->click();
+    QApplication::processEvents();
     auto candidate=window.findChild<QTableView*>("conditionPins");
     CHECK(candidate && candidate->model()->rowCount()==5);
     const auto candidateBottom=candidate->mapTo(&window,QPoint(0,candidate->height())).y();

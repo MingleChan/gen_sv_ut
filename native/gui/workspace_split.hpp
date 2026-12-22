@@ -81,23 +81,29 @@ public:
 
 protected:
     class Grip final : public QSplitterHandle {
+        bool hovered=false;
     public:
         explicit Grip(WorkspaceSplit* split)
             : QSplitterHandle(split->orientation(),split) {
+            setAttribute(Qt::WA_Hover);
             setToolTip(tr("拖动调整分栏，双击恢复默认"));
             setAccessibleName(toolTip());
         }
     protected:
+        void enterEvent(QEnterEvent* event) override { hovered=true; update(); QSplitterHandle::enterEvent(event); }
+        void leaveEvent(QEvent* event) override { hovered=false; update(); QSplitterHandle::leaveEvent(event); }
         void paintEvent(QPaintEvent* event) override {
             QSplitterHandle::paintEvent(event);
             QPainter painter(this);
-            auto color=palette().color(QPalette::WindowText);
-            color.setAlpha(102);
+            painter.setRenderHint(QPainter::Antialiasing);
+            auto color=hovered?palette().color(QPalette::HighlightedText):palette().color(QPalette::WindowText);
+            color.setAlpha(hovered?230:72);
             painter.setPen(QPen(color,2,Qt::SolidLine,Qt::RoundCap));
             const auto c=rect().center();
+            const int half=hovered?22:13;
             if (orientation()==Qt::Horizontal)
-                painter.drawLine(c-QPoint(0,10),c+QPoint(0,10));
-            else painter.drawLine(c-QPoint(10,0),c+QPoint(10,0));
+                painter.drawLine(c-QPoint(0,half),c+QPoint(0,half));
+            else painter.drawLine(c-QPoint(half,0),c+QPoint(half,0));
         }
         void mouseDoubleClickEvent(QMouseEvent* event) override {
             if (event->button()!=Qt::LeftButton) return QSplitterHandle::mouseDoubleClickEvent(event);

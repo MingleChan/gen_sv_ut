@@ -185,8 +185,11 @@ void Window::initReviewPane(QVBoxLayout* host) {
 
 void Window::requestReview() {
     const auto state=reviewSession.state;
-    if (state==ReviewState::Idle || state==ReviewState::Done || state==ReviewState::Cancelled)
-        beginReview(Operation::Preview,root);
+    const bool autoGen=state==ReviewState::Idle || state==ReviewState::Done ||
+                       state==ReviewState::Cancelled || state==ReviewState::Empty ||
+                       ((state==ReviewState::Stale || state==ReviewState::Error) &&
+                        reviewSession.request==Operation::Preview);
+    if (autoGen) beginReview(Operation::Preview,root);
     else selectPage(Review);
 }
 

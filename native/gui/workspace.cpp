@@ -46,9 +46,13 @@ void Window::updateLayout() {
     const bool parameters=page==Parameters;
     const bool noSharedDetails=page==Cases || page==Instructions || page==Stimulus || page==Review || parameters;
     if (auto top=findChild<QWidget*>("studioTopBar")) {
-        top->setFixedHeight(small?43:51);
-        top->layout()->setContentsMargins(small?12:18,0,12,0);
+        top->setFixedHeight(small?43:48);
+        top->layout()->setContentsMargins(small?12:16,0,12,0);
     }
+    if (cmdTrigger) cmdTrigger->setVisible(!small && width()>=1180);
+    if (topUndo) topUndo->setVisible(!small);
+    if (topRedo) topRedo->setVisible(!small);
+    if (auto ver=findChild<QWidget*>("brandVersion")) ver->setVisible(!small);
     if (auto bottom=findChild<QFrame*>("footer")) bottom->setFixedHeight(small?28:32);
     if (auto help=findChild<QMenu*>("studioHelpMenu")) help->menuAction()->setVisible(!small);
     if (ports) {
@@ -169,16 +173,18 @@ void Window::updateLayout() {
     if(caseStack) fitCasePane();
     updateConfigSurface();
     if (runPage && page==Regression) {
+        if (auto* split=dynamic_cast<WorkspaceSplit*>(runPage->findChild<QSplitter*>("runUpperConsoleSplit")))
+            split->configure("run/upper-console",Qt::Vertical,small,small?6000:6400);
         if (auto* split=dynamic_cast<WorkspaceSplit*>(runPage->findChild<QSplitter*>("runSettingsSplit"))) {
             auto* settings=split->widget(0);
-            settings->setMinimumWidth(small?0:190);
-            settings->setMaximumWidth(small?QWIDGETSIZE_MAX:410);
-            split->configure("run/settings-content",small?Qt::Vertical:Qt::Horizontal,small,small?4500:2300);
+            settings->setMinimumWidth(small?0:320);
+            settings->setMaximumWidth(small?QWIDGETSIZE_MAX:460);
+            split->configure("run/settings-content",small?Qt::Vertical:Qt::Horizontal,small,small?4500:3300);
         }
         if (auto* split=dynamic_cast<WorkspaceSplit*>(runPage->findChild<QSplitter*>("runQueueContentSplit")))
-            split->configure("run/queue-content",small?Qt::Vertical:Qt::Horizontal,small,6000);
+            split->configure("run/queue-content",small?Qt::Vertical:Qt::Horizontal,small,4800);
         if (auto* split=dynamic_cast<WorkspaceSplit*>(runPage->findChild<QSplitter*>("runPresentationCanvas")))
-            split->configure("run/results-diagnostics",small?Qt::Vertical:Qt::Horizontal,small,5200);
+            split->configure("run/results-diagnostics",small?Qt::Vertical:Qt::Horizontal,small,4600);
     }
     if (runHistory && page==History)
         if (auto* split=dynamic_cast<WorkspaceSplit*>(runHistory->findChild<QSplitter*>("historyCards")))
@@ -234,13 +240,13 @@ void Window::updateVersion() {
     version->style()->unpolish(version);
     version->style()->polish(version);
     if (stale) {
-        version->setStyleSheet(dark?"color:#ff999f":"color:#ac2939");
+        version->setStyleSheet(dark?"color:#FB7185":"color:#BE123C");
         version->setText("●  磁盘有变化");
         version->setToolTip("先复制当前配置，再按 F5 核对磁盘版本。未保存的内容仍在窗口中。");
         return;
     }
     version->setStyleSheet(!history->isClean() || document.value("gui")["draft"].toBool()?
-        (dark?"color:#ffca74":"color:#b55a0b"):(dark?"color:#68d8b8":"color:#087459"));
+        (dark?"color:#FBBF24":"color:#B45309"):(dark?"color:#34D399":"color:#047857"));
     version->setText(root.isEmpty()?"":!history->isClean()?"●  未保存":
         document.value("gui")["draft"].toBool()?"●  草稿待回写":"✓  已同步");
     version->setToolTip("仿真使用磁盘上的 SV，保存草稿不会更新 SV");

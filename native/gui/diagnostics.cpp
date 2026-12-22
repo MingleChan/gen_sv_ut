@@ -53,7 +53,7 @@ public:
         if (opt->text.isEmpty()) return;
         const bool dark=opt->palette.color(QPalette::Base).lightness()<128;
         const bool pass=opt->text=="PASS";
-        const QColor ink(pass?(dark?"#68d8b8":"#087459"):(dark?"#ff999f":"#b32642"));
+        const QColor ink(pass?(dark?"#34D399":"#047857"):(dark?"#FB7185":"#BE123C"));
         opt->palette.setColor(QPalette::Text,ink);
         if (idx.column()==2) {
             opt->text.prepend(pass?"✓  ":"×  ");
@@ -69,10 +69,10 @@ public:
         initStyleOption(&view,idx);
         const auto verdict=idx.siblingAtColumn(2).data().toString();
         const bool failed=verdict!="PASS", dark=view.palette.color(QPalette::Base).lightness()<128;
-        const auto negative=QColor(dark?"#FFABB6":"#9F2743");
-        const auto positive=QColor(dark?"#7AE3C3":"#0D7057");
-        const auto negFill=QColor(dark?"#492633":"#FDEAF0");
-        const auto posFill=QColor(dark?"#1D473E":"#E3F5EE");
+        const auto negative=QColor(dark?"#FB7185":"#BE123C");
+        const auto positive=QColor(dark?"#34D399":"#047857");
+        const auto negFill=QColor(dark?"#331520":"#FFF1F2");
+        const auto posFill=QColor(dark?"#0D2C26":"#ECFDF5");
         const bool failureSelected=failed && view.state.testFlag(QStyle::State_Selected);
         if (failureSelected) {
             view.state &= ~QStyle::State_Selected;
@@ -89,17 +89,18 @@ public:
         style->drawControl(QStyle::CE_ItemViewItem,&view,painter,view.widget);
         const auto text=verdict=="PASS"?QString("✓ 通过"):verdict=="FAIL"?QString("× 失败"):verdict;
         painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
         QFont font=view.font;
         font.setBold(true);
         painter->setFont(font);
-        const auto width=qMin(view.rect.width()-8,painter->fontMetrics().horizontalAdvance(text)+15);
+        const auto width=qMin(view.rect.width()-8,painter->fontMetrics().horizontalAdvance(text)+16);
         if (width>10) {
-            const QRect badge(view.rect.x()+6,view.rect.center().y()-10,width,21);
+            const QRect badge(view.rect.x()+6,view.rect.center().y()-10,width,20);
             painter->setPen(Qt::NoPen);
             painter->setBrush(failed?negFill:posFill);
-            painter->drawRoundedRect(badge,4,4);
+            painter->drawRoundedRect(badge,6,6);
             painter->setPen(failed?negative:positive);
-            painter->drawText(badge,Qt::AlignCenter,painter->fontMetrics().elidedText(text,Qt::ElideRight,width-5));
+            painter->drawText(badge,Qt::AlignCenter,painter->fontMetrics().elidedText(text,Qt::ElideRight,width-6));
         }
         painter->restore();
     }
@@ -521,6 +522,10 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         results->setColumnWidth(2,80);
         results->setColumnWidth(4,101);
         resultBox->addWidget(results,1);
+        issueBox->setContentsMargins(12,10,12,10);
+        issueBox->setSpacing(6);
+        resultBox->setContentsMargins(12,10,12,10);
+        resultBox->setSpacing(6);
         selectionTitle=heading("选择结果查看诊断");
         selectionTitle->setAccessibleName("诊断标题");
         selectionTitle->setTextFormat(Qt::PlainText);
@@ -529,18 +534,20 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         selectionMeta->setAccessibleName("当前诊断的用例和种子");
         selectionMeta->setTextFormat(Qt::PlainText);
         selectionMeta->setWordWrap(true);
-        issueBox->addWidget(selectionTitle);
-        issueBox->addWidget(selectionMeta);
+        auto issueHead=new QHBoxLayout;
+        issueHead->setSpacing(8);
+        issueHead->addWidget(selectionTitle);
+        issueHead->addWidget(selectionMeta,1);
+        issueBox->addLayout(issueHead);
         issues->setHeaderLabels({"通道 / 事务","信号","期望","实际","输入 / 消息"});
         issues->setColumnWidth(0,116);
         issues->setColumnWidth(1,115);
         issues->setColumnWidth(2,70);
         issues->setColumnWidth(3,63);
+        issues->setMinimumHeight(68);
         issues->setMaximumHeight(125);
-        issueBox->addWidget(issues,1);
         replayNote->setObjectName("runWarning");
         replayNote->setWordWrap(true);
-        issueBox->addWidget(replayNote);
         actions->removeWidget(replayNote);
         auto copySeed=new QPushButton("复制 seed");
         copySeed->setObjectName("copyRunSeed");
@@ -554,21 +561,46 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
             copySeed->setVisible(hasSelection());
             copySeed->setEnabled(hasSelection());
         });
-        issueBox->addLayout(tools);
+        auto issueScroll=new QScrollArea;
+        issueScroll->setObjectName("runIssueScroll");
+        issueScroll->setFrameShape(QFrame::NoFrame);
+        issueScroll->setWidgetResizable(true);
+        issueScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        auto issueContent=new QWidget;
+        auto issueContentLayout=new QVBoxLayout(issueContent);
+        issueContentLayout->setContentsMargins(0,0,0,0);
+        issueContentLayout->setSpacing(6);
+        issueContentLayout->addWidget(issues,1);
+        issueContentLayout->addWidget(replayNote);
+        issueContentLayout->addLayout(tools);
         resultTerminal=new QVBoxLayout;
-        issueBox->addLayout(resultTerminal,1);
+        resultTerminal->setContentsMargins(0,0,0,0);
+        evidence->setMinimumHeight(56);
         resultTerminal->addWidget(evidence,1);
+        issueContentLayout->addLayout(resultTerminal,1);
+        issueScroll->setWidget(issueContent);
+        issueBox->addWidget(issueScroll,1);
         issueBox->addLayout(actions);
         resultLinks=new QHBoxLayout;
         issueBox->addLayout(resultLinks);
+        // Merge Live Output controls into a single crisp header row to maximize terminal viewport height
+        consoleTools->removeWidget(followOutput);
+        consoleTools->removeWidget(bottom);
+        consoleTools->removeWidget(clear);
         auto liveHead=new QHBoxLayout;
+        liveHead->setSpacing(6);
         liveHead->addWidget(heading("实时输出"),1);
+        liveHead->addWidget(followOutput);
+        liveHead->addWidget(bottom);
+        liveHead->addWidget(clear);
         liveHead->addWidget(copy);
         liveHead->addWidget(history);
         liveTerminal->addLayout(liveHead);
         liveTerminal->addWidget(liveOutput,1);
+        liveLayout->setSpacing(0);
         liveOutput->show();
-        liveTerminal->setContentsMargins(14,14,14,14);
+        liveTerminal->setContentsMargins(12,8,12,8);
+        liveTerminal->setSpacing(6);
         terminalCard->setProperty("runProcessBox",true);
 
         tracePane=new QWidget;
@@ -771,6 +803,14 @@ void Diagnostics::mountRunLinks(QBoxLayout* links) {
     updatePresentation();
 }
 
+QWidget* Diagnostics::takeTerminalCard() {
+    if (!styledRun || !terminalCard) return nullptr;
+    externalTerminal=true;
+    terminalCard->setObjectName("runConsoleCard");
+    updatePresentation();
+    return terminalCard;
+}
+
 void Diagnostics::updatePresentation() {
     if (!styledRun || !regularRun || !tracePane) return;
     const bool liveView=showingLive();
@@ -800,22 +840,40 @@ void Diagnostics::updatePresentation() {
     const bool haveResults=results->topLevelItemCount()>0 && (!queueView || hasSelection());
     regularRun->setVisible(!readingTrace);
     tracePane->setVisible(readingTrace);
-    terminalCard->setVisible(liveView);
-    resultsCard->setVisible(haveResults);
-    // A real live diagnostic remains available; avoid empty cards for tools,
-    // before the first result, and while reading the original evidence.
-    const bool liveIssues=liveView && !record.issues.empty() && !queueView && !haveResults;
-    issueCard->setVisible(!liveView || liveIssues);
-    issues->setMaximumHeight(liveIssues?QWIDGETSIZE_MAX:145);
-    file->setVisible(!liveView);
-    if (liveIssues) {
-        selectionTitle->setText("本次运行诊断");
-        selectionMeta->setText(record.testcase.isEmpty()?QString():record.testcase+"    /    seed "+record.seed);
-        selectionMeta->setVisible(!record.testcase.isEmpty());
+    if (externalTerminal) {
+        terminalCard->setVisible(true);
+        resultsCard->setVisible(true);
+        const bool liveIssues=liveView && !record.issues.empty() && !queueView;
+        issueCard->setVisible(!queueView || !liveView || liveIssues);
+        issues->setMaximumHeight(liveIssues?QWIDGETSIZE_MAX:145);
+        file->setVisible(!liveView);
+        if (liveIssues) {
+            selectionTitle->setText("本次运行诊断");
+            selectionMeta->setText(record.testcase.isEmpty()?QString():record.testcase+"    /    seed "+record.seed);
+            selectionMeta->setVisible(!record.testcase.isEmpty());
+        } else if (liveView) {
+            selectionTitle->setText("失败诊断");
+            selectionMeta->setText(results->topLevelItemCount()>0?"点击左侧任务结果行查看失败诊断与日志摘录":"运行仿真后，在此查看失败信号比对与日志摘录");
+            selectionMeta->setVisible(true);
+        }
+    } else {
+        terminalCard->setVisible(liveView);
+        resultsCard->setVisible(haveResults);
+        // A real live diagnostic remains available; avoid empty cards for tools,
+        // before the first result, and while reading the original evidence.
+        const bool liveIssues=liveView && !record.issues.empty() && !queueView && !haveResults;
+        issueCard->setVisible(!liveView || liveIssues);
+        issues->setMaximumHeight(liveIssues?QWIDGETSIZE_MAX:145);
+        file->setVisible(!liveView);
+        if (liveIssues) {
+            selectionTitle->setText("本次运行诊断");
+            selectionMeta->setText(record.testcase.isEmpty()?QString():record.testcase+"    /    seed "+record.seed);
+            selectionMeta->setVisible(!record.testcase.isEmpty());
+        }
     }
     if (auto* split=dynamic_cast<WorkspaceSplit*>(regularRun)) {
-        const bool narrow=width()<810;
-        split->configure("run/results-diagnostics",narrow?Qt::Vertical:Qt::Horizontal,narrow,4200);
+        const bool narrow=width()<640;
+        split->configure("run/results-diagnostics",narrow?Qt::Vertical:Qt::Horizontal,narrow,4600);
     }
 }
 

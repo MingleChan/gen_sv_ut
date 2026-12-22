@@ -123,9 +123,18 @@ public:
                 p->drawText(rect.adjusted(0,0,-9,0),Qt::AlignRight|Qt::AlignVCenter,count);
         }
         if (pending) {
+            const bool dark=opt.widget && opt.widget->window()->property("studioDark").toBool();
             textFont.setPixelSize(10);
+            textFont.setBold(true);
             p->setFont(textFont);
-            p->drawText(rect.adjusted(0,0,-4,0),Qt::AlignRight|Qt::AlignVCenter,"待审阅");
+            const QString tag="待审阅";
+            const int tw=p->fontMetrics().horizontalAdvance(tag)+12;
+            const QRect pill(rect.right()-tw-6,rect.center().y()-9,tw,18);
+            p->setPen(QPen(QColor(dark?"#5A4119":"#FDE68A"),1));
+            p->setBrush(QColor(dark?"#2E2411":"#FFFBEB"));
+            p->drawRoundedRect(pill,9,9);
+            p->setPen(QColor(dark?"#FBBF24":"#B45309"));
+            p->drawText(pill,Qt::AlignCenter,tag);
         }
         p->restore();
 
@@ -220,15 +229,16 @@ class Grid final : public SolidViewport<QTableView> {
         if (!delegate || delegate->page!=Ports || !isEnabled() || isRightToLeft())
             return SolidViewport::paintEvent(event);
         QPainter painter(viewport());
+        painter.setRenderHint(QPainter::Antialiasing);
         const auto dirty=event->rect();
         painter.fillRect(dirty,viewport()->palette().base());
         QStyleOptionViewItem opt;
         initViewItemOption(&opt);
         auto signalFont=QFontDatabase::systemFont(QFontDatabase::FixedFont);
-        signalFont.setPixelSize(opt.font.pixelSize()>0?opt.font.pixelSize():14);
+        signalFont.setPixelSize(opt.font.pixelSize()>0?opt.font.pixelSize()-1:13);
         const QFontMetrics signalMetrics(signalFont);
         const bool dark=window()->property("studioDark").toBool();
-        const QColor line=dark?QColor("#364A66"):QColor("#D7E0EC");
+        const QColor line=dark?QColor("#1E2C42"):QColor("#E2E7F0");
         const int rows=model()->rowCount(),columns=model()->columnCount();
         for (int row=rowAt(dirty.top());row>=0 && row<rows;++row) {
             const int top=rowViewportPosition(row);
@@ -247,17 +257,17 @@ class Grid final : public SolidViewport<QTableView> {
                 const auto value=index.data().toString();
                 const auto textRect=opt.rect.adjusted(10,0,-8,0);
                 painter.setFont(col==0?signalFont:opt.font);
-                const auto badgeWidth=opt.fontMetrics.horizontalAdvance(value)+10;
+                const auto badgeWidth=opt.fontMetrics.horizontalAdvance(value)+14;
                 if (col==1 && textRect.width()>=badgeWidth) {
                     const bool input=value=="输入",output=value=="输出";
-                    const auto ink=input?QColor(dark?"#74E3CD":"#087662"):
-                        output?QColor(dark?"#B9C9FF":"#3558AE"):opt.palette.windowText().color();
-                    auto fill=ink;
-                    fill.setAlpha(dark?35:21);
+                    const auto ink=input?QColor(dark?"#34D399":"#047857"):
+                        output?QColor(dark?"#60A5FA":"#1D4ED8"):opt.palette.windowText().color();
+                    const auto fill=input?QColor(dark?"#0D2C26":"#ECFDF5"):
+                        output?QColor(dark?"#182B4B":"#EBF2FF"):QColor(dark?"#19253A":"#F1F5F9");
                     const QRect badge(textRect.left(),textRect.center().y()-opt.fontMetrics.height()/2-1,badgeWidth,opt.fontMetrics.height()+2);
                     painter.setPen(Qt::NoPen);
                     painter.setBrush(fill);
-                    painter.drawRoundedRect(badge,5,5);
+                    painter.drawRoundedRect(badge,6,6);
                     painter.setPen(ink);
                     painter.drawText(badge,Qt::AlignCenter,value);
                     continue;
@@ -407,13 +417,13 @@ Window::Window() {
     outer->setSpacing(0);
     auto titlebar=new QWidget;
     titlebar->setObjectName("studioTopBar");
-    titlebar->setFixedHeight(50);
+    titlebar->setFixedHeight(48);
     auto bar=new QHBoxLayout(titlebar);
-    bar->setContentsMargins(18,0,12,0);
-    bar->setSpacing(10);
+    bar->setContentsMargins(16,0,12,0);
+    bar->setSpacing(8);
     outer->addWidget(titlebar);
     auto mark=label("mark");
-    mark->setFixedSize(28,28);
+    mark->setFixedSize(26,26);
     QPixmap wave(60,60);
     wave.fill(Qt::transparent);
     QPainter painter(&wave);
@@ -428,18 +438,21 @@ Window::Window() {
     brand=logo;
     logo->setText("SVUT Studio");
     auto brandFont=logo->font();
-    brandFont.setLetterSpacing(QFont::AbsoluteSpacing,-0.5);
+    brandFont.setLetterSpacing(QFont::AbsoluteSpacing,-0.4);
     logo->setFont(brandFont);
     bar->addWidget(logo);
+    auto verPill=label("brandVersion");
+    verPill->setText("v3");
+    bar->addWidget(verPill,0,Qt::AlignVCenter);
     auto fold=foldNav=new QPushButton("☰");
     fold->setObjectName("navFold");
-    fold->setFixedSize(28,32);
+    fold->setFixedSize(28,30);
     fold->setToolTip("切换导航栏   Ctrl+B");
     fold->setAccessibleName("切换导航栏");
     bar->insertWidget(0,fold);
     auto divider=new QFrame;
-    divider->setObjectName("topDivider"); divider->setFixedSize(1,28);
-    bar->addSpacing(7); bar->addWidget(divider);
+    divider->setObjectName("topDivider"); divider->setFixedSize(1,22);
+    bar->addSpacing(4); bar->addWidget(divider);
     const auto foldRail=[this]{
         if (width()<1050) narrowNavOpen=!narrowNavOpen;
         else collapsed=!collapsed;
@@ -468,15 +481,38 @@ Window::Window() {
     module->setText("未打开工程");
     module->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     bar->addStretch(1);
+    cmdTrigger=new QPushButton("⌘  搜索端口、指令、用例或命令…   Ctrl+K");
+    cmdTrigger->setObjectName("cmdTrigger");
+    cmdTrigger->setToolTip("命令面板   Ctrl+K");
+    cmdTrigger->setAccessibleName("命令面板");
+    cmdTrigger->setCursor(Qt::PointingHandCursor);
+    connect(cmdTrigger,&QPushButton::clicked,this,&Window::openCommandPalette);
+    connect(new QShortcut(QKeySequence("Ctrl+K"),this),&QShortcut::activated,this,&Window::openCommandPalette);
+    bar->addWidget(cmdTrigger,0,Qt::AlignVCenter);
+    bar->addSpacing(4);
+    topUndo=new QPushButton("↩");
+    topUndo->setObjectName("topUndo");
+    topUndo->setFixedSize(28,28);
+    topUndo->setToolTip("撤销   Ctrl+Z");
+    topUndo->setAccessibleName("撤销");
+    topUndo->setEnabled(false);
+    topRedo=new QPushButton("↪");
+    topRedo->setObjectName("topRedo");
+    topRedo->setFixedSize(28,28);
+    topRedo->setToolTip("重做   Ctrl+Y");
+    topRedo->setAccessibleName("重做");
+    topRedo->setEnabled(false);
+    bar->addWidget(topUndo,0,Qt::AlignVCenter);
+    bar->addWidget(topRedo,0,Qt::AlignVCenter);
     version=label("version");
     bar->addWidget(version,0,Qt::AlignVCenter);
     save=new QPushButton("保存草稿");
     save->setObjectName("draft");
-    save->setMinimumWidth(84);
+    save->setMinimumWidth(82);
     save->setProperty("compactTop",true);
     preview=new QPushButton("审阅回写");
     preview->setObjectName("preview");
-    preview->setMinimumWidth(84);
+    preview->setMinimumWidth(82);
     preview->setProperty("compactTop",true);
     bar->addWidget(save);
     bar->addWidget(preview);
@@ -495,25 +531,31 @@ Window::Window() {
     sidebar->setObjectName("side");
     layout->addWidget(sidebar);
     auto rail=new QVBoxLayout(sidebar);
-    rail->setContentsMargins(12,0,12,12);
+    rail->setContentsMargins(10,10,10,10);
     rail->setSpacing(0);
     auto railInfo=new QFrame;
     railInfo->setObjectName("railProjectCard");
-    railInfo->setFixedHeight(70);
+    railInfo->setFixedHeight(66);
     auto railFields=new QVBoxLayout(railInfo);
-    railFields->setContentsMargins(11,10,11,10); railFields->setSpacing(2);
+    railFields->setContentsMargins(11,9,11,9); railFields->setSpacing(2);
     railProject=label("railProject"); railProject->setText("验证工作台");
     railProject->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     railFields->addWidget(railProject); railFields->addWidget(module);
-    rail->addWidget(railInfo); rail->addSpacing(7);
+    rail->addWidget(railInfo); rail->addSpacing(8);
     nav=new Navigation;
     rail->addWidget(nav,1);
+    railDensity=new QPushButton("紧凑行高");
+    railDensity->setObjectName("railDensity");
+    railDensity->setProperty("studioSubtle",true);
+    railDensity->setToolTip("切换表格密度   Ctrl+Shift+D");
+    rail->addSpacing(6);
+    rail->addWidget(railDensity);
     reload=new QPushButton("刷新");
     reload->setObjectName("reload");
     reload->setEnabled(false);
     themeButton=new QPushButton;
     themeButton->setObjectName("theme");
-    themeButton->setFixedSize(24,34);
+    themeButton->setFixedSize(28,28);
     bar->addWidget(themeButton);
     auto mainPane=new QWidget;
     mainPane->setObjectName("workspacePane");
@@ -891,10 +933,13 @@ Window::Window() {
     fontSize=qBound(12,settings.value("font",14).toInt(),20);
     compact=settings.value("compact",false).toBool();
     auto densityChanged=[this,density]{
-        density->setText(compact?"标准行高":"紧凑行高");
+        const QString text=compact?"标准行高":"紧凑行高";
+        density->setText(text);
+        if (railDensity) railDensity->setText(compact?"表格密度：紧凑":"表格密度：标准");
         table->verticalHeader()->setDefaultSectionSize(qMax(fontMetrics().height()+6,
             compact?32:(width()<1050 && currentPage()==Ports)?40:45));
     };
+    if (railDensity) connect(railDensity,&QPushButton::clicked,density,&QPushButton::click);
     connect(density,&QPushButton::clicked,this,[this,densityChanged]{
         compact=!compact;
         QSettings("SVUT","Studio").setValue("compact",compact);
@@ -2038,7 +2083,14 @@ void Window::showPage(int page) {
     updateValidation();
     updateLayout();
     if (page==Regression || page==History) showRunSurface(page);
-    if (review && reviewSession.state==ReviewState::Idle) beginReview(Operation::Preview,root);
+    if (review) {
+        const auto state=reviewSession.state;
+        const bool autoGen=state==ReviewState::Idle || state==ReviewState::Done ||
+                           state==ReviewState::Cancelled || state==ReviewState::Empty ||
+                           ((state==ReviewState::Stale || state==ReviewState::Error) &&
+                            reviewSession.request==Operation::Preview);
+        if (autoGen && !root.isEmpty()) beginReview(Operation::Preview,root);
+    }
     refreshReviewActions();
 }
 
@@ -2158,6 +2210,16 @@ void Window::refreshDetails() {
 void Window::initEditing(QVBoxLayout* body) {
     history=new QUndoStack(this);
     history->setUndoLimit(80);
+    if (topUndo) {
+        connect(topUndo,&QPushButton::clicked,history,&QUndoStack::undo);
+        connect(history,&QUndoStack::canUndoChanged,topUndo,&QWidget::setEnabled);
+        topUndo->setEnabled(history->canUndo());
+    }
+    if (topRedo) {
+        connect(topRedo,&QPushButton::clicked,history,&QUndoStack::redo);
+        connect(history,&QUndoStack::canRedoChanged,topRedo,&QWidget::setEnabled);
+        topRedo->setEnabled(history->canRedo());
+    }
     delegate=new Delegate(table);
     table->setItemDelegate(delegate);
     auto tools=new QToolBar;
@@ -2498,10 +2560,10 @@ void Window::syncConditionPanel() {
 void Window::signalsMenu(bool firstBeat,const QStringList& fromPorts) {
     if (busy || root.isEmpty()) return;
     if (currentPage()!=Instructions) selectPage(Instructions);
-    if(rmOpen) switchInstructionMode(false);
+    if (firstBeat && rmOpen) switchInstructionMode(false);
     syncConditionPanel();
     conditionPanel->focusEditor(firstBeat,fromPorts);
-    if (auto* field=conditionPanel->findChild<QLineEdit*>(firstBeat?"expression":"sampling"))
+    if (auto* field=firstBeat?conditionPanel->findChild<QLineEdit*>("expression"):sample)
         ensureInstructionVisible(field);
 }
 void Window::sampleSelection() {
@@ -3048,6 +3110,138 @@ void Window::alterRows(bool erase,bool fromClipboard) {
 }
 
 void Window::caseEditor() { beginCaseForm(false); }
+
+void Window::openCommandPalette() {
+    struct Entry {
+        QString label, group, search;
+        std::function<void()> run;
+    };
+    QList<Entry> entries;
+    for (const auto [page,heading]:navigationOrder) {
+        const auto name=pages.at(page);
+        entries.push_back({name,"页面",(name+" "+pageKey(page)).toCaseFolded(),[this,page]{ selectPage(page); }});
+    }
+    entries.push_back({"切换浅色 / 深色主题","快捷操作","theme dark light 主题 深色 浅色",[this]{ themeButton->click(); }});
+    if (auto* d=findChild<QPushButton*>("density"))
+        entries.push_back({"切换表格行高密度","快捷操作","density compact 紧凑 标准 行高",[d]{ d->click(); }});
+    if (save->isEnabled())
+        entries.push_back({"保存草稿  (Ctrl+S)","快捷操作","save draft 保存 草稿",[this]{ save->click(); }});
+    if (preview->isEnabled())
+        entries.push_back({"审阅回写差异  (Ctrl+Enter)","快捷操作","preview review diff 审阅 回写 差异",[this]{ preview->click(); }});
+    if (!root.isEmpty()) {
+        const auto selectByName=[this](int page,const QString& target){
+            selectPage(page);
+            filter->clear();
+            auto* m=table->model();
+            for (int r=0;r<m->rowCount();++r) {
+                const auto idx=m->index(r,0);
+                if (idx.data().toString()==target) {
+                    table->selectionModel()->select(idx,QItemSelectionModel::ClearAndSelect|QItemSelectionModel::Rows);
+                    table->selectionModel()->setCurrentIndex(idx,QItemSelectionModel::NoUpdate);
+                    table->scrollTo(idx);
+                    return;
+                }
+            }
+        };
+        const auto gui=document["gui"].toObject();
+        for (const auto& v:gui["instrs"].toArray()) {
+            const auto name=v.toObject()["name"].toString();
+            if (!name.isEmpty())
+                entries.push_back({"指令 · "+name,"指令与采样",("instr "+name).toCaseFolded(),
+                    [selectByName,name]{ selectByName(Instructions,name); }});
+        }
+        for (const auto& v:gui["cases"].toArray()) {
+            const auto name=v.toObject()["name"].toString();
+            if (!name.isEmpty())
+                entries.push_back({"用例 · "+name,"测试用例",("case tc "+name).toCaseFolded(),
+                    [selectByName,name]{ selectByName(Cases,name); }});
+        }
+        for (const auto& v:document["dut"].toObject()["ports"].toArray()) {
+            const auto name=v.toObject()["name"].toString();
+            if (!name.isEmpty())
+                entries.push_back({"端口 · "+name,"DUT 端口",("port signal "+name).toCaseFolded(),
+                    [selectByName,name]{ selectByName(Ports,name); }});
+        }
+    }
+
+    QDialog dialog(this);
+    dialog.setObjectName("commandPalette");
+    dialog.setWindowTitle("命令面板");
+    dialog.setWindowFlags(Qt::Dialog|Qt::FramelessWindowHint);
+    dialog.resize(540,380);
+    const bool dark=property("studioDark").toBool();
+    dialog.setStyleSheet(QString(R"css(
+        #commandPalette { background:%1; border:1px solid %2; border-radius:12px; }
+        #commandPalette QLineEdit { background:%3; color:%4; border:1px solid %2; border-radius:8px; padding:8px 12px; font-size:14px; }
+        #commandPalette QLineEdit:focus { border:1.5px solid %5; }
+        #commandPalette QListWidget { background:%1; color:%4; border:none; outline:0; }
+        #commandPalette QListWidget::item { padding:8px 12px; border-radius:7px; }
+        #commandPalette QListWidget::item:selected { background:%6; color:%5; font-weight:600; }
+        #commandPalette QLabel { color:%7; font-size:12px; background:transparent; }
+    )css").arg(dark?"#121B2B":"#FFFFFF",dark?"#2E4260":"#CBD5E1",dark?"#0C1320":"#F8FAFD",
+               dark?"#EEF4FF":"#0F172A",dark?"#60A5FA":"#1D4ED8",dark?"#182B4B":"#EBF2FF",
+               dark?"#768CAB":"#64748B"));
+    auto* lay=new QVBoxLayout(&dialog);
+    lay->setContentsMargins(14,14,14,12);
+    lay->setSpacing(10);
+    auto* input=new QLineEdit(&dialog);
+    input->setObjectName("commandPaletteInput");
+    input->setPlaceholderText("输入页面、端口、指令、用例或快捷操作…");
+    auto* list=new QListWidget(&dialog);
+    list->setObjectName("commandPaletteList");
+    auto* hint=new QLabel("↑↓ 选择   ·   Enter 执行   ·   Esc 关闭",&dialog);
+    lay->addWidget(input);
+    lay->addWidget(list,1);
+    lay->addWidget(hint);
+
+    QList<int> shown;
+    auto populate=[&](const QString& q){
+        list->clear();
+        shown.clear();
+        const auto needle=q.trimmed().toCaseFolded();
+        for (int i=0;i<entries.size();++i) {
+            if (!needle.isEmpty() && !entries[i].search.contains(needle) &&
+                !entries[i].label.toCaseFolded().contains(needle)) continue;
+            shown.push_back(i);
+            auto* item=new QListWidgetItem(entries[i].label+"    ["+entries[i].group+"]",list);
+            item->setData(Qt::UserRole,i);
+        }
+        if (list->count()) list->setCurrentRow(0);
+    };
+    populate({});
+    connect(input,&QLineEdit::textChanged,&dialog,populate);
+    auto runCurrent=[&]{
+        auto* item=list->currentItem();
+        if (!item) return;
+        const int idx=item->data(Qt::UserRole).toInt();
+        dialog.accept();
+        if (idx>=0 && idx<entries.size()) entries[idx].run();
+    };
+    connect(list,&QListWidget::itemActivated,&dialog,[&](QListWidgetItem*){ runCurrent(); });
+    connect(input,&QLineEdit::returnPressed,&dialog,runCurrent);
+    struct NavFilter final : QObject {
+        QListWidget* list;
+        bool eventFilter(QObject*,QEvent* e) override {
+            if (e->type()==QEvent::KeyPress) {
+                const auto key=static_cast<QKeyEvent*>(e)->key();
+                if ((key==Qt::Key_Down || key==Qt::Key_Up) && list->count()) {
+                    const int next=qBound(0,list->currentRow()+(key==Qt::Key_Down?1:-1),list->count()-1);
+                    list->setCurrentRow(next);
+                    return true;
+                }
+            }
+            return false;
+        }
+    };
+    auto* navFilter=new NavFilter;
+    navFilter->setParent(&dialog);
+    navFilter->list=list;
+    input->installEventFilter(navFilter);
+    const auto center=geometry().center();
+    dialog.move(center.x()-dialog.width()/2,geometry().top()+76);
+    input->setFocus();
+    dialog.exec();
+}
 
 #include "gui/window_view.inc"
 #include "gui/pages/config_surface.inc"

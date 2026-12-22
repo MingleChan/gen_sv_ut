@@ -35,17 +35,17 @@ void statusTone(QLabel* status,const char* tone) {
     status->style()->polish(status);
 }
 QString caseStyle(bool dark) {
-    const QString bg=dark?"#182237":"#ffffff";
-    const QString border=dark?"#364762":"#D7E0EC";
-    const QString fg=dark?"#E5ECF9":"#172B45";
-    const QString muted=dark?"#A5B7CF":"#536981";
-    const QString pale=dark?"#202E45":"#F1F5FA";
-    const QString code=dark?"#151E2E":"#F6F9FD";
-    const QString accent=dark?"#ADC4FF":"#244FC2";
-    const QString active=dark?"#293F69":"#E9F0FF";
+    const QString bg=dark?"#121B2B":"#FFFFFF";
+    const QString border=dark?"#1E2C42":"#E2E7F0";
+    const QString fg=dark?"#EEF4FF":"#0F172A";
+    const QString muted=dark?"#768CAB":"#64748B";
+    const QString pale=dark?"#0F1725":"#F7F9FC";
+    const QString code=dark?"#0C1320":"#F8FAFD";
+    const QString accent=dark?"#3B82F6":"#1D4ED8";
+    const QString active=dark?"#182B4B":"#EBF2FF";
     return QString(R"css(
         #caseListFrame, #caseRightCard {
-            background:%1; border:1px solid %2; border-radius:9px;
+            background:%1; border:1px solid %2; border-radius:10px;
         }
         #caseListFrame QWidget, #caseRightCard QWidget { background:%1; color:%3; }
         #caseListFrame QLabel, #caseRightCard QLabel { background:transparent; }
@@ -55,26 +55,26 @@ QString caseStyle(bool dark) {
         }
         #caseListFrame QHeaderView::section, #caseLocalOverrides QHeaderView::section {
             background:%5; border:0; border-bottom:1px solid %2; color:%4;
-            padding:9px 12px; font-size:13px; font-weight:normal;
+            padding:8px 12px; font-size:12px; font-weight:600;
         }
         #caseListFrame QTableView::item, #caseLocalOverrides::item { padding:0 10px; }
         #caseListTitle, #caseSectionTitle, #caseFormTitle, #caseModelTitle, #caseReferenceTitle {
-            font-weight:700; font-size:16px; color:%3;
+            font-weight:700; font-size:15px; color:%3;
         }
         #caseListCount, #caseFormExplain, #caseCodeMeta, #caseOrigin { color:%4; font-size:12px; }
-        #caseModeBadge { color:%7; background:%8; padding:4px 8px; border-radius:4px; font-size:12px; }
-        #caseFileStrip, #caseRmSource { color:%4; background:%6; border:1px solid %2; border-radius:5px;
-            padding:6px 10px; font-size:13px;
+        #caseModeBadge { color:%7; background:%8; padding:3px 8px; border-radius:5px; font-size:12px; font-weight:600; }
+        #caseFileStrip, #caseRmSource { color:%4; background:%6; border:1px solid %2; border-radius:7px;
+            padding:6px 10px; font-size:12.5px;
         }
         #caseRightCard #caseCode {
-            background:%6; color:%3; border:1px solid %2; border-radius:6px; padding:4px 8px;
+            background:%6; color:%3; border:1px solid %2; border-radius:7px; padding:4px 8px;
             selection-color:%3; selection-background-color:%8; font-size:13px;
         }
         #caseRightCard #caseCode QScrollBar, #caseRightCard QScrollArea { border:0; }
         #caseRightCard #caseTabBar { border:0; border-bottom:1px solid %2; border-radius:0; }
         #caseRightCard QPushButton[caseTab="true"] {
-            padding:0 8px; color:%4; border:0; border-radius:0; background:transparent;
-            border-bottom:2px solid transparent; min-height:35px;
+            padding:0 10px; color:%4; border:0; border-radius:0; background:transparent;
+            border-bottom:2px solid transparent; min-height:35px; font-weight:500;
         }
         #caseRightCard QPushButton[caseTab="true"][activeTab="true"] {
             color:%7; border-bottom:2px solid %7; font-weight:650;
@@ -89,21 +89,21 @@ QString caseStyle(bool dark) {
             border:1px solid %7;
         }
         #caseRightCard QPushButton[caseMain="true"]:enabled, #caseHeadingTools QPushButton[caseMain="true"]:enabled {
-            color:white; background:#244FC2; border-color:#244FC2; font-weight:600;
+            color:white; background:%7; border-color:%7; font-weight:600;
         }
         #caseRightCard QPushButton[caseMain="true"]:hover:enabled, #caseHeadingTools QPushButton[caseMain="true"]:hover:enabled {
-            background:#315BD1; color:white;
+            background:#1E40AF; border-color:#1E40AF; color:white;
         }
         #caseLocalOverrides { border:0; border-radius:0; padding:0; gridline-color:%2;
             alternate-background-color:%1; selection-background-color:%8; selection-color:%7; }
         #caseRmHint, #caseFormError { font-size:12px; color:%4; }
         #caseRmHint[tone="warn"], #caseFormError[tone="warn"] {
-            color:%9; background:%10; padding:8px 10px; border-radius:5px;
+            color:%9; background:%10; padding:8px 11px; border-radius:7px;
         }
-        #caseFormError[tone="ok"] { color:%11; background:%12; padding:8px 10px; border-radius:5px; }
+        #caseFormError[tone="ok"] { color:%11; background:%12; padding:8px 11px; border-radius:7px; }
         #caseReferenceList { border-top:1px solid %2; }
-    )css").arg(bg,border,fg,muted,pale,code,accent,active).arg(dark?"#F3D698":"#735110",dark?"#423825":"#FFF1D3",
-        dark?"#AFE7D3":"#19604F",dark?"#244139":"#E1F4EF");
+    )css").arg(bg,border,fg,muted,pale,code,accent,active).arg(dark?"#FBBF24":"#B45309",dark?"#2E2411":"#FFFBEB",
+        dark?"#34D399":"#047857",dark?"#0D2C26":"#ECFDF5");
 }
 QPushButton* visualButton(const char* name,const QString& label,const char* property=nullptr) {
     auto widget=new QPushButton(label);
@@ -127,18 +127,18 @@ public:
 private:
     void highlightBlock(const QString& line) override {
         static const QRegularExpression tokens(
-            R"re(//.*|"(?:\\.|[^"\\])*"|\b(?:virtual|function|void|ref|endfunction|begin|end|if|else|return|int|logic|bit)\b|\b\d+(?:'[bdhoBDHO][\w]+)?|\b\w+(?=\s*\()|\.\w+)re");
+            R"re(//.*|"(?:\\.|[^"\\])*"|\b(?:module|endmodule|parameter|input|output|inout|virtual|function|void|ref|endfunction|begin|end|if|else|return|int|logic|bit|dut_txn|constraint|inside|dist|rand|always_ff|posedge|negedge|assign)\b|\b\d+(?:'[bdhoBDHO][\w]+)?|\b\w+(?=\s*\()|\.\w+)re");
         auto matches=tokens.globalMatch(line);
         while(matches.hasNext()) {
             const auto token=matches.next();
             const auto first=token.captured().front();
             QTextCharFormat style;
-            if(first==u'/') style.setForeground(QColor(dark?"#A6B5CB":"#526882"));
-            else if(first==u'.') style.setForeground(QColor(dark?"#82C9B9":"#2D536C"));
-            else if(first.isDigit()||first==u'"') style.setForeground(QColor(dark?"#FFCF85":"#975826"));
-            else if(line.mid(token.capturedEnd(),1)=="(") style.setForeground(QColor(dark?"#9DCEFF":"#264E86"));
+            if(first==u'/') { style.setForeground(QColor(dark?"#6E84A3":"#64748B")); style.setFontItalic(true); }
+            else if(first==u'.') style.setForeground(QColor(dark?"#2DD4BF":"#0F766E"));
+            else if(first.isDigit()||first==u'"') style.setForeground(QColor(dark?"#FBBF24":"#B45309"));
+            else if(line.mid(token.capturedEnd(),1)=="(") style.setForeground(QColor(dark?"#7DD3FC":"#0369A1"));
             else {
-                style.setForeground(QColor(dark?"#C1BAFF":"#244FC2"));
+                style.setForeground(QColor(dark?"#60A5FA":"#1D4ED8"));
                 style.setFontWeight(QFont::DemiBold);
             }
             setFormat(token.capturedStart(),token.capturedLength(),style);
@@ -231,8 +231,8 @@ void RmCodeView::changeEvent(QEvent* event) {
 
 void RmCodeView::paintNumbers(QPaintEvent* event) {
     QPainter p(numberArea);
-    p.fillRect(event->rect(),QColor(codeDark?"#1B2940":"#EFF4FA"));
-    p.setPen(QColor(codeDark?"#ABBDD6":"#536981"));
+    p.fillRect(event->rect(),QColor(codeDark?"#101929":"#EEF2F7"));
+    p.setPen(QColor(codeDark?"#4C6180":"#94A3B8"));
     auto block=firstVisibleBlock();
     int top=qRound(blockBoundingGeometry(block).translated(contentOffset()).top());
     while (block.isValid() && top<=event->rect().bottom()) {
@@ -1147,7 +1147,7 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     caseRmSource->setObjectName("caseRmSource");
     caseRmSource->setProperty("caseFile",true);
     caseRmSource->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    caseRmSource->setMinimumHeight(42);
+    caseRmSource->setMinimumHeight(34);
     modelLayout->addWidget(caseRmSource);
     auto identityToggle=visualButton("caseIdentityToggle","ⓘ  来源详情","caseLink");
     identityToggle->setCheckable(true);
@@ -1159,8 +1159,8 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     modelLayout->addWidget(identityDetails);
     connect(identityToggle,&QPushButton::toggled,identityDetails,&QWidget::setVisible);
     code=new RmCodeView(panel);
-    code->setFixedHeight(236);
-    modelLayout->addWidget(code);
+    code->setMinimumHeight(88);
+    modelLayout->addWidget(code,1);
     caseRmFormat=plain();
     caseRmFormat->setObjectName("caseCodeMeta");
     modelLayout->addWidget(caseRmFormat);
@@ -1168,18 +1168,23 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     caseRmHint->setObjectName("caseRmHint");
     modelLayout->addWidget(caseRmHint);
     auto buttons=new QHBoxLayout;
+    buttons->setContentsMargins(0,6,0,0);
     buttons->addWidget(rmTemplate);
     buttons->addStretch(1);
     buttons->addWidget(rmDiscard);
     buttons->addWidget(rmApply);
-    modelLayout->addLayout(buttons);
-    modelLayout->addStretch(1);
     auto modelScroll=new QScrollArea;
     modelScroll->setObjectName("caseModelScroll");
     modelScroll->setWidgetResizable(true);
     modelScroll->setFrameShape(QFrame::NoFrame);
     modelScroll->setWidget(panel);
-    caseStack->addWidget(modelScroll);
+    auto rmPage=new QWidget;
+    auto rmPageLayout=new QVBoxLayout(rmPage);
+    rmPageLayout->setContentsMargins(0,0,0,0);
+    rmPageLayout->setSpacing(6);
+    rmPageLayout->addWidget(modelScroll,1);
+    rmPageLayout->addLayout(buttons);
+    caseStack->addWidget(rmPage);
     auto scroll=new QScrollArea;
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);

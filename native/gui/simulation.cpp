@@ -766,82 +766,129 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
 
     if (strict) {
         dialog.setAttribute(Qt::WA_StyledBackground);
-        single->setMinimumHeight(277);
+        for (auto* unused:{static_cast<QWidget*>(rail),static_cast<QWidget*>(guardRail),
+                           static_cast<QWidget*>(guardPage),static_cast<QWidget*>(policyCard),
+                           static_cast<QWidget*>(helper),static_cast<QWidget*>(surface)}) {
+            unused->setParent(&dialog);
+            unused->hide();
+        }
+        single->setObjectName("runSingleCard");
+        regressionForm->setObjectName("runRegressionCard");
+        single->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
+        regressionForm->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
+        single->setMinimumHeight(104);
+        regressionForm->setMinimumHeight(104);
+        originNote->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        compiledNote->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        registrationNote->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);
+
+        // Build Single Simulation card with scrollable body and pinned footer
+        singleBody->setContentsMargins(0,0,0,0);
+        singleBody->setSpacing(0);
+        auto singleHeaderWrap=new QWidget;
+        auto singleHeaderBox=new QHBoxLayout(singleHeaderWrap);
+        singleHeaderBox->setContentsMargins(14,10,14,6);
+        singleHeaderBox->setSpacing(8);
         singleTop->addWidget(section("单次仿真"));
         singleTop->addWidget(registrationNote);
         singleTop->addStretch();
         singleTop->addWidget(advanced);
-        singleBody->addLayout(singleTop);
-        singleBody->addLayout(singleFields);
-        singleBody->addWidget(advancedBox);
+        singleHeaderBox->addLayout(singleTop,1);
+        singleBody->addWidget(singleHeaderWrap);
+
+        auto singleScroll=new QScrollArea;
+        singleScroll->setObjectName("runSingleScroll");
+        singleScroll->setFrameShape(QFrame::NoFrame);
+        singleScroll->setWidgetResizable(true);
+        singleScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        auto singleContent=new QWidget;
+        auto singleContentLayout=new QVBoxLayout(singleContent);
+        singleContentLayout->setContentsMargins(14,4,14,8);
+        singleContentLayout->setSpacing(8);
+        singleContentLayout->addLayout(singleFields);
+        singleContentLayout->addWidget(advancedBox);
         auto binding=new QHBoxLayout;
         binding->addWidget(relationHead);
         binding->addWidget(relation,1);
-        singleBody->addLayout(binding);
-        auto separator=new QFrame;
-        separator->setObjectName("runDivider");
-        separator->setFixedHeight(1);
-        singleBody->addWidget(separator);
-        singleBody->addWidget(compiledNote);
+        singleContentLayout->addLayout(binding);
+        singleContentLayout->addWidget(compiledNote);
+        singleContentLayout->addStretch(1);
+        singleScroll->setWidget(singleContent);
+        singleBody->addWidget(singleScroll,1);
+
+        auto singleFooter=new QFrame;
+        singleFooter->setObjectName("runCardFooter");
+        auto singleFooterBox=new QHBoxLayout(singleFooter);
+        singleFooterBox->setContentsMargins(14,8,14,8);
+        singleFooterBox->setSpacing(8);
+        singleActions->setContentsMargins(0,0,0,0);
         singleActions->addWidget(originNote);
-        singleBody->addLayout(singleActions);
-        regTop->addWidget(section("回归所选"));
-        regTop->addStretch();
-        regBody->addLayout(regTop);
-        regBody->addLayout(regFields);
-        regBody->addLayout(regActions);
-        settings->addWidget(single);
-        settings->addWidget(regressionForm);
-        settings->addWidget(helper);
-        settings->addStretch();
+        singleFooterBox->addLayout(singleActions,1);
+        singleBody->addWidget(singleFooter);
         QObject::connect(advanced,&QPushButton::toggled,advancedBox,&QWidget::setVisible);
         advancedBox->hide();
 
+        // Build Batch Regression card with scrollable body and pinned footer (equal height to Single card)
+        regBody->setContentsMargins(0,0,0,0);
+        regBody->setSpacing(0);
+        auto regHeaderWrap=new QWidget;
+        auto regHeaderBox=new QHBoxLayout(regHeaderWrap);
+        regHeaderBox->setContentsMargins(14,10,14,6);
+        regHeaderBox->setSpacing(8);
+        regTop->addWidget(section("批量回归"));
+        regTop->addStretch();
+        regHeaderBox->addLayout(regTop,1);
+        regBody->addWidget(regHeaderWrap);
+
+        auto regScroll=new QScrollArea;
+        regScroll->setObjectName("runRegressionScroll");
+        regScroll->setFrameShape(QFrame::NoFrame);
+        regScroll->setWidgetResizable(true);
+        regScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        auto regContent=new QWidget;
+        auto regContentLayout=new QVBoxLayout(regContent);
+        regContentLayout->setContentsMargins(14,4,14,8);
+        regContentLayout->setSpacing(8);
+        regContentLayout->addLayout(regFields);
+        regContentLayout->addStretch(1);
+        regScroll->setWidget(regContent);
+        regBody->addWidget(regScroll,1);
+
+        auto regFooter=new QFrame;
+        regFooter->setObjectName("runCardFooter");
+        auto regFooterBox=new QHBoxLayout(regFooter);
+        regFooterBox->setContentsMargins(14,8,14,8);
+        regFooterBox->setSpacing(8);
+        regActions->setContentsMargins(0,0,0,0);
+        regFooterBox->addLayout(regActions,1);
+        regBody->addWidget(regFooter);
+
+        // Conditional inline guard card (shown at top of right column only when disk differs)
         auto guardHeading=new QHBoxLayout;
         guardHeading->addWidget(section("运行前核对"));
         auto risk=new QLabel("需要确认");
         risk->setObjectName("runRisk");
         guardHeading->addWidget(risk);
         guardHeading->addStretch();
+        guardBody->setContentsMargins(12,8,12,8);
+        guardBody->setSpacing(6);
         guardBody->addLayout(guardHeading);
         guardBody->addWidget(pendingMessage);
+        guardTable->setMinimumHeight(52);
+        guardTable->setMaximumHeight(64);
         guardBody->addWidget(guardTable);
         guardHelp->setParent(guardCard);
         guardHelp->hide();
-        guardCard->setMinimumHeight(351);
         guardBody->addLayout(guardActions);
         preview->setText("先审阅回写");
         preview->setProperty("runPrimary",true);
         guardActions->addWidget(preview);
-        policyCard->setMinimumHeight(230);
-        policyBody->addWidget(section("编译策略"));
-        auto policyLine=[policyBody](QString title,QLabel* value){
-            auto row=new QHBoxLayout;
-            auto name=new QLabel(std::move(title));
-            name->setObjectName("summary");
-            row->addWidget(name);
-            row->addStretch();
-            value->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
-            value->setWordWrap(true);
-            value->setObjectName("summary");
-            row->addWidget(value,5);
-            policyBody->addLayout(row);
-            auto separator=new QFrame;
-            separator->setObjectName("runDivider");
-            separator->setFixedHeight(1);
-            policyBody->addWidget(separator);
-        };
-        policyLine("当前运行",rule);
-        policyLine("普通单次仿真",new QLabel("仅在本次会话的输入和编译产物均匹配时复用"));
-        policyLine("目标与模式",new QLabel("all / comp / sim / regress / report / gui / cov_gui"));
-        policyBody->addStretch();
-        guardStack->addWidget(guardCard);
-        guardStack->addWidget(policyCard);
-        guardStack->addStretch();
+        policyBody->addWidget(rule);
 
         metricsHeader->addWidget(metricsTitle);
         metricsHeader->addStretch();
         metricsHeader->addWidget(resultToggle);
+        metricsBody->setContentsMargins(12,8,12,8);
         metricsBody->addLayout(metricsHeader);
         metricsBody->addWidget(progress);
         metricsBody->addWidget(stats);
@@ -850,23 +897,61 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         queueHeader->addWidget(section("任务队列"));
         queueHeader->addStretch();
         queueHeader->addWidget(queueMeta);
+        queueBody->setContentsMargins(12,8,12,8);
         queueBody->addLayout(queueHeader);
         queueBody->addWidget(queue,1);
         delete outputRow; // used only by the legacy fallback below
+
         auto outputSplit=new WorkspaceSplit("runQueueContentSplit");
-        outputSplit->setHandleWidth(14);
+        outputSplit->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
+        outputSplit->setHandleWidth(12);
         outputSplit->addWidget(queueCard);
         outputSplit->addWidget(output);
-        outputSplit->configure("run/queue-content",Qt::Horizontal,false,6000);
+        outputSplit->configure("run/queue-content",Qt::Horizontal,false,4800);
+        outputPane->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
+        outputLayout->setSpacing(10);
+        outputLayout->addWidget(guardCard);
         outputLayout->addWidget(metrics);
         outputLayout->addWidget(outputSplit,1);
         outputLayout->addWidget(statusBanner);
         if (auto history=output->findChild<QPushButton*>("runHistory")) history->hide();
-        surface->addWidget(rail);
-        guardRail->setWidget(guardPage);
-        surface->addWidget(guardRail);
-        surface->addWidget(outputPane);
-        layout->addWidget(surface,1);
+
+        // Left column: Single & Regression cards split 50/50 vertically -> identical height,
+        // bottom edge of Batch Regression aligns flush with bottom edge of Results/Diagnostics.
+        auto leftCol=new QWidget;
+        leftCol->setObjectName("runLeftColumn");
+        leftCol->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
+        auto leftLayout=new QVBoxLayout(leftCol);
+        leftLayout->setContentsMargins(0,0,0,0);
+        leftLayout->setSpacing(10);
+        leftLayout->addWidget(single,1);
+        leftLayout->addWidget(regressionForm,1);
+
+        auto upperSplit=new WorkspaceSplit("runSettingsSplit");
+        upperSplit->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
+        upperSplit->setHandleWidth(12);
+        upperSplit->addWidget(leftCol);
+        upperSplit->addWidget(outputPane);
+        upperSplit->setStretchFactor(0,0);
+        upperSplit->setStretchFactor(1,1);
+        upperSplit->configure("run/settings-content",Qt::Horizontal,false,3300);
+
+        // Full-width bottom Live Output card aligned flush with left edge of Single/Regression
+        // and right edge of Results/Diagnostics.
+        auto outerSplit=new WorkspaceSplit("runUpperConsoleSplit");
+        outerSplit->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
+        outerSplit->setOrientation(Qt::Vertical);
+        outerSplit->setHandleWidth(10);
+        outerSplit->addWidget(upperSplit);
+        if (auto* consoleCard=output->takeTerminalCard()) {
+            consoleCard->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
+            consoleCard->setMinimumHeight(110);
+            outerSplit->addWidget(consoleCard);
+        }
+        outerSplit->setStretchFactor(0,64);
+        outerSplit->setStretchFactor(1,36);
+        outerSplit->configure("run/upper-console",Qt::Vertical,false,6400);
+        layout->addWidget(outerSplit,1);
     } else {
         for (auto w:{single,regressionForm,guardCard,policyCard,metrics,queueCard}) {
             w->setParent(&dialog);
@@ -1045,32 +1130,33 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         move(targetTitle,advancedFields);
         move(target,advancedFields);
         move(allCases,regTop);
-        place(singleFields,caseTitle,tc,0,0);
-        place(singleFields,seedTitle,seed,0,2);
-        place(singleFields,countTitle,count,0,4);
-        place(singleFields,modeTitle,mode,0,6);
-        singleFields->setColumnStretch(1,5);
-        for (auto col:{3,5,7}) singleFields->setColumnStretch(col,2);
+        place(singleFields,caseTitle,tc,0,0,3);
+        place(singleFields,seedTitle,seed,1,0,1);
+        place(singleFields,countTitle,count,1,2,1);
+        place(singleFields,modeTitle,mode,2,0,3);
+        singleFields->setColumnStretch(1,1);
+        singleFields->setColumnStretch(3,1);
         casesTitle->setText("用例");
-        place(regFields,casesTitle,cases,0,0,5);
-        place(regFields,seedsTitle,seeds,1,0);
-        jobsTitle->setText("并行数");
-        place(regFields,jobsTitle,jobsField,1,3);
-        regFields->setColumnStretch(1,4);
-        regFields->setColumnStretch(4,1);
+        place(regFields,casesTitle,cases,0,0,3);
+        place(regFields,seedsTitle,seeds,1,0,2);
         settings->removeWidget(seedTools);
-        regFields->addWidget(seedTools,1,2);
+        regFields->addWidget(seedTools,1,3);
         settings->removeWidget(rangeBox);
-        regFields->addWidget(rangeBox,2,0,1,6);
-        move(workload,regActions);
-        regActions->insertLayout(0,checks);
+        regFields->addWidget(rangeBox,2,0,1,4);
+        jobsTitle->setText("并行数");
+        place(regFields,jobsTitle,jobsField,3,0,1);
         // Avoid a second source of transaction-count truth: the two cards
         // edit exactly the same canonical field.
         auto localCount=new QLineEdit(count->text());
         localCount->setPlaceholderText(count->placeholderText());
-        regFields->addWidget(new QLabel("事务数"),1,5);
-        regFields->addWidget(localCount,1,6);
-        regFields->setColumnStretch(6,1);
+        auto localCountTitle=new QLabel("事务数");
+        localCountTitle->setObjectName("runField");
+        regFields->addWidget(localCountTitle,3,2);
+        regFields->addWidget(localCount,3,3);
+        regFields->setColumnStretch(1,1);
+        regFields->setColumnStretch(3,1);
+        move(workload,regActions);
+        regActions->insertLayout(0,checks);
         QObject::connect(count,&QLineEdit::textChanged,localCount,&QLineEdit::setText);
         QObject::connect(localCount,&QLineEdit::textChanged,count,&QLineEdit::setText);
         cases->setPlaceholderText("从测试用例页选择，或填写已注册的用例名");
@@ -1313,11 +1399,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         dialog.updatePrimary=[=,&dialog,&last]{
             const bool busy=dialog.inFlight, guarded=isPending();
             if (busy) {*inspectResults=false;*configurationRequested=false;}
-            const bool guardVisible=guarded && !*stagedSettings;
-            const bool showWork=busy || (!*configurationRequested && !last.state.isEmpty()) || *inspectResults;
-            if (busy || showWork) surface->setCurrentWidget(outputPane);
-            else if (guardVisible) surface->setCurrentWidget(guardRail);
-            else surface->setCurrentWidget(rail);
+            const bool guardVisible=guarded && !*stagedSettings && !busy;
+            guardCard->setVisible(guardVisible);
             const bool batchRun=last.ledger.active() &&
                 last.ledger.summary().request.kind==RunKind::Regression;
             const bool queueMode=batchRun && (busy || last.state=="已停止") && !*inspectResults &&
@@ -1329,9 +1412,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             stats->setVisible(queueMode);
             completedMetrics->setVisible(!queueMode);
             finishedTotals->setVisible(batchRun && !busy && !output->evidenceMode());
-            metrics->setMinimumHeight(queueMode?118:0);
-            metricsBody->setSpacing(queueMode?10:0);
-            metricsHeader->setSpacing(queueMode?10:0);
+            metrics->setMinimumHeight(queueMode?108:0);
+            metricsBody->setSpacing(queueMode?8:0);
+            metricsHeader->setSpacing(queueMode?8:0);
             output->setRunPresentation(queueMode);
             statusBanner->setVisible(queueMode);
             statusBanner->setText(busy?"⚠  取消会停止整组进程，并清空待启动项。已完成项与日志保留。":
@@ -1341,11 +1424,11 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             statusBanner->style()->polish(statusBanner);
             resultToggle->setVisible(!busy && last.state=="已停止");
             resultToggle->setText(*inspectResults?"返回任务队列":"查看回归结果");
-            ack->setVisible(guardVisible && !showWork);
-            returnCases->setVisible(guardVisible && !showWork);
-            reviewVersion->setVisible(guarded && *stagedSettings && !showWork);
-            openHistory->setVisible(!busy && !(guardVisible && !showWork));
-            changeSettings->setVisible(!busy && showWork);
+            ack->setVisible(guardVisible);
+            returnCases->setVisible(guardVisible);
+            reviewVersion->setVisible(guarded && *stagedSettings && !busy);
+            openHistory->setVisible(!busy);
+            changeSettings->setVisible(false);
             cancel->setVisible(busy);
             const auto selectedTarget=target->currentText();
             const bool batch=selectedTarget=="regress";
@@ -1355,8 +1438,10 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 selectedTarget=="cov_gui"?QString("▷  打开覆盖率"):
                 batch?QString("▷  启动回归"):QString("▷  启动仿真");
             moveStart(guardVisible?guardActions:batch?regActions:singleActions);
-            launchSingle->setVisible(batch);
-            launchBatch->setVisible(!batch);
+            launchSingle->setVisible(guardVisible || batch);
+            launchBatch->setVisible(guardVisible || !batch);
+            launchSingle->setEnabled(!busy && !guardVisible);
+            launchBatch->setEnabled(!busy && !guardVisible);
             start->setText(hasCustom() && recipeBlock().isEmpty()?QString("运行此自定义 Makefile"):
                            guardVisible?QString("按磁盘版本运行"):launchLabel);
             updateRecipe();
@@ -1919,7 +2004,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 QSet<QString> numericalSeeds;
                 for (const auto& token:seedTokens) {
                     auto normalized=token;
-                    while (normalized.size()>1 && normalized.front()==u'0') normalized.removeFirst();
+                    while (normalized.size()>1 && normalized.front()==u'0') normalized.remove(0,1);
                     if (numericalSeeds.contains(normalized))
                         return invalid("存在数值相同但拼写不同的种子，请保留一种写法");
                     numericalSeeds.insert(normalized);
@@ -2167,61 +2252,76 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
 }
 
 QString runSurfaceStyle(bool dark) {
-    const auto card=QString(dark?"#192940":"#FFFFFF"), canvas=QString(dark?"#101B2B":"#F5F7FB");
-    const auto border=QString(dark?"#364A66":"#D7E0EC"), head=QString(dark?"#16263B":"#F1F5FA");
-    const auto muted=QString(dark?"#B1C2DA":"#536981"), ink=QString(dark?"#EBF2FF":"#172B45");
-    const auto lightInk=QString(dark?"#C9DAF5":"#365274"), lightBg=QString(dark?"#1D365D":"#E9F0FF");
+    const auto card=QString(dark?"#121B2B":"#FFFFFF"), canvas=QString(dark?"#0A0F18":"#F3F5F8");
+    const auto border=QString(dark?"#1E2C42":"#E2E7F0"), head=QString(dark?"#0F1725":"#F7F9FC");
+    const auto muted=QString(dark?"#768CAB":"#64748B"), ink=QString(dark?"#EEF4FF":"#0F172A");
+    const auto lightInk=QString(dark?"#93C5FD":"#1D4ED8"), lightBg=QString(dark?"#182B4B":"#EBF2FF");
+    const auto accent=QString(dark?"#3B82F6":"#1D4ED8"), accentHover=QString(dark?"#60A5FA":"#1E40AF");
+    const auto codeBg=QString(dark?"#0C1320":"#F8FAFD");
     return QString(R"css(
         #runLinks { background:transparent; }
         #runPage, #runHistory, #runForm, #runScroll, #runSurface, #runOutputCanvas,
-        #runGuardCanvas, #runPresentationCanvas, #runTraceCanvas, #runResultsCanvas { background:%1; }
+        #runGuardCanvas, #runPresentationCanvas, #runTraceCanvas, #runResultsCanvas,
+        #runLeftColumn, #runRightColumn, #runSingleScroll, #runRegressionScroll { background:%1; }
         #runPage QLabel, #runHistory QLabel { background:transparent; }
         #runPage #runDivider { background:%3; }
-        #runCard { background:%2; border:1px solid %3; border-radius:8px; }
-        #runCard QLabel, #runCard QCheckBox { background:transparent; }
+        #runCard, #runSingleCard, #runRegressionCard, #runConsoleCard {
+            background:%2; border:1px solid %3; border-radius:10px;
+        }
+        #runCard QLabel, #runCard QCheckBox,
+        #runSingleCard QLabel, #runSingleCard QCheckBox,
+        #runRegressionCard QLabel, #runRegressionCard QCheckBox,
+        #runConsoleCard QLabel, #runConsoleCard QCheckBox { background:transparent; }
+        #runSingleScroll QWidget, #runRegressionScroll QWidget, #runIssueScroll, #runIssueScroll QWidget { background:transparent; }
+        #runCardFooter {
+            background:%4;
+            border-top:1px solid %3;
+            border-bottom-left-radius:9px;
+            border-bottom-right-radius:9px;
+        }
         #runPage #runStatus { color:%5; font-weight:normal; }
         #runPage #runStatus[problem="true"] { color:%9; font-weight:bold; }
-        #runPage #runField { color:%6; font-weight:600; }
-        #runPage #runRisk { background:%10; color:%11; border-radius:4px; padding:4px 8px; }
-        #runPage #runWarning { background:%10; color:%11; border-radius:5px; padding:9px 12px; }
+        #runPage #runField { color:%6; font-weight:600; font-size:12px; }
+        #runPage #runRisk { background:%10; color:%11; border-radius:6px; padding:4px 8px; }
+        #runPage #runWarning { background:%10; color:%11; border-radius:7px; padding:8px 12px; }
         #runPage #runWarning[stopped="true"], #runPage #runVerified[verified="true"] {
-            background:%12; color:%13; border-radius:4px; padding:4px 8px;
+            background:%12; color:%13; border-radius:6px; padding:4px 8px;
         }
         #runPage #runVerified { color:%5; }
         #runPage #runInfo, #runPage #runInfoTag {
-            background:%7; color:%8; border-radius:5px; padding:8px 12px;
+            background:%7; color:%8; border-radius:7px; padding:7px 11px;
         }
-        #runPage QLineEdit, #runPage QComboBox { min-height:23px; padding:5px 7px; border-radius:6px; }
+        #runPage QLineEdit, #runPage QComboBox { min-height:24px; padding:4px 8px; border-radius:7px; }
         #runPage QPushButton[runPrimary="true"]:enabled, #runPage #start:enabled, #runPage #debugSelected:enabled {
-            background:#244FC2; color:#FFFFFF; border:1px solid #244FC2; font-weight:600; }
+            background:%14; color:#FFFFFF; border:1px solid %14; border-radius:7px; font-weight:600; }
         #runPage QPushButton[runPrimary="true"]:hover:enabled, #runPage #start:hover:enabled, #runPage #debugSelected:hover:enabled {
-            background:#315BD1; color:#FFFFFF; }
+            background:%15; border-color:%15; color:#FFFFFF; }
         #runPage #runMetricColumn { background:%2; border-right:1px solid %3; }
-        #runPage #runMetricValue { font-size:24px; font-weight:700; color:%6; }
+        #runPage #runMetricValue { font-size:22px; font-weight:700; color:%6; }
         #runPage #runMetricValue[verdict="pass"] { color:%13; }
         #runPage #runMetricValue[verdict="fail"] { color:%9; }
         #runPage #runProgress { background:%3; border:none; border-radius:3px; }
-        #runPage #runProgress::chunk { background:#244FC2; border-radius:3px; }
+        #runPage #runProgress::chunk { background:%14; border-radius:3px; }
         #runPage QTreeWidget, #runHistory QTreeWidget { background:%2; border:none; }
         #runHistory QTabWidget::pane { border:none; border-top:1px solid %3; }
         #runHistory QTabBar::tab {
-            background:%2; color:%5; border-bottom:2px solid transparent; padding:4px 13px; }
+            background:%2; color:%5; border-bottom:2px solid transparent; padding:5px 13px; }
         #runHistory QTabBar::tab:hover { color:%6; background:%4; }
-        #runHistory QTabBar::tab:selected { color:%8; border-bottom-color:#497AE3; font-weight:bold; }
+        #runHistory QTabBar::tab:selected { color:%8; border-bottom-color:%14; font-weight:bold; }
         #runHistory #runHistoryNextFailure { background:%7; color:%8; border-color:%7; font-weight:bold; }
-        #runHistory #runHistoryNextFailure:hover { border-color:#497AE3; }
+        #runHistory #runHistoryNextFailure:hover { border-color:%14; }
         #runHistory QTreeView::item:selected { background:%7; color:%8; }
         #runHistory #runHistoryEvidence {
-            background:%4; color:%6; padding:4px; font-family:"DejaVu Sans Mono","Consolas",monospace; }
-        #runPage QTreeView::item, #runHistory QTreeView::item { min-height:32px; border-bottom:1px solid %3; }
+            background:%16; color:%6; padding:6px 8px; font-family:"DejaVu Sans Mono","Consolas",monospace; }
+        #runPage QTreeView::item, #runHistory QTreeView::item { min-height:30px; border-bottom:1px solid %3; }
         #runPage QHeaderView::section, #runHistory QHeaderView::section {
-            background:%4; color:%5; padding:8px; border:0; border-bottom:1px solid %3; }
+            background:%4; color:%5; padding:7px 8px; border:0; border-bottom:1px solid %3; font-size:12px; font-weight:600; }
         #runPage #console, #runPage #evidence, #runPage #runExcerpt, #runHistory #runHistoryLog {
-            background:%4; color:%5; border:1px solid %3; border-radius:6px;
-            padding:10px 12px; selection-background-color:%7; selection-color:%8; }
+            background:%16; color:%6; border:1px solid %3; border-radius:7px;
+            padding:8px 10px; selection-background-color:%7; selection-color:%8; }
     )css").arg(canvas,card,border,head,muted,ink,lightBg,lightInk)
-        .arg(dark?"#FF9AA6":"#AB2743",dark?"#47351E":"#FFF3D8",dark?"#FFD58D":"#825613",
-             dark?"#163B38":"#E6F7EF",dark?"#79DAC0":"#116F56");
+        .arg(dark?"#FB7185":"#BE123C",dark?"#2E2411":"#FFFBEB",dark?"#FBBF24":"#B45309",
+             dark?"#0D2C26":"#ECFDF5",dark?"#34D399":"#047857",accent,accentHover,codeBg);
 }
 
 QWidget* createRunPage(QWidget* owner,const QString& root,std::shared_ptr<RunRecord> record,

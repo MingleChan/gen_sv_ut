@@ -85,7 +85,7 @@ class Diagnostics final : public QWidget {
     QLabel* replayNote;
     QPushButton* replayLog;
     bool idle=false, liveSelected=true;
-    bool styledRun=false, queueView=false, readingTrace=false;
+    bool styledRun=false, queueView=false, readingTrace=false, externalTerminal=false;
     QWidget *regularRun=nullptr,*resultsCard=nullptr,*issueCard=nullptr,*tracePane=nullptr,*terminalCard=nullptr;
     QBoxLayout* liveTerminal=nullptr;
     QBoxLayout *resultTerminal=nullptr,*traceTerminal=nullptr,
@@ -112,6 +112,7 @@ public:
     void allowReplay(bool enabled);
     bool hasSelection() const;
     Diagnostics(const QString& dir,RunRecord& last,bool styled=false);
+    QWidget* takeTerminalCard();
     void setRunPresentation(bool queue);
     void mountRunLinks(QBoxLayout* links);
     std::function<void()> onEvidenceMode;

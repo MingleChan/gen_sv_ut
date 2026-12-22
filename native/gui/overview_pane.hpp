@@ -19,9 +19,11 @@ public:
         p.setRenderHint(QPainter::Antialiasing);
         p.translate(8,height()/2-42);
         const qreal beat=(width()-18)/10.;
-        const QColor accent(window()->property("studioDark").toBool()?"#95B8FA":"#345CD1");
+        const bool dark=window()->property("studioDark").toBool();
+        const QColor accent(dark?"#3B82F6":"#1D4ED8");
+        const QColor emerald(dark?"#34D399":"#047857");
         auto faint=accent;
-        faint.setAlpha(33);
+        faint.setAlpha(dark?38:28);
         p.setPen(faint);
         for (int i=0;i<=10;++i) p.drawLine(QPointF(i*beat,0),QPointF(i*beat,84));
         p.fillRect(QRectF(beat*4,0,2*beat,84),faint);
@@ -34,7 +36,7 @@ public:
                 else path.lineTo(n*beat,y);
                 path.lineTo((n+1)*beat,y);
             }
-            p.setPen(QPen(row==1?QColor("#10aa91"):accent,2,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+            p.setPen(QPen(row==1?emerald:accent,2,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
             p.drawPath(path);
         }
     }

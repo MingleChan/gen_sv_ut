@@ -107,6 +107,27 @@ touch cancellation_failed
     cases->setText("tc_sanity");
     seeds->setText("101 00102");
     shot("25-start");
+    auto* singleCard=p->findChild<QWidget*>("runSingleCard");
+    auto* regCard=p->findChild<QWidget*>("runRegressionCard");
+    auto* consoleCard=p->findChild<QWidget*>("runConsoleCard");
+    auto* resultsCanvas=p->findChild<QWidget*>("runResultsCanvas");
+    auto* outputCanvas=p->findChild<QWidget*>("runOutputCanvas");
+    if (!singleCard || !regCard || !consoleCard || !resultsCanvas || !outputCanvas) {
+        qputenv("PATH",original); qWarning()<<"Run Swiss grid cards missing"; return false;
+    }
+    const auto mapRect=[&](QWidget* w){ return QRect(w->mapTo(&window,QPoint()),w->size()); };
+    const auto rSingle=mapRect(singleCard), rReg=mapRect(regCard), rConsole=mapRect(consoleCard),
+               rRes=mapRect(resultsCanvas), rOut=mapRect(outputCanvas);
+    if (qAbs(rSingle.height()-rReg.height())>2 ||
+        qAbs(rReg.bottom()-rRes.bottom())>2 ||
+        qAbs(rConsole.left()-rSingle.left())>2 ||
+        qAbs(rConsole.left()-rReg.left())>2 ||
+        qAbs(rConsole.right()-rOut.right())>2) {
+        qputenv("PATH",original);
+        qWarning()<<"Run Swiss grid alignment mismatch"
+                  <<"single"<<rSingle<<"reg"<<rReg<<"results"<<rRes<<"out"<<rOut<<"console"<<rConsole;
+        return false;
+    }
     target->setCurrentText("regress");
     cases->setText("tc_sanity tc_sanity");
     p->findChild<QPushButton*>("seedRangeTools")->click();

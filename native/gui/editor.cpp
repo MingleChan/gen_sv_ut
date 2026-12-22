@@ -82,32 +82,39 @@ void Delegate::paint(QPainter* painter,const QStyleOptionViewItem& opt,const QMo
         const bool selected=opt.state.testFlag(QStyle::State_Selected);
         const auto& palette=opt.palette;
         const bool dark=palette.base().color().lightness()<128;
-        const QColor accent=dark?"#AFC8FF":"#244FC2";
-        const QColor primary=dark?"#254372":"#E7EEFD";
-        const QColor line=dark?"#364A66":"#D2DDEE";
+        const QColor accent=dark?"#60A5FA":"#1D4ED8";
+        const QColor accentSolid=dark?"#3B82F6":"#1D4ED8";
+        const QColor primary=dark?"#182B4B":"#EBF2FF";
+        const QColor line=dark?"#1E2C42":"#E2E7F0";
         painter->save();
         if(selected) painter->fillRect(opt.rect,primary);
         if(selected && idx.column()==(page==Instructions?4:0))
-            painter->fillRect(opt.rect.left(),opt.rect.top(),3,opt.rect.height(),accent);
+            painter->fillRect(opt.rect.left(),opt.rect.top(),3,opt.rect.height(),accentSolid);
         painter->setPen(line);
         painter->drawLine(opt.rect.bottomLeft(),opt.rect.bottomRight());
         if (page==Instructions && idx.column()==4) {
             painter->setRenderHint(QPainter::Antialiasing);
             const auto check=QRectF(opt.rect.left()+13,opt.rect.center().y()-7,15,15);
-            painter->setBrush(selected?QColor("#244FC2"):palette.base().color());
-            painter->setPen(selected?QColor("#244FC2"):line.darker(130));
+            painter->setBrush(selected?accentSolid:palette.base().color());
+            painter->setPen(selected?accentSolid:(dark?QColor("#2E4260"):QColor("#CBD5E1")));
             painter->drawRoundedRect(check,4,4);
             if(selected) {
-                painter->setPen(QPen(Qt::white,1.25,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
-                painter->drawPolyline(QPolygonF{check.topLeft()+QPointF(3,8),check.topLeft()+QPointF(6,11),check.topLeft()+QPointF(12,4)});
+                painter->setPen(QPen(Qt::white,1.5,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+                painter->drawPolyline(QPolygonF{check.topLeft()+QPointF(3.5,7.8),check.topLeft()+QPointF(6.5,10.8),check.topLeft()+QPointF(11.8,4.3)});
             }
         } else {
             auto font=opt.font;
+            if ((page==Instructions && (idx.column()==0 || idx.column()==3)) ||
+                (page==Stimulus && idx.column()==0)) {
+                font=QFontDatabase::systemFont(QFontDatabase::FixedFont);
+                font.setPixelSize(opt.font.pixelSize()>0?opt.font.pixelSize()-1:13);
+            }
             font.setBold(page==Instructions && idx.column()==0);
             const auto rect=opt.rect.adjusted(12,0,-6,0);
             const auto value=idx.data().toString();
             painter->setFont(font);
-            painter->setPen(page==Instructions && idx.column()==5?accent:palette.text().color());
+            painter->setPen(page==Instructions && idx.column()==5?accent:
+                (selected && idx.column()==0?accent:palette.text().color()));
             auto text=value;
             if(page==Instructions && idx.column()==2 && !text.isEmpty())
                 for (auto loc=text.size();loc-->0;) if(text.at(loc).isDigit() &&

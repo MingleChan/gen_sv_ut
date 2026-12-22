@@ -173,7 +173,8 @@ private:
     void showPortPurposeMenu(const QString&,const QPoint&);
     PortDetails* portDetails=nullptr;
     QLabel *railProject=nullptr,*overviewCrumb=nullptr,*footerPath=nullptr,*footerNote=nullptr;
-    QPushButton* foldNav=nullptr;
+    QPushButton *foldNav=nullptr,*cmdTrigger=nullptr,*topUndo=nullptr,*topRedo=nullptr,*railDensity=nullptr;
+    void openCommandPalette();
     void appearance();
     void updateVersion();
     void updateOverview();
@@ -225,9 +226,9 @@ private:
     void switchInstructionMode(bool model);
     void ensureInstructionVisible(QWidget*);
     QScrollArea *configSurface=nullptr,*instructionConditionScroll=nullptr;
-    QWidget *configLeft=nullptr,*stimListCard=nullptr;
-    QLabel *configContext=nullptr,*stimCount=nullptr;
-    QSplitter* configColumns=nullptr;
+    QWidget *configLeft=nullptr,*stimListCard=nullptr,*instructionPage=nullptr,*instructionListCard=nullptr;
+    QLabel *configContext=nullptr,*stimCount=nullptr,*instrCount=nullptr;
+    QSplitter *configColumns=nullptr,*instructionSplit=nullptr;
     QVBoxLayout* configLeftLayout=nullptr;
     QWidget *instructionWork=nullptr,*instructionConditions=nullptr;
     QStackedWidget* instructionModes=nullptr;
