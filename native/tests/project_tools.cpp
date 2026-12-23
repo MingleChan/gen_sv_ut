@@ -37,8 +37,11 @@ int main(int argc,char** argv) {
         }
         return nullptr;
     };
-    CHECK(find("新建") && find("搜索") && find("Makefile"));
+    CHECK(find("新建") && find("搜索") && !find("Makefile") && !find("rtl/rtl.f"));
     CHECK(!window.findChild<QPushButton*>("projectTools"));
+    auto* quickRtlf=window.findChild<QPushButton*>("quickEditRtlf");
+    auto* quickMake=window.findChild<QPushButton*>("quickEditMakefile");
+    CHECK(quickRtlf && quickMake && !quickRtlf->isEnabled() && !quickMake->isEnabled());
     // Drive the real file chooser and the production generation command.
     QTimer timer;
     int step=0;
@@ -218,15 +221,25 @@ int main(int argc,char** argv) {
     });
     find("搜索")->trigger();
     CHECK(found);
+    CHECK(quickRtlf->isEnabled() && quickMake->isEnabled());
     QTimer::singleShot(0,[&]{
         auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
         if (!dialog) return;
         dialog->findChild<QPlainTextEdit*>()->appendPlainText("# edited from studio");
         dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
     });
-    find("Makefile")->trigger();
+    quickMake->click();
     QFile file(root+"/sim/Makefile");
     CHECK(file.open(QIODevice::ReadOnly) && file.readAll().contains("# edited from studio"));
+    QTimer::singleShot(0,[&]{
+        auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
+        if (!dialog) return;
+        dialog->findChild<QPlainTextEdit*>()->appendPlainText("# rtlf direct save");
+        dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
+    });
+    quickRtlf->click();
+    QFile rtlf(root+"/rtl/rtl.f");
+    CHECK(rtlf.open(QIODevice::ReadOnly) && rtlf.readAll().contains("# rtlf direct save"));
     CHECK(window.close());
     return 0;
 }

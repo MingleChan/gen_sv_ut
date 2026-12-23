@@ -40,25 +40,46 @@ public:
     }
 };
 
-void editSource(QWidget* parent,const QString& path,int line=1,bool readOnly=false) {
+bool editSource(QWidget* parent,const QString& path,int line=1,bool readOnly=false,bool directSave=false) {
     QFile file(path);
     if (!QFileInfo(path).isFile() || !file.open(QIODevice::ReadOnly)) {
         QMessageBox::warning(parent,"无法打开源文件",path);
-        return;
+        return false;
     }
     const auto original=file.readAll();
     QStringDecoder utf8(QStringDecoder::Utf8,QStringDecoder::Flag::Stateless);
     const QString decoded=utf8(original);
     if (file.error()!=QFile::NoError || utf8.hasError() || original.contains('\0')) {
         QMessageBox::warning(parent,"读取失败","请选择可读的 UTF-8 文本文件");
-        return;
+        return false;
     }
     file.close();
     FileDialog dialog(parent);
+    dialog.setObjectName(directSave?"directFileEditorDialog":"sourceEditorDialog");
     dialog.setWindowTitle(QDir::toNativeSeparators(path));
     sizeForScreen(dialog,940,690);
     auto layout=new QVBoxLayout(&dialog);
+    layout->setSpacing(8);
+    QLabel* dirtyBadge=nullptr;
+    if (directSave && !readOnly) {
+        auto topBar=new QHBoxLayout;
+        topBar->setSpacing(8);
+        auto pathLabel=new QLabel(QDir::toNativeSeparators(path));
+        pathLabel->setObjectName("module");
+        pathLabel->setTextFormat(Qt::PlainText);
+        pathLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        auto modeTag=new QLabel("直接保存落盘 · 免回写审阅");
+        modeTag->setObjectName("overviewBadge");
+        modeTag->setProperty("ready",true);
+        dirtyBadge=new QLabel("已同步");
+        dirtyBadge->setObjectName("overviewBadge");
+        topBar->addWidget(pathLabel,1);
+        topBar->addWidget(modeTag);
+        topBar->addWidget(dirtyBadge);
+        layout->addLayout(topBar);
+    }
     auto editor=dialog.editor=new QPlainTextEdit;
+    editor->setObjectName("directFileEditor");
     editor->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     editor->setLineWrapMode(QPlainTextEdit::NoWrap);
     const bool sv=path.endsWith(".sv") || path.endsWith(".svh") || path.endsWith(".v") || path.endsWith(".vh");
@@ -70,11 +91,60 @@ void editSource(QWidget* parent,const QString& path,int line=1,bool readOnly=fal
     editor->setReadOnly(readOnly);
     editor->setTextCursor(QTextCursor(editor->document()->findBlockByNumber(line-1)));
     editor->centerCursor();
-    layout->addWidget(editor);
+    if (directSave && !readOnly) {
+        const bool isRtlf=path.endsWith("rtl.f");
+        const bool isMake=QFileInfo(path).fileName().compare("Makefile",Qt::CaseInsensitive)==0;
+        QStringList snippets;
+        if (isRtlf) snippets={"+incdir+../rtl/inc","../rtl/sub_module.sv","+define+SYNTHESIS"};
+        else if (isMake) snippets={"WAVE ?= 1","COV ?= 1","UVS_OPTS += +define+SVUT_DEBUG"};
+        if (!snippets.isEmpty()) {
+            auto chipRow=new QHBoxLayout;
+            chipRow->setSpacing(6);
+            auto lbl=new QLabel("快捷插入：");
+            lbl->setObjectName("summary");
+            chipRow->addWidget(lbl);
+            for (const auto& sn:snippets) {
+                auto btn=new QPushButton("+ "+sn);
+                btn->setAutoDefault(false);
+                QObject::connect(btn,&QPushButton::clicked,&dialog,[editor,sn]{
+                    auto cur=editor->toPlainText();
+                    if (!cur.isEmpty() && !cur.endsWith('\n')) cur+='\n';
+                    editor->setPlainText(cur+sn+'\n');
+                    auto c=editor->textCursor();
+                    c.movePosition(QTextCursor::End);
+                    editor->setTextCursor(c);
+                    editor->document()->setModified(true);
+                });
+                chipRow->addWidget(btn);
+            }
+            chipRow->addStretch();
+            layout->addLayout(chipRow);
+        }
+    }
+    layout->addWidget(editor,1);
+    bool saved=false;
+    auto footer=new QHBoxLayout;
+    if (directSave && !readOnly) {
+        auto note=new QLabel("直接写入磁盘文件，不进入回写审阅流程，不影响当前 SV 草稿。");
+        note->setObjectName("summary");
+        footer->addWidget(note,1);
+    }
     auto buttons=new QDialogButtonBox(readOnly?QDialogButtonBox::Close:QDialogButtonBox::Save|QDialogButtonBox::Cancel);
-    layout->addWidget(buttons);
-    QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&FileDialog::reject);
-    QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,[&]{
+    if (!readOnly && directSave) {
+        if (auto saveBtn=buttons->button(QDialogButtonBox::Save)) {
+            saveBtn->setText("直接保存落盘 (Ctrl+S)");
+            saveBtn->setObjectName("directFileSave");
+        }
+        if (auto cancelBtn=buttons->button(QDialogButtonBox::Cancel)) cancelBtn->setText("关闭");
+    }
+    footer->addWidget(buttons);
+    layout->addLayout(footer);
+    if (dirtyBadge) {
+        QObject::connect(editor->document(),&QTextDocument::modificationChanged,&dialog,[dirtyBadge](bool mod){
+            dirtyBadge->setText(mod?"未保存更改":"已同步");
+        });
+    }
+    auto commitDisk=[&]{
         if (!editor->document()->isModified()) return dialog.accept();
         auto data=editor->toPlainText().toUtf8();
         if (original.startsWith("\xef\xbb\xbf")) data.prepend("\xef\xbb\xbf");
@@ -84,15 +154,28 @@ void editSource(QWidget* parent,const QString& path,int line=1,bool readOnly=fal
             QMessageBox::warning(&dialog,"无法暂存",out.errorString());
             return;
         }
-        if (!file.open(QIODevice::ReadOnly) || file.readAll()!=original || file.error()!=QFile::NoError) {
-            QMessageBox::warning(&dialog,"源文件已变化","保留编辑，请复制后重新打开文件。");
-            return;
+        if (!directSave) {
+            if (!file.open(QIODevice::ReadOnly) || file.readAll()!=original || file.error()!=QFile::NoError) {
+                QMessageBox::warning(&dialog,"源文件已变化","保留编辑，请复制后重新打开文件。");
+                return;
+            }
+            file.close();
         }
-        file.close();
         if (!out.commit()) QMessageBox::warning(&dialog,"保存失败",out.errorString());
-        else dialog.accept();
-    });
+        else {
+            saved=true;
+            editor->document()->setModified(false);
+            dialog.accept();
+        }
+    };
+    QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&FileDialog::reject);
+    QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,commitDisk);
+    if (!readOnly) {
+        auto sc=new QShortcut(QKeySequence::Save,&dialog);
+        QObject::connect(sc,&QShortcut::activated,&dialog,commitDisk);
+    }
     dialog.exec();
+    return saved;
 }
 
 struct Hit {QString path; int line; QString text;};
@@ -285,8 +368,8 @@ void Window::initProjectMenu(QMenu* fileMenu,QMenu* menu,QMenu* editMenu) {
     grouping->setObjectName("previewInstructionGrouping");
     menu->addAction("查看 DUT 源文件",this,&Window::showDutSource);
     editMenu->addSeparator();
-    for (QString file:{"rtl/rtl.f","sim/Makefile","tb/env/dut_rm.sv"})
     {
+        const QString file="tb/env/dut_rm.sv";
         auto edit=[this,file]{
             if (busy) return report("运行期间暂不能修改仿真输入。");
             if (!root.isEmpty()) editSource(this,root+"/"+file);
@@ -303,6 +386,25 @@ void Window::initProjectMenu(QMenu* fileMenu,QMenu* menu,QMenu* editMenu) {
             if (needsProject) a->setEnabled(!root.isEmpty() && ((a!=restore && a!=backup) || recovery));
         }
     });
+}
+void Window::editProjectFileDirect(const QString& relPath) {
+    if (root.isEmpty()) return report("请先打开工程。");
+    if (busy) return report("运行期间暂不能修改仿真输入。");
+    if (editSource(this,root+"/"+relPath,1,false,true)) {
+        const auto savedAt=QTime::currentTime().toString("HH:mm");
+        if (relPath=="rtl/rtl.f" && editRtlfBtn) {
+            editRtlfBtn->setProperty("saved",true);
+            editRtlfBtn->setToolTip("直接编辑 rtl/rtl.f 并保存落盘（已于 "+savedAt+" 落盘）");
+            editRtlfBtn->style()->unpolish(editRtlfBtn);
+            editRtlfBtn->style()->polish(editRtlfBtn);
+        } else if (relPath=="sim/Makefile" && editMakefileBtn) {
+            editMakefileBtn->setProperty("saved",true);
+            editMakefileBtn->setToolTip("直接编辑 sim/Makefile 并保存落盘（已于 "+savedAt+" 落盘）");
+            editMakefileBtn->style()->unpolish(editMakefileBtn);
+            editMakefileBtn->style()->polish(editMakefileBtn);
+        }
+        report("已直接保存落盘 "+relPath+"（免回写审阅）");
+    }
 }
 void Window::showDutSource() {
     const auto rtl=document.value("dut")["dut_file"].toString();

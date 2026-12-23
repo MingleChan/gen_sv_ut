@@ -173,8 +173,12 @@ private:
     void showPortPurposeMenu(const QString&,const QPoint&);
     PortDetails* portDetails=nullptr;
     QLabel *railProject=nullptr,*overviewCrumb=nullptr,*footerPath=nullptr,*footerNote=nullptr;
-    QPushButton *foldNav=nullptr,*cmdTrigger=nullptr,*topUndo=nullptr,*topRedo=nullptr,*railDensity=nullptr;
+    QPushButton *foldNav=nullptr,*cmdTrigger=nullptr,*topUndo=nullptr,*topRedo=nullptr,*railDensity=nullptr,*shortcutsBtn=nullptr;
+    QWidget* quickFilesDock=nullptr;
+    QPushButton *editRtlfBtn=nullptr,*editMakefileBtn=nullptr;
     void openCommandPalette();
+    void showShortcutsDialog();
+    void editProjectFileDirect(const QString& relPath);
     void appearance();
     void updateVersion();
     void updateOverview();

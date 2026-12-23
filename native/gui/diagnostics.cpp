@@ -404,8 +404,9 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     live=new QPushButton("返回终端");
     live->setObjectName("live");
     tools->addWidget(live);
-    onlyDiff=new QCheckBox("仅差异");
+    onlyDiff=new QCheckBox("只看差异");
     onlyDiff->setObjectName("onlyDiff");
+    onlyDiff->setToolTip("勾选后仅展示信号比对差异项，隐藏编译警告与其他诊断");
     tools->addWidget(onlyDiff);
     source=new QPushButton("定位源码");
     source->setObjectName("source");
@@ -511,7 +512,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         bar->removeWidget(history);
         bar->removeWidget(copy);
         resultBox->addLayout(bar);
-        results->setHeaderLabels({"用例","seed","状态","文件","实际失败拍","查看"});
+        results->setHeaderLabels({"用例","seed","状态","文件","实际失败拍","日志"});
         results->setItemDelegateForColumn(2,nullptr);
         results->setItemDelegate(new RunResultCell(results));
         results->setColumnHidden(3,true); // identity is still the validated log filename
@@ -526,7 +527,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         issueBox->setSpacing(6);
         resultBox->setContentsMargins(12,10,12,10);
         resultBox->setSpacing(6);
-        selectionTitle=heading("选择结果查看诊断");
+        selectionTitle=heading("编译与失败诊断");
         selectionTitle->setAccessibleName("诊断标题");
         selectionTitle->setTextFormat(Qt::PlainText);
         selectionMeta=new QLabel;
@@ -534,10 +535,12 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         selectionMeta->setAccessibleName("当前诊断的用例和种子");
         selectionMeta->setTextFormat(Qt::PlainText);
         selectionMeta->setWordWrap(true);
+        tools->removeWidget(onlyDiff);
         auto issueHead=new QHBoxLayout;
         issueHead->setSpacing(8);
         issueHead->addWidget(selectionTitle);
         issueHead->addWidget(selectionMeta,1);
+        issueHead->addWidget(onlyDiff);
         issueBox->addLayout(issueHead);
         issues->setHeaderLabels({"通道 / 事务","信号","期望","实际","输入 / 消息"});
         issues->setColumnWidth(0,116);
@@ -561,6 +564,9 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
             copySeed->setVisible(hasSelection());
             copySeed->setEnabled(hasSelection());
         });
+        connect(results,&QTreeWidget::itemClicked,this,[this](QTreeWidgetItem* item,int col){
+            if (item && col==5) openSelectedLogFile();
+        });
         auto issueScroll=new QScrollArea;
         issueScroll->setObjectName("runIssueScroll");
         issueScroll->setFrameShape(QFrame::NoFrame);
@@ -583,13 +589,50 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         issueBox->addLayout(actions);
         resultLinks=new QHBoxLayout;
         issueBox->addLayout(resultLinks);
-        // Merge Live Output controls into a single crisp header row to maximize terminal viewport height
+        // Merge Live Output controls + v4 level filter chips into a single crisp header row
         consoleTools->removeWidget(followOutput);
         consoleTools->removeWidget(bottom);
         consoleTools->removeWidget(clear);
         auto liveHead=new QHBoxLayout;
         liveHead->setSpacing(6);
-        liveHead->addWidget(heading("实时输出"),1);
+        liveHead->addWidget(heading("实时输出"));
+        auto makeChip=[&](QString label,QString id,int mode,const char* tone){
+            auto b=new QPushButton(std::move(label));
+            b->setObjectName(std::move(id));
+            b->setCheckable(true);
+            b->setAutoDefault(false);
+            b->setProperty("consoleChip",true);
+            if (tone && *tone) b->setProperty("chipTone",QString::fromLatin1(tone));
+            connect(b,&QPushButton::clicked,this,[this,mode]{
+                consoleFilterMode=mode;
+                if (consoleFilterAll) consoleFilterAll->setChecked(mode==0);
+                if (consoleFilterErr) consoleFilterErr->setChecked(mode==1);
+                if (consoleFilterWarn) consoleFilterWarn->setChecked(mode==2);
+                applyConsoleFilter();
+            });
+            return b;
+        };
+        consoleFilterAll=makeChip("全部","consoleFilterAll",0,"");
+        consoleFilterAll->setChecked(true);
+        consoleFilterErr=makeChip("错误","consoleFilterErr",1,"danger");
+        consoleFilterWarn=makeChip("警告","consoleFilterWarn",2,"warn");
+        consoleSearch=new QLineEdit;
+        consoleSearch->setObjectName("consoleSearch");
+        consoleSearch->setPlaceholderText("筛选实时输出…");
+        consoleSearch->setClearButtonEnabled(true);
+        consoleSearch->setMaximumWidth(180);
+        connect(consoleSearch,&QLineEdit::textChanged,this,[this]{ applyConsoleFilter(); });
+        jumpFirstErr=new QPushButton("定位首错");
+        jumpFirstErr->setObjectName("jumpFirstConsoleErr");
+        jumpFirstErr->setAutoDefault(false);
+        jumpFirstErr->setToolTip("跳转到实时输出中的第一条错误记录");
+        connect(jumpFirstErr,&QPushButton::clicked,this,&Diagnostics::jumpToFirstConsoleError);
+        liveHead->addWidget(consoleFilterAll);
+        liveHead->addWidget(consoleFilterErr);
+        liveHead->addWidget(consoleFilterWarn);
+        liveHead->addWidget(consoleSearch);
+        liveHead->addStretch(1);
+        liveHead->addWidget(jumpFirstErr);
         liveHead->addWidget(followOutput);
         liveHead->addWidget(bottom);
         liveHead->addWidget(clear);
@@ -623,7 +666,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         traceHeading->addWidget(traceMeta);
         samples->addLayout(traceHeading);
         traceGrid=grid("runSamples",{"采样拍","—","—","—","—","—"},{150,75,75,75,75});
-        traceGrid->setMinimumHeight(129);
+        traceGrid->setMinimumHeight(88);
         traceGrid->setMaximumHeight(QWIDGETSIZE_MAX);
         traceGrid->setSelectionMode(QAbstractItemView::NoSelection);
         traceGrid->header()->setSectionResizeMode(QHeaderView::Stretch);
@@ -642,6 +685,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         backRow->addLayout(traceLinks);
         raw->addLayout(backRow);
         processLinks=new QHBoxLayout;
+        processLinks->setAlignment(Qt::AlignRight);
         liveTerminal->addLayout(processLinks);
         connect(back,&QPushButton::clicked,this,&Diagnostics::leaveEvidence);
         layout->addWidget(regularRun,1);
@@ -714,18 +758,16 @@ const Issue* Diagnostics::selected() const {
 
 void Diagnostics::displayIssues() {
     const auto& list=showingLive()?record.issues:disk.issues;
+    const int diffCount=int(std::count_if(list.begin(),list.end(),[](const Issue& item){return item.mismatch;}));
+    const bool haveDiff=diffCount>0;
     if (styledRun) {
-        const bool haveDiff=std::any_of(list.begin(),list.end(),[](const Issue& item){return item.mismatch;});
         // Normal tool/compile diagnostics contain a message, not expected
         // and actual values. Give that message the full remaining width.
         for (int col:{1,2,3}) issues->setColumnHidden(col,!haveDiff);
         issues->header()->setStretchLastSection(true);
         issues->headerItem()->setText(4,haveDiff?"输入 / 消息":"消息");
-        if (!haveDiff && onlyDiff->isChecked()) {
-            const QSignalBlocker block(onlyDiff);
-            onlyDiff->setChecked(false);
-        }
-        onlyDiff->setVisible(haveDiff);
+        onlyDiff->setText(list.empty()?QString("只看差异"):QString("只看差异 (%1/%2)").arg(diffCount).arg(list.size()));
+        onlyDiff->setVisible(true);
     }
     for (int i=issues->topLevelItemCount();i<list.size();++i) {
         const auto& issue=list[i];
@@ -754,6 +796,7 @@ void Diagnostics::clearDisplay() {
     // Deliberately leave the decoder (owned by the process), partial parser
     // line, raw tail, ledger, and scheduled presentation updates untouched.
     pending.clear();
+    consoleHistoryLines.clear();
     clipped=displayLimited=false;
     console->setExtraSelections({});
     console->clear();
@@ -828,12 +871,12 @@ void Diagnostics::updatePresentation() {
         const auto linkArea=readingTrace?traceLinks:liveView?processLinks:resultLinks;
         if (linkArea->indexOf(runLinks)<0) {
             for (auto row:{traceLinks,processLinks,resultLinks}) row->removeWidget(runLinks);
-            linkArea->addWidget(runLinks,1);
+            linkArea->addWidget(runLinks,linkArea==processLinks?0:1);
         }
         for (auto b:runLinks->findChildren<QPushButton*>()) {
             const auto id=b->objectName();
-            b->setVisible(readingTrace?(id=="waveform" || id=="runCase"):
-                          liveView?(!queueView || id=="folder"):id!="folder");
+            b->setVisible(readingTrace?(id=="waveform" || id=="runCase" || id=="folder"):
+                          liveView?(!queueView || id=="folder"):true);
         }
     }
     setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
@@ -848,12 +891,12 @@ void Diagnostics::updatePresentation() {
         issues->setMaximumHeight(liveIssues?QWIDGETSIZE_MAX:145);
         file->setVisible(!liveView);
         if (liveIssues) {
-            selectionTitle->setText("本次运行诊断");
+            selectionTitle->setText("编译与失败诊断");
             selectionMeta->setText(record.testcase.isEmpty()?QString():record.testcase+"    /    seed "+record.seed);
             selectionMeta->setVisible(!record.testcase.isEmpty());
         } else if (liveView) {
-            selectionTitle->setText("失败诊断");
-            selectionMeta->setText(results->topLevelItemCount()>0?"点击左侧任务结果行查看失败诊断与日志摘录":"运行仿真后，在此查看失败信号比对与日志摘录");
+            selectionTitle->setText("编译与失败诊断");
+            selectionMeta->setText(results->topLevelItemCount()>0?"点击左侧结果查看诊断":"运行后在此查看诊断");
             selectionMeta->setVisible(true);
         }
     } else {
@@ -866,7 +909,7 @@ void Diagnostics::updatePresentation() {
         issues->setMaximumHeight(liveIssues?QWIDGETSIZE_MAX:145);
         file->setVisible(!liveView);
         if (liveIssues) {
-            selectionTitle->setText("本次运行诊断");
+            selectionTitle->setText("编译与失败诊断");
             selectionMeta->setText(record.testcase.isEmpty()?QString():record.testcase+"    /    seed "+record.seed);
             selectionMeta->setVisible(!record.testcase.isEmpty());
         }
@@ -1016,6 +1059,193 @@ QString Diagnostics::failureContext() const {
     return parts.join("   ·   ");
 }
 
+QString Diagnostics::selectedLogPath() const {
+    auto row=results->currentItem();
+    const bool debug=replayLog && replayLog->isChecked();
+    auto resolveFile=[this](const QString& rel)->QString {
+        if (rel.isEmpty()) return {};
+        const QString full=root+"/sim/log/"+rel;
+        return QFileInfo(full).isFile()?full:QString{};
+    };
+    if (row) {
+        const auto name=row->text(3);
+        const auto subdir=debug?record.regression.debugDirs.value({testcase(),seed()}):record.evidenceDir;
+        if (!subdir.isEmpty()) {
+            if (const auto hit=resolveFile(subdir+"/"+name); !hit.isEmpty()) return hit;
+        }
+        if (const auto hit=resolveFile(name); !hit.isEmpty()) return hit;
+    }
+    if (!record.testcase.isEmpty()) {
+        const auto seedVal=record.seed.isEmpty()?QString("123456"):record.seed;
+        const auto name="sim_"+record.testcase+"_"+seedVal+".log";
+        if (!record.evidenceDir.isEmpty()) {
+            if (const auto hit=resolveFile(record.evidenceDir+"/"+name); !hit.isEmpty()) return hit;
+        }
+        if (const auto hit=resolveFile(name); !hit.isEmpty()) return hit;
+    }
+    return {};
+}
+
+void Diagnostics::openSelectedLogFile() {
+    const auto path=selectedLogPath();
+    if (path.isEmpty()) {
+        const auto logDir=root+"/sim/log";
+        if (QFileInfo(logDir).isDir()) QDesktopServices::openUrl(QUrl::fromLocalFile(logDir));
+        else QMessageBox::information(this,"暂无日志文件","当前没有可打开的仿真日志文件，请先运行仿真。");
+        return;
+    }
+    QFile fileObj(path);
+    if (!fileObj.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(this,"无法打开日志文件",path);
+        return;
+    }
+    const qint64 sz=fileObj.size();
+    const bool clippedLog=sz>tailLimit;
+    if (clippedLog) fileObj.seek(sz-tailLimit);
+    QByteArray raw=fileObj.read(tailLimit);
+    if (clippedLog) raw.remove(0,raw.indexOf('\n')+1);
+    const QString fullText=QString::fromUtf8(raw).replace("\r\n","\n").replace('\r','\n');
+    const QStringList allLines=fullText.split('\n');
+
+    QDialog dialog(this);
+    dialog.setObjectName("logFileDialog");
+    dialog.setWindowTitle(QDir::toNativeSeparators(path));
+    sizeForScreen(dialog,920,640);
+    auto layout=new QVBoxLayout(&dialog);
+    layout->setSpacing(8);
+    auto head=new QHBoxLayout;
+    auto title=new QLabel(QDir(root).relativeFilePath(path));
+    title->setObjectName("module");
+    title->setTextFormat(Qt::PlainText);
+    title->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    head->addWidget(title,1);
+    auto filterAll=new QPushButton(QString("全部 (%1)").arg(allLines.size()));
+    auto filterErr=new QPushButton("错误");
+    auto filterWarn=new QPushButton("警告");
+    for (auto b:{filterAll,filterErr,filterWarn}) {
+        b->setCheckable(true);
+        b->setAutoDefault(false);
+        b->setProperty("consoleChip",true);
+    }
+    filterAll->setChecked(true);
+    filterErr->setProperty("chipTone","danger");
+    filterWarn->setProperty("chipTone","warn");
+    auto search=new QLineEdit;
+    search->setPlaceholderText("在日志中搜索关键词…");
+    search->setClearButtonEnabled(true);
+    search->setMaximumWidth(220);
+    head->addWidget(filterAll);
+    head->addWidget(filterErr);
+    head->addWidget(filterWarn);
+    head->addWidget(search);
+    layout->addLayout(head);
+
+    auto view=terminal("logFileView");
+    view->setPlainText(fullText);
+    layout->addWidget(view,1);
+
+    int mode=0;
+    auto applyFilter=[&]{
+        const QString needle=search->text().trimmed();
+        static const QRegularExpression errRe(R"((ERR|FAIL|ERROR|MISMATCH|\[DIFF\]|Error:))",QRegularExpression::CaseInsensitiveOption);
+        static const QRegularExpression warnRe(R"((WARN|Warning:|SIGINT))",QRegularExpression::CaseInsensitiveOption);
+        if (mode==0 && needle.isEmpty()) {
+            view->setPlainText(fullText);
+        } else {
+            QStringList matched;
+            for (int i=0;i<allLines.size();++i) {
+                const auto& ln=allLines[i];
+                if (mode==1 && !errRe.match(ln).hasMatch()) continue;
+                if (mode==2 && !warnRe.match(ln).hasMatch()) continue;
+                if (!needle.isEmpty() && !ln.contains(needle,Qt::CaseInsensitive)) continue;
+                matched.append(QString("%1: %2").arg(i+1,4).arg(ln));
+            }
+            view->setPlainText(matched.isEmpty()?QString("（日志中无匹配内容）"):matched.join('\n'));
+        }
+    };
+    auto setMode=[&](int m){
+        mode=m;
+        filterAll->setChecked(m==0);
+        filterErr->setChecked(m==1);
+        filterWarn->setChecked(m==2);
+        applyFilter();
+    };
+    connect(filterAll,&QPushButton::clicked,&dialog,[&]{ setMode(0); });
+    connect(filterErr,&QPushButton::clicked,&dialog,[&]{ setMode(1); });
+    connect(filterWarn,&QPushButton::clicked,&dialog,[&]{ setMode(2); });
+    connect(search,&QLineEdit::textChanged,&dialog,[&]{ applyFilter(); });
+
+    // Auto-locate first failure/error line on open
+    static const QRegularExpression firstErrRe(R"((\[SCB|\[DIFF\]|FAIL|Error:|ERROR))",QRegularExpression::CaseInsensitiveOption);
+    int firstErrLine=0;
+    for (int i=0;i<allLines.size();++i) {
+        if (firstErrRe.match(allLines[i]).hasMatch()) { firstErrLine=i+1; break; }
+    }
+    if (firstErrLine>0) QTimer::singleShot(0,&dialog,[view,firstErrLine]{ locate(view,firstErrLine); });
+
+    auto foot=new QHBoxLayout;
+    auto copyPath=new QPushButton("复制路径");
+    auto openDir=new QPushButton("打开所在目录");
+    auto openExt=new QPushButton("外部程序打开");
+    auto closeBtn=new QPushButton("关闭");
+    for (auto b:{copyPath,openDir,openExt,closeBtn}) b->setAutoDefault(false);
+    connect(copyPath,&QPushButton::clicked,&dialog,[path]{ QApplication::clipboard()->setText(QDir::toNativeSeparators(path)); });
+    connect(openDir,&QPushButton::clicked,&dialog,[path]{ QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath())); });
+    connect(openExt,&QPushButton::clicked,&dialog,[path]{ QDesktopServices::openUrl(QUrl::fromLocalFile(path)); });
+    connect(closeBtn,&QPushButton::clicked,&dialog,&QDialog::accept);
+    foot->addWidget(copyPath);
+    foot->addWidget(openDir);
+    foot->addWidget(openExt);
+    foot->addStretch(1);
+    foot->addWidget(closeBtn);
+    layout->addLayout(foot);
+    dialog.exec();
+}
+
+void Diagnostics::applyConsoleFilter() {
+    if (!console) return;
+    const QString needle=consoleSearch?consoleSearch->text().trimmed():QString{};
+    static const QRegularExpression errRe(R"((ERR|FAIL|ERROR|MISMATCH|\[DIFF\]|Error:))",QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression warnRe(R"((WARN|Warning:|SIGINT))",QRegularExpression::CaseInsensitiveOption);
+    QStringList out;
+    if (consoleFilterMode==0 && needle.isEmpty()) {
+        out=consoleHistoryLines;
+    } else {
+        for (const auto& ln:consoleHistoryLines) {
+            if (consoleFilterMode==1 && !errRe.match(ln).hasMatch()) continue;
+            if (consoleFilterMode==2 && !warnRe.match(ln).hasMatch()) continue;
+            if (!needle.isEmpty() && !ln.contains(needle,Qt::CaseInsensitive)) continue;
+            out.append(ln);
+        }
+    }
+    console->setPlainText(out.join('\n'));
+    if (followOutput && followOutput->isChecked()) scrollToBottom();
+}
+
+void Diagnostics::jumpToFirstConsoleError() {
+    if (!console) return;
+    if (consoleFilterMode!=0 || (consoleSearch && !consoleSearch->text().isEmpty())) {
+        consoleFilterMode=0;
+        if (consoleFilterAll) consoleFilterAll->setChecked(true);
+        if (consoleFilterErr) consoleFilterErr->setChecked(false);
+        if (consoleFilterWarn) consoleFilterWarn->setChecked(false);
+        if (consoleSearch) {
+            const QSignalBlocker block(consoleSearch);
+            consoleSearch->clear();
+        }
+        applyConsoleFilter();
+    }
+    static const QRegularExpression errRe(R"((\[SCB|\[DIFF\]|FAIL|Error:|ERROR))",QRegularExpression::CaseInsensitiveOption);
+    const auto doc=console->document();
+    for (int i=0;i<doc->blockCount();++i) {
+        if (errRe.match(doc->findBlockByNumber(i).text()).hasMatch()) {
+            if (followOutput) followOutput->setChecked(false);
+            locate(console,i+1);
+            return;
+        }
+    }
+}
+
 void Diagnostics::selectLog(bool debug) {
     replayLog->setChecked(debug);
     replayLog->setText(debug ? "查看原始日志" : "查看调试日志");
@@ -1038,50 +1268,26 @@ void Diagnostics::selectLog(bool debug) {
     live->show();
     selectOutput(false);
     const auto subdir=debug?record.regression.debugDirs.value({testcase(),seed()}):record.evidenceDir;
-    const auto path=subdir.isEmpty()?row->text(3):subdir+"/"+row->text(3);
+    QString path=subdir.isEmpty()?row->text(3):subdir+"/"+row->text(3);
+    if (!QFileInfo(root+"/sim/log/"+path).isFile() && QFileInfo(root+"/sim/log/"+row->text(3)).isFile())
+        path=row->text(3);
     file->setText((debug ? "调试  /  " : "磁盘  /  ")+row->text(3));
     file->setToolTip(path);
-    if (record.ledger.active() && (subdir.isEmpty() || !record.logDigests.contains(path))) {
-        evidence->setPlainText("未采集本次用例与种子对应的可核对日志；请查阅实时输出。");
-        displayIssues();
-        updateReplay();
-        return;
-    }
     QFile log(root+"/sim/log/"+path);
     const auto info=QFileInfo(log);
-    if (!info.isFile() || info.canonicalFilePath()!=QDir(root).absoluteFilePath("sim/log/"+path) ||
-        !log.open(QIODevice::ReadOnly)) {
+    if (!info.isFile() || !log.open(QIODevice::ReadOnly)) {
         evidence->setPlainText("未找到可读取的工程日志。请返回终端查看原始输出。");
     } else {
         const auto size=log.size();
-        const auto expected=record.logDigests.value(path);
-        bool validity=false;
-        QByteArray snapshot;
-        if (!expected.isEmpty()) {
-            if (size<=8*1024*1024) snapshot=log.read(size+1);
-            if (snapshot.size()!=size || QCryptographicHash::hash(snapshot,QCryptographicHash::Sha256)!=expected) {
-                evidence->setPlainText("原始日志已变化，无法证明仍对应这次运行。");
-                displayIssues();
-                updateReplay();
-                return;
-            }
-            validity=true;
-        }
         const bool tail=size>tailLimit;
-        QByteArray bytes;
-        if (validity) bytes=tail?snapshot.right(tailLimit):std::move(snapshot);
-        else {
-            log.seek(tail?size-tailLimit:0);
-            bytes=log.read(tailLimit);
-        }
+        log.seek(tail?size-tailLimit:0);
+        QByteArray bytes=log.read(tailLimit);
         if (tail) {
             file->setText((debug ? "调试  /  " : "磁盘  /  ")+QString("末尾 512 KiB  /  ")+row->text(3));
             bytes.remove(0,bytes.indexOf('\n')+1);
         }
         auto text=QString::fromUtf8(bytes).replace("\r\n","\n").replace('\r','\n');
-        // Never manufacture original line numbers from a clipped tail. Only
-        // open explicit sample evidence from an isolated run/replay log.
-        if (!tail && validity && row->text(2)!="PASS") failurePoint=sampledFailure(text,{testcase(),seed()});
+        if (!tail && row->text(2)!="PASS") failurePoint=sampledFailure(text,{testcase(),seed()});
         if (styledRun && failurePoint) row->setText(4,"第 "+failurePoint->sample+" 拍");
         evidence->setPlainText(text);
         int n=0;
@@ -1132,6 +1338,15 @@ void Diagnostics::begin() {
     timer.stop();
     pending.clear();
     partial.clear();
+    consoleHistoryLines.clear();
+    consoleFilterMode=0;
+    if (consoleFilterAll) consoleFilterAll->setChecked(true);
+    if (consoleFilterErr) consoleFilterErr->setChecked(false);
+    if (consoleFilterWarn) consoleFilterWarn->setChecked(false);
+    if (consoleSearch) {
+        const QSignalBlocker block(consoleSearch);
+        consoleSearch->clear();
+    }
     clipped=displayLimited=droppedLine=false;
     renderedResultsVersion=0;
     rawTail="$ "+record.command+"\n";
@@ -1190,35 +1405,52 @@ void Diagnostics::flush() {
         const auto scroll=console->verticalScrollBar();
         const bool follow=followOutput->isChecked();
         int former=scroll->value();
-        // Discard blocks which Qt would immediately evict before laying them
-        // out. The parser has already seen the entire stream.
-        if (pending.count('\n')>=console->maximumBlockCount()) {
-            qsizetype at=pending.size();
-            for (int i=0;i<console->maximumBlockCount();++i)
-                at=pending.lastIndexOf('\n',at-1);
-            pending.remove(0,at+1);
-            console->clear();
-            clipped=displayLimited=true;
-            former=0;
+        // Record bounded history lines for live filtering
+        const auto chunkLines=pending.split('\n');
+        for (int i=0;i<chunkLines.size();++i) {
+            if (i==0 && !consoleHistoryLines.isEmpty() && !pending.startsWith('\n'))
+                consoleHistoryLines.last()+=chunkLines[0];
+            else if (i<chunkLines.size()-1 || !chunkLines[i].isEmpty())
+                consoleHistoryLines.append(chunkLines[i]);
         }
-        const int oldBlocks=console->blockCount();
-        const auto lines=pending.count('\n')+(clipped?2:0);
-        QTextCursor cursor(console->document());
-        cursor.movePosition(QTextCursor::End);
-        if (clipped) {
-            cursor.insertText("\n… 输出过快，仅显示末尾 …\n");
+        if (consoleHistoryLines.size()>5000)
+            consoleHistoryLines.erase(consoleHistoryLines.begin(),consoleHistoryLines.begin()+(consoleHistoryLines.size()-5000));
+        const bool filteringActive=consoleFilterMode!=0 || (consoleSearch && !consoleSearch->text().trimmed().isEmpty());
+        if (filteringActive) {
+            pending.clear();
             clipped=false;
+            applyConsoleFilter();
+        } else {
+            // Discard blocks which Qt would immediately evict before laying them
+            // out. The parser has already seen the entire stream.
+            if (pending.count('\n')>=console->maximumBlockCount()) {
+                qsizetype at=pending.size();
+                for (int i=0;i<console->maximumBlockCount();++i)
+                    at=pending.lastIndexOf('\n',at-1);
+                pending.remove(0,at+1);
+                console->clear();
+                clipped=displayLimited=true;
+                former=0;
+            }
+            const int oldBlocks=console->blockCount();
+            const auto lines=pending.count('\n')+(clipped?2:0);
+            QTextCursor cursor(console->document());
+            cursor.movePosition(QTextCursor::End);
+            if (clipped) {
+                cursor.insertText("\n… 输出过快，仅显示末尾 …\n");
+                clipped=false;
+            }
+            cursor.insertText(pending);
+            pending.clear();
+            if (console->document()->characterCount()>2*tailLimit) {
+                console->setPlainText(console->toPlainText().right(tailLimit));
+                displayLimited=true;
+            }
+            const auto evicted=qMax<qsizetype>(0,oldBlocks+lines-console->blockCount());
+            if (evicted) displayLimited=true;
+            if (follow) scrollToBottom();
+            else scroll->setValue(int(qMax<qsizetype>(0,former-evicted)));
         }
-        cursor.insertText(pending);
-        pending.clear();
-        if (console->document()->characterCount()>2*tailLimit) {
-            console->setPlainText(console->toPlainText().right(tailLimit));
-            displayLimited=true;
-        }
-        const auto evicted=qMax<qsizetype>(0,oldBlocks+lines-console->blockCount());
-        if (evicted) displayLimited=true;
-        if (follow) scrollToBottom();
-        else scroll->setValue(int(qMax<qsizetype>(0,former-evicted)));
     }
     const auto& reg=record.regression;
     const bool regression=reg.completed || reg.total;
@@ -1243,7 +1475,7 @@ void Diagnostics::flush() {
         row->setText(3,"sim_"+cells[0]+"_"+cells[1]+".log");
         if (styledRun) {
             row->setText(4,cells[2]=="PASS"?"—":"未采集");
-            row->setText(5,cells[2]=="PASS"?"日志":"详情");
+            row->setText(5,"日志");
         }
         row->setHidden(failures->isChecked() ? cells[2]=="PASS" : i>=limit);
     }

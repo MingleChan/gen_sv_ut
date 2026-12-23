@@ -442,7 +442,7 @@ Window::Window() {
     logo->setFont(brandFont);
     bar->addWidget(logo);
     auto verPill=label("brandVersion");
-    verPill->setText("v3");
+    verPill->setText("v4");
     bar->addWidget(verPill,0,Qt::AlignVCenter);
     auto fold=foldNav=new QPushButton("☰");
     fold->setObjectName("navFold");
@@ -544,6 +544,40 @@ Window::Window() {
     rail->addWidget(railInfo); rail->addSpacing(8);
     nav=new Navigation;
     rail->addWidget(nav,1);
+    quickFilesDock=new QFrame;
+    quickFilesDock->setObjectName("quickFilesDock");
+    auto dockLayout=new QVBoxLayout(quickFilesDock);
+    dockLayout->setContentsMargins(8,7,8,8);
+    dockLayout->setSpacing(6);
+    auto dockHead=new QHBoxLayout;
+    dockHead->setContentsMargins(2,0,2,0);
+    auto dockTitle=new QLabel("工程直写文件");
+    dockTitle->setObjectName("quickFilesTitle");
+    auto dockTag=new QLabel("免审阅");
+    dockTag->setObjectName("quickFilesTag");
+    dockHead->addWidget(dockTitle,1);
+    dockHead->addWidget(dockTag);
+    dockLayout->addLayout(dockHead);
+    auto dockBtns=new QHBoxLayout;
+    dockBtns->setContentsMargins(0,0,0,0);
+    dockBtns->setSpacing(6);
+    editRtlfBtn=new QPushButton("rtl.f");
+    editRtlfBtn->setObjectName("quickEditRtlf");
+    editRtlfBtn->setToolTip("直接编辑 rtl/rtl.f 并保存落盘（不进入回写审阅）");
+    editRtlfBtn->setAccessibleName("编辑 rtl.f");
+    editRtlfBtn->setEnabled(false);
+    connect(editRtlfBtn,&QPushButton::clicked,this,[this]{ editProjectFileDirect("rtl/rtl.f"); });
+    editMakefileBtn=new QPushButton("Makefile");
+    editMakefileBtn->setObjectName("quickEditMakefile");
+    editMakefileBtn->setToolTip("直接编辑 sim/Makefile 并保存落盘（不进入回写审阅）");
+    editMakefileBtn->setAccessibleName("编辑 Makefile");
+    editMakefileBtn->setEnabled(false);
+    connect(editMakefileBtn,&QPushButton::clicked,this,[this]{ editProjectFileDirect("sim/Makefile"); });
+    dockBtns->addWidget(editRtlfBtn,1);
+    dockBtns->addWidget(editMakefileBtn,1);
+    dockLayout->addLayout(dockBtns);
+    rail->addSpacing(6);
+    rail->addWidget(quickFilesDock);
     railDensity=new QPushButton("紧凑行高");
     railDensity->setObjectName("railDensity");
     railDensity->setProperty("studioSubtle",true);
@@ -553,6 +587,13 @@ Window::Window() {
     reload=new QPushButton("刷新");
     reload->setObjectName("reload");
     reload->setEnabled(false);
+    shortcutsBtn=new QPushButton("?");
+    shortcutsBtn->setObjectName("shortcutsHelp");
+    shortcutsBtn->setFixedSize(28,28);
+    shortcutsBtn->setToolTip("快捷键速查");
+    shortcutsBtn->setAccessibleName("快捷键速查");
+    connect(shortcutsBtn,&QPushButton::clicked,this,&Window::showShortcutsDialog);
+    bar->addWidget(shortcutsBtn);
     themeButton=new QPushButton;
     themeButton->setObjectName("theme");
     themeButton->setFixedSize(28,28);
@@ -3111,6 +3152,46 @@ void Window::alterRows(bool erase,bool fromClipboard) {
 
 void Window::caseEditor() { beginCaseForm(false); }
 
+void Window::showShortcutsDialog() {
+    QDialog dialog(this);
+    dialog.setObjectName("shortcutsDialog");
+    dialog.setWindowTitle("快捷键速查");
+    dialog.resize(520,380);
+    auto layout=new QVBoxLayout(&dialog);
+    layout->setContentsMargins(16,14,16,14);
+    layout->setSpacing(10);
+    auto title=new QLabel("SVUT Studio 常用快捷键");
+    title->setObjectName("module");
+    layout->addWidget(title);
+    auto tree=new QTreeWidget;
+    tree->setHeaderLabels({"快捷键","功能说明"});
+    tree->setRootIsDecorated(false);
+    tree->setAlternatingRowColors(true);
+    tree->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    tree->header()->setSectionResizeMode(0,QHeaderView::ResizeToContents);
+    tree->header()->setStretchLastSection(true);
+    const QList<QPair<QString,QString>> rows{
+        {"Ctrl+K","打开全局命令面板（跳转页面、端口、指令、用例或直写文件）"},
+        {"Ctrl+S","保存工作区草稿；在 rtl.f / Makefile 编辑器中直接保存落盘"},
+        {"Ctrl+Enter","前往回写审阅并查看最新差异"},
+        {"Ctrl+J","跳转到运行与结果页面"},
+        {"Ctrl+Z / Ctrl+Y","撤销 / 重做当前工作区修改"},
+        {"Ctrl+B","折叠 / 展开左侧导航栏"},
+        {"Ctrl+F","在当前表格或搜索框中快速筛选"},
+        {"Ctrl+Shift+D","切换标准 / 紧凑行高密度"},
+        {"Enter","在输入采样条件或首拍条件输入框中直接应用当前修改"},
+        {"F5","重新读取磁盘工程状态"},
+        {"Esc","关闭当前弹窗或清空筛选"}
+    };
+    for (const auto& [k,desc]:rows) new QTreeWidgetItem(tree,{k,desc});
+    layout->addWidget(tree,1);
+    auto buttons=new QDialogButtonBox(QDialogButtonBox::Close);
+    if (auto b=buttons->button(QDialogButtonBox::Close)) b->setText("知道了");
+    connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
+    layout->addWidget(buttons);
+    dialog.exec();
+}
+
 void Window::openCommandPalette() {
     struct Entry {
         QString label, group, search;
@@ -3121,6 +3202,11 @@ void Window::openCommandPalette() {
         const auto name=pages.at(page);
         entries.push_back({name,"页面",(name+" "+pageKey(page)).toCaseFolded(),[this,page]{ selectPage(page); }});
     }
+    if (!root.isEmpty() && !busy) {
+        entries.push_back({"编辑 rtl/rtl.f（直接保存落盘）","直写文件","rtl.f filelist 编辑 直写 落盘",[this]{ editProjectFileDirect("rtl/rtl.f"); }});
+        entries.push_back({"编辑 sim/Makefile（直接保存落盘）","直写文件","makefile sim 编辑 直写 落盘",[this]{ editProjectFileDirect("sim/Makefile"); }});
+    }
+    entries.push_back({"快捷键速查","快捷操作","shortcuts help 快捷键 帮助",[this]{ showShortcutsDialog(); }});
     entries.push_back({"切换浅色 / 深色主题","快捷操作","theme dark light 主题 深色 浅色",[this]{ themeButton->click(); }});
     if (auto* d=findChild<QPushButton*>("density"))
         entries.push_back({"切换表格行高密度","快捷操作","density compact 紧凑 标准 行高",[d]{ d->click(); }});

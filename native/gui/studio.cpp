@@ -190,6 +190,35 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #portStimulus:disabled { background:%20 }
         #side, #side QLabel, #side QPushButton, QListWidget, #footer { background:%3; color:%5; border:0 }
         #side { border-right:1px solid %4 }
+        #quickFilesDock { background:%20; border:1px solid %4; border-radius:9px }
+        #quickFilesTitle { color:%5; font-size:11px; font-weight:600; background:transparent }
+        #quickFilesTag { color:%15; font-size:10px; font-weight:600; background:%18; border:1px solid %15; border-radius:4px; padding:0 4px }
+        #side #quickEditRtlf, #side #quickEditMakefile {
+            background:%2; color:%1; border:1px solid %4; border-radius:7px;
+            padding:5px 6px; font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas";
+            font-size:11.5px; font-weight:600; min-height:24px
+        }
+        #side #quickEditRtlf:hover:enabled, #side #quickEditMakefile:hover:enabled {
+            border-color:%6; background:%7; color:%6
+        }
+        #side #quickEditRtlf[saved="true"], #side #quickEditMakefile[saved="true"] {
+            border-color:%15
+        }
+        #shortcutsHelp { background:transparent; border:1px solid transparent; color:%5; font-weight:700; border-radius:6px; padding:0 }
+        #shortcutsHelp:hover { background:%21; color:%1; border-color:%4 }
+        QPushButton[consoleChip="true"] {
+            background:%20; color:%5; border:1px solid %4; border-radius:10px;
+            padding:2px 8px; min-height:18px; font-size:11px; font-weight:600
+        }
+        QPushButton[consoleChip="true"]:checked {
+            background:%7; color:%6; border-color:%6
+        }
+        QPushButton[consoleChip="true"][chipTone="danger"]:checked {
+            background:%17; color:%12; border-color:%12
+        }
+        QPushButton[consoleChip="true"][chipTone="warn"]:checked {
+            background:%19; color:%13; border-color:%13
+        }
         #footer { background:%2; border-top:1px solid %4 }
         #footer QLabel { color:%5; background:transparent; font-size:12px }
         #footerPath { color:%5; font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas"; font-weight:normal }

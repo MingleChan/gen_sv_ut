@@ -93,6 +93,12 @@ class Diagnostics final : public QWidget {
     QWidget* runLinks=nullptr;
     QLabel *selectionTitle=nullptr,*selectionMeta=nullptr,*traceMeta=nullptr;
     QTreeWidget* traceGrid=nullptr;
+    QPushButton *consoleFilterAll=nullptr,*consoleFilterErr=nullptr,*consoleFilterWarn=nullptr,*jumpFirstErr=nullptr;
+    QLineEdit* consoleSearch=nullptr;
+    QStringList consoleHistoryLines;
+    int consoleFilterMode=0; // 0=all, 1=err, 2=warn
+    void applyConsoleFilter();
+    void jumpToFirstConsoleError();
     bool showingLive() const;
     void selectOutput(bool live);
     void scrollToBottom();
@@ -124,6 +130,8 @@ public:
     void refreshSummary() { flush(); }
     void restoreSelection(bool failuresOnly);
     void rememberSelection();
+    QString selectedLogPath() const;
+    void openSelectedLogFile();
     QString failureContext() const;
     QString testcase() const;
     QString seed() const;

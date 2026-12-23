@@ -111,6 +111,10 @@ void Window::updateLayout() {
         rail->configure("shell/navigation",Qt::Horizontal,small,192,true);
     }
     if (foldNav) foldNav->setVisible(small || collapsed);
+    if (shortcutsBtn) shortcutsBtn->setVisible(!small);
+    if (quickFilesDock) quickFilesDock->setVisible(!root.isEmpty());
+    if (editRtlfBtn) editRtlfBtn->setEnabled(!root.isEmpty() && !busy);
+    if (editMakefileBtn) editMakefileBtn->setEnabled(!root.isEmpty() && !busy);
     const bool overviewActions=landing && !root.isEmpty() && !small;
     findChild<QPushButton*>("simulate")->setVisible(overviewActions);
     open->setVisible(overviewActions);

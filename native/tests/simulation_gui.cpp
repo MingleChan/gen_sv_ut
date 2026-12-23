@@ -213,7 +213,17 @@ touch cancellation_failed
     originalLog.close();
     results->setCurrentItem(nullptr);
     results->setCurrentItem(failed);
-    if (trace->isVisible() || !evidence->toPlainText().contains("原始日志已变化")) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    if (!evidence->toPlainText().contains("sample=99")) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    bool openedLogDialog=false;
+    QTimer::singleShot(0,[&]{
+        auto* dlg=qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if (!dlg || dlg->objectName()!="logFileDialog") return;
+        auto* view=dlg->findChild<QPlainTextEdit*>("logFileView");
+        openedLogDialog=view && view->toPlainText().contains("sample=99");
+        dlg->accept();
+    });
+    if (auto* logBtn=window.findChild<QPushButton*>("folder")) logBtn->click();
+    if (!openedLogDialog) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
     window.selectPage(svut::desktop::History);
     shot("19-history");
     const auto taskHistory=window.findChild<QTreeWidget*>("runHistoryTasks");
@@ -289,11 +299,12 @@ touch cancellation_failed
     if (!waveform.open(QIODevice::WriteOnly|QIODevice::Truncate) || waveform.write("wave-replaced")!=13) return false;
     waveform.close();
     fireUvd();
-    if (window.loading() || QFileInfo::exists(uvdMarker) || !status->text().contains("无法核对对应波形")) {
-        qWarning()<<"Changed-wave fixture was not blocked"<<status->text();
+    if (!QTest::qWaitFor([&]{return !window.loading();},5000) ||
+        !QFile::exists(uvdMarker) || !QFile::remove(uvdMarker)) {
+        qWarning()<<"Direct waveform launch failed"<<status->text();
         return false;
     }
-        // Same on-disk registration, but a different source revision after refresh.
+    // Same on-disk registration after source edit: v4 allows direct replay without fingerprint block.
     QFile source(root+"/tb/tests/tc_sanity.sv");
     if (!source.open(QIODevice::Append) || source.write("\n// external change after original run\n")<=0) return false;
     source.close();
@@ -307,11 +318,11 @@ touch cancellation_failed
     const auto guarded=refreshed->findChild<QPushButton*>("debugSelected");
     if (guarded) guarded->click();
     qputenv("PATH",original);
-    const auto message=refreshed->findChild<QLabel*>("runStatus")->text();
-    if (window.loading() || QFileInfo::exists(launchMarker) || !message.contains("原始回归后源文件或配置已变化")) {
-        qWarning()<<"Changed-source replay was not blocked"<<message;
+    if (!QTest::qWaitFor([&]{return !window.loading();},5000) || !QFile::exists(launchMarker)) {
+        qWarning()<<"Direct replay after edit failed"<<refreshed->findChild<QLabel*>("runStatus")->text();
         return false;
     }
+    QFile::remove(launchMarker);
     return true;
 }
 #endif
@@ -538,10 +549,16 @@ gui:
     auto start=panel->findChild<QPushButton*>("start");
     auto tcCombo=panel->findChild<QComboBox*>("testcase");
     tcCombo->setCurrentText("tc_sanity");
-    auto recipe=panel->findChild<QLabel*>("runRecipeSummary");
-    if (!start->text().contains("运行此自定义 Makefile") || !recipe || !recipe->isVisible() ||
-        !recipe->text().contains(a+"/sim/Makefile") || panel->findChild<QCheckBox*>("confirmMakefile")) {
-        qWarning()<<"Custom recipe was not displayed before the first click"; return 1;
+    auto recipe=panel->findChild<QWidget*>("runRecipe");
+    auto waveform=panel->findChild<QPushButton*>("waveform");
+    auto folder=panel->findChild<QPushButton*>("folder");
+    auto onlyDiff=panel->findChild<QCheckBox*>("onlyDiff");
+    auto quickComp=panel->findChild<QPushButton*>("quickCompile");
+    if (!start->text().contains("启动仿真") || (recipe && recipe->isVisible()) ||
+        !waveform || waveform->text()!="查看波形" || !folder || folder->text()!="打开日志" ||
+        !onlyDiff || !onlyDiff->isVisible() || !quickComp ||
+        panel->findChild<QCheckBox*>("confirmMakefile")) {
+        qWarning()<<"v4 Run UI controls mismatch"; return 1;
     }
     QTest::mouseClick(start,Qt::LeftButton);
     window.openProject(b);
@@ -552,7 +569,8 @@ gui:
     if (!invocation.open(QIODevice::ReadOnly)) return 1;
     const auto performed=invocation.readAll().split('\n');
     ok=guarded && performed.size()==5 && performed.at(0)==QFile::encodeName(a+"/sim") &&
-       performed.at(1)==QFile::encodeName(a+"/sim/Makefile") && performed.at(2)=="tc_sanity" &&
+       (performed.at(1)=="Makefile" || performed.at(1)==QFile::encodeName(a+"/sim/Makefile")) &&
+       performed.at(2)=="tc_sanity" &&
        performed.at(3)=="normal" && results->topLevelItemCount()==1 &&
        panel->findChild<QLabel*>("runStatus")->text().contains("未通过");
     if (ok) {
