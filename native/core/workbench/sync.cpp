@@ -192,6 +192,14 @@ EditResult edit(ProjectTree& tree, const EditRequest& req, bool prepare=false) {
         if (val(doc,"_revision")!=rev) fail("Stale document: config, DUT or SV changed. Sync again");
         gui=doc.at("gui");
         validate_gui(gui);
+    } else if (req.discard_draft) {
+        gui=old.value("gui",J::object());
+        if (!gui.contains("run") || !gui.at("run").is_object())
+            gui["run"]={{"case",""},{"seed",""},{"txn_num",""}};
+        for (const string key : {"in_cond","instrs","stim","cases"})
+            gui[key]=disk.gui.at(key);
+        gui.erase("draft");
+        validate_gui(gui);
     } else {
         if (req.action==EditAction::draft) fail("A draft needs a sync document");
         if (req.action==EditAction::patch && external)

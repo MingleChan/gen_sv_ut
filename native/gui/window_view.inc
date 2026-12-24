@@ -34,8 +34,8 @@ void Window::updateOverview() {
         d.action="核对当前工程";
         overviewTarget=-2;
     } else if (!history->isClean() || gui["draft"].toBool()) {
-        d.title="配置还未回写";
-        d.note="保存草稿只保存配置。确认审阅后才会更新磁盘 SV。";
+        d.title="配置待回写";
+        d.note="GUI 修改已自动暂存。确认审阅回写后才会更新磁盘 SV。";
         d.action="审阅回写";
         overviewTarget=-3;
     } else if (failures) {

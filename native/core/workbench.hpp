@@ -20,6 +20,7 @@ struct EditRequest {
     FileImage document;
     bool write = false;
     bool accept_disk = false;
+    bool discard_draft = false;
     bool allow_shared_rm = false;
     // Return read-only SV identities outside the persisted editor configuration.
     bool include_case_identities = false;

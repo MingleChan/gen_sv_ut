@@ -148,9 +148,17 @@ endclass
         if (auto* regen=window.findChild<QPushButton*>("reviewRegenerate"); regen && regen->isVisible())
             (void)clickReview(regen);
     };
+    // Cancelling a Preview review must revert the GUI modification back to disk SV.
     CHECK(inspect(window,"tc_two",false,preview) && read(parent)==original);
-    CHECK(!QFile::exists(a+"/ut_gui_config.json") &&
-          QDir(a).entryList({".ut-backup-*"},QDir::Dirs|QDir::Hidden).empty());
+    CHECK(QDir(a).entryList({".ut-backup-*"},QDir::Dirs|QDir::Hidden).empty());
+    window.selectPage(svut::desktop::Cases);
+    table->selectRow(1);
+    window.findChild<QPushButton*>("caseRmJump")->click();
+    CHECK(code->toPlainText().contains("1'b1") && !code->toPlainText().contains("1'b0"));
+    // Re-apply the edit to test lock rejection, writeback, and restore.
+    code->setPlainText(code->toPlainText().replace("1'b1","1'b0"));
+    window.findChild<QPushButton*>("instructionRmApply")->click();
+    window.findChild<QPushButton*>("returnToCase")->click();
     const auto beforeFailedWrite=manifest(a);
     CHECK(inspect(window,"tc_two",true,preview,[&]{return QDir(a).mkdir(".ut-write-lock");}));
     CHECK(window.findChild<QLabel*>("status")->text().contains("Project busy"));
@@ -166,7 +174,9 @@ endclass
     CHECK(QTest::qWaitFor([&]{return status->text().contains("备份文件");},10000) && read(parent).contains("1'b0"));
     CHECK(write(backup,original));
     CHECK(inspect(window,"tc_two",true,[&]{undo->trigger();}));
-    CHECK(read(parent)==original && !QFile::exists(a+"/ut_gui_config.json"));
+    CHECK(read(parent)==original &&
+          (!QFile::exists(a+"/ut_gui_config.json") ||
+           !QJsonDocument::fromJson(read(a+"/ut_gui_config.json")).object().value("gui")["draft"].toBool()));
 
     // Edit the same field independently in a saved draft and on disk.
     const auto root=svut::sv::path_from_utf8(b.toStdString());
@@ -201,17 +211,8 @@ endclass
     CHECK(QJsonDocument::fromJson(read(cfg)).object().value("gui")["in_cond"]=="din[1]");
     window.selectPage(svut::desktop::Regression);
     CHECK(table->model()->setData(table->model()->index(0,1),"876"));
-    auto choose=[&](QMessageBox::StandardButton decision){
-        QTimer::singleShot(0,[decision]{
-            if (auto box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
-                box->button(decision)->click();
-        });
-    };
-    const auto beforeClose=read(cfg);
-    choose(QMessageBox::Cancel);
-    CHECK(!window.close() && window.isVisible() && read(cfg)==beforeClose);
-    choose(QMessageBox::Save);
-    CHECK(!window.close() && wait() && !window.isVisible());
+    // Closing auto-saves pending GUI edits into draft without popping a modal prompt.
+    CHECK(window.close() && !window.isVisible());
     const auto stored=QJsonDocument::fromJson(read(cfg)).object().value("gui");
     CHECK(stored["draft"].toBool() && stored["run"]["seed"]=="876" && read(proto)==updated);
     return 0;

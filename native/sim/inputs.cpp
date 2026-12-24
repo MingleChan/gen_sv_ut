@@ -84,9 +84,10 @@ string fingerprint_inputs(const fs::path& cwd, const Args& args, string data) tr
                     queue.push_back(cwd/sv::path_from_utf8(line));
                 }
             }
-        } else if (args[i]=="-top" || args[i]=="-logfile" || args[i]=="-define" || args[i]=="-timescale") {
+        } else if (args[i]=="-top" || args[i]=="-logfile" || args[i]=="-define" || args[i]=="-timescale" ||
+                   args[i]=="-cov" || args[i]=="-covdir") {
             if (++i==args.size()) return {};
-        } else if (args[i]!="-sv") return {};
+        } else if (args[i]!="-sv" && args[i]!="-ddb" && args[i]!="-usdbon") return {};
     }
     if (queue.empty()) return {};
     std::set<fs::path> seen;

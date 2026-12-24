@@ -335,7 +335,10 @@ CaseForm::CaseForm(QWidget* parent):QWidget(parent) {
     titleRow->addWidget(title,1);
     titleRow->addWidget(formBadge);
     layout->addLayout(titleRow);
-    auto labels=new QHBoxLayout;
+    identityRow=new QWidget;
+    identityRow->setObjectName("caseIdentityRow");
+    auto labels=new QHBoxLayout(identityRow);
+    labels->setContentsMargins(0,0,0,0);
     labels->setSpacing(10);
     name=new QLineEdit;
     name->setObjectName("caseName");
@@ -356,7 +359,7 @@ CaseForm::CaseForm(QWidget* parent):QWidget(parent) {
     labels->addWidget(name,3);
     labels->addWidget(instructionLabel);
     labels->addWidget(instruction,1);
-    layout->addLayout(labels);
+    layout->addWidget(identityRow);
     fileStrip=plain();
     fileStrip->setObjectName("caseFileStrip");
     fileStrip->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -467,21 +470,24 @@ CaseForm::CaseForm(QWidget* parent):QWidget(parent) {
     connect(reuseRestore,&QPushButton::clicked,this,[this]{if(reuse) reuse(reuseProposal,1);});
     connect(reuseRebuild,&QPushButton::clicked,this,[this]{if(reuse) reuse(reuseProposal,2);});
     connect(reuseCancel,&QPushButton::clicked,this,&CaseForm::resetReuse);
-    connect(name,&QLineEdit::textChanged,this,&CaseForm::resetReuse);
-    connect(instruction,&QComboBox::currentIndexChanged,this,&CaseForm::resetReuse);
-    connect(value,&QLineEdit::textChanged,this,&CaseForm::resetReuse);
+    connect(name,&QLineEdit::textChanged,this,[this]{resetReuse();updateActionButtons();});
+    connect(instruction,&QComboBox::currentIndexChanged,this,[this]{resetReuse();updateActionButtons();});
+    connect(value,&QLineEdit::textChanged,this,[this]{resetReuse();updateActionButtons();});
     layout->addStretch(1);
     auto buttons=new QHBoxLayout;
     buttons->addStretch();
-    auto close=new QPushButton("取消");
-    close->setObjectName("caseFormCancel");
+    cancelButton=new QPushButton("取消");
+    cancelButton->setObjectName("caseFormCancel");
     confirm=new QPushButton("添加到草稿");
     confirm->setObjectName("caseFormApply");
     confirm->setProperty("caseMain",true);
-    buttons->addWidget(close);
+    buttons->addWidget(cancelButton);
     buttons->addWidget(confirm);
     layout->addLayout(buttons);
-    connect(close,&QPushButton::clicked,this,[this]{if(cancel) cancel();});
+    connect(cancelButton,&QPushButton::clicked,this,[this]{
+        if (creating) { if (cancel) cancel(); }
+        else begin(original,snapshot,false);
+    });
     connect(confirm,&QPushButton::clicked,this,&CaseForm::submit);
     connect(setValue,&QPushButton::clicked,this,[this]{setOverride(value->text());});
     connect(value,&QLineEdit::returnPressed,this,[this]{setOverride(value->text());});
@@ -546,21 +552,29 @@ void CaseForm::begin(const QJsonObject& item,const QJsonObject& document,bool is
     overrideControls->hide();
     title->setText(creating?"新增测试用例":caseRegistration(item)+"  ·  自定义信号");
     title->setVisible(creating);
+    identityRow->setVisible(creating);
+    formBadge->setVisible(creating);
     const auto id=scannedIdentity(snapshot.value("_case_identities").toObject(),caseRegistration(item));
     const auto path=meta["source_file"].toString(id["source_file"].toString());
     fileStrip->setText(path.isEmpty()?"▤   尚未生成 SV 文件":QString("▤   %1").arg(path));
-    formBadge->setText(creating?"尚未生成文件":"草稿编辑");
+    formBadge->setText(creating?"尚未生成文件":"自定义信号");
     if (auto addSignal=findChild<QPushButton*>("caseAddSignal")) addSignal->setEnabled(!complex && !inputs.isEmpty());
     explain->setText(complex?"检测到复杂或外部赋值，保留源文件原样。请在 SV 中编辑。":
-        creating?"v4 草稿按当前格式保存，暂不生成指令分组文件。自定义信号在随机化之后生效。":
-        "恢复继承只移除本用例的设置。换绑只在支持分组审阅的隔离工程中开放。");
-    confirm->setText(creating?"添加到草稿":"应用到草稿");
+        creating?"按当前格式暂存，审阅回写后生成用例文件。自定义信号在随机化之后生效。":
+        "恢复继承只移除本用例的设置。自定义信号修改后点击应用生效。");
+    confirm->setText(creating?"添加用例":"应用到草稿");
     value->setEnabled(!complex);
     signal->setEnabled(!complex);
     setValue->setEnabled(!complex);
     restoreButton->setEnabled(!complex);
     refresh();
     if(creating) name->setFocus();
+}
+
+void CaseForm::updateActionButtons() {
+    const bool show=creating || isDirty();
+    if (confirm) confirm->setVisible(show);
+    if (cancelButton) cancelButton->setVisible(show);
 }
 
 bool CaseForm::isDirty() const {
@@ -627,6 +641,7 @@ void CaseForm::refresh() {
         });
         overrides->setCellWidget(i,3,action);
     }
+    updateActionButtons();
 }
 
 void CaseForm::selectSignal(const QString& pin) {

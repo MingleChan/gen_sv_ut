@@ -36,6 +36,10 @@ Result process(const QString& folder,Operation op,const QJsonObject& document,
             request.write=op==Operation::Draft;
             const QJsonObject input{{"gui",document["gui"]},{"_revision",document["_revision"]}};
             request.document=QJsonDocument(input).toJson(QJsonDocument::Compact).toStdString();
+        } else if (op==Operation::Discard) {
+            request.action=EditAction::sync;
+            request.discard_draft=true;
+            request.write=true;
         }
         if (op==Operation::Preview || op==Operation::Restore || op==Operation::Resolve) {
             auto plan=std::make_shared<Pending>(dir);
@@ -162,10 +166,15 @@ void Window::initReviewPane(QVBoxLayout* host) {
     connect(targetWatch,&QFileSystemWatcher::fileChanged,targetDebounce,[targetDebounce]{targetDebounce->start();});
     connect(targetWatch,&QFileSystemWatcher::directoryChanged,targetDebounce,[targetDebounce]{targetDebounce->start();});
     connect(targetDebounce,&QTimer::timeout,reviewPane,[this]{verifyReview();});
+    autoDraftTimer=new QTimer(this);
+    autoDraftTimer->setSingleShot(true);
+    autoDraftTimer->setInterval(120);
+    connect(autoDraftTimer,&QTimer::timeout,this,&Window::runAutoDraft);
     connect(history,&QUndoStack::indexChanged,reviewPane,[this]{
         if (installingProjectSnapshot) return;
         ++editEpoch;
         invalidateReview("工作区编辑、撤销或重做使原差异过期。");
+        scheduleAutoDraft();
     });
     const auto provisional=[this]{refreshReviewActions();};
     // Connect after the editors have constructed their own handlers so dirty
@@ -187,34 +196,134 @@ void Window::initReviewPane(QVBoxLayout* host) {
     });
 }
 
+void Window::scheduleAutoDraft() {
+    if (root.isEmpty() || stale || installingProjectSnapshot) return;
+    autoDraftDirty=true;
+    if (autoDraftTimer) autoDraftTimer->start();
+}
+
+void Window::runAutoDraft() {
+    if (busy || root.isEmpty() || stale || autoDraftInFlight || !autoDraftDirty) return;
+    if (history->isClean() && !document.value("gui")["draft"].toBool()) {
+        autoDraftDirty=false;
+        return;
+    }
+    if (validation && !validation->text().isEmpty()) return;
+    const QString dir=root;
+    const quint64 epoch=editEpoch, gen=++generation;
+    const QJsonObject snap=document;
+    autoDraftInFlight=true;
+    autoDraftDirty=false;
+    auto* watch=new QFutureWatcher<Result>(this);
+    connect(watch,&QFutureWatcher<Result>::finished,this,[this,watch,dir,epoch,gen]{
+        const auto result=watch->result();
+        watch->deleteLater();
+        autoDraftInFlight=false;
+        auto continuation=std::move(afterAutoDraft);
+        if (gen==generation && dir==root) {
+            if (!result.error.isEmpty()) {
+                const bool outdated=result.error.contains("Stale") || result.error.contains("changed") ||
+                    result.error.contains("conflicts with disk");
+                if (outdated) {
+                    stale=true;
+                    updateVersion();
+                    report("磁盘已变化，保留当前编辑。请复制当前配置后重新加载，过期版本无法回写。");
+                }
+            } else {
+                const auto oldRev=document.value("_revision");
+                const auto newRev=result.data.value("_revision");
+                document["_revision"]=newRev;
+                if (stimulusPanel) stimulusPanel->advanceRevision(oldRev,newRev);
+                if (conditionPanel) conditionPanel->advanceRevision(oldRev,newRev);
+                if (formRevision==oldRev) formRevision=newRev;
+                for (auto& b : rmDraftBases) if (b.revision==oldRev) b.revision=newRev;
+                for (auto& r : caseRemovals) if (r.revision==oldRev) r.revision=newRev;
+                document["file_hashes"]=result.data.value("file_hashes");
+                document["sync_meta"]=result.data.value("sync_meta");
+                auto gui=document.value("gui").toObject();
+                gui["draft"]=true;
+                document["gui"]=gui;
+                monitor();
+                if (debounce) debounce->stop();
+                updateVersion();
+                if (editEpoch!=epoch || autoDraftDirty) scheduleAutoDraft();
+            }
+        }
+        if (continuation) continuation();
+    });
+    watch->setFuture(QtConcurrent::run(process,dir,Operation::Draft,snap,
+                                       std::shared_ptr<Pending>{},std::shared_ptr<Recovery>{}));
+}
+
+void Window::flushAutoDraftSync() {
+    if (autoDraftTimer) autoDraftTimer->stop();
+    if (root.isEmpty() || stale) return;
+    if (autoDraftInFlight) {
+        QElapsedTimer waited;
+        waited.start();
+        while (autoDraftInFlight && waited.elapsed()<2000)
+            QCoreApplication::processEvents(QEventLoop::AllEvents,20);
+    }
+    if (autoDraftDirty && (!validation || validation->text().isEmpty())) {
+        ++generation;
+        autoDraftDirty=false;
+        const auto result=process(root,Operation::Draft,document,{},{});
+        if (result.error.isEmpty()) {
+            const auto oldRev=document.value("_revision");
+            const auto newRev=result.data.value("_revision");
+            document["_revision"]=newRev;
+            if (stimulusPanel) stimulusPanel->advanceRevision(oldRev,newRev);
+            if (conditionPanel) conditionPanel->advanceRevision(oldRev,newRev);
+            if (formRevision==oldRev) formRevision=newRev;
+            for (auto& b : rmDraftBases) if (b.revision==oldRev) b.revision=newRev;
+            for (auto& r : caseRemovals) if (r.revision==oldRev) r.revision=newRev;
+            document["file_hashes"]=result.data.value("file_hashes");
+            document["sync_meta"]=result.data.value("sync_meta");
+            auto gui=document.value("gui").toObject();
+            gui["draft"]=true;
+            document["gui"]=gui;
+            monitor();
+            if (debounce) debounce->stop();
+            updateVersion();
+        }
+    }
+}
+
 void Window::requestReview() {
     const auto state=reviewSession.state;
     const bool autoGen=state==ReviewState::Idle || state==ReviewState::Done ||
                        state==ReviewState::Cancelled || state==ReviewState::Empty ||
                        ((state==ReviewState::Stale || state==ReviewState::Error) &&
-                        reviewSession.request==Operation::Preview);
+                        reviewSession.request!=Operation::Resolve);
     if (autoGen) beginReview(Operation::Preview,root);
     else selectPage(Review);
 }
 
 void Window::beginReview(Operation op,const QString& target) {
     if (!reviewPane || reviewSession.state==ReviewState::Applying) return;
-    reviewSession={++nextReviewId,editEpoch,root,target,op,document.value("_revision"),
-                   reviewInputDigest(),{},ReviewState::Preparing};
-    const auto id=reviewSession.id;
-    if (currentPage()!=Review) selectPage(Review);
-    if (reviewSession.id!=id || reviewSession.state!=ReviewState::Preparing) return;
+    if (autoDraftTimer) autoDraftTimer->stop();
     const QString subject=op==Operation::Restore?"恢复上次写入":
                           op==Operation::Resolve?"草稿与磁盘冲突":"回写审阅";
+    if (currentPage()!=Review) selectPage(Review);
     const auto pending=reviewPendingReason();
     if (target.isEmpty() || !pending.isEmpty() ||
         (op==Operation::Preview && !validation->text().isEmpty())) {
-        reviewSession.state=ReviewState::Error;
+        reviewSession={++nextReviewId,editEpoch,root,target,op,document.value("_revision"),
+                       reviewInputDigest(),{},ReviewState::Error};
         reviewPane->showStatus(subject,target.isEmpty()?"请先打开验证工程。":!pending.isEmpty()?
             pending+"处理后可重新生成差异。":"校验未通过，未准备事务。\n"+validation->text(),!target.isEmpty());
         refreshReviewActions();
         return;
     }
+    if (autoDraftInFlight) {
+        reviewPane->showStatus(subject,"正在读取并准备差异。准备期间可离开此页，不会写入工程。");
+        afterAutoDraft=[this,op,target]{ beginReview(op,target); };
+        return;
+    }
+    reviewSession={++nextReviewId,editEpoch,root,target,op,document.value("_revision"),
+                   reviewInputDigest(),{},ReviewState::Preparing};
+    const auto id=reviewSession.id;
+    if (reviewSession.id!=id || reviewSession.state!=ReviewState::Preparing) return;
     reviewPane->showStatus(subject,"正在读取并准备差异。准备期间可离开此页，不会写入工程。");
     refreshReviewActions();
     auto* watch=new QFutureWatcher<Result>(this);
@@ -277,11 +386,28 @@ void Window::applyReview() {
 
 void Window::cancelReview(bool pageMessage) {
     if (!reviewPane || reviewSession.state==ReviewState::Applying) return;
+    const auto prevRequest=reviewSession.request;
     reviewSession={};
     reviewSession.id=++nextReviewId;
     if (pageMessage) {
         reviewSession.state=ReviewState::Cancelled;
         reviewSession.targetRoot=root;
+    }
+    if (pageMessage && prevRequest==Operation::Preview && !root.isEmpty()) {
+        if (autoDraftTimer) autoDraftTimer->stop();
+        autoDraftDirty=false;
+        rmDrafts.clear();
+        rmDraftBases.clear();
+        caseFormOpen=false;
+        const bool hadEdits=!history->isClean() || document.value("gui")["draft"].toBool() || !absentDiskCasesAtLoad.isEmpty();
+        if (hadEdits) {
+            perform(Operation::Discard,root);
+            return;
+        }
+        reviewPane->showStatus("回写审阅","已取消本次审阅，当前配置与磁盘 SV 一致。",true);
+        refreshReviewActions();
+        report("已关闭审阅");
+        return;
     }
     reviewPane->showStatus("回写审阅",pageMessage?"已取消本次审阅。工程草稿和磁盘文件未改变。":
                           "选择工程后可预览回写差异。",pageMessage && !root.isEmpty());
@@ -362,24 +488,16 @@ void Window::report(const QString& text) {
 }
 
 bool Window::discardChanges(std::function<void()> saved) {
+    (void)saved;
     if (auto focus=focusWidget()) focus->clearFocus();
     if (pendingCaseInput() || configPanelEditing()) {
         const auto pending=conditionPanel?conditionPanel->pendingEntries():QStringList{};
-        report(pending.isEmpty()?"有未应用的页面编辑；请先应用到草稿或取消。":
+        report(pending.isEmpty()?"有未应用的页面编辑；请先应用或取消。":
                "以下条件尚未应用："+pending.join("、")+"。请先应用或逐项取消。");
         return false;
     }
-    if (history->isClean()) return true;
-    QMessageBox box(QMessageBox::Question,"未保存的编辑","要保留当前编辑吗？",
-                    QMessageBox::Save|QMessageBox::Discard|QMessageBox::Cancel,this);
-    box.setInformativeText("保存草稿只更新配置，磁盘上的 SV 保持不变。");
-    box.button(QMessageBox::Save)->setText("保存草稿");
-    box.button(QMessageBox::Discard)->setText("放弃编辑");
-    box.button(QMessageBox::Cancel)->setText("取消");
-    box.setDefaultButton(QMessageBox::Cancel);
-    const auto decision=box.exec();
-    if (decision==QMessageBox::Save) perform(Operation::Draft,root,{},std::move(saved));
-    return decision==QMessageBox::Discard;
+    flushAutoDraftSync();
+    return true;
 }
 void Window::closeEvent(QCloseEvent* event) {
     if (!busy && resolveStimulusEdit([this]{close();})) {event->ignore();return;}
@@ -410,13 +528,21 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
     const bool poll=op==Operation::Poll;
     if (op==Operation::Preview || op==Operation::Restore || op==Operation::Resolve) return beginReview(op,dir);
     if (busy || dir.isEmpty()) return;
+    if (poll && (autoDraftInFlight || autoDraftDirty)) return;
+    if (!poll) {
+        if (autoDraftTimer) autoDraftTimer->stop();
+        if (autoDraftInFlight) {
+            afterAutoDraft=[this,op,dir,pending,completed]{ perform(op,dir,pending,completed); };
+            return;
+        }
+    }
     if (op==Operation::Apply && (reviewSession.state!=ReviewState::Applying ||
         !pending || reviewSession.prepared!=pending || dir!=reviewSession.targetRoot)) return;
     if ((op==Operation::Open || op==Operation::Draft) &&
         resolveStimulusEdit([this,op,dir,completed]{perform(op,dir,{},completed);})) return;
     if ((op==Operation::Open || op==Operation::Draft) && (pendingCaseInput() || configPanelEditing())) {
         const auto entries=conditionPanel?conditionPanel->pendingEntries():QStringList{};
-        if (entries.isEmpty()) return report("有未应用的页面编辑；请先应用到草稿或取消。");
+        if (entries.isEmpty()) return report("有未应用的页面编辑；请先应用或取消。");
         if (op==Operation::Draft) {
             // The blocked command leads back to the unresolved owner,
             // not whichever table row happened to be selected.
@@ -443,7 +569,7 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
     if (op==Operation::Open && root!=dir) cancelReview(false);
     if (op==Operation::Draft) {
         ++editEpoch;
-        invalidateReview("已保存或准备保存草稿，旧差异不可再确认。");
+        invalidateReview("已暂存草稿，旧差异不可再确认。");
     }
     if (poll) {
         if (polling || QApplication::activeModalWidget()) return;
@@ -453,7 +579,8 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
         busy=true;
         centralWidget()->setEnabled(false);
         refreshReviewActions();
-        report(op==Operation::Open?"正在读取工程…":"正在检查工程…");
+        report(op==Operation::Open?"正在读取工程…":
+               op==Operation::Discard?"正在恢复磁盘 SV 配置…":"正在检查工程…");
     }
     auto watch=new QFutureWatcher<Result>(this);
     connect(watch,&QFutureWatcher<Result>::finished,this,[this,dir,op,poll,revision,watch,pending,completed,epoch=generation]{
@@ -461,7 +588,7 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
         watch->deleteLater();
         if (poll) {
             polling=false;
-            if (busy || epoch!=generation || dir!=root || revision!=document.value("_revision") || QApplication::activeModalWidget()) return;
+            if (busy || autoDraftInFlight || autoDraftDirty || epoch!=generation || dir!=root || revision!=document.value("_revision") || QApplication::activeModalWidget()) return;
             if (result.error.isEmpty() && result.data.value("_revision")==revision) {
                 if (stale) { stale=false; updateVersion(); report("磁盘与已载入的版本一致"); }
                 return;
@@ -470,7 +597,7 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
             if (!history->isClean() || table->findChild<QLineEdit*>() || configPanelEditing() || pendingCaseInput() || sample->hasFocus()) {
                 stale=true;
                 updateVersion();
-                report("磁盘已变化，保留当前编辑。请复制未保存的内容后重新加载，过期版本无法回写。");
+                report("磁盘已变化，保留当前编辑。请复制当前配置后重新加载，过期版本无法回写。");
                 return;
             }
         } else {
@@ -507,6 +634,7 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
         if (op==Operation::Open && result.data.value("_revision")!=revision)
             invalidateReview("工程版本已重新读取，旧差异不可再确认。");
         stale=false;
+        autoDraftDirty=false;
         const bool changed=root!=dir;
         root=dir;
         if (changed) {
@@ -536,6 +664,11 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
         if (op!=Operation::Draft) {
             caseRemovals.clear();
             absentDiskCasesAtLoad.clear();
+            if (op==Operation::Discard) {
+                rmDrafts.clear();
+                rmDraftBases.clear();
+                caseFormOpen=false;
+            }
             if (document.value("gui")["draft"].toBool()) {
                 const auto cases=document.value("gui")["cases"].toArray();
                 for (auto it=caseIdentities.constBegin();it!=caseIdentities.constEnd();++it) {
@@ -555,12 +688,13 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
         setWindowTitle(name+"  ·  SVUT Studio[*]");
         path->setText("工程目录  ·  "+QFileInfo(root).fileName());
         path->setToolTip(QDir::toNativeSeparators(root).toHtmlEscaped());
-        QString state=document.value("gui")["draft"].toBool()?"已载入草稿":"已同步";
+        QString state=document.value("gui")["draft"].toBool()?"待回写":"已同步";
         if (op==Operation::Apply)
             state=pending->kind==Pending::Restore?"已恢复上次写入前的版本":
                   pending->kind==Pending::Resolve?"已解决草稿冲突":
                   QString("已回写 %1 个文件").arg(pending->files.size());
-        if (op==Operation::Draft) state="草稿已保存，SV 未修改";
+        if (op==Operation::Draft) state="修改已暂存，SV 未修改";
+        if (op==Operation::Discard) state="已取消回写，GUI 修改已恢复";
         report(QString("%1   ·   %2 个 SV 源文件")
             .arg(state).arg(document["file_hashes"].toObject().size())+
             (result.backup.isEmpty()?QString():"   ·   备份 "+result.backup));
@@ -570,6 +704,13 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
             reviewSession.targetRoot=root;
             reviewSession.request=Operation::Preview;
             reviewPane->showStatus(state,result.backup.isEmpty()?"事务成功。":"事务成功，备份： "+result.backup,true);
+            refreshReviewActions();
+        } else if (op==Operation::Discard) {
+            reviewSession.prepared.reset();
+            reviewSession.sourceRoot=root;
+            reviewSession.targetRoot=root;
+            reviewSession.request=Operation::Preview;
+            reviewPane->showStatus("回写审阅","已取消回写，GUI 修改已恢复为磁盘 SV 配置。",!root.isEmpty());
             refreshReviewActions();
         }
         reload->setEnabled(true);

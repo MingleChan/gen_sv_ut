@@ -50,6 +50,7 @@ public:
     bool isDirty() const;
 private:
     void refresh();
+    void updateActionButtons();
     void setOverride(const QString& expression);
     void restore();
     void submit();
@@ -63,7 +64,7 @@ private:
     QStringList inputs, visibleSignals;
     bool creating=false, complex=false, external=false;
     QLabel *title, *explain, *error, *fileStrip, *formBadge;
-    QWidget *overrideControls, *reuseChoices;
+    QWidget *identityRow, *overrideControls, *reuseChoices;
     QLabel *reuseImpact;
     QPushButton *reuseRestore, *reuseRebuild, *reuseDiffButton;
     QPlainTextEdit *reuseDiff;
@@ -71,7 +72,7 @@ private:
     QLineEdit *name, *value;
     QComboBox *instruction, *signal;
     QTableWidget* overrides;
-    QPushButton *confirm, *restoreButton, *setValue;
+    QPushButton *confirm, *cancelButton, *restoreButton, *setValue;
 };
 
 struct CaseModelView {

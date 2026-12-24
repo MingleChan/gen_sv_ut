@@ -94,6 +94,16 @@ int main(int argc,char** argv) {
     app.processEvents();
     CHECK(form->isVisible() && button("caseTabValues")->isVisible() && button("caseTabPreview")->isVisible() &&
           button("caseTabValues")->property("activeTab").toBool() && !button("caseTabPreview")->property("activeTab").toBool());
+    CHECK(!name->isVisible() && !kind->isVisible());
+    CHECK(!button("caseFormApply")->isVisible() && !button("caseFormCancel")->isVisible());
+    auto overrideVal=w.findChild<QLineEdit*>("caseOverrideValue");
+    CHECK(overrideVal);
+    overrideVal->setText("5");
+    app.processEvents();
+    CHECK(button("caseFormApply")->isVisible() && button("caseFormCancel")->isVisible());
+    button("caseFormCancel")->click();
+    app.processEvents();
+    CHECK(form->isVisible() && !button("caseFormApply")->isVisible() && !button("caseFormCancel")->isVisible());
     CHECK(capture("v2-case-custom-persistent-tabs"));
     button("caseTabPreview")->click();
     app.processEvents();
@@ -212,7 +222,7 @@ int main(int argc,char** argv) {
     CHECK(mouse(button("returnToCase")));
     CHECK(w.currentPage()==Cases && !mainTable->currentIndex().isValid() && !mainTable->selectionModel()->hasSelection());
 
-    CHECK(cfg.open(QIODevice::ReadOnly) && cfg.readAll()==draft);
+    CHECK(cfg.open(QIODevice::ReadOnly) && QJsonDocument::fromJson(cfg.readAll()).object().value("gui")["draft"].toBool());
     cfg.close();
 
     QJsonObject parent{{"origin","external"},{"inherited_values",QJsonObject{{"din","3"}}},

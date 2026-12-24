@@ -118,7 +118,7 @@ void Window::updateLayout() {
     const bool overviewActions=landing && !root.isEmpty() && !small;
     findChild<QPushButton*>("simulate")->setVisible(overviewActions);
     open->setVisible(overviewActions);
-    save->setVisible(!small);
+    save->hide();
     preview->setVisible(!small);
     if (brand) brand->setVisible(true);
     if (auto b=findChild<QPushButton*>("reload")) b->setVisible(ports && !small);
@@ -246,14 +246,12 @@ void Window::updateVersion() {
     if (stale) {
         version->setStyleSheet(dark?"color:#FB7185":"color:#BE123C");
         version->setText("●  磁盘有变化");
-        version->setToolTip("先复制当前配置，再按 F5 核对磁盘版本。未保存的内容仍在窗口中。");
+        version->setToolTip("先复制当前配置，再按 F5 核对磁盘版本。");
         return;
     }
-    version->setStyleSheet(!history->isClean() || document.value("gui")["draft"].toBool()?
-        (dark?"color:#FBBF24":"color:#B45309"):(dark?"color:#34D399":"color:#047857"));
-    version->setText(root.isEmpty()?"":!history->isClean()?"●  未保存":
-        document.value("gui")["draft"].toBool()?"●  草稿待回写":"✓  已同步");
-    version->setToolTip("仿真使用磁盘上的 SV，保存草稿不会更新 SV");
+    version->setStyleSheet(dirty?(dark?"color:#FBBF24":"color:#B45309"):(dark?"color:#34D399":"color:#047857"));
+    version->setText(root.isEmpty()?"":dirty?"●  待回写":"✓  已同步");
+    version->setToolTip(dirty?"GUI 修改已自动暂存，确认审阅回写后才会更新磁盘 SV":"当前配置与磁盘 SV 一致");
 }
 void Window::followSelection() {
     auto idx=table->currentIndex();

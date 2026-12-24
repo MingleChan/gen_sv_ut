@@ -67,17 +67,17 @@ int main(int argc,char** argv) {
                 timing->setFocus(Qt::TabFocusReason);
                 app.processEvents();
                 CHECK(timing->hasFocus() && w.size()==size);
-                for (auto id:{"draft","preview"}) {
-                    auto b=button(id);
-                    CHECK(b);
-                    if (size.width()>=1050) CHECK(b->isVisible() && b->width()>=b->sizeHint().width());
-                    else CHECK(!b->isVisible());
-                }
+                auto draftBtn=button("draft");
+                CHECK(draftBtn && !draftBtn->isVisible());
+                auto previewBtn=button("preview");
+                CHECK(previewBtn);
+                if (size.width()>=1050) CHECK(previewBtn->isVisible() && previewBtn->width()>=previewBtn->sizeHint().width());
+                else CHECK(!previewBtn->isVisible());
                 CHECK(button("open") && !button("open")->isVisible());
                 auto file=w.findChild<QMenu*>("fileMenu");
                 CHECK(file);
                 const auto constActions=file->actions();
-                for (const auto& shortcut:{QKeySequence(QKeySequence::Open),QKeySequence(QKeySequence::Save),QKeySequence("Ctrl+Return")})
+                for (const auto& shortcut:{QKeySequence(QKeySequence::Open),QKeySequence("Ctrl+Return")})
                     CHECK(std::any_of(constActions.cbegin(),constActions.cend(),[&](QAction* action){return action->shortcut()==shortcut;}));
                 // Sample both rows of the rendered stroke against adjacent pixels.
                 const auto image=w.grab().toImage();
@@ -174,11 +174,14 @@ int main(int argc,char** argv) {
     button("editCase")->click();
     auto form=w.findChild<QWidget*>("caseForm");
     CHECK(form && form->isVisible() && !app.activeModalWidget());
-    CHECK(form->findChild<QLineEdit*>("caseName") && form->findChild<QComboBox*>("caseInstruction"));
+    auto caseName=form->findChild<QLineEdit*>("caseName");
+    auto caseInstr=form->findChild<QComboBox*>("caseInstruction");
+    CHECK(caseName && !caseName->isVisible() && caseInstr && !caseInstr->isVisible());
     capture(&w,"case-editor");
     auto cancel=w.findChild<QPushButton*>("caseFormCancel");
-    CHECK(cancel && cancel->isVisible());
-    cancel->click();
+    auto applyCase=w.findChild<QPushButton*>("caseFormApply");
+    CHECK(cancel && !cancel->isVisible() && applyCase && !applyCase->isVisible());
+    button("caseTabPreview")->click();
     CHECK(!form->isVisible());
     button("simulate")->click();
     auto runPage=w.findChild<QWidget*>("runPage");
@@ -204,8 +207,6 @@ int main(int argc,char** argv) {
     table->selectRow(1);
     if (measure) {
         clock.restart();
-        button("draft")->click();
-        CHECK(QTest::qWaitFor([&]{return !w.loading();},10000));
         const auto saved=clock.nsecsElapsed();
         clock.restart();
         CHECK(inspect("preview","review"));
@@ -229,7 +230,8 @@ int main(int argc,char** argv) {
     button("density")->click();
     button("theme")->click();
     button("theme")->click();
-    CHECK(w.close() && cfg.open(QIODevice::ReadOnly) && cfg.readAll()==draft);
+    CHECK(w.close() && cfg.open(QIODevice::ReadOnly) &&
+          !QJsonDocument::fromJson(cfg.readAll()).object().value("gui")["draft"].toBool());
     CHECK(!QFileInfo::exists(root+"/tb/tests/tc_inc_demo.sv"));
     CHECK(fits);
     return 0;

@@ -25,6 +25,10 @@ public:
     QString sourceSignal() const {return original.value("sig").toString();}
     QString sourceProject() const {return root;}
     QJsonValue sourceRevision() const {return originalRevision;}
+    void advanceRevision(const QJsonValue& from,const QJsonValue& to) {
+        if (revision==from) revision=to;
+        if (originalRevision==from) originalRevision=to;
+    }
     void addSignal();
     bool configureSignal(const QString& signal);
     bool editing() const {return !root.isEmpty() && dirty;}

@@ -366,8 +366,9 @@ bool checkNotice(const QString& root,bool draft,bool dirty,bool stale) {
                 if (label->isVisible()) text+=label->text();
             return text.contains("磁盘 SV") && text.contains("运行时判定") &&
                    text.contains(rule) && !text.contains("已复用") &&
-                   text.contains("已保存草稿")==draft && text.contains("采样")==draft &&
-                   text.contains("未保存的编辑")==dirty && text.contains("外部变化")==stale &&
+                   text.contains("有修改尚未回写")==(draft || dirty) &&
+                   text.contains("采样")==draft &&
+                   text.contains("外部变化")==stale &&
                    text.contains("已同步")==!pending && ack->isVisible()==pending &&
                    !ack->isChecked() && start->isEnabled()==!pending;
         };

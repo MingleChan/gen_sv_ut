@@ -197,7 +197,16 @@ int main(int argc,char** argv) {
     QTest::qWait(50);
     visible.feed("chunk two [DIFF] dout | EXP: 1 | ACT: 0\n");
     QTest::qWait(50);
-    visible.feed("chunk three PASS\n0 error, 0 warning(s)\nErrors: 0\nWarnings=0\nreal ERROR here\n");
+    visible.feed("chunk three PASS\n"
+                 "0 error, 0 warning(s)\n"
+                 "Errors: 0\n"
+                 "Warnings=0\n"
+                 "Warning-[PORT-WIDTH-MISMATCH]: Port width mismatch on din\n"
+                 "Warning: Latch inferred for signal err_i\n"
+                 "[WARN] fail_cnt threshold reached\n"
+                 "UVM_WARNING @ 100ns: error_flag asserted\n"
+                 "INFO: interrupt signal err_o = 0\n"
+                 "real ERROR here\n");
     visible.finish();
     QTest::qWait(40);
     CHECK(cleared.tail.contains("[SVUT_RUN_V1] "));
@@ -205,12 +214,26 @@ int main(int argc,char** argv) {
     bool hasDout=false;
     for (int i=0;i<issues->topLevelItemCount();++i) hasDout|=issues->topLevelItem(i)->text(1)=="dout";
     CHECK(hasDout);
+    // Verify issues table top position inside visible pane stays anchored regardless of row count.
+    const int issuesTopWithMany=issues->mapTo(&visible,QPoint{}).y();
+    CHECK(issuesTopWithMany>=0);
     auto* chipAll=visible.findChild<QPushButton*>("consoleFilterAll");
     auto* chipErr=visible.findChild<QPushButton*>("consoleFilterErr");
-    CHECK(chipAll && chipErr);
+    auto* chipWarn=visible.findChild<QPushButton*>("consoleFilterWarn");
+    CHECK(chipAll && chipErr && chipWarn);
     chipErr->click();
     QTest::qWait(20);
     CHECK(console->toPlainText().trimmed()=="chunk two [DIFF] dout | EXP: 1 | ACT: 0\nreal ERROR here");
+    chipWarn->click();
+    QTest::qWait(20);
+    const auto warnText=console->toPlainText();
+    CHECK(warnText.contains("Warning-[PORT-WIDTH-MISMATCH]") &&
+          warnText.contains("Warning: Latch inferred") &&
+          warnText.contains("[WARN] fail_cnt") &&
+          warnText.contains("UVM_WARNING") &&
+          !warnText.contains("real ERROR here") &&
+          !warnText.contains("Warnings=0") &&
+          !warnText.contains("0 warning(s)"));
     chipAll->click();
     QTest::qWait(20);
     const auto allLines=console->toPlainText().split('\n',Qt::SkipEmptyParts);

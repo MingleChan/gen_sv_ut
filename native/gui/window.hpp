@@ -47,7 +47,7 @@ struct Recovery;
 struct RunRecord;
 struct Jump;
 struct CaseModelView;
-enum class Operation { Open, Poll, Draft, Preview, Restore, Resolve, Apply };
+enum class Operation { Open, Poll, Draft, Discard, Preview, Restore, Resolve, Apply };
 class Window final : public QMainWindow {
 public:
     Window();
@@ -64,6 +64,12 @@ private:
     bool discardChanges(std::function<void()> saved);
     void perform(Operation operation,const QString& dir,std::shared_ptr<Pending> pending={},
                  std::function<void()> completed={});
+    void scheduleAutoDraft();
+    void runAutoDraft();
+    void flushAutoDraftSync();
+    QTimer* autoDraftTimer=nullptr;
+    bool autoDraftInFlight=false, autoDraftDirty=false;
+    std::function<void()> afterAutoDraft;
     enum class ReviewState { Idle, Preparing, Ready, Empty, Stale, Applying, Done, Error, Cancelled };
     struct ReviewSession {
         quint64 id=0, editEpoch=0;

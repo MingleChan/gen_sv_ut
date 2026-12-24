@@ -1,5 +1,6 @@
 #include "sim/sim.hpp"
 #include "core/project.hpp"
+#include "core/sv_text.hpp"
 #include <fstream>
 #include <iostream>
 #ifdef __linux__
@@ -67,11 +68,19 @@ int compile(const Args& command) {
         return 0;
     }
     fs::remove(stamp);
+    for (size_t i=1;i+1<command.size();++i) {
+        if (command[i]=="-covdir") {
+            std::error_code ignored;
+            const auto covdir=cwd/sv::path_from_utf8(command[i+1]);
+            fs::remove_all(covdir,ignored);
+            fs::remove_all(covdir.parent_path()/".comp_base.cdb",ignored);
+        }
+    }
     const int rc=execute(command);
     if (rc) return rc;
     const auto initial=revision(output,false);
     const auto built=executable_id(output);
-    if (built.empty() || built==before)
+    if (built.empty() || (!key.empty() && built==before))
         throw std::runtime_error("Compiler did not publish a fresh executable uvsim");
     if (!key.empty()) {
         if (fingerprint(cwd,command)!=key)

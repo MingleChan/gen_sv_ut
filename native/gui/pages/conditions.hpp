@@ -36,6 +36,13 @@ public:
     bool hasSamplingDraft() const;
     QString firstPendingInstruction() const;
     void clearNotice() {showMessage({});}
+    void advanceRevision(const QJsonValue& from,const QJsonValue& to) {
+        if (revision==from) revision=to;
+        if (previewRevision==from) previewRevision=to;
+        for (auto& perProject : drafts)
+            for (auto& d : perProject)
+                if (d.base.revision==from) d.base.revision=to;
+    }
 protected:
     void resizeEvent(QResizeEvent*) override;
 private:

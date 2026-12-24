@@ -199,8 +199,46 @@ inline bool matchCiAt(const QChar* data,qsizetype n,qsizetype pos,const char* lo
         if (asciiLower(data[pos+i].unicode())!=static_cast<ushort>(lowerLit[i])) return false;
     return true;
 }
+inline bool asciiAlpha(ushort u) {
+    return (u>='a' && u<='z') || (u>='A' && u<='Z');
+}
+// True when the keyword occurrence at [pos,end) is only a zero-count summary
+// such as "0 error(s)", "errors: 0", "Errors=0", "Error count: 0" or "no error".
+inline bool zeroCountKeyword(const QChar* d,qsizetype n,qsizetype pos,qsizetype end) {
+    auto isDigit=[](ushort u){ return u>='0' && u<='9'; };
+    while (end<n && asciiWord(d[end].unicode())) ++end;
+    if (end+2<n && d[end].unicode()=='(' && asciiLower(d[end+1].unicode())=='s' && d[end+2].unicode()==')') end+=3;
+    qsizetype j=end;
+    while (j<n && d[j].unicode()==' ') ++j;
+    // Optional "count" between keyword and ':' / '=' (e.g. "Error count: 0")
+    if (j+5<=n && matchCiAt(d,n,j,"count",5) && (j+5==n || !asciiWord(d[j+5].unicode()))) {
+        j+=5;
+        while (j<n && d[j].unicode()==' ') ++j;
+    }
+    // after: [ ]*[:=][ ]*0+ (not followed by another digit/'.')
+    if (j<n && (d[j].unicode()==':' || d[j].unicode()=='=')) {
+        ++j;
+        while (j<n && d[j].unicode()==' ') ++j;
+        qsizetype k=j;
+        while (k<n && d[k].unicode()=='0') ++k;
+        if (k>j && (k==n || (!isDigit(d[k].unicode()) && d[k].unicode()!='.'))) return true;
+    }
+    // before: "0 " / "00 " preceded by a non-word char
+    qsizetype i=pos;
+    while (i>0 && d[i-1].unicode()==' ') --i;
+    if (i<pos && i>0 && d[i-1].unicode()=='0') {
+        qsizetype k=i;
+        while (k>0 && d[k-1].unicode()=='0') --k;
+        if (k==0 || (!asciiWord(d[k-1].unicode()) && d[k-1].unicode()!='.')) return true;
+    }
+    // "no error(s)" / "without errors"
+    if (i<pos && i>=2 && asciiLower(d[i-1].unicode())=='o' && asciiLower(d[i-2].unicode())=='n' &&
+        (i==2 || !asciiWord(d[i-3].unicode()))) return true;
+    if (i<pos && i>=7 && matchCiAt(d,n,i-7,"without",7) && (i==7 || !asciiWord(d[i-8].unicode()))) return true;
+    return false;
+}
 // Exact single-pass equivalent of \b(error|fatal|warning|timeout|fail|unchecked)\b (case-insensitive)
-// combined with exact detection of all rare markers in one pass.
+// combined with exact detection of all rare markers in one pass (ignoring zero-count summaries).
 struct LineScan {
     bool hasTasksEq=false;
     bool hasSeedEq=false;
@@ -239,11 +277,11 @@ inline LineScan scanLineFast(QStringView line) {
             if (u=='T' && i+22<=n && d[i+1].unicode()=='r' && matchExactAt(d,n,i,"Trigger Input Snapshot",22))
                 s.hasTriggerSnapshot=true;
             const ushort lo=asciiLower(u);
-            if (lo=='e' && matchWordAt(d,n,i,"error",5)) s.hasDiagWord=true;
+            if (lo=='e' && matchWordAt(d,n,i,"error",5) && !zeroCountKeyword(d,n,i,i+5)) s.hasDiagWord=true;
             else if (lo=='f') {
-                if (matchWordAt(d,n,i,"fail",4)) { s.hasDiagWord=true; s.hasFail=true; }
-                else if (matchWordAt(d,n,i,"fatal",5)) s.hasDiagWord=true;
-            } else if (lo=='w' && matchWordAt(d,n,i,"warning",7)) s.hasDiagWord=true;
+                if (matchWordAt(d,n,i,"fail",4) && !zeroCountKeyword(d,n,i,i+4)) { s.hasDiagWord=true; s.hasFail=true; }
+                else if (matchWordAt(d,n,i,"fatal",5) && !zeroCountKeyword(d,n,i,i+5)) s.hasDiagWord=true;
+            } else if (lo=='w' && matchWordAt(d,n,i,"warning",7) && !zeroCountKeyword(d,n,i,i+7)) s.hasDiagWord=true;
             else if (lo=='t' && matchWordAt(d,n,i,"timeout",7)) { s.hasDiagWord=true; s.hasTimeout=true; }
             else if (lo=='u' && matchWordAt(d,n,i,"unchecked",9)) { s.hasDiagWord=true; s.hasUnchecked=true; }
         }
@@ -251,60 +289,130 @@ inline LineScan scanLineFast(QStringView line) {
     }
     return s;
 }
-// True when the keyword occurrence at [pos,end) is only a zero-count summary
-// such as "0 error(s)", "errors: 0", "Errors=0" or "no error".
-inline bool zeroCountKeyword(const QChar* d,qsizetype n,qsizetype pos,qsizetype end) {
-    auto isDigit=[](ushort u){ return u>='0' && u<='9'; };
-    // extend over the rest of the word and an optional "(s)"
-    while (end<n && asciiWord(d[end].unicode())) ++end;
-    if (end+2<n && d[end].unicode()=='(' && d[end+1].unicode()=='s' && d[end+2].unicode()==')') end+=3;
-    // after: [ ]*[:=]?[ ]*0+ (not followed by another digit/'.' digit)
-    qsizetype j=end;
-    while (j<n && d[j].unicode()==' ') ++j;
-    if (j<n && (d[j].unicode()==':' || d[j].unicode()=='=')) {
-        ++j;
-        while (j<n && d[j].unicode()==' ') ++j;
-        qsizetype k=j;
-        while (k<n && d[k].unicode()=='0') ++k;
-        if (k>j && (k==n || (!isDigit(d[k].unicode()) && d[k].unicode()!='.'))) return true;
+struct ConsoleLevel {
+    bool isError=false;
+    bool isWarning=false;
+};
+inline ConsoleLevel classifyConsoleLine(QStringView line) {
+    const QChar* d=line.data();
+    const qsizetype n=line.size();
+    bool hasExplicitErr=false, hasExplicitWarn=false;
+    bool hasErrWord=false, hasWarnWord=false;
+    auto isTagTail=[&](qsizetype end) {
+        if (end>=n) return false;
+        const ushort u=d[end].unicode();
+        if (u==':' || u==']') return true;
+        if (u=='-' && end+1<n && d[end+1].unicode()=='[') return true;
+        if (u==' ' && end+1<n && (d[end+1].unicode()==':' || d[end+1].unicode()=='-')) return true;
+        return false;
+    };
+    auto matchTok=[&](qsizetype pos,const char* lit,qsizetype len) {
+        return matchCiAt(d,n,pos,lit,len) && (pos+len==n || !asciiWord(d[pos+len].unicode()));
+    };
+    auto onlyPrefixBefore=[&](qsizetype pos) {
+        for (qsizetype k=0;k<pos;++k) if (asciiAlpha(d[k].unicode())) return false;
+        return true;
+    };
+    for (qsizetype i=0;i<n;++i) {
+        const ushort u=d[i].unicode();
+        const ushort lo=asciiLower(u);
+        if (u=='[') {
+            if (matchCiAt(d,n,i,"[diff]",6) || matchCiAt(d,n,i,"[scb mismatch]",14) ||
+                matchCiAt(d,n,i,"[error]",7) || matchCiAt(d,n,i,"[err]",5) ||
+                matchCiAt(d,n,i,"[fail]",6) || matchCiAt(d,n,i,"[fatal]",7)) {
+                hasExplicitErr=true;
+                hasErrWord=true;
+            } else if (matchCiAt(d,n,i,"[warn]",6) || matchCiAt(d,n,i,"[warning]",9)) {
+                hasExplicitWarn=true;
+                hasWarnWord=true;
+            }
+            continue;
+        }
+        if (u=='*' && i+2<n && d[i+2].unicode()==',' && (i==0 || !asciiWord(d[i-1].unicode()))) {
+            const ushort code=asciiLower(d[i+1].unicode());
+            if (code=='e' || code=='f') { hasExplicitErr=true; hasErrWord=true; }
+            else if (code=='w') { hasExplicitWarn=true; hasWarnWord=true; }
+            continue;
+        }
+        if (!asciiAlpha(u) || (i>0 && asciiAlpha(d[i-1].unicode()))) continue;
+        // Warning keywords
+        if (lo=='w') {
+            qsizetype len=0;
+            if (matchTok(i,"warnings",8)) len=8;
+            else if (matchTok(i,"warning",7)) len=7;
+            else if (matchTok(i,"warn",4)) len=4;
+            if (len && !zeroCountKeyword(d,n,i,i+len)) {
+                hasWarnWord=true;
+                const bool uvmPref=(i>=4 && matchCiAt(d,n,i-4,"uvm_",4));
+                const bool starPref=(i>=3 && matchExactAt(d,n,i-3,"** ",3));
+                if (isTagTail(i+len) || uvmPref || starPref || onlyPrefixBefore(i))
+                    hasExplicitWarn=true;
+                i+=len-1;
+                continue;
+            }
+        }
+        if (lo=='s' && matchTok(i,"sigint",6)) {
+            hasWarnWord=true;
+            i+=5;
+            continue;
+        }
+        // Error keywords
+        if (lo=='e') {
+            qsizetype len=0;
+            bool strictErr=false;
+            if (matchTok(i,"errors",6)) len=6;
+            else if (matchTok(i,"error",5)) len=5;
+            else if (matchTok(i,"err",3) && (i==0 || !asciiWord(d[i-1].unicode()))) { len=3; strictErr=true; }
+            if (len && !zeroCountKeyword(d,n,i,i+len)) {
+                hasErrWord=true;
+                const bool uvmPref=(i>=4 && matchCiAt(d,n,i-4,"uvm_",4));
+                const bool starPref=(i>=3 && matchExactAt(d,n,i-3,"** ",3));
+                if (isTagTail(i+len) || uvmPref || starPref || (!strictErr && onlyPrefixBefore(i)))
+                    hasExplicitErr=true;
+                i+=len-1;
+                continue;
+            }
+        }
+        if (lo=='f') {
+            qsizetype len=0;
+            bool isFatal=false;
+            if (matchTok(i,"fatal",5)) { len=5; isFatal=true; }
+            else if (matchTok(i,"failures",8)) len=8;
+            else if (matchTok(i,"failure",7)) len=7;
+            else if (matchTok(i,"failed",6)) len=6;
+            else if (matchTok(i,"fail",4)) len=4;
+            if (len && !zeroCountKeyword(d,n,i,i+len)) {
+                hasErrWord=true;
+                const bool tagPref=(i>=4 && matchCiAt(d,n,i-4,"uvm_",4)) ||
+                                   (i>=5 && matchCiAt(d,n,i-5,"test_",5)) ||
+                                   (i>=11 && matchCiAt(d,n,i-11,"simulation ",11)) ||
+                                   (i>=3 && matchExactAt(d,n,i-3,"** ",3));
+                if (isFatal || tagPref || (len==4 && (isTagTail(i+len) || onlyPrefixBefore(i))))
+                    hasExplicitErr=true;
+                i+=len-1;
+                continue;
+            }
+        }
+        if (lo=='m') {
+            qsizetype len=0;
+            if (matchTok(i,"mismatches",10)) len=10;
+            else if (matchTok(i,"mismatch",8)) len=8;
+            if (len && !zeroCountKeyword(d,n,i,i+len)) {
+                hasErrWord=true;
+                i+=len-1;
+                continue;
+            }
+        }
     }
-    // before: "0 " / "00 " preceded by a non-word char
-    qsizetype i=pos;
-    while (i>0 && d[i-1].unicode()==' ') --i;
-    if (i<pos && i>0 && d[i-1].unicode()=='0') {
-        qsizetype k=i;
-        while (k>0 && d[k-1].unicode()=='0') --k;
-        if (k==0 || (!asciiWord(d[k-1].unicode()) && d[k-1].unicode()!='.')) return true;
-    }
-    // "no error(s)" / "without errors"
-    if (i<pos && i>=2 && asciiLower(d[i-1].unicode())=='o' && asciiLower(d[i-2].unicode())=='n' &&
-        (i==2 || !asciiWord(d[i-3].unicode()))) return true;
-    return false;
+    if (hasExplicitWarn && !hasExplicitErr) return {false,true};
+    if (hasExplicitErr && !hasExplicitWarn) return {true,false};
+    return {hasErrWord,hasWarnWord};
 }
 inline bool consoleLineMatches(QStringView line,int mode,QStringView needle) {
     if (mode==1 || mode==2) {
-        const QChar* d=line.data();
-        const qsizetype n=line.size();
-        bool hit=false;
-        for (qsizetype i=0;i<n && !hit;++i) {
-            const ushort lo=asciiLower(d[i].unicode());
-            qsizetype len=0;
-            bool countable=false;
-            if (mode==1) {
-                if (lo=='e' && matchCiAt(d,n,i,"err",3)) { len=3; countable=true; }
-                else if (lo=='f' && matchCiAt(d,n,i,"fail",4)) { len=4; countable=true; }
-                else if (lo=='m' && matchCiAt(d,n,i,"mismatch",8)) { len=8; countable=true; }
-                else if (lo=='[' && matchCiAt(d,n,i,"[diff]",6)) { hit=true; break; }
-            } else {
-                if (lo=='w' && matchCiAt(d,n,i,"warn",4)) { len=4; countable=true; }
-                else if (lo=='s' && matchCiAt(d,n,i,"sigint",6)) { hit=true; break; }
-            }
-            if (len && countable && !zeroCountKeyword(d,n,i,i+len)) hit=true;
-            else if (len) { // skip the rest of this word
-                while (i+1<n && asciiWord(d[i+1].unicode())) ++i;
-            }
-        }
-        if (!hit) return false;
+        const auto level=classifyConsoleLine(line);
+        if (mode==1 && !level.isError) return false;
+        if (mode==2 && !level.isWarning) return false;
     }
     return needle.isEmpty() || line.contains(needle,Qt::CaseInsensitive);
 }
@@ -688,7 +796,8 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         selectionMeta->setObjectName("summary");
         selectionMeta->setAccessibleName("当前诊断的用例和种子");
         selectionMeta->setTextFormat(Qt::PlainText);
-        selectionMeta->setWordWrap(true);
+        selectionMeta->setWordWrap(false);
+        selectionMeta->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
         tools->removeWidget(onlyDiff);
         auto issueHead=new QHBoxLayout;
         issueHead->setSpacing(8);
@@ -702,7 +811,8 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         issues->setColumnWidth(2,70);
         issues->setColumnWidth(3,63);
         issues->setMinimumHeight(68);
-        issues->setMaximumHeight(125);
+        issues->setMaximumHeight(QWIDGETSIZE_MAX);
+        issues->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
         replayNote->setObjectName("runWarning");
         replayNote->setWordWrap(true);
         actions->removeWidget(replayNote);
@@ -730,6 +840,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         auto issueContentLayout=new QVBoxLayout(issueContent);
         issueContentLayout->setContentsMargins(0,0,0,0);
         issueContentLayout->setSpacing(6);
+        issueContentLayout->setAlignment(Qt::AlignTop);
         issueContentLayout->addWidget(issues,1);
         issueContentLayout->addWidget(replayNote);
         issueContentLayout->addLayout(tools);
@@ -737,8 +848,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         resultTerminal->setContentsMargins(0,0,0,0);
         evidence->setMinimumHeight(56);
         resultTerminal->addWidget(evidence,1);
-        issueContentLayout->addLayout(resultTerminal,1);
-        issueContentLayout->setStretchFactor(resultTerminal,0);
+        issueContentLayout->addLayout(resultTerminal,0);
         issueScroll->setWidget(issueContent);
         issueBox->addWidget(issueScroll,1);
         issueBox->addLayout(actions);
@@ -1099,7 +1209,7 @@ void Diagnostics::updatePresentation() {
         resultsCard->setVisible(true);
         const bool liveIssues=liveView && !record.issues.empty() && !queueView;
         issueCard->setVisible(!queueView || !liveView || liveIssues);
-        issues->setMaximumHeight(liveIssues?QWIDGETSIZE_MAX:145);
+        issues->setMaximumHeight(QWIDGETSIZE_MAX);
         file->setVisible(!liveView && !file->text().isEmpty());
         if (liveIssues) {
             selectionTitle->setText("编译与失败诊断");
@@ -1117,7 +1227,7 @@ void Diagnostics::updatePresentation() {
         // before the first result, and while reading the original evidence.
         const bool liveIssues=liveView && !record.issues.empty() && !queueView && !haveResults;
         issueCard->setVisible(!liveView || liveIssues);
-        issues->setMaximumHeight(liveIssues?QWIDGETSIZE_MAX:145);
+        issues->setMaximumHeight(QWIDGETSIZE_MAX);
         file->setVisible(!liveView && !file->text().isEmpty());
         if (liveIssues) {
             selectionTitle->setText("编译与失败诊断");
@@ -1384,10 +1494,10 @@ void Diagnostics::openSelectedLogFile() {
     connect(search,&QLineEdit::textChanged,&dialog,[&]{ applyFilter(); });
 
     // Auto-locate first failure/error line on open
-    static const QRegularExpression firstErrRe(R"((\[SCB|\[DIFF\]|FAIL|Error:|ERROR))",QRegularExpression::CaseInsensitiveOption);
     int firstErrLine=0;
     for (int i=0;i<allLines.size();++i) {
-        if (firstErrRe.match(allLines[i]).hasMatch()) { firstErrLine=i+1; break; }
+        if (allLines[i].contains(QLatin1String("[SCB"),Qt::CaseInsensitive) ||
+            consoleLineMatches(allLines[i],1,QStringView())) { firstErrLine=i+1; break; }
     }
     if (firstErrLine>0) QTimer::singleShot(0,&dialog,[view,firstErrLine]{ locate(view,firstErrLine); });
 

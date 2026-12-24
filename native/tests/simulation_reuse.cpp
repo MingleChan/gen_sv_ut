@@ -62,9 +62,9 @@ void exercise(QDialog* panel, const QString& project,const QString& rtl) {
     run("all",false);
     replace(rtl,"din +","din -");
     run("sim",true);
-    run("comp",true);
+    run("comp",false); // unchanged inputs: comp reuses verified uvsim
     run("sim",false);
-    replace(sim+"uvsim","executed=3.","executed=0.");
+    replace(sim+"uvsim","executed=2.","executed=0.");
     run("sim",true);
     const auto env=project+"/tb/env/";
     write(env+"dut_txn.sv",read(env+"dut_txn.sv")+"\n"+char(96)+"include \"extra.svh\"\n");
@@ -88,11 +88,11 @@ void exercise(QDialog* panel, const QString& project,const QString& rtl) {
     stop->click();
     wait();
     require(state->text().contains("已停止"),"preflight cancel");
-    run("sim",true);
+    run("sim",false); // inputs unchanged: comp verifies and reuses uvsim
 
     for (auto selected:{"fast","normal"}) {
         mode->setCurrentText(selected);
-        run("sim",true);
+        run("sim",false);
         run("sim",false);
         replace(rtl,"din -","din +");
         run("sim",true);
@@ -124,8 +124,10 @@ void exercise(QDialog* panel, const QString& project,const QString& rtl) {
     }
     mode->setCurrentText("debug");
     run("sim",true);
+    run("all",false); // debug mode reuses uvsim when sources/options/db are unchanged
     mode->setCurrentText("coverage");
     run("sim",true);
+    run("all",false); // coverage mode reuses uvsim when sources/options/cdb are unchanged
     mode->setCurrentText("normal");
     run("sim",true);
     run("sim",false);

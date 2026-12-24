@@ -524,15 +524,15 @@ Window::Window() {
     bar->addWidget(topRedo,0,Qt::AlignVCenter);
     version=label("version");
     bar->addWidget(version,0,Qt::AlignVCenter);
-    save=new QPushButton("保存草稿");
+    save=new QPushButton("保存草稿",this);
     save->setObjectName("draft");
     save->setMinimumWidth(82);
     save->setProperty("compactTop",true);
+    save->hide();
     preview=new QPushButton("审阅回写");
     preview->setObjectName("preview");
     preview->setMinimumWidth(82);
     preview->setProperty("compactTop",true);
-    bar->addWidget(save);
     bar->addWidget(preview);
     auto simulateButton=new QPushButton("运行与结果");
     simulateButton->setObjectName("simulate");
@@ -1029,7 +1029,6 @@ Window::Window() {
         });
         return action;
     };
-    fileAction("保存草稿",save,QKeySequence::Save);
     fileAction("审阅回写…",preview,QKeySequence("Ctrl+Return"));
     auto refresh=projectMenu->addAction("重新读取工程",reload,&QPushButton::click);
     refresh->setShortcut(QKeySequence::Refresh);
@@ -1094,7 +1093,7 @@ Window::Window() {
     });
     helpMenu->addAction("快捷键速查…",this,&Window::showShortcutsDialog);
     helpMenu->addAction("验证工作台说明",this,[this]{
-        report("打开工程 → 配置端口、指令和激励 → 选择用例 → 运行与结果。保存草稿不会修改磁盘 SV。");
+        report("打开工程 → 配置端口、指令和激励 → 选择用例 → 运行与结果。GUI 修改自动暂存，审阅回写确认后更新磁盘 SV。");
     });
     const std::array<Page,4> pagesToOpen{Ports,Instructions,Stimulus,Cases};
     for (int i=0;i<4;++i) connect(overview->step(i),&QPushButton::clicked,this,[this,page=pagesToOpen[i]]{selectPage(page);});
@@ -1392,9 +1391,13 @@ public:
         detailHeader->addWidget(label("运行详情","module"));
         detailHeader->addWidget(identity=label({},"summary"),1);
         identity->setObjectName("runHistoryIdentity");
+        identity->setWordWrap(false);
+        identity->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
         detail->addLayout(detailHeader);
         compareNotice=label("没有可比较的上次回归","summary");
         compareNotice->setObjectName("runHistoryCompareStatus");
+        compareNotice->setWordWrap(false);
+        compareNotice->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
         detail->addWidget(compareNotice);
         tabs=new QTabWidget;
         tabs->setObjectName("runHistoryTabs");
@@ -1404,16 +1407,20 @@ public:
         auto taskLayout=new QVBoxLayout(detailPage);
         taskLayout->setContentsMargins(0,4,0,0);
         taskLayout->setSpacing(4);
-        auto taskTools=new QHBoxLayout;
+        auto* taskBar=new QWidget;
+        taskBar->setFixedHeight(32);
+        auto taskTools=new QHBoxLayout(taskBar);
+        taskTools->setContentsMargins(0,0,0,0);
         taskTools->addWidget(taskCount=label({},"summary"),1);
         taskCount->setObjectName("runHistoryTaskCount");
+        taskCount->setWordWrap(false);
         moreTasks=button("加载更多任务","runHistoryMoreTasks");
         nextFailure=button("定位未通过","runHistoryNextFailure");
         nextFailure->setToolTip("从当前任务向后查找未通过项，包含尚未展开的任务");
         nextFailure->setAccessibleName("定位下一个未通过的任务");
         taskTools->addWidget(nextFailure);
         taskTools->addWidget(moreTasks);
-        taskLayout->addLayout(taskTools);
+        taskLayout->addWidget(taskBar);
         auto evidenceSplit=new WorkspaceSplit("historyTaskEvidence");
         evidenceSplit->setHandleWidth(12);
         // The navigation actions stay reachable even if a short window
@@ -1741,10 +1748,12 @@ private:
         }
         preserveBaseline.clear();
         comparisonPending=tabs->currentIndex()!=1;
-        // Do not materialize thousands of invisible comparison rows when
-        // selecting a run to read its logs.
-        compareNotice->setVisible(e && !baseline->count());
-        compareNotice->setText("没有可比较的上次回归");
+        // Keep compareNotice visible with fixed single-line height so tabs and
+        // inner table headers never shift vertically when switching records.
+        compareNotice->setVisible(true);
+        compareNotice->setText(!e?QString("选择运行记录查看详情"):
+                               baseline->count()?QString("可与更早回归进行对比（共 %1 条可比基准）").arg(baseline->count()):
+                               QString("没有可比较的上次回归"));
         if (!comparisonPending) renderComparison();
     }
     void appendTasks() {
@@ -2350,7 +2359,7 @@ void Window::refreshDetails() {
         "先应用通用约束，再叠加用例级信号覆盖。",
         "自定义信号在用例页设置；参考模型仅在指令页编辑。",
         "默认参数供单次运行使用。仿真读取磁盘上的 SV 文件。",
-        "保存草稿只更新配置，预览回写后确认才更新 SV。",
+        "GUI 修改自动暂存，审阅回写确认后才会更新 SV。",
         "参数值可能参与位宽表达式。请以完整 RTL 声明为准。",
         "回归历史保留原始日志和实际运行的用例、种子。"};
     static const QStringList links{"查看激励","查看关联用例","查看端口","查看指令首拍","运行与结果","审阅回写","查看端口","运行与结果"};
@@ -2587,9 +2596,10 @@ void Window::initEditing(QVBoxLayout* body) {
     // The stack emits cleanChanged during destruction, after the central
     // widget may be gone. Tie the callback to the status label's lifetime.
     connect(history,&QUndoStack::cleanChanged,status,[this](bool clean){
-        setWindowModified(!clean);
+        setWindowModified(!clean || document.value("gui")["draft"].toBool());
         updateVersion();
-        report(clean?"无未保存的编辑":"有未保存的编辑    Ctrl+S 保存草稿    Ctrl+Enter 预览回写");
+        if (!clean) report("已自动暂存修改    Ctrl+Enter 审阅回写");
+        else if (!document.value("gui")["draft"].toBool()) report("当前配置已与磁盘 SV 同步");
     });
     connect(add,&QPushButton::clicked,this,[this]{
         if (currentPage()==Stimulus && stimulusPanel) stimulusPanel->addSignal();
@@ -3290,7 +3300,7 @@ void Window::showShortcutsDialog() {
     tree->header()->setStretchLastSection(true);
     const QList<QPair<QString,QString>> rows{
         {"Ctrl+K","打开全局命令面板（跳转页面、端口、指令、用例或直写文件）"},
-        {"Ctrl+S","保存工作区草稿；在 rtl.f / Makefile 编辑器中直接保存落盘"},
+        {"Ctrl+S","在 rtl.f / Makefile 编辑器中直接保存落盘"},
         {"Ctrl+Enter","前往回写审阅并查看最新差异"},
         {"Ctrl+J","跳转到运行与结果页面"},
         {"Ctrl+Z / Ctrl+Y","在表格中撤销 / 重做修改（或点击顶栏 ↩ / ↪）"},
@@ -3328,8 +3338,6 @@ void Window::openCommandPalette() {
     entries.push_back({"切换主题（浅色 / 深色 / 跟随系统）","快捷操作","theme dark light 主题 深色 浅色 系统",[this]{ themeButton->click(); }});
     if (auto* d=findChild<QPushButton*>("density"))
         entries.push_back({"切换表格行高密度","快捷操作","density compact 紧凑 标准 行高",[d]{ d->click(); }});
-    if (save->isEnabled())
-        entries.push_back({"保存草稿  (Ctrl+S)","快捷操作","save draft 保存 草稿",[this]{ save->click(); }});
     if (preview->isEnabled())
         entries.push_back({"审阅回写差异  (Ctrl+Enter)","快捷操作","preview review diff 审阅 回写 差异",[this]{ preview->click(); }});
     if (!root.isEmpty()) {

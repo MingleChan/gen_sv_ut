@@ -131,16 +131,16 @@ comp:
 	@mkdir -p $(LOG_DIR)
 ifeq ($(COV), 1)
 	@mkdir -p $(COV_DIR)
-	@rm -rf $(COV_DIR)/uvs.cdb $(COV_DIR)/.comp_base.cdb
 endif
-ifeq ($(MODE)$(WAVE)$(COV)$(strip $(DPI_SRCS)),fast00)
-	$(PYTHON) uvs_tools.py $(UVS) $(COMP_OPTS)
-else
-	@rm -f .uvs-key
-	$(UVS) $(COMP_OPTS)
+ifeq ($(WAVE), 1)
+	@find . -maxdepth 1 \( -name '*.db' -o -name '*.ddb' \) | grep -q . || rm -f .uvs-key
 endif
 ifeq ($(COV), 1)
-	@cp -a $(COV_DIR)/uvs.cdb $(COV_DIR)/.comp_base.cdb
+	@[ -e "$(COV_DIR)/uvs.cdb" ] && [ -e "$(COV_DIR)/.comp_base.cdb" ] || rm -f .uvs-key
+endif
+	$(PYTHON) uvs_tools.py $(UVS) $(COMP_OPTS)
+ifeq ($(COV), 1)
+	@if [ ! -e "$(COV_DIR)/.comp_base.cdb" ]; then cp -a $(COV_DIR)/uvs.cdb $(COV_DIR)/.comp_base.cdb; fi
 endif
 
 # run 作为 sim 的别名

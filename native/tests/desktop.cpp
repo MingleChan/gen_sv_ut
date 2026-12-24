@@ -209,7 +209,7 @@ int main(int argc,char** argv) {
                   "stim":[{"sig":"din","typ":"fixed","val":"1"}],"run":{"seed":"42"}}})");
     cfg.close();
     window.openProject(root);
-    CHECK(wait() && status->text().contains("草稿"));
+    CHECK(wait() && status->text().contains("待回写"));
     window.selectPage(svut::desktop::Instructions);
     CHECK(model->index(0,0).data().toString()=="add");
     window.selectPage(svut::desktop::Stimulus);
@@ -231,7 +231,7 @@ int main(int argc,char** argv) {
     const auto original=content(proto);
     window.resize(1180,810);
     app.processEvents();
-    CHECK(window.findChild<QLabel*>("version")->text().contains("草稿"));
+    CHECK(window.findChild<QLabel*>("version")->text().contains("待回写"));
     CHECK(window.findChild<QMenu*>("projectMenu")->actions().size()>=8);
     const auto height=table->verticalHeader()->defaultSectionSize();
     button("density")->click();
@@ -250,7 +250,7 @@ int main(int argc,char** argv) {
     for (int i=0;i<3;++i) {
         button("theme")->click();
         app.processEvents();
-        CHECK(nav->currentRow()==currentPage && version->text().contains("草稿"));
+        CHECK(nav->currentRow()==currentPage && version->text().contains("待回写"));
         const auto pixels=version->grab().toImage();
         const bool dark=pixels.pixelColor(0,0).lightness()<128;
         CHECK(version->palette().color(QPalette::WindowText)==QColor(dark?"#FBBF24":"#B45309"));
@@ -415,12 +415,12 @@ int main(int argc,char** argv) {
     CHECK(model->rowCount()==2 && window.findChild<QLabel*>("caseFormError")->text().contains("同名"));
     button("caseFormCancel")->click();
     CHECK(model->rowCount()==2 && button("preview")->isEnabled());
-    button("draft")->click();
-    const auto waited=wait();
-    if (!waited || !history->isClean() || content(proto)!=original)
-        qWarning().noquote()<<window.findChild<QLabel*>("status")->text();
-    CHECK(waited && history->isClean() && content(proto)==original);
-    CHECK(QJsonDocument::fromJson(content(cfg.fileName())).object().value("gui")["draft"].toBool());
+    CHECK(!button("draft")->isVisible());
+    CHECK(QTest::qWaitFor([&]{
+        const auto obj=QJsonDocument::fromJson(content(cfg.fileName())).object().value("gui").toObject();
+        return content(proto)==original && obj["draft"].toBool() &&
+               QJsonDocument(obj).toJson().contains("exp_txn.dout = in_txn.din;");
+    },5000));
     const auto testcase=root+"/tb/tests/tc_sample.sv";
     auto write=[](const QString& path,const QByteArray& bytes) {
         QFile file(path);
@@ -469,7 +469,6 @@ int main(int argc,char** argv) {
         if (!(accept?click(apply):click(pane->findChild<QPushButton*>("reviewCancel")))) return false;
         return wait();
     };
-    CHECK(review(false) && !QFile::exists(testcase) && content(proto)==original);
     CHECK(review(true,false,true));
     CHECK(status->text().contains("冲突") && !QFile::exists(testcase) && content(cfg.fileName())==draft);
     CHECK(content(proto)==original+"// other editor\n" && write(proto,original));
@@ -497,27 +496,32 @@ int main(int argc,char** argv) {
     };
     CHECK(external('1','2'));
     CHECK(QTest::qWaitFor([&]{return sample->text()=="din[2]";},5000));
+    // Edit latency, preview review, and cancel writeback -> GUI edit must revert back to disk SV.
+    CHECK(model->setData(model->index(0,2),"2"));
+    CHECK(model->index(0,2).data().toString()=="2");
+    button("preview")->click();
+    auto* reviewPane=window.findChild<QWidget*>("reviewPage");
+    CHECK(reviewPane && QTest::qWaitFor([&]{
+        auto* files=reviewPane->findChild<QTableWidget*>("reviewTable");
+        auto* cancelBtn=reviewPane->findChild<QPushButton*>("reviewCancel");
+        return reviewPane->isVisible() && !window.loading() && files && files->rowCount()>=1 &&
+               cancelBtn && cancelBtn->isVisible() && cancelBtn->isEnabled();
+    },10000));
+    QTest::mouseClick(reviewPane->findChild<QPushButton*>("reviewCancel"),Qt::LeftButton);
+    CHECK(wait());
+    window.selectPage(svut::desktop::Instructions);
+    CHECK(model->index(0,2).data().toString()!="2");
+    CHECK(!QJsonDocument::fromJson(content(cfg.fileName())).object().value("gui")["draft"].toBool());
     CHECK(model->setData(model->index(0,1),"4"));
     CHECK(external('2','3'));
     CHECK(QTest::qWaitFor([&]{return status->text().contains("磁盘");},5000));
     CHECK(model->index(0,1).data().toString()=="4");
     auto saved=content(cfg.fileName());
-    button("draft")->click();
-    CHECK(wait() && status->text().contains("Stale") && saved==content(cfg.fileName()));
-    CHECK(!history->isClean());
     button("copyConfig")->click();
     CHECK(QJsonDocument::fromJson(QApplication::clipboard()->text().toUtf8()).object()
           .value("gui")["instrs"].toArray().at(0)["beats"]=="4");
-    // Leave the undo stack dirty to exercise shutdown after discarding edits.
     const auto beforeClose=content(proto);
-    bool discarded=false;
-    QTimer::singleShot(0,[&]{
-        if (auto box=qobject_cast<QMessageBox*>(app.activeModalWidget())) {
-            discarded=true;
-            box->button(QMessageBox::Discard)->click();
-        }
-    });
-    CHECK(window.close() && discarded && !window.isVisible());
+    CHECK(window.close() && !window.isVisible());
     CHECK(saved==content(cfg.fileName()) && beforeClose==content(proto));
 
     return 0;

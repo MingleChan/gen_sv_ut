@@ -54,9 +54,7 @@ QString diskNotice(const QJsonObject& gui,const QJsonObject& meta,bool dirty,boo
     if (stale) parts<<"读取当前磁盘 SV，外部变化待核对";
     else if (dirty || draft) parts<<"读取回写前的磁盘 SV";
     else parts<<"读取当前磁盘 SV，已同步"<<"以下参数仅用于本次运行";
-    if (draft && dirty) parts<<"已保存草稿和未保存的编辑均未回写";
-    else if (draft) parts<<"已保存草稿未回写";
-    else if (dirty) parts<<"未保存的编辑不参与 SV 编译";
+    if (draft || dirty) parts<<"有修改尚未回写到 SV";
     if (dirty || draft) {
         const auto proto=meta["proto_snapshot"].toObject();
         const auto unknown=meta["proto_unparsed"].toObject();
@@ -79,13 +77,13 @@ QString diskNotice(const QJsonObject& gui,const QJsonObject& meta,bool dirty,boo
 
 QString buildNotice(const QString& target,const QString& mode) {
     if (target=="regress")
-        return "运行时判定  ·  由工程的 make regress 规则决定编译或复用。默认先执行 comp，仅 fast 关闭波形和覆盖率且无 DPI 源文件时才检查缓存。";
+        return "运行时判定  ·  由 make regress 先执行 comp，源码、编译选项与产物均未变化时自动复用编译结果，否则重新编译。";
     if (target!="sim" && target!="all") return {};
     if (mode=="normal")
-        return "运行时判定  ·  默认工程仅在本次会话的编译输入和产物均匹配时复用，否则先编译。自定义规则或无法核验时交给 make all。";
+        return "运行时判定  ·  默认工程在本次会话或缓存校验的编译输入和产物均匹配时复用，否则先编译。自定义规则或无法核验时交给 make all。";
     if (mode=="fast")
         return "运行时判定  ·  由 make all 的编译规则决定。默认工程满足快速缓存条件且核验匹配时复用，否则先编译。";
-    return "运行时判定  ·  由 make all 的编译规则决定。默认工程为调试或覆盖率重新编译，不复用普通模式产物。";
+    return "运行时判定  ·  由 make all 的编译规则决定。默认工程在输入、调试/覆盖率选项与数据库均未变化时复用，否则重新编译。";
 }
 
 struct Build {
@@ -158,6 +156,8 @@ public:
     QProcess process;
     QFutureWatcher<Build>* checking=nullptr;
     bool stopping=false;
+    bool reusedBuild=false;
+    QString reuseProbeTail;
     qint64 group=0;
 #ifdef Q_OS_WIN
     HANDLE job=nullptr;
@@ -1659,8 +1659,15 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     queueTimer->setInterval(125);
     QObject::connect(queueTimer,&QTimer::timeout,&dialog,refreshQueue);
     auto& decoder=dialog.decoder;
-    auto drain=[output,&decoder,&proc]{
-        output->feed(decoder.decode(proc.readAllStandardOutput()));
+    auto drain=[output,&decoder,&proc,&dialog]{
+        const QString text=decoder.decode(proc.readAllStandardOutput());
+        if (!dialog.reusedBuild && !text.isEmpty()) {
+            static constexpr QStringView marker=u"UVS inputs unchanged, reusing uvsim";
+            const QString probe=dialog.reuseProbeTail+text;
+            if (probe.contains(marker)) dialog.reusedBuild=true;
+            else dialog.reuseProbeTail=probe.right(marker.size());
+        }
+        output->feed(text);
     };
     auto highlightStatus=[state](bool failed){
         state->setProperty("problem",failed);
@@ -1972,8 +1979,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
 #endif
             output->feed("\n");
             if (!last.failed) {
-                check([=,&last,&compiling,&afterCompile](const Build& built) {
-                    if (built.inputs!=compiling.inputs || built.binary.empty() || built.binary==compiling.binary) {
+                check([=,&dialog,&last,&compiling,&afterCompile](const Build& built) {
+                    if (built.inputs!=compiling.inputs || built.binary.empty() ||
+                        (built.binary==compiling.binary && !dialog.reusedBuild)) {
                         output->feed("编译期间输入发生变化，或未生成新的可执行文件。请核对后重新编译。\n");
                         output->finish();
                         return finish("编译核验失败");
@@ -2281,7 +2289,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         for (auto var : {"MAKEFLAGS","MFLAGS","GNUMAKEFLAGS","MAKEFILES","WAVE","COV","DEFINES"})
             if (!env.value(var).isEmpty()) return fallback();
 
-        check([=,&last,&afterCompile,&compiling,proof=std::move(proof)](const Build& current) {
+        check([=,&dialog,&last,&afterCompile,&compiling,proof=std::move(proof)](const Build& current) {
             if (current.inputs.empty()) return fallback();
             auto next=args;
             if (t!="comp") {
@@ -2293,6 +2301,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 afterCompile=next;
             }
             compiling=current;
+            dialog.reusedBuild=false;
+            dialog.reuseProbeTail.clear();
             next[0]="comp";
             launch(next,t=="sim" ? "未找到匹配的编译产物，先编译再仿真。" : "");
         });
