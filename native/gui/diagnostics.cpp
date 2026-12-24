@@ -251,27 +251,58 @@ inline LineScan scanLineFast(QStringView line) {
     }
     return s;
 }
+// True when the keyword occurrence at [pos,end) is only a zero-count summary
+// such as "0 error(s)", "errors: 0", "Errors=0" or "no error".
+inline bool zeroCountKeyword(const QChar* d,qsizetype n,qsizetype pos,qsizetype end) {
+    auto isDigit=[](ushort u){ return u>='0' && u<='9'; };
+    // extend over the rest of the word and an optional "(s)"
+    while (end<n && asciiWord(d[end].unicode())) ++end;
+    if (end+2<n && d[end].unicode()=='(' && d[end+1].unicode()=='s' && d[end+2].unicode()==')') end+=3;
+    // after: [ ]*[:=]?[ ]*0+ (not followed by another digit/'.' digit)
+    qsizetype j=end;
+    while (j<n && d[j].unicode()==' ') ++j;
+    if (j<n && (d[j].unicode()==':' || d[j].unicode()=='=')) {
+        ++j;
+        while (j<n && d[j].unicode()==' ') ++j;
+        qsizetype k=j;
+        while (k<n && d[k].unicode()=='0') ++k;
+        if (k>j && (k==n || (!isDigit(d[k].unicode()) && d[k].unicode()!='.'))) return true;
+    }
+    // before: "0 " / "00 " preceded by a non-word char
+    qsizetype i=pos;
+    while (i>0 && d[i-1].unicode()==' ') --i;
+    if (i<pos && i>0 && d[i-1].unicode()=='0') {
+        qsizetype k=i;
+        while (k>0 && d[k-1].unicode()=='0') --k;
+        if (k==0 || (!asciiWord(d[k-1].unicode()) && d[k-1].unicode()!='.')) return true;
+    }
+    // "no error(s)" / "without errors"
+    if (i<pos && i>=2 && asciiLower(d[i-1].unicode())=='o' && asciiLower(d[i-2].unicode())=='n' &&
+        (i==2 || !asciiWord(d[i-3].unicode()))) return true;
+    return false;
+}
 inline bool consoleLineMatches(QStringView line,int mode,QStringView needle) {
-    if (mode==1) {
+    if (mode==1 || mode==2) {
         const QChar* d=line.data();
         const qsizetype n=line.size();
         bool hit=false;
-        for (qsizetype i=0;i<n;++i) {
+        for (qsizetype i=0;i<n && !hit;++i) {
             const ushort lo=asciiLower(d[i].unicode());
-            if (lo=='e' && matchCiAt(d,n,i,"err",3)) { hit=true; break; }
-            if (lo=='f' && matchCiAt(d,n,i,"fail",4)) { hit=true; break; }
-            if (lo=='m' && matchCiAt(d,n,i,"mismatch",8)) { hit=true; break; }
-            if (lo=='[' && matchCiAt(d,n,i,"[diff]",6)) { hit=true; break; }
-        }
-        if (!hit) return false;
-    } else if (mode==2) {
-        const QChar* d=line.data();
-        const qsizetype n=line.size();
-        bool hit=false;
-        for (qsizetype i=0;i<n;++i) {
-            const ushort lo=asciiLower(d[i].unicode());
-            if (lo=='w' && matchCiAt(d,n,i,"warn",4)) { hit=true; break; }
-            if (lo=='s' && matchCiAt(d,n,i,"sigint",6)) { hit=true; break; }
+            qsizetype len=0;
+            bool countable=false;
+            if (mode==1) {
+                if (lo=='e' && matchCiAt(d,n,i,"err",3)) { len=3; countable=true; }
+                else if (lo=='f' && matchCiAt(d,n,i,"fail",4)) { len=4; countable=true; }
+                else if (lo=='m' && matchCiAt(d,n,i,"mismatch",8)) { len=8; countable=true; }
+                else if (lo=='[' && matchCiAt(d,n,i,"[diff]",6)) { hit=true; break; }
+            } else {
+                if (lo=='w' && matchCiAt(d,n,i,"warn",4)) { len=4; countable=true; }
+                else if (lo=='s' && matchCiAt(d,n,i,"sigint",6)) { hit=true; break; }
+            }
+            if (len && countable && !zeroCountKeyword(d,n,i,i+len)) hit=true;
+            else if (len) { // skip the rest of this word
+                while (i+1<n && asciiWord(d[i+1].unicode())) ++i;
+            }
         }
         if (!hit) return false;
     }
@@ -707,6 +738,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         evidence->setMinimumHeight(56);
         resultTerminal->addWidget(evidence,1);
         issueContentLayout->addLayout(resultTerminal,1);
+        issueContentLayout->setStretchFactor(resultTerminal,0);
         issueScroll->setWidget(issueContent);
         issueBox->addWidget(issueScroll,1);
         issueBox->addLayout(actions);
@@ -1044,7 +1076,8 @@ void Diagnostics::updatePresentation() {
         traceTerminal->removeWidget(evidence);
         target->addWidget(evidence,1);
     }
-    evidence->setVisible(!liveView);
+    // Result card keeps the log behind the open-log button; only the trace pane shows the text.
+    evidence->setVisible(!liveView && readingTrace);
     if (runLinks) {
         const auto linkArea=readingTrace?traceLinks:liveView?processLinks:resultLinks;
         if (linkArea->indexOf(runLinks)<0) {
@@ -1325,16 +1358,13 @@ void Diagnostics::openSelectedLogFile() {
     int mode=0;
     auto applyFilter=[&]{
         const QString needle=search->text().trimmed();
-        static const QRegularExpression errRe(R"((ERR|FAIL|ERROR|MISMATCH|\[DIFF\]|Error:))",QRegularExpression::CaseInsensitiveOption);
-        static const QRegularExpression warnRe(R"((WARN|Warning:|SIGINT))",QRegularExpression::CaseInsensitiveOption);
         if (mode==0 && needle.isEmpty()) {
             view->setPlainText(fullText);
         } else {
             QStringList matched;
             for (int i=0;i<allLines.size();++i) {
                 const auto& ln=allLines[i];
-                if (mode==1 && !errRe.match(ln).hasMatch()) continue;
-                if (mode==2 && !warnRe.match(ln).hasMatch()) continue;
+                if (mode!=0 && !consoleLineMatches(ln,mode,QStringView())) continue;
                 if (!needle.isEmpty() && !ln.contains(needle,Qt::CaseInsensitive)) continue;
                 matched.append(QString("%1: %2").arg(i+1,4).arg(ln));
             }
@@ -1410,10 +1440,11 @@ void Diagnostics::jumpToFirstConsoleError() {
         }
         applyConsoleFilter();
     }
-    static const QRegularExpression errRe(R"((\[SCB|\[DIFF\]|FAIL|Error:|ERROR))",QRegularExpression::CaseInsensitiveOption);
     const auto doc=console->document();
     for (int i=0;i<doc->blockCount();++i) {
-        if (errRe.match(doc->findBlockByNumber(i).text()).hasMatch()) {
+        const QString text=doc->findBlockByNumber(i).text();
+        if (text.contains(QLatin1String("[SCB"),Qt::CaseInsensitive) ||
+            consoleLineMatches(text,1,QStringView())) {
             if (followOutput) followOutput->setChecked(false);
             locate(console,i+1);
             return;

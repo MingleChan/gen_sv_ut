@@ -134,7 +134,7 @@ int main(int argc,char** argv) {
     const auto failed=results->topLevelItem(1);
     QTest::mouseClick(results->viewport(),Qt::LeftButton,Qt::NoModifier,results->visualItemRect(failed).center());
     QTest::qWait(30);
-    CHECK(evidence->isVisible() && evidence->toPlainText()==QString::fromUtf8(original));
+    CHECK(!evidence->isVisible() && evidence->toPlainText()==QString::fromUtf8(original));
     for (auto* lbl:visible.findChildren<QLabel*>())
         CHECK(!lbl->isVisible() || !lbl->text().contains("磁盘  /"));
     CHECK(!clear->isVisible() && back->isVisible());
@@ -197,18 +197,20 @@ int main(int argc,char** argv) {
     QTest::qWait(50);
     visible.feed("chunk two [DIFF] dout | EXP: 1 | ACT: 0\n");
     QTest::qWait(50);
-    visible.feed("chunk three PASS\n");
+    visible.feed("chunk three PASS\n0 error, 0 warning(s)\nErrors: 0\nWarnings=0\nreal ERROR here\n");
     visible.finish();
     QTest::qWait(40);
     CHECK(cleared.tail.contains("[SVUT_RUN_V1] "));
     CHECK(!console->toPlainText().contains("[SVUT_RUN_V1]"));
-    CHECK(issues->topLevelItemCount()==1 && issues->topLevelItem(0)->text(1)=="dout");
+    bool hasDout=false;
+    for (int i=0;i<issues->topLevelItemCount();++i) hasDout|=issues->topLevelItem(i)->text(1)=="dout";
+    CHECK(hasDout);
     auto* chipAll=visible.findChild<QPushButton*>("consoleFilterAll");
     auto* chipErr=visible.findChild<QPushButton*>("consoleFilterErr");
     CHECK(chipAll && chipErr);
     chipErr->click();
     QTest::qWait(20);
-    CHECK(console->toPlainText().trimmed()=="chunk two [DIFF] dout | EXP: 1 | ACT: 0");
+    CHECK(console->toPlainText().trimmed()=="chunk two [DIFF] dout | EXP: 1 | ACT: 0\nreal ERROR here");
     chipAll->click();
     QTest::qWait(20);
     const auto allLines=console->toPlainText().split('\n',Qt::SkipEmptyParts);
