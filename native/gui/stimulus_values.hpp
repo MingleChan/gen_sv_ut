@@ -68,7 +68,8 @@ inline QString parseInteger(QString input) {
         }
         return result;
     }
-    if (input.contains('_') && !QRegularExpression("^[0-9][0-9_]*$").match(input.trimmed()).hasMatch())
+    static const QRegularExpression underscored("^[0-9][0-9_]*$");
+    if (input.contains('_') && !underscored.match(input.trimmed()).hasMatch())
         throw std::runtime_error("无法解析已有约束");
     return canonical(text);
 }

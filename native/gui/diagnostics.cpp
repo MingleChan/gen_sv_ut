@@ -173,42 +173,159 @@ std::optional<FailurePoint> sampledFailure(QStringView fullLog,const RunPair& pa
     return accepted;
 }
 
-void RunRecord::parse(const QString& line,int number) {
+namespace {
+inline bool asciiWord(ushort c) {
+    return (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') || c=='_';
+}
+inline ushort asciiLower(ushort c) {
+    return (c>='A' && c<='Z') ? ushort(c+32) : c;
+}
+inline bool matchWordAt(const QChar* data,qsizetype n,qsizetype pos,const char* word,qsizetype len) {
+    if (pos+len>n) return false;
+    if (pos+len<n && asciiWord(data[pos+len].unicode())) return false;
+    for (qsizetype i=0;i<len;++i)
+        if (asciiLower(data[pos+i].unicode())!=static_cast<ushort>(word[i])) return false;
+    return true;
+}
+inline bool matchExactAt(const QChar* data,qsizetype n,qsizetype pos,const char* lit,qsizetype len) {
+    if (pos<0 || pos+len>n) return false;
+    for (qsizetype i=0;i<len;++i)
+        if (data[pos+i].unicode()!=static_cast<ushort>(lit[i])) return false;
+    return true;
+}
+inline bool matchCiAt(const QChar* data,qsizetype n,qsizetype pos,const char* lowerLit,qsizetype len) {
+    if (pos+len>n) return false;
+    for (qsizetype i=0;i<len;++i)
+        if (asciiLower(data[pos+i].unicode())!=static_cast<ushort>(lowerLit[i])) return false;
+    return true;
+}
+// Exact single-pass equivalent of \b(error|fatal|warning|timeout|fail|unchecked)\b (case-insensitive)
+// combined with exact detection of all rare markers in one pass.
+struct LineScan {
+    bool hasTasksEq=false;
+    bool hasSeedEq=false;
+    bool hasScbMismatch=false;
+    bool hasDiff=false;
+    bool hasTriggerSnapshot=false;
+    bool hasDiagWord=false;
+    bool hasFail=false;
+    bool hasTimeout=false;
+    bool hasUnchecked=false;
+};
+inline LineScan scanLineFast(QStringView line) {
+    LineScan s;
+    const QChar* d=line.data();
+    const qsizetype n=line.size();
+    bool prevWord=false;
+    for (qsizetype i=0;i<n;++i) {
+        const ushort u=d[i].unicode();
+        if (u=='[') {
+            if (i+5<n) {
+                const ushort nxt=d[i+1].unicode();
+                if (nxt=='D' && matchExactAt(d,n,i,"[DIFF]",6)) s.hasDiff=true;
+                else if (nxt=='S' && matchExactAt(d,n,i,"[SCB MISMATCH]",14)) s.hasScbMismatch=true;
+            }
+            prevWord=false;
+            continue;
+        }
+        if (u=='=') {
+            if (i>=4 && d[i-1].unicode()=='D' && matchExactAt(d,n,i-4,"SEED",4)) s.hasSeedEq=true;
+            else if (i>=5 && d[i-1].unicode()=='S' && matchExactAt(d,n,i-5,"TASKS",5)) s.hasTasksEq=true;
+            prevWord=false;
+            continue;
+        }
+        const bool isWord=asciiWord(u);
+        if (isWord && !prevWord) {
+            if (u=='T' && i+22<=n && d[i+1].unicode()=='r' && matchExactAt(d,n,i,"Trigger Input Snapshot",22))
+                s.hasTriggerSnapshot=true;
+            const ushort lo=asciiLower(u);
+            if (lo=='e' && matchWordAt(d,n,i,"error",5)) s.hasDiagWord=true;
+            else if (lo=='f') {
+                if (matchWordAt(d,n,i,"fail",4)) { s.hasDiagWord=true; s.hasFail=true; }
+                else if (matchWordAt(d,n,i,"fatal",5)) s.hasDiagWord=true;
+            } else if (lo=='w' && matchWordAt(d,n,i,"warning",7)) s.hasDiagWord=true;
+            else if (lo=='t' && matchWordAt(d,n,i,"timeout",7)) { s.hasDiagWord=true; s.hasTimeout=true; }
+            else if (lo=='u' && matchWordAt(d,n,i,"unchecked",9)) { s.hasDiagWord=true; s.hasUnchecked=true; }
+        }
+        prevWord=isWord;
+    }
+    return s;
+}
+inline bool consoleLineMatches(QStringView line,int mode,QStringView needle) {
+    if (mode==1) {
+        const QChar* d=line.data();
+        const qsizetype n=line.size();
+        bool hit=false;
+        for (qsizetype i=0;i<n;++i) {
+            const ushort lo=asciiLower(d[i].unicode());
+            if (lo=='e' && matchCiAt(d,n,i,"err",3)) { hit=true; break; }
+            if (lo=='f' && matchCiAt(d,n,i,"fail",4)) { hit=true; break; }
+            if (lo=='m' && matchCiAt(d,n,i,"mismatch",8)) { hit=true; break; }
+            if (lo=='[' && matchCiAt(d,n,i,"[diff]",6)) { hit=true; break; }
+        }
+        if (!hit) return false;
+    } else if (mode==2) {
+        const QChar* d=line.data();
+        const qsizetype n=line.size();
+        bool hit=false;
+        for (qsizetype i=0;i<n;++i) {
+            const ushort lo=asciiLower(d[i].unicode());
+            if (lo=='w' && matchCiAt(d,n,i,"warn",4)) { hit=true; break; }
+            if (lo=='s' && matchCiAt(d,n,i,"sigint",6)) { hit=true; break; }
+        }
+        if (!hit) return false;
+    }
+    return needle.isEmpty() || line.contains(needle,Qt::CaseInsensitive);
+}
+inline QRegularExpressionMatch reMatchView(const QRegularExpression& re,QStringView view) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    return re.matchView(view);
+#else
+    return re.match(view);
+#endif
+}
+} // namespace
+
+void RunRecord::parse(QStringView line,int number) {
     static const QRegularExpression tasks(R"(\bTASKS=(\d+))"),
         event(R"(^\[SVUT_RUN_V1\] ([0-9a-f-]{36}) (START|END) ([A-Za-z_][A-Za-z0-9_]*) ([0-9]+)(?: (PASS|FAIL|ERROR|TIMEOUT|UNCHECKED))?$)"),
         result(R"(^\s*([A-Za-z_][A-Za-z0-9_]*)\s+SEED=(\d+)\s*:\s*(PASS|FAIL|ERROR|TIMEOUT|UNCHECKED)\s*$)"),
         header(R"(\[SCB MISMATCH\]\[ch=([^\]]*)\] RM txn_id=(\d+))"),
         diff(R"(\[DIFF\]\s+([^|]+)\|\s*EXP:\s*([^|]*)\|\s*ACT:\s*(.*))"),
-        error(R"(\b(error|fatal|warning|timeout|fail|unchecked)\b)",QRegularExpression::CaseInsensitiveOption),
         location(R"rx(([^\s"(),]+?\.(?:svh?|vh?))\s*["]?\s*[:(,]\s*(\d+))rx",QRegularExpression::CaseInsensitiveOption);
     if (line.isEmpty()) return;
     auto& reg=regression;
     const bool frozen=ledger.active();
+    const bool startsProtocol=line.size()>=13 && line[0]==u'[' && line.startsWith(u"[SVUT_RUN_V1]");
     if (frozen) {
         ledger.observeLine(line);
         syncSummary();
-        if (line.startsWith("[SVUT_RUN_V1]")) return;
+        if (startsProtocol) return;
     }
-    if (!frozen && !reg.runId.isEmpty() && replayDir.isEmpty() && line.startsWith("[SVUT_RUN_V1]")) {
-        auto m=event.match(line);
-        const RunPair pair{m.captured(3),m.captured(4)};
-        if (m.hasMatch() && m.captured(1)==reg.runId && reg.taskStates.contains(pair)) {
-            reg.eventStream=true;
-            if (!reg.completedPairs.contains(pair)) {
-                if (m.captured(2)=="START") reg.taskStates[pair]="运行中";
-                else if (m.captured(2)=="END" && !m.captured(5).isEmpty()) reg.taskStates[pair]=m.captured(5);
+    if (!frozen && !reg.runId.isEmpty() && replayDir.isEmpty() && startsProtocol) {
+        auto m=reMatchView(event,line);
+        if (m.hasMatch() && m.capturedView(1)==reg.runId) {
+            const RunPair pair{m.captured(3),m.captured(4)};
+            if (reg.taskStates.contains(pair)) {
+                reg.eventStream=true;
+                if (!reg.completedPairs.contains(pair)) {
+                    if (m.capturedView(2)==u"START") reg.taskStates[pair]="运行中";
+                    else if (m.capturedView(2)==u"END" && !m.capturedView(5).isEmpty()) reg.taskStates[pair]=m.captured(5);
+                }
             }
         }
         return;
     }
-    if (line.startsWith("[SVUT_RUN_V1] ")) return;
-    if (!frozen && reg.requestedPairs.empty() && replayDir.isEmpty() && line.contains("TASKS=") && line.contains("回归开始"))
-        reg.total=tasks.match(line).captured(1).toInt();
-    if (line.contains("SEED=")) {
-        auto m=result.match(line);
+    if (startsProtocol && line.startsWith(u"[SVUT_RUN_V1] ")) return;
+    const auto scan=scanLineFast(line);
+    if (scan.hasTasksEq && !frozen && reg.requestedPairs.empty() && replayDir.isEmpty() &&
+        line.contains(u"回归开始"))
+        reg.total=reMatchView(tasks,line).capturedView(1).toInt();
+    if (scan.hasSeedEq) {
+        auto m=reMatchView(result,line);
         if (m.hasMatch()) {
             if (frozen) return; // Already reconciled by the frozen ledger.
-            const bool pass=m.captured(3)=="PASS";
+            const bool pass=m.capturedView(3)==u"PASS";
             const RunPair pair{m.captured(1),m.captured(2)};
             if (!replayDir.isEmpty()) {
                 if (!pass) failed=true;
@@ -239,29 +356,34 @@ void RunRecord::parse(const QString& line,int number) {
             return;
         }
     }
-    if (line.contains("SIMULATION FAIL") || line.contains("BYPASS_SCB UNCHECKED") ||
-        line.contains("WATCHDOG TIMEOUT") || line.contains("DRAIN TIMEOUT")) failed=true;
-    if (line.contains("[SCB MISMATCH]")) {
-        auto m=header.match(line);
+    if ((scan.hasFail && line.contains(u"SIMULATION FAIL")) ||
+        (scan.hasUnchecked && line.contains(u"BYPASS_SCB UNCHECKED")) ||
+        (scan.hasTimeout && (line.contains(u"WATCHDOG TIMEOUT") || line.contains(u"DRAIN TIMEOUT"))))
+        failed=true;
+    if (scan.hasScbMismatch) {
+        auto m=reMatchView(header,line);
         channel=m.hasMatch()?m.captured(1)+"  #"+m.captured(2):QString();
         inputs.clear();
         failed=true;
         return;
     }
-    const auto snapshot=line.indexOf("Trigger Input Snapshot");
-    if (snapshot>=0) {
-        inputs=line.mid(snapshot).section(':',1).trimmed();
+    if (scan.hasTriggerSnapshot) {
+        const auto snapshot=line.indexOf(u"Trigger Input Snapshot");
+        const auto rest=line.mid(snapshot);
+        const auto colon=rest.indexOf(u':');
+        inputs=colon>=0?rest.mid(colon+1).trimmed().toString():QString();
         return;
     }
-    const auto mismatch=line.contains("[DIFF]")?diff.match(line):QRegularExpressionMatch();
+    const auto mismatch=scan.hasDiff?reMatchView(diff,line):QRegularExpressionMatch();
     if (mismatch.hasMatch()) failed=true;
+    if (!mismatch.hasMatch() && !scan.hasDiagWord) return;
     if (issues.size()>=rowLimit) { limited=true; return; }
     if (mismatch.hasMatch()) {
         issues.append({{channel,mismatch.captured(1).trimmed(),mismatch.captured(2).trimmed(),
-                        mismatch.captured(3).trimmed(),inputs},line,number,true});
-    } else if (!line.contains("回归汇总") && error.match(line).hasMatch()) {
-        auto m=location.match(line);
-        issues.append({{"诊断",m.captured(1),m.captured(2),{},line.trimmed()},line,number});
+                        mismatch.captured(3).trimmed(),inputs},line.toString(),number,true});
+    } else if (!line.contains(u"回归汇总")) {
+        auto m=reMatchView(location,line);
+        issues.append({{"诊断",m.captured(1),m.captured(2),{},line.trimmed().toString()},line.toString(),number});
     }
 }
 
@@ -622,7 +744,11 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         consoleSearch->setPlaceholderText("筛选实时输出…");
         consoleSearch->setClearButtonEnabled(true);
         consoleSearch->setMaximumWidth(180);
-        connect(consoleSearch,&QLineEdit::textChanged,this,[this]{ applyConsoleFilter(); });
+        auto* searchDebounce=new QTimer(this);
+        searchDebounce->setSingleShot(true);
+        searchDebounce->setInterval(90);
+        connect(searchDebounce,&QTimer::timeout,this,&Diagnostics::applyConsoleFilter);
+        connect(consoleSearch,&QLineEdit::textChanged,searchDebounce,[searchDebounce]{ searchDebounce->start(); });
         jumpFirstErr=new QPushButton("定位首错");
         jumpFirstErr->setObjectName("jumpFirstConsoleErr");
         jumpFirstErr->setAutoDefault(false);
@@ -745,16 +871,31 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     timer.setSingleShot(true);
     connect(&timer,&QTimer::timeout,this,&Diagnostics::flush);
     if (!record.tail.isEmpty()) {
-        const auto lines=record.tail.split('\n');
-        for (int i=0;i<lines.size();++i) {
-            if (i==lines.size()-1 && lines[i].isEmpty()) break;
-            if (lines[i].startsWith("[SVUT_RUN_V1] ")) continue;
-            consoleHistoryLines.append(lines[i]);
+        const QStringView tailView(record.tail);
+        qsizetype pos=0, totalChars=0;
+        while (pos<tailView.size()) {
+            const auto nl=tailView.indexOf(u'\n',pos);
+            const auto ln=nl<0?tailView.mid(pos):tailView.mid(pos,nl-pos);
+            if (!ln.startsWith(u"[SVUT_RUN_V1] ")) {
+                consoleHistoryLines.emplace_back(ln.toString());
+                totalChars+=ln.size()+1;
+                if (consoleHistoryLines.size()>5000) {
+                    totalChars-=consoleHistoryLines.front().size()+1;
+                    consoleHistoryLines.pop_front();
+                }
+            }
+            if (nl<0) break;
+            pos=nl+1;
         }
-        if (consoleHistoryLines.size()>5000)
-            consoleHistoryLines.erase(consoleHistoryLines.begin(),consoleHistoryLines.begin()+(consoleHistoryLines.size()-5000));
-        consoleHistoryEndsWithNewline=record.tail.endsWith('\n');
-        console->setPlainText(consoleHistoryLines.join('\n')+(consoleHistoryEndsWithNewline && !consoleHistoryLines.isEmpty()?"\n":""));
+        consoleHistoryEndsWithNewline=record.tail.endsWith(u'\n');
+        QString joined;
+        joined.reserve(qMax<qsizetype>(0,totalChars));
+        for (size_t i=0;i<consoleHistoryLines.size();++i) {
+            if (i>0) joined+=u'\n';
+            joined+=consoleHistoryLines[i];
+        }
+        if (consoleHistoryEndsWithNewline && !consoleHistoryLines.empty()) joined+=u'\n';
+        console->setPlainText(joined);
     }
     console->moveCursor(QTextCursor::End);
     flush();
@@ -770,24 +911,48 @@ const Issue* Diagnostics::selected() const {
 
 void Diagnostics::displayIssues() {
     const auto& list=showingLive()?record.issues:disk.issues;
-    const int diffCount=int(std::count_if(list.begin(),list.end(),[](const Issue& item){return item.mismatch;}));
-    const bool haveDiff=diffCount>0;
-    if (styledRun) {
-        // Normal tool/compile diagnostics contain a message, not expected
-        // and actual values. Give that message the full remaining width.
-        for (int col:{1,2,3}) issues->setColumnHidden(col,!haveDiff);
-        issues->header()->setStretchLastSection(true);
-        issues->headerItem()->setText(4,haveDiff?"输入 / 消息":"消息");
-        onlyDiff->setText(list.empty()?QString("只看差异"):QString("只看差异 (%1/%2)").arg(diffCount).arg(list.size()));
-        onlyDiff->setVisible(true);
+    const int existing=issues->topLevelItemCount();
+    const bool needHeaderSync=styledRun && (existing!=list.size() || list.empty());
+    if (needHeaderSync) {
+        const int diffCount=int(std::count_if(list.begin(),list.end(),[](const Issue& item){return item.mismatch;}));
+        const bool haveDiff=diffCount>0;
+        if (issues->isColumnHidden(1)!=!haveDiff) {
+            for (int col:{1,2,3}) issues->setColumnHidden(col,!haveDiff);
+            issues->header()->setStretchLastSection(true);
+            issues->headerItem()->setText(4,haveDiff?"输入 / 消息":"消息");
+        }
+        const auto label=list.empty()?QStringLiteral("只看差异"):QString("只看差异 (%1/%2)").arg(diffCount).arg(list.size());
+        if (onlyDiff->text()!=label) onlyDiff->setText(label);
+        if (!onlyDiff->isVisible()) onlyDiff->setVisible(true);
     }
-    for (int i=issues->topLevelItemCount();i<list.size();++i) {
-        const auto& issue=list[i];
-        auto row=new QTreeWidgetItem(issues,issue.cells);
-        for (int col=0;col<issue.cells.size();++col) row->setToolTip(col,issue.cells[col].toHtmlEscaped());
-        if (!issue.mismatch) row->setHidden(onlyDiff->isChecked());
+    if (existing<list.size()) {
+        const bool hideNonDiff=onlyDiff->isChecked();
+        const int added=int(list.size())-existing;
+        if (added==1) {
+            const auto& issue=list[existing];
+            auto row=new QTreeWidgetItem(issues,issue.cells);
+            for (int col=0;col<issue.cells.size();++col) row->setToolTip(col,issue.cells[col].toHtmlEscaped());
+            if (!issue.mismatch && hideNonDiff) row->setHidden(true);
+        } else {
+            QList<QTreeWidgetItem*> batch;
+            batch.reserve(added);
+            for (int i=existing;i<list.size();++i) {
+                const auto& issue=list[i];
+                auto row=new QTreeWidgetItem(issue.cells);
+                for (int col=0;col<issue.cells.size();++col) row->setToolTip(col,issue.cells[col].toHtmlEscaped());
+                batch.append(row);
+            }
+            issues->setUpdatesEnabled(false);
+            issues->addTopLevelItems(batch);
+            if (hideNonDiff) {
+                for (int i=existing;i<list.size();++i)
+                    if (!list[i].mismatch) batch[i-existing]->setHidden(true);
+            }
+            issues->setUpdatesEnabled(true);
+        }
     }
-    issues->setVisible(!list.empty());
+    const bool showList=!list.empty();
+    if (issues->isVisible()!=showList) issues->setVisible(showList);
 }
 
 bool Diagnostics::showingLive() const {
@@ -1218,20 +1383,17 @@ void Diagnostics::openSelectedLogFile() {
 void Diagnostics::applyConsoleFilter() {
     if (!console) return;
     const QString needle=consoleSearch?consoleSearch->text().trimmed():QString{};
-    static const QRegularExpression errRe(R"((ERR|FAIL|ERROR|MISMATCH|\[DIFF\]|Error:))",QRegularExpression::CaseInsensitiveOption);
-    static const QRegularExpression warnRe(R"((WARN|Warning:|SIGINT))",QRegularExpression::CaseInsensitiveOption);
-    QStringList out;
-    if (consoleFilterMode==0 && needle.isEmpty()) {
-        out=consoleHistoryLines;
-    } else {
-        for (const auto& ln:consoleHistoryLines) {
-            if (consoleFilterMode==1 && !errRe.match(ln).hasMatch()) continue;
-            if (consoleFilterMode==2 && !warnRe.match(ln).hasMatch()) continue;
-            if (!needle.isEmpty() && !ln.contains(needle,Qt::CaseInsensitive)) continue;
-            out.append(ln);
-        }
+    QString out;
+    out.reserve(qMin<qsizetype>(tailLimit,qsizetype(consoleHistoryLines.size())*48));
+    bool first=true;
+    for (const auto& ln:consoleHistoryLines) {
+        if ((consoleFilterMode!=0 || !needle.isEmpty()) &&
+            !consoleLineMatches(ln,consoleFilterMode,needle)) continue;
+        if (!first) out+=u'\n';
+        first=false;
+        out+=ln;
     }
-    console->setPlainText(out.join('\n'));
+    console->setPlainText(out);
     if (followOutput && followOutput->isChecked()) scrollToBottom();
 }
 
@@ -1304,7 +1466,7 @@ void Diagnostics::selectLog(bool debug) {
         if (styledRun && failurePoint) row->setText(4,"第 "+failurePoint->sample+" 拍");
         evidence->setPlainText(text);
         int n=0;
-        for (const auto& line:QStringTokenizer{text,u'\n'}) disk.parse(line.left(lineLimit).toString(),++n);
+        for (const auto& line:QStringTokenizer{text,u'\n'}) disk.parse(line.left(lineLimit),++n);
     }
     displayIssues();
     updateReplay();
@@ -1373,6 +1535,8 @@ void Diagnostics::begin() {
     live->click();
     pending=rawTail;
     flush();
+    displayIssues();
+    updateReplay();
 }
 
 void Diagnostics::feed(QString text) {
@@ -1395,19 +1559,28 @@ void Diagnostics::feed(QString text) {
         }
     }
     // Parse before truncating the display, including records split between reads.
+    const QStringView view(text);
     qsizetype pos=0;
-    while (pos<text.size()) {
-        const auto end=text.indexOf('\n',pos);
-        auto part=QStringView(text).mid(pos,end<0?-1:end-pos);
+    while (pos<view.size()) {
+        const auto end=view.indexOf(u'\n',pos);
+        const auto part=end<0?view.mid(pos):view.mid(pos,end-pos);
         if (!droppedLine && part.size()+partial.size()>lineLimit) {
             record.limited=droppedLine=true;
             record.ledger.incompleteLine();
             partial.clear(); // Never accept a truncated prefix as terminal evidence.
         }
-        if (!droppedLine) partial+=part;
-        if (end<0) break;
-        if (!droppedLine) record.parse(partial);
-        partial.clear();
+        if (end<0) {
+            if (!droppedLine) partial+=part;
+            break;
+        }
+        if (!droppedLine) {
+            if (partial.isEmpty()) record.parse(part);
+            else {
+                partial+=part;
+                record.parse(partial);
+                partial.clear();
+            }
+        }
         droppedLine=false;
         pos=end+1;
     }
@@ -1421,55 +1594,101 @@ void Diagnostics::flush() {
         int former=scroll->value();
         // Record bounded history lines for live filtering without gluing complete lines
         // and strip internal machine-protocol [SVUT_RUN_V1] lines from visible output.
-        const bool hadTrailingNl=pending.endsWith('\n');
-        const auto chunkLines=pending.split('\n');
-        QString visibleChunk;
-        visibleChunk.reserve(pending.size());
-        for (int i=0;i<chunkLines.size();++i) {
-            const bool isLast=i==chunkLines.size()-1;
-            if (isLast && chunkLines[i].isEmpty()) break;
-            const auto& line=chunkLines[i];
-            const bool isProtocol=line.startsWith("[SVUT_RUN_V1] ");
-            if (i==0 && !consoleHistoryEndsWithNewline && !consoleHistoryLines.isEmpty()) {
-                consoleHistoryLines.last()+=line;
-                if (consoleHistoryLines.last().startsWith("[SVUT_RUN_V1] "))
-                    consoleHistoryLines.removeLast();
-            } else if (!isProtocol) {
-                consoleHistoryLines.append(line);
+        QStringView pendingView(pending);
+        const bool hadTrailingNl=pendingView.endsWith(u'\n');
+        const QString needle=consoleSearch?consoleSearch->text().trimmed():QString{};
+        const bool filteringActive=consoleFilterMode!=0 || !needle.isEmpty();
+        // Fast-skip prefix lines when a single burst already exceeds the 5000-line history cap
+        // (and no filter is active that needs older lines in the current chunk).
+        if (!filteringActive && pendingView.size()>64*1024) {
+            qsizetype scan=pendingView.size();
+            if (hadTrailingNl && scan>0) --scan;
+            int foundNl=0;
+            while (scan>0 && foundNl<5000) {
+                const auto prev=pendingView.lastIndexOf(u'\n',scan-1);
+                if (prev<0) { scan=0; break; }
+                scan=prev;
+                ++foundNl;
             }
-            if (!isProtocol) {
-                visibleChunk+=line;
-                if (!isLast || hadTrailingNl) visibleChunk+='\n';
+            if (foundNl>=5000 && scan>0) {
+                pendingView=pendingView.mid(scan+1);
+                consoleHistoryLines.clear();
+                consoleHistoryEndsWithNewline=true;
+                clipped=displayLimited=true;
             }
         }
+        QString visibleChunk;
+        visibleChunk.reserve(filteringActive?qMin<qsizetype>(pendingView.size(),4096):pendingView.size());
+        bool gluedFirst=false;
+        qsizetype pos=0;
+        int idx=0;
+        int visibleNewlines=0;
+        while (pos<pendingView.size()) {
+            const auto nl=pendingView.indexOf(u'\n',pos);
+            const bool isLast=nl<0 || nl==pendingView.size()-1;
+            const auto line=nl<0?pendingView.mid(pos):pendingView.mid(pos,nl-pos);
+            const bool isProtocol=line.size()>=14 && line[0]==u'[' && line.startsWith(u"[SVUT_RUN_V1] ");
+            if (idx==0 && !consoleHistoryEndsWithNewline && !consoleHistoryLines.empty()) {
+                gluedFirst=true;
+                consoleHistoryLines.back()+=line;
+                if (consoleHistoryLines.back().startsWith(u"[SVUT_RUN_V1] "))
+                    consoleHistoryLines.pop_back();
+            } else if (!isProtocol) {
+                consoleHistoryLines.emplace_back(line.toString());
+                if (consoleHistoryLines.size()>5000) consoleHistoryLines.pop_front();
+            }
+            if (!isProtocol) {
+                if (filteringActive) {
+                    if (consoleLineMatches(line,consoleFilterMode,needle)) {
+                        if (!visibleChunk.isEmpty()) visibleChunk+=u'\n';
+                        visibleChunk+=line;
+                    }
+                } else {
+                    visibleChunk+=line;
+                    if (!isLast || hadTrailingNl) { visibleChunk+=u'\n'; ++visibleNewlines; }
+                }
+            }
+            if (nl<0) break;
+            pos=nl+1;
+            ++idx;
+        }
         consoleHistoryEndsWithNewline=hadTrailingNl;
-        if (consoleHistoryLines.size()>5000)
-            consoleHistoryLines.erase(consoleHistoryLines.begin(),consoleHistoryLines.begin()+(consoleHistoryLines.size()-5000));
-        const bool filteringActive=consoleFilterMode!=0 || (consoleSearch && !consoleSearch->text().trimmed().isEmpty());
         if (filteringActive) {
             pending.clear();
             clipped=false;
-            applyConsoleFilter();
+            if (gluedFirst) {
+                applyConsoleFilter();
+            } else if (!visibleChunk.isEmpty()) {
+                QTextCursor cursor(console->document());
+                cursor.movePosition(QTextCursor::End);
+                if (console->document()->characterCount()>1) cursor.insertText(QStringLiteral("\n"));
+                cursor.insertText(visibleChunk);
+                if (follow) scrollToBottom();
+                else scroll->setValue(former);
+            }
         } else {
             pending=std::move(visibleChunk);
             if (!pending.isEmpty() || clipped) {
                 // Discard blocks which Qt would immediately evict before laying them
                 // out. The parser has already seen the entire stream.
-                if (pending.count('\n')>=console->maximumBlockCount()) {
+                const int maxBlocks=console->maximumBlockCount();
+                if (maxBlocks>0 && visibleNewlines>=maxBlocks) {
                     qsizetype at=pending.size();
-                    for (int i=0;i<console->maximumBlockCount();++i)
-                        at=pending.lastIndexOf('\n',at-1);
-                    pending.remove(0,at+1);
+                    for (int i=0;i<maxBlocks;++i)
+                        at=pending.lastIndexOf(u'\n',at-1);
+                    if (at>=0) pending.remove(0,at+1);
+                    visibleNewlines=maxBlocks;
                     console->clear();
                     clipped=displayLimited=true;
                     former=0;
                 }
                 const int oldBlocks=console->blockCount();
-                const auto lines=pending.count('\n')+(clipped?2:0);
+                const auto lines=qsizetype(visibleNewlines)+(clipped?2:0);
+                console->setUpdatesEnabled(false);
                 QTextCursor cursor(console->document());
                 cursor.movePosition(QTextCursor::End);
                 if (clipped) {
-                    cursor.insertText("\n… 输出过快，仅显示末尾 …\n");
+                    cursor.insertText(QStringLiteral("\n… 输出过快，仅显示末尾 …\n"));
                     clipped=false;
                 }
                 cursor.insertText(pending);
@@ -1482,6 +1701,7 @@ void Diagnostics::flush() {
                 if (evicted) displayLimited=true;
                 if (follow) scrollToBottom();
                 else scroll->setValue(int(qMax<qsizetype>(0,former-evicted)));
+                console->setUpdatesEnabled(true);
             }
         }
     }
@@ -1489,21 +1709,26 @@ void Diagnostics::flush() {
     const bool regression=reg.completed || reg.total;
     QString text=regression?QString("回归    %1 / %2     通过 %3     未通过 %4")
         .arg(reg.completed).arg(reg.total?QString::number(reg.total):"—")
-        .arg(reg.passed).arg(reg.unpassed()):"运行日志";
-    if (!record.replayDir.isEmpty()) text.prepend("原");
-    if (displayLimited || record.limited || reg.completed>rowLimit) text+="    ·    部分显示";
-    summary->setText(styledRun?(regression?QString("回归结果"):QString("运行记录")):text);
-    summary->setToolTip(text);
-    failures->setVisible(regression);
+        .arg(reg.passed).arg(reg.unpassed()):QStringLiteral("运行日志");
+    if (!record.replayDir.isEmpty()) text.prepend(QStringLiteral("原"));
+    if (displayLimited || record.limited || reg.completed>rowLimit) text+=QStringLiteral("    ·    部分显示");
+    const QString summaryLabel=styledRun?(regression?QStringLiteral("回归结果"):QStringLiteral("运行记录")):text;
+    if (summary->text()!=summaryLabel) summary->setText(summaryLabel);
+    if (summary->toolTip()!=text) summary->setToolTip(text);
+    if (failures->isVisible()!=regression) failures->setVisible(regression);
     const auto limit=reg.outcomes.size();
     const bool refreshExisting=renderedResultsVersion!=reg.outputVersion;
     renderedResultsVersion=reg.outputVersion;
-    for (int i=refreshExisting?0:results->topLevelItemCount();i<limit+reg.laterFailures.size();++i) {
+    bool resultsChanged=refreshExisting;
+    const int prevResults=results->topLevelItemCount();
+    const int totalRows=int(limit+reg.laterFailures.size());
+    for (int i=refreshExisting?0:prevResults;i<totalRows;++i) {
         const auto& cells=i<limit?reg.outcomes.at(i):reg.laterFailures.at(i-limit);
         const auto existing=results->topLevelItem(i);
         auto row=existing?existing:new QTreeWidgetItem(results,cells);
         if (existing && row->text(0)==cells[0] && row->text(1)==cells[1] && row->text(2)==cells[2])
             continue;
+        resultsChanged=true;
         if (existing) for (int c=0;c<3;++c) row->setText(c,cells[c]);
         row->setText(3,"sim_"+cells[0]+"_"+cells[1]+".log");
         if (styledRun) {
@@ -1512,9 +1737,15 @@ void Diagnostics::flush() {
         }
         row->setHidden(failures->isChecked() ? cells[2]=="PASS" : i>=limit);
     }
-    results->setVisible(!reg.outcomes.empty());
-    updateReplay();
-    if (showingLive()) displayIssues();
+    const bool showResults=!reg.outcomes.empty();
+    if (results->isVisible()!=showResults) {
+        results->setVisible(showResults);
+        resultsChanged=true;
+    }
+    const bool liveIssuesChanged=showingLive() && issues->topLevelItemCount()!=record.issues.size();
+    if (liveIssuesChanged) displayIssues();
+    if (resultsChanged || liveIssuesChanged || (reg.requested && !reg.outcomes.isEmpty()))
+        updateReplay();
 }
 
 void Diagnostics::finish() {

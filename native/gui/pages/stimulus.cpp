@@ -726,7 +726,8 @@ void StimulusPage::update() {
                     if (!hex.match(text).hasMatch()) throw std::runtime_error("无效十六进制取值");
                     text="'h"+text.mid(2);
                 }
-                if (bits && QRegularExpression("^(?:[0-9]+|(?:[0-9]+)?'[hHbBoOdD][0-9a-fA-F]+)$").match(text).hasMatch())
+                static const QRegularExpression literalRe("^(?:[0-9]+|(?:[0-9]+)?'[hHbBoOdD][0-9a-fA-F]+)$");
+                if (bits && literalRe.match(text).hasMatch())
                     stimulus::checked(text,text,unsignedDecimalLimit(bits));
                 const auto literal=portValue(text,bits);
                 if (!literal || (bits && text.startsWith('-')))

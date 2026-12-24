@@ -122,6 +122,7 @@ public:
     explicit Session(QWidget* parent) : QWidget(parent) {}
     mutable bool strict=false;
     bool inFlight=false;
+    bool finalizing=false;
     std::shared_ptr<RunRecord> record;
     std::function<void()> runNext;
     std::function<void()> updatePrimary;
@@ -401,41 +402,39 @@ QString scopedWave(const QString& root,const QString& directory,const RunPair& p
     return path;
 }
 
-QByteArray waveIdentity(const QString& path,qint64 limit) {
+QByteArray waveIdentity(const QString& path,qint64 limit) try {
     const QFileInfo before(path);
     const auto bytes=before.size();
     const auto written=before.lastModified();
     if (bytes<=0 || bytes>limit) return {};
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) return {};
-    QCryptographicHash hash(QCryptographicHash::Sha256);
-    qint64 seen=0;
-    while (!file.atEnd() && seen<=bytes) {
-        const auto chunk=file.read(qMin<qint64>(128*1024,bytes+1-seen));
-        if (chunk.isEmpty()) return {};
-        seen+=chunk.size();
-        hash.addData(chunk);
-    }
+    const auto hex=svut::sha256_file(sv::path_from_utf8(path.toStdString()));
     const QFileInfo after(path);
-    if (seen!=bytes || file.error()!=QFile::NoError || after.canonicalFilePath()!=path ||
-        after.size()!=bytes || written!=after.lastModified()) return {};
-    return hash.result();
+    if (after.canonicalFilePath()!=path || after.size()!=bytes || written!=after.lastModified()) return {};
+    return QByteArray::fromHex(QByteArray::fromStdString(hex));
+} catch (const std::exception&) {
+    return {};
 }
 
 QString waveProofKey(const QString& directory,const RunPair& pair) {
     return directory+"/"+pair.first+"/"+pair.second;
 }
 
-void snapshotWaves(const QString& root,const QString& directory,const RunRecord& record,QHash<QString,QByteArray>& proofs) {
-    auto budget=maxVerifiedWaveBytes*2;
+QList<RunPair> collectWavePairs(const RunRecord& record) {
     QList<RunPair> pairs;
     if (record.replayDir.isEmpty() && record.regression.requested) {
         pairs=record.regression.retries; // prioritise actionable failures
         for (const auto& pair:record.regression.completedPairs)
             if (!record.regression.seen.contains(pair)) pairs.append(pair);
     } else pairs.append({record.testcase,record.seed});
+    return pairs;
+}
+
+QHash<QString,QByteArray> computeWaveProofs(const QString& root,const QString& directory,
+                                            const QList<RunPair>& pairs,int existingCount) {
+    QHash<QString,QByteArray> out;
+    auto budget=maxVerifiedWaveBytes*2;
     for (const auto& pair:pairs) {
-        if (budget<=0 || proofs.size()>=5000) break;
+        if (budget<=0 || existingCount+out.size()>=5000) break;
         const auto path=scopedWave(root,directory,pair);
         if (path.isEmpty()) continue;
         const auto size=QFileInfo(path).size();
@@ -443,16 +442,12 @@ void snapshotWaves(const QString& root,const QString& directory,const RunRecord&
         if (size<=0 || size>limit) continue;
         budget-=size;
         const auto value=waveIdentity(path,size);
-        if (!value.isEmpty()) proofs.insert(waveProofKey(directory,pair),value);
+        if (!value.isEmpty()) out.insert(waveProofKey(directory,pair),value);
     }
+    return out;
 }
 
-void snapshotLogs(const QString& root,RunRecord& record) {
-    const auto subdir=record.replayDir.isEmpty()?record.evidenceDir:record.replayDir;
-    if (subdir.isEmpty()) return;
-    const auto base=projectDirectory(root,"sim/log");
-    if (base.isEmpty()) return;
-    auto budget=qint64(32*1024*1024);
+QList<RunPair> collectLogPairs(const RunRecord& record) {
     QList<RunPair> pairs;
     if (record.replayDir.isEmpty() && record.regression.requested) {
         // Prioritize failed pairs, then passed ones. Do not drop the result
@@ -461,25 +456,47 @@ void snapshotLogs(const QString& root,RunRecord& record) {
         for (const auto& pair:record.regression.completedPairs)
             if (!record.regression.seen.contains(pair)) pairs.append(pair);
     } else if (!record.testcase.isEmpty() && !record.seed.isEmpty()) pairs.append({record.testcase,record.seed});
+    return pairs;
+}
+
+QHash<QString,QByteArray> computeLogDigests(const QString& root,const QString& subdir,
+                                            const QList<RunPair>& pairs,int existingCount) {
+    QHash<QString,QByteArray> out;
+    if (subdir.isEmpty()) return out;
+    const auto base=projectDirectory(root,"sim/log");
+    if (base.isEmpty()) return out;
+    auto budget=qint64(32*1024*1024);
     static const QRegularExpression tc("^[A-Za-z_][A-Za-z0-9_]*$"), seed("^[0-9]+$");
     for (const auto& pair:pairs) {
-        if (budget<=0 || record.logDigests.size()>=5000) break;
+        if (budget<=0 || existingCount+out.size()>=5000) break;
         if (!tc.match(pair.first).hasMatch() || !seed.match(pair.second).hasMatch()) continue;
         const auto relative=subdir+"/sim_"+pair.first+"_"+pair.second+".log";
         const auto path=base+"/"+relative;
         const QFileInfo info(path);
-        if (!info.isFile() || info.canonicalFilePath()!=path || info.size()<=0 ||
-            info.size()>qMin<qint64>(budget,8*1024*1024)) continue;
-        QFile log(path);
-        QCryptographicHash hash(QCryptographicHash::Sha256);
-        if (!log.open(QIODevice::ReadOnly)) continue;
-        const auto bytes=log.read(info.size()+1);
-        budget-=bytes.size();
-        if (bytes.size()!=info.size() || log.error()!=QFile::NoError) continue;
-        hash.addData(bytes);
-        record.logDigests.insert(relative,hash.result());
+        const auto size=info.size();
+        const auto written=info.lastModified();
+        if (!info.isFile() || info.canonicalFilePath()!=path || size<=0 ||
+            size>qMin<qint64>(budget,8*1024*1024)) continue;
+        try {
+            const auto hex=svut::sha256_file(sv::path_from_utf8(path.toStdString()));
+            const QFileInfo after(path);
+            if (after.size()!=size || after.lastModified()!=written) continue;
+            budget-=size;
+            out.insert(relative,QByteArray::fromHex(QByteArray::fromStdString(hex)));
+        } catch (const std::exception&) {
+            continue;
+        }
     }
+    return out;
 }
+
+struct FinishWorkResult {
+    bool invalidateReplayProof=false;
+    QString dbProof;
+    QHash<QString,QByteArray> newWaveProofs;
+    QHash<QString,QByteArray> newLogDigests;
+    QString nextReplayBlock;
+};
 
 QString argument(const QStringList& args,const QString& key) {
     const auto prefix=key+"=";
@@ -1594,9 +1611,11 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     QHash<RunPair,QTreeWidgetItem*>* queueRows=new QHash<RunPair,QTreeWidgetItem*>;
     // The bounded display does not truncate the actual requested task set.
     QObject::connect(queue,&QObject::destroyed,[queueRows]{delete queueRows;});
+    auto cachedSeedRun=std::make_shared<QString>();
     auto refreshQueue=[=,&last,&dialog] {
         const auto& reg=last.regression;
-        queue->setVisible(strict && !queueRows->empty());
+        const bool showQueue=strict && !queueRows->empty();
+        if (queue->isVisible()!=showQueue) queue->setVisible(showQueue);
         if (strict && last.ledger.active() &&
             last.ledger.summary().request.kind==RunKind::Regression) {
             const auto& summary=last.ledger.summary();
@@ -1609,13 +1628,16 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 .arg(totals.running).arg(summary.request.effectiveJobs));
             const auto runLabel=QString("R-%1    ·    ").arg(summary.request.runId.left(8));
             metricsTitle->setText(runLabel+(live?"正在回归":reg.stopped?"已停止":"本次回归结果"));
-            QStringList frozenSeeds;
-            QSet<QString> listed;
-            for (const auto& pair:summary.request.pairs) if (!listed.contains(pair.second)) {
-                listed.insert(pair.second);
-                if (frozenSeeds.size()<12) frozenSeeds<<pair.second;
+            if (*cachedSeedRun!=summary.request.runId) {
+                *cachedSeedRun=summary.request.runId;
+                QStringList frozenSeeds;
+                QSet<QString> listed;
+                for (const auto& pair:summary.request.pairs) if (!listed.contains(pair.second)) {
+                    listed.insert(pair.second);
+                    if (frozenSeeds.size()<12) frozenSeeds<<pair.second;
+                }
+                queueMeta->setText("seed    "+frozenSeeds.join(' ')+(listed.size()>12?"…":""));
             }
-            queueMeta->setText("seed    "+frozenSeeds.join(' ')+(listed.size()>12?"…":""));
             metricNumbers[0]->setText(QString("%1 / %2").arg(totals.completed).arg(totals.tasks));
             metricNumbers[1]->setText(QString::number(totals.passed));
             metricNumbers[2]->setText(QString::number(totals.unpassed));
@@ -1625,8 +1647,10 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 .arg(totals.completed).arg(totals.tasks).arg(totals.passed).arg(totals.unpassed)
                 .arg(totals.stopped).arg(totals.cancelled).arg(totals.unknown));
         }
-        for (auto it=queueRows->cbegin();it!=queueRows->cend();++it)
-            it.value()->setText(2,reg.taskStates.value(it.key(),"待分配"));
+        for (auto it=queueRows->cbegin();it!=queueRows->cend();++it) {
+            const auto nextState=reg.taskStates.value(it.key(),QStringLiteral("待分配"));
+            if (it.value()->text(2)!=nextState) it.value()->setText(2,nextState);
+        }
         const bool active=dialog.inFlight && dialog.requestTarget=="regress";
         if (active && reg.total>0)
             state->setText(QString("回归中    %1 / %2").arg(reg.completed).arg(reg.total));
@@ -1648,7 +1672,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     auto& replay=dialog.replay;
     auto& runNext=dialog.runNext;
     auto finish=[=,&dialog,&last,&compiling,&afterCompile,&replay,&runNext](QString text,bool completed=false){
-        if (!dialog.inFlight) return; // A process error and its completion can both signal.
+        if (!dialog.inFlight || dialog.finalizing) return; // A process error and its completion can both signal.
         const auto requestedKind=last.ledger.summary().request.kind;
         const auto disposition=text=="已停止"?ProcessDisposition::Stopped:
             text.startsWith("进程异常")?ProcessDisposition::Crashed:
@@ -1671,67 +1695,113 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         dialog.release((dialog.requestTarget=="gui" || dialog.requestTarget=="cov_gui") && text=="执行完成");
 #endif
         auto& reg=last.regression;
-        if (strict && !reg.requestedPairs.empty() && last.replayDir.isEmpty() && dialog.requestTarget=="regress") {
+        const bool isRegressFinish=strict && !reg.requestedPairs.empty() && last.replayDir.isEmpty() && dialog.requestTarget=="regress";
+        if (isRegressFinish) {
             reg.stopped=disposition==ProcessDisposition::Stopped;
             queueTimer->stop();
-            if (!replayBlock(projectRoot,readDiskInputs(projectRoot),reg).isEmpty())
-                reg.sourceInputs.clear(); // observed changes during the producing run invalidate replay proof
             refreshQueue();
         }
         const auto subdir=last.replayDir.isEmpty()?last.evidenceDir:last.replayDir;
-        if (strict && !subdir.isEmpty() &&
+        const bool needWaveProof=strict && !subdir.isEmpty() &&
             (dialog.requestTarget=="all" || dialog.requestTarget=="sim" ||
              dialog.requestTarget=="replay" || dialog.requestTarget=="regress") &&
-            text!="已停止" && QFileInfo::exists(projectRoot+"/sim/wave/"+subdir)) {
-            const auto proof=databaseIdentity(projectRoot,dialog.startedAt);
-            if (!proof.isEmpty()) {
-                dialog.designProofs.insert(subdir,proof);
-                snapshotWaves(projectRoot,subdir,last,dialog.waveProofs);
+            text!="已停止" && QFileInfo::exists(projectRoot+"/sim/wave/"+subdir);
+        const bool needLogSnapshot=strict && last.ledger.active() && requestedKind!=RunKind::Tool && !last.command.isEmpty();
+        const bool needNextReplayCheck=strict && !replay.pairs.empty() && completed && replay.started<replay.pairs.size();
+
+        auto completeFinish=[=,&dialog,&last,&replay,&runNext](FinishWorkResult work) mutable {
+            dialog.finalizing=false;
+            auto& regRef=last.regression;
+            if (work.invalidateReplayProof)
+                regRef.sourceInputs.clear(); // observed changes during the producing run invalidate replay proof
+            if (isRegressFinish) refreshQueue();
+            if (!work.dbProof.isEmpty()) {
+                dialog.designProofs.insert(subdir,work.dbProof);
+                for (auto it=work.newWaveProofs.cbegin();it!=work.newWaveProofs.cend();++it)
+                    dialog.waveProofs.insert(it.key(),it.value());
             }
-        }
-        if (strict && last.ledger.active() && requestedKind!=RunKind::Tool && !last.command.isEmpty())
-            snapshotLogs(projectRoot,last);
-        if (strict && last.ledger.active() &&
-            !storeCurrentRun(projectRoot,last,text,dialog.exitCode,dialog.designProofs,dialog.waveProofs))
-            text+=" · 历史仅保留在本次会话";
-        if (!last.command.isEmpty()) {
-            last.history.prepend(QDateTime::currentDateTime().toString("yyyy-MM-dd  HH:mm:ss")+"    "+text+
-                "    "+last.command+"\n\n"+last.tail.right(128*1024));
-            if (last.history.size()>8) last.history.removeLast();
-        }
-        if (!replay.pairs.empty()) {
-            if (completed) {
-                if (!text.startsWith("执行完成") || last.failed ||
-                    (strict && last.ledger.summary().counts.passed!=1)) ++replay.problems;
-                if (replay.started<replay.pairs.size()) {
-                    const auto block=strict?replayBlock(projectRoot,readDiskInputs(projectRoot),reg):QString();
-                    if (block.isEmpty()) return runNext();
-                    text=block;
-                    last.failed=true;
-                } else {
-                    text=QString("调试 %1 项    异常 %2    跳过 %3")
-                        .arg(replay.started).arg(replay.problems).arg(replay.skipped);
-                    last.failed=replay.problems>0 || replay.skipped>0;
+            for (auto it=work.newLogDigests.cbegin();it!=work.newLogDigests.cend();++it)
+                last.logDigests.insert(it.key(),it.value());
+            if (strict && last.ledger.active() &&
+                !storeCurrentRun(projectRoot,last,text,dialog.exitCode,dialog.designProofs,dialog.waveProofs))
+                text+=" · 历史仅保留在本次会话";
+            if (!last.command.isEmpty()) {
+                last.history.prepend(QDateTime::currentDateTime().toString("yyyy-MM-dd  HH:mm:ss")+"    "+text+
+                    "    "+last.command+"\n\n"+last.tail.right(128*1024));
+                if (last.history.size()>8) last.history.removeLast();
+            }
+            if (!replay.pairs.empty()) {
+                if (completed) {
+                    if (!text.startsWith("执行完成") || last.failed ||
+                        (strict && last.ledger.summary().counts.passed!=1)) ++replay.problems;
+                    if (replay.started<replay.pairs.size()) {
+                        const auto block=strict?work.nextReplayBlock:QString();
+                        if (block.isEmpty()) return runNext();
+                        text=block;
+                        last.failed=true;
+                    } else {
+                        text=QString("调试 %1 项    异常 %2    跳过 %3")
+                            .arg(replay.started).arg(replay.problems).arg(replay.skipped);
+                        last.failed=replay.problems>0 || replay.skipped>0;
+                    }
                 }
+                replay={}; // Stop, launch error and crash also discard the remaining pairs.
             }
-            replay={}; // Stop, launch error and crash also discard the remaining pairs.
+            last.state=text;
+            highlightStatus(last.failed || text.contains("失败") || text.startsWith("进程异常") || text.contains("无法"));
+            state->setText(text);
+            state->setToolTip(text.toHtmlEscaped());
+            setup->setEnabled(true);
+            dialog.inFlight=false;
+            executionTimer->stop();
+            if (dialog.executionClock.isValid()) dialog.executionDuration=dialog.executionClock.elapsed();
+            if (strict) refreshQueue();
+            if (dialog.updatePrimary) dialog.updatePrimary();
+            if (onBusy) onBusy(false);
+            if (strict) ack->setChecked(false); // A disk acknowledgement is per request.
+            links(true);
+            updateStart();
+            cancel->setEnabled(false);
+            page->setEnabled(QFileInfo::exists(reportPath()));
+        };
+
+        if (!isRegressFinish && !needWaveProof && !needLogSnapshot && !needNextReplayCheck) {
+            completeFinish({});
+            return;
         }
-        last.state=text;
-        highlightStatus(last.failed || text.contains("失败") || text.startsWith("进程异常") || text.contains("无法"));
-        state->setText(text);
-        state->setToolTip(text.toHtmlEscaped());
-        setup->setEnabled(true);
-        dialog.inFlight=false;
-        executionTimer->stop();
-        if (dialog.executionClock.isValid()) dialog.executionDuration=dialog.executionClock.elapsed();
-        if (strict) refreshQueue();
-        if (dialog.updatePrimary) dialog.updatePrimary();
-        if (onBusy) onBusy(false);
-        if (strict) ack->setChecked(false); // A disk acknowledgement is per request.
-        links(true);
-        updateStart();
+        dialog.finalizing=true;
         cancel->setEnabled(false);
-        page->setEnabled(QFileInfo::exists(reportPath()));
+        const auto startedAt=dialog.startedAt;
+        const auto wavePairs=needWaveProof?collectWavePairs(last):QList<RunPair>{};
+        const auto logPairs=needLogSnapshot?collectLogPairs(last):QList<RunPair>{};
+        const int existingWaves=dialog.waveProofs.size();
+        const int existingLogs=last.logDigests.size();
+        const RegressionRecord regCopy=(isRegressFinish || needNextReplayCheck)?reg:RegressionRecord{};
+        auto* watch=new QFutureWatcher<FinishWorkResult>(&dialog);
+        QObject::connect(watch,&QFutureWatcher<FinishWorkResult>::finished,&dialog,[watch,completeFinish=std::move(completeFinish)]() mutable {
+            auto result=watch->result();
+            watch->deleteLater();
+            completeFinish(std::move(result));
+        });
+        watch->setFuture(QtConcurrent::run([projectRoot,subdir,startedAt,isRegressFinish,needWaveProof,
+                                            needLogSnapshot,needNextReplayCheck,wavePairs,logPairs,
+                                            existingWaves,existingLogs,regCopy]() {
+            FinishWorkResult result;
+            DiskInputs disk;
+            if (isRegressFinish || needNextReplayCheck) disk=readDiskInputs(projectRoot);
+            if (isRegressFinish && !replayBlock(projectRoot,disk,regCopy).isEmpty())
+                result.invalidateReplayProof=true;
+            if (needNextReplayCheck)
+                result.nextReplayBlock=replayBlock(projectRoot,disk,regCopy);
+            if (needWaveProof) {
+                result.dbProof=databaseIdentity(projectRoot,startedAt);
+                if (!result.dbProof.isEmpty())
+                    result.newWaveProofs=computeWaveProofs(projectRoot,subdir,wavePairs,existingWaves);
+            }
+            if (needLogSnapshot)
+                result.newLogDigests=computeLogDigests(projectRoot,subdir,logPairs,existingLogs);
+            return result;
+        }));
     };
     auto check=[=,&dialog](auto done){
         auto watch=new QFutureWatcher<Build>(&dialog);
@@ -2005,10 +2075,10 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             }
         }
         QStringList args{t,"MODE="+mode->currentText()};
-        auto append=[&](QString key,QString value,QString pattern,bool optional=false){
+        auto append=[&](QString key,QString value,const QRegularExpression& re,bool optional=false){
             value=value.simplified();
             if (optional && value.isEmpty()) return true;
-            if (!QRegularExpression(QRegularExpression::anchoredPattern(pattern)).match(value).hasMatch()) {
+            if (!re.match(value).hasMatch()) {
                 highlightStatus(true);
                 state->setText("参数无效    "+key);
                 return false;
@@ -2016,22 +2086,26 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             args<<key+"="+value;
             return true;
         };
-        const QString name="[A-Za-z_][A-Za-z0-9_]*";
+        static const QRegularExpression nameRe("^[A-Za-z_][A-Za-z0-9_]*$");
+        static const QRegularExpression digitsRe("^[0-9]+$");
+        static const QRegularExpression posIntRe("^[1-9][0-9]*$");
+        static const QRegularExpression namesListRe("^[A-Za-z_][A-Za-z0-9_]*( [A-Za-z_][A-Za-z0-9_]*)*$");
+        static const QRegularExpression seedsListRe("^[0-9]+( [0-9]+)*$");
         const bool attachesCase=t=="all" || t=="sim" || t=="gui" || t=="cov_gui";
         const bool attachesCount=t=="all" || t=="sim" || t=="regress";
         if (attachesCase) {
-            if (!append("TC",tc->currentText(),name) || !append("SEED",seed->text(),"[0-9]+",true)) return;
+            if (!append("TC",tc->currentText(),nameRe) || !append("SEED",seed->text(),digitsRe,true)) return;
             if (strict && !disk.registered.contains(tc->currentText()))
                 return invalid("该用例未在磁盘注册，请回写或选择已注册用例");
         }
-        if (attachesCount && !append("TXN_NUM",count->text(),"[1-9][0-9]*",true)) return;
+        if (attachesCount && !append("TXN_NUM",count->text(),posIntRe,true)) return;
         if (t=="regress") {
             auto names=cases->text().simplified().split(' ',Qt::SkipEmptyParts);
             auto seedTokens=seeds->text().simplified().split(' ',Qt::SkipEmptyParts);
             names.removeDuplicates();
             seedTokens.removeDuplicates(); // text tokens; preserve leading zeroes
-            if (!append("REGRESS_TCS",names.join(' '),name+"( "+name+")*") ||
-                !append("REGRESS_SEEDS",seedTokens.join(' '),"[0-9]+( [0-9]+)*")) return;
+            if (!append("REGRESS_TCS",names.join(' '),namesListRe) ||
+                !append("REGRESS_SEEDS",seedTokens.join(' '),seedsListRe)) return;
             const auto jobText=strict?rawJobs->text():QString::number(jobs->value());
             static const QRegularExpression jobPattern("^(?:[1-9]|[1-5][0-9]|6[0-4])$");
             if (!jobPattern.match(jobText).hasMatch()) return invalid("并发数必须为 1–64 的整数，无前导零");
@@ -2119,11 +2193,27 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 last.regression.sourceRevision=disk.revision.toString();
                 last.regression.sourceMake=disk.makeIdentity;
                 last.regression.total=int(names.size()*tokens.size());
+                last.regression.requestedPairs.reserve(last.regression.total);
+                last.regression.taskStates.reserve(last.regression.total);
+                const int visibleCap=qMin(2000,last.regression.total);
+                queueRows->reserve(visibleCap);
+                QList<QTreeWidgetItem*> batch;
+                batch.reserve(visibleCap);
+                const QString pendingLabel=QStringLiteral("待分配");
                 for (const auto& n:names) for (const auto& seed:tokens) {
                     const RunPair pair{n,seed};
                     last.regression.requestedPairs.append(pair);
-                    last.regression.taskStates.insert(pair,"待分配");
-                    if (queueRows->size()<2000) queueRows->insert(pair,new QTreeWidgetItem(queue,{n,seed,"待分配"}));
+                    last.regression.taskStates.insert(pair,pendingLabel);
+                    if (batch.size()<2000) {
+                        auto* row=new QTreeWidgetItem({n,seed,pendingLabel});
+                        queueRows->insert(pair,row);
+                        batch.append(row);
+                    }
+                }
+                if (!batch.isEmpty()) {
+                    queue->setUpdatesEnabled(false);
+                    queue->addTopLevelItems(batch);
+                    queue->setUpdatesEnabled(true);
                 }
                 queueTimer->start();
             }
@@ -2138,7 +2228,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             last.seed=argument(args,"SEED");
             if (strict && last.seed.isEmpty()) {
                 const auto supplied=env.value("SEED",QString("123456")).trimmed();
-                if (QRegularExpression("^[0-9]+$").match(supplied).hasMatch()) last.seed=supplied;
+                if (digitsRe.match(supplied).hasMatch()) last.seed=supplied;
             }
         }
         if (strict) {
@@ -2151,7 +2241,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             request.transactions=argument(args,"TXN_NUM");
             if (attachesCount && request.transactions.isEmpty()) {
                 const auto supplied=env.value("TXN_NUM",QString("100")).trimmed();
-                if (QRegularExpression("^[1-9][0-9]*$").match(supplied).hasMatch()) request.transactions=supplied;
+                if (posIntRe.match(supplied).hasMatch()) request.transactions=supplied;
             }
             if (t=="regress") {
                 last.regression.transactions=request.transactions;

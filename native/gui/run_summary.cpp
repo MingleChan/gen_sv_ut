@@ -152,6 +152,13 @@ void RunLedger::terminal(int id,TaskState state,quint8 source) {
 }
 
 void RunLedger::observeLine(QStringView line) {
+    auto reMatchView=[](const QRegularExpression& re,QStringView view){
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+        return re.matchView(view);
+#else
+        return re.match(view);
+#endif
+    };
     if (!active() || !collects || finished || line.isEmpty()) return;
     if (line.back()==u'\r') line.chop(1); // Windows line endings, not interior whitespace
     constexpr auto eventPrefix=u"[SVUT_RUN_V1] ";
@@ -160,9 +167,9 @@ void RunLedger::observeLine(QStringView line) {
         static const QRegularExpression result(R"(\A\s*([A-Za-z_][A-Za-z0-9_]*)\s+SEED=(\d+)\s*:\s*(PASS|FAIL|ERROR|TIMEOUT|UNCHECKED)\s*\z)");
         if (line.startsWith(eventPrefix)) {
             if (line.mid(14,36)!=value.request.runId) return;
-            const auto match=event.match(line.toString());
-            const bool start=match.captured(2)==u"START";
-            if (!match.hasMatch() || start!=match.captured(5).isEmpty()) {
+            const auto match=reMatchView(event,line);
+            const bool start=match.capturedView(2)==u"START";
+            if (!match.hasMatch() || start!=match.capturedView(5).isEmpty()) {
                 protocolDefect=true;
                 return;
             }
@@ -180,7 +187,7 @@ void RunLedger::observeLine(QStringView line) {
             return;
         }
         if (!line.contains(u"SEED=")) return;
-        const auto match=result.match(line.toString());
+        const auto match=reMatchView(result,line);
         if (!match.hasMatch()) return;
         const RunPair pair{match.captured(1),match.captured(2)};
         const auto i=index.constFind(pair);
@@ -191,24 +198,27 @@ void RunLedger::observeLine(QStringView line) {
 
     static const QRegularExpression pass(R"(\A\s*\[TB_TOP\] SIMULATION PASS +\|)");
     constexpr QStringView passToken=u"[TB_TOP] SIMULATION PASS";
-    bool passSignal=false;
-    if (const auto marker=line.indexOf(passToken);marker>=0 && pass.match(line.toString()).hasMatch()) {
-        passSignal=true;
-        passMarkers=qMin(2,passMarkers+1+int(line.indexOf(passToken,marker+passToken.size())>=0));
-    }
     const auto trimmed=line.trimmed();
+    const bool startsTbTop=trimmed.startsWith(u"[TB_TOP]");
+    bool passSignal=false;
+    if (startsTbTop) {
+        if (const auto marker=line.indexOf(passToken);marker>=0 && reMatchView(pass,line).hasMatch()) {
+            passSignal=true;
+            passMarkers=qMin(2,passMarkers+1+int(line.indexOf(passToken,marker+passToken.size())>=0));
+        }
+    }
     const bool scb=trimmed.startsWith(u"[SCB MISMATCH]");
-    const bool watchdog=trimmed.startsWith(u"[TB_TOP][WATCHDOG]") ||
-                         trimmed.startsWith(u"[TB_TOP] SIMULATION FAIL (WATCHDOG TIMEOUT)");
-    const bool timeout=line.contains(u"WATCHDOG TIMEOUT") || line.contains(u"DRAIN TIMEOUT");
-    const bool unchecked=trimmed.startsWith(u"[TB_TOP] SIMULATION PASS (BYPASS_SCB UNCHECKED)");
-    const bool failSignal=trimmed.startsWith(u"[TB_TOP] SIMULATION FAIL");
+    const bool watchdog=startsTbTop && (trimmed.startsWith(u"[TB_TOP][WATCHDOG]") ||
+                         trimmed.startsWith(u"[TB_TOP] SIMULATION FAIL (WATCHDOG TIMEOUT)"));
+    const bool unchecked=startsTbTop && trimmed.startsWith(u"[TB_TOP] SIMULATION PASS (BYPASS_SCB UNCHECKED)");
+    const bool failSignal=startsTbTop && trimmed.startsWith(u"[TB_TOP] SIMULATION FAIL");
     if (combined && !simulationObserved && (passSignal || scb || watchdog || failSignal || unchecked ||
-                                              trimmed.startsWith(u"[TB_TOP] Runtime override"))) {
+                                              (startsTbTop && trimmed.startsWith(u"[TB_TOP] Runtime override")))) {
         simulationObserved=true;
         if (value.tasks.size()==1) { value.tasks[0].started=true; change(0,TaskState::Started); }
     }
-    if (watchdog || (simulationObserved && timeout)) singleTimeout=true;
+    if (watchdog || (simulationObserved && (line.contains(u"WATCHDOG TIMEOUT") || line.contains(u"DRAIN TIMEOUT"))))
+        singleTimeout=true;
     if (unchecked || (simulationObserved && line.contains(u"BYPASS_SCB UNCHECKED"))) singleUnchecked=true;
     if (scb || failSignal || (simulationObserved && line.contains(u"SIMULATION FAIL"))) singleFailed=true;
     // Explicit UVM/EDA failure records veto a PASS. A report's summary or
@@ -219,7 +229,7 @@ void RunLedger::observeLine(QStringView line) {
 ]+\.(?:svh?|vh?)"[,:]\s*\d+\s*:\s*)?%?(?:ERROR|FATAL)\s*(?::|-\[|\[)|"(?:ERROR|FATAL)"(?:\s|:|$)))rx",
         QRegularExpression::CaseInsensitiveOption);
     if ((line.contains(u"ERROR",Qt::CaseInsensitive) || line.contains(u"FATAL",Qt::CaseInsensitive)) &&
-        error.match(line.toString()).hasMatch()) {
+        reMatchView(error,line).hasMatch()) {
         if (simulationObserved) singleError=true;
         else earlyPhaseError=true;
     }

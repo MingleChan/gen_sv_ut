@@ -519,7 +519,9 @@ HistoryEvidence verifyHistoryEvidence(const QString& root,const RunHistoryEntry&
     if (expected.size()!=32) result.logProblem="原始日志未采集或未留下指纹。";
     else {
         const auto bytes=exactFile(path,fileLimit);
-        if (!bytes || QCryptographicHash::hash(*bytes,QCryptographicHash::Sha256)!=expected)
+        const auto got=bytes?QByteArray::fromHex(QByteArray::fromStdString(
+            svut::sha256({bytes->constData(),static_cast<size_t>(bytes->size())}))):QByteArray{};
+        if (!bytes || got!=expected)
             result.logProblem="原始日志缺失、路径越界或内容已变化。";
         else {result.logPath=path;result.bytes=*bytes;}
     }
@@ -529,8 +531,20 @@ HistoryEvidence verifyHistoryEvidence(const QString& root,const RunHistoryEntry&
         if (waveExpected.size()!=32 || !hashPattern.match(e.proof.database).hasMatch())
             result.waveProblem="波形或配套编译数据库未留下可核对的指纹。";
         else {
-            const auto bytes=exactFile(wave,32*1024*1024);
-            if (!bytes || QCryptographicHash::hash(*bytes,QCryptographicHash::Sha256)!=waveExpected ||
+            const QFileInfo before(wave);
+            const auto sz=before.size();
+            const auto ts=before.lastModified();
+            QByteArray waveHash;
+            if (before.isFile() && !before.isSymLink() && before.canonicalFilePath()==wave &&
+                sz>0 && sz<=32*1024*1024) {
+                try {
+                    const auto hex=svut::sha256_file(sv::path_from_utf8(wave.toStdString()));
+                    const QFileInfo after(wave);
+                    if (after.canonicalFilePath()==wave && after.size()==sz && after.lastModified()==ts)
+                        waveHash=QByteArray::fromHex(QByteArray::fromStdString(hex));
+                } catch (const std::exception&) {}
+            }
+            if (waveHash!=waveExpected ||
                 QFileInfo(sim).canonicalFilePath()!=sim || databaseIdentityForHistory(sim)!=e.proof.database)
                 result.waveProblem="波形路径、文件或配套编译数据库已经变化。";
             else result.wavePath=wave;

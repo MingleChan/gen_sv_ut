@@ -5,50 +5,119 @@
 #include <QHash>
 #include <QRegularExpression>
 #include <QString>
+#include <limits>
 #include <optional>
 
 namespace svut::desktop {
-// Resolve only simple packed bounds. Leave arbitrary SV expressions to the HDL tools.
-inline int packedWidth(QString declaration,const QJsonObject& dut) {
-    static const QRegularExpression range(R"(\[([^:\]]+):([^\]]+)\])");
-    static const QRegularExpression bound(R"(^(\w+)([+-]\d+)?$)");
-    static const QRegularExpression value(R"(=\s*(\d+)\s*$)");
-    if (!declaration.contains('[')) {
-        static const QRegularExpression scalar(R"(\b(?:logic|wire|reg|bit)\b)");
-        return declaration.contains(scalar)?1:0;
-    }
-    auto resolve=[&](QString text)->std::optional<qint64>{
-        const auto match=bound.match(text.remove(' '));
-        if (!match.hasMatch()) return {};
-        auto name=match.captured(1);
-        for (QJsonValue p:dut["params"].toArray()) {
-            if (p["name"].toString()==name) {
-                name=value.match(p["text"].toString()).captured(1);
-                break;
-            }
+inline QHash<QString,qint64> parseParamValues(const QJsonObject& dut) {
+    QHash<QString,qint64> params;
+    const auto arr=dut["params"].toArray();
+    params.reserve(arr.size());
+    for (const QJsonValue& p:arr) {
+        const auto obj=p.toObject();
+        const auto name=obj["name"].toString();
+        if (name.isEmpty() || params.contains(name)) continue;
+        const auto text=obj["text"].toString();
+        const auto eq=text.lastIndexOf(u'=');
+        if (eq<0) continue;
+        const auto rhs=QStringView(text).mid(eq+1).trimmed();
+        if (rhs.isEmpty()) continue;
+        bool ok=true;
+        qint64 val=0;
+        for (QChar c:rhs) {
+            if (c<u'0' || c>u'9') {ok=false;break;}
+            if (val>(std::numeric_limits<qint64>::max()-9)/10) {ok=false;break;}
+            val=val*10+(c.unicode()-u'0');
         }
+        if (ok) params.insert(name,val);
+    }
+    return params;
+}
+
+inline bool hasScalarKeyword(QStringView s) {
+    auto isWord=[](QChar c){
+        const auto u=c.unicode();
+        return (u>=u'a' && u<=u'z') || (u>=u'A' && u<=u'Z') || (u>=u'0' && u<=u'9') || u==u'_';
+    };
+    const qsizetype n=s.size();
+    for (qsizetype i=0;i<n;) {
+        if (!isWord(s[i])) {++i;continue;}
+        const qsizetype start=i++;
+        while (i<n && isWord(s[i])) ++i;
+        const auto w=s.sliced(start,i-start);
+        if (w==u"logic" || w==u"wire" || w==u"reg" || w==u"bit") return true;
+    }
+    return false;
+}
+
+// Resolve only simple packed bounds. Leave arbitrary SV expressions to the HDL tools.
+inline int packedWidth(QStringView declaration,const QHash<QString,qint64>& params) {
+    const auto firstBracket=declaration.indexOf(u'[');
+    if (firstBracket<0) return hasScalarKeyword(declaration)?1:0;
+    auto isWordChar=[](QChar c){
+        const auto u=c.unicode();
+        return (u>=u'a' && u<=u'z') || (u>=u'A' && u<=u'Z') || (u>=u'0' && u<=u'9') || u==u'_';
+    };
+    auto resolve=[&](QStringView raw)->std::optional<qint64>{
+        QString compact;
+        compact.reserve(raw.size());
+        for (QChar c:raw) if (c!=u' ') compact.append(c);
+        if (compact.isEmpty()) return {};
+        qsizetype split=0;
+        while (split<compact.size() && isWordChar(compact[split])) ++split;
+        if (split==0) return {};
+        const QStringView head=QStringView(compact).left(split);
+        qint64 base=0;
         bool ok=false;
-        const qint64 base=name.toInt(&ok);
+        const auto it=params.constFind(head.toString());
+        if (it!=params.cend()) {
+            base=*it;
+            ok=true;
+        } else {
+            base=head.toLongLong(&ok);
+        }
         if (!ok) return {};
-        const int offset=match.captured(2).isEmpty()?0:match.captured(2).toInt(&ok);
-        if (!ok) return {};
+        qint64 offset=0;
+        if (split<compact.size()) {
+            const QChar sign=compact[split];
+            if ((sign!=u'+' && sign!=u'-') || split+1>=compact.size()) return {};
+            const QStringView tail=QStringView(compact).mid(split+1);
+            for (QChar c:tail) if (c<u'0' || c>u'9') return {};
+            const qint64 mag=tail.toLongLong(&ok);
+            if (!ok) return {};
+            offset=(sign==u'-')?-mag:mag;
+        }
         return base+offset;
     };
     int width=1;
-    auto matches=range.globalMatch(declaration);
-    int count=0;
-    while (matches.hasNext()) {
-        auto m=matches.next();
-        auto a=resolve(m.captured(1)),b=resolve(m.captured(2));
+    int openCount=0;
+    int rangeCount=0;
+    const qsizetype n=declaration.size();
+    for (qsizetype i=firstBracket;i<n;++i) {
+        if (declaration[i]!=u'[') continue;
+        ++openCount;
+        const qsizetype close=declaration.indexOf(u']',i+1);
+        if (close<0) return 0;
+        const qsizetype colon=declaration.indexOf(u':',i+1);
+        if (colon<0 || colon>close) return 0;
+        const auto lhs=declaration.sliced(i+1,colon-(i+1));
+        const auto rhs=declaration.sliced(colon+1,close-(colon+1));
+        if (lhs.indexOf(u'[')>=0 || rhs.indexOf(u'[')>=0) return 0;
+        const auto a=resolve(lhs), b=resolve(rhs);
         if (!a || !b) return 0;
-        auto size=qAbs(*a-*b)+1;
+        const auto size=qAbs(*a-*b)+1;
         if (width*size>4096) return 0;
         width*=int(size);
-        ++count;
+        ++rangeCount;
+        i=close;
     }
-    return count==declaration.count('[')?width:0;
+    return rangeCount==openCount?width:0;
 }
 
+inline int packedWidth(const QString& declaration,const QJsonObject& dut) {
+    if (!declaration.contains(u'[')) return hasScalarKeyword(declaration)?1:0;
+    return packedWidth(QStringView(declaration),parseParamValues(dut));
+}
 
 // Match the Tk helpers: one-bit comparisons use case equality, and decimal
 // inputs use a sized literal only if the port width can be resolved.
@@ -66,12 +135,14 @@ inline int signalWidth(const QJsonObject& dut,const QString& name) {
 // and scalar semantics without scanning all ports per table cell.
 class SignalWidths {
     QJsonObject source;
+    QHash<QString,qint64> params;
     QHash<QString,QString> declarations;
     mutable QHash<QString,int> resolved;
 public:
     void reset(const QJsonObject& dut) {
         if (source==dut) return;
         source=dut;
+        params=parseParamValues(dut);
         resolved.clear();
         declarations.clear();
         const auto ports=dut["ports"].toArray();
@@ -86,7 +157,7 @@ public:
         if (cached!=resolved.cend()) return *cached;
         const auto it=declarations.constFind(name);
         if (it==declarations.cend()) return 0;
-        const auto bits=it->contains('[')?packedWidth(*it,source):1;
+        const auto bits=it->contains('[')?packedWidth(QStringView(*it),params):1;
         resolved.insert(name,bits);
         return bits;
     }

@@ -2,6 +2,7 @@
 #include "gui/simulation.hpp"
 #include "gui/run_summary.hpp"
 #include <QtWidgets>
+#include <deque>
 #include <optional>
 
 namespace svut::desktop {
@@ -59,7 +60,8 @@ struct RunRecord {
     QList<Issue> issues;
     QString channel, inputs;
     bool failed=false, limited=false;
-    void parse(const QString& line,int number=0);
+    void parse(QStringView line,int number=0);
+    void parse(const QString& line,int number=0) { parse(QStringView(line),number); }
     void syncSummary();
     void finishSummary(ProcessDisposition disposition, QString reason, qint64 elapsedMs);
 
@@ -95,7 +97,7 @@ class Diagnostics final : public QWidget {
     QTreeWidget* traceGrid=nullptr;
     QPushButton *consoleFilterAll=nullptr,*consoleFilterErr=nullptr,*consoleFilterWarn=nullptr,*jumpFirstErr=nullptr;
     QLineEdit* consoleSearch=nullptr;
-    QStringList consoleHistoryLines;
+    std::deque<QString> consoleHistoryLines;
     bool consoleHistoryEndsWithNewline=true;
     int consoleFilterMode=0; // 0=all, 1=err, 2=warn
     void applyConsoleFilter();

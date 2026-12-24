@@ -7,7 +7,6 @@
 #include <QKeyEvent>
 #include <QListView>
 #include <QPlainTextEdit>
-#include <QRegularExpression>
 #include <QSet>
 #include <QStandardItemModel>
 #include <QTimer>
@@ -15,50 +14,89 @@
 namespace svut::desktop {
 namespace {
 constexpr int wordRole=Qt::UserRole+1;
-bool idPart(QChar c) {
-    return (c>=u'a' && c<=u'z') || (c>=u'A' && c<=u'Z') ||
-           (c>=u'0' && c<=u'9') || c==u'_' || c==u'$';
+inline bool idPart(QChar c) {
+    const auto u=c.unicode();
+    return (u>=u'a' && u<=u'z') || (u>=u'A' && u<=u'Z') ||
+           (u>=u'0' && u<=u'9') || u==u'_' || u==u'$';
 }
-bool identifier(const QString& s) {
-    return !s.isEmpty() && idPart(s.front()) && !s.front().isDigit();
+inline bool idStart(QChar c) {
+    const auto u=c.unicode();
+    return (u>=u'a' && u<=u'z') || (u>=u'A' && u<=u'Z') || u==u'_' || u==u'$';
+}
+inline bool identifier(QStringView s) {
+    return !s.isEmpty() && idStart(s.front());
 }
 // Keep offsets in QTextCursor's UTF-16 coordinates. Hide text which cannot
 // declare an SV identifier, including escaped identifier spellings we do not parse.
-QString masked(QString source,int caret,bool& opaque) {
+void maskInPlace(QString& source,int caret,bool& opaque) {
     opaque=false;
-    for (qsizetype i=0;i<source.size();) {
-        const auto c=source[i];
-        const auto n=i+1<source.size()?source[i+1]:QChar{};
-        if (c!=u'"' && c!=u'\\' && !(c==u'/' && (n==u'/' || n==u'*'))) {++i;continue;}
+    qsizetype limit=qMin<qsizetype>(caret,source.size());
+    while (limit<source.size() && idPart(source[limit])) ++limit;
+    QChar* data=source.data();
+    const qsizetype n=source.size();
+    for (qsizetype i=0;i<limit;) {
+        const auto c=data[i];
+        const auto next=i+1<n?data[i+1]:QChar{};
+        if (c!=u'"' && c!=u'\\' && !(c==u'/' && (next==u'/' || next==u'*'))) {++i;continue;}
         const auto start=i;
         bool closed=false;
-        if (c==u'/' && n==u'*') {
+        if (c==u'/' && next==u'*') {
             i+=2;
-            while (i+1<source.size() && !(source[i]==u'*' && source[i+1]==u'/')) ++i;
-            if (i+1<source.size()) {i+=2;closed=true;} else i=source.size();
+            while (i+1<n && !(data[i]==u'*' && data[i+1]==u'/')) ++i;
+            if (i+1<n) {i+=2;closed=true;} else i=n;
         } else if (c==u'"') {
             ++i;
-            while (i<source.size()) {
-                if (source[i]==u'\\') {i=qMin(i+2,source.size());continue;}
-                if (source[i++]==u'"') {closed=true;break;}
+            while (i<n) {
+                if (data[i]==u'\\') {i=qMin(i+2,n);continue;}
+                if (data[i++]==u'"') {closed=true;break;}
             }
         } else {
             i+=(c==u'/'?2:1);
-            while (i<source.size() && (c==u'/'?source[i]!=u'\n':!source[i].isSpace())) ++i;
+            while (i<n && (c==u'/'?data[i]!=u'\n':!data[i].isSpace())) ++i;
         }
-        if (caret>start && (caret<i || (caret==i && !closed))) opaque=true;
-        for (auto j=start;j<i;++j) if (source[j]!=u'\n') source[j]=u' ';
+        if (caret>start && (caret<i || (caret==i && !closed))) {opaque=true;return;}
+        const auto maskEnd=qMin(i,limit);
+        for (auto j=start;j<maskEnd;++j) if (data[j]!=u'\n') data[j]=u' ';
     }
-    return source;
 }
 struct Symbol {QString name,kind;bool txn=false;};
-struct Scope {QString close;QList<Symbol> names;};
+struct Scope {QStringView close;QList<Symbol> names;};
 struct Local {QList<Symbol> names;bool inMethod=false;};
-const QSet<QString> qualifiers={"input","output","inout","ref","const","var","static","automatic","signed","unsigned","rand","randc","localparam","parameter"};
-const QSet<QString> types={"bit","logic","reg","byte","shortint","int","integer","longint","time","real","realtime","shortreal","string","event","chandle","dut_txn"};
-int skipGroup(const QStringList& t,int i,int limit) {
+
+inline bool isQualifier(QStringView s) {
+    if (s.size()<3 || s.size()>10) return false;
+    switch (s.front().unicode()) {
+    case u'a': return s==u"automatic";
+    case u'c': return s==u"const";
+    case u'i': return s==u"input" || s==u"inout";
+    case u'l': return s==u"localparam";
+    case u'o': return s==u"output";
+    case u'p': return s==u"parameter";
+    case u'r': return s==u"ref" || s==u"rand" || s==u"randc";
+    case u's': return s==u"static" || s==u"signed";
+    case u'u': return s==u"unsigned";
+    case u'v': return s==u"var";
+    default: return false;
+    }
+}
+inline bool isType(QStringView s) {
+    if (s.size()<3 || s.size()>9) return false;
+    switch (s.front().unicode()) {
+    case u'b': return s==u"bit" || s==u"byte";
+    case u'c': return s==u"chandle";
+    case u'd': return s==u"dut_txn";
+    case u'e': return s==u"event";
+    case u'i': return s==u"int" || s==u"integer";
+    case u'l': return s==u"logic" || s==u"longint";
+    case u'r': return s==u"reg" || s==u"real" || s==u"realtime";
+    case u's': return s==u"shortint" || s==u"shortreal" || s==u"string";
+    case u't': return s==u"time";
+    default: return false;
+    }
+}
+int skipGroup(const QList<QStringView>& t,int i,int limit) {
     const auto open=t[i];
-    const auto close=open=="("?")":open=="["?"]":"}";
+    const auto close=open==u"("?u")":open==u"["?u"]":u"}";
     int depth=1;
     for (++i;i<limit;++i) {
         if(t[i]==open) ++depth;
@@ -68,64 +106,75 @@ int skipGroup(const QStringList& t,int i,int limit) {
 }
 // Conservative declarations for scalar/packed built-in and dut_txn types.
 // Do not turn arbitrary identifiers, calls or user-defined types into variables.
-void namesIn(const QStringList& tokens,int begin,int end,bool args,QList<Symbol>& out) {
+void namesIn(const QList<QStringView>& tokens,int begin,int end,bool args,QList<Symbol>& out) {
     bool known=false,txn=false;
     while (begin<end) {
         int i=begin;
-        while(i<end && qualifiers.contains(tokens[i])) ++i;
-        if(i<end && types.contains(tokens[i])) {known=true;txn=tokens[i++]=="dut_txn";}
+        while(i<end && isQualifier(tokens[i])) ++i;
+        if(i<end && isType(tokens[i])) {known=true;txn=tokens[i++]==u"dut_txn";}
         else if (i!=begin) {known=args;txn=false;}
-        while(i<end && qualifiers.contains(tokens[i])) ++i;
-        while(i<end && tokens[i]=="[") i=skipGroup(tokens,i,end)+1;
-        if(!known || i>=end || !identifier(tokens[i]) || types.contains(tokens[i]) || qualifiers.contains(tokens[i])) return;
+        while(i<end && isQualifier(tokens[i])) ++i;
+        while(i<end && tokens[i]==u"[") i=skipGroup(tokens,i,end)+1;
+        if(!known || i>=end || !identifier(tokens[i]) || isType(tokens[i]) || isQualifier(tokens[i])) return;
         const auto name=tokens[i++];
-        while(i<end && tokens[i]=="[") i=skipGroup(tokens,i,end)+1;
-        if(i>end || (i<end && tokens[i]!="," && tokens[i]!="=")) return;
-        out.append({name,args?QStringLiteral("函数参数"):QStringLiteral("局部变量"),txn});
-        for(;i<end && tokens[i]!=",";++i)
-            if(tokens[i]=="(" || tokens[i]=="[" || tokens[i]=="{") i=skipGroup(tokens,i,end);
+        while(i<end && tokens[i]==u"[") i=skipGroup(tokens,i,end)+1;
+        if(i>end || (i<end && tokens[i]!=u"," && tokens[i]!=u"=")) return;
+        out.append({name.toString(),args?QStringLiteral("函数参数"):QStringLiteral("局部变量"),txn});
+        for(;i<end && tokens[i]!=u",";++i)
+            if(tokens[i]==u"(" || tokens[i]==u"[" || tokens[i]==u"{") i=skipGroup(tokens,i,end);
         begin=i+1;
     }
 }
 Local localNames(QStringView source) {
-    static const QRegularExpression lexer(R"([A-Za-z_$][A-Za-z_0-9$]*|[^\s])");
-    QStringList t;
-    auto matches=lexer.globalMatch(source.toString());
-    while(matches.hasNext()) t.append(matches.next().captured());
+    QList<QStringView> t;
+    t.reserve(source.size()/4+8);
+    const qsizetype n=source.size();
+    for (qsizetype i=0;i<n;) {
+        const QChar c=source[i];
+        if (c.isSpace()) {++i;continue;}
+        if (idStart(c)) {
+            const qsizetype s=i++;
+            while (i<n && idPart(source[i])) ++i;
+            t.append(source.sliced(s,i-s));
+        } else {
+            t.append(source.sliced(i++,1));
+        }
+    }
     QList<Scope> scopes{{{}, {}}};
-    for(int i=0;i<t.size();++i) {
+    const int count=int(t.size());
+    for(int i=0;i<count;++i) {
         const auto tok=t[i];
-        if(tok=="function" || tok=="task") {
-            scopes.append({tok=="function"?QStringLiteral("endfunction"):QStringLiteral("endtask"),{}});
-            for(int j=i+1;j<t.size() && t[j]!=";";++j) {
-                if(t[j]=="[") {j=skipGroup(t,j,t.size());continue;}
-                if(t[j]=="(") {
-                    int end=skipGroup(t,j,t.size());
-                    if(end<t.size()) {namesIn(t,j+1,end,true,scopes.last().names);i=end;}
+        if(tok==u"function" || tok==u"task") {
+            scopes.append({tok==u"function"?QStringView(u"endfunction"):QStringView(u"endtask"),{}});
+            for(int j=i+1;j<count && t[j]!=u";";++j) {
+                if(t[j]==u"[") {j=skipGroup(t,j,count);continue;}
+                if(t[j]==u"(") {
+                    int end=skipGroup(t,j,count);
+                    if(end<count) {namesIn(t,j+1,end,true,scopes.last().names);i=end;}
                     break;
                 }
             }
-        } else if(tok=="begin" || tok=="fork") {
-            scopes.append({tok=="begin"?QStringLiteral("end"):QStringLiteral("join"),{}});
-            if(i+2<t.size() && t[i+1]==":" && identifier(t[i+2])) i+=2;
-        } else if(tok=="end" || tok=="endfunction" || tok=="endtask" || tok=="join" || tok=="join_any" || tok=="join_none") {
-            const auto close=tok.startsWith("join")?QStringLiteral("join"):tok;
-            for(int j=scopes.size()-1;j>0;--j) if(scopes[j].close==close) {
+        } else if(tok==u"begin" || tok==u"fork") {
+            scopes.append({tok==u"begin"?QStringView(u"end"):QStringView(u"join"),{}});
+            if(i+2<count && t[i+1]==u":" && identifier(t[i+2])) i+=2;
+        } else if(tok==u"end" || tok==u"endfunction" || tok==u"endtask" || tok==u"join" || tok==u"join_any" || tok==u"join_none") {
+            const auto close=tok.startsWith(u"join")?QStringView(u"join"):tok;
+            for(int j=int(scopes.size())-1;j>0;--j) if(scopes[j].close==close) {
                 while(scopes.size()>j) scopes.removeLast();
                 break;
             }
-        } else if((types.contains(tok) || qualifiers.contains(tok)) &&
-                  (i==0 || t[i-1]==";" || t[i-1]=="begin" || t[i-1]=="fork" ||
-                   (i>=3 && t[i-2]==":" && (t[i-3]=="begin" || t[i-3]=="fork")))) {
+        } else if((isType(tok) || isQualifier(tok)) &&
+                  (i==0 || t[i-1]==u";" || t[i-1]==u"begin" || t[i-1]==u"fork" ||
+                   (i>=3 && t[i-2]==u":" && (t[i-3]==u"begin" || t[i-3]==u"fork")))) {
             int end=i;
-            for(;end<t.size() && t[end]!=";";++end)
-                if(t[end]=="(" || t[end]=="[" || t[end]=="{") end=skipGroup(t,end,t.size());
-            if(end<t.size()) {namesIn(t,i,end,false,scopes.last().names);i=end;}
+            for(;end<count && t[end]!=u";";++end)
+                if(t[end]==u"(" || t[end]==u"[" || t[end]==u"{") end=skipGroup(t,end,count);
+            if(end<count) {namesIn(t,i,end,false,scopes.last().names);i=end;}
         }
     }
     Local result;
     for(auto i=scopes.crbegin();i!=scopes.crend();++i){
-        result.inMethod|=i->close=="endfunction" || i->close=="endtask";
+        result.inMethod|=i->close==u"endfunction" || i->close==u"endtask";
         result.names.append(i->names);
     }
     return result;
@@ -161,11 +210,19 @@ Context context(const QString& text,int caret) {
     return ctx;
 }
 class RmCompletion final : public QObject {
+    struct CachedPort {
+        QString name;
+        QString checkName;
+        bool isInput=false;
+        bool isOutput=false;
+        bool isClkRst=false;
+    };
     QPlainTextEdit* const editor;
     QStandardItemModel model;
     QCompleter words;
     QTimer timer;
-    QJsonObject dut;
+    QList<CachedPort> cachedPorts;
+    QStringList cachedParams;
     int revision=-1, caret=-1, begin=0, end=0;
     int cursorRevision;
     bool composing=false, inserting=false;
@@ -194,11 +251,11 @@ class RmCompletion final : public QObject {
     }
     void show() {
         if(composing || editor->isReadOnly() || !editor->hasFocus() || editor->textCursor().hasSelection()) return;
-        const auto doc=editor->toPlainText();
-        if(doc.size()>262144) return; // Bound work for unusually large external snippets.
+        auto visible=editor->toPlainText();
+        if(visible.size()>262144) return; // Bound work for unusually large external snippets.
         const int pos=editor->textCursor().position();
         bool opaque=false;
-        const auto visible=masked(doc,pos,opaque);
+        maskInPlace(visible,pos,opaque);
         if(opaque) return;
         const auto ctx=context(visible,pos);
         if((ctx.prefix.isEmpty() && !ctx.dotted) || (!ctx.prefix.isEmpty() && !identifier(ctx.prefix))) return;
@@ -212,42 +269,52 @@ class RmCompletion final : public QObject {
             row->setData(name,wordRole);
             model.appendRow(row);
         };
-        const auto ports=dut["ports"].toArray();
         if(ctx.dotted) {
             bool txn=!local.inMethod && (ctx.member=="in_txn" || ctx.member=="exp_txn");
             for(const auto& sym:local.names) if(sym.name==ctx.member) {txn=sym.txn;break;}
             if(!txn) return;
             const bool onlyInput=ctx.member=="in_txn";
             const bool onlyOutput=ctx.member=="exp_txn";
-            for(const auto p:ports) {
-                const auto name=p.toObject().value("name").toString();
-                if((dut["has_clk_port"].toBool() && name==dut["clk_name"].toString()) ||
-                   (dut["has_rst_port"].toBool() && name==dut["rst_name"].toString())) continue;
-                const auto direction=p.toObject().value("direction").toString();
+            static const QString kInput=QStringLiteral("输入信号");
+            static const QString kOutput=QStringLiteral("输出信号");
+            static const QString kCheck=QStringLiteral("比对标志");
+            static const QString kField=QStringLiteral("事务字段");
+            for(const auto& p:cachedPorts) {
+                if(p.isClkRst) continue;
                 if(onlyInput) {
-                    if(direction=="input" || direction=="inout") add(name,"输入信号");
+                    if(p.isInput) add(p.name,kInput);
                 } else if(onlyOutput) {
-                    if(direction=="output" || direction=="inout") {
-                        add(name,"输出信号");
-                        add("check_"+name,"比对标志");
+                    if(p.isOutput) {
+                        add(p.name,kOutput);
+                        add(p.checkName,kCheck);
                     }
                 } else {
-                    add(name,"事务字段");
-                    if(direction=="output" || direction=="inout") add("check_"+name,"比对标志");
+                    add(p.name,kField);
+                    if(p.isOutput) add(p.checkName,kCheck);
                 }
             }
-            if(!onlyInput && !onlyOutput)
-                for(const auto name:{"txn_id","timestamp","channel","idle_cycles","beat_valid"}) add(name,"事务字段");
+            if(!onlyInput && !onlyOutput) {
+                static const QStringList kMetaFields={
+                    QStringLiteral("txn_id"),QStringLiteral("timestamp"),QStringLiteral("channel"),
+                    QStringLiteral("idle_cycles"),QStringLiteral("beat_valid")
+                };
+                for(const auto& name:kMetaFields) add(name,kField);
+            }
         } else {
             for(const auto& sym:local.names) add(sym.name,sym.kind);
             if(!local.inMethod) {
-                add("in_txn","事务对象");add("exp_txn","事务对象");add("out_beat_idx","RM 参数");
+                add(QStringLiteral("in_txn"),QStringLiteral("事务对象"));
+                add(QStringLiteral("exp_txn"),QStringLiteral("事务对象"));
+                add(QStringLiteral("out_beat_idx"),QStringLiteral("RM 参数"));
             }
-            for(const auto p:ports) add(p.toObject().value("name").toString(),"工程信号");
-            for(const auto p:dut["params"].toArray()) add(p.toObject().value("name").toString(),"DUT 参数");
-            add("init_exp_from_in","RM 方法");
+            static const QString kPort=QStringLiteral("工程信号");
+            static const QString kParam=QStringLiteral("DUT 参数");
+            static const QString kKeyword=QStringLiteral("SV 关键字");
+            for(const auto& p:cachedPorts) add(p.name,kPort);
+            for(const auto& p:cachedParams) add(p,kParam);
+            add(QStringLiteral("init_exp_from_in"),QStringLiteral("RM 方法"));
             static const QStringList keywords=QStringLiteral("always always_comb always_ff and assert assign automatic begin bit break byte case casex casez class const continue default do else end endcase endclass endfunction endtask enum for foreach forever fork function generate if import inout input inside int integer interface join localparam logic longint module not or output package parameter rand real ref reg repeat return shortint signed static string struct super task this time typedef union unique unsigned var virtual void wait while with").split(u' ');
-            for(const auto& word:keywords) add(word,"SV 关键字");
+            for(const auto& word:keywords) add(word,kKeyword);
         }
         if(!model.rowCount()) return;
         begin=ctx.start;end=ctx.end;caret=pos;revision=editor->document()->revision();
@@ -256,7 +323,28 @@ class RmCompletion final : public QObject {
         words.popup()->setCurrentIndex(words.completionModel()->index(0,0));
     }
 public:
-    RmCompletion(QPlainTextEdit* e,const QJsonObject& data):QObject(e),editor(e),words(&model),dut(data),cursorRevision(e->document()->revision()) {
+    RmCompletion(QPlainTextEdit* e,const QJsonObject& data):QObject(e),editor(e),words(&model),cursorRevision(e->document()->revision()) {
+        const bool hasClk=data["has_clk_port"].toBool();
+        const bool hasRst=data["has_rst_port"].toBool();
+        const auto clkName=data["clk_name"].toString();
+        const auto rstName=data["rst_name"].toString();
+        const auto ports=data["ports"].toArray();
+        cachedPorts.reserve(ports.size());
+        for(const auto& v:ports) {
+            const auto obj=v.toObject();
+            const auto name=obj.value("name").toString();
+            const auto dir=obj.value("direction").toString();
+            CachedPort p;
+            p.name=name;
+            p.checkName=QStringLiteral("check_")+name;
+            p.isInput=(dir==QStringLiteral("input") || dir==QStringLiteral("inout"));
+            p.isOutput=(dir==QStringLiteral("output") || dir==QStringLiteral("inout"));
+            p.isClkRst=(hasClk && name==clkName) || (hasRst && name==rstName);
+            cachedPorts.append(std::move(p));
+        }
+        const auto params=data["params"].toArray();
+        cachedParams.reserve(params.size());
+        for(const auto& v:params) cachedParams.append(v.toObject().value("name").toString());
         words.setWidget(editor);
         words.setCompletionRole(wordRole);
         words.setCompletionMode(QCompleter::UnfilteredPopupCompletion);

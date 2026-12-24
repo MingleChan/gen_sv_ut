@@ -2028,6 +2028,7 @@ void Window::showPage(int page) {
         hint="原始声明在详情中只读显示；用途标注只保存在本机，不会改写 SV。";
         rows->eligiblePorts=QSet<QString>(delegate->inputs.cbegin(),delegate->inputs.cend());
         const auto localPurposes=ViewStateStore::purposes(root);
+        const auto paramValues=parseParamValues(dut);
         for (QJsonValue p : dut["ports"].toArray()) {
             const auto port=p.toObject();
             const auto name=port["name"].toString();
@@ -2040,7 +2041,7 @@ void Window::showPage(int page) {
                 (dut["has_rst_port"].toBool()&&name==dut["rst_name"].toString());
             const auto purpose=actual || own.isEmpty()?inferred:own;
             const auto basis=actual?"工程指定":own.isEmpty()?"名称推断":"用户标注";
-            const int bits=packedWidth(declaration,dut);
+            const int bits=packedWidth(QStringView(declaration),paramValues);
             const auto dir=port["direction"].toString();
             const QString display=dir=="input"?"输入":dir=="output"?"输出":dir=="inout"?"双向":dir;
             add({name,display,bits?QString::number(bits):"未解析",purpose,basis},declaration);
@@ -2056,31 +2057,98 @@ void Window::showPage(int page) {
         const auto relative=QDir(root).relativeFilePath(source);
         pathLabel->setText(source.isEmpty()?QString("未选择 RTL") :
                            relative.startsWith("..") ? QFileInfo(source).fileName() : relative);
-        QFile sourceFile(source);
+        struct RtlSnippetCache {
+            QString path;
+            qint64 size=-1;
+            qint64 mtimeMs=-1;
+            QString snippet;
+        };
+        static RtlSnippetCache rtlCache;
         QString snippet;
-        if (!source.isEmpty() && sourceFile.open(QIODevice::ReadOnly)) {
-            const auto bytes=sourceFile.read(32768);
-            const auto normalized=QString::fromUtf8(bytes).split(u'\n');
-            QStringList visible;
-            bool foundModule=false;
-            for (const auto& line:normalized) {
-                if (visible.size()>=32) break;
-                if (line.trimmed().startsWith("module ")) foundModule=true;
-                visible.push_back(line);
-                if (foundModule && line.trimmed().endsWith(");")) break;
+        qint64 curSize=-1, curMtime=-1;
+        if (!source.isEmpty()) {
+            const QFileInfo info(source);
+            if (info.isFile()) {
+                curSize=info.size();
+                curMtime=info.lastModified().toMSecsSinceEpoch();
+                if (rtlCache.path==source && rtlCache.size==curSize && rtlCache.mtimeMs==curMtime) {
+                    snippet=rtlCache.snippet;
+                } else {
+                    QFile sourceFile(source);
+                    if (sourceFile.open(QIODevice::ReadOnly)) {
+                        const auto bytes=sourceFile.read(32768);
+                        const auto normalized=QString::fromUtf8(bytes).split(u'\n');
+                        QStringList visible;
+                        visible.reserve(32);
+                        bool foundModule=false;
+                        for (const auto& line:normalized) {
+                            if (visible.size()>=32) break;
+                            if (line.trimmed().startsWith("module ")) foundModule=true;
+                            visible.push_back(line);
+                            if (foundModule && line.trimmed().endsWith(");")) break;
+                        }
+                        snippet=visible.join(u'\n');
+                        rtlCache={source,curSize,curMtime,snippet};
+                    }
+                }
             }
-            snippet=visible.join(u'\n');
         }
-        static_cast<RmCodeView*>(sourceCode)->loadText(snippet.isEmpty()?QString("无法读取 RTL 源文件，参数表仍显示上次解析结果。"):snippet);
-        for (QJsonValue p : dut["params"].toArray()) {
+        const auto cacheKey=QString("%1|%2|%3|%4").arg(source).arg(curSize).arg(curMtime).arg(snippet.isEmpty()?0:1);
+        if (sourceCode->property("loadedRtlKey").toString()!=cacheKey) {
+            sourceCode->setProperty("loadedRtlKey",cacheKey);
+            static_cast<RmCodeView*>(sourceCode)->loadText(
+                snippet.isEmpty()?QString("无法读取 RTL 源文件，参数表仍显示上次解析结果。"):snippet);
+        }
+        const auto paramsArr=dut["params"].toArray();
+        const auto portsArr=dut["ports"].toArray();
+        auto isIdentChar=[](QChar c){
+            const auto u=c.unicode();
+            return (u>=u'a' && u<=u'z') || (u>=u'A' && u<=u'Z') ||
+                   (u>=u'0' && u<=u'9') || u==u'_' || u==u'$';
+        };
+        QHash<QString,QStringList> refsByParam;
+        refsByParam.reserve(paramsArr.size());
+        QSet<QString> exoticParams;
+        for (const QJsonValue& p:paramsArr) {
+            const auto name=p["name"].toString();
+            if (name.isEmpty()) continue;
+            bool plain=true;
+            for (QChar c:name) if (!isIdentChar(c)) {plain=false;break;}
+            if (plain) refsByParam.insert(name,{});
+            else exoticParams.insert(name);
+        }
+        if (!refsByParam.isEmpty()) {
+            for (const QJsonValue& port:portsArr) {
+                const auto text=port["text"].toString();
+                const auto portName=port["name"].toString();
+                const qsizetype len=text.size();
+                QSet<QString> seenInPort;
+                for (qsizetype i=0;i<len;) {
+                    if (!isIdentChar(text[i])) {++i;continue;}
+                    const qsizetype s=i++;
+                    while (i<len && isIdentChar(text[i])) ++i;
+                    const auto tok=text.mid(s,i-s);
+                    auto it=refsByParam.find(tok);
+                    if (it!=refsByParam.end() && !seenInPort.contains(tok)) {
+                        seenInPort.insert(tok);
+                        it->append(portName);
+                    }
+                }
+            }
+        }
+        for (QJsonValue p : paramsArr) {
             const auto name=p["name"].toString();
             auto declaration=p["text"].toString();
             const int eq=declaration.indexOf(u'=');
             QStringList refs;
             if (!name.isEmpty()) {
-                const QRegularExpression token("(?<![A-Za-z0-9_$])"+QRegularExpression::escape(name)+"(?![A-Za-z0-9_$])");
-                for (QJsonValue port:dut["ports"].toArray())
-                    if (token.match(port["text"].toString()).hasMatch()) refs<<port["name"].toString();
+                if (exoticParams.contains(name)) {
+                    const QRegularExpression token("(?<![A-Za-z0-9_$])"+QRegularExpression::escape(name)+"(?![A-Za-z0-9_$])");
+                    for (QJsonValue port:portsArr)
+                        if (token.match(port["text"].toString()).hasMatch()) refs<<port["name"].toString();
+                } else {
+                    refs=refsByParam.value(name);
+                }
             }
             add({name,p["kind"].toString(),eq<0?"未声明":declaration.mid(eq+1).trimmed(),
                  refs.empty()?"—":refs.join(", "),refs.empty()?QString{}:QString("查看引用")},declaration);
@@ -2370,12 +2438,13 @@ void Window::initEditing(QVBoxLayout* body) {
         layout->addRow("取值",value);
         value->setMinimumWidth(330);
         const auto dut=document.value("dut").toObject();
+        const auto paramValues=parseParamValues(dut);
         QHash<QString,QString> declarations;
         for (QJsonValue port:dut["ports"].toArray())
             declarations.insert(port["name"].toString(),port["text"].toString());
         int width=-1;
         for (int i:indices) {
-            int bits=packedWidth(declarations.value(data.at(i)["sig"].toString()),dut);
+            int bits=packedWidth(QStringView(declarations.value(data.at(i)["sig"].toString())),paramValues);
             if (width>=0 && width!=bits) { width=0; break; }
             width=bits;
         }
@@ -2423,7 +2492,7 @@ void Window::initEditing(QVBoxLayout* body) {
                 val="'h"+val.mid(2);
             }
             if (type=="fixed") {
-                const auto bits=packedWidth(declarations.value(pin),dut);
+                const auto bits=packedWidth(QStringView(declarations.value(pin)),paramValues);
                 const auto formatted=portValue(val,bits);
                 if (!formatted) throw std::runtime_error("指定值为空或超出信号位宽");
                 val=*formatted;

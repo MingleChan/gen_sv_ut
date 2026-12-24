@@ -1,6 +1,7 @@
 #include "sim/sim.hpp"
 #include "core/sv_text.hpp"
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <fstream>
 #include <cstdlib>
@@ -8,6 +9,7 @@
 #include <iomanip>
 #include <iostream>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <thread>
@@ -15,6 +17,47 @@
 namespace svut::sim {
 namespace {
 bool number(const string& s) { return !s.empty() && s.find_first_not_of("0123456789")==string::npos; }
+
+// Parse simple ERE literal alternations such as "(\[FAIL\]|\[ERROR\]|TEST_FAIL|assert on)"
+// into exact literal substrings so verdict() can scan in-process in one pass without
+// forking grep. Any regex metacharacter falls back to grep -Eq for 100% POSIX parity.
+std::optional<std::vector<string>> parseLiteralAlternation(std::string_view raw) {
+    if (raw.empty()) return std::nullopt;
+    if (raw.size()>=2 && raw.front()=='(' && raw.back()==')') {
+        int depth=0;
+        bool wrapsAll=true;
+        for (size_t i=0;i+1<raw.size();++i) {
+            if (raw[i]=='\\') { ++i; continue; }
+            if (raw[i]=='(') ++depth;
+            else if (raw[i]==')' && --depth==0) { wrapsAll=false; break; }
+        }
+        if (wrapsAll && depth==1) raw=raw.substr(1,raw.size()-2);
+    }
+    std::vector<string> out;
+    string cur;
+    for (size_t i=0;i<raw.size();++i) {
+        const char c=raw[i];
+        if (c=='\\') {
+            if (i+1>=raw.size()) return std::nullopt;
+            const char next=raw[++i];
+            if (std::string_view("[]().+*?^$|\\/-").find(next)==std::string_view::npos)
+                return std::nullopt;
+            cur+=next;
+        } else if (c=='|') {
+            if (cur.empty()) return std::nullopt;
+            out.push_back(std::move(cur));
+            cur.clear();
+        } else if (std::string_view("[]().+*?{}^$").find(c)!=std::string_view::npos) {
+            return std::nullopt;
+        } else {
+            cur+=c;
+        }
+    }
+    if (cur.empty()) return std::nullopt;
+    out.push_back(std::move(cur));
+    out.emplace_back("SIMULATION FAIL");
+    return out;
+}
 
 Args uniqueWords(const string& raw,bool numeric) {
     std::istringstream list(raw);
@@ -29,21 +72,39 @@ Args uniqueWords(const string& raw,bool numeric) {
     return items;
 }
 
-string verdict(const fs::path& log,int rc,const string& pattern) {
-    std::ifstream input(log);
+string verdict(const fs::path& log,int rc,const string& pattern,
+               const std::optional<std::vector<string>>& failLiterals) {
+    std::ifstream input;
+    std::array<char,64*1024> ioBuf;
+    input.rdbuf()->pubsetbuf(ioBuf.data(),ioBuf.size());
+    input.open(log,std::ios::binary);
     if (!input) return "ERROR";
     int passed=0;
     bool unchecked=false;
+    bool matchedFail=false;
     constexpr std::string_view pass="[TB_TOP] SIMULATION PASS ";
     for (string line;std::getline(input,line);) {
         if (line.find("WATCHDOG TIMEOUT")!=string::npos || line.find("DRAIN TIMEOUT")!=string::npos)
             return "TIMEOUT";
         if (line.find("BYPASS_SCB UNCHECKED")!=string::npos) unchecked=true;
         auto i=line.find(pass);
-        if (i!=string::npos && line.find_first_not_of(' ',i+pass.size())==line.find('|',i+pass.size())
-            && line.find('|',i+pass.size())!=string::npos) ++passed;
+        if (i!=string::npos) {
+            const auto bar=line.find('|',i+pass.size());
+            if (bar!=string::npos && line.find_first_not_of(' ',i+pass.size())==bar) ++passed;
+        }
+        if (failLiterals && !matchedFail) {
+            for (const auto& tok:*failLiterals) {
+                if (line.find(tok)!=string::npos) { matchedFail=true; break; }
+            }
+        }
     }
     if (input.bad()) return "ERROR";
+    if (failLiterals) {
+        if (matchedFail) return "FAIL";
+        if (rc) return "ERROR";
+        if (unchecked) return "UNCHECKED";
+        return passed==1?"PASS":"ERROR";
+    }
     // FAIL_PATTERN is an extended grep expression, including POSIX classes.
     const int failed=execute({"grep","-Eq","--",pattern+"|SIMULATION FAIL",sv::utf8(log)});
     if (failed==0) return "FAIL";
@@ -60,6 +121,7 @@ int regress(const Args& a) {
     for (int i : {7,8}) if (a[i]!="1" && a[i]!="0") throw std::invalid_argument("Invalid wave/coverage switch");
     if (!number(a[9])) throw std::invalid_argument("Invalid TXN_NUM");
     const auto cases=uniqueWords(a[5],false), seeds=uniqueWords(a[6],true);
+    const auto failLiterals=parseLiteralAlternation(a[10]);
     const auto jobs=std::stoul(a[4]);
     if (cases.size()>std::numeric_limits<size_t>::max()/seeds.size())
         throw std::invalid_argument("Too many regression tasks");
@@ -104,7 +166,7 @@ int regress(const Args& a) {
                 fs::remove(dir/("regress_"+tag+".bins"));
                 int rc=execute({a[1],"--no-print-directory","sim","TC="+tc,"SEED="+seed,
                     "REGRESS_BINS=1","TXN_NUM="+a[9],"WAVE="+a[7],"COV="+a[8]},jobs>1?&tail:nullptr);
-                results[i]=verdict(log,rc,a[10]);
+                results[i]=verdict(log,rc,a[10],failLiterals);
             } catch (const std::exception& e) {
                 results[i]="ERROR";
                 tail=e.what();
