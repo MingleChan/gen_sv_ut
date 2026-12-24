@@ -177,6 +177,46 @@ int main(int argc,char** argv) {
     CHECK(issues->topLevelItem(0)->text(4)=="[ERROR] integration failure fixture" &&
           issues->columnWidth(4)>=issues->fontMetrics().horizontalAdvance(issues->topLevelItem(0)->text(4)));
     CHECK(issues->mapTo(&visible,QPoint{}).y()-(*title)->mapTo(&visible,QPoint{}).y()<120);
+    // Multi-chunk filtering must not glue lines, must hide [SVUT_RUN_V1] lines from
+    // visible console & diagnostics (while preserving raw tail), and must work on restored runs.
+    cleared={};
+    cleared.command="make sim TC=tc_filter";
+    visible.begin();
+    visible.feed("chunk one ok\n");
+    QTest::qWait(50);
+    visible.feed("[SVUT_RUN_V1] 12345678-1234-1234-1234-123456789abc END tc_filter 1 FAIL\n");
+    QTest::qWait(50);
+    visible.feed("chunk two [DIFF] dout | EXP: 1 | ACT: 0\n");
+    QTest::qWait(50);
+    visible.feed("chunk three PASS\n");
+    visible.finish();
+    QTest::qWait(40);
+    CHECK(cleared.tail.contains("[SVUT_RUN_V1] "));
+    CHECK(!console->toPlainText().contains("[SVUT_RUN_V1]"));
+    CHECK(issues->topLevelItemCount()==1 && issues->topLevelItem(0)->text(1)=="dout");
+    auto* chipAll=visible.findChild<QPushButton*>("consoleFilterAll");
+    auto* chipErr=visible.findChild<QPushButton*>("consoleFilterErr");
+    CHECK(chipAll && chipErr);
+    chipErr->click();
+    QTest::qWait(20);
+    CHECK(console->toPlainText().trimmed()=="chunk two [DIFF] dout | EXP: 1 | ACT: 0");
+    chipAll->click();
+    QTest::qWait(20);
+    const auto allLines=console->toPlainText().split('\n',Qt::SkipEmptyParts);
+    CHECK(allLines.contains("chunk one ok") &&
+          allLines.contains("chunk two [DIFF] dout | EXP: 1 | ACT: 0") &&
+          allLines.contains("chunk three PASS") &&
+          !console->toPlainText().contains("[SVUT_RUN_V1]"));
+    RunRecord restored=cleared;
+    Diagnostics restoredPane(temp.path(),restored,true);
+    auto* rConsole=restoredPane.findChild<QPlainTextEdit*>("console");
+    auto* rErr=restoredPane.findChild<QPushButton*>("consoleFilterErr");
+    auto* rAll=restoredPane.findChild<QPushButton*>("consoleFilterAll");
+    CHECK(rConsole && rErr && rAll);
+    rErr->click();
+    CHECK(rConsole->toPlainText().contains("chunk two [DIFF] dout"));
+    rAll->click();
+    CHECK(rConsole->toPlainText().contains("chunk one ok") && !rConsole->toPlainText().contains("[SVUT_RUN_V1]"));
     if (const auto captures=qEnvironmentVariable("SVUT_RUN_OUTPUT_SHOTS");!captures.isEmpty())
         CHECK(visible.grab().save(captures+"/run-output-live-diagnostic.png"));
     qInfo()<<"S8 output: 10000 lines; raw tail, split UTF-8/verdict, parser and disk parity; one console; scroll and evidence controls pass";

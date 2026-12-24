@@ -126,7 +126,7 @@ if(SVUT_GUI)
         native/gui/run_history.cpp
         native/gui/simulation.cpp)
     qt_add_resources(svut_desktop studio_icons
-        PREFIX "/studio" BASE native/gui FILES native/gui/chevron.xpm)
+        PREFIX "/studio" BASE native/gui FILES native/gui/chevron.xpm native/gui/check.xpm)
     target_link_libraries(svut_desktop PUBLIC svut_core Qt6::Widgets PRIVATE Qt6::Concurrent)
     qt_add_executable(gen_sv_ut_gui WIN32 native/gui/main.cpp)
     target_link_libraries(gen_sv_ut_gui PRIVATE svut_desktop)

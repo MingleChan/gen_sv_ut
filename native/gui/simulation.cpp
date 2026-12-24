@@ -536,13 +536,11 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     state->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     header->addWidget(state,2);
     auto openHistory=new QPushButton("◷  查看已有记录",&dialog);
-    auto changeSettings=new QPushButton("重新选择用例",&dialog);
     auto returnCases=new QPushButton("‹  返回用例",&dialog);
     if (strict) {
         header->addWidget(returnCases);
         header->addWidget(openHistory);
-        header->addWidget(changeSettings);
-    } else for (auto b:{returnCases,openHistory,changeSettings}) b->hide();
+    } else for (auto b:{returnCases,openHistory}) b->hide();
     layout->addLayout(header);
     auto executionSummary=new QLabel(&dialog);
     executionSummary->setObjectName("runExecutionSummary");
@@ -1075,6 +1073,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         };
         move(targetTitle,advancedFields);
         move(target,advancedFields);
+        workload->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        settings->removeWidget(workload);
+        regTop->insertWidget(1,workload,1);
         move(allCases,regTop);
         place(singleFields,caseTitle,tc,0,0,3);
         place(singleFields,seedTitle,seed,1,0,1);
@@ -1101,7 +1102,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         regFields->addWidget(localCount,3,3);
         regFields->setColumnStretch(1,1);
         regFields->setColumnStretch(3,1);
-        move(workload,regActions);
         regActions->insertLayout(0,checks);
         QObject::connect(count,&QLineEdit::textChanged,localCount,&QLineEdit::setText);
         QObject::connect(localCount,&QLineEdit::textChanged,count,&QLineEdit::setText);
@@ -1229,8 +1229,26 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         originNote->setText("sim/Makefile");
         recipeSummary->setText(blocked);
     };
+    struct LaunchButtons { QPushButton *compile=nullptr, *single=nullptr, *batch=nullptr; };
+    auto launchButtons=std::make_shared<LaunchButtons>();
     const auto updateStart=[=,&dialog]{
-        start->setEnabled(dialog.canLeave() && (!isPending() || ack->isChecked()) && recipeBlock().isEmpty());
+        const bool allowed=dialog.canLeave() && (!isPending() || ack->isChecked()) && recipeBlock().isEmpty();
+        start->setEnabled(allowed);
+        const QString blockedTip=isPending() && !ack->isChecked()
+            ? QString("存在未回写草稿或未核对更改，请先点击「核对磁盘版本」确认或前往回写审阅")
+            : QString{};
+        if (launchButtons->compile) {
+            launchButtons->compile->setEnabled(allowed);
+            launchButtons->compile->setToolTip(blockedTip.isEmpty()?"直接执行 make -C sim comp 检查 RTL/TB 编译":blockedTip);
+        }
+        if (launchButtons->single) {
+            launchButtons->single->setEnabled(allowed);
+            launchButtons->single->setToolTip(blockedTip);
+        }
+        if (launchButtons->batch) {
+            launchButtons->batch->setEnabled(allowed);
+            launchButtons->batch->setToolTip(blockedTip);
+        }
     };
     const auto updateExecution=[=,&dialog,&last] {
         if (!strict) return;
@@ -1276,6 +1294,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         delete commandControls;
         header->addWidget(cancel);
         auto reviewVersion=new QPushButton("核对磁盘版本");
+        reviewVersion->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Fixed);
+        advanced->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Fixed);
         auto tuneRun=new QPushButton("调整运行设置");
         tuneRun->setObjectName("runTuneSettings");
         guardActions->insertWidget(0,tuneRun);
@@ -1303,6 +1323,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         });
         auto launchSingle=new QPushButton("▷  启动仿真");
         auto launchBatch=new QPushButton("▷  启动回归");
+        launchButtons->compile=quickCompile;
+        launchButtons->single=launchSingle;
+        launchButtons->batch=launchBatch;
         for (auto b:{launchSingle,launchBatch}) b->setProperty("runPrimary",true);
         singleActions->addWidget(quickCompile);
         singleActions->addStretch();
@@ -1349,33 +1372,61 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             resultToggle->setText(*inspectResults?"返回任务队列":"查看回归结果");
             ack->setVisible(guardVisible);
             returnCases->setVisible(guardVisible);
-            reviewVersion->setVisible(guarded && *stagedSettings && !busy);
+            const bool showReviewBtn=guarded && *stagedSettings && !busy;
+            reviewVersion->setVisible(showReviewBtn);
+            registrationNote->setVisible(!showReviewBtn);
             openHistory->setVisible(!busy);
-            changeSettings->setVisible(false);
             cancel->setVisible(busy);
             const auto selectedTarget=target->currentText();
             const bool batch=selectedTarget=="regress";
+            const bool standardSingle=selectedTarget=="all" || selectedTarget=="sim";
             const auto launchLabel=selectedTarget=="comp"?QString("▷  编译"):
                 selectedTarget=="report"?QString("▷  生成报告"):
                 selectedTarget=="gui"?QString("▷  查看波形"):
                 selectedTarget=="cov_gui"?QString("▷  打开覆盖率"):
                 batch?QString("▷  启动回归"):QString("▷  启动仿真");
             moveStart(guardVisible?guardActions:batch?regActions:singleActions);
-            quickCompile->setVisible(!guardVisible);
-            quickCompile->setEnabled(!busy && !guardVisible);
-            launchSingle->setVisible(guardVisible || batch);
+            quickCompile->setVisible(!guardVisible && selectedTarget!="comp");
+            launchSingle->setVisible(guardVisible || !standardSingle);
             launchBatch->setVisible(guardVisible || !batch);
-            launchSingle->setEnabled(!busy && !guardVisible);
-            launchBatch->setEnabled(!busy && !guardVisible);
             start->setText(guardVisible?QString("按磁盘版本运行"):launchLabel);
             updateRecipe();
             updateStart();
             updateExecution();
         };
         QObject::connect(target,&QComboBox::currentTextChanged,&dialog,[&dialog]{ dialog.updatePrimary(); });
-        QObject::connect(quickCompile,&QPushButton::clicked,&dialog,[=]{target->setCurrentText("comp");start->click();});
-        QObject::connect(launchSingle,&QPushButton::clicked,&dialog,[=]{target->setCurrentText("all");start->click();});
-        QObject::connect(launchBatch,&QPushButton::clicked,&dialog,[=]{target->setCurrentText("regress");start->click();});
+        QObject::connect(quickCompile,&QPushButton::clicked,&dialog,[=,&dialog]{
+            if (!start->isEnabled()) return;
+            const auto prev=target->currentText();
+            {
+                const QSignalBlocker block(target);
+                target->setCurrentText("comp");
+            }
+            start->click();
+            {
+                const QSignalBlocker block(target);
+                target->setCurrentText(prev=="comp"?"all":prev);
+            }
+            dialog.updatePrimary();
+        });
+        QObject::connect(launchSingle,&QPushButton::clicked,&dialog,[=,&dialog]{
+            if (!start->isEnabled()) return;
+            {
+                const QSignalBlocker block(target);
+                target->setCurrentText("all");
+            }
+            start->click();
+            dialog.updatePrimary();
+        });
+        QObject::connect(launchBatch,&QPushButton::clicked,&dialog,[=,&dialog]{
+            if (!start->isEnabled()) return;
+            {
+                const QSignalBlocker block(target);
+                target->setCurrentText("regress");
+            }
+            start->click();
+            dialog.updatePrimary();
+        });
         QObject::connect(tuneRun,&QPushButton::clicked,&dialog,[=,&dialog]{
             *stagedSettings=true;
             dialog.updatePrimary();
@@ -1397,7 +1448,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             output->leaveEvidence();
             dialog.updatePrimary();
         };
-        QObject::connect(changeSettings,&QPushButton::clicked,&dialog,[&dialog]{dialog.configure(false);});
         QObject::connect(start,&QPushButton::clicked,&dialog,[=]{
             *inspectResults=false;
             *configurationRequested=false;
@@ -1437,17 +1487,37 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     QObject::connect(preview,&QPushButton::clicked,&dialog,[=]{navigate(Jump::Preview);});
     QObject::connect(rm,&QPushButton::clicked,&dialog,[=]{navigate(Jump::Case);});
     QObject::connect(timing,&QPushButton::clicked,&dialog,[=]{navigate(Jump::Timing);});
-    QObject::connect(waveform,&QPushButton::clicked,&dialog,[=,&last]{
+    QObject::connect(waveform,&QPushButton::clicked,&dialog,[=,&dialog,&last]{
         const auto tcName=output->testcase().isEmpty()?last.testcase:output->testcase();
         const auto seedName=output->seed().isEmpty()?last.seed:output->seed();
         if (tcName.isEmpty()) {
             state->setText("请先选择用例和种子");
             return;
         }
-        target->setCurrentText("gui");
-        tc->setCurrentText(tcName);
-        seed->setText(seedName);
+        const auto prevTarget=target->currentText();
+        {
+            // Preserve an explicit disk-SV acknowledgement instead of triggering resetAck.
+            const QSignalBlocker bt(target), bc(tc), bs(seed);
+            target->setCurrentText("gui");
+            tc->setCurrentText(tcName);
+            seed->setText(seedName);
+        }
+        updateStart();
+        if (!start->isEnabled()) {
+            {
+                const QSignalBlocker bt(target);
+                target->setCurrentText(prevTarget);
+            }
+            if (dialog.updatePrimary) dialog.updatePrimary();
+            state->setText("存在未回写草稿，请先确认使用磁盘 SV 后再查看波形");
+            return;
+        }
         start->click();
+        {
+            const QSignalBlocker bt(target);
+            target->setCurrentText(prevTarget=="gui"?"all":prevTarget);
+        }
+        if (dialog.updatePrimary) dialog.updatePrimary();
     });
     auto& proc=dialog.process;
     proc.setWorkingDirectory(sim);

@@ -1234,6 +1234,10 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     });
 
     connect(caseTabValues,&QPushButton::clicked,this,[this]{beginCaseForm(false);});
+    connect(caseTabPreview,&QPushButton::clicked,this,[this]{
+        if (caseFormOpen) { caseFormOpen=false; updateCaseControls(); }
+        refreshCasePane();
+    });
     connect(rmJump,&QPushButton::clicked,this,&Window::jumpToInstructionRm);
     connect(rmBack,&QPushButton::clicked,this,&Window::returnToCase);
     connect(rmApply,&QPushButton::clicked,this,&Window::applyInstructionRm);

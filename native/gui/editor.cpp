@@ -125,17 +125,31 @@ void Delegate::paint(QPainter* painter,const QStyleOptionViewItem& opt,const QMo
         painter->restore();
         return;
     }
-    if (idx.data(Qt::CheckStateRole).isValid()) {
-        QStyledItemDelegate::paint(painter,opt,idx);
-        return;
-    }
     const bool selected=opt.state.testFlag(QStyle::State_Selected);
     const auto& palette=opt.palette;
+    const bool dark=palette.base().color().lightness()<128;
+    const bool isVisualLeft=(page==Cases?idx.column()==4:idx.column()==0);
     if (selected) {
         painter->fillRect(opt.rect,palette.highlight());
-        if (!idx.column()) painter->fillRect(opt.rect.left(),opt.rect.top(),3,opt.rect.height(),palette.highlightedText());
+        if (isVisualLeft) painter->fillRect(opt.rect.left(),opt.rect.top(),3,opt.rect.height(),palette.highlightedText());
     } else if (opt.features.testFlag(QStyleOptionViewItem::Alternate))
         painter->fillRect(opt.rect,palette.alternateBase());
+    if (idx.data(Qt::CheckStateRole).isValid()) {
+        const bool checked=idx.data(Qt::CheckStateRole).toInt()==Qt::Checked;
+        const QColor accentSolid=dark?"#3B82F6":"#1D4ED8";
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        const auto check=QRectF(opt.rect.center().x()-7.5,opt.rect.center().y()-7.5,15,15);
+        painter->setBrush(checked?accentSolid:palette.base().color());
+        painter->setPen(QPen(checked?accentSolid:(dark?QColor("#2E4260"):QColor("#CBD5E1")),1.5));
+        painter->drawRoundedRect(check,4,4);
+        if (checked) {
+            painter->setPen(QPen(Qt::white,1.6,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+            painter->drawPolyline(QPolygonF{check.topLeft()+QPointF(3.5,7.8),check.topLeft()+QPointF(6.5,10.8),check.topLeft()+QPointF(11.8,4.3)});
+        }
+        painter->restore();
+        return;
+    }
     auto rect=opt.rect.adjusted(10,0,-7,0);
     const auto text=idx.data().toString();
     painter->setPen(selected?palette.highlightedText().color():palette.text().color());

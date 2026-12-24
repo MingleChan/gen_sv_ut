@@ -92,7 +92,7 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     globalCard->setObjectName("globalSamplingCard");
     globalCard->setProperty("configCard",true);
     auto globalLayout=new QVBoxLayout(globalCard);
-    globalLayout->setContentsMargins(14,8,14,8);
+    globalLayout->setContentsMargins(14,7,14,7);
     globalLayout->setSpacing(6);
 
     auto samplingHeader=new QHBoxLayout;
@@ -104,8 +104,12 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     globalBadge->setToolTip("所有指令共用同一个输入采样条件（is_in_handshake），不随所选指令变化");
     globalBadge->setProperty("configBadge","emerald");
     samplingHeader->addWidget(globalBadge);
-    samplingHeader->addStretch(1);
-    sampleInsertBtn=push("+ 插入输入信号 ▾","samplingInsertPin");
+    auto clock=title("mon_cb · is_in_handshake");
+    clock->setProperty("configMuted",true);
+    clock->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    sampleClock=clock;
+    samplingHeader->addWidget(clock,1);
+    sampleInsertBtn=push("+ 插入输入信号","samplingInsertPin");
     sampleInsertBtn->setProperty("configAction","secondary");
     sampleInsertBtn->setFixedHeight(28);
     sampleInsertBtn->setMenu(new QMenu(sampleInsertBtn));
@@ -121,21 +125,17 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     sample=new QLineEdit;
     sample->setObjectName("sampling");
     sample->setAccessibleName("输入采样条件");
-    sample->setPlaceholderText("留空使用默认采样条件（用于 is_in_handshake）");
+    sample->setPlaceholderText("留空使用默认采样条件（用于 is_in_handshake，按 Enter 直接应用）");
     sample->setProperty("configCode",true);
-    sample->setFixedHeight(32);
+    sample->setFixedHeight(30);
     sampleInputRow->addWidget(sample,1);
-    for (QString symbol:{"&&","||","!","(",")"}) {
-        auto b=push(QString(symbol).replace("&","&&"),"samplingOperator");
-        b->setProperty("operator",symbol);
-        b->setProperty("configAction","operator");
-        b->setFixedHeight(30);
-        b->setFocusPolicy(Qt::NoFocus);
-        sampleInputRow->addWidget(b);
-        connect(b,&QPushButton::clicked,this,[this,symbol]{
-            insertInto(sample,symbol=="!" || symbol=="(" || symbol==")"?symbol:" "+symbol+" ");
-        });
-    }
+    sampleCancel=push("取消采样","conditionCancelSampling");
+    sampleCancel->setFixedHeight(30);
+    sampleApply=push("应用采样","conditionApplySampling");
+    sampleApply->setProperty("configAction","primary");
+    sampleApply->setFixedHeight(30);
+    sampleInputRow->addWidget(sampleCancel);
+    sampleInputRow->addWidget(sampleApply);
     globalLayout->addLayout(sampleInputRow);
 
     batchBox=new QWidget;
@@ -153,22 +153,6 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     globalLayout->addWidget(batchBox);
     batchBox->hide();
     connect(all,&QPushButton::clicked,this,[this]{subset.clear();batchBox->hide();rebuildCandidates();});
-
-    auto actionLine=new QHBoxLayout;
-    actionLine->setSpacing(8);
-    auto clock=title("采样时序   mon_cb · 请在接口源文件核对   ·   用于 is_in_handshake");
-    clock->setProperty("configMuted",true);
-    clock->setWordWrap(true);
-    sampleClock=clock;
-    sampleCancel=push("取消采样","conditionCancelSampling");
-    sampleCancel->setFixedHeight(30);
-    sampleApply=push("应用采样","conditionApplySampling");
-    sampleApply->setProperty("configAction","primary");
-    sampleApply->setFixedHeight(30);
-    actionLine->addWidget(clock,1);
-    actionLine->addWidget(sampleCancel);
-    actionLine->addWidget(sampleApply);
-    globalLayout->addLayout(actionLine);
     samplingRoot->addWidget(globalCard);
 
     auto genCard=new QFrame;
@@ -271,8 +255,8 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
         auto frame=new QFrame;
         frame->setProperty("configCard",true);
         auto content=new QVBoxLayout(frame);
-        content->setContentsMargins(14,10,14,10);
-        content->setSpacing(7);
+        content->setContentsMargins(12,8,12,8);
+        content->setSpacing(5);
         main->addWidget(frame,stretch);
         return content;
     };
@@ -407,7 +391,7 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     candidates->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);
     candidates->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Fixed);
     candidates->horizontalHeader()->resizeSection(1,52);
-    candidates->setMinimumHeight(96);
+    candidates->setMinimumHeight(68);
     candidates->setMaximumHeight(240);
     candidates->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
     candidates->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -440,7 +424,7 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     customValue->setPlaceholderText("实际比较值，回车插入");
     customValue->hide();
     pins->addWidget(customValue);
-    auto candidateHint=title("双击名称插入到上次编辑的光标位置（首拍条件或全局采样条件）。");
+    auto candidateHint=title("双击信号名插入到上次编辑的光标位置。");
     candidateHint->setProperty("configMuted",true);
     candidateHint->setWordWrap(true);
     pins->addWidget(candidateHint);

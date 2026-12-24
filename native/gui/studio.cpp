@@ -182,7 +182,7 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #portDetails #portDeclaration[narrowDeclaration="true"] { background:%22; border:1px solid %4; border-radius:7px; min-height:34px; padding:5px 11px }
         #portDeclarationLabel { font-weight:600; color:%5; font-size:%9px }
         #portDetails #portPurposeBadge { color:%6; background:%7; border-radius:5px; padding:2px 8px; font-size:%9px; font-weight:500 }
-        #studioLink, QPushButton[studioLink="true"] { color:%6; border:0; background:transparent; padding:3px 2px; font-weight:500 }
+        #studioLink, QPushButton[studioLink="true"] { color:%6; border:0; background:transparent; padding:3px 6px; font-weight:500 }
         #studioLink:hover, QPushButton[studioLink="true"]:hover { text-decoration:underline; background:transparent }
         #studioSecondary,#preview { color:%6; background:%7; border:1px solid %23; font-weight:600 }
         #preview:hover:enabled { border-color:%6 }
@@ -284,9 +284,12 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         QMenu::item:selected, QPushButton:hover:enabled, QToolButton:hover:enabled { background:%21; color:%1; border-color:%23 }
         #runStatus { font-weight:600; color:%6 }
         #runStatus[problem="true"] { color:%12 }
-        #activity QCheckBox::indicator:unchecked, #runPage QCheckBox::indicator:unchecked {
-            width:13px; height:13px; border:1px solid %5; border-radius:3px; background:%2 }
-        #activity QCheckBox::indicator:checked, #runPage QCheckBox::indicator:checked { width:14px; height:14px }
+        QCheckBox { spacing:6px }
+        QCheckBox::indicator { width:14px; height:14px; border-radius:4px }
+        QCheckBox::indicator:unchecked { border:1.5px solid %23; background:%2 }
+        QCheckBox::indicator:unchecked:hover { border-color:%6 }
+        QCheckBox::indicator:checked { border:1.5px solid %6; background:%6; image:url(:/studio/check.xpm) }
+        QCheckBox::indicator:disabled { border:1.5px solid %4; background:%20 }
         #cancel:enabled { color:%12; background:%17; border-color:%12; font-weight:600 }
         #side QScrollBar:vertical, #activity QScrollBar:vertical, #runPage QScrollBar:vertical { background:transparent; width:9px; margin:1px }
         #activity QScrollBar:horizontal, #runPage QScrollBar:horizontal { background:transparent; height:9px; margin:1px }

@@ -205,20 +205,38 @@ class Inspector final : public QFrame {
 // second full viewport paint as the filtered scrollbar appears/disappears.
 class Grid final : public SolidViewport<QTableView> {
     void keyPressEvent(QKeyEvent* event) override {
-        if (event->key()==Qt::Key_Space && property("configTable")=="instruction" && currentIndex().column()==4) {
-            selectionModel()->select(currentIndex(),QItemSelectionModel::Toggle|QItemSelectionModel::Rows);
-            event->accept();
-            return;
+        if (event->key()==Qt::Key_Space && currentIndex().column()==4) {
+            if (property("configTable")=="instruction") {
+                selectionModel()->select(currentIndex(),QItemSelectionModel::Toggle|QItemSelectionModel::Rows);
+                event->accept();
+                return;
+            }
+            if (currentIndex().flags().testFlag(Qt::ItemIsUserCheckable) &&
+                currentIndex().data(Qt::CheckStateRole).isValid()) {
+                const auto next=currentIndex().data(Qt::CheckStateRole).toInt()==Qt::Checked?Qt::Unchecked:Qt::Checked;
+                model()->setData(currentIndex(),next,Qt::CheckStateRole);
+                event->accept();
+                return;
+            }
         }
         QTableView::keyPressEvent(event);
     }
     void mousePressEvent(QMouseEvent* event) override {
         const auto index=indexAt(event->position().toPoint());
-        if (event->button()==Qt::LeftButton && property("configTable")=="instruction" && index.column()==4) {
-            selectionModel()->setCurrentIndex(index,QItemSelectionModel::NoUpdate);
-            selectionModel()->select(index,QItemSelectionModel::Toggle|QItemSelectionModel::Rows);
-            event->accept();
-            return;
+        if (event->button()==Qt::LeftButton && index.isValid() && index.column()==4) {
+            if (property("configTable")=="instruction") {
+                selectionModel()->setCurrentIndex(index,QItemSelectionModel::NoUpdate);
+                selectionModel()->select(index,QItemSelectionModel::Toggle|QItemSelectionModel::Rows);
+                event->accept();
+                return;
+            }
+            if (index.flags().testFlag(Qt::ItemIsUserCheckable) &&
+                index.data(Qt::CheckStateRole).isValid()) {
+                const auto next=index.data(Qt::CheckStateRole).toInt()==Qt::Checked?Qt::Unchecked:Qt::Checked;
+                model()->setData(index,next,Qt::CheckStateRole);
+                event->accept();
+                return;
+            }
         }
         QTableView::mousePressEvent(event);
     }
@@ -991,6 +1009,7 @@ Window::Window() {
         theme=(theme+1)%3;
         QSettings("SVUT","Studio").setValue("theme",theme);
         appearance();
+        report(theme==0?"已切换为浅色主题":theme==1?"已切换为深色主题":"已切换为跟随系统主题");
     });
     for (int delta:{-1,0,1}) {
         auto key=delta==0?"Ctrl+0":delta<0?"Ctrl+-":"Ctrl+=";
@@ -1015,16 +1034,24 @@ Window::Window() {
     auto refresh=projectMenu->addAction("重新读取工程",reload,&QPushButton::click);
     refresh->setShortcut(QKeySequence::Refresh);
     connect(projectMenu,&QMenu::aboutToShow,refresh,[this,refresh]{refresh->setEnabled(reload->isEnabled());});
-    verifyMenu->addAction("运行与结果",simulateButton,&QPushButton::click)->setShortcut(QKeySequence("Ctrl+J"));
-    verifyMenu->addAction("为所选输入设置采样",this,&Window::sampleSelection);
-    verifyMenu->addAction("为所选输入配置激励",this,[this,portStimulus]{
+    auto runAction=verifyMenu->addAction("运行与结果",simulateButton,&QPushButton::click);
+    runAction->setShortcut(QKeySequence("Ctrl+J"));
+    auto sampleAction=verifyMenu->addAction("为所选输入设置采样",this,&Window::sampleSelection);
+    auto stimAction=verifyMenu->addAction("为所选输入配置激励",this,[this,portStimulus]{
         if (currentPage()==Ports) portStimulus->click();
         else if (auto batch=findChild<QPushButton*>("batch")) batch->click();
+    });
+    connect(verifyMenu,&QMenu::aboutToShow,this,[this,runAction,sampleAction,stimAction,portSample,portStimulus]{
+        runAction->setEnabled(!root.isEmpty());
+        sampleAction->setEnabled(!root.isEmpty() && !busy && currentPage()==Ports && portSample->isEnabled());
+        const bool stimBatch=currentPage()==Stimulus && !root.isEmpty() && !busy &&
+                             !table->selectionModel()->selectedRows().isEmpty();
+        stimAction->setEnabled((!root.isEmpty() && !busy && currentPage()==Ports && portStimulus->isEnabled()) || stimBatch);
     });
     viewMenu->addAction("切换导航",fold,&QPushButton::click);
     viewMenu->addAction("切换主题",themeButton,&QPushButton::click);
     viewMenu->addAction("切换行高",density,&QPushButton::click);
-    viewMenu->addAction("切换属性",toggle,&QPushButton::click);
+    auto togglePropAction=viewMenu->addAction("切换属性",toggle,&QPushButton::click);
     columnsMenu=viewMenu->addMenu("显示列");
     columnsMenu->setObjectName("viewColumns");
     auto populateColumns=[this](QMenu* menu){
@@ -1057,7 +1084,15 @@ Window::Window() {
         menu->addAction("恢复默认",this,&Window::resetCurrentView);
         menu->popup(header->mapToGlobal(pos));
     });
-    viewMenu->addAction("重置当前表格布局",this,&Window::resetCurrentView);
+    auto resetLayoutAction=viewMenu->addAction("重置当前表格布局",this,&Window::resetCurrentView);
+    connect(viewMenu,&QMenu::aboutToShow,this,[this,togglePropAction,resetLayoutAction]{
+        const int p=currentPage();
+        const bool hasTable=!root.isEmpty() && (p==Ports || p==Parameters || p==Instructions || p==Stimulus || p==Cases);
+        togglePropAction->setEnabled(p==Ports);
+        columnsMenu->setEnabled(hasTable);
+        resetLayoutAction->setEnabled(hasTable);
+    });
+    helpMenu->addAction("快捷键速查…",this,&Window::showShortcutsDialog);
     helpMenu->addAction("验证工作台说明",this,[this]{
         report("打开工程 → 配置端口、指令和激励 → 选择用例 → 运行与结果。保存草稿不会修改磁盘 SV。");
     });
@@ -1102,6 +1137,13 @@ Window::Window() {
     connect(nav,&QListWidget::currentRowChanged,this,[this]{showPage(currentPage());});
     auto findTable=viewMenu->addAction("搜索当前表格",this,[this]{
         const int page=currentPage();
+        if (page==Regression && runPage) {
+            if (auto* search=runPage->findChild<QLineEdit*>("consoleSearch")) {
+                search->setFocus();
+                search->selectAll();
+                return;
+            }
+        }
         if (page==Instructions && !rmOpen) {
             auto* pins=conditionPanel->findChild<QTableView*>("conditionPins");
             auto* query=conditionPanel->findChild<QLineEdit*>("conditionSearch");
@@ -2072,7 +2114,7 @@ void Window::showPage(int page) {
         break;
     case Regression:
         columns={"用例","种子","事务数"};
-        hint="编辑默认运行设置，点击顶部“仿真与回归”启动 make";
+        hint="编辑默认运行设置，切换到“运行与结果”启动 make";
         if (!root.isEmpty()) {
             const auto run=gui["run"].toObject();
             add({run["case"].toString(),run["seed"].toString(),run["txn_num"].toString()});
@@ -2453,7 +2495,14 @@ void Window::initEditing(QVBoxLayout* body) {
     snapshot->hide(); // Same command; no duplicate toolbar button.
     copyConfigAction=editMenu->addAction("复制当前配置",snapshot,&QPushButton::click);
     copyViewAction=editMenu->addAction("复制所选行",copy,&QPushButton::click);
-    editMenu->addAction("粘贴表格配置",paste,&QPushButton::click);
+    auto pasteAction=editMenu->addAction("粘贴表格配置",paste,&QPushButton::click);
+    connect(editMenu,&QMenu::aboutToShow,this,[this,pasteAction]{
+        const int p=currentPage();
+        const bool hasTable=!root.isEmpty() && (p==Ports || p==Parameters || p==Instructions || p==Stimulus || p==Cases);
+        copyConfigAction->setEnabled(!root.isEmpty() && !busy);
+        copyViewAction->setEnabled(hasTable && !busy && table->currentIndex().isValid());
+        pasteAction->setEnabled(hasTable && !busy && paste->isEnabled());
+    });
     snapshot->setToolTip("复制完整 JSON 文档，便于在冲突时保留本地编辑");
     connect(snapshot,&QPushButton::clicked,this,[this]{
         if (!root.isEmpty()) {
@@ -3175,9 +3224,9 @@ void Window::showShortcutsDialog() {
         {"Ctrl+S","保存工作区草稿；在 rtl.f / Makefile 编辑器中直接保存落盘"},
         {"Ctrl+Enter","前往回写审阅并查看最新差异"},
         {"Ctrl+J","跳转到运行与结果页面"},
-        {"Ctrl+Z / Ctrl+Y","撤销 / 重做当前工作区修改"},
+        {"Ctrl+Z / Ctrl+Y","在表格中撤销 / 重做修改（或点击顶栏 ↩ / ↪）"},
         {"Ctrl+B","折叠 / 展开左侧导航栏"},
-        {"Ctrl+F","在当前表格或搜索框中快速筛选"},
+        {"Ctrl+F","筛选当前表格或运行页实时输出"},
         {"Ctrl+Shift+D","切换标准 / 紧凑行高密度"},
         {"Enter","在输入采样条件或首拍条件输入框中直接应用当前修改"},
         {"F5","重新读取磁盘工程状态"},
@@ -3207,7 +3256,7 @@ void Window::openCommandPalette() {
         entries.push_back({"编辑 sim/Makefile（直接保存落盘）","直写文件","makefile sim 编辑 直写 落盘",[this]{ editProjectFileDirect("sim/Makefile"); }});
     }
     entries.push_back({"快捷键速查","快捷操作","shortcuts help 快捷键 帮助",[this]{ showShortcutsDialog(); }});
-    entries.push_back({"切换浅色 / 深色主题","快捷操作","theme dark light 主题 深色 浅色",[this]{ themeButton->click(); }});
+    entries.push_back({"切换主题（浅色 / 深色 / 跟随系统）","快捷操作","theme dark light 主题 深色 浅色 系统",[this]{ themeButton->click(); }});
     if (auto* d=findChild<QPushButton*>("density"))
         entries.push_back({"切换表格行高密度","快捷操作","density compact 紧凑 标准 行高",[d]{ d->click(); }});
     if (save->isEnabled())

@@ -176,11 +176,15 @@ void Window::initReviewPane(QVBoxLayout* host) {
         connect(combo,&QComboBox::activated,reviewPane,provisional);
     connect(code,&QPlainTextEdit::textChanged,reviewPane,provisional);
     auto* ongoing=new QTimer(reviewPane);
+    ongoing->setObjectName("reviewOngoingTimer");
     ongoing->setInterval(100);
-    connect(ongoing,&QTimer::timeout,reviewPane,[this]{
-        if (reviewSession.state!=ReviewState::Idle) refreshReviewActions();
+    connect(ongoing,&QTimer::timeout,reviewPane,[this,ongoing]{
+        const auto s=reviewSession.state;
+        const bool active=s==ReviewState::Preparing || s==ReviewState::Ready ||
+                          (currentPage()==Review && (s==ReviewState::Stale || s==ReviewState::Error));
+        if (!active) { ongoing->stop(); return; }
+        refreshReviewActions();
     });
-    ongoing->start();
 }
 
 void Window::requestReview() {
@@ -309,6 +313,12 @@ void Window::refreshReviewActions() {
         auto* targetWatch=reviewPane->findChild<QFileSystemWatcher*>("reviewTargetWatch");
         const auto watched=targetWatch->files()+targetWatch->directories();
         if (!watched.empty()) targetWatch->removePaths(watched);
+    }
+    if (auto* ongoing=reviewPane->findChild<QTimer*>("reviewOngoingTimer")) {
+        const bool activeReview=current==ReviewState::Preparing || current==ReviewState::Ready ||
+                                (currentPage()==Review && (current==ReviewState::Stale || current==ReviewState::Error));
+        if (activeReview && !ongoing->isActive()) ongoing->start();
+        else if (!activeReview && ongoing->isActive()) ongoing->stop();
     }
     reviewPane->setBlocked(busy);
     reviewPane->setJumpInputVisible(!pending.isEmpty());
@@ -542,7 +552,7 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
         const auto name=dut["module"].toString();
         module->setText(QFileInfo(root).fileName()+"  /  "+name);
         module->setToolTip(module->text().toHtmlEscaped());
-        setWindowTitle(name+"  ·  gen_sv_ut[*]");
+        setWindowTitle(name+"  ·  SVUT Studio[*]");
         path->setText("工程目录  ·  "+QFileInfo(root).fileName());
         path->setToolTip(QDir::toNativeSeparators(root).toHtmlEscaped());
         QString state=document.value("gui")["draft"].toBool()?"已载入草稿":"已同步";

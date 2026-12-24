@@ -292,7 +292,12 @@ void Window::updateConfigSurface() {
         instructionModes->setSizePolicy(QSizePolicy::Ignored,
                                         compactScreen?QSizePolicy::Ignored:QSizePolicy::Preferred);
         instructionModes->setMinimumHeight(workspaceMin);
-        instructionPage->setMinimumHeight(compactScreen?workspaceMin+idealListH+180:0);
+        instructionPage->setMinimumHeight(compactScreen?workspaceMin+idealListH+140:0);
+        if (compactScreen && configSurface->widget()) {
+            instructionPage->updateGeometry();
+            if (auto* l=configSurface->widget()->layout()) l->activate();
+            configSurface->widget()->adjustSize();
+        }
         if (conditionPanel && conditionPanel->globalSamplingSection())
             conditionPanel->globalSamplingSection()->setVisible(!root.isEmpty());
         instructionConditionsMode->setChecked(!rmOpen);

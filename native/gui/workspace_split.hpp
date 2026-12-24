@@ -49,7 +49,8 @@ public:
             key=next;
             bool valid=false;
             const auto stored=QSettings("SVUT","Studio").value(key).toInt(&valid);
-            const auto validRange=usePixels?(stored>=160 && stored<=360):(stored>=1 && stored<=9999);
+            const int minPx=axis==Qt::Horizontal?160:86;
+            const auto validRange=usePixels?(stored>=minPx && stored<=360):(stored>=1 && stored<=9999);
             desired=valid && validRange?stored:-1;
         }
         absolute=usePixels;
@@ -137,7 +138,8 @@ private:
             const int extent=(orientation()==Qt::Horizontal?width():height())-handleWidth();
             if (extent<=1) return;
             const int value=desired>=0?desired:fallback;
-            const int first=absolute?qBound(160,value,360):qRound(extent*value/10000.0);
+            const int minPx=orientation()==Qt::Horizontal?160:86;
+            const int first=absolute?qBound(minPx,value,360):qRound(extent*value/10000.0);
             QList<int> next(count(),0);
             next[visible.first()]=qBound(1,first,extent-1);
             next[visible.last()]=extent-next[visible.first()];

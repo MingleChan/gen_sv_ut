@@ -107,13 +107,15 @@ bool editSource(QWidget* parent,const QString& path,int line=1,bool readOnly=fal
                 auto btn=new QPushButton("+ "+sn);
                 btn->setAutoDefault(false);
                 QObject::connect(btn,&QPushButton::clicked,&dialog,[editor,sn]{
-                    auto cur=editor->toPlainText();
-                    if (!cur.isEmpty() && !cur.endsWith('\n')) cur+='\n';
-                    editor->setPlainText(cur+sn+'\n');
                     auto c=editor->textCursor();
                     c.movePosition(QTextCursor::End);
+                    c.beginEditBlock();
+                    const auto cur=editor->toPlainText();
+                    if (!cur.isEmpty() && !cur.endsWith('\n')) c.insertText("\n");
+                    c.insertText(sn+"\n");
+                    c.endEditBlock();
                     editor->setTextCursor(c);
-                    editor->document()->setModified(true);
+                    editor->setFocus();
                 });
                 chipRow->addWidget(btn);
             }

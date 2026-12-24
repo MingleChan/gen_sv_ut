@@ -68,8 +68,13 @@ inline void appearance(QWidget* surface,bool dark) {
         QWidget[reviewSurface="true"] QScrollArea { background:transparent; border:0; }
         #reviewStack, #reviewPage { background:transparent; }
         #reviewRule { background:%5; border:0; }
+        QWidget[reviewSurface="true"] QCheckBox { spacing:6px; }
+        QWidget[reviewSurface="true"] QCheckBox::indicator { width:14px; height:14px; border-radius:4px; }
         QWidget[reviewSurface="true"] QCheckBox::indicator:unchecked {
-            width:14px; height:14px; border:1px solid %4; background:%2; border-radius:4px;
+            border:1.5px solid %4; background:%2;
+        }
+        QWidget[reviewSurface="true"] QCheckBox::indicator:checked {
+            border:1.5px solid %8; background:%8; image:url(:/studio/check.xpm);
         }
     )css").arg(page,card,ink,subtle,rule,table,selected,blue)
          .arg(dark?"#FBBF24":"#B45309",dark?"#2E2411":"#FFFBEB",

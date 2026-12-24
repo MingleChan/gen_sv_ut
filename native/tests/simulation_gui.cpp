@@ -557,8 +557,22 @@ gui:
     if (!start->text().contains("启动仿真") || (recipe && recipe->isVisible()) ||
         !waveform || waveform->text()!="查看波形" || !folder || folder->text()!="打开日志" ||
         !onlyDiff || !onlyDiff->isVisible() || !quickComp ||
-        panel->findChild<QCheckBox*>("confirmMakefile")) {
+        panel->findChild<QCheckBox*>("confirmMakefile") ||
+        panel->findChild<QPushButton*>("changeSettings")) {
         qWarning()<<"v4 Run UI controls mismatch"; return 1;
+    }
+    if (auto* targetCombo=panel->findChild<QComboBox*>("target")) {
+        targetCombo->setCurrentText("comp");
+        app.processEvents();
+        bool hasSingleLaunch=false;
+        for (auto* b:panel->findChildren<QPushButton*>())
+            if (b->isVisible() && b->text().contains("启动仿真")) hasSingleLaunch=true;
+        if (quickComp->isVisible() || !hasSingleLaunch) {
+            qWarning()<<"target=comp must hide quickCompile while keeping 启动仿真"; return 1;
+        }
+        targetCombo->setCurrentText("all");
+        app.processEvents();
+        if (!quickComp->isVisible()) { qWarning()<<"target=all must restore quickCompile"; return 1; }
     }
     QTest::mouseClick(start,Qt::LeftButton);
     window.openProject(b);

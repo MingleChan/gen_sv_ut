@@ -313,5 +313,23 @@ int main(int argc,char** argv) {
     CHECK(!protectedWindow.findChild<QLabel*>("caseFormError")->text().isEmpty());
     QTest::mouseClick(protectedButton("caseFormCancel"),Qt::LeftButton);
     CHECK(protectedWindow.observedCaseIdentities()==indexBefore);
+    // Full-cell click on Cases col 4 must toggle the regression checkbox, and
+    // clicking caseTabPreview must cleanly restore the read-only RM preview.
+    auto* pTable=protectedWindow.findChild<QTableView*>();
+    CHECK(pTable && pTable->model()->rowCount()>0);
+    const auto pIdx=pTable->model()->index(0,4);
+    const auto pRect=pTable->visualRect(pIdx);
+    const auto pOff=QPoint(pRect.right()-4,pRect.center().y());
+    const int beforeToggle=pIdx.data(Qt::CheckStateRole).toInt();
+    QTest::mouseClick(pTable->viewport(),Qt::LeftButton,Qt::NoModifier,pOff);
+    CHECK(pIdx.data(Qt::CheckStateRole).toInt()!=beforeToggle);
+    QTest::mouseClick(pTable->viewport(),Qt::LeftButton,Qt::NoModifier,pRect.center());
+    CHECK(pIdx.data(Qt::CheckStateRole).toInt()==beforeToggle);
+    auto* previewTab=protectedButton("caseTabPreview");
+    CHECK(previewTab);
+    QTest::mouseClick(protectedButton("caseAddShortcut"),Qt::LeftButton);
+    CHECK(protectedWindow.findChild<QWidget*>("caseForm")->isVisible());
+    previewTab->click();
+    CHECK(!protectedWindow.findChild<QWidget*>("caseForm")->isVisible());
     return 0;
 }

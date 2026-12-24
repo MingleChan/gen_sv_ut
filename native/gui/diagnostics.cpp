@@ -201,6 +201,7 @@ void RunRecord::parse(const QString& line,int number) {
         }
         return;
     }
+    if (line.startsWith("[SVUT_RUN_V1] ")) return;
     if (!frozen && reg.requestedPairs.empty() && replayDir.isEmpty() && line.contains("TASKS=") && line.contains("回归开始"))
         reg.total=tasks.match(line).captured(1).toInt();
     if (line.contains("SEED=")) {
@@ -743,7 +744,18 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     connect(source,&QPushButton::clicked,this,&Diagnostics::viewSource);
     timer.setSingleShot(true);
     connect(&timer,&QTimer::timeout,this,&Diagnostics::flush);
-    console->setPlainText(record.tail);
+    if (!record.tail.isEmpty()) {
+        const auto lines=record.tail.split('\n');
+        for (int i=0;i<lines.size();++i) {
+            if (i==lines.size()-1 && lines[i].isEmpty()) break;
+            if (lines[i].startsWith("[SVUT_RUN_V1] ")) continue;
+            consoleHistoryLines.append(lines[i]);
+        }
+        if (consoleHistoryLines.size()>5000)
+            consoleHistoryLines.erase(consoleHistoryLines.begin(),consoleHistoryLines.begin()+(consoleHistoryLines.size()-5000));
+        consoleHistoryEndsWithNewline=record.tail.endsWith('\n');
+        console->setPlainText(consoleHistoryLines.join('\n')+(consoleHistoryEndsWithNewline && !consoleHistoryLines.isEmpty()?"\n":""));
+    }
     console->moveCursor(QTextCursor::End);
     flush();
 }
@@ -797,6 +809,7 @@ void Diagnostics::clearDisplay() {
     // line, raw tail, ledger, and scheduled presentation updates untouched.
     pending.clear();
     consoleHistoryLines.clear();
+    consoleHistoryEndsWithNewline=true;
     clipped=displayLimited=false;
     console->setExtraSelections({});
     console->clear();
@@ -1339,6 +1352,7 @@ void Diagnostics::begin() {
     pending.clear();
     partial.clear();
     consoleHistoryLines.clear();
+    consoleHistoryEndsWithNewline=true;
     consoleFilterMode=0;
     if (consoleFilterAll) consoleFilterAll->setChecked(true);
     if (consoleFilterErr) consoleFilterErr->setChecked(false);
@@ -1405,14 +1419,30 @@ void Diagnostics::flush() {
         const auto scroll=console->verticalScrollBar();
         const bool follow=followOutput->isChecked();
         int former=scroll->value();
-        // Record bounded history lines for live filtering
+        // Record bounded history lines for live filtering without gluing complete lines
+        // and strip internal machine-protocol [SVUT_RUN_V1] lines from visible output.
+        const bool hadTrailingNl=pending.endsWith('\n');
         const auto chunkLines=pending.split('\n');
+        QString visibleChunk;
+        visibleChunk.reserve(pending.size());
         for (int i=0;i<chunkLines.size();++i) {
-            if (i==0 && !consoleHistoryLines.isEmpty() && !pending.startsWith('\n'))
-                consoleHistoryLines.last()+=chunkLines[0];
-            else if (i<chunkLines.size()-1 || !chunkLines[i].isEmpty())
-                consoleHistoryLines.append(chunkLines[i]);
+            const bool isLast=i==chunkLines.size()-1;
+            if (isLast && chunkLines[i].isEmpty()) break;
+            const auto& line=chunkLines[i];
+            const bool isProtocol=line.startsWith("[SVUT_RUN_V1] ");
+            if (i==0 && !consoleHistoryEndsWithNewline && !consoleHistoryLines.isEmpty()) {
+                consoleHistoryLines.last()+=line;
+                if (consoleHistoryLines.last().startsWith("[SVUT_RUN_V1] "))
+                    consoleHistoryLines.removeLast();
+            } else if (!isProtocol) {
+                consoleHistoryLines.append(line);
+            }
+            if (!isProtocol) {
+                visibleChunk+=line;
+                if (!isLast || hadTrailingNl) visibleChunk+='\n';
+            }
         }
+        consoleHistoryEndsWithNewline=hadTrailingNl;
         if (consoleHistoryLines.size()>5000)
             consoleHistoryLines.erase(consoleHistoryLines.begin(),consoleHistoryLines.begin()+(consoleHistoryLines.size()-5000));
         const bool filteringActive=consoleFilterMode!=0 || (consoleSearch && !consoleSearch->text().trimmed().isEmpty());
@@ -1421,35 +1451,38 @@ void Diagnostics::flush() {
             clipped=false;
             applyConsoleFilter();
         } else {
-            // Discard blocks which Qt would immediately evict before laying them
-            // out. The parser has already seen the entire stream.
-            if (pending.count('\n')>=console->maximumBlockCount()) {
-                qsizetype at=pending.size();
-                for (int i=0;i<console->maximumBlockCount();++i)
-                    at=pending.lastIndexOf('\n',at-1);
-                pending.remove(0,at+1);
-                console->clear();
-                clipped=displayLimited=true;
-                former=0;
+            pending=std::move(visibleChunk);
+            if (!pending.isEmpty() || clipped) {
+                // Discard blocks which Qt would immediately evict before laying them
+                // out. The parser has already seen the entire stream.
+                if (pending.count('\n')>=console->maximumBlockCount()) {
+                    qsizetype at=pending.size();
+                    for (int i=0;i<console->maximumBlockCount();++i)
+                        at=pending.lastIndexOf('\n',at-1);
+                    pending.remove(0,at+1);
+                    console->clear();
+                    clipped=displayLimited=true;
+                    former=0;
+                }
+                const int oldBlocks=console->blockCount();
+                const auto lines=pending.count('\n')+(clipped?2:0);
+                QTextCursor cursor(console->document());
+                cursor.movePosition(QTextCursor::End);
+                if (clipped) {
+                    cursor.insertText("\n… 输出过快，仅显示末尾 …\n");
+                    clipped=false;
+                }
+                cursor.insertText(pending);
+                pending.clear();
+                if (console->document()->characterCount()>2*tailLimit) {
+                    console->setPlainText(console->toPlainText().right(tailLimit));
+                    displayLimited=true;
+                }
+                const auto evicted=qMax<qsizetype>(0,oldBlocks+lines-console->blockCount());
+                if (evicted) displayLimited=true;
+                if (follow) scrollToBottom();
+                else scroll->setValue(int(qMax<qsizetype>(0,former-evicted)));
             }
-            const int oldBlocks=console->blockCount();
-            const auto lines=pending.count('\n')+(clipped?2:0);
-            QTextCursor cursor(console->document());
-            cursor.movePosition(QTextCursor::End);
-            if (clipped) {
-                cursor.insertText("\n… 输出过快，仅显示末尾 …\n");
-                clipped=false;
-            }
-            cursor.insertText(pending);
-            pending.clear();
-            if (console->document()->characterCount()>2*tailLimit) {
-                console->setPlainText(console->toPlainText().right(tailLimit));
-                displayLimited=true;
-            }
-            const auto evicted=qMax<qsizetype>(0,oldBlocks+lines-console->blockCount());
-            if (evicted) displayLimited=true;
-            if (follow) scrollToBottom();
-            else scroll->setValue(int(qMax<qsizetype>(0,former-evicted)));
         }
     }
     const auto& reg=record.regression;

@@ -96,6 +96,7 @@ class Diagnostics final : public QWidget {
     QPushButton *consoleFilterAll=nullptr,*consoleFilterErr=nullptr,*consoleFilterWarn=nullptr,*jumpFirstErr=nullptr;
     QLineEdit* consoleSearch=nullptr;
     QStringList consoleHistoryLines;
+    bool consoleHistoryEndsWithNewline=true;
     int consoleFilterMode=0; // 0=all, 1=err, 2=warn
     void applyConsoleFilter();
     void jumpToFirstConsoleError();
