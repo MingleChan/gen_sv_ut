@@ -153,10 +153,10 @@ sim:
 	fi
 	@mkdir -p $(LOG_DIR)
 ifeq ($(WAVE), 1)
-	@DB_PATH=$$(find . -maxdepth 1 -name '*.db' | head -n 1); \
+	@DB_PATH=$$(find . -maxdepth 1 \( -name '*.db' -o -name '*.ddb' \) | head -n 1); \
 	if [ -z "$$DB_PATH" ]; then \
-		echo "Error: 未找到编译期设计库 (*.db)，当前 $(SIM_EXEC) 未开启波形编译"; \
-		echo "提示: 请先执行 make comp WAVE=1（或 make all TC=$(TC_CLEAN) SEED=$(SEED_CLEAN) WAVE=1）"; \
+		echo "Error: 未找到编译期设计库 (*.db/*.ddb)，当前 $(SIM_EXEC) 未开启波形编译"; \
+		echo "提示: 请先使用 debug 模式运行（或执行 make all MODE=debug TC=$(TC_CLEAN) SEED=$(SEED_CLEAN)）"; \
 		exit 1; \
 	fi
 	@mkdir -p $(WAVE_DIR)
@@ -189,22 +189,64 @@ report:
 	$(PYTHON) uvs_tools.py report "$(LOG_DIR)"
 
 gui:
-	@DB_PATH=$$(find . -maxdepth 1 -name '*.db' | head -n 1); \
+	@if ! command -v $(UVD) >/dev/null 2>&1; then \
+		echo "Error: 未找到波形查看器 $(UVD)，请检查 PATH 或 EDA 环境变量"; \
+		exit 127; \
+	fi; \
+	DB_PATH=$$(find . -maxdepth 1 \( -name '*.db' -o -name '*.ddb' \) | head -n 1); \
 	if [ -z "$$DB_PATH" ] || [ ! -e "$(WAVE_FILE)" ]; then \
-		echo "Error: 未找到设计库 (*.ddb) 或波形 ($(WAVE_FILE))"; \
-		echo "提示: 请先执行 make all TC=$(TC_CLEAN) SEED=$(SEED_CLEAN) WAVE=1"; \
+		echo "Error: 未找到设计库 (*.db/*.ddb) 或波形数据库 ($(WAVE_FILE))"; \
+		echo "提示: 请先使用 debug 模式运行（或执行 make all MODE=debug TC=$(TC_CLEAN) SEED=$(SEED_CLEAN)）以生成波形数据库"; \
 		exit 1; \
 	fi; \
-	$(UVD) -d $$DB_PATH -u $(WAVE_FILE) &
+	mkdir -p "$(LOG_DIR)"; \
+	UVD_LOG="$(LOG_DIR)/uvd_$(RUN_TAG).log"; \
+	if command -v setsid >/dev/null 2>&1; then \
+		setsid $(UVD) -d "$$DB_PATH" -u "$(WAVE_FILE)" </dev/null >"$$UVD_LOG" 2>&1 & \
+	else \
+		nohup $(UVD) -d "$$DB_PATH" -u "$(WAVE_FILE)" </dev/null >"$$UVD_LOG" 2>&1 & \
+	fi; \
+	UVD_PID=$$!; \
+	sleep 0.5 2>/dev/null || sleep 1; \
+	if ! kill -0 "$$UVD_PID" 2>/dev/null; then \
+		wait "$$UVD_PID"; RC=$$?; \
+		if [ "$$RC" -ne 0 ]; then \
+			echo "Error: $(UVD) 启动失败 (exit $$RC)，详情见 $$UVD_LOG:"; \
+			cat "$$UVD_LOG"; \
+			exit "$$RC"; \
+		fi; \
+	fi; \
+	echo "已启动 $(UVD) (PID $$UVD_PID): $$DB_PATH / $(WAVE_FILE)"
 
 cov_gui:
-	@COV_PATH="$(COV_DIR)/$(RUN_TAG)/uvs.cdb"; \
+	@if ! command -v $(UVD) >/dev/null 2>&1; then \
+		echo "Error: 未找到覆盖率查看器 $(UVD)，请检查 PATH 或 EDA 环境变量"; \
+		exit 127; \
+	fi; \
+	COV_PATH="$(COV_DIR)/$(RUN_TAG)/uvs.cdb"; \
 	if [ ! -e "$$COV_PATH" ]; then \
 		echo "Error: 未找到覆盖率数据库 ($$COV_PATH)"; \
-		echo "提示: 请先执行 make all TC=$(TC_CLEAN) SEED=$(SEED_CLEAN) COV=1"; \
+		echo "提示: 请先使用 coverage 模式运行（或执行 make all MODE=coverage TC=$(TC_CLEAN) SEED=$(SEED_CLEAN)）"; \
 		exit 1; \
 	fi; \
-	$(UVD) -ucdb $$COV_PATH &
+	mkdir -p "$(LOG_DIR)"; \
+	UVD_LOG="$(LOG_DIR)/uvd_cov_$(RUN_TAG).log"; \
+	if command -v setsid >/dev/null 2>&1; then \
+		setsid $(UVD) -ucdb "$$COV_PATH" </dev/null >"$$UVD_LOG" 2>&1 & \
+	else \
+		nohup $(UVD) -ucdb "$$COV_PATH" </dev/null >"$$UVD_LOG" 2>&1 & \
+	fi; \
+	UVD_PID=$$!; \
+	sleep 0.5 2>/dev/null || sleep 1; \
+	if ! kill -0 "$$UVD_PID" 2>/dev/null; then \
+		wait "$$UVD_PID"; RC=$$?; \
+		if [ "$$RC" -ne 0 ]; then \
+			echo "Error: $(UVD) 启动失败 (exit $$RC)，详情见 $$UVD_LOG:"; \
+			cat "$$UVD_LOG"; \
+			exit "$$RC"; \
+		fi; \
+	fi; \
+	echo "已启动 $(UVD) (PID $$UVD_PID): $$COV_PATH"
 
 # 仅清理工具产物
 clean:

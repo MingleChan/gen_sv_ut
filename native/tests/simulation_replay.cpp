@@ -290,5 +290,53 @@ chmod +x uvsim
         panel->done(0);
     });
     simulate(nullptr,project,{{"sync_meta",meta},{"gui",gui}},false,record);
-    return ok?0:1;
+    if (!ok) return 1;
+    // Verify generated sim/Makefile gui target: missing wave reminds debug mode,
+    // failing uvd propagates non-zero exit + log, and healthy uvd launches detached.
+    QFile mockUvd(tmp.filePath("uvd"));
+    if (!mockUvd.open(QIODevice::WriteOnly)) return 1;
+    mockUvd.write(R"sh(#!/bin/sh
+if [ "${MOCK_UVD_FAIL:-0}" = 1 ]; then
+    echo "uvd: mock license error" >&2
+    exit 2
+fi
+printf '%s\n' "$*" > uvd_args.txt
+sleep 0.2
+echo "uvd window ready"
+sleep 1
+)sh");
+    mockUvd.close();
+    if (!mockUvd.setPermissions(QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner)) return 1;
+    const QString simDir=project+"/sim";
+    auto runMakeGui=[&](QStringList args,bool failUvd=false){
+        QProcess p;
+        p.setWorkingDirectory(simDir);
+        p.setProcessChannelMode(QProcess::MergedChannels);
+        auto env=QProcessEnvironment::systemEnvironment();
+        if (failUvd) env.insert("MOCK_UVD_FAIL","1");
+        else env.remove("MOCK_UVD_FAIL");
+        p.setProcessEnvironment(env);
+        p.start("make",args);
+        p.waitForFinished(10000);
+        return std::pair{p.exitCode(),QString::fromUtf8(p.readAllStandardOutput())};
+    };
+    const auto [missRc,missOut]=runMakeGui({"gui","TC=tc_a","SEED=999999"});
+    if (missRc==0 || !missOut.contains("debug")) { qWarning()<<"missing wave check failed:"<<missRc<<missOut; return 1; }
+    QDir(simDir).mkpath("wave");
+    QFile fakeWave(simDir+"/wave/wave_tc_a_77.usdb");
+    if (!fakeWave.open(QIODevice::WriteOnly) || fakeWave.write("usdb")!=4) return 1;
+    fakeWave.close();
+    const auto [failRc,failOut]=runMakeGui({"gui","TC=tc_a","SEED=77"},true);
+    if (failRc!=2 || !failOut.contains("mock license error")) { qWarning()<<"uvd failure propagation failed:"<<failRc<<failOut; return 1; }
+    const auto [okRc,okOut]=runMakeGui({"gui","TC=tc_a","SEED=77"},false);
+    QFile argsFile(simDir+"/uvd_args.txt");
+    const bool launched=okRc==0 && okOut.contains("已启动") &&
+        QTest::qWaitFor([&]{return argsFile.exists() && argsFile.size()>0;},2000) &&
+        argsFile.open(QIODevice::ReadOnly);
+    const auto launchedArgs=launched?QString::fromUtf8(argsFile.readAll()):QString();
+    if (!launched || !launchedArgs.contains("-d") || !launchedArgs.contains("wave/wave_tc_a_77.usdb")) {
+        qWarning()<<"uvd launch check failed:"<<okRc<<okOut<<launchedArgs;
+        return 1;
+    }
+    return 0;
 }

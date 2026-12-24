@@ -328,7 +328,7 @@ QString databaseIdentity(const QString& root,const QDateTime& since={}) try {
     const auto base=projectDirectory(root,"sim");
     if (base.isEmpty()) return {};
     QDir sim(base);
-    const auto databases=sim.entryInfoList({"*.db"},QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot|QDir::NoSymLinks);
+    const auto databases=sim.entryInfoList({"*.db","*.ddb"},QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot|QDir::NoSymLinks);
     if (databases.size()!=1 || databases.first().canonicalPath()!=base) return {};
     const auto db=databases.first();
     QDateTime lastChange=db.lastModified();
@@ -1488,6 +1488,47 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             state->setText("请先选择用例和种子");
             return;
         }
+        if (strict) {
+            QFile mf(sim+"/Makefile");
+            const bool usesUsdb=mf.open(QIODevice::ReadOnly) && mf.readAll().contains("usdb");
+            if (usesUsdb) {
+                const auto effectiveSeed=seedName.isEmpty()?QString("123456"):seedName;
+                auto waveSubdir=last.regression.debugDirs.value({tcName,effectiveSeed});
+                if (waveSubdir.isEmpty() && !seedName.isEmpty())
+                    waveSubdir=last.regression.debugDirs.value({tcName,seedName});
+                if (waveSubdir.isEmpty()) waveSubdir=last.evidenceDir;
+                const QString relWave=(waveSubdir.isEmpty()?QString("wave/"):("wave/"+waveSubdir+"/"))
+                                      +"wave_"+tcName+"_"+effectiveSeed+".usdb";
+                const bool hasDb=!QDir(sim).entryInfoList({"*.db","*.ddb"},
+                    QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot).isEmpty();
+                const bool hasWave=QFileInfo::exists(sim+"/"+relWave);
+                if (!hasDb || !hasWave) {
+                    const QString shortMsg="未找到波形数据库，请先使用 debug 模式运行该用例";
+                    state->setProperty("problem",true);
+                    state->style()->unpolish(state);
+                    state->style()->polish(state);
+                    state->setText(shortMsg);
+                    state->setToolTip(shortMsg);
+                    output->feed(QString("提示：未找到用例 %1 (seed=%2) 的%3，请切换为 debug 模式重新运行仿真以生成波形。\n")
+                        .arg(tcName,effectiveSeed,!hasDb && !hasWave?"设计库 (*.db/*.ddb) 和波形数据库 ("+relWave+")":
+                             !hasDb?"设计库 (*.db/*.ddb)":"波形数据库 ("+relWave+")"));
+                    QMessageBox box(&dialog);
+                    box.setObjectName("missingWaveformDialog");
+                    box.setIcon(QMessageBox::Information);
+                    box.setWindowTitle("未找到波形数据库");
+                    box.setText(QString("未找到用例 %1（seed=%2）对应的波形数据库或设计库。").arg(tcName,effectiveSeed));
+                    box.setInformativeText("请先使用 debug 模式运行该用例以生成设计库（*.db/*.ddb）和波形数据库（.usdb），再点击「查看波形」。");
+                    auto* switchDebug=box.addButton("切换到 debug 模式",QMessageBox::AcceptRole);
+                    box.addButton("知道了",QMessageBox::RejectRole);
+                    box.exec();
+                    if (box.clickedButton()==switchDebug) {
+                        mode->setCurrentText("debug");
+                        state->setText("已切换为 debug 模式，点击「启动仿真」即可生成波形");
+                    }
+                    return;
+                }
+            }
+        }
         const auto prevTarget=target->currentText();
         {
             // Preserve an explicit disk-SV acknowledgement instead of triggering resetAck.
@@ -1602,7 +1643,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         dialog.stopping=false;
         dialog.group=0;
 #ifdef Q_OS_WIN
-        dialog.release((target->currentText()=="gui" || target->currentText()=="cov_gui") && text=="执行完成");
+        dialog.release((dialog.requestTarget=="gui" || dialog.requestTarget=="cov_gui") && text=="执行完成");
 #endif
         auto& reg=last.regression;
         if (strict && !reg.requestedPairs.empty() && last.replayDir.isEmpty() && dialog.requestTarget=="regress") {
@@ -1706,6 +1747,13 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                        QString("正在调试    %1 / %2").arg(replay.started).arg(replay.pairs.size()));
         dialog.executionStage=args.first();
         updateExecution();
+#ifdef Q_OS_UNIX
+        const bool viewerTarget=args.first()=="gui" || args.first()=="cov_gui";
+        proc.setChildProcessModifier([viewerTarget]{
+            if (viewerTarget) ::signal(SIGPIPE,SIG_IGN);
+            if (::setpgid(0,0)!=0) ::_exit(126);
+        });
+#endif
         proc.start("make",args);
     };
     runNext=[=,&last,&replay,&dialog]{

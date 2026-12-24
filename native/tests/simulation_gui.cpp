@@ -304,6 +304,25 @@ touch cancellation_failed
         qWarning()<<"Direct waveform launch failed"<<status->text();
         return false;
     }
+    // Missing waveform database must warn user to run in debug mode and offer one-click switch.
+    QFile::remove(waveBase.filePath(dirs.first()+"/wave_tc_sanity_101.usdb"));
+    p->findChild<QComboBox*>("mode")->setCurrentText("normal");
+    bool sawMissingWaveDialog=false;
+    QTimer::singleShot(100,[&]{
+        if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+            sawMissingWaveDialog=box->objectName()=="missingWaveformDialog" &&
+                                 box->informativeText().contains("debug");
+            for (auto* b:box->buttons())
+                if (b->text().contains("切换到 debug 模式")) { b->click(); return; }
+            box->reject();
+        }
+    });
+    fireUvd();
+    if (!sawMissingWaveDialog || p->findChild<QComboBox*>("mode")->currentText()!="debug" ||
+        QFile::exists(uvdMarker)) {
+        qWarning()<<"Missing waveform debug reminder failed"<<sawMissingWaveDialog<<status->text();
+        return false;
+    }
     // Same on-disk registration after source edit: v4 allows direct replay without fingerprint block.
     QFile source(root+"/tb/tests/tc_sanity.sv");
     if (!source.open(QIODevice::Append) || source.write("\n// external change after original run\n")<=0) return false;
