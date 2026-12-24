@@ -902,7 +902,7 @@ void Diagnostics::updatePresentation() {
         const bool liveIssues=liveView && !record.issues.empty() && !queueView;
         issueCard->setVisible(!queueView || !liveView || liveIssues);
         issues->setMaximumHeight(liveIssues?QWIDGETSIZE_MAX:145);
-        file->setVisible(!liveView);
+        file->setVisible(!liveView && !file->text().isEmpty());
         if (liveIssues) {
             selectionTitle->setText("编译与失败诊断");
             selectionMeta->setText(record.testcase.isEmpty()?QString():record.testcase+"    /    seed "+record.seed);
@@ -920,7 +920,7 @@ void Diagnostics::updatePresentation() {
         const bool liveIssues=liveView && !record.issues.empty() && !queueView && !haveResults;
         issueCard->setVisible(!liveView || liveIssues);
         issues->setMaximumHeight(liveIssues?QWIDGETSIZE_MAX:145);
-        file->setVisible(!liveView);
+        file->setVisible(!liveView && !file->text().isEmpty());
         if (liveIssues) {
             selectionTitle->setText("编译与失败诊断");
             selectionMeta->setText(record.testcase.isEmpty()?QString():record.testcase+"    /    seed "+record.seed);
@@ -987,7 +987,7 @@ void Diagnostics::updateReplay() {
         const bool selected=hasSelection();
         const bool failed=selected && row->text(2)!="PASS";
         auto headline=QString("选择回归结果");
-        if (selected) headline=failed?"失败 · 用例诊断":"通过 · 用例日志";
+        if (selected) headline=failed?"失败 · 用例诊断":"通过";
         if (failed) for (const auto& issue:disk.issues) {
             if (!issue.mismatch) continue;
             headline="× 失败 · "+issue.cells[1]+" 不匹配";
@@ -1284,7 +1284,7 @@ void Diagnostics::selectLog(bool debug) {
     QString path=subdir.isEmpty()?row->text(3):subdir+"/"+row->text(3);
     if (!QFileInfo(root+"/sim/log/"+path).isFile() && QFileInfo(root+"/sim/log/"+row->text(3)).isFile())
         path=row->text(3);
-    file->setText((debug ? "调试  /  " : "磁盘  /  ")+row->text(3));
+    file->setText(debug ? ("调试  /  "+row->text(3)) : QString());
     file->setToolTip(path);
     QFile log(root+"/sim/log/"+path);
     const auto info=QFileInfo(log);
@@ -1296,7 +1296,7 @@ void Diagnostics::selectLog(bool debug) {
         log.seek(tail?size-tailLimit:0);
         QByteArray bytes=log.read(tailLimit);
         if (tail) {
-            file->setText((debug ? "调试  /  " : "磁盘  /  ")+QString("末尾 512 KiB  /  ")+row->text(3));
+            file->setText(debug ? ("调试  /  末尾 512 KiB  /  "+row->text(3)) : QString("末尾 512 KiB"));
             bytes.remove(0,bytes.indexOf('\n')+1);
         }
         auto text=QString::fromUtf8(bytes).replace("\r\n","\n").replace('\r','\n');

@@ -90,6 +90,15 @@ int main(int argc,char** argv) {
     mainTable->selectRow(0);
     CHECK(code->isReadOnly() && !code->acceptDrops() && code->toPlainText().contains("\texp_txn.check_dout"));
     CHECK(button("caseTabValues")->isVisible() && button("caseTabPreview")->property("activeTab").toBool());
+    button("caseTabValues")->click();
+    app.processEvents();
+    CHECK(form->isVisible() && button("caseTabValues")->isVisible() && button("caseTabPreview")->isVisible() &&
+          button("caseTabValues")->property("activeTab").toBool() && !button("caseTabPreview")->property("activeTab").toBool());
+    CHECK(capture("v2-case-custom-persistent-tabs"));
+    button("caseTabPreview")->click();
+    app.processEvents();
+    CHECK(!form->isVisible() && button("caseTabValues")->isVisible() && button("caseTabPreview")->isVisible() &&
+          !button("caseTabValues")->property("activeTab").toBool() && button("caseTabPreview")->property("activeTab").toBool());
     CHECK(capture("v2-case-rm-read-only"));
     const auto exact=code->toPlainText();
     const auto tab=code->tabStopDistance();
@@ -325,11 +334,5 @@ int main(int argc,char** argv) {
     CHECK(pIdx.data(Qt::CheckStateRole).toInt()!=beforeToggle);
     QTest::mouseClick(pTable->viewport(),Qt::LeftButton,Qt::NoModifier,pRect.center());
     CHECK(pIdx.data(Qt::CheckStateRole).toInt()==beforeToggle);
-    auto* previewTab=protectedButton("caseTabPreview");
-    CHECK(previewTab);
-    QTest::mouseClick(protectedButton("caseAddShortcut"),Qt::LeftButton);
-    CHECK(protectedWindow.findChild<QWidget*>("caseForm")->isVisible());
-    previewTab->click();
-    CHECK(!protectedWindow.findChild<QWidget*>("caseForm")->isVisible());
     return 0;
 }

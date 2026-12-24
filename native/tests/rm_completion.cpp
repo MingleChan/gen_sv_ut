@@ -53,6 +53,39 @@ int main(int argc,char** argv) {
     CHECK(shown() && name()=="dout");
     QTest::keyClick(popup,Qt::Key_Tab);
     CHECK(edit.toPlainText()=="exp_txn.dout + 1" && !popup->isVisible());
+    auto items=[&]{
+        QStringList out;
+        for(int r=0;r<popup->model()->rowCount();++r)
+            out<<popup->model()->index(r,0).data(Qt::UserRole+1).toString();
+        return out;
+    };
+    reset("exp_txn.");
+    QTest::keyClicks(&edit,"di");
+    QTest::qWait(220);
+    CHECK(!popup->isVisible()); // input signal must not appear under exp_txn.
+    reset("exp_txn.");
+    QTest::keyClicks(&edit,"txn_");
+    QTest::qWait(220);
+    CHECK(!popup->isVisible()); // generic txn metadata must not appear under exp_txn.
+    reset("in_txn.");
+    QTest::keyClicks(&edit,"do");
+    QTest::qWait(220);
+    CHECK(!popup->isVisible()); // output signal must not appear under in_txn.
+    reset("in_txn.");
+    QTest::keyClicks(&edit,"check_");
+    QTest::qWait(220);
+    CHECK(!popup->isVisible()); // check_* must not appear under in_txn.
+    reset("in_txn.");
+    QTest::keyClicks(&edit,"d");
+    CHECK(shown() && items()==QStringList{"din"});
+    QTest::keyClick(popup,Qt::Key_Tab);
+    CHECK(edit.toPlainText()=="in_txn.din");
+    reset("function void model_m(input dut_txn in_txn, inout dut_txn exp_txn);\nexp_txn.");
+    QTest::keyClicks(&edit,"d");
+    CHECK(shown() && items()==QStringList{"dout"});
+    reset("function void model_m(input dut_txn in_txn, inout dut_txn exp_txn);\nin_txn.");
+    QTest::keyClicks(&edit,"p");
+    CHECK(shown() && items()==QStringList{"pad"});
     reset("exp_txn.");
     QTest::keyClicks(&edit,"check_do");
     CHECK(shown() && name()=="check_dout");

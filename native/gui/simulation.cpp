@@ -613,8 +613,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     auto guardHelp=new QLabel("仿真只读取磁盘上的 SystemVerilog；未回写的内容不会参与此次运行。");
     guardHelp->setObjectName("summary");
     guardHelp->setWordWrap(true);
-    auto advanced=new QPushButton("高级设置 ⌄");
-    advanced->setCheckable(true);
     auto advancedBox=new QWidget;
     auto advancedFields=new QHBoxLayout(advancedBox);
     advancedFields->setContentsMargins(0,0,0,0);
@@ -736,7 +734,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         singleTop->addWidget(section("单次仿真"));
         singleTop->addWidget(registrationNote);
         singleTop->addStretch();
-        singleTop->addWidget(advanced);
         singleHeaderBox->addLayout(singleTop,1);
         singleBody->addWidget(singleHeaderWrap);
 
@@ -769,7 +766,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         singleActions->addWidget(originNote);
         singleFooterBox->addLayout(singleActions,1);
         singleBody->addWidget(singleFooter);
-        QObject::connect(advanced,&QPushButton::toggled,advancedBox,&QWidget::setVisible);
         advancedBox->hide();
 
         // Build Batch Regression card with scrollable body and pinned footer (equal height to Single card)
@@ -905,7 +901,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             w->setParent(&dialog);
             w->hide();
         }
-        advanced->setParent(advancedBox);
         registrationNote->setParent(advancedBox);
         compiledNote->setParent(advancedBox);
         relation->setParent(advancedBox);
@@ -1295,11 +1290,10 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         header->addWidget(cancel);
         auto reviewVersion=new QPushButton("核对磁盘版本");
         reviewVersion->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Fixed);
-        advanced->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Fixed);
         auto tuneRun=new QPushButton("调整运行设置");
         tuneRun->setObjectName("runTuneSettings");
         guardActions->insertWidget(0,tuneRun);
-        singleTop->insertWidget(singleTop->count()-1,reviewVersion);
+        singleTop->addWidget(reviewVersion);
         auto quickCompile=new QPushButton("仅编译");
         quickCompile->setObjectName("quickCompile");
         quickCompile->setAutoDefault(false);

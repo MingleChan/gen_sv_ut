@@ -545,6 +545,7 @@ void CaseForm::begin(const QJsonObject& item,const QJsonObject& document,bool is
     setStatus({});
     overrideControls->hide();
     title->setText(creating?"新增测试用例":caseRegistration(item)+"  ·  自定义信号");
+    title->setVisible(creating);
     const auto id=scannedIdentity(snapshot.value("_case_identities").toObject(),caseRegistration(item));
     const auto path=meta["source_file"].toString(id["source_file"].toString());
     fileStrip->setText(path.isEmpty()?"▤   尚未生成 SV 文件":QString("▤   %1").arg(path));
@@ -1100,21 +1101,11 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     codeBox->setObjectName("caseRightCard");
     codeBox->setAttribute(Qt::WA_StyledBackground,true);
     layout->setContentsMargins(18,16,18,16);
-    layout->setSpacing(0);
+    layout->setSpacing(10);
     caption->hide(); // local headings stand inside the card rather than above it
-    caseStack=new QStackedWidget;
-    caseStack->setMinimumHeight(110);
-    caseStack->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Ignored);
-    layout->addWidget(caseStack,1);
-    auto panel=new QWidget;
-    panel->setObjectName("caseModelPanel");
-    auto modelLayout=new QVBoxLayout(panel);
-    modelLayout->setContentsMargins(0,0,0,0);
-    modelLayout->setSpacing(13);
-
     caseRmTitle=plain();
     caseRmTitle->setObjectName("caseModelTitle");
-    modelLayout->addWidget(caseRmTitle);
+    layout->addWidget(caseRmTitle);
     auto tabs=new QFrame;
     tabs->setObjectName("caseTabBar");
     auto controls=new QHBoxLayout(tabs);
@@ -1134,7 +1125,16 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
         row->addWidget(rmBack);
         rmBack->hide();
     } else controls->addWidget(rmBack);
-    modelLayout->addWidget(tabs);
+    layout->addWidget(tabs);
+    caseStack=new QStackedWidget;
+    caseStack->setMinimumHeight(110);
+    caseStack->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Ignored);
+    layout->addWidget(caseStack,1);
+    auto panel=new QWidget;
+    panel->setObjectName("caseModelPanel");
+    auto modelLayout=new QVBoxLayout(panel);
+    modelLayout->setContentsMargins(0,0,0,0);
+    modelLayout->setSpacing(13);
     auto sourceRow=new QHBoxLayout;
     sourceRow->setObjectName("caseModelSourceRow");
     caseRmOrigin=plain();
@@ -1233,9 +1233,16 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
         dispatchRun(names,true,false);
     });
 
-    connect(caseTabValues,&QPushButton::clicked,this,[this]{beginCaseForm(false);});
+    connect(caseTabValues,&QPushButton::clicked,this,[this]{
+        if (caseFormOpen && !caseFormCreating) return;
+        beginCaseForm(false);
+    });
     connect(caseTabPreview,&QPushButton::clicked,this,[this]{
-        if (caseFormOpen) { caseFormOpen=false; updateCaseControls(); }
+        if (caseFormOpen) {
+            if (caseForm && caseForm->isDirty()) return report("先应用或取消当前用例表单。");
+            caseFormOpen=false;
+            updateCaseControls();
+        }
         refreshCasePane();
     });
     connect(rmJump,&QPushButton::clicked,this,&Window::jumpToInstructionRm);
@@ -1475,8 +1482,12 @@ void Window::refreshCasePane() {
     const bool instruction=page==Instructions;
     const bool cases=page==Cases;
     const bool batch=cases && !caseFormOpen && checkedCases.size()>1;
+    const bool showTabs=cases && !batch && !(caseFormOpen && caseFormCreating);
     if (!instruction) codeBox->setVisible(!root.isEmpty() && cases);
-    if (auto* tabs=codeBox->findChild<QWidget*>("caseTabBar")) tabs->setVisible(cases);
+    if (caseRmTitle) caseRmTitle->setVisible(instruction || showTabs);
+    if (auto* tabs=codeBox->findChild<QWidget*>("caseTabBar")) tabs->setVisible(showTabs);
+    if (caseTabValues) caseTabValues->setVisible(showTabs);
+    if (caseTabPreview) caseTabPreview->setVisible(showTabs);
     if (rmBack) rmBack->setVisible(instruction && caseReturn.root==root && !caseReturn.key.isEmpty());
     if(!(cases || (instruction && rmOpen)) || root.isEmpty()) {
         static_cast<RmCodeView*>(code)->useEditor(false);
@@ -1490,6 +1501,17 @@ void Window::refreshCasePane() {
     caseStack->setCurrentIndex(batch?2:cases && caseFormOpen?1:0);
     if(cases && caseFormOpen) {
         rmBack->hide();
+        if (!caseFormCreating) {
+            const auto kind=formBefore["kind"].toString();
+            const auto registration=caseRegistration(formBefore);
+            const auto fallbackName=formBefore["name"].toString();
+            caseRmTitle->setText((registration.isEmpty()?fallbackName:registration)+
+                (kind.isEmpty()?QString{}:"   ·   "+kind));
+            caseTabValues->setEnabled(true);
+            caseTabPreview->setEnabled(!busy);
+            tabState(caseTabValues,true);
+            tabState(caseTabPreview,false);
+        }
         return;
     }
     if (batch) {
@@ -1517,23 +1539,12 @@ void Window::refreshCasePane() {
 
     auto view=static_cast<RmCodeView*>(code);
     activeRmKey.clear();
-    caseTabValues->setVisible(cases);
-    caseTabPreview->setVisible(cases);
     rmBack->setVisible(instruction && caseReturn.root==root && !caseReturn.key.isEmpty());
     rmJump->setVisible(cases);
     rmApply->setVisible(instruction);
     rmDiscard->setVisible(instruction);
     rmTemplate->setVisible(instruction);
     const auto available=document.value("gui")["cases"].toArray();
-    if(auto modelPanel=caseStack->currentWidget()->findChild<QWidget*>("caseModelPanel");
-       modelPanel && modelPanel->layout()) {
-        auto panelLayout=qobject_cast<QVBoxLayout*>(modelPanel->layout());
-        const int desiredTitle=instruction?1:0;
-        if(panelLayout && panelLayout->indexOf(caseRmTitle)!=desiredTitle) {
-            panelLayout->removeWidget(caseRmTitle);
-            panelLayout->insertWidget(desiredTitle,caseRmTitle);
-        }
-    }
     if(cases) {
         const int row=caseRowNumber(idx);
         const auto item=row>=0 && row<available.size()?available[row].toObject():QJsonObject{};
@@ -1544,6 +1555,7 @@ void Window::refreshCasePane() {
             (kind.isEmpty()?QString{}:"   ·   "+kind));
         caseTabValues->setEnabled(!item.isEmpty()&&!busy);
         caseTabPreview->setEnabled(true);
+        tabState(caseTabValues,false);
         tabState(caseTabPreview,true);
         code->setFixedHeight(237);
         const auto model=instructionModel(available,caseIdentities,kind);

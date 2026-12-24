@@ -554,6 +554,11 @@ gui:
     auto folder=panel->findChild<QPushButton*>("folder");
     auto onlyDiff=panel->findChild<QCheckBox*>("onlyDiff");
     auto quickComp=panel->findChild<QPushButton*>("quickCompile");
+    for (auto* b:panel->findChildren<QPushButton*>()) {
+        if (b->text().contains("高级设置")) {
+            qWarning()<<"高级设置 button must be removed from Run page"; return 1;
+        }
+    }
     if (!start->text().contains("启动仿真") || (recipe && recipe->isVisible()) ||
         !waveform || waveform->text()!="查看波形" || !folder || folder->text()!="打开日志" ||
         !onlyDiff || !onlyDiff->isVisible() || !quickComp ||

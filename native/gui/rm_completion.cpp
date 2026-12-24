@@ -217,15 +217,27 @@ class RmCompletion final : public QObject {
             bool txn=!local.inMethod && (ctx.member=="in_txn" || ctx.member=="exp_txn");
             for(const auto& sym:local.names) if(sym.name==ctx.member) {txn=sym.txn;break;}
             if(!txn) return;
+            const bool onlyInput=ctx.member=="in_txn";
+            const bool onlyOutput=ctx.member=="exp_txn";
             for(const auto p:ports) {
                 const auto name=p.toObject().value("name").toString();
                 if((dut["has_clk_port"].toBool() && name==dut["clk_name"].toString()) ||
                    (dut["has_rst_port"].toBool() && name==dut["rst_name"].toString())) continue;
-                add(name,"事务字段");
-                const auto direction=p.toObject().value("direction");
-                if(direction=="output" || direction=="inout") add("check_"+name,"比对标志");
+                const auto direction=p.toObject().value("direction").toString();
+                if(onlyInput) {
+                    if(direction=="input" || direction=="inout") add(name,"输入信号");
+                } else if(onlyOutput) {
+                    if(direction=="output" || direction=="inout") {
+                        add(name,"输出信号");
+                        add("check_"+name,"比对标志");
+                    }
+                } else {
+                    add(name,"事务字段");
+                    if(direction=="output" || direction=="inout") add("check_"+name,"比对标志");
+                }
             }
-            for(const auto name:{"txn_id","timestamp","channel","idle_cycles","beat_valid"}) add(name,"事务字段");
+            if(!onlyInput && !onlyOutput)
+                for(const auto name:{"txn_id","timestamp","channel","idle_cycles","beat_valid"}) add(name,"事务字段");
         } else {
             for(const auto& sym:local.names) add(sym.name,sym.kind);
             if(!local.inMethod) {

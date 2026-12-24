@@ -124,10 +124,19 @@ int main(int argc,char** argv) {
     QTest::qWait(100);
     CHECK(scroll->value()<=paused && !follow->isChecked());
     CHECK(results->isVisible() && results->topLevelItemCount()==2);
+    const auto passed=results->topLevelItem(0);
+    QTest::mouseClick(results->viewport(),Qt::LeftButton,Qt::NoModifier,results->visualItemRect(passed).center());
+    QTest::qWait(30);
+    for (auto* lbl:visible.findChildren<QLabel*>()) {
+        if (lbl->accessibleName()=="诊断标题") CHECK(lbl->text()=="通过");
+        CHECK(!lbl->isVisible() || !lbl->text().contains("磁盘  /"));
+    }
     const auto failed=results->topLevelItem(1);
     QTest::mouseClick(results->viewport(),Qt::LeftButton,Qt::NoModifier,results->visualItemRect(failed).center());
     QTest::qWait(30);
     CHECK(evidence->isVisible() && evidence->toPlainText()==QString::fromUtf8(original));
+    for (auto* lbl:visible.findChildren<QLabel*>())
+        CHECK(!lbl->isVisible() || !lbl->text().contains("磁盘  /"));
     CHECK(!clear->isVisible() && back->isVisible());
     QTest::mouseClick(back,Qt::LeftButton);
     CHECK(QTest::qWaitFor([&]{return bottom->isVisible() && bottom->width()>0;},1000));

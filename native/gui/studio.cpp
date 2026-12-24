@@ -152,7 +152,7 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #welcome,#workspacePane,#workspaceTablePane,#workspaceContentSplit,#overviewContent,#overviewPane,#overviewBody,#overviewLower { background:%16 }
         #studioTopBar { background:%2; border-bottom:1px solid %4 }
         #topDivider { background:%4; border:0 }
-        #railProjectCard { background:%2; border:1px solid %4; border-radius:8px }
+        #railProjectCard { background:transparent; border:none }
         #railProjectCard QLabel { background:transparent }
         #side #railProject { color:%1; font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas"; font-size:14px; font-weight:700 }
         #railModule { color:%5; font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas"; font-size:%9px }
@@ -190,7 +190,7 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #portStimulus:disabled { background:%20 }
         #side, #side QLabel, #side QPushButton, QListWidget, #footer { background:%3; color:%5; border:0 }
         #side { border-right:1px solid %4 }
-        #quickFilesDock { background:%20; border:1px solid %4; border-radius:9px }
+        #quickFilesDock { background:transparent; border:none }
         #quickFilesTitle { color:%5; font-size:11px; font-weight:600; background:transparent }
         #quickFilesTag { color:%15; font-size:10px; font-weight:600; background:%18; border:1px solid %15; border-radius:4px; padding:0 4px }
         #side #quickEditRtlf, #side #quickEditMakefile {
