@@ -213,14 +213,39 @@ public:
     }
 };
 
-QProcessEnvironment environment() {
-    auto env=QProcessEnvironment::systemEnvironment();
-    auto bin=QCoreApplication::applicationDirPath();
-    env.insert("SVUT",bin+"/gen_sv_ut"
+QString bundledCli() {
+    return QCoreApplication::applicationDirPath()+"/gen_sv_ut"
 #ifdef Q_OS_WIN
         ".exe"
 #endif
-    );
+    ;
+}
+
+QString cliCheckError(const QString& cli) {
+    const QFileInfo info(cli);
+    if (!info.isFile() || !info.isExecutable())
+        return QString("未在程序目录找到原生 CLI (%1)，已阻止运行以避免误调用 PATH 中的旧版 Python gen_sv_ut").arg(cli);
+    QFile file(cli);
+    if (file.open(QIODevice::ReadOnly)) {
+        const auto head=file.read(4096);
+        if (head.startsWith("#!") || head.contains("gen_sv_ut.py"))
+            return QString("程序目录中的 %1 不是原生 C++ CLI（疑似旧版 Python 打包脚本），已阻止运行").arg(cli);
+    }
+    return {};
+}
+
+QProcessEnvironment environment() {
+    auto env=QProcessEnvironment::systemEnvironment();
+    const auto bin=QCoreApplication::applicationDirPath();
+    const auto cli=bundledCli();
+    env.insert("SVUT",cli);
+    if (QFileInfo(cli).isFile()) {
+        const auto sep=QDir::listSeparator();
+        auto paths=env.value("PATH").split(sep,Qt::SkipEmptyParts);
+        paths.removeAll(bin);
+        paths.prepend(bin);
+        env.insert("PATH",paths.join(sep));
+    }
     // Only strip the workbench's own private Qt paths. Keep the user's EDA
     // search paths and license variables, even when launched from a terminal.
     for (auto key : {"LD_LIBRARY_PATH","QT_PLUGIN_PATH","QT_QPA_PLATFORM_PLUGIN_PATH"}) {
@@ -1975,6 +2000,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 return invalid("磁盘版本已变化，请重新加载后重试");
             }
             if (!recipeBlock().isEmpty()) return invalid(recipeBlock());
+            if (t=="regress" || t=="report" || ((t=="comp" || t=="all") && mode->currentText()=="fast")) {
+                if (const auto err=cliCheckError(bundledCli()); !err.isEmpty()) return invalid(err);
+            }
         }
         QStringList args{t,"MODE="+mode->currentText()};
         auto append=[&](QString key,QString value,QString pattern,bool optional=false){
