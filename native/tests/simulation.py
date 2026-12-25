@@ -65,7 +65,7 @@ sleep 0.03
         os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
 
     def make(target, builds, ok=True):
-        text = invoke(sim, "make", target, "MODE=fast", "UVS=./compiler", SVUT=str(EXE), ok=ok)
+        text = invoke(sim, "make", target, "MODE=normal", "UVS=./compiler", SVUT=str(EXE), ok=ok)
         assert len((sim/"attempts").read_text().splitlines()) == builds
         return text
 
@@ -106,7 +106,7 @@ chmod +x uvsim""")
     stamp = sim/".uvs-key"
 
     def build(n, *extra, ok=True):
-        invoke(sim, "make", "comp", "MODE=fast", "UVS=./compiler", *extra,
+        invoke(sim, "make", "comp", "MODE=normal", "UVS=./compiler", *extra,
                ok=ok, SVUT=str(EXE), PYTHON="false")
         assert len((sim/"builds").read_text().splitlines()) == n
 

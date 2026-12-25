@@ -248,7 +248,7 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #module, #inspectorTitle { font-size:%11px; font-weight:700 }
         #heading { font-size:20px; font-weight:750; background:transparent; letter-spacing:-0.02em }
         #heading[compactHeading="true"] { font-size:18px }
-        #path, #summary, #hint, #eyebrow { color:%5; font-size:%9px }
+        #summary, #hint, #eyebrow { color:%5; font-size:%9px }
         #count { padding:2px 8px; color:%5; background:%20; border:1px solid %4; border-radius:5px; font-size:%9px; font-weight:500 }
         #validation { color:%12 }
         #version { color:%15; font-size:%9px; font-weight:600; background:%18; border:1px solid %15; border-radius:5px; padding:3px 9px }
@@ -308,7 +308,7 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         QTreeView::item { padding:4px 8px }
         QTreeView::item:hover { background:%21 }
         #positive { color:%15; font-weight:700 }
-        #open, #draft, #preview, #reviewCancel { padding:5px 11px }
+        #open, #preview, #reviewCancel { padding:5px 11px }
         #simulate, #start, #apply { padding:5px 12px }
         #simulate { font-weight:600 }
         #simulate:enabled, #start:enabled, #apply:enabled { background:%6; color:white; border-color:%6; font-weight:600 }

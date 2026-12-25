@@ -40,12 +40,12 @@ DPI_SRCS       :=
 # 4. 功能开关（0: 关闭, 1: 开启）
 PYTHON ?= python3
 MODE ?= normal
-ifeq ($(filter $(MODE),debug normal fast coverage),)
-  $(error MODE must be debug, normal, fast or coverage)
+ifeq ($(filter $(MODE),debug normal coverage),)
+  $(error MODE must be debug, normal or coverage)
 endif
 WAVE ?= $(if $(filter debug,$(MODE)),1,0)
 COV  ?= $(if $(filter coverage,$(MODE)),1,0)
-VERBOSITY ?= $(if $(filter debug,$(MODE)),DEBUG,$(if $(filter fast,$(MODE)),WARN,INFO))
+VERBOSITY ?= $(if $(filter debug,$(MODE)),DEBUG,INFO)
 EXTRA_ARGS ?=
 
 # 5. 覆盖率指标与独立输出目录

@@ -71,9 +71,6 @@ void Window::initConfigSurface(QVBoxLayout* body,QHBoxLayout* headingTools) {
     configuredLayout->addWidget(configuredTitle);
     configLeftLayout->addWidget(configured,1);
     configColumns->addWidget(configLeft);
-    auto stimSpacer=new QWidget;
-    stimSpacer->hide();
-    configColumns->addWidget(stimSpacer);
     configColumns->addWidget(stimulusPanel);
     configRootLayout->addWidget(configColumns,1);
 

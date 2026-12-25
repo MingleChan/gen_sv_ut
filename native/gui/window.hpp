@@ -121,7 +121,7 @@ private:
 
     void copyRows();
     void caseEditor();
-    void initCaseControls(QToolBar*);
+    void initCaseControls();
     void initCaseModelPane(QVBoxLayout*);
     void refreshCasePane();
     void beginCaseForm(bool creating,const QJsonObject& copied={});
@@ -249,7 +249,7 @@ private:
     void followSelection();
     QVBoxLayout* pageLayout;
     QWidget *sidebar, *inspector=nullptr, *sampleBox, *codeBox;
-    QLabel *objectNameLabel, *context, *version, *info, *caption;
+    QLabel *objectNameLabel, *context, *version, *info;
     QPushButton *follow, *themeButton;
     void showRunSurface(int page);
     void restoreRunSurface();
@@ -272,8 +272,8 @@ private:
     QSet<QString> absentDiskCasesAtLoad;
     QStringList warnings;
     QListWidget* nav;
-    QLabel *module, *path, *heading, *summary, *count, *status, *validation;
-    QPushButton *open, *reload, *save, *preview, *add, *remove, *edit, *paste;
+    QLabel *module, *heading, *summary, *count, *status, *validation;
+    QPushButton *open, *reload, *preview, *add, *remove, *edit, *paste;
     QLineEdit *filter, *sample;
     QTableView* table;
     QPlainTextEdit* details;

@@ -686,8 +686,6 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
         module->setText(QFileInfo(root).fileName()+"  /  "+name);
         module->setToolTip(module->text().toHtmlEscaped());
         setWindowTitle(name+"  ·  SVUT Studio[*]");
-        path->setText("工程目录  ·  "+QFileInfo(root).fileName());
-        path->setToolTip(QDir::toNativeSeparators(root).toHtmlEscaped());
         QString state=document.value("gui")["draft"].toBool()?"待回写":"已同步";
         if (op==Operation::Apply)
             state=pending->kind==Pending::Restore?"已恢复上次写入前的版本":

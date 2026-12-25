@@ -88,7 +88,6 @@ void Window::updateLayout() {
             }
         }
     }
-    path->hide();
     if (auto h=findChild<QWidget*>("parameterHeader")) h->setVisible(parameters);
     if (auto b=findChild<QWidget*>("parameterSourcePane")) b->setVisible(parameters);
     if (auto b=findChild<QPushButton*>("parameterSearch")) {
@@ -118,7 +117,6 @@ void Window::updateLayout() {
     const bool overviewActions=landing && !root.isEmpty() && !small;
     findChild<QPushButton*>("simulate")->setVisible(overviewActions);
     open->setVisible(overviewActions);
-    save->hide();
     preview->setVisible(!small);
     if (brand) brand->setVisible(true);
     if (auto b=findChild<QPushButton*>("reload")) b->setVisible(ports && !small);

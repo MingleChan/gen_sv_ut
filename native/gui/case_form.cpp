@@ -852,7 +852,6 @@ void Window::fitCasePane() {
     if(cases) codeBox->show();
     if(local) {
         if(inspector) inspector->hide();
-        if(path) path->hide();
     }
     if (caseHeadingTools) caseHeadingTools->setVisible(local || currentPage()==Instructions);
     if (auto filterRow=findChild<QWidget*>("sharedSearch"))
@@ -885,32 +884,24 @@ void Window::fitCasePane() {
     }
 }
 
-void Window::initCaseControls(QToolBar* toolbar) {
+void Window::initCaseControls() {
     auto headingRow=findChild<QHBoxLayout*>("workspaceHeadingRow");
     if(!headingRow && pageLayout) for(int i=0;i<pageLayout->count();++i)
         if(auto row=qobject_cast<QHBoxLayout*>(pageLayout->itemAt(i)->layout());row&&row->indexOf(heading)>=0) {
             headingRow=row;
             break;
         }
-    QHBoxLayout* tools=nullptr;
-    if(headingRow) {
-        caseHeadingTools=new QWidget;
-        caseHeadingTools->setObjectName("caseHeadingTools");
-        tools=new QHBoxLayout(caseHeadingTools);
-        tools->setContentsMargins(0,0,0,0);
-        tools->setSpacing(8);
-        headingRow->addWidget(caseHeadingTools);
-        caseHeadingTools->hide();
-    }
-    auto action=[toolbar,tools](const char* name,const QString& text,const char* style=nullptr) {
+    caseHeadingTools=new QWidget;
+    caseHeadingTools->setObjectName("caseHeadingTools");
+    auto tools=new QHBoxLayout(caseHeadingTools);
+    tools->setContentsMargins(0,0,0,0);
+    tools->setSpacing(8);
+    if(headingRow) headingRow->addWidget(caseHeadingTools);
+    caseHeadingTools->hide();
+    auto action=[tools](const char* name,const QString& text,const char* style=nullptr) {
         auto button=visualButton(name,text,style);
-        if (tools) {
-            tools->addWidget(button);
-            button->hide();
-        } else {
-            auto item=toolbar->addWidget(button);
-            item->setVisible(false);
-        }
+        tools->addWidget(button);
+        button->hide();
         return button;
     };
     caseAddShortcut=action("caseAddShortcut","＋  新增用例");
@@ -939,8 +930,6 @@ void Window::initCaseControls(QToolBar* toolbar) {
 
 void Window::updateCaseControls() {
     if(!caseRun) return;
-    const auto toolbar=findChild<QToolBar*>("editorTools");
-    if(!toolbar) return;
     const int page=currentPage();
     const bool active=!root.isEmpty() && !busy;
     const auto selected=table->selectionModel()->selectedRows();
@@ -951,11 +940,6 @@ void Window::updateCaseControls() {
         caseRun->setVisible(page==Cases);
         caseRegression->setVisible(page==Cases);
         clearHiddenCases->setVisible(page==Cases && hidden>0);
-    }
-    for(const auto item:toolbar->actions()) {
-        const auto widget=toolbar->widgetForAction(item);
-        if(widget==caseRun || widget==caseRegression || widget==caseAddShortcut) item->setVisible(page==Cases);
-        else if(widget==clearHiddenCases) item->setVisible(page==Cases && hidden>0);
     }
     const auto batch=checkedCases.isEmpty()?selected:checks;
     if (auto hint=caseListFrame?caseListFrame->findChild<QLabel*>("caseRegistrationHint"):nullptr)
@@ -1117,7 +1101,6 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     codeBox->setAttribute(Qt::WA_StyledBackground,true);
     layout->setContentsMargins(18,16,18,16);
     layout->setSpacing(10);
-    caption->hide(); // local headings stand inside the card rather than above it
     caseRmTitle=plain();
     caseRmTitle->setObjectName("caseModelTitle");
     layout->addWidget(caseRmTitle);

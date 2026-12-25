@@ -524,11 +524,6 @@ Window::Window() {
     bar->addWidget(topRedo,0,Qt::AlignVCenter);
     version=label("version");
     bar->addWidget(version,0,Qt::AlignVCenter);
-    save=new QPushButton("保存草稿",this);
-    save->setObjectName("draft");
-    save->setMinimumWidth(82);
-    save->setProperty("compactTop",true);
-    save->hide();
     preview=new QPushButton("审阅回写");
     preview->setObjectName("preview");
     preview->setMinimumWidth(82);
@@ -597,7 +592,7 @@ Window::Window() {
     rail->addSpacing(6);
     rail->addWidget(quickFilesDock);
     railDensity=new QPushButton("紧凑行高");
-    railDensity->setObjectName("railDensity");
+    railDensity->setObjectName("density");
     railDensity->setProperty("studioSubtle",true);
     railDensity->setToolTip("切换表格密度   Ctrl+Shift+D");
     rail->addSpacing(6);
@@ -625,10 +620,6 @@ Window::Window() {
     auto body=pageLayout=new QVBoxLayout(mainPane);
     body->setContentsMargins(20,16,20,15);
     body->setSpacing(10);
-    path=label("path");
-    path->setText("从工作台开始验证");
-    path->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    body->addWidget(path);
     auto tools=new QHBoxLayout;
     tools->setObjectName("workspaceHeadingRow");
     tools->setSpacing(10);
@@ -874,9 +865,6 @@ Window::Window() {
     codeBox=new QWidget;
     auto codeLayout=new QVBoxLayout(codeBox);
     codeLayout->setContentsMargins(0,5,0,0);
-    caption=label("inspectorTitle");
-    caption->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    codeLayout->addWidget(caption);
     split->addWidget(codeBox);
     split->setChildrenCollapsible(false);
     split->setHandleWidth(9);
@@ -966,11 +954,7 @@ Window::Window() {
     bottom->addWidget(footerPath);
     status->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     bottom->addWidget(status,1);
-    auto density=new QPushButton("紧凑行高",footer);
-    density->setObjectName("density");
-    connect(new QShortcut(QKeySequence("Ctrl+Shift+D"),this),&QShortcut::activated,density,&QPushButton::click);
-    density->setToolTip("切换表格密度    Ctrl+Shift+D");
-    density->hide();
+    connect(new QShortcut(QKeySequence("Ctrl+Shift+D"),this),&QShortcut::activated,railDensity,&QPushButton::click);
     footerNote=label("footerNote");
     footerNote->setText("仿真读取磁盘 SV");
     bottom->addWidget(footerNote);
@@ -991,15 +975,12 @@ Window::Window() {
     theme=qBound(0,settings.value("theme",0).toInt(),2);
     fontSize=qBound(12,settings.value("font",14).toInt(),20);
     compact=settings.value("compact",false).toBool();
-    auto densityChanged=[this,density]{
-        const QString text=compact?"标准行高":"紧凑行高";
-        density->setText(text);
+    auto densityChanged=[this]{
         if (railDensity) railDensity->setText(compact?"表格密度：紧凑":"表格密度：标准");
         table->verticalHeader()->setDefaultSectionSize(qMax(fontMetrics().height()+6,
             compact?32:(width()<1050 && currentPage()==Ports)?40:45));
     };
-    if (railDensity) connect(railDensity,&QPushButton::clicked,density,&QPushButton::click);
-    connect(density,&QPushButton::clicked,this,[this,densityChanged]{
+    connect(railDensity,&QPushButton::clicked,this,[this,densityChanged]{
         compact=!compact;
         QSettings("SVUT","Studio").setValue("compact",compact);
         densityChanged();
@@ -1049,7 +1030,7 @@ Window::Window() {
     });
     viewMenu->addAction("切换导航",fold,&QPushButton::click);
     viewMenu->addAction("切换主题",themeButton,&QPushButton::click);
-    viewMenu->addAction("切换行高",density,&QPushButton::click);
+    viewMenu->addAction("切换行高",railDensity,&QPushButton::click);
     auto togglePropAction=viewMenu->addAction("切换属性",toggle,&QPushButton::click);
     columnsMenu=viewMenu->addMenu("显示列");
     columnsMenu->setObjectName("viewColumns");
@@ -1959,10 +1940,8 @@ void Window::showPage(int page) {
         else if (widget==edit) action->setVisible(page==Cases);
         else if (widget && widget->objectName()=="copy") action->setVisible(editableTable(page));
         else if (widget && widget->objectName()=="batch") action->setVisible(page==Stimulus);
-        else if (widget && widget->objectName()=="sampleSelection") action->setVisible(false);
     }
     findChild<QPushButton*>("batch")->setEnabled(!root.isEmpty());
-    findChild<QPushButton*>("sampleSelection")->setEnabled(!root.isEmpty());
 
     for(auto b:sidebar->findChildren<QPushButton*>())
         if (b->property("fileLink").toBool()) b->setEnabled(!root.isEmpty());
@@ -2396,12 +2375,9 @@ void Window::initEditing(QVBoxLayout* body) {
     auto copy=button("复制","copy");
     paste=button("粘贴","paste");
     edit=button("配置用例","editCase");
-    initCaseControls(tools);
+    initCaseControls();
     caseRunHandler=[this](const QStringList& names,bool regression){dispatchRun(names,regression);};
     auto batch=button("批量设置","batch");
-    auto samplingSelection=button("设采样","sampleSelection");
-    samplingSelection->setToolTip("用选中的输入信号配置采样条件");
-    connect(samplingSelection,&QPushButton::clicked,this,&Window::sampleSelection);
     connect(batch,&QPushButton::clicked,this,[this,batch]{
         const int page=currentPage();
         if (page!=Ports && page!=Stimulus) return;
@@ -2568,10 +2544,14 @@ void Window::initEditing(QVBoxLayout* body) {
     editMenu->addAction(undo);
     editMenu->addAction(redo);
     tools->addSeparator();
-    auto snapshot=new QPushButton("复制配置",this);
-    snapshot->setObjectName("copyConfig");
-    snapshot->hide(); // Same command; no duplicate toolbar button.
-    copyConfigAction=editMenu->addAction("复制当前配置",snapshot,&QPushButton::click);
+    copyConfigAction=editMenu->addAction("复制当前配置",this,[this]{
+        if (!root.isEmpty()) {
+            QApplication::clipboard()->setText(QString::fromUtf8(QJsonDocument(document).toJson()));
+            report("工程配置已复制到剪贴板");
+        }
+    });
+    copyConfigAction->setObjectName("copyConfig");
+    copyConfigAction->setToolTip("复制完整 JSON 文档，便于在冲突时保留本地编辑");
     copyViewAction=editMenu->addAction("复制所选行",copy,&QPushButton::click);
     auto pasteAction=editMenu->addAction("粘贴表格配置",paste,&QPushButton::click);
     connect(editMenu,&QMenu::aboutToShow,this,[this,pasteAction]{
@@ -2580,13 +2560,6 @@ void Window::initEditing(QVBoxLayout* body) {
         copyConfigAction->setEnabled(!root.isEmpty() && !busy);
         copyViewAction->setEnabled(hasTable && !busy && table->currentIndex().isValid());
         pasteAction->setEnabled(hasTable && !busy && paste->isEnabled());
-    });
-    snapshot->setToolTip("复制完整 JSON 文档，便于在冲突时保留本地编辑");
-    connect(snapshot,&QPushButton::clicked,this,[this]{
-        if (!root.isEmpty()) {
-            QApplication::clipboard()->setText(QString::fromUtf8(QJsonDocument(document).toJson()));
-            report("工程配置已复制到剪贴板");
-        }
     });
     initConditionPanel(body);
     validation=label("validation");
@@ -2618,10 +2591,6 @@ void Window::initEditing(QVBoxLayout* body) {
     shortcut(QKeySequence(Qt::Key_Insert),add);
     shortcut(QKeySequence::Paste,paste);
     shortcut(QKeySequence::Copy,copy);
-    connect(save,&QPushButton::clicked,this,[this]{
-        save->setFocus();
-        perform(Operation::Draft,root);
-    });
     connect(preview,&QPushButton::clicked,this,&Window::requestReview);
 
     rows->editable=[this](int row,int col) {
@@ -2913,9 +2882,7 @@ void Window::updateActions() {
     edit->setEnabled(configurable);
     updateCaseControls();
     remove->setEnabled(deletable);
-    save->setEnabled(active);
     findChild<QPushButton*>("simulate")->setEnabled(active);
-    findChild<QPushButton*>("copyConfig")->setEnabled(active);
     copyConfigAction->setEnabled(active && !busy);
     copyViewAction->setEnabled(active && table->currentIndex().isValid());
     if (page==Ports) {

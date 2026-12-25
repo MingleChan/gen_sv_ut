@@ -10,7 +10,7 @@ from time import perf_counter_ns
 
 def sample(exe, folder, mib, warmup=False):
     start = perf_counter_ns()
-    msg = subprocess.check_output(["make", "-s", "comp", "MODE=fast", "UVS=./compiler",
+    msg = subprocess.check_output(["make", "-s", "comp", "MODE=normal", "UVS=./compiler",
                                    "SVUT="+str(exe)], cwd=folder, timeout=30)
     ms = (perf_counter_ns() - start) / 1e6
     assert (b"reusing uvsim" in msg) == (not warmup)

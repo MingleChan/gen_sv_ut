@@ -90,7 +90,7 @@ void exercise(QDialog* panel, const QString& project,const QString& rtl) {
     require(state->text().contains("已停止"),"preflight cancel");
     run("sim",false); // inputs unchanged: comp verifies and reuses uvsim
 
-    for (auto selected:{"fast","normal"}) {
+    for (auto selected:{"normal"}) {
         mode->setCurrentText(selected);
         run("sim",false);
         run("sim",false);

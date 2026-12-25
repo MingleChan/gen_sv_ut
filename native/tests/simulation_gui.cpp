@@ -374,9 +374,7 @@ bool checkNotice(const QString& root,bool draft,bool dirty,bool stale) {
         };
         ok=verify("本次会话");
         target->setCurrentText("sim");
-        ok=ok && verify("本次会话");
-        mode->setCurrentText("fast");
-        ok=ok && verify("快速缓存");
+        ok=ok && verify("本次会话") && mode->findText("fast")<0;
         mode->setCurrentText("debug");
         ok=ok && verify("重新编译");
         mode->setCurrentText("coverage");

@@ -593,29 +593,31 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     failures=new QCheckBox("仅未通过");
     failures->setObjectName("failures");
     bar->addWidget(failures);
-    auto history=new QPushButton("运行记录");
-    history->setObjectName("runHistory");
-    bar->addWidget(history);
-    connect(history,&QPushButton::clicked,this,[this]{
-        QDialog dialog(this);
-        dialog.setWindowTitle("本工程运行记录");
-        sizeForScreen(dialog,860,530);
-        auto layout=new QVBoxLayout(&dialog);
-        layout->addWidget(new QLabel("当前窗口最近 8 次执行的命令及终端摘录。完整仿真日志可在日志目录中查看。"));
-        auto records=new QComboBox;
-        auto text=terminal("evidence");
-        const auto entries=record.history;
-        for (const auto& entry:entries) records->addItem(entry.section('\n',0,0));
-        records->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
-        layout->addWidget(records);
-        layout->addWidget(text);
-        text->setPlaceholderText("还没有结束的运行任务");
-        if (!entries.empty()) text->setPlainText(entries.first());
-        connect(records,&QComboBox::currentIndexChanged,&dialog,[&](int i){
-            text->setPlainText(entries.value(i));
+    if (!styledRun) {
+        auto history=new QPushButton("运行记录");
+        history->setObjectName("runHistory");
+        bar->addWidget(history);
+        connect(history,&QPushButton::clicked,this,[this]{
+            QDialog dialog(this);
+            dialog.setWindowTitle("本工程运行记录");
+            sizeForScreen(dialog,860,530);
+            auto layout=new QVBoxLayout(&dialog);
+            layout->addWidget(new QLabel("当前窗口最近 8 次执行的命令及终端摘录。完整仿真日志可在日志目录中查看。"));
+            auto records=new QComboBox;
+            auto text=terminal("evidence");
+            const auto entries=record.history;
+            for (const auto& entry:entries) records->addItem(entry.section('\n',0,0));
+            records->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
+            layout->addWidget(records);
+            layout->addWidget(text);
+            text->setPlaceholderText("还没有结束的运行任务");
+            if (!entries.empty()) text->setPlainText(entries.first());
+            connect(records,&QComboBox::currentIndexChanged,&dialog,[&](int i){
+                text->setPlainText(entries.value(i));
+            });
+            dialog.exec();
         });
-        dialog.exec();
-    });
+    }
     auto copy=new QPushButton("复制命令");
     copy->setObjectName("copyCommand");
     bar->addWidget(copy);
@@ -771,7 +773,6 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         left->addWidget(mainResults,3);
         actions->removeWidget(retryFailed);
         bar->addWidget(retryFailed);
-        bar->removeWidget(history);
         bar->removeWidget(copy);
         resultBox->addLayout(bar);
         results->setHeaderLabels({"用例","seed","状态","文件","实际失败拍","日志"});
@@ -844,11 +845,6 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         issueContentLayout->addWidget(issues,1);
         issueContentLayout->addWidget(replayNote);
         issueContentLayout->addLayout(tools);
-        resultTerminal=new QVBoxLayout;
-        resultTerminal->setContentsMargins(0,0,0,0);
-        evidence->setMinimumHeight(56);
-        resultTerminal->addWidget(evidence,1);
-        issueContentLayout->addLayout(resultTerminal,0);
         issueScroll->setWidget(issueContent);
         issueBox->addWidget(issueScroll,1);
         issueBox->addLayout(actions);
@@ -906,7 +902,6 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         liveHead->addWidget(bottom);
         liveHead->addWidget(clear);
         liveHead->addWidget(copy);
-        liveHead->addWidget(history);
         liveTerminal->addLayout(liveHead);
         liveTerminal->addWidget(liveOutput,1);
         liveLayout->setSpacing(0);
@@ -944,8 +939,8 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         note->setObjectName("summary");
         samples->addWidget(note);
         raw->addWidget(heading("原始证据 · 仿真日志"));
-        traceTerminal=new QVBoxLayout;
-        raw->addLayout(traceTerminal,1);
+        evidence->setMinimumHeight(56);
+        raw->addWidget(evidence,1);
         auto backRow=new QHBoxLayout;
         auto back=new QPushButton("‹  返回失败行");
         backRow->addWidget(back);
@@ -1177,15 +1172,6 @@ QWidget* Diagnostics::takeTerminalCard() {
 void Diagnostics::updatePresentation() {
     if (!styledRun || !regularRun || !tracePane) return;
     const bool liveView=showingLive();
-    // The live console never moves, so going to evidence and back preserves
-    // focus, layout, the follow setting and the user's viewport. Only move
-    // the separate original evidence widget between its two presentations.
-    auto target=readingTrace?traceTerminal:resultTerminal;
-    if (target->indexOf(evidence)<0) {
-        resultTerminal->removeWidget(evidence);
-        traceTerminal->removeWidget(evidence);
-        target->addWidget(evidence,1);
-    }
     // Result card keeps the log behind the open-log button; only the trace pane shows the text.
     evidence->setVisible(!liveView && readingTrace);
     if (runLinks) {

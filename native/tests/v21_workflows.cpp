@@ -386,8 +386,12 @@ int main(int argc,char** argv) {
             check("S6b reopened testcase has unique real registration",
                   unique() && listed("add_carry",1)=="XOR" && button("runCurrentCase")->isEnabled());
             const auto appliedTree=inventory(b);
-            if (!removeManaged() || !click(button("draft"))) return 2;
-            if (!QTest::qWaitFor([&]{return !w.loading() && undo->isClean();},10000)) return 2;
+            if (!removeManaged()) return 2;
+            if (!QTest::qWaitFor([&]{
+                QFile cfg(b+"/ut_gui_config.json");
+                return !w.loading() && cfg.open(QIODevice::ReadOnly) &&
+                       QJsonDocument::fromJson(cfg.readAll()).object().value("gui")["draft"].toBool();
+            },10000)) return 2;
             w.openProject(c);
             if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==c;},10000)) return 2;
             w.openProject(b);

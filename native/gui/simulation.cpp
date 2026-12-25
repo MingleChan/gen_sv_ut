@@ -81,8 +81,6 @@ QString buildNotice(const QString& target,const QString& mode) {
     if (target!="sim" && target!="all") return {};
     if (mode=="normal")
         return "运行时判定  ·  默认工程在本次会话或缓存校验的编译输入和产物均匹配时复用，否则先编译。自定义规则或无法核验时交给 make all。";
-    if (mode=="fast")
-        return "运行时判定  ·  由 make all 的编译规则决定。默认工程满足快速缓存条件且核验匹配时复用，否则先编译。";
     return "运行时判定  ·  由 make all 的编译规则决定。默认工程在输入、调试/覆盖率选项与数据库均未变化时复用，否则重新编译。";
 }
 
@@ -561,44 +559,51 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     header->setSpacing(10);
     auto title=new QLabel(strict?"运行与结果":"仿真与回归");
     title->setObjectName("heading");
-    auto tag=new QLabel("磁盘 SV");
-    tag->setObjectName("count");
     header->addWidget(title);
-    if (strict) tag->hide();
-    else header->addWidget(tag);
-    auto module=new QLabel(document["dut"]["module"].toString());
-    module->setObjectName("summary");
-    module->setTextFormat(Qt::PlainText);
-    if (strict) module->hide();
-    else header->addWidget(module,1);
+    if (!strict) {
+        auto tag=new QLabel("磁盘 SV");
+        tag->setObjectName("count");
+        header->addWidget(tag);
+        auto module=new QLabel(document["dut"]["module"].toString());
+        module->setObjectName("summary");
+        module->setTextFormat(Qt::PlainText);
+        header->addWidget(module,1);
+    }
     auto state=new QLabel(last.state.isEmpty()?"就绪":"上次运行    "+last.state);
     state->setObjectName("runStatus");
     state->setTextFormat(Qt::PlainText);
     state->setAlignment((strict?Qt::AlignLeft:Qt::AlignRight)|Qt::AlignVCenter);
     state->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     header->addWidget(state,2);
-    auto openHistory=new QPushButton("◷  查看已有记录",&dialog);
-    auto returnCases=new QPushButton("‹  返回用例",&dialog);
+    QPushButton *openHistory=nullptr,*returnCases=nullptr;
+    QLabel *executionSummary=nullptr;
     if (strict) {
+        openHistory=new QPushButton("◷  查看已有记录",&dialog);
+        returnCases=new QPushButton("‹  返回用例",&dialog);
         header->addWidget(returnCases);
         header->addWidget(openHistory);
-    } else for (auto b:{returnCases,openHistory}) b->hide();
+    }
     layout->addLayout(header);
-    auto executionSummary=new QLabel(&dialog);
-    executionSummary->setObjectName("runExecutionSummary");
-    executionSummary->setTextFormat(Qt::PlainText);
-    executionSummary->setWordWrap(true);
-    executionSummary->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    executionSummary->hide();
-    if (strict) layout->addWidget(executionSummary);
+    if (strict) {
+        executionSummary=new QLabel(&dialog);
+        executionSummary->setObjectName("runExecutionSummary");
+        executionSummary->setTextFormat(Qt::PlainText);
+        executionSummary->setWordWrap(true);
+        executionSummary->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        executionSummary->hide();
+        layout->addWidget(executionSummary);
+    }
 
-    auto hint=new QLabel;
-    hint->setObjectName("summary");
-    hint->setWordWrap(true);
-    auto rule=new QLabel;
-    rule->setObjectName("summary");
-    rule->setAccessibleName("编译与复用规则");
-    rule->setWordWrap(true);
+    QLabel *hint=nullptr,*rule=nullptr;
+    if (!strict) {
+        hint=new QLabel;
+        hint->setObjectName("summary");
+        hint->setWordWrap(true);
+        rule=new QLabel;
+        rule->setObjectName("summary");
+        rule->setAccessibleName("编译与复用规则");
+        rule->setWordWrap(true);
+    }
     auto preview=new QPushButton("预览回写");
     preview->setObjectName("previewRun");
     preview->setVisible(pending && allowJump);
@@ -616,67 +621,30 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         label->setObjectName("module");
         return label;
     };
-    auto surface=new QStackedWidget;
-    surface->setObjectName("runSurface");
-    surface->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
-    auto rail=new QScrollArea;
-    rail->setObjectName("runScroll");
-    rail->setWidgetResizable(true);
-    rail->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    QScrollArea* rail=nullptr;
+    QFrame* setup=nullptr;
     QVBoxLayout* settings=nullptr;
-    auto setup=card(strict?"runForm":"settings",settings,strict?0:14);
-    settings->setSpacing(strict?14:7);
-    rail->setWidget(setup);
-    QVBoxLayout *singleBody=nullptr,*regBody=nullptr,*guardBody=nullptr,*policyBody=nullptr,*metricsBody=nullptr,
-                *queueBody=nullptr;
-    auto single=card("runCard",singleBody), regressionForm=card("runCard",regBody);
-    auto guardCard=card("runCard",guardBody), policyCard=card("runCard",policyBody);
-    auto metrics=card("runCard",metricsBody),queueCard=card("runCard",queueBody);
-    auto singleTop=new QHBoxLayout, regTop=new QHBoxLayout;
-    auto singleFields=new QGridLayout, regFields=new QGridLayout;
-    singleFields->setSpacing(8);
-    regFields->setSpacing(8);
-    auto singleActions=new QHBoxLayout, regActions=new QHBoxLayout, guardActions=new QHBoxLayout;
-    auto pendingMessage=new QLabel;
-    pendingMessage->setWordWrap(true);
-    pendingMessage->setObjectName("runWarning");
-    auto guardTable=new QTreeWidget;
-    guardTable->setObjectName("runGuardSources");
-    guardTable->setHeaderLabels({"来源","工程来源","内容","参与本次运行"});
-    guardTable->setRootIsDecorated(false);
-    guardTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    guardTable->setSelectionMode(QAbstractItemView::NoSelection);
-    guardTable->setMinimumHeight(106);
-    guardTable->setMaximumHeight(125);
-    guardTable->setColumnWidth(0,130);
-    guardTable->setColumnWidth(1,205);
-    guardTable->setColumnWidth(2,260);
-    guardTable->header()->setSectionResizeMode(2,QHeaderView::Stretch);
-    auto guardHelp=new QLabel("仿真只读取磁盘上的 SystemVerilog；未回写的内容不会参与此次运行。");
-    guardHelp->setObjectName("summary");
-    guardHelp->setWordWrap(true);
-    auto advancedBox=new QWidget;
-    auto advancedFields=new QHBoxLayout(advancedBox);
-    advancedFields->setContentsMargins(0,0,0,0);
-    auto registrationNote=new QLabel;
-    registrationNote->setObjectName("runVerified");
-    auto compiledNote=new QLabel("读取磁盘输入；条件与编译可复用性在运行时核对。");
-    compiledNote->setObjectName("summary");
-    compiledNote->setWordWrap(true);
-    auto relation=new QLabel;
-    relation->setTextFormat(Qt::PlainText);
-    relation->setObjectName("summary");
-    relation->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    relation->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
-    auto relationHead=new QLabel("所属指令 / 模型");
-    relationHead->setObjectName("summary");
-    auto originNote=new QLabel("sim/Makefile    ·    运行时显示实际命令");
-    originNote->setObjectName("summary");
-    auto helper=new QLabel("ⓘ  启动后在本页查看进度。切到其他页面不会停止正在运行的任务。");
-    helper->setObjectName("runInfo");
-    helper->setWordWrap(true);
-    auto commandControls=new QVBoxLayout;
-    commandControls->setContentsMargins(0,0,0,0);
+    if (!strict) {
+        rail=new QScrollArea;
+        rail->setObjectName("runScroll");
+        rail->setWidgetResizable(true);
+        rail->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setup=card("settings",settings,14);
+        settings->setSpacing(7);
+        rail->setWidget(setup);
+    }
+    QVBoxLayout *singleBody=nullptr,*regBody=nullptr,*guardBody=nullptr,*metricsBody=nullptr,*queueBody=nullptr;
+    QFrame *single=nullptr,*regressionForm=nullptr,*guardCard=nullptr,*metrics=nullptr,*queueCard=nullptr;
+    QHBoxLayout *singleTop=nullptr,*regTop=nullptr,*singleActions=nullptr,*regActions=nullptr,*guardActions=nullptr;
+    QGridLayout *singleFields=nullptr,*regFields=nullptr;
+    QLabel *pendingMessage=nullptr,*registrationNote=nullptr,*compiledNote=nullptr,*relation=nullptr,*relationHead=nullptr,*originNote=nullptr;
+    QTreeWidget* guardTable=nullptr;
+    QProgressBar* progress=nullptr;
+    QLabel *stats=nullptr,*metricsTitle=nullptr,*finishedTotals=nullptr,*queueMeta=nullptr,*statusBanner=nullptr;
+    QWidget* completedMetrics=nullptr;
+    QList<QLabel*> metricNumbers;
+    QPushButton* resultToggle=nullptr;
+    QHBoxLayout *metricsHeader=nullptr,*queueHeader=nullptr;
 
     auto output=new Diagnostics(root,last,strict);
     dialog.diagnostics=output;
@@ -694,77 +662,102 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     auto outputLayout=new QVBoxLayout(outputPane);
     outputLayout->setContentsMargins(0,0,0,0);
     outputLayout->setSpacing(strict?14:6);
-    auto outputRow=new QHBoxLayout;
-    outputRow->setSpacing(14);
-    auto progress=new QProgressBar;
-    progress->setObjectName("runProgress");
-    progress->setTextVisible(false);
-    progress->setFixedHeight(6);
-    auto stats=new QLabel;
-    stats->setObjectName("summary");
-    auto metricsTitle=section("正在回归");
-    auto finishedTotals=new QLabel(metrics);
-    finishedTotals->setObjectName("runFinishedTotals");
-    finishedTotals->setWordWrap(true);
-    finishedTotals->hide();
-    auto completedMetrics=new QWidget(metrics);
-    auto values=new QHBoxLayout(completedMetrics);
-    values->setContentsMargins(0,0,0,0);
-    values->setSpacing(18);
-    QList<QLabel*> metricNumbers;
-    const auto columns=QStringList{"已完成","通过","未通过","并行数","耗时"};
-    for (int i=0;i<columns.size();++i) {
-        auto column=new QWidget;
-        column->setObjectName("runMetricColumn");
-        auto item=new QVBoxLayout(column);
-        item->setContentsMargins(0,0,0,0);
-        item->setSpacing(4);
-        auto name=new QLabel(columns.at(i));
-        name->setObjectName("summary");
-        auto value=new QLabel("—");
-        value->setObjectName("runMetricValue");
-        if (i==1 || i==2) value->setProperty("verdict",i==1?"pass":"fail");
-        item->addWidget(name);
-        item->addWidget(value);
-        metricNumbers.append(value);
-        values->addWidget(column,1);
-    }
-    auto queueMeta=new QLabel;
-    queueMeta->setTextFormat(Qt::PlainText);
-    queueMeta->setObjectName("summary");
-    auto resultToggle=new QPushButton("查看结果");
-    auto metricsHeader=new QHBoxLayout;
-    auto queueHeader=new QHBoxLayout;
-    auto statusBanner=new QLabel;
-    statusBanner->setObjectName("runWarning");
-    statusBanner->setWordWrap(true);
-    auto guardPage=new QWidget;
-    guardPage->setObjectName("runGuardCanvas");
-    auto guardStack=new QVBoxLayout(guardPage);
-    guardStack->setContentsMargins(0,0,0,0);
-    guardStack->setSpacing(14);
-    auto guardRail=new QScrollArea(&dialog);
-    guardRail->setObjectName("runScroll");
-    guardRail->setWidgetResizable(true);
-    guardRail->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
     if (strict) {
         dialog.setAttribute(Qt::WA_StyledBackground);
-        for (auto* unused:{static_cast<QWidget*>(rail),static_cast<QWidget*>(guardRail),
-                           static_cast<QWidget*>(guardPage),static_cast<QWidget*>(policyCard),
-                           static_cast<QWidget*>(helper),static_cast<QWidget*>(surface)}) {
-            unused->setParent(&dialog);
-            unused->hide();
+        single=card("runSingleCard",singleBody);
+        regressionForm=card("runRegressionCard",regBody);
+        guardCard=card("runCard",guardBody);
+        metrics=card("runCard",metricsBody);
+        queueCard=card("runCard",queueBody);
+        singleTop=new QHBoxLayout;
+        regTop=new QHBoxLayout;
+        singleFields=new QGridLayout;
+        regFields=new QGridLayout;
+        singleFields->setSpacing(8);
+        regFields->setSpacing(8);
+        singleActions=new QHBoxLayout;
+        regActions=new QHBoxLayout;
+        guardActions=new QHBoxLayout;
+        pendingMessage=new QLabel;
+        pendingMessage->setWordWrap(true);
+        pendingMessage->setObjectName("runWarning");
+        guardTable=new QTreeWidget;
+        guardTable->setObjectName("runGuardSources");
+        guardTable->setHeaderLabels({"来源","工程来源","内容","参与本次运行"});
+        guardTable->setRootIsDecorated(false);
+        guardTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        guardTable->setSelectionMode(QAbstractItemView::NoSelection);
+        guardTable->setMinimumHeight(52);
+        guardTable->setMaximumHeight(64);
+        guardTable->setColumnWidth(0,130);
+        guardTable->setColumnWidth(1,205);
+        guardTable->setColumnWidth(2,260);
+        guardTable->header()->setSectionResizeMode(2,QHeaderView::Stretch);
+        registrationNote=new QLabel;
+        registrationNote->setObjectName("runVerified");
+        registrationNote->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);
+        compiledNote=new QLabel("读取磁盘输入；条件与编译可复用性在运行时核对。");
+        compiledNote->setObjectName("summary");
+        compiledNote->setWordWrap(true);
+        compiledNote->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        relation=new QLabel;
+        relation->setTextFormat(Qt::PlainText);
+        relation->setObjectName("summary");
+        relation->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        relation->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
+        relationHead=new QLabel("所属指令 / 模型");
+        relationHead->setObjectName("summary");
+        originNote=new QLabel("sim/Makefile    ·    运行时显示实际命令");
+        originNote->setObjectName("summary");
+        originNote->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+
+        progress=new QProgressBar;
+        progress->setObjectName("runProgress");
+        progress->setTextVisible(false);
+        progress->setFixedHeight(6);
+        stats=new QLabel;
+        stats->setObjectName("summary");
+        metricsTitle=section("正在回归");
+        finishedTotals=new QLabel(metrics);
+        finishedTotals->setObjectName("runFinishedTotals");
+        finishedTotals->setWordWrap(true);
+        finishedTotals->hide();
+        completedMetrics=new QWidget(metrics);
+        auto values=new QHBoxLayout(completedMetrics);
+        values->setContentsMargins(0,0,0,0);
+        values->setSpacing(18);
+        const auto columns=QStringList{"已完成","通过","未通过","并行数","耗时"};
+        for (int i=0;i<columns.size();++i) {
+            auto column=new QWidget;
+            column->setObjectName("runMetricColumn");
+            auto item=new QVBoxLayout(column);
+            item->setContentsMargins(0,0,0,0);
+            item->setSpacing(4);
+            auto name=new QLabel(columns.at(i));
+            name->setObjectName("summary");
+            auto value=new QLabel("—");
+            value->setObjectName("runMetricValue");
+            if (i==1 || i==2) value->setProperty("verdict",i==1?"pass":"fail");
+            item->addWidget(name);
+            item->addWidget(value);
+            metricNumbers.append(value);
+            values->addWidget(column,1);
         }
-        single->setObjectName("runSingleCard");
-        regressionForm->setObjectName("runRegressionCard");
+        queueMeta=new QLabel;
+        queueMeta->setTextFormat(Qt::PlainText);
+        queueMeta->setObjectName("summary");
+        resultToggle=new QPushButton("查看结果");
+        metricsHeader=new QHBoxLayout;
+        queueHeader=new QHBoxLayout;
+        statusBanner=new QLabel;
+        statusBanner->setObjectName("runWarning");
+        statusBanner->setWordWrap(true);
+
         single->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
         regressionForm->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
         single->setMinimumHeight(104);
         regressionForm->setMinimumHeight(104);
-        originNote->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-        compiledNote->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-        registrationNote->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);
 
         // Build Single Simulation card with scrollable body and pinned footer
         singleBody->setContentsMargins(0,0,0,0);
@@ -789,7 +782,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         singleContentLayout->setContentsMargins(14,4,14,8);
         singleContentLayout->setSpacing(8);
         singleContentLayout->addLayout(singleFields);
-        singleContentLayout->addWidget(advancedBox);
         auto binding=new QHBoxLayout;
         binding->addWidget(relationHead);
         binding->addWidget(relation,1);
@@ -808,7 +800,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         singleActions->addWidget(originNote);
         singleFooterBox->addLayout(singleActions,1);
         singleBody->addWidget(singleFooter);
-        advancedBox->hide();
 
         // Build Batch Regression card with scrollable body and pinned footer (equal height to Single card)
         regBody->setContentsMargins(0,0,0,0);
@@ -856,16 +847,11 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         guardBody->setSpacing(6);
         guardBody->addLayout(guardHeading);
         guardBody->addWidget(pendingMessage);
-        guardTable->setMinimumHeight(52);
-        guardTable->setMaximumHeight(64);
         guardBody->addWidget(guardTable);
-        guardHelp->setParent(guardCard);
-        guardHelp->hide();
         guardBody->addLayout(guardActions);
         preview->setText("先审阅回写");
         preview->setProperty("runPrimary",true);
         guardActions->addWidget(preview);
-        policyBody->addWidget(rule);
 
         metricsHeader->addWidget(metricsTitle);
         metricsHeader->addStretch();
@@ -882,7 +868,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         queueBody->setContentsMargins(12,8,12,8);
         queueBody->addLayout(queueHeader);
         queueBody->addWidget(queue,1);
-        delete outputRow; // used only by the legacy fallback below
 
         auto outputSplit=new WorkspaceSplit("runQueueContentSplit");
         outputSplit->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
@@ -896,7 +881,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         outputLayout->addWidget(metrics);
         outputLayout->addWidget(outputSplit,1);
         outputLayout->addWidget(statusBanner);
-        if (auto history=output->findChild<QPushButton*>("runHistory")) history->hide();
 
         // Left column: Single & Regression cards split 50/50 vertically -> identical height,
         // bottom edge of Batch Regression aligns flush with bottom edge of Results/Diagnostics.
@@ -935,38 +919,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         outerSplit->configure("run/upper-console",Qt::Vertical,false,6400);
         layout->addWidget(outerSplit,1);
     } else {
-        for (auto w:{single,regressionForm,guardCard,policyCard,metrics,queueCard}) {
-            w->setParent(&dialog);
-            w->hide();
-        }
-        for (auto w:QList<QWidget*>{advancedBox,helper,statusBanner,guardPage,guardRail,surface}) {
-            w->setParent(&dialog);
-            w->hide();
-        }
-        registrationNote->setParent(advancedBox);
-        compiledNote->setParent(advancedBox);
-        relation->setParent(advancedBox);
-        relationHead->setParent(advancedBox);
-        originNote->setParent(advancedBox);
-        singleBody->addLayout(singleFields);
-        singleBody->addLayout(singleTop);
-        singleBody->addLayout(singleActions);
-        regBody->addLayout(regFields);
-        regBody->addLayout(regTop);
-        regBody->addLayout(regActions);
-        guardBody->addWidget(pendingMessage);
-        guardBody->addWidget(guardTable);
-        guardBody->addWidget(guardHelp);
-        guardBody->addLayout(guardActions);
-        policyBody->addLayout(commandControls);
-        metricsBody->addLayout(metricsHeader);
-        metricsHeader->addWidget(metricsTitle);
-        metricsHeader->addWidget(resultToggle);
-        metricsBody->addWidget(progress);
-        metricsBody->addWidget(stats);
-        queueBody->addLayout(queueHeader);
-        queueHeader->addWidget(queueMeta);
-        queueBody->addLayout(outputRow);
         auto notice=new QHBoxLayout;
         auto messages=new QVBoxLayout;
         messages->setSpacing(3);
@@ -994,27 +946,41 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         control->setObjectName(id);
         control->setAccessibleName(title);
         control->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
-        settings->addWidget(text);
-        settings->addWidget(control);
+        if (settings) {
+            settings->addWidget(text);
+            settings->addWidget(control);
+        }
         return text;
     };
     auto target=new Choice;
     target->addItems({"all","comp","sim","regress","report","gui","cov_gui"});
-    auto targetTitle=field("目标",target,"target");
+    if (strict) {
+        target->setParent(&dialog);
+        target->setObjectName("target");
+        target->setAccessibleName("目标");
+        target->hide();
+    } else {
+        field("目标",target,"target");
+    }
     auto mode=new Choice;
-    mode->addItems({"normal","fast","debug","coverage"});
+    mode->addItems({"normal","debug","coverage"});
     auto modeTitle=field("模式",mode,"mode");
-    auto jobs=new QSpinBox(setup);
-    jobs->setButtonSymbols(QAbstractSpinBox::PlusMinus);
-    jobs->setRange(1,64);
     const auto projectKey=QString::fromLatin1(QCryptographicHash::hash(QFileInfo(projectRoot).canonicalFilePath().toUtf8(),
                                                                       QCryptographicHash::Sha256).toHex());
     const auto jobsKey="runPreferences/"+projectKey+"/jobs";
     const auto savedJobs=QSettings("SVUT","Studio").value(jobsKey,"1").toString();
-    auto rawJobs=new QLineEdit(savedJobs,setup);
-    QWidget* jobsField=strict?static_cast<QWidget*>(rawJobs):static_cast<QWidget*>(jobs);
-    if (strict) jobs->hide();
-    else rawJobs->hide();
+    QSpinBox* jobs=nullptr;
+    QLineEdit* rawJobs=nullptr;
+    QWidget* jobsField=nullptr;
+    if (strict) {
+        rawJobs=new QLineEdit(savedJobs);
+        jobsField=rawJobs;
+    } else {
+        jobs=new QSpinBox(setup);
+        jobs->setButtonSymbols(QAbstractSpinBox::PlusMinus);
+        jobs->setRange(1,64);
+        jobsField=jobs;
+    }
     auto jobsTitle=field("并发数（1–64）",jobsField,"jobs");
     auto tc=new Choice;
     tc->setEditable(true);
@@ -1041,79 +1007,71 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     auto countTitle=field("事务数",count,"count");
     auto cases=new QLineEdit(strict?QString():QString("all"));
     auto casesTitle=field("回归用例    空格分隔",cases,"cases");
-    auto allCases=new QPushButton("选择全部可运行项");
-    allCases->setObjectName("allRunCases");
-    settings->addWidget(allCases);
-    auto workload=new QLabel;
-    workload->setObjectName("summary");
-    workload->setToolTip("实际并行数受许可证和内存限制。");
-    workload->setWordWrap(false);
-    settings->addWidget(workload);
     auto seeds=new QLineEdit("101 102 103 104 105");
     auto seedsTitle=field("回归种子",seeds,"seeds");
-    auto seedTools=new QPushButton("生成连续种子");
-    seedTools->setObjectName("seedRangeTools");
-    seedTools->setCheckable(true);
-    settings->addWidget(seedTools);
-    auto rangeBox=new QWidget;
-    auto range=new QHBoxLayout(rangeBox);
-    range->setContentsMargins(0,0,0,0);
-    range->setSpacing(5);
-    auto seedFrom=new QLineEdit("101"), seedCount=new QLineEdit("5");
-    seedFrom->setObjectName("firstRegressionSeed");
-    seedCount->setObjectName("regressionSeedCount");
-    seedFrom->setAccessibleName("起始种子");
-    seedFrom->setToolTip("起始种子（非负整数）");
-    seedCount->setAccessibleName("种子个数");
-    seedCount->setToolTip("连续种子个数（1–1000）");
-    auto fillSeeds=new QPushButton("填入");
-    fillSeeds->setObjectName("fillRegressionSeeds");
-    range->addWidget(seedFrom,2);
-    range->addWidget(seedCount,1);
-    range->addWidget(fillSeeds);
-    settings->addWidget(rangeBox);
-    QObject::connect(seedTools,&QPushButton::toggled,rangeBox,[rangeBox](bool expanded){
-        rangeBox->setEnabled(expanded);
-        rangeBox->setVisible(expanded);
-    });
-    QObject::connect(fillSeeds,&QPushButton::clicked,&dialog,[=]{
-        static const QRegularExpression figures("^[0-9]+$");
-        bool firstOK=false,countOK=false;
-        const auto first=seedFrom->text().toULongLong(&firstOK);
-        const auto amount=seedCount->text().toUInt(&countOK);
-        if (!firstOK || !countOK || !figures.match(seedFrom->text()).hasMatch() ||
-            !figures.match(seedCount->text()).hasMatch() || amount<1 || amount>1000 ||
-            first>std::numeric_limits<qulonglong>::max()-(amount-1)) {
-            state->setText("起始种子必须非负，连续种子个数必须为 1–1000，且序列不得溢出。");
-            return;
-        }
-        QStringList generated;
-        generated.reserve(amount);
-        for (uint i=0;i<amount;++i) generated.append(QString::number(first+i));
-        seeds->setText(generated.join(' ')); // only edits the form; never starts a run
-    });
+    QPushButton *allCases=nullptr,*seedTools=nullptr;
+    QLabel* workload=nullptr;
+    QWidget* rangeBox=nullptr;
+    if (strict) {
+        allCases=new QPushButton("选择全部可运行项");
+        allCases->setObjectName("allRunCases");
+        workload=new QLabel;
+        workload->setObjectName("summary");
+        workload->setToolTip("实际并行数受许可证和内存限制。");
+        workload->setWordWrap(false);
+        workload->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        seedTools=new QPushButton("生成连续种子");
+        seedTools->setObjectName("seedRangeTools");
+        seedTools->setCheckable(true);
+        rangeBox=new QWidget;
+        auto range=new QHBoxLayout(rangeBox);
+        range->setContentsMargins(0,0,0,0);
+        range->setSpacing(5);
+        auto seedFrom=new QLineEdit("101"), seedCount=new QLineEdit("5");
+        seedFrom->setObjectName("firstRegressionSeed");
+        seedCount->setObjectName("regressionSeedCount");
+        seedFrom->setAccessibleName("起始种子");
+        seedFrom->setToolTip("起始种子（非负整数）");
+        seedCount->setAccessibleName("种子个数");
+        seedCount->setToolTip("连续种子个数（1–1000）");
+        auto fillSeeds=new QPushButton("填入");
+        fillSeeds->setObjectName("fillRegressionSeeds");
+        range->addWidget(seedFrom,2);
+        range->addWidget(seedCount,1);
+        range->addWidget(fillSeeds);
+        QObject::connect(seedTools,&QPushButton::toggled,rangeBox,[rangeBox](bool expanded){
+            rangeBox->setEnabled(expanded);
+            rangeBox->setVisible(expanded);
+        });
+        QObject::connect(fillSeeds,&QPushButton::clicked,&dialog,[=]{
+            static const QRegularExpression figures("^[0-9]+$");
+            bool firstOK=false,countOK=false;
+            const auto first=seedFrom->text().toULongLong(&firstOK);
+            const auto amount=seedCount->text().toUInt(&countOK);
+            if (!firstOK || !countOK || !figures.match(seedFrom->text()).hasMatch() ||
+                !figures.match(seedCount->text()).hasMatch() || amount<1 || amount>1000 ||
+                first>std::numeric_limits<qulonglong>::max()-(amount-1)) {
+                state->setText("起始种子必须非负，连续种子个数必须为 1–1000，且序列不得溢出。");
+                return;
+            }
+            QStringList generated;
+            generated.reserve(amount);
+            for (uint i=0;i<amount;++i) generated.append(QString::number(first+i));
+            seeds->setText(generated.join(' ')); // only edits the form; never starts a run
+        });
+    }
     auto wave=new QCheckBox("波形"), cov=new QCheckBox("覆盖率");
     cov->setChecked(true);
     auto checks=new QHBoxLayout;
     checks->addWidget(wave);
     checks->addWidget(cov);
     if (strict) {
-        auto place=[settings](QGridLayout* grid,QWidget* title,QWidget* widget,int row,int col,int span=1) {
-            settings->removeWidget(title);
-            settings->removeWidget(widget);
+        auto place=[](QGridLayout* grid,QWidget* title,QWidget* widget,int row,int col,int span=1) {
             grid->addWidget(title,row,col);
             grid->addWidget(widget,row,col+1,1,span);
         };
-        auto move=[settings](QWidget* widget,QLayout* to) {
-            settings->removeWidget(widget);
-            to->addWidget(widget);
-        };
-        move(targetTitle,advancedFields);
-        move(target,advancedFields);
-        workload->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-        settings->removeWidget(workload);
         regTop->insertWidget(1,workload,1);
-        move(allCases,regTop);
+        regTop->addWidget(allCases);
         place(singleFields,caseTitle,tc,0,0,3);
         place(singleFields,seedTitle,seed,1,0,1);
         place(singleFields,countTitle,count,1,2,1);
@@ -1123,9 +1081,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         casesTitle->setText("用例");
         place(regFields,casesTitle,cases,0,0,3);
         place(regFields,seedsTitle,seeds,1,0,2);
-        settings->removeWidget(seedTools);
         regFields->addWidget(seedTools,1,3);
-        settings->removeWidget(rangeBox);
         regFields->addWidget(rangeBox,2,0,1,4);
         jobsTitle->setText("并行数");
         place(regFields,jobsTitle,jobsField,3,0,1);
@@ -1143,22 +1099,24 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         QObject::connect(count,&QLineEdit::textChanged,localCount,&QLineEdit::setText);
         QObject::connect(localCount,&QLineEdit::textChanged,count,&QLineEdit::setText);
         cases->setPlaceholderText("从测试用例页选择，或填写已注册的用例名");
-        hint->setParent(&dialog);
-        hint->hide();
     } else {
         settings->addLayout(checks);
         settings->addStretch();
     }
     auto updateNotice=[=,&dialog]{
-        const auto policy=buildNotice(target->currentText(),mode->currentText());
         const auto gui=dialog.view.document["gui"].toObject();
         const auto description=diskNotice(gui,dialog.view.document["sync_meta"].toObject(),dialog.view.dirty,dialog.view.stale);
-        hint->setText(description);
-        hint->setProperty("pendingDisk",isPending());
-        pendingMessage->setText(description);
-        rule->setText(policy);
-        rule->setVisible(!policy.isEmpty());
+        if (hint) {
+            hint->setText(description);
+            hint->setProperty("pendingDisk",isPending());
+        }
+        if (rule) {
+            const auto policy=buildNotice(target->currentText(),mode->currentText());
+            rule->setText(policy);
+            rule->setVisible(!policy.isEmpty());
+        }
         if (strict) {
+            pendingMessage->setText(description);
             auto context=QString("选择用例后查看");
             const auto selected=tc->currentText();
             if (!selected.isEmpty()) {
@@ -1196,8 +1154,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             for (auto w:widgets) { w->setEnabled(enabled); w->setVisible(enabled); }
         };
         show(strict || reg,{cases,seeds,jobsField,wave,cov,casesTitle,seedsTitle,jobsTitle});
-        show(strict,{allCases,workload,seedTools});
-        show(strict && seedTools->isChecked(),{rangeBox});
+        if (strict) {
+            show(seedTools->isChecked(),{rangeBox});
+        }
         show(strict || single,{tc,seed,caseTitle,seedTitle});
         show(strict || t=="sim" || t=="all" || reg,{count,countTitle});
         show(strict || t=="comp" || reg || t=="sim" || t=="all",{mode,modeTitle});
@@ -1207,7 +1166,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     if (strict) QObject::connect(tc,&QComboBox::currentTextChanged,&dialog,updateNotice);
     update();
     auto bar=new QHBoxLayout;
-    auto mainActionBar=new QHBoxLayout;
     if (!strict) layout->addLayout(bar);
     const auto sim=projectRoot+"/sim";
     const auto reportPath=[=,&last]{
@@ -1217,15 +1175,15 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         auto b=new QPushButton(text);
         b->setObjectName(id);
         b->setAutoDefault(false);
-        (to?to:bar)->addWidget(b);
+        if (to) to->addWidget(b);
         return b;
     };
-    auto folder=button("打开日志","folder"), page=button("打开报告","report");
+    auto folder=button("打开日志","folder",bar), page=button("打开报告","report",bar);
     folder->setToolTip("打开当前选中任务对应的 .log 日志文件");
     page->setEnabled(QFileInfo::exists(reportPath()));
-    auto rm=button("用例与 RM","runCase"), timing=button("查看配置时序","runTiming");
+    auto rm=button("用例与 RM","runCase",bar), timing=button("查看配置时序","runTiming",bar);
     timing->setToolTip("这里打开配置中的理论时序，不代表实际失败拍。");
-    auto waveform=button("查看波形","waveform");
+    auto waveform=button("查看波形","waveform",bar);
     if (strict) {
         waveform->setProperty("runPrimary",true);
         bar->setContentsMargins(0,0,0,0);
@@ -1235,30 +1193,32 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     auto ack=new QCheckBox(strict?"我已核对差异，确认本次使用磁盘 SV":"确认用磁盘 SV");
     ack->setObjectName("ackDisk");
     ack->setVisible(pending);
-    auto actionBar=strict?mainActionBar:bar;
     if (strict) guardBody->insertWidget(guardBody->count()-1,ack);
-    else actionBar->addWidget(ack);
-    auto cancel=button(strict?"×  取消运行":"停止","cancel",actionBar);
-    auto start=button(strict?"▷  启动仿真":"▷  执行","start",actionBar);
+    else bar->addWidget(ack);
+    auto cancel=button(strict?"×  取消运行":"停止","cancel",strict?header:bar);
+    auto start=button(strict?"▷  启动仿真":"▷  执行","start",strict?nullptr:bar);
     auto recipe=std::make_shared<MakeChoice>();
-    if (strict) *recipe=selectMake(projectRoot,initial.document["dut"]["module"].toString());
-    auto recipeBox=new QWidget;
-    recipeBox->setObjectName("runRecipe");
-    auto recipeLayout=new QVBoxLayout(recipeBox);
-    recipeLayout->setContentsMargins(0,0,0,0);
-    auto recipeSummary=new QLabel;
-    recipeSummary->setTextFormat(Qt::PlainText);
-    recipeSummary->setWordWrap(true);
-    recipeSummary->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    recipeSummary->setObjectName("runRecipeSummary");
-    recipeLayout->addWidget(recipeSummary);
-    recipeBox->hide();
-    layout->insertWidget(qMax(0,layout->count()-1),recipeBox);
+    QWidget* recipeBox=nullptr;
+    QLabel* recipeSummary=nullptr;
+    if (strict) {
+        *recipe=selectMake(projectRoot,initial.document["dut"]["module"].toString());
+        recipeBox=new QWidget;
+        recipeBox->setObjectName("runRecipe");
+        auto recipeLayout=new QVBoxLayout(recipeBox);
+        recipeLayout->setContentsMargins(0,0,0,0);
+        recipeSummary=new QLabel;
+        recipeSummary->setTextFormat(Qt::PlainText);
+        recipeSummary->setWordWrap(true);
+        recipeSummary->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        recipeSummary->setObjectName("runRecipeSummary");
+        recipeLayout->addWidget(recipeSummary);
+        recipeBox->hide();
+        layout->insertWidget(qMax(0,layout->count()-1),recipeBox);
+    }
     const auto recipeBlock=[=]{
         if (!strict) return QString{};
         return recipe->error;
     };
-    const auto hasCustom=[]{ return false; };
     const auto updateRecipe=[=,&dialog]{
         if (!strict) return;
         const auto blocked=recipeBlock();
@@ -1325,11 +1285,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     executionTimer->setInterval(250);
     QObject::connect(executionTimer,&QTimer::timeout,&dialog,updateExecution);
     if (strict) {
-        actionBar->removeWidget(cancel);
-        actionBar->removeWidget(start);
-        delete actionBar;
-        delete commandControls;
-        header->addWidget(cancel);
         auto reviewVersion=new QPushButton("核对磁盘版本");
         reviewVersion->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Fixed);
         auto tuneRun=new QPushButton("调整运行设置");
@@ -1375,11 +1330,10 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             slot->insertWidget(slot==guardActions?1:slot->count(),start);
         };
         auto inspectResults=std::make_shared<bool>(false);
-        auto configurationRequested=std::make_shared<bool>(last.state.isEmpty());
         auto stagedSettings=std::make_shared<bool>(false);
         dialog.updatePrimary=[=,&dialog,&last]{
             const bool busy=dialog.inFlight, guarded=isPending();
-            if (busy) {*inspectResults=false;*configurationRequested=false;}
+            if (busy) *inspectResults=false;
             const bool guardVisible=guarded && !*stagedSettings && !busy;
             guardCard->setVisible(guardVisible);
             const bool batchRun=last.ledger.active() &&
@@ -1479,14 +1433,12 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         });
         dialog.configure=[=,&dialog](bool staged){
             *inspectResults=false;
-            *configurationRequested=true;
             *stagedSettings=staged;
             output->leaveEvidence();
             dialog.updatePrimary();
         };
         QObject::connect(start,&QPushButton::clicked,&dialog,[=]{
             *inspectResults=false;
-            *configurationRequested=false;
         });
         output->onEvidenceMode=[&dialog]{dialog.updatePrimary();};
         // Keep the canonical run controls available to cross-page actions and
@@ -1758,7 +1710,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             highlightStatus(last.failed || text.contains("失败") || text.startsWith("进程异常") || text.contains("无法"));
             state->setText(text);
             state->setToolTip(text.toHtmlEscaped());
-            setup->setEnabled(true);
+            if (setup) setup->setEnabled(true);
             dialog.inFlight=false;
             executionTimer->stop();
             if (dialog.executionClock.isValid()) dialog.executionDuration=dialog.executionClock.elapsed();
@@ -1944,7 +1896,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             return;
         }
         links(false);
-        setup->setEnabled(false);
+        if (setup) setup->setEnabled(false);
         start->setEnabled(false);
         highlightStatus(false);
         dialog.inFlight=true;
@@ -2078,7 +2030,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 return invalid("磁盘版本已变化，请重新加载后重试");
             }
             if (!recipeBlock().isEmpty()) return invalid(recipeBlock());
-            if (t=="regress" || t=="report" || ((t=="comp" || t=="all") && mode->currentText()=="fast")) {
+            if (t=="regress" || t=="report" || t=="comp" || t=="all") {
                 if (const auto err=cliCheckError(bundledCli()); !err.isEmpty()) return invalid(err);
             }
         }
@@ -2268,7 +2220,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             last.ledger.begin(std::move(request));
         }
         links(false);
-        setup->setEnabled(false);
+        if (setup) setup->setEnabled(false);
         start->setEnabled(false);
         highlightStatus(false);
         dialog.inFlight=true;
@@ -2278,7 +2230,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         // Always directly launch regression and tool targets via sim/Makefile without fingerprint checks.
         if (t=="regress" || (t!="all" && t!="sim" && t!="comp")) return launch(args);
 
-        // Fast mode always goes through the native compiler cache. Wave and
+        // Normal mode goes through the native compiler cache. Wave and
         // coverage builds also require databases we cannot certify here.
         const auto fallback=[=]{
             auto command=args;
@@ -2334,31 +2286,34 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         updateStart();
         links(true);
     };
-    auto updateWork=[=]{
-        auto names=cases->text().simplified().split(' ',Qt::SkipEmptyParts);
-        auto tokens=seeds->text().simplified().split(' ',Qt::SkipEmptyParts);
-        names.removeDuplicates();
-        tokens.removeDuplicates();
-        const qint64 total=qint64(names.size())*qint64(tokens.size());
-        bool ok=false;
-        const auto jobs=rawJobs->text().toInt(&ok);
-        workload->setText(QString("%1 项任务 · %2 并行")
-                              .arg(total).arg(ok && jobs>=1 && jobs<=64?qMin(total,qint64(jobs)):0));
-    };
-    QObject::connect(cases,&QLineEdit::textChanged,&dialog,updateWork);
-    QObject::connect(seeds,&QLineEdit::textChanged,&dialog,updateWork);
-    QObject::connect(rawJobs,&QLineEdit::textChanged,&dialog,updateWork);
-    QObject::connect(allCases,&QPushButton::clicked,&dialog,[=,&dialog]{
-        if (snapshot) dialog.refresh(snapshot());
-        const auto disk=readDiskInputs(projectRoot);
-        if (!disk.error.isEmpty() || disk.revision!=dialog.view.document["_revision"]) {
-            state->setText("磁盘版本无法核对，请重新加载后重试");
-            return;
-        }
-        auto names=disk.registered.values();
-        names.sort(Qt::CaseInsensitive);
-        cases->setText(names.join(' '));
-    });
+    if (strict) {
+        auto updateWork=[=]{
+            auto names=cases->text().simplified().split(' ',Qt::SkipEmptyParts);
+            auto tokens=seeds->text().simplified().split(' ',Qt::SkipEmptyParts);
+            names.removeDuplicates();
+            tokens.removeDuplicates();
+            const qint64 total=qint64(names.size())*qint64(tokens.size());
+            bool ok=false;
+            const auto jobs=rawJobs->text().toInt(&ok);
+            workload->setText(QString("%1 项任务 · %2 并行")
+                                  .arg(total).arg(ok && jobs>=1 && jobs<=64?qMin(total,qint64(jobs)):0));
+        };
+        QObject::connect(cases,&QLineEdit::textChanged,&dialog,updateWork);
+        QObject::connect(seeds,&QLineEdit::textChanged,&dialog,updateWork);
+        QObject::connect(rawJobs,&QLineEdit::textChanged,&dialog,updateWork);
+        QObject::connect(allCases,&QPushButton::clicked,&dialog,[=,&dialog]{
+            if (snapshot) dialog.refresh(snapshot());
+            const auto disk=readDiskInputs(projectRoot);
+            if (!disk.error.isEmpty() || disk.revision!=dialog.view.document["_revision"]) {
+                state->setText("磁盘版本无法核对，请重新加载后重试");
+                return;
+            }
+            auto names=disk.registered.values();
+            names.sort(Qt::CaseInsensitive);
+            cases->setText(names.join(' '));
+        });
+        updateWork();
+    }
     dialog.dispatch=[=,&dialog](const QStringList& names,bool regression,bool launchNow) {
         if (!dialog.canLeave() || names.empty() || (!regression && names.size()!=1)) return;
         if (snapshot) dialog.refresh(snapshot());
@@ -2372,10 +2327,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             tc->setCurrentIndex(i);
         }
         if (dialog.configure) dialog.configure(!launchNow);
-        if (launchNow && !hasCustom() && start->isEnabled()) start->click();
+        if (launchNow && start->isEnabled()) start->click();
     };
     dialog.failures=[=](bool only){output->restoreSelection(only);};
-    updateWork();
     output->restoreSelection(false);
     return session;
 }
@@ -2390,8 +2344,8 @@ QString runSurfaceStyle(bool dark) {
     const auto codeBg=QString(dark?"#0C1320":"#F8FAFD");
     return QString(R"css(
         #runLinks { background:transparent; }
-        #runPage, #runHistory, #runForm, #runScroll, #runSurface, #runOutputCanvas,
-        #runGuardCanvas, #runPresentationCanvas, #runTraceCanvas, #runResultsCanvas,
+        #runPage, #runHistory, #runScroll, #runOutputCanvas,
+        #runPresentationCanvas, #runTraceCanvas, #runResultsCanvas,
         #runLeftColumn, #runRightColumn, #runSingleScroll, #runRegressionScroll { background:%1; }
         #runPage QLabel, #runHistory QLabel { background:transparent; }
         #runPage #runDivider { background:%3; }
@@ -2418,7 +2372,7 @@ QString runSurfaceStyle(bool dark) {
             background:%12; color:%13; border-radius:6px; padding:4px 8px;
         }
         #runPage #runVerified { color:%5; }
-        #runPage #runInfo, #runPage #runInfoTag {
+        #runPage #runInfoTag {
             background:%7; color:%8; border-radius:7px; padding:7px 11px;
         }
         #runPage QLineEdit, #runPage QComboBox { min-height:24px; padding:4px 8px; border-radius:7px; }

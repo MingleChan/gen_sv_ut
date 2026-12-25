@@ -133,8 +133,8 @@ int main(int argc,char** argv) {
         }
         CHECK(shot(QString("S5-stimulus-%1-wide").arg(stressRows)));
         window.resize(800,560);
-        CHECK(QTest::qWaitFor([&]{return split->orientation()==Qt::Vertical && split->handle(2)->isVisible();},1000));
-        auto* handle=split->handle(2);
+        CHECK(QTest::qWaitFor([&]{return split->orientation()==Qt::Vertical && split->handle(1)->isVisible();},1000));
+        auto* handle=split->handle(1);
         const auto anchor=handle->rect().center();
         CHECK(handle->visibleRegion().contains(anchor));
         const auto before=split->sizes();

@@ -127,7 +127,7 @@ int main(int argc,char** argv) {
 
     w.selectPage(Ports);
     pick({"in_valid","din"});
-    button("sampleSelection")->click();
+    button("portSample")->click();
     CHECK(w.currentPage()==Instructions && !app.activeModalWidget());
     button("samplingGroupOne")->click();
     auto mode=w.findChild<QComboBox*>("conditionMergeMode");

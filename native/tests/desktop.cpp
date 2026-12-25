@@ -95,7 +95,7 @@ endclass
     CHECK(builtin.contains("RM 实现类\ndut_rm_comb") && builtin.contains("计算方法继承自\ndut_rm_base"));
     table->selectRow(1);
     CHECK(details->toPlainText()==managed);
-    window.findChild<QPushButton*>("copyConfig")->click();
+    window.findChild<QAction*>("copyConfig")->trigger();
     CHECK(!QApplication::clipboard()->text().contains("_case_identities"));
     CHECK(table->model()->setData(table->model()->index(1,0),"unsynced"));
     CHECK(details->toPlainText().contains("未识别") && !details->toPlainText().contains("inc_demo"));
@@ -415,7 +415,7 @@ int main(int argc,char** argv) {
     CHECK(model->rowCount()==2 && window.findChild<QLabel*>("caseFormError")->text().contains("同名"));
     button("caseFormCancel")->click();
     CHECK(model->rowCount()==2 && button("preview")->isEnabled());
-    CHECK(!button("draft")->isVisible());
+    CHECK(!button("draft"));
     CHECK(QTest::qWaitFor([&]{
         const auto obj=QJsonDocument::fromJson(content(cfg.fileName())).object().value("gui").toObject();
         return content(proto)==original && obj["draft"].toBool() &&
@@ -517,7 +517,7 @@ int main(int argc,char** argv) {
     CHECK(QTest::qWaitFor([&]{return status->text().contains("磁盘");},5000));
     CHECK(model->index(0,1).data().toString()=="4");
     auto saved=content(cfg.fileName());
-    button("copyConfig")->click();
+    window.findChild<QAction*>("copyConfig")->trigger();
     CHECK(QJsonDocument::fromJson(QApplication::clipboard()->text().toUtf8()).object()
           .value("gui")["instrs"].toArray().at(0)["beats"]=="4");
     const auto beforeClose=content(proto);

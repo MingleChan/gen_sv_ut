@@ -90,8 +90,7 @@ class Diagnostics final : public QWidget {
     bool styledRun=false, queueView=false, readingTrace=false, externalTerminal=false;
     QWidget *regularRun=nullptr,*resultsCard=nullptr,*issueCard=nullptr,*tracePane=nullptr,*terminalCard=nullptr;
     QBoxLayout* liveTerminal=nullptr;
-    QBoxLayout *resultTerminal=nullptr,*traceTerminal=nullptr,
-               *resultLinks=nullptr,*processLinks=nullptr,*traceLinks=nullptr;
+    QBoxLayout *resultLinks=nullptr,*processLinks=nullptr,*traceLinks=nullptr;
     QWidget* runLinks=nullptr;
     QLabel *selectionTitle=nullptr,*selectionMeta=nullptr,*traceMeta=nullptr;
     QTreeWidget* traceGrid=nullptr;

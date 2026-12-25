@@ -67,8 +67,7 @@ int main(int argc,char** argv) {
                 timing->setFocus(Qt::TabFocusReason);
                 app.processEvents();
                 CHECK(timing->hasFocus() && w.size()==size);
-                auto draftBtn=button("draft");
-                CHECK(draftBtn && !draftBtn->isVisible());
+                CHECK(!button("draft"));
                 auto previewBtn=button("preview");
                 CHECK(previewBtn);
                 if (size.width()>=1050) CHECK(previewBtn->isVisible() && previewBtn->width()>=previewBtn->sizeHint().width());
