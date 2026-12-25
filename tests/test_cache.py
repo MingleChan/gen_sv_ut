@@ -19,8 +19,8 @@ class Cache(unittest.TestCase):
             exe = Path('uvsim')
             exe.touch(mode=0o755)
             cmd = [sys.executable,'-filelist','../rtl/rtl.f','-filelist','../tb/tb.f']
-            compile_fast(cmd)
-            compile_fast(cmd)
+            compile_fast(cmd + ['-logfile','log/run-1/comp.log'])
+            compile_fast(cmd + ['-logfile','log/run-2/comp.log'])
             self.assertEqual(run.call_count,1)
             with Path('../tb/env/dut_txn.sv').open('a') as f:
                 f.write('// manual\n')

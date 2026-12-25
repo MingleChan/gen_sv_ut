@@ -47,11 +47,14 @@ public:
     void setConflict(const QString& explanation);
     void resetReuse();
     std::function<void()> cancel;
+    std::function<void()> onStateChanged;
     bool isDirty() const;
 private:
     void refresh();
     void updateActionButtons();
+    void updateRestoreButton();
     void setOverride(const QString& expression);
+    void removeOverride(const QString& pin);
     void restore();
     void submit();
     void setStatus(const QString& message,const char* tone="warn");

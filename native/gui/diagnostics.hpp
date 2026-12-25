@@ -12,13 +12,6 @@ struct Issue {
     int line=0;
     bool mismatch=false;
 };
-struct FailurePoint {
-    QString channel, epoch, sample, outputSequence;
-    int line=0;
-};
-// Accept only one explicit, complete and pair-matched sample marker in its
-// own mismatch block. Legacy txn_id, out_seq and timestamps are not samples.
-std::optional<FailurePoint> sampledFailure(QStringView fullLog,const RunPair& pair);
 struct RegressionRecord {
     QString transactions;
     QList<QStringList> outcomes;
@@ -71,11 +64,9 @@ class Diagnostics final : public QWidget {
     QString root;
     RunRecord& record;
     RunRecord disk;
-    std::optional<FailurePoint> failurePoint;
-    QPushButton* sampledTrace=nullptr;
     QTreeWidget *results, *issues;
     QLabel *summary, *file;
-    QPushButton *source, *live;
+    QPushButton *live;
     QCheckBox *failures, *onlyDiff, *followOutput;
     QStackedWidget* stack;
     QPlainTextEdit *console,*evidence;
@@ -87,13 +78,12 @@ class Diagnostics final : public QWidget {
     QLabel* replayNote;
     QPushButton* replayLog;
     bool idle=false, liveSelected=true;
-    bool styledRun=false, queueView=false, readingTrace=false, externalTerminal=false;
-    QWidget *regularRun=nullptr,*resultsCard=nullptr,*issueCard=nullptr,*tracePane=nullptr,*terminalCard=nullptr;
+    bool styledRun=false, queueView=false, externalTerminal=false;
+    QWidget *regularRun=nullptr,*resultsCard=nullptr,*issueCard=nullptr,*terminalCard=nullptr;
     QBoxLayout* liveTerminal=nullptr;
-    QBoxLayout *resultLinks=nullptr,*processLinks=nullptr,*traceLinks=nullptr;
+    QBoxLayout *resultLinks=nullptr,*processLinks=nullptr;
     QWidget* runLinks=nullptr;
-    QLabel *selectionTitle=nullptr,*selectionMeta=nullptr,*traceMeta=nullptr;
-    QTreeWidget* traceGrid=nullptr;
+    QLabel *selectionTitle=nullptr,*selectionMeta=nullptr;
     QPushButton *consoleFilterAll=nullptr,*consoleFilterErr=nullptr,*consoleFilterWarn=nullptr,*jumpFirstErr=nullptr;
     QLineEdit* consoleSearch=nullptr;
     std::deque<QString> consoleHistoryLines;
@@ -107,13 +97,11 @@ class Diagnostics final : public QWidget {
     void clearDisplay();
     bool eventFilter(QObject*,QEvent*) override;
     void resizeEvent(QResizeEvent*) override;
-    void openEvidence();
     void updatePresentation();
     void updateReplay();
     const Issue* selected() const;
     void displayIssues();
     void selectLog(bool debug=false);
-    void viewSource();
     void flush();
 public:
     QPushButton *debugSelected, *retryFailed;
@@ -123,9 +111,6 @@ public:
     QWidget* takeTerminalCard();
     void setRunPresentation(bool queue);
     void mountRunLinks(QBoxLayout* links);
-    std::function<void()> onEvidenceMode;
-    void leaveEvidence();
-    bool evidenceMode() const { return readingTrace; }
     void begin();
     void feed(QString text);
     void finish();

@@ -1168,9 +1168,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     auto bar=new QHBoxLayout;
     if (!strict) layout->addLayout(bar);
     const auto sim=projectRoot+"/sim";
-    const auto reportPath=[=,&last]{
-        return sim+"/log/"+(last.evidenceDir.isEmpty()?QString():last.evidenceDir+"/")+"report.html";
-    };
     auto button=[&](QString text,QString id,QHBoxLayout* to=nullptr){
         auto b=new QPushButton(text);
         b->setObjectName(id);
@@ -1178,11 +1175,10 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         if (to) to->addWidget(b);
         return b;
     };
-    auto folder=button("打开日志","folder",bar), page=button("打开报告","report",bar);
+    auto folder=button("打开日志","folder",bar);
     folder->setToolTip("打开当前选中任务对应的 .log 日志文件");
-    page->setEnabled(QFileInfo::exists(reportPath()));
     auto rm=button("用例与 RM","runCase",bar), timing=button("查看配置时序","runTiming",bar);
-    timing->setToolTip("这里打开配置中的理论时序，不代表实际失败拍。");
+    timing->setToolTip("打开配置中的理论时序");
     auto waveform=button("查看波形","waveform",bar);
     if (strict) {
         waveform->setProperty("runPrimary",true);
@@ -1339,15 +1335,15 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             const bool batchRun=last.ledger.active() &&
                 last.ledger.summary().request.kind==RunKind::Regression;
             const bool queueMode=batchRun && (busy || last.state=="已停止") && !*inspectResults &&
-                                 !last.regression.requestedPairs.isEmpty() && !output->evidenceMode();
+                                 !last.regression.requestedPairs.isEmpty();
             queueCard->setVisible(queueMode);
-            metrics->setVisible(batchRun && !output->evidenceMode());
+            metrics->setVisible(batchRun);
             metricsTitle->setVisible(queueMode);
             progress->setVisible(queueMode);
             stats->setVisible(queueMode);
             completedMetrics->setVisible(!queueMode);
-            finishedTotals->setVisible(batchRun && !busy && !output->evidenceMode());
-            fillFailed->setVisible(batchRun && !busy && !last.regression.retries.isEmpty() && !output->evidenceMode());
+            finishedTotals->setVisible(batchRun && !busy);
+            fillFailed->setVisible(batchRun && !busy && !last.regression.retries.isEmpty());
             metrics->setMinimumHeight(queueMode?108:0);
             metricsBody->setSpacing(queueMode?8:0);
             metricsHeader->setSpacing(queueMode?8:0);
@@ -1434,13 +1430,11 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         dialog.configure=[=,&dialog](bool staged){
             *inspectResults=false;
             *stagedSettings=staged;
-            output->leaveEvidence();
             dialog.updatePrimary();
         };
         QObject::connect(start,&QPushButton::clicked,&dialog,[=]{
             *inspectResults=false;
         });
-        output->onEvidenceMode=[&dialog]{dialog.updatePrimary();};
         // Keep the canonical run controls available to cross-page actions and
         // test drivers even when the form is not the active page.
         dialog.updatePrimary();
@@ -1459,7 +1453,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         for (auto field:{wave,cov}) QObject::connect(field,&QCheckBox::toggled,&dialog,resetAck);
     }
     QObject::connect(folder,&QPushButton::clicked,&dialog,[=]{ output->openSelectedLogFile(); });
-    QObject::connect(page,&QPushButton::clicked,&dialog,[=]{QDesktopServices::openUrl(QUrl::fromLocalFile(reportPath()));});
     auto navigate=[=](Jump::Target where){
         if (onJump) onJump({where,output->testcase(),output->failureContext()});
     };
@@ -1647,7 +1640,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         }
         compiling={};
         afterCompile.clear();
-        if (!text.startsWith("执行完成")) last.normalBuild.clear();
+        if (!text.startsWith("执行完成") && dialog.executionStage!="sim" &&
+            dialog.executionStage!="gui" && dialog.executionStage!="cov_gui" && dialog.executionStage!="report")
+            last.normalBuild.clear();
         dialog.stopping=false;
         dialog.group=0;
 #ifdef Q_OS_WIN
@@ -1721,7 +1716,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             links(true);
             updateStart();
             cancel->setEnabled(false);
-            page->setEnabled(QFileInfo::exists(reportPath()));
         };
 
         if (!isRegressFinish && !needWaveProof && !needLogSnapshot && !needNextReplayCheck) {
@@ -2228,7 +2222,10 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         if (onBusy) onBusy(true);
         if (strict) refreshQueue();
         // Always directly launch regression and tool targets via sim/Makefile without fingerprint checks.
-        if (t=="regress" || (t!="all" && t!="sim" && t!="comp")) return launch(args);
+        if (t=="regress" || (t!="all" && t!="sim" && t!="comp")) {
+            if (t!="regress") last.normalBuild=std::move(proof);
+            return launch(args);
+        }
 
         // Normal mode goes through the native compiler cache. Wave and
         // coverage builds also require databases we cannot certify here.

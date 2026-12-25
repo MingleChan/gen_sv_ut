@@ -131,6 +131,7 @@ private:
     void runCaseRows(const QModelIndexList&,bool regression);
     void updateCaseControls();
     bool pendingCaseInput() const;
+    bool caseFormBlocking() const;
     int caseRowNumber(const QModelIndex&) const;
     QString caseKey(const QModelIndex&) const;
     bool caseRowRegistered(const QModelIndex&) const;

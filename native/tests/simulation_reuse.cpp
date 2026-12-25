@@ -1,6 +1,8 @@
 // Drive the real panel, generated Makefile and native CLI. Only UVS is mocked.
 #include "gui/simulation.hpp"
+#include "gui/diagnostics.hpp"
 #include "core/project.hpp"
+#include "core/workbench.hpp"
 #include <QtWidgets>
 #include <QTest>
 #include <filesystem>
@@ -132,6 +134,72 @@ void exercise(QDialog* panel, const QString& project,const QString& rtl) {
     run("sim",true);
     run("sim",false);
 }
+void exerciseStrictPage(const QString& project) {
+    const auto sim=project+"/sim/";
+    const auto diskDoc=QJsonDocument::fromJson(QByteArray::fromStdString(
+        svut::edit_project(project.toStdString(),{}).document)).object();
+    auto snapshot=[diskDoc]{ return svut::desktop::RunSnapshot{diskDoc,false,false}; };
+    auto record=std::make_shared<svut::desktop::RunRecord>();
+    QWidget host;
+    auto* layout=new QVBoxLayout(&host);
+    auto* page=svut::desktop::createRunPage(&host,project,record,snapshot,{},{});
+    require(page!=nullptr,"strict run page");
+    layout->addWidget(page);
+    host.resize(1200,720);
+    host.show();
+    auto* start=page->findChild<QPushButton*>("start");
+    auto* target=page->findChild<QComboBox*>("target");
+    auto* mode=page->findChild<QComboBox*>("mode");
+    auto* tc=page->findChild<QComboBox*>("testcase");
+    auto* cases=page->findChild<QLineEdit*>("cases");
+    auto* seeds=page->findChild<QLineEdit*>("seeds");
+    auto* jobs=page->findChild<QLineEdit*>("jobs");
+    auto* output=page->findChild<QPlainTextEdit*>("console");
+    require(start && target && mode && tc && cases && seeds && jobs && output,"strict controls");
+    tc->setCurrentText("tc_sanity");
+    cases->setText("tc_sanity");
+    seeds->setText("101");
+    jobs->setText("1");
+    auto lines=[&](const QString& file){ return read(sim+file).count('\n'); };
+    auto wait=[&]{ require(QTest::qWaitFor([&]{ return start->isEnabled(); },10000),"strict timeout"); };
+    const auto runStrict=[&](const QString& t,const QString& m,int expectedBuilds,const QString& label){
+        target->setCurrentText(t);
+        mode->setCurrentText(m);
+        start->click();
+        wait();
+        const int actual=lines("builds");
+        qInfo().noquote()<<"strict"<<label<<t<<m<<"builds"<<actual<<"expected"<<expectedBuilds;
+        require(actual==expectedBuilds,QString("%1: builds=%2 expected=%3\n%4")
+            .arg(label).arg(actual).arg(expectedBuilds).arg(output->toPlainText()));
+    };
+    int builds=lines("builds");
+    // Consecutive normal single simulations (UUID LOG_DIR changes each time): 0 recompiles.
+    runStrict("all","normal",builds,"normal-1");
+    runStrict("all","normal",builds,"normal-2");
+    // Even after a simulation failure, next normal simulation must not recompile.
+    write(sim+"sim_fail","1");
+    runStrict("all","normal",builds,"normal-after-fail-1");
+    QFile::remove(sim+"sim_fail");
+    runStrict("all","normal",builds,"normal-after-fail-2");
+    // Consecutive debug single simulations: 1 compile to switch to debug, 0 on 2nd run.
+    ++builds;
+    runStrict("all","debug",builds,"debug-1");
+    runStrict("all","debug",builds,"debug-2");
+    // Consecutive coverage single simulations: 1 compile to switch to coverage, 0 on 2nd run.
+    ++builds;
+    runStrict("all","coverage",builds,"cov-1");
+    runStrict("all","coverage",builds,"cov-2");
+    // Consecutive regressions (default COV=1, WAVE=0): reuses coverage build (0 compile!) and 2nd regress 0 compile!
+    runStrict("regress","normal",builds,"regress-1");
+    runStrict("regress","normal",builds,"regress-2");
+    // After editing sim/Makefile (so inspectBuild falls back to make all): 1 compile, then 0 on 2nd run!
+    const auto mf=read(sim+"Makefile");
+    write(sim+"Makefile",mf+"\n# user custom env\n");
+    ++builds;
+    runStrict("all","normal",builds,"custom-mf-normal-1");
+    runStrict("all","normal",builds,"custom-mf-normal-2");
+    write(sim+"Makefile",mf);
+}
 } // namespace
 
 int main(int argc,char** argv) try {
@@ -161,7 +229,24 @@ case "$(cat action)" in
     change) echo '// changed during build' >> "$DUT" ;;
 esac
 mkdir -p design.db cov/uvs.cdb
-printf '#!/bin/sh\necho executed=%s.\necho run >> runs\n' "$n" > uvsim
+cat > uvsim <<SIM
+#!/bin/sh
+log=""
+while [ \$# -gt 0 ]; do
+    case "\$1" in
+        -logfile) shift; log="\$1" ;;
+    esac
+    shift
+done
+echo executed=$n.
+echo run >> runs
+if [ -f sim_fail ]; then
+    [ -n "\$log" ] && echo '[TB_TOP] SIMULATION FAIL' > "\$log"
+    exit 1
+fi
+[ -n "\$log" ] && echo '[TB_TOP] SIMULATION PASS  | DUT: increment' > "\$log"
+echo '[TB_TOP] SIMULATION PASS  | DUT: increment'
+SIM
 chmod +x uvsim
 )sh",true);
     write(project+"/sim/action","ok");
@@ -179,6 +264,11 @@ chmod +x uvsim
         panel->done(0);
     });
     svut::desktop::simulate(nullptr,project,{},false);
+    if (ok) {
+        ok=false;
+        try { exerciseStrictPage(project); ok=true; }
+        catch (const std::exception& e) { qWarning().noquote()<<e.what(); }
+    }
     return ok?0:1;
 } catch (const std::exception& e) {
     qWarning()<<e.what();

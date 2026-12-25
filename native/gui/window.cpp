@@ -1429,8 +1429,7 @@ public:
         retry->setToolTip("只填入同一个用例和原始种子，不会启动仿真。");
         openLog=button("原日志","runHistoryOpenLog");
         wave=button("波形路径","runHistoryWave");
-        sample=button("实际失败拍","runHistorySample");
-        for (auto* b:{locateCase,retry,openLog,wave,sample}) actions->addWidget(b);
+        for (auto* b:{locateCase,retry,openLog,wave}) actions->addWidget(b);
         eBox->addLayout(actions);
         evidenceNote=label({},"summary");
         evidenceNote->setObjectName("runHistoryEvidenceStatus");
@@ -1537,18 +1536,6 @@ public:
                 else taskSelected();
             }
         });
-        connect(sample,&QPushButton::clicked,this,[this,revealTask]{
-            taskSelected(); // Revalidate file and exact pair again immediately before jump.
-            if (!point) return;
-            const auto line=evidence->document()->findBlockByNumber(point->line-1);
-            if (!line.isValid()) return;
-            auto cursor=QTextCursor(line);
-            cursor.select(QTextCursor::LineUnderCursor);
-            evidence->setTextCursor(cursor);
-            evidence->centerCursor();
-            evidence->horizontalScrollBar()->setValue(0);
-            if (this->evidenceSplit->orientation()==Qt::Horizontal) revealTask();
-        });
         clearEvidence();
     }
 
@@ -1606,11 +1593,10 @@ private:
     QLabel *count=nullptr,*scope=nullptr,*identity=nullptr,*compareNotice=nullptr,*taskCount=nullptr,
            *taskIdentity=nullptr,*evidenceNote=nullptr,*compareSummary=nullptr,*baselineLabel=nullptr;
     QPushButton *previousPage=nullptr,*moreTasks=nullptr,*moreCompare=nullptr,*locateCase=nullptr,
-                *openLog=nullptr,*wave=nullptr,*sample=nullptr,*retry=nullptr;
+                *openLog=nullptr,*wave=nullptr,*retry=nullptr;
     QComboBox* baseline=nullptr;
     QPlainTextEdit *excerpt=nullptr,*evidence=nullptr;
     WorkspaceSplit *split=nullptr,*evidenceSplit=nullptr;
-    std::optional<FailurePoint> point;
     RunPair preservePair;
     QString preserveBaseline;
     int pageSize=32, taskLimit=2000, compareLimit=2000;
@@ -1759,11 +1745,10 @@ private:
         tasks->setVisible(actual>0);
     }
     void clearEvidence() {
-        point.reset();
         taskIdentity->setText("选择一个具体任务查看原始证据");
         evidence->clear();
         evidenceNote->setText("未选择任务。终端摘录不能当作本任务的原始证据。");
-        for (auto* b:{locateCase,retry,openLog,wave,sample}) b->setEnabled(false);
+        for (auto* b:{locateCase,retry,openLog,wave}) b->setEnabled(false);
     }
     bool retryable(const RunHistoryEntry& e) const {
         const auto i=tasks->currentItem()?tasks->indexOfTopLevelItem(tasks->currentItem()):-1;
@@ -1771,7 +1756,7 @@ private:
             isRetryableVerdict(e.summary.tasks.at(i).state);
     }
     void taskSelected() {
-        clearEvidence(); // A new selection can never retain the previous file or failure sample.
+        clearEvidence(); // A new selection can never retain the previous file or evidence.
         auto* e=entry();
         const auto pair=selectedPair();
         if (!e || pair.first.isEmpty() || pair.second.isEmpty()) return;
@@ -1789,18 +1774,14 @@ private:
         if (haveLog) {
             const auto text=QString::fromUtf8(proof.bytes).replace("\r\n","\n").replace('\r','\n');
             evidence->setPlainText(text);
-            if (retryable(*e)) point=sampledFailure(text,pair);
         }
-        sample->setEnabled(point.has_value());
-        const auto sampleText=point?QString("实际失败拍 %1（复位段 %2）").arg(point->sample,point->epoch):
-                             QString("实际失败拍未采集");
         const auto logText=haveLog?QString("原日志已核对"):proof.logProblem.contains("已变化")?
                                QString("原日志缺失或已变化"):QString("原日志未采集");
         const auto waveText=haveWave?QString("波形已核对"):proof.waveProblem.contains("已经变化")?
                                 QString("波形已变化"):QString("波形未采集");
-        evidenceNote->setText(QStringList{logText,waveText,sampleText}.join("  ·  "));
+        evidenceNote->setText(QStringList{logText,waveText}.join("  ·  "));
         evidenceNote->setToolTip(QStringList{haveLog?logText:proof.logProblem,
-                                            haveWave?waveText:proof.waveProblem,sampleText}.join("  ·  ").toHtmlEscaped());
+                                            haveWave?waveText:proof.waveProblem}.join("  ·  ").toHtmlEscaped());
     }
     void renderComparison() {
         comparisonPending=false;
@@ -2618,7 +2599,7 @@ void Window::initEditing(QVBoxLayout* body) {
         return checkedCases.contains(key)?Qt::Checked:Qt::Unchecked;
     };
     rows->changeCheck=[this](const QModelIndex& source,bool checked) {
-        if (busy || caseFormOpen || currentPage()!=Cases || source.column()!=4) return false;
+        if (busy || caseFormBlocking() || currentPage()!=Cases || source.column()!=4) return false;
         const auto index=proxy->mapFromSource(source);
         const auto key=caseKey(index);
         if (key.isEmpty() || !caseRowRegistered(index)) return false;

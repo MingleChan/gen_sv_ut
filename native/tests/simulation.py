@@ -112,32 +112,55 @@ chmod +x uvsim""")
 
     build(1)
     build(1)
+    # Varying LOG_DIR (per-run UUID directories used by the desktop Run page) must NOT invalidate cache.
+    build(1, "LOG_DIR=log/run-1111")
+    build(1, "LOG_DIR=log/run-2222")
     build(2, "DEFINES=OPT")
-    build(2, "DEFINES=OPT")
+    build(2, "DEFINES=OPT", "LOG_DIR=log/run-3333")
     deps = sim.parent/"tb/env"
     child = deps/"sub.svh"
-    child.write_text("// first\n")
+    child.write_text("// first\n/* block comment with `include \"missing.svh\" */\n")
     with (deps/"dut_txn.sv").open("a") as stream:
         stream.write('\n`include "sub.svh"\n')
     build(3)
-    build(3)
+    build(3, "LOG_DIR=log/run-4444")
     original = child.stat()
     child.write_text("// other\n")
     os.utime(child, ns=(original.st_atime_ns, original.st_mtime_ns))
     build(4)
+    # Env var expansion ($VAR / ${VAR}) and # comments in rtl.f must be cached and invalidate on env/file change.
+    extra_dir = sim.parent/"rtl/extra_env"
+    extra_dir.mkdir(exist_ok=True)
+    extra_sv = extra_dir/"helper.sv"
+    extra_sv.write_text("module helper_env; endmodule\n")
+    rtlf = sim.parent/"rtl/rtl.f"
+    orig_rtlf = rtlf.read_text(encoding="utf8")
+    rtlf.write_text(orig_rtlf + "\n# env-expanded rtl\n$SVUT_TEST_RTL_DIR/helper.sv\n", encoding="utf8")
+    invoke(sim, "make", "comp", "MODE=normal", "UVS=./compiler", "LOG_DIR=log/run-env1",
+           SVUT=str(EXE), PYTHON="false", SVUT_TEST_RTL_DIR=str(extra_dir))
+    assert len((sim/"builds").read_text().splitlines()) == 5
+    invoke(sim, "make", "comp", "MODE=normal", "UVS=./compiler", "LOG_DIR=log/run-env2",
+           SVUT=str(EXE), PYTHON="false", SVUT_TEST_RTL_DIR=str(extra_dir))
+    assert len((sim/"builds").read_text().splitlines()) == 5
+    extra_sv.write_text("module helper_env; wire x; endmodule\n")
+    invoke(sim, "make", "comp", "MODE=normal", "UVS=./compiler", "LOG_DIR=log/run-env3",
+           SVUT=str(EXE), PYTHON="false", SVUT_TEST_RTL_DIR=str(extra_dir))
+    assert len((sim/"builds").read_text().splitlines()) == 6
+    rtlf.write_text(orig_rtlf, encoding="utf8")
+    build(7)
     with (sim/"uvsim").open("a") as stream:
         stream.write("# replaced\n")
-    build(5)
+    build(8)
     (sim/"fail").touch()
-    build(6, "DEFINES=FAIL", ok=False)
+    build(9, "DEFINES=FAIL", ok=False)
     assert not stamp.exists()
     (sim/"fail").unlink()
-    build(7)
+    build(10)
     child.write_text("`include HEADER_MACRO\n")
-    build(8)
-    build(9)
+    build(11)
+    build(12)
     assert not stamp.exists()
-    print("Cache hit, command change, nested headers, replacement, failure and unresolved include passed")
+    print("Cache hit, LOG_DIR stability, env-var filelist, command change, nested headers, replacement, failure and unresolved include passed")
 
 
 def regress(tmp, sim):

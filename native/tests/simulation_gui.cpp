@@ -8,27 +8,6 @@
 #include <QTest>
 
 namespace {
-bool failurePointCases() {
-    using svut::desktop::sampledFailure;
-    const QString header="[SCB MISMATCH][ch=ADD] RM txn_id=7 (@ 100) vs DUT out_seq=28 (@ 101)\n";
-    const QString marker="[SVUT_FAIL_V1] tc=tc_sanity seed=00102 ch=ADD epoch=1 sample=37 out_seq=28\n";
-    const QString diff="[DIFF] dout | EXP: 42 | ACT: 41\n";
-    const svut::desktop::RunPair pair{"tc_sanity","00102"};
-    const auto capture=sampledFailure(header+marker+diff,pair);
-    if (!capture || capture->sample!="37" || capture->epoch!="1" || capture->line!=2) return false;
-    if (sampledFailure(header+diff,pair) || sampledFailure(marker+diff,pair) ||
-        sampledFailure(header+marker+marker+diff,pair) || sampledFailure(header+marker,pair) ||
-        sampledFailure(header+marker+diff,{"tc_sanity","102"}) ||
-        sampledFailure(header+marker+diff+header+marker+diff,pair)) return false;
-    auto wrong=marker;
-    wrong.replace("out_seq=28","out_seq=29");
-    if (sampledFailure(header+wrong+diff,pair)) return false;
-    wrong=marker;
-    wrong.replace("sample=37","sample=0");
-    if (sampledFailure(header+wrong+diff,pair)) return false;
-    return true;
-}
-
 #ifdef Q_OS_UNIX
 bool exerciseFrozenQueue(svut::desktop::Window& window,const QString& root) {
     const auto captures=qEnvironmentVariable("SVUT_RUN_PIXEL_CAPTURES");
@@ -180,10 +159,13 @@ touch cancellation_failed
     for (auto button:p->findChildren<QPushButton*>()) if (button->text()=="查看回归结果") {button->click();break;}
     if (!dragSplitter("runPresentationCanvas")) return false;
     const auto failed=results->topLevelItem(0);
-    const auto trace=p->findChild<QPushButton*>("sampledTrace");
     const auto evidence=p->findChild<QPlainTextEdit*>("evidence");
+    if (p->findChild<QPushButton*>("sampledTrace") || p->findChild<QPushButton*>("source") ||
+        p->findChild<QPushButton*>("report") || p->findChild<QPushButton*>("copyRunSeed") ||
+        results->columnCount()!=5 || results->headerItem()->text(4)!="日志") {
+        qWarning()<<"Removed run controls still present"; return false;
+    }
     results->setCurrentItem(failed);
-    if (!trace || !trace->isVisible() || !trace->isEnabled()) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
     if (!captures.isEmpty()) {
         shot("18-trace");
         auto theme=window.findChild<QPushButton*>("theme");
@@ -192,16 +174,7 @@ touch cancellation_failed
         shot("17-failure-dark");
         for (int i=0;i<3 && !theme->toolTip().contains("浅色");++i) theme->click();
     }
-    trace->click();
-    shot("30-evidence");
-    if (!captures.isEmpty()) {
-        window.resize(800,560);
-        QTest::qWait(40);
-        if (window.size()!=QSize(800,560)) { qWarning()<<"Trace screen does not fit"<<window.size(); return false; }
-        shot("30-evidence-narrow");
-        window.resize(1320,780);
-    }
-    if (evidence->textCursor().blockNumber()!=1 || !evidence->toPlainText().contains("sample=37")) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    if (!evidence->toPlainText().contains("sample=37")) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
     const auto logBase=QDir(root+"/sim/log");
     const auto runs=logBase.entryList({"run-*"},QDir::Dirs|QDir::NoDotAndDotDot);
     if (runs.size()!=1) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
@@ -445,17 +418,9 @@ bool exercise(QDialog* panel,const QString& root) {
         QTest::qWait(60);
         panel->grab().save(shots+"/small.png");
     }
+    if (panel->findChild<QPushButton*>("source") || panel->findChild<QPushButton*>("report") ||
+        panel->findChild<QPushButton*>("copyRunSeed")) return false;
     diag->setCurrentItem(diag->topLevelItem(1));
-    bool located=false;
-    QTimer::singleShot(10,panel,[&]{
-        auto dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget());
-        if (!dialog || dialog==panel) return;
-        auto view=dialog->findChild<QPlainTextEdit*>("sourceView");
-        located=view && view->isReadOnly() && view->textCursor().blockNumber()==1;
-        dialog->reject();
-    });
-    panel->findChild<QPushButton*>("source")->click();
-    if (!located) return false;
     auto filter=panel->findChild<QCheckBox*>("onlyDiff");
     filter->click();
     if (!diag->topLevelItem(1)->isHidden()) return false;
@@ -493,7 +458,6 @@ int main(int argc,char** argv) {
     qputenv("XDG_CONFIG_HOME",QFile::encodeName(data.path()));
 #endif
     QApplication app(argc,argv);
-    if (!failurePointCases()) return 1;
     QTemporaryDir tmp;
     if (!tmp.isValid() || !QDir(tmp.path()).mkdir("sim")) return 1;
     for (bool draft:{false,true})

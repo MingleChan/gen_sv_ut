@@ -251,6 +251,113 @@ int main(int argc,char** argv) {
     CHECK(rConsole->toPlainText().contains("chunk two [DIFF] dout"));
     rAll->click();
     CHECK(rConsole->toPlainText().contains("chunk one ok") && !rConsole->toPlainText().contains("[SVUT_RUN_V1]"));
+    // Issue 4: jumpFirstConsoleErr must skip command echoes, INFO/DEBUG lines with error/fail
+    // variable names, warnings, zero-count summaries, and PASS lines, and jump to the first real error.
+    cleared={};
+    cleared.command="make all MODE=normal TC=tc_error_case SEED=101";
+    visible.begin();
+    visible.feed("uvs compile -sv -logfile log/run-1/comp.log -filelist ../rtl/rtl.f\n"
+                 "./uvsim -logfile log/sim_tc_fail_101.log +TC=tc_fail\n"
+                 "[INFO] err_cnt=1 bus_fail=0 check_mismatch=1\n"
+                 "[DEBUG] error_flag=1\n"
+                 "Warning: signal fail_en has latch\n"
+                 "UVM_WARNING: error_count=3\n"
+                 "Errors: 0, Warnings: 0\n"
+                 "error_cnt = 1'b0\n"
+                 "  tc_error_case            SEED=101        : PASS\n"
+                 "  [ERROR] actual first error line\n"
+                 "  [ERROR] second error line\n");
+    visible.finish();
+    QTest::qWait(40);
+    auto* jumpFirst=visible.findChild<QPushButton*>("jumpFirstConsoleErr");
+    CHECK(jumpFirst);
+    // Trigger jump from Warning filter mode to verify filter reset + accurate positioning.
+    chipWarn->click();
+    QTest::qWait(20);
+    jumpFirst->click();
+    QTest::qWait(20);
+    CHECK(chipAll->isChecked() && !follow->isChecked());
+    CHECK(console->textCursor().block().text().trimmed()=="[ERROR] actual first error line");
+    CHECK(console->extraSelections().size()==1 &&
+          console->extraSelections().first().cursor.block().text().trimmed()=="[ERROR] actual first error line");
+
+    // When no real error exists, jumpFirstConsoleErr must clear stale highlight instead of jumping to INFO/WARN.
+    cleared={};
+    cleared.command="make sim TC=tc_clean_error_name SEED=101";
+    visible.begin();
+    visible.feed("[INFO] err_cnt=0 fail_flag=1\n"
+                 "Warning: minor mismatch_cnt warning\n"
+                 "0 errors, 1 warning\n");
+    visible.finish();
+    QTest::qWait(40);
+    jumpFirst->click();
+    QTest::qWait(20);
+    CHECK(console->extraSelections().isEmpty());
+
+    // Issue 5: openSelectedLogFile keyword search must keep full log context, clear stale error
+    // highlight, highlight exact keyword spans (not shifted by synthetic line prefixes), and navigate.
+    const QString searchLogPath=temp.filePath("sim/log/sim_tc_other_00103.log");
+    {
+        QFile f(searchLogPath);
+        CHECK(f.open(QIODevice::WriteOnly));
+        f.write("line1 normal info about dout signal\n"
+                "line2 context without keyword\n"
+                "line3 [WARN] warning with DOUT and dout twice\n"
+                "err_row [ERROR] mismatch on dout expected 10\n"
+                "line5 trailing context\n");
+    }
+    cleared={};
+    cleared.command="make sim TC=tc_other SEED=00103";
+    cleared.testcase="tc_other";
+    cleared.seed="00103";
+    visible.begin();
+    visible.feed("ok\n");
+    visible.finish();
+    bool searchVerified=false;
+    QTimer::singleShot(0,&app,[&]{
+        auto* dlg=qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if (!dlg || dlg->objectName()!="logFileDialog") { qWarning()<<"no logFileDialog"; if (dlg) dlg->reject(); return; }
+        auto* view=dlg->findChild<QPlainTextEdit*>("logFileView");
+        auto* search=dlg->findChild<QLineEdit*>("logSearch");
+        auto* countLbl=dlg->findChild<QLabel*>("logSearchCount");
+        auto* prevBtn=dlg->findChild<QPushButton*>("logSearchPrev");
+        auto* nextBtn=dlg->findChild<QPushButton*>("logSearchNext");
+        auto* errBtn=dlg->findChild<QPushButton*>("logFilterErr");
+        if (!view || !search || !countLbl || !prevBtn || !nextBtn || !errBtn) { dlg->reject(); return; }
+        QTest::qWait(30);
+        // Full log mode: search "dout" -> 4 matches (line1, line3 x2, line4), full context preserved.
+        search->setText("dout");
+        QTest::qWait(20);
+        bool ok=view->toPlainText().contains("line2 context without keyword") &&
+                view->toPlainText().contains("line5 trailing context") &&
+                countLbl->text()=="1 / 4" &&
+                view->extraSelections().size()==4;
+        for (const auto& sel:view->extraSelections()) {
+            ok &= !sel.format.boolProperty(QTextFormat::FullWidthSelection) &&
+                  sel.cursor.selectedText().compare("dout",Qt::CaseInsensitive)==0;
+        }
+        // Navigate next & prev across matches.
+        const int firstPos=view->textCursor().position();
+        nextBtn->click();
+        QTest::qWait(10);
+        ok &= countLbl->text()=="2 / 4" && view->textCursor().position()!=firstPos;
+        prevBtn->click();
+        QTest::qWait(10);
+        ok &= countLbl->text()=="1 / 4" && view->textCursor().position()==firstPos;
+        // Filtered Error mode: synthetic "4: " prefix must NOT shift highlight or match "4".
+        errBtn->click();
+        QTest::qWait(20);
+        ok &= countLbl->text()=="1 / 1" && view->extraSelections().size()==1 &&
+              view->extraSelections().first().cursor.selectedText()=="dout";
+        search->setText("4");
+        QTest::qWait(20);
+        ok &= countLbl->text()=="0 / 0" && view->extraSelections().isEmpty();
+        searchVerified=ok;
+        dlg->accept();
+    });
+    visible.openSelectedLogFile();
+    CHECK(searchVerified);
+
     if (const auto captures=qEnvironmentVariable("SVUT_RUN_OUTPUT_SHOTS");!captures.isEmpty())
         CHECK(visible.grab().save(captures+"/run-output-live-diagnostic.png"));
     qInfo()<<"S8 output: 10000 lines; raw tail, split UTF-8/verdict, parser and disk parity; one console; scroll and evidence controls pass";

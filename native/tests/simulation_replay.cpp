@@ -146,23 +146,20 @@ bool diagnosis(const QString& root) {
     view.restoreSelection(true);
     auto results=view.findChild<QTreeWidget*>("results");
     auto issues=view.findChild<QTreeWidget*>("diagnostics");
-    auto locate=view.findChild<QPushButton*>("source");
+    CHECK(!view.findChild<QPushButton*>("source") && !view.findChild<QPushButton*>("sampledTrace") &&
+          !view.findChild<QPushButton*>("copyRunSeed"));
     CHECK(results->topLevelItem(0)->isHidden() && view.seed()=="103");
-    CHECK(issues->topLevelItemCount()==4 && !locate->isEnabled());
-    for (int i:{2,3,1}) {
-        issues->setCurrentItem(issues->topLevelItem(i));
-        CHECK(locate->isEnabled()==(i==1));
-    }
+    CHECK(issues->topLevelItemCount()==4);
+    issues->setCurrentItem(issues->topLevelItem(1));
     view.rememberSelection();
     Diagnostics reopened(root,record);
     reopened.restoreSelection(true);
-    CHECK(reopened.findChild<QPushButton*>("source")->isEnabled());
     const auto context=reopened.failureContext();
-    for (auto part:{"tc_a","SEED=103","inc  #7","dout","42","41","check.sv:2","实际失败拍未采集"})
+    for (auto part:{"tc_a","SEED=103","inc  #7","dout","42","41","check.sv:2"})
         CHECK(context.contains(part));
-    CHECK(!context.contains("+0"));
+    CHECK(!context.contains("+0") && !context.contains("实际失败拍"));
     results->setCurrentItem(results->topLevelItem(2));
-    CHECK(!locate->isEnabled() && issues->topLevelItemCount()==0);
+    CHECK(issues->topLevelItemCount()==0);
     CHECK(view.failureContext().contains("诊断未采集") && !view.failureContext().contains("#7"));
     return true;
 }

@@ -18,32 +18,15 @@ QPlainTextEdit* terminal(const QString& id) {
 void locate(QPlainTextEdit* text,int line) {
     const auto block=text->document()->findBlockByNumber(line-1);
     if (!block.isValid()) return;
+    const bool dark=text->palette().color(QPalette::Base).lightness()<128;
     QTextEdit::ExtraSelection s;
     s.cursor=QTextCursor(block);
     s.format.setProperty(QTextFormat::FullWidthSelection,true);
-    s.format.setBackground(QColor("#473b28"));
-    s.format.setForeground(QColor("#ffdb93"));
+    s.format.setBackground(QColor(dark?"#473b28":"#FEF3C7"));
     text->setExtraSelections({s});
     text->setTextCursor(s.cursor);
     text->centerCursor();
-}
-// A line number in a diagnostic is only a hint. Recheck the current file
-// when opening the viewer, even if the action was enabled earlier.
-QString readSource(const QString& root,const Issue* issue,QString& path) {
-    if (!issue || issue->mismatch || issue->cells[1].isEmpty()) return {};
-    const int line=issue->cells[2].toInt();
-    if (line<=0) return {};
-    const QFileInfo info(QDir(root+"/sim"),QDir::fromNativeSeparators(issue->cells[1]));
-    path=info.canonicalFilePath();
-    QFile input(path);
-    constexpr int limit=8*1024*1024;
-    if (!info.isFile() || (!path.startsWith(root+"/tb/") && !path.startsWith(root+"/rtl/")) ||
-        info.size()>limit || !input.open(QIODevice::ReadOnly)) return {};
-    const auto bytes=input.read(limit+1);
-    if (bytes.size()>limit || input.error()!=QFile::NoError) return {};
-    auto text=QString::fromUtf8(bytes).replace("\r\n","\n").replace('\r','\n');
-    if (line>text.count('\n')+!text.endsWith('\n')) return {};
-    return text;
+    text->horizontalScrollBar()->setValue(0);
 }
 class Verdict final : public QStyledItemDelegate {
 public:
@@ -119,60 +102,6 @@ QTreeWidget* grid(const QString& id,const QStringList& columns,const QList<int>&
 }
 }
 
-std::optional<FailurePoint> sampledFailure(QStringView fullLog,const RunPair& pair) {
-    static const QRegularExpression header(
-        R"rx(\[SCB MISMATCH\]\[ch=([^\]]+)\].*?\bout_seq=([0-9]+)\s*\()rx");
-    static const QRegularExpression sample(
-        R"(^\s*\[SVUT_FAIL_V1\] tc=([A-Za-z_][A-Za-z0-9_]*) seed=([0-9]+) ch=([^ ]+) epoch=([0-9]+) sample=([1-9][0-9]*) out_seq=([0-9]+)\s*$)");
-    if (pair.first.isEmpty() || pair.second.isEmpty() || fullLog.empty() ||
-        !fullLog.endsWith(u'\n')) return {};
-    std::optional<FailurePoint> point, accepted;
-    QString channel, sequence;
-    int mismatchCount=0;
-    int lineNumber=0;
-    bool diff=false;
-    auto flush=[&]{
-        if (!point || !diff || accepted) return !point;
-        accepted=point;
-        return true;
-    };
-    for (const auto view:QStringTokenizer{fullLog,u'\n'}) {
-        ++lineNumber;
-        if (view.size()>lineLimit) return {};
-        const auto line=view.toString();
-        if (line.contains("[SCB MISMATCH]")) {
-            if (++mismatchCount>1 || !flush()) return {};
-            point.reset();
-            diff=false;
-            const auto m=header.match(line);
-            channel=m.captured(1);
-            sequence=m.captured(2);
-        } else if (line.contains("[SVUT_FAIL_")) {
-            const auto m=sample.match(line);
-            if (point || !m.hasMatch() || channel.isEmpty() || sequence.isEmpty() ||
-                m.captured(1)!=pair.first || m.captured(2)!=pair.second ||
-                m.captured(3)!=channel || m.captured(6)!=sequence)
-                return {};
-            bool epochOK=false, sampleOK=false, seqOK=false;
-            m.captured(4).toULongLong(&epochOK);
-            m.captured(5).toULongLong(&sampleOK);
-            m.captured(6).toULongLong(&seqOK);
-            if (!epochOK || !sampleOK || !seqOK) return {};
-            point=FailurePoint{channel,m.captured(4),m.captured(5),sequence,lineNumber};
-        } else if (line.contains("[DIFF]") && !channel.isEmpty()) {
-            diff=true;
-        } else if (line.contains("[TB_TOP] SIMULATION") || line.contains("回归汇总")) {
-            if (!flush()) return {};
-            point.reset();
-            diff=false;
-            channel.clear();
-            sequence.clear();
-        }
-    }
-    if (!flush()) return {};
-    return accepted;
-}
-
 namespace {
 inline bool asciiWord(ushort c) {
     return (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') || c=='_';
@@ -203,9 +132,12 @@ inline bool asciiAlpha(ushort u) {
     return (u>='a' && u<='z') || (u>='A' && u<='Z');
 }
 // True when the keyword occurrence at [pos,end) is only a zero-count summary
-// such as "0 error(s)", "errors: 0", "Errors=0", "Error count: 0" or "no error".
+// such as "0 error(s)", "errors: 0", "Errors=0", "Error count: 0", "err=0x0", "err=1'b0" or "no error".
 inline bool zeroCountKeyword(const QChar* d,qsizetype n,qsizetype pos,qsizetype end) {
     auto isDigit=[](ushort u){ return u>='0' && u<='9'; };
+    auto isHexDigit=[](ushort u){
+        return (u>='0' && u<='9') || (u>='a' && u<='f') || (u>='A' && u<='F');
+    };
     while (end<n && asciiWord(d[end].unicode())) ++end;
     if (end+2<n && d[end].unicode()=='(' && asciiLower(d[end+1].unicode())=='s' && d[end+2].unicode()==')') end+=3;
     qsizetype j=end;
@@ -215,13 +147,34 @@ inline bool zeroCountKeyword(const QChar* d,qsizetype n,qsizetype pos,qsizetype 
         j+=5;
         while (j<n && d[j].unicode()==' ') ++j;
     }
-    // after: [ ]*[:=][ ]*0+ (not followed by another digit/'.')
+    // after: [ ]*[:=][ ]*(0+ | 0x0+ | [0-9]*'[bdho]0+ | '0)
     if (j<n && (d[j].unicode()==':' || d[j].unicode()=='=')) {
         ++j;
         while (j<n && d[j].unicode()==' ') ++j;
+        // Hex zero: 0x0+
+        if (j+2<n && d[j].unicode()=='0' && asciiLower(d[j+1].unicode())=='x') {
+            qsizetype k=j+2;
+            while (k<n && (d[k].unicode()=='0' || d[k].unicode()=='_')) ++k;
+            if (k>j+2 && (k==n || (!isHexDigit(d[k].unicode()) && !asciiWord(d[k].unicode())))) return true;
+        }
+        // SystemVerilog zero literal: '0, 1'b0, 32'h0, 8'd0
+        {
+            qsizetype k=j;
+            while (k<n && isDigit(d[k].unicode())) ++k;
+            if (k<n && d[k].unicode()=='\'') {
+                ++k;
+                if (k<n && (asciiLower(d[k].unicode())=='s')) ++k;
+                if (k<n && (asciiLower(d[k].unicode())=='b' || asciiLower(d[k].unicode())=='d' ||
+                            asciiLower(d[k].unicode())=='h' || asciiLower(d[k].unicode())=='o')) ++k;
+                qsizetype z=k;
+                while (z<n && (d[z].unicode()=='0' || d[z].unicode()=='_')) ++z;
+                if (z>k && (z==n || !asciiWord(d[z].unicode()))) return true;
+            }
+        }
+        // Decimal zero: 0+ (not followed by another digit/word/'.')
         qsizetype k=j;
         while (k<n && d[k].unicode()=='0') ++k;
-        if (k>j && (k==n || (!isDigit(d[k].unicode()) && d[k].unicode()!='.'))) return true;
+        if (k>j && (k==n || (!asciiWord(d[k].unicode()) && d[k].unicode()!='.'))) return true;
     }
     // before: "0 " / "00 " preceded by a non-word char
     qsizetype i=pos;
@@ -296,7 +249,28 @@ struct ConsoleLevel {
 inline ConsoleLevel classifyConsoleLine(QStringView line) {
     const QChar* d=line.data();
     const qsizetype n=line.size();
-    bool hasExplicitErr=false, hasExplicitWarn=false;
+    qsizetype firstNonSpace=0;
+    while (firstNonSpace<n && (d[firstNonSpace].unicode()==' ' || d[firstNonSpace].unicode()=='\t'))
+        ++firstNonSpace;
+    if (firstNonSpace>=n) return {};
+    // Command echo lines (e.g. "$ make ...", compile/sim recipe invocations) are never errors.
+    if (d[firstNonSpace].unicode()=='$' &&
+        (firstNonSpace+1==n || d[firstNonSpace+1].unicode()==' '))
+        return {};
+    const QStringView trimmed=line.mid(firstNonSpace).trimmed();
+    if (trimmed.contains(u" uvs compile ") ||
+        (trimmed.startsWith(u"./uvsim ") && (trimmed.contains(u"-logfile ") || trimmed.contains(u"+TC="))))
+        return {};
+    // Regression PASS lines (even if a testcase name contains "error" or "fail") are never errors.
+    if (trimmed.contains(u"SEED=") && trimmed.endsWith(u": PASS"))
+        return {};
+    enum class Lead { None, Error, Warn, Info };
+    Lead lead=Lead::None;
+    auto recordLead=[&](Lead kind) {
+        if (lead==Lead::None) lead=kind;
+    };
+    bool hasExplicitErr=false, hasExplicitWarn=false, hasExplicitInfo=false;
+    bool hasHardErrTag=false;
     bool hasErrWord=false, hasWarnWord=false;
     auto isTagTail=[&](qsizetype end) {
         if (end>=n) return false;
@@ -309,49 +283,100 @@ inline ConsoleLevel classifyConsoleLine(QStringView line) {
     auto matchTok=[&](qsizetype pos,const char* lit,qsizetype len) {
         return matchCiAt(d,n,pos,lit,len) && (pos+len==n || !asciiWord(d[pos+len].unicode()));
     };
+    auto isPathSegment=[&](qsizetype pos,qsizetype end) {
+        if (pos>0 && (d[pos-1].unicode()=='/' || d[pos-1].unicode()=='\\')) return true;
+        if (end<n && (d[end].unicode()=='/' || d[end].unicode()=='\\')) return true;
+        if (end+1<n && d[end].unicode()=='.' && asciiAlpha(d[end+1].unicode())) return true;
+        return false;
+    };
     auto onlyPrefixBefore=[&](qsizetype pos) {
         for (qsizetype k=0;k<pos;++k) if (asciiAlpha(d[k].unicode())) return false;
         return true;
     };
-    for (qsizetype i=0;i<n;++i) {
+    for (qsizetype i=firstNonSpace;i<n;++i) {
         const ushort u=d[i].unicode();
         const ushort lo=asciiLower(u);
         if (u=='[') {
-            if (matchCiAt(d,n,i,"[diff]",6) || matchCiAt(d,n,i,"[scb mismatch]",14) ||
-                matchCiAt(d,n,i,"[error]",7) || matchCiAt(d,n,i,"[err]",5) ||
-                matchCiAt(d,n,i,"[fail]",6) || matchCiAt(d,n,i,"[fatal]",7)) {
+            auto matchBracket=[&](const char* lit,qsizetype len) {
+                if (!matchCiAt(d,n,i+1,lit,len)) return false;
+                qsizetype k=i+1+len;
+                while (k<n && d[k].unicode()==' ') ++k;
+                return k<n && d[k].unicode()==']';
+            };
+            if (matchBracket("diff",4) || matchBracket("scb mismatch",12) ||
+                matchBracket("error",5) || matchBracket("err",3) ||
+                matchBracket("fail",4) || matchBracket("fatal",5) ||
+                matchBracket("timeout",7)) {
                 hasExplicitErr=true;
+                hasHardErrTag=true;
                 hasErrWord=true;
-            } else if (matchCiAt(d,n,i,"[warn]",6) || matchCiAt(d,n,i,"[warning]",9)) {
+                recordLead(Lead::Error);
+            } else if (matchBracket("warn",4) || matchBracket("warning",7)) {
                 hasExplicitWarn=true;
                 hasWarnWord=true;
+                recordLead(Lead::Warn);
+            } else if (matchBracket("info",4) || matchBracket("debug",5) || matchBracket("note",4)) {
+                hasExplicitInfo=true;
+                recordLead(Lead::Info);
             }
             continue;
         }
         if (u=='*' && i+2<n && d[i+2].unicode()==',' && (i==0 || !asciiWord(d[i-1].unicode()))) {
             const ushort code=asciiLower(d[i+1].unicode());
-            if (code=='e' || code=='f') { hasExplicitErr=true; hasErrWord=true; }
-            else if (code=='w') { hasExplicitWarn=true; hasWarnWord=true; }
+            if (code=='e' || code=='f') { hasExplicitErr=true; hasHardErrTag=true; hasErrWord=true; recordLead(Lead::Error); }
+            else if (code=='w') { hasExplicitWarn=true; hasWarnWord=true; recordLead(Lead::Warn); }
+            else if (code=='n') { hasExplicitInfo=true; recordLead(Lead::Info); }
             continue;
         }
-        if (!asciiAlpha(u) || (i>0 && asciiAlpha(d[i-1].unicode()))) continue;
+        if (!asciiAlpha(u) || (i>0 && asciiWord(d[i-1].unicode()))) continue;
+        // UVM_* and TEST_FAIL compound tags
+        if (lo=='u' && matchCiAt(d,n,i,"uvm_",4)) {
+            if (matchTok(i+4,"error",5) && !zeroCountKeyword(d,n,i,i+9)) {
+                hasExplicitErr=true; hasHardErrTag=true; hasErrWord=true; recordLead(Lead::Error); i+=8; continue;
+            }
+            if (matchTok(i+4,"fatal",5) && !zeroCountKeyword(d,n,i,i+9)) {
+                hasExplicitErr=true; hasHardErrTag=true; hasErrWord=true; recordLead(Lead::Error); i+=8; continue;
+            }
+            if (matchTok(i+4,"warning",7) && !zeroCountKeyword(d,n,i,i+11)) {
+                hasExplicitWarn=true; hasWarnWord=true; recordLead(Lead::Warn); i+=10; continue;
+            }
+            if (matchTok(i+4,"info",4)) {
+                hasExplicitInfo=true; recordLead(Lead::Info); i+=7; continue;
+            }
+        }
+        if (lo=='t' && matchTok(i,"test_fail",9)) {
+            hasExplicitErr=true; hasHardErrTag=true; hasErrWord=true; recordLead(Lead::Error); i+=8; continue;
+        }
+        // Leading Info / Note / Debug tags (e.g. "INFO: ...", "Note: ...", "DEBUG: ...")
+        if ((lo=='i' && matchTok(i,"info",4)) ||
+            (lo=='n' && matchTok(i,"note",4)) ||
+            (lo=='d' && matchTok(i,"debug",5))) {
+            const qsizetype len=(lo=='d')?5:4;
+            if (isTagTail(i+len) && onlyPrefixBefore(i)) {
+                hasExplicitInfo=true;
+                recordLead(Lead::Info);
+                i+=len-1;
+                continue;
+            }
+        }
         // Warning keywords
         if (lo=='w') {
             qsizetype len=0;
             if (matchTok(i,"warnings",8)) len=8;
             else if (matchTok(i,"warning",7)) len=7;
             else if (matchTok(i,"warn",4)) len=4;
-            if (len && !zeroCountKeyword(d,n,i,i+len)) {
+            if (len && !isPathSegment(i,i+len) && !zeroCountKeyword(d,n,i,i+len)) {
                 hasWarnWord=true;
-                const bool uvmPref=(i>=4 && matchCiAt(d,n,i-4,"uvm_",4));
                 const bool starPref=(i>=3 && matchExactAt(d,n,i-3,"** ",3));
-                if (isTagTail(i+len) || uvmPref || starPref || onlyPrefixBefore(i))
+                if (isTagTail(i+len) || starPref || onlyPrefixBefore(i)) {
                     hasExplicitWarn=true;
+                    recordLead(Lead::Warn);
+                }
                 i+=len-1;
                 continue;
             }
         }
-        if (lo=='s' && matchTok(i,"sigint",6)) {
+        if (lo=='s' && matchTok(i,"sigint",6) && !isPathSegment(i,i+6)) {
             hasWarnWord=true;
             i+=5;
             continue;
@@ -362,13 +387,15 @@ inline ConsoleLevel classifyConsoleLine(QStringView line) {
             bool strictErr=false;
             if (matchTok(i,"errors",6)) len=6;
             else if (matchTok(i,"error",5)) len=5;
-            else if (matchTok(i,"err",3) && (i==0 || !asciiWord(d[i-1].unicode()))) { len=3; strictErr=true; }
-            if (len && !zeroCountKeyword(d,n,i,i+len)) {
+            else if (matchTok(i,"err",3)) { len=3; strictErr=true; }
+            if (len && !isPathSegment(i,i+len) && !zeroCountKeyword(d,n,i,i+len)) {
                 hasErrWord=true;
-                const bool uvmPref=(i>=4 && matchCiAt(d,n,i-4,"uvm_",4));
                 const bool starPref=(i>=3 && matchExactAt(d,n,i-3,"** ",3));
-                if (isTagTail(i+len) || uvmPref || starPref || (!strictErr && onlyPrefixBefore(i)))
+                if (isTagTail(i+len) || starPref || (!strictErr && onlyPrefixBefore(i))) {
                     hasExplicitErr=true;
+                    if (starPref || (!strictErr && onlyPrefixBefore(i))) hasHardErrTag=true;
+                    recordLead(Lead::Error);
+                }
                 i+=len-1;
                 continue;
             }
@@ -381,14 +408,15 @@ inline ConsoleLevel classifyConsoleLine(QStringView line) {
             else if (matchTok(i,"failure",7)) len=7;
             else if (matchTok(i,"failed",6)) len=6;
             else if (matchTok(i,"fail",4)) len=4;
-            if (len && !zeroCountKeyword(d,n,i,i+len)) {
+            if (len && !isPathSegment(i,i+len) && !zeroCountKeyword(d,n,i,i+len)) {
                 hasErrWord=true;
-                const bool tagPref=(i>=4 && matchCiAt(d,n,i-4,"uvm_",4)) ||
-                                   (i>=5 && matchCiAt(d,n,i-5,"test_",5)) ||
-                                   (i>=11 && matchCiAt(d,n,i-11,"simulation ",11)) ||
+                const bool tagPref=(i>=11 && matchCiAt(d,n,i-11,"simulation ",11)) ||
                                    (i>=3 && matchExactAt(d,n,i-3,"** ",3));
-                if (isFatal || tagPref || (len==4 && (isTagTail(i+len) || onlyPrefixBefore(i))))
+                if (isFatal || tagPref || (len==4 && (isTagTail(i+len) || onlyPrefixBefore(i)))) {
                     hasExplicitErr=true;
+                    if (isFatal || tagPref) hasHardErrTag=true;
+                    recordLead(Lead::Error);
+                }
                 i+=len-1;
                 continue;
             }
@@ -397,15 +425,31 @@ inline ConsoleLevel classifyConsoleLine(QStringView line) {
             qsizetype len=0;
             if (matchTok(i,"mismatches",10)) len=10;
             else if (matchTok(i,"mismatch",8)) len=8;
-            if (len && !zeroCountKeyword(d,n,i,i+len)) {
+            if (len && !isPathSegment(i,i+len) && !zeroCountKeyword(d,n,i,i+len)) {
                 hasErrWord=true;
                 i+=len-1;
                 continue;
             }
         }
+        if (lo=='t' && matchTok(i,"timeout",7) && !isPathSegment(i,i+7) && !zeroCountKeyword(d,n,i,i+7)) {
+            const bool explicitTimeout=(i>=9 && matchCiAt(d,n,i-9,"watchdog ",9)) ||
+                                       (i>=6 && matchCiAt(d,n,i-6,"drain ",6)) ||
+                                       (i>=2 && d[i-2].unicode()==':' && d[i-1].unicode()==' ');
+            if (explicitTimeout) {
+                hasExplicitErr=true;
+                hasHardErrTag=true;
+                hasErrWord=true;
+                recordLead(Lead::Error);
+            }
+            i+=6;
+            continue;
+        }
     }
+    if (lead==Lead::Warn && !hasHardErrTag) return {false,true};
+    if (lead==Lead::Info && !hasHardErrTag && !hasExplicitWarn) return {false,false};
     if (hasExplicitWarn && !hasExplicitErr) return {false,true};
     if (hasExplicitErr && !hasExplicitWarn) return {true,false};
+    if (hasExplicitInfo && !hasHardErrTag) return {false,false};
     return {hasErrWord,hasWarnWord};
 }
 inline bool consoleLineMatches(QStringView line,int mode,QStringView needle) {
@@ -635,16 +679,6 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     replayLog->setObjectName("replayLog");
     replayLog->setAutoDefault(false);
     replayLog->setCheckable(true);
-    sampledTrace=new QPushButton("查看采集拍");
-    sampledTrace->setObjectName("sampledTrace");
-    sampledTrace->setEnabled(false);
-    sampledTrace->hide();
-    connect(sampledTrace,&QPushButton::clicked,this,[this]{
-        if (!failurePoint) return;
-        if (styledRun) openEvidence();
-        locate(evidence,failurePoint->line);
-    });
-    actions->addWidget(sampledTrace);
     actions->addWidget(replayLog);
     actions->addWidget(replayNote,1);
     connect(replayLog,&QPushButton::clicked,this,&Diagnostics::selectLog);
@@ -672,10 +706,6 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     onlyDiff->setObjectName("onlyDiff");
     onlyDiff->setToolTip("勾选后仅展示信号比对差异项，隐藏编译警告与其他诊断");
     tools->addWidget(onlyDiff);
-    source=new QPushButton("定位源码");
-    source->setObjectName("source");
-    source->setToolTip("选择含有效文件与行号的诊断，仅支持工程内 tb / rtl 可读源码");
-    tools->addWidget(source);
     auto extract=new QPushButton("复制诊断");
     tools->addWidget(extract);
     layout->addLayout(tools);
@@ -729,8 +759,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     layout->addWidget(stack,4);
     if (styledRun) {
         // Move the *same* live widgets into the mock-shaped composition.
-        // Existing evidence parsing, selection, limits, and source checks
-        // remain authoritative; the compact and legacy presenters share it.
+        // Existing evidence parsing, selection, and limits remain authoritative.
         for (auto item:{static_cast<QLayout*>(bar),static_cast<QLayout*>(actions),static_cast<QLayout*>(tools)})
             layout->removeItem(item);
         for (auto widget:{static_cast<QWidget*>(results),static_cast<QWidget*>(issues),static_cast<QWidget*>(stack)})
@@ -739,6 +768,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         stack->removeWidget(evidence);
         liveOutput->setParent(this);
         evidence->setParent(this);
+        evidence->hide();
         delete stack;
         stack=nullptr;
         auto makeCard=[](QVBoxLayout*& box){
@@ -775,16 +805,19 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         bar->addWidget(retryFailed);
         bar->removeWidget(copy);
         resultBox->addLayout(bar);
-        results->setHeaderLabels({"用例","seed","状态","文件","实际失败拍","日志"});
+        results->setHeaderLabels({"用例","seed","状态","文件","日志"});
         results->setItemDelegateForColumn(2,nullptr);
         results->setItemDelegate(new RunResultCell(results));
         results->setColumnHidden(3,true); // identity is still the validated log filename
         results->setMinimumHeight(78);
         results->setMaximumHeight(QWIDGETSIZE_MAX);
-        results->setColumnWidth(0,128);
-        results->setColumnWidth(1,58);
+        results->header()->setStretchLastSection(false);
+        results->header()->setSectionResizeMode(0,QHeaderView::Stretch);
+        results->header()->setSectionResizeMode(1,QHeaderView::Interactive);
+        results->header()->setSectionResizeMode(2,QHeaderView::Interactive);
+        results->header()->setSectionResizeMode(4,QHeaderView::ResizeToContents);
+        results->setColumnWidth(1,72);
         results->setColumnWidth(2,80);
-        results->setColumnWidth(4,101);
         resultBox->addWidget(results,1);
         issueBox->setContentsMargins(12,10,12,10);
         issueBox->setSpacing(6);
@@ -817,20 +850,8 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         replayNote->setObjectName("runWarning");
         replayNote->setWordWrap(true);
         actions->removeWidget(replayNote);
-        auto copySeed=new QPushButton("复制 seed");
-        copySeed->setObjectName("copyRunSeed");
-        copySeed->setEnabled(false);
-        copySeed->hide();
-        actions->insertWidget(0,copySeed);
-        connect(copySeed,&QPushButton::clicked,this,[this]{
-            if (hasSelection()) QApplication::clipboard()->setText(seed());
-        });
-        connect(results,&QTreeWidget::currentItemChanged,copySeed,[this,copySeed]{
-            copySeed->setVisible(hasSelection());
-            copySeed->setEnabled(hasSelection());
-        });
         connect(results,&QTreeWidget::itemClicked,this,[this](QTreeWidgetItem* item,int col){
-            if (item && col==5) openSelectedLogFile();
+            if (item && col==4) openSelectedLogFile();
         });
         auto issueScroll=new QScrollArea;
         issueScroll->setObjectName("runIssueScroll");
@@ -910,55 +931,13 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         liveTerminal->setSpacing(6);
         terminalCard->setProperty("runProcessBox",true);
 
-        tracePane=new QWidget;
-        tracePane->setObjectName("runTraceCanvas");
-        auto traceLayout=new QVBoxLayout(tracePane);
-        traceLayout->setContentsMargins(0,0,0,0);
-        traceLayout->setSpacing(14);
-        QVBoxLayout *samples=nullptr,*raw=nullptr;
-        traceLayout->addWidget(makeCard(samples),49);
-        traceLayout->addWidget(makeCard(raw),51);
-        auto traceHeading=new QHBoxLayout;
-        traceHeading->addWidget(heading("输出采样记录"));
-        auto explicitCapture=new QLabel("采集协议 v1 · 已核对");
-        explicitCapture->setObjectName("runInfoTag");
-        traceHeading->addWidget(explicitCapture);
-        traceHeading->addStretch();
-        traceMeta=new QLabel;
-        traceMeta->setObjectName("summary");
-        traceMeta->setTextFormat(Qt::PlainText);
-        traceHeading->addWidget(traceMeta);
-        samples->addLayout(traceHeading);
-        traceGrid=grid("runSamples",{"采样拍","—","—","—","—","—"},{150,75,75,75,75});
-        traceGrid->setMinimumHeight(88);
-        traceGrid->setMaximumHeight(QWIDGETSIZE_MAX);
-        traceGrid->setSelectionMode(QAbstractItemView::NoSelection);
-        traceGrid->header()->setSectionResizeMode(QHeaderView::Stretch);
-        samples->addWidget(traceGrid,1);
-        auto note=new QLabel("横线表示当前证据未采集该值。");
-        note->setObjectName("summary");
-        samples->addWidget(note);
-        raw->addWidget(heading("原始证据 · 仿真日志"));
-        evidence->setMinimumHeight(56);
-        raw->addWidget(evidence,1);
-        auto backRow=new QHBoxLayout;
-        auto back=new QPushButton("‹  返回失败行");
-        backRow->addWidget(back);
-        backRow->addStretch();
-        traceLinks=new QHBoxLayout;
-        backRow->addLayout(traceLinks);
-        raw->addLayout(backRow);
         processLinks=new QHBoxLayout;
         processLinks->setAlignment(Qt::AlignRight);
         liveTerminal->addLayout(processLinks);
-        connect(back,&QPushButton::clicked,this,&Diagnostics::leaveEvidence);
         layout->addWidget(regularRun,1);
-        layout->addWidget(tracePane,1);
-        tracePane->hide();
         updatePresentation();
     }
     live->hide();
-    source->setEnabled(false);
     connect(copy,&QPushButton::clicked,this,[this]{
         if (!record.command.isEmpty()) QApplication::clipboard()->setText(record.command);
     });
@@ -981,8 +960,6 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         selectOutput(true);
         file->setText("运行输出");
         file->setToolTip({});
-        failurePoint.reset();
-        leaveEvidence();
         live->hide();
         issues->clear();
         displayIssues();
@@ -990,8 +967,6 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     });
     connect(issues,&QTreeWidget::currentItemChanged,this,[this]{
         const auto item=selected();
-        QString path;
-        source->setEnabled(!readSource(root,item,path).isEmpty());
         if (!item) return;
         if (item->line) locate(evidence,item->line);
         else {
@@ -1004,7 +979,6 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         }
     });
     connect(onlyDiff,&QCheckBox::toggled,this,[this]{issues->clear();displayIssues();});
-    connect(source,&QPushButton::clicked,this,&Diagnostics::viewSource);
     timer.setSingleShot(true);
     connect(&timer,&QTimer::timeout,this,&Diagnostics::flush);
     if (!record.tail.isEmpty()) {
@@ -1170,26 +1144,23 @@ QWidget* Diagnostics::takeTerminalCard() {
 }
 
 void Diagnostics::updatePresentation() {
-    if (!styledRun || !regularRun || !tracePane) return;
+    if (!styledRun || !regularRun) return;
     const bool liveView=showingLive();
-    // Result card keeps the log behind the open-log button; only the trace pane shows the text.
-    evidence->setVisible(!liveView && readingTrace);
+    evidence->setVisible(false);
     if (runLinks) {
-        const auto linkArea=readingTrace?traceLinks:liveView?processLinks:resultLinks;
+        const auto linkArea=liveView?processLinks:resultLinks;
         if (linkArea->indexOf(runLinks)<0) {
-            for (auto row:{traceLinks,processLinks,resultLinks}) row->removeWidget(runLinks);
+            for (auto row:{processLinks,resultLinks}) row->removeWidget(runLinks);
             linkArea->addWidget(runLinks,linkArea==processLinks?0:1);
         }
         for (auto b:runLinks->findChildren<QPushButton*>()) {
             const auto id=b->objectName();
-            b->setVisible(readingTrace?(id=="waveform" || id=="runCase" || id=="folder"):
-                          liveView?(!queueView || id=="folder"):true);
+            b->setVisible(liveView?(!queueView || id=="folder"):true);
         }
     }
     setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
     const bool haveResults=results->topLevelItemCount()>0 && (!queueView || hasSelection());
-    regularRun->setVisible(!readingTrace);
-    tracePane->setVisible(readingTrace);
+    regularRun->setVisible(true);
     if (externalTerminal) {
         terminalCard->setVisible(true);
         resultsCard->setVisible(true);
@@ -1227,39 +1198,6 @@ void Diagnostics::updatePresentation() {
     }
 }
 
-void Diagnostics::openEvidence() {
-    if (!styledRun || !failurePoint || !hasSelection()) return;
-    readingTrace=true;
-    const auto proof=*failurePoint;
-    traceMeta->setText(QString("复位段 %1    /    %2    /    seed %3").arg(proof.epoch,proof.channel,seed()));
-    traceGrid->clear();
-    QStringList header{"采样拍","—","—",proof.sample,"—","—"};
-    bool valid=false;
-    const auto sample=proof.sample.toULongLong(&valid);
-    if (valid) {
-        if (sample>2) header[1]=QString::number(sample-2);
-        if (sample>1) header[2]=QString::number(sample-1);
-        if (sample<ULLONG_MAX) header[4]=QString::number(sample+1);
-        if (sample<ULLONG_MAX-1) header[5]=QString::number(sample+2);
-    }
-    traceGrid->setHeaderLabels(header);
-    new QTreeWidgetItem(traceGrid,{"监视器","—","—","实际失败","—","—"});
-    for (const auto& issue:disk.issues) {
-        if (!issue.mismatch || issue.cells.size()<4) continue;
-        new QTreeWidgetItem(traceGrid,{issue.cells[1],"—","—",issue.cells[3],"—","—"});
-        new QTreeWidgetItem(traceGrid,{"期望值","—","—",issue.cells[2],"—","—"});
-    }
-    updatePresentation();
-    if (onEvidenceMode) onEvidenceMode();
-}
-
-void Diagnostics::leaveEvidence() {
-    if (!readingTrace) return;
-    readingTrace=false;
-    updatePresentation();
-    if (onEvidenceMode) onEvidenceMode();
-}
-
 void Diagnostics::updateReplay() {
     const auto& reg=record.regression;
     const bool visible=reg.requested && !reg.outcomes.isEmpty();
@@ -1267,16 +1205,10 @@ void Diagnostics::updateReplay() {
     replayLog->setVisible(canCompare);
     replayLog->setEnabled(idle);
     auto row=results->currentItem();
-    const bool present=hasSelection() && row->text(2)!="PASS" && failurePoint.has_value();
-    sampledTrace->setEnabled(present);
-    sampledTrace->setVisible(present);
     if (hasSelection() && row->text(2)!="PASS") {
-        if (present) replayNote->setText(QString("实际失败拍：复位段 %1 · 第 %2 拍 · 日志 %3 行")
-                                    .arg(failurePoint->epoch,failurePoint->sample).arg(failurePoint->line));
-        else replayNote->setText(disk.issues.empty() ? "实际失败拍未采集 · 诊断未采集" :
-                                    "实际失败拍未采集 · 定位源码需选中含有效文件与行号的诊断");
-    } else replayNote->setText(canCompare ? "" : "调试日志与波形单独保存");
-    replayNote->setVisible(visible);
+        replayNote->setText(disk.issues.empty() ? "未提取到结构化诊断，可点击“打开日志”查看完整仿真输出" : QString());
+    } else replayNote->setText(canCompare ? QString() : QString("调试日志与波形单独保存"));
+    replayNote->setVisible(visible && !replayNote->text().isEmpty());
     if (styledRun) {
         const bool selected=hasSelection();
         const bool failed=selected && row->text(2)!="PASS";
@@ -1290,9 +1222,8 @@ void Diagnostics::updateReplay() {
         selectionTitle->setText(headline);
         selectionMeta->setText(selected?testcase()+"    /    seed "+seed():QString());
         selectionMeta->setVisible(selected);
-        replayNote->setVisible(failed);
-        if (readingTrace && !present) leaveEvidence();
-        else updatePresentation();
+        replayNote->setVisible(failed && !replayNote->text().isEmpty());
+        updatePresentation();
     }
     debugSelected->setVisible(visible);
     retryFailed->setVisible(visible);
@@ -1342,9 +1273,7 @@ void Diagnostics::restoreSelection(bool failuresOnly) {
 QString Diagnostics::failureContext() const {
     auto row=results->currentItem();
     if (!hasSelection() || row->text(2)=="PASS") return {};
-    const auto sample=failurePoint?QString("实际失败拍：复位段 %1 · 第 %2 拍").arg(failurePoint->epoch,failurePoint->sample):
-                                  QString("实际失败拍未采集");
-    QStringList parts{row->text(2),testcase(),"SEED="+seed(),sample};
+    QStringList parts{row->text(2),testcase(),"SEED="+seed()};
     const auto item=selected();
     const Issue* diff=item && item->mismatch?item:nullptr;
     if (!diff) {
@@ -1421,14 +1350,18 @@ void Diagnostics::openSelectedLogFile() {
     auto layout=new QVBoxLayout(&dialog);
     layout->setSpacing(8);
     auto head=new QHBoxLayout;
+    head->setSpacing(6);
     auto title=new QLabel(QDir(root).relativeFilePath(path));
     title->setObjectName("module");
     title->setTextFormat(Qt::PlainText);
     title->setTextInteractionFlags(Qt::TextSelectableByMouse);
     head->addWidget(title,1);
     auto filterAll=new QPushButton(QString("全部 (%1)").arg(allLines.size()));
+    filterAll->setObjectName("logFilterAll");
     auto filterErr=new QPushButton("错误");
+    filterErr->setObjectName("logFilterErr");
     auto filterWarn=new QPushButton("警告");
+    filterWarn->setObjectName("logFilterWarn");
     for (auto b:{filterAll,filterErr,filterWarn}) {
         b->setCheckable(true);
         b->setAutoDefault(false);
@@ -1438,54 +1371,182 @@ void Diagnostics::openSelectedLogFile() {
     filterErr->setProperty("chipTone","danger");
     filterWarn->setProperty("chipTone","warn");
     auto search=new QLineEdit;
+    search->setObjectName("logSearch");
     search->setPlaceholderText("在日志中搜索关键词…");
     search->setClearButtonEnabled(true);
     search->setMaximumWidth(220);
+    auto matchCount=new QLabel;
+    matchCount->setObjectName("logSearchCount");
+    matchCount->setTextFormat(Qt::PlainText);
+    matchCount->hide();
+    auto prevBtn=new QPushButton("上一个");
+    prevBtn->setObjectName("logSearchPrev");
+    prevBtn->setAutoDefault(false);
+    prevBtn->setToolTip("上一个匹配项 (Shift+Enter)");
+    prevBtn->setEnabled(false);
+    auto nextBtn=new QPushButton("下一个");
+    nextBtn->setObjectName("logSearchNext");
+    nextBtn->setAutoDefault(false);
+    nextBtn->setToolTip("下一个匹配项 (Enter)");
+    nextBtn->setEnabled(false);
     head->addWidget(filterAll);
     head->addWidget(filterErr);
     head->addWidget(filterWarn);
     head->addWidget(search);
+    head->addWidget(matchCount);
+    head->addWidget(prevBtn);
+    head->addWidget(nextBtn);
     layout->addLayout(head);
 
     auto view=terminal("logFileView");
     view->setPlainText(fullText);
     layout->addWidget(view,1);
 
+    // Auto-locate first failure/error line on open
+    int firstErrLine=0;
+    for (int i=0;i<allLines.size();++i) {
+        if (consoleLineMatches(allLines[i],1,QStringView())) { firstErrLine=i+1; break; }
+    }
+
     int mode=0;
-    auto applyFilter=[&]{
+    bool hasLinePrefix=false;
+    QList<QPair<int,int>> matches;
+    int currentMatch=-1;
+
+    auto renderMatches=[&](bool jumpToCurrent){
+        if (matches.isEmpty() || currentMatch<0 || currentMatch>=matches.size()) {
+            view->setExtraSelections({});
+            prevBtn->setEnabled(false);
+            nextBtn->setEnabled(false);
+            return;
+        }
+        matchCount->setText(QString("%1 / %2").arg(currentMatch+1).arg(matches.size()));
+        matchCount->show();
+        prevBtn->setEnabled(true);
+        nextBtn->setEnabled(true);
+        const bool dark=view->palette().color(QPalette::Base).lightness()<128;
+        QTextCharFormat normalFmt;
+        normalFmt.setBackground(QColor(dark?"#5A4A1F":"#FEF08A"));
+        normalFmt.setForeground(QColor(dark?"#FEF3C7":"#1E293B"));
+        QTextCharFormat activeFmt;
+        activeFmt.setBackground(QColor(dark?"#D97706":"#F59E0B"));
+        activeFmt.setForeground(QColor(dark?"#FFFFFF":"#0F172A"));
+        auto* doc=view->document();
+        constexpr int maxPainted=1000;
+        int startIdx=0, endIdx=int(matches.size());
+        if (endIdx>maxPainted) {
+            startIdx=qMax(0,currentMatch-maxPainted/2);
+            endIdx=qMin(int(matches.size()),startIdx+maxPainted);
+            startIdx=qMax(0,endIdx-maxPainted);
+        }
+        QList<QTextEdit::ExtraSelection> sels;
+        sels.reserve(endIdx-startIdx);
+        for (int i=startIdx;i<endIdx;++i) {
+            const auto& m=matches[i];
+            QTextEdit::ExtraSelection s;
+            QTextCursor c(doc);
+            c.setPosition(m.first);
+            c.setPosition(m.first+m.second,QTextCursor::KeepAnchor);
+            s.cursor=c;
+            s.format=(i==currentMatch)?activeFmt:normalFmt;
+            sels.append(s);
+        }
+        view->setExtraSelections(sels);
+        if (jumpToCurrent) {
+            const auto& active=matches[currentMatch];
+            QTextCursor cursor(doc);
+            cursor.setPosition(active.first+active.second);
+            view->setTextCursor(cursor);
+            view->ensureCursorVisible();
+            cursor.setPosition(active.first);
+            view->setTextCursor(cursor);
+            view->centerCursor();
+            view->ensureCursorVisible();
+        }
+    };
+
+    auto updateSearch=[&](bool jumpToFirst){
+        matches.clear();
+        currentMatch=-1;
         const QString needle=search->text().trimmed();
-        if (mode==0 && needle.isEmpty()) {
+        if (needle.isEmpty()) {
+            view->setExtraSelections({});
+            matchCount->clear();
+            matchCount->hide();
+            prevBtn->setEnabled(false);
+            nextBtn->setEnabled(false);
+            return;
+        }
+        auto* doc=view->document();
+        for (auto block=doc->begin();block.isValid();block=block.next()) {
+            const QString text=block.text();
+            int from=0;
+            if (hasLinePrefix) {
+                const int colon=text.indexOf(QLatin1String(": "));
+                if (colon>=0) from=colon+2;
+            }
+            while (true) {
+                const int hit=text.indexOf(needle,from,Qt::CaseInsensitive);
+                if (hit<0) break;
+                matches.append({block.position()+hit,int(needle.size())});
+                from=hit+int(needle.size());
+            }
+        }
+        if (matches.isEmpty()) {
+            view->setExtraSelections({});
+            matchCount->setText("0 / 0");
+            matchCount->show();
+            prevBtn->setEnabled(false);
+            nextBtn->setEnabled(false);
+            return;
+        }
+        currentMatch=0;
+        renderMatches(jumpToFirst);
+    };
+
+    auto stepMatch=[&](int delta){
+        if (matches.isEmpty()) return;
+        currentMatch=(currentMatch+delta+int(matches.size()))%int(matches.size());
+        renderMatches(true);
+    };
+
+    auto applyMode=[&]{
+        view->setExtraSelections({});
+        if (mode==0) {
+            hasLinePrefix=false;
             view->setPlainText(fullText);
         } else {
             QStringList matched;
             for (int i=0;i<allLines.size();++i) {
                 const auto& ln=allLines[i];
-                if (mode!=0 && !consoleLineMatches(ln,mode,QStringView())) continue;
-                if (!needle.isEmpty() && !ln.contains(needle,Qt::CaseInsensitive)) continue;
+                if (!consoleLineMatches(ln,mode,QStringView())) continue;
                 matched.append(QString("%1: %2").arg(i+1,4).arg(ln));
             }
+            hasLinePrefix=!matched.isEmpty();
             view->setPlainText(matched.isEmpty()?QString("（日志中无匹配内容）"):matched.join('\n'));
         }
+        updateSearch(true);
     };
     auto setMode=[&](int m){
         mode=m;
         filterAll->setChecked(m==0);
         filterErr->setChecked(m==1);
         filterWarn->setChecked(m==2);
-        applyFilter();
+        applyMode();
     };
     connect(filterAll,&QPushButton::clicked,&dialog,[&]{ setMode(0); });
     connect(filterErr,&QPushButton::clicked,&dialog,[&]{ setMode(1); });
     connect(filterWarn,&QPushButton::clicked,&dialog,[&]{ setMode(2); });
-    connect(search,&QLineEdit::textChanged,&dialog,[&]{ applyFilter(); });
+    connect(search,&QLineEdit::textChanged,&dialog,[&]{ updateSearch(true); });
+    connect(search,&QLineEdit::returnPressed,&dialog,[&]{
+        stepMatch(QApplication::keyboardModifiers().testFlag(Qt::ShiftModifier)?-1:1);
+    });
+    connect(prevBtn,&QPushButton::clicked,&dialog,[&]{ stepMatch(-1); });
+    connect(nextBtn,&QPushButton::clicked,&dialog,[&]{ stepMatch(1); });
 
-    // Auto-locate first failure/error line on open
-    int firstErrLine=0;
-    for (int i=0;i<allLines.size();++i) {
-        if (allLines[i].contains(QLatin1String("[SCB"),Qt::CaseInsensitive) ||
-            consoleLineMatches(allLines[i],1,QStringView())) { firstErrLine=i+1; break; }
-    }
-    if (firstErrLine>0) QTimer::singleShot(0,&dialog,[view,firstErrLine]{ locate(view,firstErrLine); });
+    if (firstErrLine>0) QTimer::singleShot(0,&dialog,[&]{
+        if (mode==0 && search->text().trimmed().isEmpty()) locate(view,firstErrLine);
+    });
 
     auto foot=new QHBoxLayout;
     auto copyPath=new QPushButton("复制路径");
@@ -1519,6 +1580,7 @@ void Diagnostics::applyConsoleFilter() {
         first=false;
         out+=ln;
     }
+    console->setExtraSelections({});
     console->setPlainText(out);
     if (followOutput && followOutput->isChecked()) scrollToBottom();
 }
@@ -1526,6 +1588,7 @@ void Diagnostics::applyConsoleFilter() {
 void Diagnostics::jumpToFirstConsoleError() {
     if (!console) return;
     if (consoleFilterMode!=0 || (consoleSearch && !consoleSearch->text().isEmpty())) {
+        if (followOutput) followOutput->setChecked(false);
         consoleFilterMode=0;
         if (consoleFilterAll) consoleFilterAll->setChecked(true);
         if (consoleFilterErr) consoleFilterErr->setChecked(false);
@@ -1539,23 +1602,20 @@ void Diagnostics::jumpToFirstConsoleError() {
     const auto doc=console->document();
     for (int i=0;i<doc->blockCount();++i) {
         const QString text=doc->findBlockByNumber(i).text();
-        if (text.contains(QLatin1String("[SCB"),Qt::CaseInsensitive) ||
-            consoleLineMatches(text,1,QStringView())) {
+        if (consoleLineMatches(text,1,QStringView())) {
             if (followOutput) followOutput->setChecked(false);
             locate(console,i+1);
             return;
         }
     }
+    console->setExtraSelections({});
 }
 
 void Diagnostics::selectLog(bool debug) {
     replayLog->setChecked(debug);
     replayLog->setText(debug ? "查看原始日志" : "查看调试日志");
     auto row=results->currentItem();
-    failurePoint.reset();
-    readingTrace=false;
     issues->clear();
-    source->setEnabled(false);
     disk={};
     evidence->setExtraSelections({});
     evidence->clear();
@@ -1566,7 +1626,6 @@ void Diagnostics::selectLog(bool debug) {
         updateReplay();
         return;
     }
-    if (styledRun && row->text(2)!="PASS") row->setText(4,"未采集");
     live->show();
     selectOutput(false);
     const auto subdir=debug?record.regression.debugDirs.value({testcase(),seed()}):record.evidenceDir;
@@ -1589,8 +1648,6 @@ void Diagnostics::selectLog(bool debug) {
             bytes.remove(0,bytes.indexOf('\n')+1);
         }
         auto text=QString::fromUtf8(bytes).replace("\r\n","\n").replace('\r','\n');
-        if (!tail && row->text(2)!="PASS") failurePoint=sampledFailure(text,{testcase(),seed()});
-        if (styledRun && failurePoint) row->setText(4,"第 "+failurePoint->sample+" 拍");
         evidence->setPlainText(text);
         int n=0;
         for (const auto& line:QStringTokenizer{text,u'\n'}) disk.parse(line.left(lineLimit),++n);
@@ -1600,40 +1657,6 @@ void Diagnostics::selectLog(bool debug) {
     for (int i=0;i<issues->topLevelItemCount();++i) {
         if (disk.issues[i].mismatch) {issues->setCurrentItem(issues->topLevelItem(i));break;}
     }
-}
-
-void Diagnostics::viewSource() {
-    const auto issue=selected();
-    QString path;
-    const auto contents=readSource(root,issue,path);
-    if (contents.isEmpty()) {
-        source->setEnabled(false);
-        file->setText("无法定位，请检查源码文件与行号");
-        return;
-    }
-    const int line=issue->cells[2].toInt();
-    QDialog dialog(this);
-    sizeForScreen(dialog,850,580);
-    dialog.setWindowTitle("定位源码  ·  只读");
-    auto layout=new QVBoxLayout(&dialog);
-    auto title=new QLabel(QDir(root).relativeFilePath(path)+"    /    第 "+QString::number(line)+" 行");
-    title->setTextFormat(Qt::PlainText);
-    title->setObjectName("module");
-    layout->addWidget(title);
-    if (const auto context=failureContext();!context.isEmpty()) {
-        auto note=new QLabel;
-        note->setTextFormat(Qt::PlainText);
-        note->setWordWrap(true);
-        note->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        note->setText(context);
-        layout->addWidget(note);
-    }
-    auto text=terminal("sourceView");
-    text->setPlainText(contents);
-    highlightSv(text);
-    layout->addWidget(text);
-    QTimer::singleShot(0,&dialog,[=]{locate(text,line);});
-    dialog.exec();
 }
 
 void Diagnostics::begin() {
@@ -1858,10 +1881,7 @@ void Diagnostics::flush() {
         resultsChanged=true;
         if (existing) for (int c=0;c<3;++c) row->setText(c,cells[c]);
         row->setText(3,"sim_"+cells[0]+"_"+cells[1]+".log");
-        if (styledRun) {
-            row->setText(4,cells[2]=="PASS"?"—":"未采集");
-            row->setText(5,"日志");
-        }
+        if (styledRun) row->setText(4,"日志");
         row->setHidden(failures->isChecked() ? cells[2]=="PASS" : i>=limit);
     }
     const bool showResults=!reg.outcomes.empty();

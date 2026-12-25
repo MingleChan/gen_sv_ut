@@ -149,16 +149,13 @@ int main(int argc,char** argv) {
     CHECK(click(btn("runHistoryMoreTasks")) && tasks->topLevelItemCount()==2001);
     CHECK(pick(tasks,2000) && tasks->currentItem()->text(1)=="02101" &&
           tasks->currentItem()->text(2)=="失败" && evidence->toPlainText()==QString::fromUtf8(log));
-    CHECK(btn("runHistorySample")->isEnabled() && btn("runHistoryStageRetry")->isEnabled() &&
+    CHECK(!btn("runHistorySample") && btn("runHistoryStageRetry")->isEnabled() &&
           !btn("runHistoryWave")->isEnabled());
-    CHECK(click(btn("runHistorySample")) && evidence->textCursor().blockNumber()==1 &&
-          evidence->textCursor().selectedText().contains("sample=37"));
     CHECK(!evidence->toPlainText().contains("wrong newer"));
 
     const auto screenshots=qEnvironmentVariable("SVUT_HISTORY_UI_SHOTS");
     if (!screenshots.isEmpty()) CHECK(w.grab().save(screenshots+"/run-history-sample-37.png"));
     CHECK(pick(tasks,0) && evidence->toPlainText()=="the exact first task log\n");
-    CHECK(!btn("runHistorySample")->isEnabled());
     CHECK(!evidence->toPlainText().contains("sample=37"));
     // Make the first task's present file incompatible with its saved fingerprint.
     CHECK(write(a+"/sim/log/"+firstRel,"changed after producing run\n"));

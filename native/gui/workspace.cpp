@@ -207,15 +207,14 @@ void Window::updateLayout() {
     static const QHash<QString,QStringList> tableKeys{
         {"conditionPins",{"name","width"}},{"conditionSources",{"name","condition","source"}},
         {"caseValues",{"name","value","source","status"}},{"caseLocalOverrides",{"name","value","source"}},
-        {"runQueue",{"name","seed","status"}},{"results",{"name","seed","status","path","sample","evidence"}},
+        {"runQueue",{"name","seed","status"}},{"results",{"name","seed","status","path","evidence"}},
         {"diagnostics",{"source","name","expected","actual","message"}},
         {"runHistoryList",{"kind","time","verdict","cases","tasks","seeds","passed","failed",
                            "stopped","cancelled","unknown","elapsed","running","queued"}},
         {"historyComparison",{"name","seed","prior","current","evidence"}},
         {"runHistoryTasks",{"name","seed","status","source"}},
         {"guardTable",{"source","path","message","status"}},
-        {"runGuardSources",{"source","path","message","status"}},
-        {"runSamples",{"name","pre2","pre1","sample","post1","post2"}}
+        {"runGuardSources",{"source","path","message","status"}}
     };
     for (auto* view:findChildren<QAbstractItemView*>()) {
         const auto id=view->objectName();

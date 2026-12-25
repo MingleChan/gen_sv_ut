@@ -473,6 +473,7 @@ CaseForm::CaseForm(QWidget* parent):QWidget(parent) {
     connect(name,&QLineEdit::textChanged,this,[this]{resetReuse();updateActionButtons();});
     connect(instruction,&QComboBox::currentIndexChanged,this,[this]{resetReuse();updateActionButtons();});
     connect(value,&QLineEdit::textChanged,this,[this]{resetReuse();updateActionButtons();});
+    connect(signal,&QComboBox::currentTextChanged,this,[this]{updateRestoreButton();});
     layout->addStretch(1);
     auto buttons=new QHBoxLayout;
     buttons->addStretch();
@@ -507,12 +508,25 @@ CaseForm::CaseForm(QWidget* parent):QWidget(parent) {
     connect(overrides,&QTableWidget::customContextMenuRequested,this,[this](const QPoint& pos){
         const auto index=overrides->indexAt(pos);
         if(!index.isValid()) return;
-        selectSignal(overrides->item(index.row(),0)->text());
+        const auto pin=overrides->item(index.row(),0)->text();
+        selectSignal(pin);
+        const auto currentText=overrides->item(index.row(),2)?overrides->item(index.row(),2)->text():QString();
+        const bool hasLocal=!currentText.isEmpty() && currentText!="继承";
+        const bool parentInherited=!inherited.value(pin).toString().isEmpty();
         QMenu menu(this);
-        auto setting=menu.addAction("设置本用例值",[this]{overrideControls->show();value->setFocus();value->selectAll();});
-        auto restoring=menu.addAction("恢复继承",this,&CaseForm::restore);
-        setting->setEnabled(!complex && inputs.contains(signal->currentText()));
-        restoring->setEnabled(setting->isEnabled());
+        auto setting=menu.addAction("设置本用例值",[this,hasLocal,currentText]{
+            overrideControls->show();
+            value->setText(hasLocal?currentText:QString());
+            value->setFocus();
+            value->selectAll();
+        });
+        auto removing=menu.addAction(parentInherited?"恢复继承":"删除自定义信号",[this,pin,parentInherited]{
+            if (parentInherited) restore();
+            else removeOverride(pin);
+        });
+        const bool editable=!complex && inputs.contains(pin);
+        setting->setEnabled(editable);
+        removing->setEnabled(editable && (parentInherited || hasLocal));
         menu.exec(overrides->viewport()->mapToGlobal(pos));
     });
 }
@@ -561,7 +575,7 @@ void CaseForm::begin(const QJsonObject& item,const QJsonObject& document,bool is
     if (auto addSignal=findChild<QPushButton*>("caseAddSignal")) addSignal->setEnabled(!complex && !inputs.isEmpty());
     explain->setText(complex?"检测到复杂或外部赋值，保留源文件原样。请在 SV 中编辑。":
         creating?"按当前格式暂存，审阅回写后生成用例文件。自定义信号在随机化之后生效。":
-        "恢复继承只移除本用例的设置。自定义信号修改后点击应用生效。");
+        "可添加、修改或删除本用例的自定义信号（父类继承信号可恢复继承）。修改后点击“应用到草稿”生效。");
     confirm->setText(creating?"添加用例":"应用到草稿");
     value->setEnabled(!complex);
     signal->setEnabled(!complex);
@@ -575,6 +589,15 @@ void CaseForm::updateActionButtons() {
     const bool show=creating || isDirty();
     if (confirm) confirm->setVisible(show);
     if (cancelButton) cancelButton->setVisible(show);
+    if (onStateChanged) onStateChanged();
+}
+
+void CaseForm::updateRestoreButton() {
+    if (!restoreButton) return;
+    const auto pin=signal?signal->currentText().trimmed():QString();
+    const bool parentInherited=!pin.isEmpty() && !inherited.value(pin).toString().isEmpty();
+    restoreButton->setText(parentInherited?"恢复继承":"删除信号");
+    restoreButton->setEnabled(!complex);
 }
 
 bool CaseForm::isDirty() const {
@@ -627,26 +650,56 @@ void CaseForm::refresh() {
             overrides->setItem(i,col,item);
         }
         const bool hasLocal=local!="继承";
-        auto action=visualButton("caseInlineOverride",hasLocal?"恢复继承":"设置值","caseLink");
-        action->setEnabled(!complex && inputs.contains(pin));
-        action->setAccessibleName(pin+" "+action->text());
-        connect(action,&QPushButton::clicked,this,[this,pin,hasLocal]{
-            selectSignal(pin);
-            if(hasLocal) restore();
-            else {
+        const bool parentInherited=!inherited.value(pin).toString().isEmpty();
+        const bool editable=!complex && inputs.contains(pin);
+        if (!hasLocal) {
+            auto action=visualButton("caseInlineOverride","设置值","caseLink");
+            action->setEnabled(editable);
+            action->setAccessibleName(pin+" 设置值");
+            connect(action,&QPushButton::clicked,this,[this,pin]{
+                selectSignal(pin);
                 overrideControls->show();
+                value->clear();
+                value->setFocus();
+            });
+            overrides->setCellWidget(i,3,action);
+        } else {
+            auto* cell=new QWidget;
+            auto* cellLayout=new QHBoxLayout(cell);
+            cellLayout->setContentsMargins(0,0,0,0);
+            cellLayout->setSpacing(4);
+            auto editBtn=visualButton("caseInlineEdit","修改","caseLink");
+            editBtn->setEnabled(editable);
+            editBtn->setAccessibleName(pin+" 修改");
+            connect(editBtn,&QPushButton::clicked,this,[this,pin,local]{
+                selectSignal(pin);
+                overrideControls->show();
+                value->setText(local);
                 value->setFocus();
                 value->selectAll();
-            }
-        });
-        overrides->setCellWidget(i,3,action);
+            });
+            auto removeBtn=visualButton(parentInherited?"caseInlineOverride":"caseInlineDelete",
+                                        parentInherited?"恢复继承":"删除","caseLink");
+            removeBtn->setEnabled(editable);
+            removeBtn->setAccessibleName(pin+" "+removeBtn->text());
+            connect(removeBtn,&QPushButton::clicked,this,[this,pin,parentInherited]{
+                selectSignal(pin);
+                if (parentInherited) restore();
+                else removeOverride(pin);
+            });
+            cellLayout->addWidget(editBtn);
+            cellLayout->addWidget(removeBtn);
+            overrides->setCellWidget(i,3,cell);
+        }
     }
+    updateRestoreButton();
     updateActionButtons();
 }
 
 void CaseForm::selectSignal(const QString& pin) {
     if(auto i=signal->findText(pin,Qt::MatchExactly|Qt::MatchCaseSensitive);i>=0)
         signal->setCurrentIndex(i);
+    updateRestoreButton();
 }
 
 void CaseForm::setOverride(const QString& expression) {
@@ -673,19 +726,51 @@ void CaseForm::setOverride(const QString& expression) {
     refresh();
 }
 
+void CaseForm::removeOverride(const QString& pin) {
+    resetReuse();
+    if(complex) return;
+    if(!inputs.contains(pin)){setStatus("请选择有效的输入信号。");return;}
+    if(!inherited.value(pin).toString().isEmpty()) {
+        selectSignal(pin);
+        restore();
+        return;
+    }
+    bool removed=false;
+    for(int i=0;i<values.size();++i) if(values[i].toObject()["sig"].toString()==pin){
+        values.removeAt(i--);
+        removed=true;
+    }
+    visibleSignals.removeAll(pin);
+    value->clear();
+    if(!removed) {
+        setStatus(QString("信号 %1 当前没有本用例自定义设置。").arg(pin));
+        refresh();
+        return;
+    }
+    bool inStim=false;
+    for(const QJsonValue policy:snapshot.value("gui")["stim"].toArray())
+        if(policy["sig"].toString()==pin) { inStim=true; break; }
+    setStatus(inStim?QString("已删除 %1 的本用例设置（沿用项目默认激励）；点击“应用到草稿”生效。").arg(pin):
+              QString("已删除自定义信号 %1；点击“应用到草稿”生效。").arg(pin),"ok");
+    refresh();
+}
+
 void CaseForm::restore() {
     resetReuse();
     if(complex) return;
     const auto pin=signal->currentText().trimmed();
     if(!inputs.contains(pin)){setStatus("请选择有效的输入信号。");return;}
     const auto fromParent=inherited.value(pin).toString();
+    if(fromParent.isEmpty()) {
+        removeOverride(pin);
+        return;
+    }
     bool found=false;
     for(int i=0;i<values.size();++i) if(values[i].toObject()["sig"].toString()==pin){
-        if(!found && !fromParent.isEmpty()) {values[i]=QJsonObject{{"sig",pin},{"val",fromParent}};found=true;}
+        if(!found) {values[i]=QJsonObject{{"sig",pin},{"val",fromParent}};found=true;}
         else values.removeAt(i--);
     }
-    if(!found && !fromParent.isEmpty()) values.append(QJsonObject{{"sig",pin},{"val",fromParent}});
-    visibleSignals<<pin;
+    if(!found) values.append(QJsonObject{{"sig",pin},{"val",fromParent}});
     value->clear();
     setStatus(QString("已恢复 %1 的继承值；应用到草稿后生效。").arg(pin),"ok");
     refresh();
@@ -804,12 +889,16 @@ bool Window::pendingCaseInput() const {
     return (caseFormOpen && caseForm && caseForm->isDirty()) || !rmDrafts.isEmpty();
 }
 
+bool Window::caseFormBlocking() const {
+    return caseFormOpen && (caseFormCreating || (caseForm && caseForm->isDirty()));
+}
+
 void Window::fitCasePane() {
     auto split=findChild<QSplitter*>("studioMainSplit");
     if(!split || !caseListFrame || !caseStack) return;
     const bool cases=currentPage()==Cases && !root.isEmpty();
     const bool instruction=currentPage()==Instructions && !root.isEmpty();
-    const bool batch=cases && !caseFormOpen && checkedCases.size()>1;
+    const bool batch=cases && !caseFormBlocking() && checkedCases.size()>1;
     const bool local=cases;
     const int mode=cases?(batch?3:1):instruction?2:0;
     const auto orientation=cases && !batch && width()>=1050?Qt::Horizontal:Qt::Vertical;
@@ -932,6 +1021,7 @@ void Window::updateCaseControls() {
     if(!caseRun) return;
     const int page=currentPage();
     const bool active=!root.isEmpty() && !busy;
+    const bool blocked=caseFormBlocking();
     const auto selected=table->selectionModel()->selectedRows();
     const auto checks=visibleCaseChecks();
     const auto hidden=checkedCases.size()-checks.size();
@@ -943,14 +1033,14 @@ void Window::updateCaseControls() {
     }
     const auto batch=checkedCases.isEmpty()?selected:checks;
     if (auto hint=caseListFrame?caseListFrame->findChild<QLabel*>("caseRegistrationHint"):nullptr)
-        hint->setVisible(page==Cases && !caseFormOpen && !batch.isEmpty() &&
+        hint->setVisible(page==Cases && !blocked && !batch.isEmpty() &&
             std::any_of(batch.begin(),batch.end(),[this](const auto& idx){return !caseRowRegistered(idx);}));
     if(page!=Cases) return;
     const auto validBatch=!batch.isEmpty() && std::all_of(batch.begin(),batch.end(),[this](const QModelIndex& index){
         return caseRowRegistered(index);
     });
-    const bool enabled=active && !caseFormOpen && bool(caseRunHandler);
-    caseAddShortcut->setEnabled(active && !caseFormOpen);
+    const bool enabled=active && !blocked && bool(caseRunHandler);
+    caseAddShortcut->setEnabled(active && !blocked);
     caseRun->setEnabled(enabled && selected.size()==1 && caseRowRegistered(selected.first()));
     caseRegression->setEnabled(enabled && hidden==0 && validBatch);
     caseRegression->setText(batch.isEmpty()?QString("回归所选"):QString("回归所选 (%1)").arg(batch.size()));
@@ -987,11 +1077,12 @@ void Window::runCaseRows(const QModelIndexList& indexes,bool regression) {
 
 void Window::appendCaseActions(QMenu& menu,const QModelIndex& index) {
     if(currentPage()!=Cases) return;
+    const bool blocked=caseFormBlocking();
     if(!index.isValid()) {
         auto newCase=menu.addAction("新增用例",add,&QPushButton::click);
         auto pasteCase=menu.addAction("粘贴并校验用例配置",paste,&QPushButton::click);
-        newCase->setEnabled(add->isEnabled()&&!caseFormOpen);
-        pasteCase->setEnabled(paste->isEnabled()&&!caseFormOpen);
+        newCase->setEnabled(add->isEnabled()&&!blocked);
+        pasteCase->setEnabled(paste->isEnabled()&&!blocked);
         return;
     }
     const auto row=index.siblingAtColumn(0);
@@ -1019,25 +1110,25 @@ void Window::appendCaseActions(QMenu& menu,const QModelIndex& index) {
             }
             runCaseRows(indices,true);
         });
-    single->setEnabled(!busy && !caseFormOpen && bool(caseRunHandler) && caseRowRegistered(row));
-    multiple->setEnabled(!busy && !caseFormOpen && bool(caseRunHandler) && !selection.isEmpty() && hidden==0 &&
+    single->setEnabled(!busy && !blocked && bool(caseRunHandler) && caseRowRegistered(row));
+    multiple->setEnabled(!busy && !blocked && bool(caseRunHandler) && !selection.isEmpty() && hidden==0 &&
                          std::all_of(selection.begin(),selection.end(),[this](const QModelIndex& i){return caseRowRegistered(i);}));
     if(hidden>0) {
         auto clear=menu.addAction(QString("清除 %1 个隐藏选择").arg(hidden),clearHiddenCases,&QPushButton::click);
-        clear->setEnabled(!caseFormOpen);
+        clear->setEnabled(!blocked);
     }
     menu.addSeparator();
     auto config=menu.addAction("配置本用例的自定义信号",[this,chosen]{
         if(chosen.isValid()) {table->selectRow(chosen.row());beginCaseForm(false);}
     });
-    config->setEnabled(!busy && !caseFormOpen && caseRowNumber(row)>=0);
+    config->setEnabled(!busy && !blocked && caseRowNumber(row)>=0);
     auto source=menu.addAction("查看所属指令和 RM",[this,chosen]{
         if(chosen.isValid()) {
             table->selectionModel()->setCurrentIndex(chosen,QItemSelectionModel::NoUpdate);
             jumpToInstructionRm();
         }
     });
-    source->setEnabled(!busy && !caseFormOpen && !row.siblingAtColumn(1).data().toString().isEmpty());
+    source->setEnabled(!busy && !blocked && !row.siblingAtColumn(1).data().toString().isEmpty());
     menu.addAction("查看回归历史",this,[this]{ selectPage(History); });
     menu.addAction("复制注册名",this,[this,chosen]{
         if(!chosen.isValid()) return;
@@ -1048,7 +1139,7 @@ void Window::appendCaseActions(QMenu& menu,const QModelIndex& index) {
     });
     menu.addSeparator();
     auto pasteCase=menu.addAction("粘贴并校验用例配置",paste,&QPushButton::click);
-    pasteCase->setEnabled(paste->isEnabled()&&!caseFormOpen);
+    pasteCase->setEnabled(paste->isEnabled()&&!blocked);
 }
 
 void Window::initCaseModelPane(QVBoxLayout* layout) {
@@ -1215,7 +1306,7 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     batchLayout->addStretch(1);
     caseStack->addWidget(batchPanel);
     connect(stage,&QPushButton::clicked,this,[this]{
-        if(busy || caseFormOpen || checkedCases.size()<2) return;
+        if(busy || caseFormBlocking() || checkedCases.size()<2) return;
         const auto rows=visibleCaseChecks();
         if(rows.size()!=checkedCases.size()) return report("先清除隐藏或已失效的勾选，才能配置回归。");
         const auto cases=document.value("gui")["cases"].toArray();
@@ -1278,13 +1369,19 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
             code->insertPlainText(QString::fromStdString(rm_template(data,item)));
         } catch(const std::exception& err) { report(QString::fromUtf8(err.what())); }
     });
+    caseForm->onStateChanged=[this]{
+        if (currentPage()==Cases && caseFormOpen && !caseFormCreating) updateCaseControls();
+    };
     caseForm->cancel=[this]{
         caseFormOpen=false;
+        caseFormCreating=false;
         refreshCasePane();
         updateCaseControls();
     };
     auto commit=[this](const QJsonObject& next,QJsonArray cases,const QString& restored={}) {
+        const bool stayOnCustomTab=caseFormOpen && !caseFormCreating;
         caseFormOpen=false;
+        caseFormCreating=false;
         change(Cases,"cases",cases,-1,restored);
         const auto name=next["name"].toString();
         for(int row=0;row<table->model()->rowCount();++row) {
@@ -1296,8 +1393,11 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
                 break;
             }
         }
-        refreshCasePane();
-        updateCaseControls();
+        if (stayOnCustomTab) beginCaseForm(false);
+        if (!caseFormOpen) {
+            refreshCasePane();
+            updateCaseControls();
+        }
         report("用例已应用到草稿，未写入 SV。");
     };
     caseForm->apply=[this,commit](const QJsonObject& next) {
@@ -1429,7 +1529,7 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
 
 void Window::beginCaseForm(bool creating,const QJsonObject& copied) {
     if(currentPage()!=Cases || !caseForm || root.isEmpty() || busy) return;
-    if(caseFormOpen && caseForm->isDirty()) return report("先应用或取消当前用例表单。");
+    if(caseFormBlocking()) return report("先应用或取消当前用例表单。");
     const auto rows=table->selectionModel()->selectedRows();
     formIndex=creating?-1:rows.size()==1?caseRowNumber(rows.first()):-1;
     const auto cases=document.value("gui")["cases"].toArray();
@@ -1468,6 +1568,7 @@ void Window::refreshCasePane() {
         checkedCases.clear();
         caseReturn={};
         caseFormOpen=false;
+        caseFormCreating=false;
         rmOpen=false;
         rmDrafts.clear();
         rmDraftBases.clear();
@@ -1479,7 +1580,8 @@ void Window::refreshCasePane() {
     const auto idx=table->currentIndex();
     const bool instruction=page==Instructions;
     const bool cases=page==Cases;
-    const bool batch=cases && !caseFormOpen && checkedCases.size()>1;
+    const bool blocking=caseFormBlocking();
+    const bool batch=cases && !blocking && checkedCases.size()>1;
     const bool showTabs=cases && !batch && !(caseFormOpen && caseFormCreating);
     if (!instruction) codeBox->setVisible(!root.isEmpty() && cases);
     if (caseRmTitle) caseRmTitle->setVisible(instruction || showTabs);
@@ -1496,8 +1598,26 @@ void Window::refreshCasePane() {
         if(instruction) caseListCount->setText(QString("共 %1 条").arg(table->model()->rowCount()));
         else if(!batch) caseListCount->setText(QString("已显示 %1 项").arg(table->model()->rowCount()));
     }
+    if (cases && caseFormOpen && !batch && !caseFormCreating && !blocking) {
+        const auto available=document.value("gui")["cases"].toArray();
+        const int row=caseRowNumber(idx);
+        if (row<0 || row>=available.size()) {
+            caseFormOpen=false;
+        } else if (row!=formIndex || available[row].toObject()!=formBefore ||
+                   document["_revision"]!=formRevision || root!=formRoot) {
+            formIndex=row;
+            formBefore=available[row].toObject();
+            formRoot=root;
+            formRevision=document["_revision"];
+            auto snapshot=document;
+            snapshot["_case_identities"]=caseIdentities;
+            auto saved=std::move(caseForm->onStateChanged);
+            caseForm->begin(formBefore,snapshot,false);
+            caseForm->onStateChanged=std::move(saved);
+        }
+    }
     caseStack->setCurrentIndex(batch?2:cases && caseFormOpen?1:0);
-    if(cases && caseFormOpen) {
+    if(cases && caseFormOpen && !batch) {
         rmBack->hide();
         if (!caseFormCreating) {
             const auto kind=formBefore["kind"].toString();
@@ -1672,9 +1792,11 @@ void Window::jumpToInstructionRm() {
     const auto current=table->currentIndex();
     const auto index=caseRowNumber(current);
     const auto cases=document.value("gui")["cases"].toArray();
-    if(index<0 || index>=cases.size() || busy || caseFormOpen) return;
+    if(index<0 || index>=cases.size() || busy || caseFormBlocking()) return;
     const auto kind=cases.at(index)["kind"].toString();
     if(kind.isEmpty()) return;
+    caseFormOpen=false;
+    caseFormCreating=false;
     caseReturn={root,caseKey(current),filter->text(),{},table->verticalScrollBar()->value()};
     for(const auto& selected:table->selectionModel()->selectedRows()) caseReturn.selection<<caseKey(selected);
     rmOpen=true;
@@ -1694,6 +1816,8 @@ void Window::returnToCase() {
     if(caseReturn.root!=root || busy || caseReturn.key.isEmpty()) return;
     const auto saved=caseReturn;
     caseReturn={};
+    caseFormOpen=false;
+    caseFormCreating=false;
     selectPage(Cases);
     filter->setText(saved.filter);
     table->selectionModel()->clearSelection();

@@ -104,6 +104,52 @@ int main(int argc,char** argv) {
     button("caseFormCancel")->click();
     app.processEvents();
     CHECK(form->isVisible() && !button("caseFormApply")->isVisible() && !button("caseFormCancel")->isVisible());
+    // Issue 1 & 2: Applying edits on 自定义信号 must stay on the same tab (never jump to 参考模型),
+    // keep case controls unblocked when clean, and allow deleting added custom signals.
+    auto overridesTable=w.findChild<QTableWidget*>("caseLocalOverrides");
+    CHECK(overridesTable);
+    const int initialSignalRows=overridesTable->rowCount();
+    pin->setCurrentText("in_valid");
+    value->setText("1");
+    button("caseOverrideSet")->click();
+    app.processEvents();
+    CHECK(overridesTable->rowCount()==initialSignalRows+1);
+    CHECK(button("caseFormApply")->isVisible() && button("caseFormCancel")->isVisible());
+    button("caseFormApply")->click();
+    app.processEvents();
+    CHECK(form->isVisible() && button("caseTabValues")->property("activeTab").toBool() &&
+          !button("caseTabPreview")->property("activeTab").toBool());
+    CHECK(!button("caseFormApply")->isVisible() && !button("caseFormCancel")->isVisible());
+    CHECK(button("add")->isEnabled());
+    CHECK(mainTable->model()->index(0,3).data().toString().contains("in_valid = 1'b1"));
+    // Delete the added non-stim custom signal via inline 删除 button and apply (still staying on tab).
+    QPushButton* deleteInValid=nullptr;
+    for (auto* b:overridesTable->findChildren<QPushButton*>("caseInlineDelete")) {
+        if (b->accessibleName().startsWith("in_valid ")) { deleteInValid=b; break; }
+    }
+    CHECK(deleteInValid && deleteInValid->isEnabled());
+    deleteInValid->click();
+    app.processEvents();
+    CHECK(overridesTable->rowCount()==initialSignalRows);
+    CHECK(button("caseFormApply")->isVisible());
+    button("caseFormApply")->click();
+    app.processEvents();
+    CHECK(form->isVisible() && button("caseTabValues")->property("activeTab").toBool());
+    CHECK(!mainTable->model()->index(0,3).data().toString().contains("in_valid"));
+    // Delete stim-backed custom signal (din) via restore/delete button and verify it reverts to 继承, then re-set to 3.
+    pin->setCurrentText("din");
+    CHECK(button("caseOverrideRestore")->text()=="删除信号");
+    button("caseOverrideRestore")->click();
+    app.processEvents();
+    button("caseFormApply")->click();
+    app.processEvents();
+    CHECK(form->isVisible() && !mainTable->model()->index(0,3).data().toString().contains("din ="));
+    pin->setCurrentText("din");
+    value->setText("3");
+    button("caseOverrideSet")->click();
+    button("caseFormApply")->click();
+    app.processEvents();
+    CHECK(form->isVisible() && mainTable->model()->index(0,3).data().toString().contains("din = 16'd3"));
     CHECK(capture("v2-case-custom-persistent-tabs"));
     button("caseTabPreview")->click();
     app.processEvents();

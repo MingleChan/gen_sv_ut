@@ -12,7 +12,17 @@ import sys
 def fingerprint(command):
     """Cache only the simple file lists and literal includes we can resolve."""
     tool = Path(shutil.which(command[0]) or command[0]).resolve()
-    h = hashlib.sha256(repr((command,tool,tool.stat().st_mtime_ns,tool.stat().st_size)).encode())
+    key_cmd = []
+    i = 0
+    while i < len(command):
+        if command[i] == '-logfile':
+            if i + 1 >= len(command):
+                return None
+            i += 2
+            continue
+        key_cmd.append(command[i])
+        i += 1
+    h = hashlib.sha256(repr((key_cmd,tool,tool.stat().st_mtime_ns,tool.stat().st_size)).encode())
     inc = [Path.cwd()]
     queue = []
     for i, arg in enumerate(command):
