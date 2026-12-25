@@ -164,8 +164,11 @@ int regress(const Args& a) {
                 const auto log=dir/("sim_"+tag+".log");
                 fs::remove(log);
                 fs::remove(dir/("regress_"+tag+".bins"));
-                int rc=execute({a[1],"--no-print-directory","sim","TC="+tc,"SEED="+seed,
-                    "REGRESS_BINS=1","TXN_NUM="+a[9],"WAVE="+a[7],"COV="+a[8]},jobs>1?&tail:nullptr);
+                Args simCmd{a[1],"--no-print-directory","sim","TC="+tc,"SEED="+seed,
+                    "REGRESS_BINS=1","TXN_NUM="+a[9],"WAVE="+a[7],"COV="+a[8],"LOG_DIR="+a[2]};
+                if (const char* waveDir=std::getenv("SVUT_WAVE_DIR"); waveDir && *waveDir)
+                    simCmd.push_back(string("WAVE_DIR=")+waveDir);
+                int rc=execute(simCmd,jobs>1?&tail:nullptr);
                 results[i]=verdict(log,rc,a[10],failLiterals);
             } catch (const std::exception& e) {
                 results[i]="ERROR";

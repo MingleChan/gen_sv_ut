@@ -204,6 +204,9 @@ class Inspector final : public QFrame {
 // Fit once per page or actual resize. Header stretch otherwise schedules a
 // second full viewport paint as the filtered scrollbar appears/disappears.
 class Grid final : public SolidViewport<QTableView> {
+public:
+    bool editing() const { return state()==EditingState; }
+private:
     void keyPressEvent(QKeyEvent* event) override {
         if (event->key()==Qt::Key_Space && currentIndex().column()==4) {
             if (property("configTable")=="instruction") {
@@ -2981,10 +2984,32 @@ void Window::editCell(int row,int col,const QString& text) {
             history->push(new Change([this,before,after,i](bool forward){
                 document["gui"]=forward?after:before;
                 if (currentPage()!=Instructions) selectPage(Instructions);
-                else showPage(Instructions);
+                else {
+                    const auto instrs=document.value("gui")["instrs"].toArray();
+                    if (i>=0 && i<instrs.size() && rows->rowCount()==instrs.size()) {
+                        const auto updated=instrs.at(i).toObject();
+                        QStringList cells;
+                        for (const auto& k : fields(Instructions)) cells<<updated[k].toString();
+                        cells<<QString{};
+                        rows->updateRow(i,Row{cells,{}});
+                        delegate->kinds.clear();
+                        for (const QJsonValue v : instrs) delegate->kinds<<v["name"].toString();
+                        refreshDetails();
+                        updateActions();
+                        updateVersion();
+                        updateValidation();
+                    } else {
+                        showPage(Instructions);
+                    }
+                }
                 const auto mapped=proxy->mapFromSource(rows->index(i,0));
-                if (mapped.isValid()) { table->selectRow(mapped.row()); table->scrollTo(mapped); }
-                else report("指令被筛选隐藏；清除筛选后查看。");
+                if (mapped.isValid()) {
+                    const auto* grid=dynamic_cast<Grid*>(table);
+                    if (!grid || !grid->editing()) {
+                        table->selectRow(mapped.row());
+                        table->scrollTo(mapped);
+                    }
+                } else report("指令被筛选隐藏；清除筛选后查看。");
             }));
             return;
         }

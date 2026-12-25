@@ -8,8 +8,8 @@ namespace svut::desktop {
 // never loop over the model. Locking a column represents an explicit gesture.
 class TableWidths final : public QObject {
 public:
-    static TableWidths* attach(QAbstractItemView* view,QHeaderView* header,bool shared=false) {
-        auto* widths=new TableWidths(view,header,shared);
+    static TableWidths* attach(QAbstractItemView* view,QHeaderView* header,bool shared=false,bool dynamicVisibility=false) {
+        auto* widths=new TableWidths(view,header,shared,dynamicVisibility);
         widths->setObjectName("svut-table-width-policy");
         return widths;
     }
@@ -17,6 +17,7 @@ public:
         auto* entry=view->findChild<QObject*>("svut-table-width-policy",Qt::FindDirectChildrenOnly);
         return dynamic_cast<TableWidths*>(entry);
     }
+    void refresh() { queue(true); }
     void configure(QString id,QStringList keys,bool narrow,const QHash<QString,int>& initial={}) {
         const auto next=QString("layout/v3/columns/%1/%2").arg(id,narrow?"narrow":"wide");
         const bool changed=next!=scope || keys!=columns;
@@ -94,8 +95,8 @@ protected:
         return QObject::eventFilter(owner,event);
     }
 private:
-    TableWidths(QAbstractItemView* owner,QHeaderView* sections,bool sharedView)
-        : QObject(owner),view(owner),header(sections),shared(sharedView) {
+    TableWidths(QAbstractItemView* owner,QHeaderView* sections,bool sharedView,bool dynamicVis)
+        : QObject(owner),view(owner),header(sections),shared(sharedView),dynamicVisibility(dynamicVis) {
         view->installEventFilter(this);
         view->viewport()->installEventFilter(this);
         header->viewport()->installEventFilter(this);
@@ -134,27 +135,31 @@ private:
                     adaptAll();
                     const QSignalBlocker guard(header);
                     for (int i=0;i<header->count();++i) {
-                        header->setSectionHidden(i,defaultHidden.contains(i));
+                        if (!dynamicVisibility) header->setSectionHidden(i,defaultHidden.contains(i));
                         header->moveSection(header->visualIndex(i),i);
                     }
                     QSettings("SVUT","Studio").remove(scope+"/view");
                 });
-                auto* show=menu->addMenu(tr("显示列"));
-                for (int i=0;i<header->count();++i) {
-                    auto* item=show->addAction(view->model()->headerData(i,Qt::Horizontal).toString());
-                    item->setCheckable(true);
-                    item->setChecked(!header->isSectionHidden(i));
-                    item->setEnabled(i!=0 && !defaultHidden.contains(i));
-                    connect(item,&QAction::toggled,this,[this,i](bool visible){
-                        header->setSectionHidden(i,!visible);
-                        persistLayout();
-                        queue(true);
-                    });
+                if (!dynamicVisibility) {
+                    auto* show=menu->addMenu(tr("显示列"));
+                    for (int i=0;i<header->count();++i) {
+                        auto* item=show->addAction(view->model()->headerData(i,Qt::Horizontal).toString());
+                        item->setCheckable(true);
+                        item->setChecked(!header->isSectionHidden(i));
+                        item->setEnabled(i!=0 && !defaultHidden.contains(i));
+                        connect(item,&QAction::toggled,this,[this,i](bool visible){
+                            header->setSectionHidden(i,!visible);
+                            persistLayout();
+                            queue(true);
+                        });
+                    }
                 }
                 menu->popup(header->mapToGlobal(pos));
             });
-            for (int i=0;i<header->count();++i)
-                if (header->isSectionHidden(i)) defaultHidden.insert(i);
+            if (!dynamicVisibility) {
+                for (int i=0;i<header->count();++i)
+                    if (header->isSectionHidden(i)) defaultHidden.insert(i);
+            }
         }
     }
     int boundary(int x) const {
@@ -181,7 +186,7 @@ private:
             if (logical<0 || logical>=columns.size()) continue;
             const auto key=columns.at(logical);
             order<<key;
-            if (header->isSectionHidden(logical) && !defaultHidden.contains(logical)) hidden<<key;
+            if (!dynamicVisibility && header->isSectionHidden(logical) && !defaultHidden.contains(logical)) hidden<<key;
         }
         const auto sort=columns.value(header->sortIndicatorSection());
         QSettings("SVUT","Studio").setValue(scope+"/view",QVariantMap{
@@ -199,9 +204,11 @@ private:
             used.insert(logical);
             header->moveSection(header->visualIndex(logical),to++);
         }
-        for (int logical=0;logical<header->count();++logical)
-            header->setSectionHidden(logical,defaultHidden.contains(logical) ||
-                (logical>0 && hidden.contains(columns.value(logical))));
+        if (!dynamicVisibility) {
+            for (int logical=0;logical<header->count();++logical)
+                header->setSectionHidden(logical,defaultHidden.contains(logical) ||
+                    (logical>0 && hidden.contains(columns.value(logical))));
+        }
         const int sort=columns.indexOf(value.value("sort").toString());
         if (sort>=0 && sort<header->count() && header->isSortIndicatorShown())
             header->setSortIndicator(sort,value.value("descending").toBool()?Qt::DescendingOrder:Qt::AscendingOrder);
@@ -296,6 +303,7 @@ private:
     QAbstractItemView* view;
     QHeaderView* header;
     bool shared;
+    bool dynamicVisibility=false;
     QString scope;
     QStringList columns;
     QHash<QString,int> fixed;

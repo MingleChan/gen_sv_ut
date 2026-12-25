@@ -228,6 +228,12 @@ if(SVUT_GUI)
         set_tests_properties(review PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
         add_executable(desktop_test native/tests/desktop.cpp)
         target_link_libraries(desktop_test PRIVATE svut_desktop Qt6::Test)
+        add_executable(qt_warnings_test native/tests/qt_warnings.cpp)
+        target_link_libraries(qt_warnings_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(qt_warnings_test gen_sv_ut)
+        add_test(NAME qt_warnings_acceptance COMMAND qt_warnings_test $<TARGET_FILE:gen_sv_ut>
+            "${PROJECT_SOURCE_DIR}/examples/increment.sv")
+        set_tests_properties(qt_warnings_acceptance PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LC_ALL=C" TIMEOUT 40)
         add_test(NAME gui_launch COMMAND gen_sv_ut --gui --check-gui)
         add_test(NAME gui_invalid_project COMMAND gen_sv_ut --gui --check-gui -o
             "${CMAKE_CURRENT_BINARY_DIR}/nonexistent project")

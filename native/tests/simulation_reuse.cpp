@@ -173,32 +173,153 @@ void exerciseStrictPage(const QString& project) {
             .arg(label).arg(actual).arg(expectedBuilds).arg(output->toPlainText()));
     };
     int builds=lines("builds");
-    // Consecutive normal single simulations (UUID LOG_DIR changes each time): 0 recompiles.
+    // 1. Fresh Makefile.tpl: consecutive normal/debug/coverage single simulations & regressions must NEVER recompile.
     runStrict("all","normal",builds,"normal-1");
+    require(output->toPlainText().contains("$ make sim "),"normal-1 must skip comp and run make sim:\n"+output->toPlainText());
     runStrict("all","normal",builds,"normal-2");
+    require(output->toPlainText().contains("$ make sim "),"normal-2 must skip comp and run make sim");
     // Even after a simulation failure, next normal simulation must not recompile.
     write(sim+"sim_fail","1");
     runStrict("all","normal",builds,"normal-after-fail-1");
     QFile::remove(sim+"sim_fail");
     runStrict("all","normal",builds,"normal-after-fail-2");
-    // Consecutive debug single simulations: 1 compile to switch to debug, 0 on 2nd run.
+    // Consecutive debug single simulations: 1 compile to switch to debug, 0 on 2nd run (skips comp).
     ++builds;
     runStrict("all","debug",builds,"debug-1");
     runStrict("all","debug",builds,"debug-2");
-    // Consecutive coverage single simulations: 1 compile to switch to coverage, 0 on 2nd run.
+    require(output->toPlainText().contains("$ make sim "),"debug-2 must skip comp and run make sim");
+    // Consecutive coverage single simulations: 1 compile to switch to coverage, 0 on 2nd run (skips comp).
     ++builds;
     runStrict("all","coverage",builds,"cov-1");
     runStrict("all","coverage",builds,"cov-2");
-    // Consecutive regressions (default COV=1, WAVE=0): reuses coverage build (0 compile!) and 2nd regress 0 compile!
+    require(output->toPlainText().contains("$ make sim "),"cov-2 must skip comp and run make sim");
+    // Consecutive regressions (default COV=1, WAVE=0): reuses coverage build (0 compile!) and passes SKIP_COMP=1!
     runStrict("regress","normal",builds,"regress-1");
+    require(output->toPlainText().contains("SKIP_COMP=1"),"regress-1 must pass SKIP_COMP=1");
     runStrict("regress","normal",builds,"regress-2");
-    // After editing sim/Makefile (so inspectBuild falls back to make all): 1 compile, then 0 on 2nd run!
-    const auto mf=read(sim+"Makefile");
-    write(sim+"Makefile",mf+"\n# user custom env\n");
+    require(output->toPlainText().contains("SKIP_COMP=1"),"regress-2 must pass SKIP_COMP=1");
+
+    // 2. Simulate GUI restart (brand new RunRecord & createRunPage with empty in-memory proof): 0 recompiles!
+    {
+        auto freshRecord=std::make_shared<svut::desktop::RunRecord>();
+        QWidget freshHost;
+        auto* freshLayout=new QVBoxLayout(&freshHost);
+        auto* freshPage=svut::desktop::createRunPage(&freshHost,project,freshRecord,snapshot,{},{});
+        require(freshPage!=nullptr,"fresh strict run page");
+        freshLayout->addWidget(freshPage);
+        freshHost.resize(1200,720);
+        freshHost.show();
+        auto* fStart=freshPage->findChild<QPushButton*>("start");
+        auto* fTarget=freshPage->findChild<QComboBox*>("target");
+        auto* fMode=freshPage->findChild<QComboBox*>("mode");
+        auto* fTc=freshPage->findChild<QComboBox*>("testcase");
+        auto* fCases=freshPage->findChild<QLineEdit*>("cases");
+        auto* fSeeds=freshPage->findChild<QLineEdit*>("seeds");
+        auto* fJobs=freshPage->findChild<QLineEdit*>("jobs");
+        auto* fOut=freshPage->findChild<QPlainTextEdit*>("console");
+        fTc->setCurrentText("tc_sanity");
+        fCases->setText("tc_sanity");
+        fSeeds->setText("101");
+        fJobs->setText("1");
+        fTarget->setCurrentText("all");
+        fMode->setCurrentText("coverage");
+        fStart->click();
+        require(QTest::qWaitFor([&]{ return fStart->isEnabled(); },10000),"fresh restart sim timeout");
+        require(lines("builds")==builds && fOut->toPlainText().contains("$ make sim "),
+                "GUI restart single sim must reuse .uvs-key with 0 recompiles");
+        fTarget->setCurrentText("regress");
+        fStart->click();
+        require(QTest::qWaitFor([&]{ return fStart->isEnabled(); },10000),"fresh restart regress timeout");
+        require(lines("builds")==builds && fOut->toPlainText().contains("SKIP_COMP=1"),
+                "GUI restart regress must reuse .uvs-key with 0 recompiles");
+    }
+
+    // 3. Real-world user-edited Makefile (UNICORE_GIT_ROOT, DPI_SRCS, DEFINES) + complex rtl.f (-v, -y, +libext+, -sverilog, multi-token).
+    const auto origMf=read(sim+"Makefile");
+    const auto origRtlf=read(project+"/rtl/rtl.f");
+    const auto extraDir=project+"/rtl/extra_rtl";
+    const auto libDir=project+"/rtl/lib_cells";
+    require(QDir().mkpath(extraDir) && QDir().mkpath(libDir),"mkdir extra rtl/lib dirs");
+    write(extraDir+"/pkg_extra.sv","package pkg_extra; endpackage\n");
+    write(extraDir+"/sub_cell.v","module sub_cell; endmodule\n");
+    write(libDir+"/cell_a.v","module cell_a; endmodule\n");
+    write(project+"/tb/dpi_ref.c","int dpi_ref(void) { return 0; }\n");
+    auto editedMf=origMf;
+    editedMf.replace("export UNICORE_GIT_ROOT :=","export UNICORE_GIT_ROOT := "+extraDir.toUtf8());
+    editedMf.replace("DPI_SRCS       :=","DPI_SRCS       := ../tb/dpi_ref.c");
+    editedMf.replace("DEFINES        ?=","DEFINES        ?= USER_MACRO=1");
+    write(sim+"Makefile",editedMf);
+    write(project+"/rtl/rtl.f",origRtlf+
+          "\n-sverilog +libext+.v+.sv\n"
+          "-v $UNICORE_GIT_ROOT/sub_cell.v -y ../rtl/lib_cells\n"
+          "$UNICORE_GIT_ROOT/pkg_extra.sv\n");
     ++builds;
-    runStrict("all","normal",builds,"custom-mf-normal-1");
-    runStrict("all","normal",builds,"custom-mf-normal-2");
-    write(sim+"Makefile",mf);
+    runStrict("all","normal",builds,"custom-rtl-normal-1");
+    runStrict("all","normal",builds,"custom-rtl-normal-2");
+    require(output->toPlainText().contains("$ make sim "),"custom-rtl-normal-2 must skip comp");
+    ++builds; // switch from COV=0 to REGRESS_COV=1
+    runStrict("regress","normal",builds,"custom-rtl-regress-1");
+    runStrict("regress","normal",builds,"custom-rtl-regress-2");
+    require(output->toPlainText().contains("SKIP_COMP=1"),"custom-rtl-regress-2 must skip comp");
+    // Modifying DPI C source or -y library file MUST trigger 1 recompile, then 0 on next run.
+    write(project+"/tb/dpi_ref.c","int dpi_ref(void) { return 1; }\n");
+    ++builds;
+    runStrict("all","normal",builds,"dpi-changed-1");
+    runStrict("all","normal",builds,"dpi-changed-2");
+    write(libDir+"/cell_a.v","module cell_a; wire w; endmodule\n");
+    ++builds;
+    runStrict("all","normal",builds,"lib-changed-1");
+    runStrict("all","normal",builds,"lib-changed-2");
+    write(project+"/rtl/rtl.f",origRtlf);
+
+    // 4. Legacy pre-380fbd8 Makefile (has fast00 branch that deletes .uvs-key and invokes $(UVS) directly, NO SKIP_COMP):
+    //    Consecutive single sims AND consecutive regressions MUST STILL NOT recompile on the 2nd run!
+    auto legacyMf=origMf;
+    // Remove SKIP_COMP guards and restore pre-380fbd8 comp rule (fast00 vs else rm -f .uvs-key; $(UVS) $(COMP_OPTS)).
+    const auto allIdx=legacyMf.indexOf("ifeq ($(SKIP_COMP), 1)");
+    const auto compIdx=legacyMf.indexOf("\ncomp:");
+    require(allIdx>=0 && compIdx>allIdx,"locate SKIP_COMP all block");
+    legacyMf.replace(allIdx,compIdx-allIdx,"all: comp\n\t@$(MAKE) --no-print-directory sim\n");
+    legacyMf.replace("ifneq ($(SKIP_COMP), 1)\n","");
+    const auto incIdx=legacyMf.indexOf("INC_DIRS=\"$(INC_DIRS)\"\nendif\n");
+    if (incIdx>=0) legacyMf.replace(incIdx,QByteArray("INC_DIRS=\"$(INC_DIRS)\"\nendif\n").size(),"INC_DIRS=\"$(INC_DIRS)\"\n");
+    const auto compStart=legacyMf.indexOf("\ncomp:\n");
+    const auto runAlias=legacyMf.indexOf("\n# run ");
+    require(compStart>=0 && runAlias>compStart,"locate comp body");
+    const QByteArray oldComp=
+        "\ncomp:\n"
+        "\t@mkdir -p $(LOG_DIR)\n"
+        "ifeq ($(COV), 1)\n"
+        "\t@mkdir -p $(COV_DIR)\n"
+        "\t@rm -rf $(COV_DIR)/uvs.cdb $(COV_DIR)/.comp_base.cdb\n"
+        "endif\n"
+        "ifeq ($(MODE)$(WAVE)$(COV)$(strip $(DPI_SRCS)),fast00)\n"
+        "\t\"$(SVUT)\" uvs compile $(UVS) $(COMP_OPTS)\n"
+        "else\n"
+        "\t@rm -f .uvs-key\n"
+        "\t$(UVS) $(COMP_OPTS)\n"
+        "endif\n"
+        "ifeq ($(COV), 1)\n"
+        "\t@cp -a $(COV_DIR)/uvs.cdb $(COV_DIR)/.comp_base.cdb\n"
+        "endif\n";
+    legacyMf.replace(compStart,runAlias-compStart,oldComp);
+    require(!legacyMf.contains("SKIP_COMP") && legacyMf.contains("fast00"),"legacy Makefile constructed");
+    write(sim+"Makefile",legacyMf);
+    QFile::remove(sim+".uvs-key");
+    ++builds;
+    runStrict("all","normal",builds,"legacy-normal-1");
+    runStrict("all","normal",builds,"legacy-normal-2");
+    require(output->toPlainText().contains("$ make sim "),"legacy-normal-2 must skip comp");
+    ++builds;
+    runStrict("all","debug",builds,"legacy-debug-1");
+    runStrict("all","debug",builds,"legacy-debug-2");
+    require(output->toPlainText().contains("$ make sim "),"legacy-debug-2 must skip comp");
+    ++builds;
+    runStrict("regress","normal",builds,"legacy-regress-1");
+    runStrict("regress","normal",builds,"legacy-regress-2");
+    require(!output->toPlainText().contains("make comp"),"legacy-regress-2 must skip comp");
+    // Restore original Makefile.
+    write(sim+"Makefile",origMf);
 }
 } // namespace
 

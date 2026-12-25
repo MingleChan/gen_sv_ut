@@ -10,56 +10,232 @@ import sys
 
 
 def fingerprint(command):
-    """Cache only the simple file lists and literal includes we can resolve."""
+    """Cache verified file lists, compiler flags, and literal includes."""
+    import shlex
     tool = Path(shutil.which(command[0]) or command[0]).resolve()
     key_cmd = []
     i = 0
     while i < len(command):
-        if command[i] == '-logfile':
+        if command[i] in ('-logfile', '-l'):
             if i + 1 >= len(command):
                 return None
             i += 2
             continue
         key_cmd.append(command[i])
         i += 1
-    h = hashlib.sha256(repr((key_cmd,tool,tool.stat().st_mtime_ns,tool.stat().st_size)).encode())
+    h = hashlib.sha256(repr((key_cmd, tool, tool.stat().st_mtime_ns, tool.stat().st_size)).encode())
+    makefile = Path('Makefile')
+    if makefile.is_file():
+        h.update(hashlib.sha256(makefile.read_bytes()).digest())
     inc = [Path.cwd()]
     queue = []
-    for i, arg in enumerate(command):
-        if arg == '-include':
-            inc.append(Path(command[i+1]))
-        if arg != '-filelist':
-            continue
-        listing = Path(command[i+1]).read_bytes()
-        h.update(listing)
-        for raw in listing.decode().splitlines():
-            line = raw.strip()
-            if not line or line.startswith(('//','+define+')):
+    lib_dirs = []
+    lib_exts = set()
+    seen_lists = set()
+
+    def expand_env(text):
+        if '$' not in text:
+            return text
+        def repl(m):
+            name = m.group(1) or m.group(2) or m.group(3)
+            if name not in os.environ:
+                raise KeyError(name)
+            return os.environ[name]
+        try:
+            out = re.sub(r'\$\{([A-Za-z_]\w*)\}|\$\(([A-Za-z_]\w*)\)|\$([A-Za-z_]\w*)', repl, text)
+        except KeyError:
+            return None
+        return None if '$' in out else out
+
+    def parse_filelist(raw_path, relative_to_list):
+        path = Path(raw_path).resolve()
+        base = path.parent if relative_to_list else Path.cwd()
+        key = (path, base)
+        if key in seen_lists:
+            return True
+        seen_lists.add(key)
+        listing = path.read_bytes()
+        h.update(str(path).encode() + b'\0' + hashlib.sha256(listing).digest())
+        text = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), listing.decode(), flags=re.S)
+        for raw in text.splitlines():
+            line = re.sub(r'(^|\s)//.*$', '', raw).strip()
+            if not line or line.startswith('#'):
                 continue
-            if line.startswith('+incdir+'):
-                inc.extend(map(Path,line[8:].split('+')))
-            elif line.startswith(('+','-')) or '$' in line:
+            if not line.startswith(('-', '+')):
+                whole_exp = expand_env(line)
+                if whole_exp is None:
+                    return False
+                whole_path = base / whole_exp.strip('"')
+                if whole_path.is_file():
+                    if whole_exp != line:
+                        h.update(whole_exp.encode() + b'\0')
+                    queue.append(whole_path)
+                    continue
+            raw_tokens = shlex.split(line, comments=False)
+            tokens = []
+            for rt in raw_tokens:
+                exp = expand_env(rt)
+                if exp is None:
+                    return False
+                if exp != rt:
+                    h.update(exp.encode() + b'\0')
+                tokens.append(exp)
+            k = 0
+            while k < len(tokens):
+                tok = tokens[k]
+                if tok.startswith('#') or tok.startswith('//'):
+                    break
+                if tok.startswith('+define+'):
+                    k += 1
+                    continue
+                if tok.startswith('+incdir+'):
+                    inc.extend(base / p for p in tok[8:].split('+') if p)
+                    k += 1
+                    continue
+                if tok.startswith('+libext+'):
+                    lib_exts.update(p for p in tok[8:].split('+') if p)
+                    k += 1
+                    continue
+                if tok in ('-f', '-F', '-filelist'):
+                    if k + 1 >= len(tokens) or not parse_filelist(base / tokens[k + 1], tok == '-F'):
+                        return False
+                    k += 2
+                    continue
+                if tok in ('-include', '-incdir'):
+                    if k + 1 >= len(tokens):
+                        return False
+                    inc.append(base / tokens[k + 1])
+                    k += 2
+                    continue
+                if tok == '-v':
+                    if k + 1 >= len(tokens):
+                        return False
+                    queue.append(base / tokens[k + 1])
+                    k += 2
+                    continue
+                if tok == '-y':
+                    if k + 1 >= len(tokens):
+                        return False
+                    lib_dirs.append(base / tokens[k + 1])
+                    k += 2
+                    continue
+                if tok in ('-sv', '-sverilog', '-v2005', '+v2k', '-ddb', '-usdbon', '-kdb', '-full64',
+                           '-debug_pp', '-debug_all', '-q', '-quiet', '+notimingchecks', '+nospecify') or \
+                   tok.startswith(('-debug_access+', '-timescale=', '+systemverilogext+', '+verilog2001ext+', '+lint=')):
+                    k += 1
+                    continue
+                if tok in ('-top', '-define', '-timescale', '-cov', '-covdir', '-work', '-CFLAGS', '-LDFLAGS'):
+                    if k + 1 >= len(tokens):
+                        return False
+                    k += 2
+                    continue
+                if tok.startswith(('+', '-')):
+                    return False
+                queue.append(base / tok)
+                k += 1
+        return True
+
+    i = 1
+    while i < len(key_cmd):
+        arg = key_cmd[i]
+        if arg in ('-include', '-incdir'):
+            if i + 1 >= len(key_cmd):
                 return None
-            else:
-                queue.append(Path(line.strip('"')))
+            exp = expand_env(key_cmd[i + 1])
+            if exp is None:
+                return None
+            inc.append(Path(exp))
+            i += 2
+        elif arg in ('-filelist', '-f', '-F'):
+            if i + 1 >= len(key_cmd):
+                return None
+            exp = expand_env(key_cmd[i + 1])
+            if exp is None or not parse_filelist(exp, arg == '-F'):
+                return None
+            i += 2
+        elif arg == '-v':
+            if i + 1 >= len(key_cmd):
+                return None
+            exp = expand_env(key_cmd[i + 1])
+            if exp is None:
+                return None
+            queue.append(Path(exp))
+            i += 2
+        elif arg == '-y':
+            if i + 1 >= len(key_cmd):
+                return None
+            exp = expand_env(key_cmd[i + 1])
+            if exp is None:
+                return None
+            lib_dirs.append(Path(exp))
+            i += 2
+        elif arg.startswith('+incdir+'):
+            exp = expand_env(arg)
+            if exp is None:
+                return None
+            inc.extend(Path(p) for p in exp[8:].split('+') if p)
+            i += 1
+        elif arg.startswith('+libext+'):
+            exp = expand_env(arg)
+            if exp is None:
+                return None
+            lib_exts.update(p for p in exp[8:].split('+') if p)
+            i += 1
+        elif arg.startswith('+define+'):
+            if expand_env(arg) is None:
+                return None
+            i += 1
+        elif arg in ('-top', '-define', '-timescale', '-cov', '-covdir', '-work', '-CFLAGS', '-LDFLAGS'):
+            if i + 1 >= len(key_cmd):
+                return None
+            i += 2
+        elif arg in ('-sv', '-sverilog', '-v2005', '+v2k', '-ddb', '-usdbon', '-kdb', '-full64',
+                     '-debug_pp', '-debug_all', '-q', '-quiet', '+notimingchecks', '+nospecify') or \
+             arg.startswith(('-debug_access+', '-timescale=', '+systemverilogext+', '+verilog2001ext+', '+lint=')):
+            i += 1
+        elif not arg.startswith(('+', '-')):
+            exp = expand_env(arg)
+            if exp is None or not Path(exp).is_file():
+                return None
+            queue.append(Path(exp))
+            i += 1
+        else:
+            return None
+    for d in lib_dirs:
+        rd = d.resolve()
+        if not rd.is_dir():
+            return None
+        exts = lib_exts or {'.v', '.sv', '.vh', '.svh'}
+        for entry in sorted(rd.iterdir()):
+            if entry.is_file() and entry.suffix in exts:
+                queue.append(entry)
     if not queue:
         return None
     seen = set()
     while queue:
-        path = queue.pop().absolute()
+        path = queue.pop().resolve()
         if path in seen:
             continue
         seen.add(path)
         data = path.read_bytes()
-        h.update(str(path).encode()+b'\0'+hashlib.sha256(data).digest())
-        for operand in re.findall(r'(?m)^[ \t]*`include[ \t]+([^\n]+)',data.decode()):
-            match = re.match(r'"([^"]+)"',operand)
+        h.update(str(path).encode() + b'\0' + hashlib.sha256(data).digest())
+        if path.suffix in ('.c', '.cc', '.cpp', '.cxx', '.so', '.a', '.o'):
+            continue
+        for operand in re.findall(r'(?m)^[ \t]*`include[ \t]+([^\n]+)', data.decode()):
+            if operand.startswith('<'):
+                continue
+            match = re.match(r'"([^"]+)"', operand)
             if not match:
                 return None
-            sources = {p.resolve() for d in [path.parent,*inc] if (p:=d/match[1]).is_file()}
-            if len(sources) != 1:
+            resolved = None
+            for d in [path.parent, *inc]:
+                cand = d / match[1]
+                if cand.is_file():
+                    resolved = cand.resolve()
+                    break
+            if resolved is None:
                 return None
-            queue.extend(sources)
+            queue.append(resolved)
     return h.hexdigest()
 
 

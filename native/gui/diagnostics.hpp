@@ -51,8 +51,9 @@ struct RunRecord {
     QString runId, evidenceDir, revision, parentEvidenceRun, evidenceRevision;
     QHash<QString,QByteArray> logDigests;
     QList<Issue> issues;
+    int mismatchCount=0;
     QString channel, inputs;
-    bool failed=false, limited=false;
+    bool failed=false, limited=false, issuesCompacted=false;
     void parse(QStringView line,int number=0);
     void parse(const QString& line,int number=0) { parse(QStringView(line),number); }
     void syncSummary();

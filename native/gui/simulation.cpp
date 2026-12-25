@@ -86,10 +86,55 @@ QString buildNotice(const QString& target,const QString& mode) {
 
 struct Build {
     std::string inputs, binary;
+    bool wantWave=false, wantCov=false;
+    bool artifactsReady=false;
+    bool stampValid=false;
+    bool supportsSkipComp=false;
+    QString mode;
+    QString regressTop, regressFailPattern;
     std::string key() const {
         return inputs.empty() || binary.empty() ? std::string{} : inputs+binary;
     }
 };
+
+svut::sim::Args parseShellWords(const QString& line) {
+    svut::sim::Args out;
+    QString cur;
+    bool inToken=false;
+    QChar quote;
+    for (int i=0;i<line.size();++i) {
+        const QChar c=line[i];
+        if (!quote.isNull()) {
+            if (c==quote) { quote=QChar(); continue; }
+            if (quote==u'"' && c==u'\\' && i+1<line.size()) { cur+=line[++i]; continue; }
+            cur+=c;
+            continue;
+        }
+        if (c==u' ' || c==u'\t' || c==u'\r') {
+            if (inToken) { out.push_back(cur.toStdString()); cur.clear(); inToken=false; }
+            continue;
+        }
+        inToken=true;
+        if (c==u'\'' || c==u'"') { quote=c; continue; }
+        if (c==u'\\' && i+1<line.size()) { cur+=line[++i]; continue; }
+        cur+=c;
+    }
+    if (inToken) out.push_back(cur.toStdString());
+    return out;
+}
+
+bool requiredBuildArtifactsExist(const QString& simDir,bool wantWave,bool wantCov) {
+    if (wantWave) {
+        const bool hasDb=!QDir(simDir).entryInfoList({"*.db","*.ddb"},
+            QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot).isEmpty();
+        if (!hasDb) return false;
+    }
+    if (wantCov) {
+        if (!QFileInfo::exists(simDir+"/cov/uvs.cdb") ||
+            !QFileInfo::exists(simDir+"/cov/.comp_base.cdb")) return false;
+    }
+    return true;
+}
 
 // Only infer the command for the exact bundled normal-mode recipe. Any
 // custom rules or untracked compile switches must go back through make all.
@@ -110,7 +155,118 @@ Build inspectBuild(const QString& root) try {
     const auto cwd=sv::path_from_utf8(dir.toStdString());
     const auto key=fingerprint(cwd,{"uvs","-filelist","../rtl/rtl.f","-filelist","../tb/tb.f"});
     if (key.empty()) return {};
-    return {key,executable_id(cwd/"uvsim")};
+    Build out;
+    out.inputs=key;
+    out.binary=executable_id(cwd/"uvsim");
+    out.artifactsReady=true;
+    out.mode="normal";
+    return out;
+} catch (const std::exception&) { return {}; }
+
+QString resolveProgramFromEnv(const QString& program,const QProcessEnvironment& env) {
+    if (QFileInfo(program).isAbsolute() || program.contains('/') || program.contains('\\')) return program;
+    const auto paths=env.value("PATH").split(QDir::listSeparator(),Qt::SkipEmptyParts);
+    for (const auto& dir : paths) {
+        const QString cand=QDir(dir).filePath(program);
+        const QFileInfo info(cand);
+        if (info.isFile() && info.isExecutable()) return cand;
+    }
+    return program;
+}
+
+// Inspect any sim/Makefile (stock, edited, or legacy pre-380fbd8) via `make -n comp`
+// to extract the exact expanded UVS compile command and verify .uvs-key + artifacts.
+Build inspectMakeBuild(const QString& root,const QProcessEnvironment& env,
+                       const QString& mode,bool wantWave,bool wantCov) try {
+    using namespace svut::sim;
+    const QString simDir=root+"/sim";
+    QFile mf(simDir+"/Makefile");
+    if (!mf.open(QIODevice::ReadOnly)) return {};
+    const QString makeText=QString::fromUtf8(mf.readAll());
+    if (!makeText.contains(QLatin1String("uvs"),Qt::CaseInsensitive)) return {};
+    if (makeText.contains(QLatin1String("SKIP_COMP")) && !QFileInfo(simDir+"/uvsim").isExecutable()) return {};
+
+    EnvMap extraEnv;
+    for (const auto& k : env.keys())
+        extraEnv[k.toStdString()]=env.value(k).toStdString();
+    QString topName, failPattern="(\\[FAIL\\]|\\[ERROR\\]|TEST_FAIL|assert on)";
+    static const QRegularExpression exportRe(R"(^\s*export\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?::=|\?=|=)\s*(.*)$)");
+    static const QRegularExpression topRe(R"(^\s*TOP\s*(?::=|\?=|=)\s*(\S+))");
+    static const QRegularExpression failRe(R"(^\s*FAIL_PATTERN\s*(?::=|\?=|=)\s*(.+)$)");
+    for (const auto& rawLine : makeText.split('\n')) {
+        const auto line=rawLine.trimmed();
+        if (line.isEmpty() || line.startsWith('#')) continue;
+        if (const auto m=exportRe.match(line); m.hasMatch()) {
+            const auto var=m.captured(1).toStdString();
+            const auto val=m.captured(2).trimmed();
+            if (!val.isEmpty() && !val.contains('$')) extraEnv[var]=val.toStdString();
+        } else if (topName.isEmpty()) {
+            if (const auto m=topRe.match(line); m.hasMatch()) topName=m.captured(1).trimmed();
+        }
+        if (const auto m=failRe.match(line); m.hasMatch()) {
+            const auto pat=m.captured(1).trimmed();
+            if (!pat.isEmpty()) failPattern=pat;
+        }
+    }
+
+    QProcess dryRun;
+    dryRun.setWorkingDirectory(simDir);
+    dryRun.setProcessEnvironment(env);
+    dryRun.setProcessChannelMode(QProcess::MergedChannels);
+    const QString makeExe=resolveProgramFromEnv(QStringLiteral("make"),env);
+    dryRun.start(makeExe,{"--no-print-directory","-n","comp","MODE="+mode,
+                          "WAVE="+QString::number(wantWave),"COV="+QString::number(wantCov),
+                          "LOG_DIR=log"});
+    if (!dryRun.waitForFinished(5000) || dryRun.exitStatus()!=QProcess::NormalExit || dryRun.exitCode()!=0)
+        return {};
+    const QString dryOut=QString::fromUtf8(dryRun.readAllStandardOutput());
+    Args uvsArgs;
+    for (const auto& rawLine : dryOut.split('\n')) {
+        const auto line=rawLine.trimmed();
+        if (line.isEmpty()) continue;
+        const auto tokens=parseShellWords(line);
+        if (tokens.size()<2) continue;
+        bool matched=false;
+        for (size_t i=0;i+2<tokens.size();++i) {
+            if (tokens[i]=="uvs" && tokens[i+1]=="compile") {
+                uvsArgs.assign(tokens.begin()+ptrdiff_t(i+2),tokens.end());
+                matched=true;
+                break;
+            }
+        }
+        if (matched) break;
+        if (tokens.size()>=3 && QString::fromStdString(tokens[1]).endsWith("uvs_tools.py")) {
+            uvsArgs.assign(tokens.begin()+2,tokens.end());
+            break;
+        }
+        const auto base=QFileInfo(QString::fromStdString(tokens[0])).fileName();
+        const bool hasCompFlag=std::any_of(tokens.begin()+1,tokens.end(),[](const std::string& a){
+            return a=="-filelist" || a=="-f" || a=="-F" || a=="-top";
+        });
+        if (hasCompFlag && (base=="uvs" || base.contains("uvs") || tokens[0].find("uvs")!=std::string::npos ||
+                            QFileInfo(simDir+"/"+QString::fromStdString(tokens[0])).isExecutable())) {
+            uvsArgs=tokens;
+            break;
+        }
+    }
+    if (uvsArgs.empty()) return {};
+    const auto cwd=sv::path_from_utf8(simDir.toStdString());
+    const auto key=fingerprint(cwd,uvsArgs,extraEnv);
+    if (key.empty()) return {};
+    const auto binary=executable_id(cwd/"uvsim");
+    const bool ready=requiredBuildArtifactsExist(simDir,wantWave,wantCov);
+    Build out;
+    out.inputs=key;
+    out.binary=binary;
+    out.wantWave=wantWave;
+    out.wantCov=wantCov;
+    out.artifactsReady=ready;
+    out.stampValid=!binary.empty() && ready && stamp_matches(cwd,key,binary);
+    out.supportsSkipComp=makeText.contains("SKIP_COMP");
+    out.mode=mode;
+    out.regressTop=topName;
+    out.regressFailPattern=failPattern;
+    return out;
 } catch (const std::exception&) { return {}; }
 
 class Session final : public QWidget {
@@ -128,6 +284,7 @@ public:
     std::function<void(bool)> failures;
     QStringDecoder decoder{QStringDecoder::Utf8};
     Build compiling;
+    Build pendingStamp;
     QStringList afterCompile;
     struct ReplayQueue {
         QList<RunPair> pairs;
@@ -1639,6 +1796,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             output->refreshSummary();
         }
         compiling={};
+        dialog.pendingStamp={};
         afterCompile.clear();
         if (!text.startsWith("执行完成") && dialog.executionStage!="sim" &&
             dialog.executionStage!="gui" && dialog.executionStage!="cov_gui" && dialog.executionStage!="report")
@@ -1770,7 +1928,23 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         });
         watch->setFuture(QtConcurrent::run(inspectBuild,projectRoot));
     };
-    auto launch=[=,&dialog,&last,&decoder,&replay,&proc](const QStringList& args,QString note=QString()){
+    auto checkStrict=[=,&dialog](const QProcessEnvironment& env,const QString& modeName,bool wantWave,bool wantCov,auto done){
+        auto watch=new QFutureWatcher<Build>(&dialog);
+        dialog.checking=watch;
+        cancel->setEnabled(true);
+        state->setText("正在核对编译输入和产物…");
+        QObject::connect(watch,&QFutureWatcher<Build>::finished,&dialog,[=,&dialog]{
+            watch->deleteLater();
+            if (dialog.checking!=watch) return;
+            dialog.checking=nullptr;
+            cancel->setEnabled(false);
+            done(watch->result());
+        });
+        watch->setFuture(QtConcurrent::run(inspectMakeBuild,projectRoot,env,modeName,wantWave,wantCov));
+    };
+    auto launch=[=,&dialog,&last,&decoder,&replay,&proc](const QStringList& args,QString note=QString(),
+                                                         QString program=QStringLiteral("make"),
+                                                         QString stageOverride=QString()){
         // The displayed command must match the actual target, including
         // fallback to all. Never pass the display string through a shell.
         auto display=args;
@@ -1781,7 +1955,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             arg.insert(arg.startsWith('/') || QDir::isAbsolutePath(arg) || key<0?0:key+1,'"');
             arg+='"';
         }
-        const auto cmd="make "+display.join(" ");
+        const QString displayProg=program=="make"?QStringLiteral("make"):QFileInfo(program).fileName();
+        const auto cmd=displayProg+" "+display.join(" ");
         if (last.command.isEmpty()) {
             last.command=cmd;
             output->begin();
@@ -1791,18 +1966,19 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         }
         if (!note.isEmpty()) output->feed(note+"\n");
         decoder.resetState();
-        state->setText(replay.pairs.empty() ? "运行中    make "+args.first() :
+        const QString stage=stageOverride.isEmpty()?args.first():stageOverride;
+        state->setText(replay.pairs.empty() ? "运行中    make "+stage :
                        QString("正在调试    %1 / %2").arg(replay.started).arg(replay.pairs.size()));
-        dialog.executionStage=args.first();
+        dialog.executionStage=stage;
         updateExecution();
 #ifdef Q_OS_UNIX
-        const bool viewerTarget=args.first()=="gui" || args.first()=="cov_gui";
+        const bool viewerTarget=program=="make" && (args.first()=="gui" || args.first()=="cov_gui");
         proc.setChildProcessModifier([viewerTarget]{
             if (viewerTarget) ::signal(SIGPIPE,SIG_IGN);
             if (::setpgid(0,0)!=0) ::_exit(126);
         });
 #endif
-        proc.start("make",args);
+        proc.start(resolveProgramFromEnv(program,proc.processEnvironment()),args);
     };
     runNext=[=,&last,&replay,&dialog]{
         dialog.clock.restart();
@@ -1915,7 +2091,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             finish("无法启动 make    "+proc.errorString());
         }
     });
-    QObject::connect(&proc,&QProcess::finished,&dialog,[=,&dialog,&last,&compiling,&afterCompile](int rc,QProcess::ExitStatus how){
+    QObject::connect(&proc,&QProcess::finished,&dialog,[=,&dialog,&last,&compiling,&afterCompile,&proc](int rc,QProcess::ExitStatus how){
         drain();
         if (!dialog.stopping) dialog.exitCode=how==QProcess::NormalExit?rc:-1;
         if (!dialog.stopping && how==QProcess::NormalExit && !rc && !compiling.inputs.empty()) {
@@ -1925,21 +2101,43 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
 #endif
             output->feed("\n");
             if (!last.failed) {
-                check([=,&dialog,&last,&compiling,&afterCompile](const Build& built) {
+                auto verifyDone=[=,&dialog,&last,&compiling,&afterCompile](const Build& built) {
                     if (built.inputs!=compiling.inputs || built.binary.empty() ||
                         (built.binary==compiling.binary && !dialog.reusedBuild)) {
                         output->feed("编译期间输入发生变化，或未生成新的可执行文件。请核对后重新编译。\n");
                         output->finish();
                         return finish("编译核验失败");
                     }
+                    if (strict && !built.stampValid && built.artifactsReady) {
+                        const auto cwd=sv::path_from_utf8((projectRoot+"/sim").toStdString());
+                        svut::sim::write_stamp(cwd,built.inputs,built.binary);
+                    }
                     compiling={};
                     last.normalBuild=built.key();
                     if (!afterCompile.isEmpty()) return launch(afterCompile);
                     output->finish();
                     finish("执行完成");
-                });
+                };
+                if (strict) {
+                    checkStrict(proc.processEnvironment(),compiling.mode,compiling.wantWave,compiling.wantCov,verifyDone);
+                } else {
+                    check(verifyDone);
+                }
                 return;
             }
+        }
+        if (strict && !dialog.stopping && how==QProcess::NormalExit && !dialog.pendingStamp.inputs.empty()) {
+            const auto expected=std::move(dialog.pendingStamp);
+            dialog.pendingStamp={};
+            const auto built=inspectMakeBuild(projectRoot,proc.processEnvironment(),expected.mode,
+                                              expected.wantWave,expected.wantCov);
+            if (built.inputs==expected.inputs && !built.binary.empty() && built.artifactsReady &&
+                !built.stampValid && (built.binary!=expected.binary || rc==0 || last.regression.completed>0)) {
+                const auto cwd=sv::path_from_utf8((projectRoot+"/sim").toStdString());
+                svut::sim::write_stamp(cwd,built.inputs,built.binary);
+            }
+        } else {
+            dialog.pendingStamp={};
         }
         output->finish();
         if (dialog.stopping) return;
@@ -2221,11 +2419,81 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         if (dialog.updatePrimary) dialog.updatePrimary();
         if (onBusy) onBusy(true);
         if (strict) refreshQueue();
-        // Always directly launch regression and tool targets via sim/Makefile without fingerprint checks.
-        if (t=="regress" || (t!="all" && t!="sim" && t!="comp")) {
-            if (t!="regress") last.normalBuild=std::move(proof);
+        if (t!="regress" && t!="all" && t!="sim" && t!="comp") {
+            last.normalBuild=std::move(proof);
             return launch(args);
         }
+
+        if (strict) {
+            const auto selectedMode=mode->currentText();
+            const bool wantWave=t=="regress"?wave->isChecked():(selectedMode=="debug");
+            const bool wantCov=t=="regress"?cov->isChecked():(selectedMode=="coverage");
+            if (t=="regress") {
+                checkStrict(env,selectedMode,wantWave,wantCov,[=,&dialog,&last,&proc](const Build& current) {
+                    if (current.inputs.empty()) return launch(args);
+                    if (current.stampValid) {
+                        if (current.supportsSkipComp) {
+                            auto next=args;
+                            next<<"SKIP_COMP=1";
+                            return launch(next,"已核对编译输入与产物未变化，跳过编译直接回归。");
+                        }
+                        if (!current.regressTop.isEmpty()) {
+                            auto runEnv=env;
+                            runEnv.insert("SVUT_WAVE_DIR","wave/"+evidenceDir);
+                            proc.setProcessEnvironment(runEnv);
+                            QDir().mkpath(projectRoot+"/sim/log/"+evidenceDir);
+                            const auto txn=argument(args,"TXN_NUM").isEmpty()?QStringLiteral("100"):argument(args,"TXN_NUM");
+                            const QStringList directArgs{
+                                "uvs","regress","make","log/"+evidenceDir,current.regressTop,
+                                argument(args,"REGRESS_JOBS"),argument(args,"REGRESS_TCS"),
+                                argument(args,"REGRESS_SEEDS"),QString::number(wantWave),
+                                QString::number(wantCov),txn,current.regressFailPattern
+                            };
+                            return launch(directArgs,"已核对编译输入与产物未变化，跳过编译直接回归。",
+                                          bundledCli(),QStringLiteral("regress"));
+                        }
+                    }
+                    dialog.pendingStamp=current;
+                    launch(args);
+                });
+                return;
+            }
+            const auto fallback=[=]{
+                auto command=args;
+                if (t=="sim") command[0]="all";
+                launch(command,t=="sim" ? "先由 make all 核对编译产物。" : "");
+            };
+            checkStrict(env,selectedMode,wantWave,wantCov,
+                [=,&dialog,&last,&afterCompile,&compiling,proof=std::move(proof)](const Build& current) {
+                if (current.inputs.empty()) return fallback();
+                auto next=args;
+                if (t!="comp") {
+                    next[0]="sim";
+                    const bool reusable=current.stampValid ||
+                        (!proof.empty() && proof==current.key() && current.artifactsReady);
+                    if (reusable) {
+                        last.normalBuild=current.key();
+                        return launch(next,"已核对编译输入与产物未变化，跳过编译直接仿真。");
+                    }
+                    afterCompile=next;
+                } else if (current.stampValid && !current.supportsSkipComp) {
+                    // Legacy Makefile comp would wipe .uvs-key and recompile unconditionally; reuse directly.
+                    last.normalBuild=current.key();
+                    output->begin();
+                    output->feed("UVS inputs unchanged, reusing uvsim\n");
+                    output->finish();
+                    return finish("执行完成",true);
+                }
+                compiling=current;
+                dialog.reusedBuild=false;
+                dialog.reuseProbeTail.clear();
+                next[0]="comp";
+                launch(next,t=="sim" ? "未找到匹配的编译产物，先编译再仿真。" : "");
+            });
+            return;
+        }
+
+        if (t=="regress") return launch(args);
 
         // Normal mode goes through the native compiler cache. Wave and
         // coverage builds also require databases we cannot certify here.

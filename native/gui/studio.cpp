@@ -492,4 +492,32 @@ void TimingView::paintEvent(QPaintEvent*) {
              .arg(cursor).arg(cursor<beats?"首拍 / 输入有效":"输入窗口外",outputs.contains(cursor)?"预期输出比对":"无预期输出"),
              muted,Qt::AlignLeft,false);
 }
+
+bool shouldSuppressQtMessage(QtMsgType type, const QString& message) {
+    if (type==QtCriticalMsg || type==QtFatalMsg) return false;
+    return message.contains(QLatin1String("failed to get the current screen resources"),Qt::CaseInsensitive) ||
+           message.contains(QLatin1String("in the posix collation implementation"),Qt::CaseInsensitive);
+}
+
+namespace {
+QtMessageHandler gPreviousQtMessageHandler=nullptr;
+bool gQtMessageFilterInstalled=false;
+void studioQtMessageHandler(QtMsgType type,const QMessageLogContext& ctx,const QString& msg) {
+    if (shouldSuppressQtMessage(type,msg)) return;
+    if (gPreviousQtMessageHandler) {
+        gPreviousQtMessageHandler(type,ctx,msg);
+    } else {
+        const QByteArray formatted=qFormatLogMessage(type,ctx,msg).toLocal8Bit();
+        std::fwrite(formatted.constData(),1,size_t(formatted.size()),stderr);
+        std::fputc('\n',stderr);
+        std::fflush(stderr);
+    }
+}
+} // namespace
+
+void installQtMessageFilter() {
+    if (gQtMessageFilterInstalled) return;
+    gQtMessageFilterInstalled=true;
+    gPreviousQtMessageHandler=qInstallMessageHandler(studioQtMessageHandler);
+}
 }

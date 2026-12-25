@@ -1,4 +1,5 @@
 #include "gui/diagnostics.hpp"
+#include "gui/table_widths.hpp"
 #include <QTest>
 #include <QStringDecoder>
 
@@ -358,7 +359,95 @@ int main(int argc,char** argv) {
     visible.openSelectedLogFile();
     CHECK(searchVerified);
 
+    // Issue 3 acceptance: onlyDiff in Run failure card must always show [DIFF] items:
+    // (a) Live stream with >2000 preceding warnings/errors (rowLimit starvation) + real dut_scb format + ANSI/EXP=
+    cleared={};
+    cleared.command="make all MODE=normal TC=tc_diff_stress SEED=101";
+    cleared.testcase="tc_diff_stress";
+    cleared.seed="101";
+    visible.begin();
+    // Simulate TableWidths attached while 0 diffs exist (columns 1, 2, 3 initially hidden).
+    auto* diagPolicy=TableWidths::lookup(issues);
+    if (!diagPolicy) diagPolicy=TableWidths::attach(issues,issues->header(),false,true);
+    diagPolicy->configure("diagnostics",{"source","name","expected","actual","message"},false);
+    QString manyWarns;
+    manyWarns.reserve(2200*36);
+    for (int i=0;i<2200;++i) manyWarns+=QString("Warning: rtl signal warn #%1\n").arg(i);
+    visible.feed(manyWarns);
+    visible.feed("========================================================================\n"
+                 "  [SCB MISMATCH][ch=default] RM txn_id=9 (@ 100ns) vs DUT out_seq=9 (@ 110ns)\n"
+                 "------------------------------------------------------------------------\n"
+                 "  Trigger Input Snapshot : { din=0x5 }\n"
+                 "------------------------------------------------------------------------\n"
+                 "  [DIFF] dout                 | EXP: 0x6 | ACT: 0x5\n"
+                 "  \x1b[31m[DIFF] valid | EXP=1 | ACT=0\x1b[0m\n"
+                 "  [TB_TOP] SIMULATION FAIL\n");
+    visible.finish();
+    // Simulate resize / narrow->wide TableWidths layout refresh: cols 1, 2, 3 must NOT be re-hidden!
+    diagPolicy->configure("diagnostics",{"source","name","expected","actual","message"},true);
+    QTest::qWait(40);
+    auto* onlyDiff=visible.findChild<QCheckBox*>("onlyDiff");
+    CHECK(onlyDiff && onlyDiff->isVisible());
+    CHECK(!issues->isColumnHidden(1) && !issues->isColumnHidden(2) && !issues->isColumnHidden(3));
+    onlyDiff->setChecked(true);
+    QTest::qWait(20);
+    QStringList visibleDiffSignals;
+    int hiddenNonDiff=0;
+    for (int i=0;i<issues->topLevelItemCount();++i) {
+        auto* item=issues->topLevelItem(i);
+        if (!item->isHidden()) visibleDiffSignals<<item->text(1)+"="+item->text(2)+"/"+item->text(3);
+        else ++hiddenNonDiff;
+    }
+    CHECK(visibleDiffSignals.contains("dout=0x6/0x5") && visibleDiffSignals.contains("valid=1/0") &&
+          visibleDiffSignals.size()==2 && hiddenNonDiff>0);
+    CHECK(!issues->isColumnHidden(1) && !issues->isColumnHidden(2) && !issues->isColumnHidden(3));
+    // Toggling onlyDiff off and back on must consistently show diff rows.
+    onlyDiff->setChecked(false);
+    QTest::qWait(20);
+    onlyDiff->setChecked(true);
+    QTest::qWait(20);
+    int visibleCountAfterToggle=0;
+    for (int i=0;i<issues->topLevelItemCount();++i)
+        if (!issues->topLevelItem(i)->isHidden()) ++visibleCountAfterToggle;
+    CHECK(visibleCountAfterToggle==2);
+
+    // (b) Large (>600 KiB, exceeding tailLimit 512 KiB) disk log with early [DIFF] + parallel regression
+    //     where live stdout has 0 [DIFF] lines: checking onlyDiff auto-selects failed row and displays early [DIFF]!
+    const auto bigLogPath=temp.filePath("sim/log/sim_tc_big_101.log");
+    {
+        QFile big(bigLogPath);
+        CHECK(big.open(QIODevice::WriteOnly));
+        big.write("  [SCB MISMATCH][ch=pipe] RM txn_id=3 (@ 30ns) vs DUT out_seq=3 (@ 40ns)\n"
+                  "  Trigger Input Snapshot : { a=0x10 }\n"
+                  "  [DIFF] dout | EXP: 0xaa | ACT: 0xbb\n");
+        const QByteArray pad(120,'x');
+        for (int i=0;i<5000;++i) big.write("[INFO] filler line "+pad+"\n");
+        big.write("  [TB_TOP] SIMULATION FAIL\n");
+    }
+    CHECK(QFileInfo(bigLogPath).size()>550*1024);
+    cleared={};
+    cleared.command="make regress REGRESS_JOBS=4";
+    cleared.regression.requested=true;
+    cleared.regression.total=1;
+    visible.begin();
+    // Parallel regression stdout has only verdict line, no [DIFF] lines!
+    visible.feed("  tc_big                   SEED=101        : FAIL\n");
+    visible.finish();
+    QTest::qWait(30);
+    CHECK(results->topLevelItemCount()==1 && results->currentItem()==nullptr);
+    onlyDiff->setChecked(true);
+    QTest::qWait(30);
+    CHECK(results->currentItem()==results->topLevelItem(0));
+    CHECK(!issues->isColumnHidden(1) && !issues->isColumnHidden(2) && !issues->isColumnHidden(3));
+    bool foundEarlyBigDiff=false;
+    for (int i=0;i<issues->topLevelItemCount();++i) {
+        auto* item=issues->topLevelItem(i);
+        if (!item->isHidden() && item->text(1)=="dout" && item->text(2)=="0xaa" && item->text(3)=="0xbb")
+            foundEarlyBigDiff=true;
+    }
+    CHECK(foundEarlyBigDiff);
+
     if (const auto captures=qEnvironmentVariable("SVUT_RUN_OUTPUT_SHOTS");!captures.isEmpty())
         CHECK(visible.grab().save(captures+"/run-output-live-diagnostic.png"));
-    qInfo()<<"S8 output: 10000 lines; raw tail, split UTF-8/verdict, parser and disk parity; one console; scroll and evidence controls pass";
+    qInfo()<<"S8 output & Issue 3 onlyDiff acceptance passed";
 }

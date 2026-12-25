@@ -124,8 +124,13 @@ endif
 # ==============================================================================
 .PHONY: all comp sim run regress report wave gui cov_gui clean
 
+ifeq ($(SKIP_COMP), 1)
+all:
+	@$(MAKE) --no-print-directory sim
+else
 all: comp
 	@$(MAKE) --no-print-directory sim
+endif
 
 comp:
 	@mkdir -p $(LOG_DIR)
@@ -176,11 +181,13 @@ endif
 # 一次编译，按 REGRESS_TCS x REGRESS_SEEDS 执行多用例多种子回归
 regress:
 	@case "$(REGRESS_JOBS)" in [1-9]|[1-5][0-9]|6[0-4]) ;; *) echo "REGRESS_JOBS 必须是 1 到 64 的整数"; exit 2;; esac
+ifneq ($(SKIP_COMP), 1)
 	@$(MAKE) --no-print-directory comp \
 		WAVE="$(REGRESS_WAVE)" \
 		COV="$(REGRESS_COV)" \
 		DEFINES="$(DEFINES)" \
 		INC_DIRS="$(INC_DIRS)"
+endif
 	@$(PYTHON) -u uvs_tools.py regress "$(MAKE)" "$(LOG_DIR)" "$(TOP)" \
 		"$(REGRESS_JOBS)" "$(REGRESS_TCS)" "$(REGRESS_SEEDS)" \
 		"$(REGRESS_WAVE)" "$(REGRESS_COV)" "$(strip $(TXN_NUM))" '$(FAIL_PATTERN)'

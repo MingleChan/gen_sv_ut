@@ -1,4 +1,5 @@
 #include "gui/window.hpp"
+#include "gui/studio.hpp"
 #include <QApplication>
 #include <QTimer>
 #include <QWindow>
@@ -6,6 +7,7 @@
 #include <QCommandLineParser>
 
 int main(int argc, char** argv) {
+    svut::desktop::installQtMessageFilter();
     QApplication app(argc,argv);
     app.setApplicationName("gen_sv_ut_gui");
     QCommandLineParser cli;

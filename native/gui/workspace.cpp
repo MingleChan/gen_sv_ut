@@ -224,7 +224,7 @@ void Window::updateLayout() {
         auto* head=tab?tab->horizontalHeader():tree?tree->header():nullptr;
         if (!head || view==table || !view->model()) continue;
         auto* policy=TableWidths::lookup(view);
-        if (!policy) policy=TableWidths::attach(view,head);
+        if (!policy) policy=TableWidths::attach(view,head,false,id=="diagnostics");
         auto keys=tableKeys.value(id);
         while (keys.size()<head->count()) keys<<"extra"+QString::number(keys.size());
         policy->configure(id,keys,small);

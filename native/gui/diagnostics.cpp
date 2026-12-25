@@ -1,4 +1,5 @@
 #include "gui/workspace_split.hpp"
+#include "gui/table_widths.hpp"
 #include "gui/diagnostics.hpp"
 #include "gui/studio.hpp"
 #include <climits>
@@ -211,10 +212,16 @@ inline LineScan scanLineFast(QStringView line) {
     for (qsizetype i=0;i<n;++i) {
         const ushort u=d[i].unicode();
         if (u=='[') {
-            if (i+5<n) {
-                const ushort nxt=d[i+1].unicode();
-                if (nxt=='D' && matchExactAt(d,n,i,"[DIFF]",6)) s.hasDiff=true;
-                else if (nxt=='S' && matchExactAt(d,n,i,"[SCB MISMATCH]",14)) s.hasScbMismatch=true;
+            qsizetype k=i+1;
+            while (k<n && d[k].unicode()==' ') ++k;
+            if (k+4<=n && matchCiAt(d,n,k,"diff",4)) {
+                qsizetype end=k+4;
+                while (end<n && d[end].unicode()==' ') ++end;
+                if (end<n && d[end].unicode()==']') s.hasDiff=true;
+            } else if (k+12<=n && matchCiAt(d,n,k,"scb mismatch",12)) {
+                qsizetype end=k+12;
+                while (end<n && d[end].unicode()==' ') ++end;
+                if (end<n && d[end].unicode()==']') s.hasScbMismatch=true;
             }
             prevWord=false;
             continue;
@@ -469,13 +476,41 @@ inline QRegularExpressionMatch reMatchView(const QRegularExpression& re,QStringV
 }
 } // namespace
 
-void RunRecord::parse(QStringView line,int number) {
+namespace {
+QString stripAnsi(QStringView line) {
+    QString out;
+    out.reserve(line.size());
+    for (qsizetype i=0;i<line.size();++i) {
+        if (line[i].unicode()==0x1b && i+1<line.size() && line[i+1]==u'[') {
+            i+=2;
+            while (i<line.size()) {
+                const ushort u=line[i].unicode();
+                if (u>=0x40 && u<=0x7e) break;
+                ++i;
+            }
+            continue;
+        }
+        out+=line[i];
+    }
+    return out;
+}
+} // namespace
+
+void RunRecord::parse(QStringView rawLine,int number) {
     static const QRegularExpression tasks(R"(\bTASKS=(\d+))"),
         event(R"(^\[SVUT_RUN_V1\] ([0-9a-f-]{36}) (START|END) ([A-Za-z_][A-Za-z0-9_]*) ([0-9]+)(?: (PASS|FAIL|ERROR|TIMEOUT|UNCHECKED))?$)"),
         result(R"(^\s*([A-Za-z_][A-Za-z0-9_]*)\s+SEED=(\d+)\s*:\s*(PASS|FAIL|ERROR|TIMEOUT|UNCHECKED)\s*$)"),
-        header(R"(\[SCB MISMATCH\]\[ch=([^\]]*)\] RM txn_id=(\d+))"),
-        diff(R"(\[DIFF\]\s+([^|]+)\|\s*EXP:\s*([^|]*)\|\s*ACT:\s*(.*))"),
+        header(R"(\[\s*SCB MISMATCH\s*\]\[ch=([^\]]*)\]\s*RM txn_id=(\d+))",QRegularExpression::CaseInsensitiveOption),
+        diff(R"(\[\s*DIFF\s*\]\s+([^|]+)\|\s*EXP\s*[:=]\s*([^|]*)\|\s*ACT\s*[:=]\s*(.*))",QRegularExpression::CaseInsensitiveOption),
         location(R"rx(([^\s"(),]+?\.(?:svh?|vh?))\s*["]?\s*[:(,]\s*(\d+))rx",QRegularExpression::CaseInsensitiveOption);
+    if (rawLine.isEmpty()) return;
+    QString strippedBuf;
+    QStringView line=rawLine;
+    if (rawLine.contains(QChar(0x1b))) {
+        strippedBuf=stripAnsi(rawLine);
+        line=strippedBuf;
+    }
+    while (!line.isEmpty() && line.back()==u'\r') line.chop(1);
     if (line.isEmpty()) return;
     auto& reg=regression;
     const bool frozen=ledger.active();
@@ -560,11 +595,20 @@ void RunRecord::parse(QStringView line,int number) {
     const auto mismatch=scan.hasDiff?reMatchView(diff,line):QRegularExpressionMatch();
     if (mismatch.hasMatch()) failed=true;
     if (!mismatch.hasMatch() && !scan.hasDiagWord) return;
-    if (issues.size()>=rowLimit) { limited=true; return; }
     if (mismatch.hasMatch()) {
+        if (issues.size()>=rowLimit) {
+            limited=true;
+            if (mismatchCount>=rowLimit) return;
+            const auto it=std::find_if(issues.begin(),issues.end(),[](const Issue& item){ return !item.mismatch; });
+            if (it==issues.end()) return;
+            issues.erase(it);
+            issuesCompacted=true;
+        }
         issues.append({{channel,mismatch.captured(1).trimmed(),mismatch.captured(2).trimmed(),
                         mismatch.captured(3).trimmed(),inputs},line.toString(),number,true});
+        ++mismatchCount;
     } else if (!line.contains(u"回归汇总")) {
+        if (issues.size()>=rowLimit) { limited=true; return; }
         auto m=reMatchView(location,line);
         issues.append({{"诊断",m.captured(1),m.captured(2),{},line.trimmed().toString()},line.toString(),number});
     }
@@ -862,7 +906,6 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         auto issueContentLayout=new QVBoxLayout(issueContent);
         issueContentLayout->setContentsMargins(0,0,0,0);
         issueContentLayout->setSpacing(6);
-        issueContentLayout->setAlignment(Qt::AlignTop);
         issueContentLayout->addWidget(issues,1);
         issueContentLayout->addWidget(replayNote);
         issueContentLayout->addLayout(tools);
@@ -978,7 +1021,19 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
             else { file->setText("终端已滚动，原始摘录见提示"); file->setToolTip(item->raw.toHtmlEscaped()); }
         }
     });
-    connect(onlyDiff,&QCheckBox::toggled,this,[this]{issues->clear();displayIssues();});
+    connect(onlyDiff,&QCheckBox::toggled,this,[this](bool checked){
+        if (checked && showingLive() && record.mismatchCount==0 && results->topLevelItemCount()>0) {
+            for (int i=0;i<results->topLevelItemCount();++i) {
+                auto* row=results->topLevelItem(i);
+                if (row && !row->isHidden() && row->text(2)!="PASS") {
+                    results->setCurrentItem(row);
+                    return;
+                }
+            }
+        }
+        issues->clear();
+        displayIssues();
+    });
     timer.setSingleShot(true);
     connect(&timer,&QTimer::timeout,this,&Diagnostics::flush);
     if (!record.tail.isEmpty()) {
@@ -1021,16 +1076,24 @@ const Issue* Diagnostics::selected() const {
 }
 
 void Diagnostics::displayIssues() {
-    const auto& list=showingLive()?record.issues:disk.issues;
+    auto& active=showingLive()?record:disk;
+    if (active.issuesCompacted) {
+        issues->clear();
+        active.issuesCompacted=false;
+    }
+    const auto& list=active.issues;
     const int existing=issues->topLevelItemCount();
     const bool needHeaderSync=styledRun && (existing!=list.size() || list.empty());
     if (needHeaderSync) {
         const int diffCount=int(std::count_if(list.begin(),list.end(),[](const Issue& item){return item.mismatch;}));
         const bool haveDiff=diffCount>0;
-        if (issues->isColumnHidden(1)!=!haveDiff) {
+        if (issues->isColumnHidden(1)!=!haveDiff ||
+            issues->isColumnHidden(2)!=!haveDiff ||
+            issues->isColumnHidden(3)!=!haveDiff) {
             for (int col:{1,2,3}) issues->setColumnHidden(col,!haveDiff);
             issues->header()->setStretchLastSection(true);
             issues->headerItem()->setText(4,haveDiff?"输入 / 消息":"消息");
+            if (auto* policy=TableWidths::lookup(issues)) policy->refresh();
         }
         const auto label=list.empty()?QStringLiteral("只看差异"):QString("只看差异 (%1/%2)").arg(diffCount).arg(list.size());
         if (onlyDiff->text()!=label) onlyDiff->setText(label);
@@ -1641,11 +1704,31 @@ void Diagnostics::selectLog(bool debug) {
     } else {
         const auto size=log.size();
         const bool tail=size>tailLimit;
-        log.seek(tail?size-tailLimit:0);
-        QByteArray bytes=log.read(tailLimit);
+        qint64 tailStart=0;
         if (tail) {
             file->setText(debug ? ("调试  /  末尾 512 KiB  /  "+row->text(3)) : QString("末尾 512 KiB"));
-            bytes.remove(0,bytes.indexOf('\n')+1);
+            tailStart=size-tailLimit;
+            // Scan prefix up to 64 MiB so early [SCB MISMATCH] / [DIFF] lines in large logs are never missed.
+            constexpr qint64 maxFullScan=64*1024*1024;
+            if (tailStart<=maxFullScan) {
+                log.seek(0);
+                qint64 readSoFar=0;
+                while (readSoFar<tailStart && !log.atEnd()) {
+                    const QByteArray rawLine=log.readLine(lineLimit+2);
+                    if (rawLine.isEmpty()) break;
+                    readSoFar+=rawLine.size();
+                    const QString decoded=QString::fromUtf8(rawLine).replace("\r\n","\n").replace('\r','\n');
+                    QStringView view(decoded);
+                    if (view.endsWith(u'\n')) view.chop(1);
+                    disk.parse(view.left(lineLimit),0);
+                }
+            }
+            log.seek(tailStart);
+        }
+        QByteArray bytes=log.read(tailLimit);
+        if (tail) {
+            const qsizetype nl=bytes.indexOf('\n');
+            if (nl>=0) bytes.remove(0,nl+1);
         }
         auto text=QString::fromUtf8(bytes).replace("\r\n","\n").replace('\r','\n');
         evidence->setPlainText(text);
@@ -1889,7 +1972,8 @@ void Diagnostics::flush() {
         results->setVisible(showResults);
         resultsChanged=true;
     }
-    const bool liveIssuesChanged=showingLive() && issues->topLevelItemCount()!=record.issues.size();
+    const bool liveIssuesChanged=showingLive() &&
+        (record.issuesCompacted || issues->topLevelItemCount()!=record.issues.size());
     if (liveIssuesChanged) displayIssues();
     if (resultsChanged || liveIssuesChanged || (reg.requested && !reg.outcomes.isEmpty()))
         updateReplay();

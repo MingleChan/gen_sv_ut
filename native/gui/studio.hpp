@@ -20,6 +20,8 @@ inline void sizeForScreen(QWidget& window,int width,int height) {
 void styleStudio(QWidget* window, QListWidget* nav, bool dark, int size);
 QIcon studioGlyph(int id,QColor color,qreal scale);
 void highlightSv(QPlainTextEdit* editor);
+bool shouldSuppressQtMessage(QtMsgType type, const QString& message);
+void installQtMessageFilter();
 
 class TimingView final : public QWidget {
     int beats=0, cursor=0, first=0, columns=6;
