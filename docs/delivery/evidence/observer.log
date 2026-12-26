@@ -1,0 +1,56 @@
+O01 Python/native template parity PASS
+O01 pyslang plain PASS
+O01 pyslang demo PASS
+O01 unbound legacy PASS RESULT ok=1 ticks=44 samples=0 errors=0 delivered=1 last=42 pending=0
+O01 unbound filtered PASS RESULT ok=1 ticks=44 samples=0 errors=0 delivered=0 last=0 pending=0
+O04 unbound drain PASS RESULT ok=1 ticks=54 samples=0 errors=0 delivered=1 last=42 pending=0
+O01 pyslang demo PASS
+O01 valid_o normal PASS RESULT ok=1 ticks=44 samples=44 errors=0 delivered=1 last=42 pending=0
+O01 valid_o filtered PASS RESULT ok=1 ticks=44 samples=44 errors=0 delivered=0 last=0 pending=0
+O02 valid_o filtered_missing PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=0 last=0 pending=0
+[SVUT_ISSUE_V1] KIND=MISSING CH=ADD TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=0
+O02 valid_o extra PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=43 FIELD=valid_o EXP=0 ACT=1
+O02 valid_o missing PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=MISSING CH=ADD TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=0
+O02 valid_o late PASS RESULT ok=0 ticks=44 samples=44 errors=2 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=MISSING CH=ADD TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=0
+O02 valid_o burst PASS RESULT ok=1 ticks=45 samples=45 errors=0 delivered=2 last=43 pending=0
+O02 valid_o shared PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=2 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=MISSING CH=- TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=0
+O02 valid_o unsafe PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=MISSING CH=- TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=0
+O02 valid_o comb PASS RESULT ok=1 ticks=2 samples=2 errors=0 delivered=1 last=0 pending=0
+O03 valid_o x_due PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=VALID_X CH=ADD TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=x
+O03 valid_o x_idle PASS RESULT ok=0 ticks=1 samples=1 errors=1 delivered=0 last=0 pending=0
+[SVUT_ISSUE_V1] KIND=VALID_X CH=- TXN=- CYCLE=0 FIELD=valid_o EXP=0 ACT=x
+O03 valid_o z_due PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=VALID_X CH=ADD TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=z
+O03 valid_o z_idle PASS RESULT ok=0 ticks=1 samples=1 errors=1 delivered=0 last=0 pending=0
+[SVUT_ISSUE_V1] KIND=VALID_X CH=- TXN=- CYCLE=0 FIELD=valid_o EXP=0 ACT=z
+O03 valid_o disabled PASS RESULT ok=1 ticks=1 samples=1 errors=0 delivered=0 last=0 pending=0
+O03 valid_o cancel PASS RESULT ok=1 ticks=44 samples=85 errors=0 delivered=0 last=0 pending=0
+O03 valid_o after_reset PASS RESULT ok=0 ticks=1 samples=42 errors=1 delivered=0 last=0 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=0 FIELD=valid_o EXP=0 ACT=1
+O03 valid_o reset_tail PASS RESULT ok=1 ticks=1 samples=44 errors=0 delivered=1 last=42 pending=0
+O03 valid_o sticky PASS RESULT ok=0 ticks=1 samples=2 errors=2 delivered=0 last=0 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=0 FIELD=valid_o EXP=0 ACT=1
+O04 valid_o stop_early PASS RESULT ok=0 ticks=43 samples=43 errors=0 delivered=1 last=42 pending=1
+O04 valid_o drain PASS RESULT ok=1 ticks=55 samples=55 errors=0 delivered=1 last=42 pending=0
+O04 valid_o drain_extra PASS RESULT ok=0 ticks=55 samples=55 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=43 FIELD=valid_o EXP=0 ACT=1
+O04 valid_o drain_last PASS RESULT ok=0 ticks=55 samples=55 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=54 FIELD=valid_o EXP=0 ACT=1
+O04 valid_o bypass PASS RESULT ok=0 ticks=55 samples=55 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=43 FIELD=valid_o EXP=0 ACT=1
+O04 valid_o timeout PASS RESULT ok=0 ticks=46 samples=46 errors=0 delivered=1 last=42 pending=0
+O04 valid_o scb_fail PASS RESULT ok=0 ticks=44 samples=44 errors=0 delivered=1 last=42 pending=0
+O01 pyslang demo bad pin rejected
+O01 multi-bit binding rejected
+O01 pyslang alias PASS
+O01 done_o extra PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=43 FIELD=done_o EXP=0 ACT=1
+O01 pyslang update0 PASS
+O01 pyslang update1 PASS
+O01 native and Python upgrade preserved protocol0 and binding

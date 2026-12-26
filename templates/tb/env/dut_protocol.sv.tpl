@@ -51,6 +51,9 @@ class dut_protocol;
     endfunction
 
     // 3. 控制信号默认工作态规整（自动作用于随机、定向、边界、翻转等全部激励）
+    // 可选物理输出检查：在下方 protocol0 用户区内加入一行（端口改为实际的单比特输出）：
+    // `define @@TOP_MODULE_UPPER@@_SVUT_OUT_VALID valid_o
+    // 这是编译期绑定，无需调用 apply_ctrl_defaults。未定义时不引用任何 valid 端口。
     static function void apply_ctrl_defaults(dut_txn txn);
         // USER_CODE_BEGIN: protocol0
         // TODO [可选]: 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
@@ -69,6 +72,29 @@ class dut_protocol;
     static function bit is_out_handshake(dut_vif_t vif, bit auto_out_fire);
         // TODO [可选]: 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
         return auto_out_fire;
+    endfunction
+
+    // 物理 valid 独立于 is_out_handshake；包括无到期窗口的空拍和排空拍。
+    // 只绑定一个普通标识符。名称和四态读值共用同一绑定，避免日志与实际引脚不符。
+    static function string physical_valid_field();
+`ifdef @@TOP_MODULE_UPPER@@_SVUT_OUT_VALID
+`define @@TOP_MODULE_UPPER@@_SVUT_PORT_NAME(port) `"port`"
+        return `@@TOP_MODULE_UPPER@@_SVUT_PORT_NAME(`@@TOP_MODULE_UPPER@@_SVUT_OUT_VALID);
+`undef @@TOP_MODULE_UPPER@@_SVUT_PORT_NAME
+`else
+        return "";
+`endif
+    endfunction
+
+    static function logic physical_out_valid(dut_vif_t vif);
+`ifdef @@TOP_MODULE_UPPER@@_SVUT_OUT_VALID
+        if ($bits(vif.mon_cb.`@@TOP_MODULE_UPPER@@_SVUT_OUT_VALID) != 1)
+            $fatal(1, "Physical valid binding requires a single bit");
+        return vif.mon_cb.`@@TOP_MODULE_UPPER@@_SVUT_OUT_VALID;
+`undef @@TOP_MODULE_UPPER@@_SVUT_OUT_VALID
+`else
+        return 1'b0;
+`endif
     endfunction
 
     // 6. 派生访问器（由指令表自动推导，monitor / RM 内部调用，一般无需修改）

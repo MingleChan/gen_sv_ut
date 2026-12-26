@@ -22,6 +22,11 @@ class dut_monitor;
     int unsigned due[longint unsigned][$];
     int unsigned latencies[int][$];
 
+    // Reset cancels deadlines and the trailing sample, never a recorded failure.
+    local string valid_field;
+    local bit valid_tail = 0;
+    longint unsigned valid_errors = 0;
+
     int unsigned         in_pkt_cnt  = 0;
     int unsigned         out_pkt_cnt = 0;
 
@@ -39,6 +44,9 @@ class dut_monitor;
         this.mon2cov_in_mbx  = mon2cov_in_mbx;
         this.mon2cov_out_mbx = mon2cov_out_mbx;
         this.log             = log;
+        valid_field = dut_protocol::physical_valid_field();
+        if (valid_field != "" && valid_token(valid_field) == "-")
+            $fatal(1, "Physical valid binding requires a simple port name");
         dut_protocol::get_instruction_kinds(kinds);
         foreach (kinds[i]) latencies[i] = dut_protocol::get_instr_cfg(kinds[i]).out_lat;
     endfunction
@@ -48,12 +56,45 @@ class dut_monitor;
     endfunction
 
     virtual function bit has_pending_out_windows();
-        return due.num() != 0;
+        return due.num() != 0 || valid_tail;
+    endfunction
+
+    virtual function bit observer_ok();
+        return valid_errors == 0 && (valid_field == "" || !has_pending_out_windows());
+    endfunction
+
+    local function string valid_token(string channel);
+        bit ok = 1;
+        if (channel.len() == 0 || channel.len() > 1024) return "-";
+        for (int i = 0; i < channel.len(); i++) begin
+            byte unsigned c = channel[i];
+            bit letter = (c >= "A" && c <= "Z") || (c >= "a" && c <= "z") || c == "_";
+            bit suffix = (c >= "0" && c <= "9") || c == "$";
+            if (!letter && (i == 0 || !suffix)) ok = 0;
+        end
+        if (ok) return channel;
+        return "-";
+    endfunction
+
+    // A single physical bit covers all coincident windows.
+    local function void observe_valid(bit expected, logic actual, string channel);
+        string kind;
+        // A due beat must be followed by at least one more active sample.
+        valid_tail = expected;
+        if (actual === expected) return;
+        if (actual !== 1'b0 && actual !== 1'b1) kind = "VALID_X";
+        else if (expected) kind = "MISSING";
+        else kind = "EXTRA";
+        valid_errors++;
+        if (valid_errors == 1)
+            $display("[SVUT_ISSUE_V1] KIND=%s CH=%s TXN=- CYCLE=%0d FIELD=%s EXP=%0h ACT=%0h",
+                     kind, valid_token(channel), tick, valid_field, expected, actual);
     endfunction
 
     virtual function void on_reset();
         dut_txn dummy;
         due.delete();
+        valid_tail = 0;
         tick = 0;
         while (mon2scb_mbx     != null && mon2scb_mbx.try_get(dummy))     begin end
         while (mon2cov_in_mbx  != null && mon2cov_in_mbx.try_get(dummy))  begin end
@@ -78,6 +119,9 @@ class dut_monitor;
         bit     in_fire;
         int unsigned claims[$];
         string  beat_kind;
+        string  due_channel;
+        bit     has_due;
+        longint unsigned sample_tick;
         bit     multi_kind_claim;
 
         forever begin
@@ -113,9 +157,19 @@ class dut_monitor;
                                                   in_txn.sprint_inputs()));
             end
 
+            // Check the physical pin before the optional sampling filter, including
+            // latency zero, idle and drain. This observer never manufactures claims.
+            sample_tick = tick;
+            has_due = due.exists(tick);
+            if (valid_field != "") begin
+                due_channel = "-";
+                if (has_due && due[tick].size() == 1) due_channel = kinds[due[tick][0]];
+                observe_valid(has_due, dut_protocol::physical_out_valid(vif), due_channel);
+            end
+
             // A sampling filter may reject a due beat, but never moves its deadline.
             claims.delete();
-            if (due.exists(tick)) begin
+            if (has_due) begin
                 if (dut_protocol::is_out_handshake(vif, 1'b1)) claims = due[tick];
                 due.delete(tick);
             end
@@ -136,6 +190,7 @@ class dut_monitor;
                     out_txn.copy_inputs(in_txn);
                     sample_outputs(out_txn);
                     out_txn.channel   = kinds[claims[c]];
+                    out_txn.svut_cycle = sample_tick;
 
                     if (mon2scb_mbx     != null) mon2scb_mbx.put(out_txn);
                     if (mon2cov_out_mbx != null) mon2cov_out_mbx.put(out_txn);

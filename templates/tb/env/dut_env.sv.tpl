@@ -165,17 +165,23 @@ class dut_env;
 
     virtual function bit check_and_report();
         bit          scb_ok;
+        bit          observer_pass;
         int unsigned sva_errs;
         sva_errs = g_sva_err_cnt - sva_err_base;
         if (sva_errs > 0) begin
             log.error(name, $sformatf("Detected %0d SVA assertion failure(s) during testcase execution!", sva_errs));
         end
+        // The independent pin check remains binding even with +BYPASS_SCB.
+        observer_pass = mon.observer_ok();
+        if (!observer_pass)
+            log.error(name, $sformatf("Physical output valid check failed: errors=%0d, pending=%0b",
+                                     mon.valid_errors, mon.has_pending_out_windows()));
         if (!scb.bypass_check && !drained())
             log.error(name, "Pending monitor or scoreboard transactions at shutdown");
         scb_ok = scb.check_and_report();
         cov.report();
         log.report_summary();
-        return (scb_ok && (log.error_cnt == 0) && (sva_errs == 0));
+        return (observer_pass && scb_ok && (log.error_cnt == 0) && (sva_errs == 0));
     endfunction
 
 endclass : dut_env
