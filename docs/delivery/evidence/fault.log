@@ -1,0 +1,11 @@
+test_t01_direct_vvp (__main__.FaultTests.test_t01_direct_vvp) ... ok
+test_t02_isolation_and_anchors (__main__.FaultTests.test_t02_isolation_and_anchors) ... ok
+test_t02_matrix_and_snapshots (__main__.FaultTests.test_t02_matrix_and_snapshots) ... ok
+test_t03_bad_transcript (__main__.FaultTests.test_t03_bad_transcript) ... ok
+test_t03_miss_wrong_reason_and_false_alarm (__main__.FaultTests.test_t03_miss_wrong_reason_and_false_alarm) ... ok
+test_t03_missing_tools_and_compile_error (__main__.FaultTests.test_t03_missing_tools_and_compile_error) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.750s
+
+OK
