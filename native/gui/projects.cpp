@@ -13,7 +13,7 @@
 namespace svut::desktop {
 namespace {
 QString cliPath() {
-    return QCoreApplication::applicationDirPath()+"/gen_sv_ut"
+    return QCoreApplication::applicationDirPath()+"/svut"
 #ifdef Q_OS_WIN
            ".exe"
 #endif
@@ -352,7 +352,7 @@ void Window::initProjectMenu(QMenu* fileMenu,QMenu* menu,QMenu* editMenu) {
     });
     menu->addAction("复制工程路径",this,[this]{QApplication::clipboard()->setText(root);});
     menu->addAction("复制生成命令",this,[this,rtl]{
-        QApplication::clipboard()->setText("gen_sv_ut -f "+quoted(rtl())+" -m "+quoted(document.value("dut")["module"].toString()));
+        QApplication::clipboard()->setText("svut -f "+quoted(rtl())+" -m "+quoted(document.value("dut")["module"].toString()));
     });
     menu->addAction("重新检查配置",this,[this]{
         updateValidation();

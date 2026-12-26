@@ -5,7 +5,7 @@ mode=${1:-cli}
 project=${2:-.}
 exe=${3:-}
 usage() {
-    echo "Usage: bash tools/check-linux.sh [cli|gui|sim|all] [existing-output-parent] [path-to-gen_sv_ut]"
+    echo "Usage: bash tools/check-linux.sh [cli|gui|sim|all] [existing-output-parent] [path-to-svut]"
 }
 case "$mode" in
     --help|-h) usage; exit 0 ;;

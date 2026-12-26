@@ -27,7 +27,7 @@ def smoke(archive):
 
         env = {k: v for k, v in os.environ.items() if not k.startswith(("QT_", "LD_", "PYTHON"))}
         env["PATH"] = os.path.join(env["SystemRoot"], "System32") if windows else "/usr/bin:/bin"
-        exe = root / "bin" / ("gen_sv_ut.exe" if windows else "gen_sv_ut")
+        exe = root / "bin" / ("svut.exe" if windows else "svut")
         project = work / "项目 & demo"
         args = ["-f", root / "examples/increment.sv", "-o", project]
 
@@ -62,7 +62,7 @@ def smoke(archive):
             print("Long-path generation, update, nested source scan and GUI reload passed")
         # Move the workbench away. CLI generation must still work, and --gui
         # must fail before creating a new project, even with a GUI on PATH.
-        gui = root / "bin" / ("gen_sv_ut_gui.exe" if windows else "gen_sv_ut_gui")
+        gui = root / "bin" / ("svut-studio.exe" if windows else "svut-studio")
         gui.rename(work / gui.name)
         run("sync", project)
         other = work / "second"

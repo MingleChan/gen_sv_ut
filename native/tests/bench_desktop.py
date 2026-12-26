@@ -1,4 +1,4 @@
-"""Run under Xvfb with the directory containing gen_sv_ut and desktop_test."""
+"""Run under Xvfb with the directory containing svut and desktop_test."""
 import hashlib
 import json
 from pathlib import Path
@@ -30,7 +30,7 @@ def run(build, count):
     with tempfile.TemporaryDirectory() as folder:
         project = Path(folder) / "ut"
         # Use a config-only project, keeping the SV scaffold identical for all sizes.
-        subprocess.run([build/"gen_sv_ut", "-f", ROOT/"examples/increment.sv", "-o", project],
+        subprocess.run([build/"svut", "-f", ROOT/"examples/increment.sv", "-o", project],
                        check=True, stdout=subprocess.DEVNULL)
         (project/".ut-state.json").unlink()
         names = [f"data_{i}" for i in range(count)]

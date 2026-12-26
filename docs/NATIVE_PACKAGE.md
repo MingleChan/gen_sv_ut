@@ -1,4 +1,4 @@
-# gen_sv_ut 原生预览包
+# SVUT 原生预览包
 
 请先用随包示例在可写目录中试运行。保留解压后的目录结构。生成工程和运行工作台无需 Python 或开发工具。P8b 审查暂缓生产切换。不要让原生版和 Python 版写入同一工程副本。
 
@@ -10,22 +10,22 @@
 bash verify-el7.sh
 bash verify-el7.sh --gui
 export PATH="$PWD/bin:$PATH"
-gen_sv_ut -f examples/increment.sv -o "$HOME/ut_increment_demo"
-gen_sv_ut --gui -o "$HOME/ut_increment_demo"
+svut -f examples/increment.sv -o "$HOME/ut_increment_demo"
+svut --gui -o "$HOME/ut_increment_demo"
 ```
 
 如果图形检查失败，先检查 DISPLAY、X11 授权和字体。桌面基座需提供 fontconfig、freetype、libpng、基础 libxcb 与 XKB（libxkbcommon、libxkbcommon-x11、xkeyboard-config）及可显示中文的字体。包内提供 Qt 6、xcb 平台插件和六个不保证现场已安装的 XCB 辅助库（cursor、icccm、image、keysyms、render-util、util），并保留对应许可。无需修改系统库或全局 LD_LIBRARY_PATH。使用 UTF-8 区域设置。若 EDA 预设了其他 Qt 插件目录，先在独立终端验证。
 
 ## Windows x64
 
-使用 Windows 10 或 11 的 64 位桌面。可双击 `bin\gen_sv_ut_gui.exe` 或在解压目录用 PowerShell 运行。选用同一包中的 DLL，避免混合 MSVC 和 MinGW 文件。
+使用 Windows 10 或 11 的 64 位桌面。可双击 `bin\svut-studio.exe` 或在解压目录用 PowerShell 运行。选用同一包中的 DLL，避免混合 MSVC 和 MinGW 文件。
 
 ```powershell
 $demo = Join-Path $env:TEMP "测试 UT demo"
-.\bin\gen_sv_ut.exe -f examples\increment.sv -o $demo
-.\bin\gen_sv_ut.exe --gui --check-gui -o $demo
+.\bin\svut.exe -f examples\increment.sv -o $demo
+.\bin\svut.exe --gui --check-gui -o $demo
 $LASTEXITCODE
-.\bin\gen_sv_ut_gui.exe $demo
+.\bin\svut-studio.exe $demo
 ```
 
 ## 使用与验收

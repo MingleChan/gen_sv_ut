@@ -10,7 +10,7 @@ uname -smr
 getconf GNU_LIBC_VERSION
 rpm -q libstdc++
 sha256sum --check --quiet SHA256SUMS
-exe=$PWD/bin/gen_sv_ut
+exe=$PWD/bin/svut
 "$exe" --version
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
@@ -27,7 +27,7 @@ echo 'CLI passed'
 if [[ "${1:-}" == --gui ]]; then
     : "${DISPLAY:?An X11 display is required for --gui}"
     export QT_QPA_PLATFORM=xcb
-    for file in bin/gen_sv_ut_gui lib/*.so.* plugins/platforms/*.so; do
+    for file in bin/svut-studio lib/*.so.* plugins/platforms/*.so; do
         report=$(LC_ALL=C ldd -r "$file" 2>&1) || { echo "$report" >&2; exit 1; }
         if grep -E 'not found|undefined symbol' <<<"$report"; then
             echo "Unresolved dependency in $file" >&2

@@ -371,7 +371,7 @@ public:
 };
 
 QString bundledCli() {
-    return QCoreApplication::applicationDirPath()+"/gen_sv_ut"
+    return QCoreApplication::applicationDirPath()+"/svut"
 #ifdef Q_OS_WIN
         ".exe"
 #endif
@@ -381,7 +381,7 @@ QString bundledCli() {
 QString cliCheckError(const QString& cli) {
     const QFileInfo info(cli);
     if (!info.isFile() || !info.isExecutable())
-        return QString("未在程序目录找到原生 CLI (%1)，已阻止运行以避免误调用 PATH 中的旧版 Python gen_sv_ut").arg(cli);
+        return QString("未在程序目录找到原生 CLI (%1)，已阻止运行以避免误调用 PATH 中的其他脚本").arg(cli);
     QFile file(cli);
     if (file.open(QIODevice::ReadOnly)) {
         const auto head=file.read(4096);

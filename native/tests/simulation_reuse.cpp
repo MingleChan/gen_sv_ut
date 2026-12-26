@@ -337,7 +337,7 @@ int main(int argc,char** argv) try {
                 QCryptographicHash::hash(data,QCryptographicHash::Sha256).toHex().toStdString(),"streaming digest");
     }
     QProcess generator;
-    generator.start(app.applicationDirPath()+"/gen_sv_ut",{"-f",rtl,"-o",project});
+    generator.start(app.applicationDirPath()+"/svut",{"-f",rtl,"-o",project});
     require(generator.waitForFinished(10000) && generator.exitCode()==0,"generation failed");
     write(tmp.filePath("uvs"),R"sh(#!/bin/sh
 set -eu

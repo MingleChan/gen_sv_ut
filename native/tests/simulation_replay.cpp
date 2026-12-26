@@ -242,7 +242,7 @@ gui:
     if (!ok || argc!=2) return 1;
     const auto project=tmp.filePath("generated");
     QProcess generator;
-    generator.start(app.applicationDirPath()+"/gen_sv_ut",{"-f",app.arguments()[1],"-o",project});
+    generator.start(app.applicationDirPath()+"/svut",{"-f",app.arguments()[1],"-o",project});
     if (!generator.waitForFinished(10000) || generator.exitCode()!=0) return 1;
     QFile mock(tmp.filePath("uvs"));
     if (!mock.open(QIODevice::WriteOnly)) return 1;

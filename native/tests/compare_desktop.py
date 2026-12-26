@@ -18,7 +18,7 @@ def digest(path):
 def run(builds, count, pairs):
     with tempfile.TemporaryDirectory() as folder:
         project = Path(folder) / "ut"
-        subprocess.run([builds[0]/"gen_sv_ut", "-f", ROOT/"examples/increment.sv", "-o", project],
+        subprocess.run([builds[0]/"svut", "-f", ROOT/"examples/increment.sv", "-o", project],
                        check=True, stdout=subprocess.DEVNULL)
         (project/".ut-state.json").unlink()
         names = [f"data_{i}" for i in range(count)]

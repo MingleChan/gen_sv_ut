@@ -79,7 +79,7 @@ def verify(path, checksum, target, qt, candidate=None):
                       or source[:12] != candidate or not deps.get("compiler_id")
                       or not re.fullmatch(r"[0-9a-f]{64}", deps.get("qt_source_sha256", ""))):
         raise ValueError(f"{path.name} missing or inconsistent candidate provenance")
-    required = {"bin/gen_sv_ut", "bin/gen_sv_ut_gui"}
+    required = {"bin/svut", "bin/svut-studio"}
     if windows:
         required = {name + ".exe" for name in required} | {"plugins/platforms/qwindows.dll"}
     else:

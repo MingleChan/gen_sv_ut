@@ -123,9 +123,9 @@ sha256sum -c "$pkg.tar.gz.sha256" && tar -xzf "$pkg.tar.gz" && cd "$pkg" || exit
 bash verify-el7.sh
 bash verify-el7.sh --gui
 ut=$(mktemp -d)/increment
-./bin/gen_sv_ut -f examples/increment.sv -o "$ut"
-./bin/gen_sv_ut -f examples/increment.sv -o "$ut" --update
-./bin/gen_sv_ut_gui "$ut"
+./bin/svut -f examples/increment.sv -o "$ut"
+./bin/svut -f examples/increment.sv -o "$ut" --update
+./bin/svut-studio "$ut"
 ```
 
 - [ ] 看到 `CLI passed`、`X11 project load and render passed` 和 `Written: 0 files`。无开发用 Qt 或 Python 环境也能运行。若缺库，按[执行机依赖](NATIVE_PACKAGE.md)检查 X11、系统库、字体和 EDA 注入的插件路径。
@@ -138,9 +138,9 @@ ut=$(mktemp -d)/increment
 
 ```bash
 command -v uvs uvd make
-export SVUT="$PWD/bin/gen_sv_ut"
+export SVUT="$PWD/bin/svut"
 export PATH="$PWD/bin:$PATH"
-./bin/gen_sv_ut_gui /绝对路径/测试工程副本
+./bin/svut-studio /绝对路径/测试工程副本
 ```
 
 1. [ ] 选择已知通过的用例，记录用例名、种子、事务数和磁盘 SV 版本。普通模式执行 `all`。确认 UVS 编译并通过，保留编译日志与工程目录下 `sha256sum sim/uvsim` 的输出。
@@ -163,9 +163,9 @@ py -3.12 tools/build_native.py msvc --qt .work/qt/6.8.3/msvc2022_64
 
 ```powershell
 $ut = Join-Path $env:TEMP ("SVUT 测试 " + [guid]::NewGuid())
-.\bin\gen_sv_ut.exe -f .\examples\increment.sv -o "$ut"
-.\bin\gen_sv_ut.exe --gui --check-gui -o "$ut"
-.\bin\gen_sv_ut_gui.exe "$ut"
+.\bin\svut.exe -f .\examples\increment.sv -o "$ut"
+.\bin\svut.exe --gui --check-gui -o "$ut"
+.\bin\svut-studio.exe "$ut"
 ```
 
 - [ ] 前两条程序调用后分别核对 `$LASTEXITCODE` 为 0。检查中文路径、窗口启动、切页、筛选、编辑撤销和取消回写。Windows 原生操作需独立验收。

@@ -38,7 +38,7 @@ def native_reference(tmp):
         shutil.copytree(ROOT/"templates", tpl)
         (tpl/"sim/uvs_tools.py.tpl").unlink()
         make = tpl/"sim/Makefile.tpl"
-        body = make.read_text(encoding="utf8").replace("PYTHON ?= python3", "SVUT ?= gen_sv_ut")
+        body = make.read_text(encoding="utf8").replace("PYTHON ?= python3", "SVUT ?= svut")
         for old, new in [("uvs_tools.py $(UVS)", "compile $(UVS)"),
                          ("-u uvs_tools.py regress", "regress"), ("uvs_tools.py report", "report")]:
             body = body.replace("$(PYTHON) "+old, '"$(SVUT)" uvs '+new)

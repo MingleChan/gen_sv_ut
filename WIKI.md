@@ -1,8 +1,8 @@
-# gen_sv_ut · RTL 模块级验证手册
+# SVUT · RTL 模块级验证手册
 
 [CentOS 7 本机一键构建、目录说明和实机验收](docs/NATIVE_QUICKSTART.md) · [原生开发与构建说明](docs/NATIVE_BUILD.md)
 
-`gen_sv_ut` 从 Verilog / SystemVerilog RTL 生成独立的模块级单元验证（UT）工程。验证环境采用纯 SystemVerilog，无需 UVM。原生桌面工作台 **SVUT Studio v4**（C++20 / Qt 6）用于协议配置、用例管理、回写审阅与结果诊断，原生命令行 `gen_sv_ut` 支持批量生成、增量更新、工作台配置同步与回归调度。
+`svut` 从 Verilog / SystemVerilog RTL 生成独立的模块级单元验证（UT）工程。验证环境采用纯 SystemVerilog，无需 UVM。原生桌面工作台 **SVUT Studio v4**（`svut-studio`，C++20 / Qt 6）用于协议配置、用例管理、回写审阅与结果诊断，原生命令行 `svut` 支持批量生成、增量更新、工作台配置同步与回归调度。
 
 [功能与适用范围](#scope) · [工程配置](#project) · [协议与时序](#timing) · [激励与用例](#cases) · [参考模型与回写](#rm) · [仿真与回归](#run) · [结果分析](#results) · [工程更新](#update)
 
@@ -34,23 +34,23 @@
 
 | 环节 | 依赖 |
 |---|---|
-| 原生 CLI 与桌面工作台 | `gen_sv_ut`（C++20 原生命令行）与同目录下的 `gen_sv_ut_gui`（Qt 6 桌面应用 **SVUT Studio v4**），原生构建无 Tkinter 依赖。构建与便携包验收见 [NATIVE_QUICKSTART.md](docs/NATIVE_QUICKSTART.md) 与 [NATIVE_BUILD.md](docs/NATIVE_BUILD.md) |
-| 编译与仿真 | GNU Make、Shell、合见 UVS 及有效许可（默认原生 `sim/Makefile` 通过 `gen_sv_ut uvs` 调度编译、回归与报告） |
+| 原生 CLI 与桌面工作台 | `svut`（C++20 原生命令行）与同目录下的 `svut-studio`（Qt 6 桌面应用 **SVUT Studio v4**），原生构建无 Tkinter 依赖。构建与便携包验收见 [NATIVE_QUICKSTART.md](docs/NATIVE_QUICKSTART.md) 与 [NATIVE_BUILD.md](docs/NATIVE_BUILD.md) |
+| 编译与仿真 | GNU Make、Shell、合见 UVS 及有效许可（默认原生 `sim/Makefile` 通过 `svut uvs` 调度编译、回归与报告） |
 | 波形与覆盖率分析 | 合见 UVD |
 
-> 仓库根目录仍保留历史 Python 入口 `gen_sv_ut.py`（`core/`、`gui/`、`templates/`）供兼容参照；日常验证与交付以原生 `gen_sv_ut` 与 `gen_sv_ut_gui` 为准。
+> 仓库根目录仍保留历史 Python 入口 `gen_sv_ut.py`（`core/`、`gui/`、`templates/`）供兼容参照；日常验证与交付以原生 `svut` 与 `svut-studio` 为准。
 
 ### 2.2 生成与打开
 
 以下命令分别用于首次生成并打开 [demo_alu](examples/demo_alu.sv) 验证工程、重新打开已有工程以及检查 GUI 启动环境。省略首行的 `--gui` 可仅生成文件。
 
 ```bash
-gen_sv_ut -f examples/demo_alu.sv -m demo_alu -o ut_demo_alu --gui
-gen_sv_ut --gui -o ut_demo_alu
-gen_sv_ut --gui --check-gui
+svut -f examples/demo_alu.sv -m demo_alu -o ut_demo_alu --gui
+svut --gui -o ut_demo_alu
+svut --gui --check-gui
 ```
 
-也可直接启动 `gen_sv_ut_gui [工程目录]`。进入 **工程概览** 后，通过 **文件 → 从 DUT 新建工程…**（`Ctrl+N`）或 **文件 → 打开工程…**（`Ctrl+O`）创建或打开包含 `.ut-state.json` 的工程目录，或在 **工程 → 最近工程** 中快速切换。切换至其他工程时，可选择 **当前窗口**（保留窗口尺寸，先提示处理未保存修改）或 **新窗口**（保留当前工程及运行中任务）。
+也可直接启动 `svut-studio [工程目录]`。进入 **工程概览** 后，通过 **文件 → 从 DUT 新建工程…**（`Ctrl+N`）或 **文件 → 打开工程…**（`Ctrl+O`）创建或打开包含 `.ut-state.json` 的工程目录，或在 **工程 → 最近工程** 中快速切换。切换至其他工程时，可选择 **当前窗口**（保留窗口尺寸，先提示处理未保存修改）或 **新窗口**（保留当前工程及运行中任务）。
 
 | 命令行参数 / 子命令 | 配置规则 |
 |---|---|
@@ -62,7 +62,7 @@ gen_sv_ut --gui --check-gui
 | `--clk NAME`、`--rst NAME` | 覆盖自动识别的时钟、复位端口（区分大小写） |
 | `--rst_pol low\|high` | 指定低有效或高有效复位。未指定时按端口命名推断 |
 | `--update`、`--force`、`--dry-run` | 增量更新保留本地编辑、强制覆盖（自动备份）、只预览端口变化与 diff 不写盘；`--update` 与 `--force` 互斥 |
-| `--gui`、`--check-gui` | 生成后启动同目录 `gen_sv_ut_gui`；`--check-gui` 须配合 `--gui` 用于无交互启动自检 |
+| `--gui`、`--check-gui` | 生成后启动同目录 `svut-studio`；`--check-gui` 须配合 `--gui` 用于无交互启动自检 |
 | `migrate` / `sync` / `draft` / `patch` / `uvs` | 工程迁移、配置 JSON 导出与同步、草稿保存、补丁预览/应用以及 `sim/Makefile` 内部仿真调度（详见[第 8 章](#update)） |
 
 ### 2.3 工作台布局与快捷操作
@@ -351,8 +351,8 @@ make report
 保存当前草稿并关闭工作台。保留 `.ut-state.json` 和 `ut_gui_config.json`，沿用首次生成时的顶层、宏、头文件目录与时钟复位参数，先执行 `--dry-run` 预览：
 
 ```bash
-gen_sv_ut -f examples/demo_alu.sv -m demo_alu -o ut_demo_alu --update --dry-run
-gen_sv_ut -f examples/demo_alu.sv -m demo_alu -o ut_demo_alu --update
+svut -f examples/demo_alu.sv -m demo_alu -o ut_demo_alu --update --dry-run
+svut -f examples/demo_alu.sv -m demo_alu -o ut_demo_alu --update
 ```
 
 核对 `[PORT]` 变化及文件差异后去掉 `--dry-run` 执行写入，再重新打开 SVUT Studio 检查指令表、用例注册与参考模型。
@@ -360,9 +360,9 @@ gen_sv_ut -f examples/demo_alu.sv -m demo_alu -o ut_demo_alu --update
 对于自动化脚本或 CI 场景，原生 CLI 另提供工作台配置子命令：
 
 ```bash
-gen_sv_ut sync ut_demo_alu [--save] [--accept-disk]
-gen_sv_ut draft ut_demo_alu config.json
-gen_sv_ut patch ut_demo_alu [config.json] [--apply] [--allow-shared-rm]
+svut sync ut_demo_alu [--save] [--accept-disk]
+svut draft ut_demo_alu config.json
+svut patch ut_demo_alu [config.json] [--apply] [--allow-shared-rm]
 ```
 
 - `sync` 导出当前工程的可编辑 JSON 文档（`--save` 同步落盘，`--accept-disk` 以磁盘 SV 解决冲突）。
@@ -377,6 +377,6 @@ gen_sv_ut patch ut_demo_alu [config.json] [--apply] [--allow-shared-rm]
 - 旧工程缺少状态文件时，先独立生成新版工程，再执行迁移预览与写入（手写用例、约束、文件列表和旧版 GUI 配置需单独核对）：
 
 ```bash
-gen_sv_ut migrate old_ut new_ut
-gen_sv_ut migrate old_ut new_ut --apply
+svut migrate old_ut new_ut
+svut migrate old_ut new_ut --apply
 ```

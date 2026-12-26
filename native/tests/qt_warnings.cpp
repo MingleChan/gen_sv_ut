@@ -27,7 +27,7 @@ void require(bool ok,const QString& detail) {
 } // namespace
 
 int main(int argc,char** argv) try {
-    require(argc==3,"usage: qt_warnings_test <gen_sv_ut> <rtl.sv>");
+    require(argc==3,"usage: qt_warnings_test <svut> <rtl.sv>");
     qputenv("LC_ALL","C");
 
     // 1. Verify message filter classification BEFORE installing it globally.

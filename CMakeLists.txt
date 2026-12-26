@@ -46,14 +46,14 @@ if(SVUT_PORTABLE_SHA)
     target_compile_definitions(svut_core PRIVATE SVUT_PORTABLE_SHA)
 endif()
 find_package(Threads REQUIRED)
-add_executable(gen_sv_ut native/cli/main.cpp native/sim/process.cpp native/sim/cache.cpp
+add_executable(svut native/cli/main.cpp native/sim/process.cpp native/sim/cache.cpp
     native/sim/regress.cpp native/sim/report.cpp)
-target_compile_definitions(gen_sv_ut PRIVATE SVUT_VERSION="${PROJECT_VERSION}-dev")
-target_link_libraries(gen_sv_ut PRIVATE svut_core Threads::Threads)
+target_compile_definitions(svut PRIVATE SVUT_VERSION="${PROJECT_VERSION}-dev")
+target_link_libraries(svut PRIVATE svut_core Threads::Threads)
 if(MINGW)
-    target_link_options(gen_sv_ut PRIVATE -municode)
+    target_link_options(svut PRIVATE -municode)
 endif()
-install(TARGETS gen_sv_ut RUNTIME DESTINATION bin)
+install(TARGETS svut RUNTIME DESTINATION bin)
 install(FILES native/third_party/PicoSHA2-LICENSE.txt native/third_party/JSON-LICENSE.txt DESTINATION licenses)
 
 option(SVUT_QT_PROBE "Build a standalone Qt Widgets compatibility probe" OFF)
@@ -65,9 +65,9 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    add_test(NAME cli_help COMMAND gen_sv_ut --help)
-    add_test(NAME cli_version COMMAND gen_sv_ut --version)
-    add_test(NAME cli_reject COMMAND gen_sv_ut -f nonexistent.sv)
+    add_test(NAME cli_help COMMAND svut --help)
+    add_test(NAME cli_version COMMAND svut --version)
+    add_test(NAME cli_reject COMMAND svut -f nonexistent.sv)
     set_tests_properties(cli_reject PROPERTIES WILL_FAIL TRUE)
     add_executable(transaction_test native/tests/transactions.cpp)
     target_link_libraries(transaction_test PRIVATE svut_core)
@@ -85,17 +85,17 @@ if(BUILD_TESTING)
     find_package(Python3 3.12 COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
         add_test(NAME grouped_workbench COMMAND "${Python3_EXECUTABLE}"
-            "${PROJECT_SOURCE_DIR}/native/tests/grouped_workbench.py" $<TARGET_FILE:gen_sv_ut> $<TARGET_FILE:group_graph_probe>)
+            "${PROJECT_SOURCE_DIR}/native/tests/grouped_workbench.py" $<TARGET_FILE:svut> $<TARGET_FILE:group_graph_probe>)
         add_test(NAME simulation_parity COMMAND "${Python3_EXECUTABLE}"
-            "${PROJECT_SOURCE_DIR}/native/tests/simulation.py" $<TARGET_FILE:gen_sv_ut>)
+            "${PROJECT_SOURCE_DIR}/native/tests/simulation.py" $<TARGET_FILE:svut>)
         add_test(NAME workbench_parity COMMAND "${Python3_EXECUTABLE}"
-            "${PROJECT_SOURCE_DIR}/native/tests/workbench.py" $<TARGET_FILE:gen_sv_ut> $<TARGET_FILE:group_graph_probe>)
+            "${PROJECT_SOURCE_DIR}/native/tests/workbench.py" $<TARGET_FILE:svut> $<TARGET_FILE:group_graph_probe>)
         add_test(NAME update_parity COMMAND "${Python3_EXECUTABLE}"
-            "${PROJECT_SOURCE_DIR}/native/tests/update.py" $<TARGET_FILE:gen_sv_ut>)
+            "${PROJECT_SOURCE_DIR}/native/tests/update.py" $<TARGET_FILE:svut>)
         add_test(NAME cutover COMMAND "${Python3_EXECUTABLE}"
-            "${PROJECT_SOURCE_DIR}/native/tests/cutover.py" $<TARGET_FILE:gen_sv_ut>)
+            "${PROJECT_SOURCE_DIR}/native/tests/cutover.py" $<TARGET_FILE:svut>)
         add_test(NAME generation_parity COMMAND "${Python3_EXECUTABLE}"
-            "${PROJECT_SOURCE_DIR}/native/tests/generation.py" $<TARGET_FILE:gen_sv_ut>)
+            "${PROJECT_SOURCE_DIR}/native/tests/generation.py" $<TARGET_FILE:svut>)
         add_test(NAME parser_edges COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/native/tests/parser_edges.py" $<TARGET_FILE:parser_probe>)
         add_test(NAME parser_parity COMMAND "${Python3_EXECUTABLE}"
@@ -128,15 +128,16 @@ if(SVUT_GUI)
     qt_add_resources(svut_desktop studio_icons
         PREFIX "/studio" BASE native/gui FILES native/gui/chevron.xpm native/gui/check.xpm)
     target_link_libraries(svut_desktop PUBLIC svut_core Qt6::Widgets PRIVATE Qt6::Concurrent)
-    qt_add_executable(gen_sv_ut_gui WIN32 native/gui/main.cpp)
-    target_link_libraries(gen_sv_ut_gui PRIVATE svut_desktop)
-    install(TARGETS gen_sv_ut_gui RUNTIME DESTINATION bin)
+    qt_add_executable(svut_studio WIN32 native/gui/main.cpp)
+    set_target_properties(svut_studio PROPERTIES OUTPUT_NAME "svut-studio")
+    target_link_libraries(svut_studio PRIVATE svut_desktop)
+    install(TARGETS svut_studio RUNTIME DESTINATION bin)
     if(BUILD_TESTING)
         find_package(Qt6 REQUIRED COMPONENTS Test)
         add_executable(case_form_test native/tests/case_form.cpp)
         target_link_libraries(case_form_test PRIVATE svut_desktop Qt6::Test)
-        add_dependencies(case_form_test gen_sv_ut)
-        add_test(NAME case_form COMMAND case_form_test $<TARGET_FILE:gen_sv_ut>
+        add_dependencies(case_form_test svut)
+        add_test(NAME case_form COMMAND case_form_test $<TARGET_FILE:svut>
             "${PROJECT_SOURCE_DIR}/examples/increment.sv")
         set_tests_properties(case_form PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 35)
         add_executable(rm_completion_test native/tests/rm_completion.cpp)
@@ -149,36 +150,36 @@ if(SVUT_GUI)
         set_tests_properties(condition_isolation PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 20)
         add_executable(quick_config_test native/tests/quick_config.cpp)
         target_link_libraries(quick_config_test PRIVATE svut_desktop Qt6::Test)
-        add_dependencies(quick_config_test gen_sv_ut)
-        add_test(NAME quick_config COMMAND quick_config_test $<TARGET_FILE:gen_sv_ut>
+        add_dependencies(quick_config_test svut)
+        add_test(NAME quick_config COMMAND quick_config_test $<TARGET_FILE:svut>
             "${PROJECT_SOURCE_DIR}/examples/increment.sv")
         set_tests_properties(quick_config PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 35)
         # Manual pixel-review fixture; not a production executable or a golden test.
         add_executable(visual_fixture EXCLUDE_FROM_ALL native/tests/visual_fixture.cpp)
         target_link_libraries(visual_fixture PRIVATE svut_desktop Qt6::Test)
-        add_dependencies(visual_fixture gen_sv_ut)
+        add_dependencies(visual_fixture svut)
         # Strict V2.1 baseline repros run explicitly until each stage is green.
         add_executable(v21_workflows EXCLUDE_FROM_ALL native/tests/v21_workflows.cpp)
         target_link_libraries(v21_workflows PRIVATE svut_desktop Qt6::Test)
-        add_dependencies(v21_workflows gen_sv_ut)
+        add_dependencies(v21_workflows svut)
         add_executable(stimulus_draft_test native/tests/stimulus_draft.cpp)
         target_link_libraries(stimulus_draft_test PRIVATE svut_desktop Qt6::Test)
-        add_dependencies(stimulus_draft_test gen_sv_ut)
+        add_dependencies(stimulus_draft_test svut)
         if(NOT WIN32)
-            add_test(NAME stimulus_draft COMMAND stimulus_draft_test $<TARGET_FILE:gen_sv_ut>
+            add_test(NAME stimulus_draft COMMAND stimulus_draft_test $<TARGET_FILE:svut>
                 "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv" "${CMAKE_BINARY_DIR}/stimulus-draft")
             set_tests_properties(stimulus_draft PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1" TIMEOUT 40)
         endif()
         add_executable(config_visual_test native/tests/config_visual.cpp)
         target_link_libraries(config_visual_test PRIVATE svut_desktop Qt6::Test)
-        add_dependencies(config_visual_test gen_sv_ut)
+        add_dependencies(config_visual_test svut)
         if(NOT WIN32)
-            add_test(NAME config_visual COMMAND config_visual_test $<TARGET_FILE:gen_sv_ut>
+            add_test(NAME config_visual COMMAND config_visual_test $<TARGET_FILE:svut>
                 "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv" "${CMAKE_BINARY_DIR}/config-visual")
             set_tests_properties(config_visual PROPERTIES
                 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1" TIMEOUT 35)
             foreach(stim_rows IN ITEMS 2 50)
-                add_test(NAME stimulus_layout_${stim_rows} COMMAND config_visual_test $<TARGET_FILE:gen_sv_ut>
+                add_test(NAME stimulus_layout_${stim_rows} COMMAND config_visual_test $<TARGET_FILE:svut>
                     "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv" "${CMAKE_BINARY_DIR}/stimulus-layout-${stim_rows}")
                 set_tests_properties(stimulus_layout_${stim_rows} PROPERTIES
                     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1;SVUT_S5_STIM_ROWS=${stim_rows}" TIMEOUT 35)
@@ -186,28 +187,28 @@ if(SVUT_GUI)
         endif()
         add_executable(layout_test native/tests/layout.cpp)
         target_link_libraries(layout_test PRIVATE svut_desktop Qt6::Test)
-        add_dependencies(layout_test gen_sv_ut)
-        add_test(NAME studio_layout COMMAND layout_test $<TARGET_FILE:gen_sv_ut>
+        add_dependencies(layout_test svut)
+        add_test(NAME studio_layout COMMAND layout_test $<TARGET_FILE:svut>
             "${PROJECT_SOURCE_DIR}/examples/increment.sv")
         set_tests_properties(studio_layout PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
-        add_test(NAME timing_focus COMMAND layout_test $<TARGET_FILE:gen_sv_ut>
+        add_test(NAME timing_focus COMMAND layout_test $<TARGET_FILE:svut>
             "${PROJECT_SOURCE_DIR}/examples/increment.sv" --focus)
         set_tests_properties(timing_focus PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1" TIMEOUT 30)
         add_executable(layout_responsive_test native/tests/layout_responsive.cpp)
         target_link_libraries(layout_responsive_test PRIVATE svut_desktop Qt6::Test)
-        add_dependencies(layout_responsive_test gen_sv_ut)
-        add_test(NAME layout_responsive COMMAND layout_responsive_test $<TARGET_FILE:gen_sv_ut>
+        add_dependencies(layout_responsive_test svut)
+        add_test(NAME layout_responsive COMMAND layout_responsive_test $<TARGET_FILE:svut>
             "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv")
         set_tests_properties(layout_responsive PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1" TIMEOUT 45)
         add_executable(view_state_test native/tests/view_state.cpp)
         target_link_libraries(view_state_test PRIVATE svut_desktop Qt6::Test)
-        add_dependencies(view_state_test gen_sv_ut)
-        add_test(NAME view_state COMMAND view_state_test $<TARGET_FILE:gen_sv_ut>
+        add_dependencies(view_state_test svut)
+        add_test(NAME view_state COMMAND view_state_test $<TARGET_FILE:svut>
             "${PROJECT_SOURCE_DIR}/examples/increment.sv")
         set_tests_properties(view_state PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 40)
         add_executable(project_tools_test native/tests/project_tools.cpp)
         target_link_libraries(project_tools_test PRIVATE svut_desktop Qt6::Test)
-        add_dependencies(project_tools_test gen_sv_ut)
+        add_dependencies(project_tools_test svut)
         add_test(NAME project_tools COMMAND project_tools_test "${PROJECT_SOURCE_DIR}/examples/increment.sv")
         set_tests_properties(project_tools PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
         add_executable(run_summary_test native/tests/run_summary.cpp)
@@ -218,8 +219,8 @@ if(SVUT_GUI)
         add_test(NAME run_history COMMAND run_history_test)
         add_executable(run_history_ui_test native/tests/run_history_ui.cpp)
         target_link_libraries(run_history_ui_test PRIVATE svut_desktop Qt6::Test)
-        add_dependencies(run_history_ui_test gen_sv_ut)
-        add_test(NAME run_history_ui COMMAND run_history_ui_test $<TARGET_FILE:gen_sv_ut>
+        add_dependencies(run_history_ui_test svut)
+        add_test(NAME run_history_ui COMMAND run_history_ui_test $<TARGET_FILE:svut>
             "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv")
         set_tests_properties(run_history_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 50)
         add_executable(run_output_test native/tests/run_output.cpp)
@@ -228,50 +229,50 @@ if(SVUT_GUI)
         set_tests_properties(run_output PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
         add_executable(review_test native/tests/review.cpp)
         target_link_libraries(review_test PRIVATE svut_desktop Qt6::Test)
-        add_dependencies(review_test gen_sv_ut)
-        add_test(NAME review COMMAND review_test $<TARGET_FILE:gen_sv_ut>
+        add_dependencies(review_test svut)
+        add_test(NAME review COMMAND review_test $<TARGET_FILE:svut>
             "${PROJECT_SOURCE_DIR}/examples/increment.sv")
         set_tests_properties(review PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
         add_executable(desktop_test native/tests/desktop.cpp)
         target_link_libraries(desktop_test PRIVATE svut_desktop Qt6::Test)
         add_executable(qt_warnings_test native/tests/qt_warnings.cpp)
         target_link_libraries(qt_warnings_test PRIVATE svut_desktop Qt6::Test)
-        add_dependencies(qt_warnings_test gen_sv_ut)
-        add_test(NAME qt_warnings_acceptance COMMAND qt_warnings_test $<TARGET_FILE:gen_sv_ut>
+        add_dependencies(qt_warnings_test svut)
+        add_test(NAME qt_warnings_acceptance COMMAND qt_warnings_test $<TARGET_FILE:svut>
             "${PROJECT_SOURCE_DIR}/examples/increment.sv")
         set_tests_properties(qt_warnings_acceptance PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LC_ALL=C" TIMEOUT 40)
-        add_test(NAME gui_launch COMMAND gen_sv_ut --gui --check-gui)
-        add_test(NAME gui_invalid_project COMMAND gen_sv_ut --gui --check-gui -o
+        add_test(NAME gui_launch COMMAND svut --gui --check-gui)
+        add_test(NAME gui_invalid_project COMMAND svut --gui --check-gui -o
             "${CMAKE_CURRENT_BINARY_DIR}/nonexistent project")
         set_tests_properties(gui_launch gui_invalid_project PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 40)
         set_tests_properties(gui_invalid_project PROPERTIES WILL_FAIL TRUE)
-        add_test(NAME desktop COMMAND desktop_test $<TARGET_FILE:gen_sv_ut>
+        add_test(NAME desktop COMMAND desktop_test $<TARGET_FILE:svut>
             "${PROJECT_SOURCE_DIR}/examples/increment.sv")
         if(UNIX)
             add_executable(simulation_gui_test native/tests/simulation_gui.cpp)
             target_link_libraries(simulation_gui_test PRIVATE svut_desktop Qt6::Test)
-            add_dependencies(simulation_gui_test gen_sv_ut)
+            add_dependencies(simulation_gui_test svut)
             add_test(NAME simulation_gui COMMAND simulation_gui_test "${PROJECT_SOURCE_DIR}/examples/increment.sv")
             set_tests_properties(simulation_gui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
             add_executable(simulation_launch_test native/tests/simulation_launch.cpp)
             target_link_libraries(simulation_launch_test PRIVATE svut_desktop Qt6::Test)
-            add_dependencies(simulation_launch_test gen_sv_ut)
-            add_test(NAME simulation_launch COMMAND simulation_launch_test $<TARGET_FILE:gen_sv_ut>
+            add_dependencies(simulation_launch_test svut)
+            add_test(NAME simulation_launch COMMAND simulation_launch_test $<TARGET_FILE:svut>
                 "${PROJECT_SOURCE_DIR}/examples/increment.sv")
             set_tests_properties(simulation_launch PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
             add_executable(simulation_replay_test native/tests/simulation_replay.cpp)
             target_link_libraries(simulation_replay_test PRIVATE svut_desktop Qt6::Test)
-            add_dependencies(simulation_replay_test gen_sv_ut)
+            add_dependencies(simulation_replay_test svut)
             add_test(NAME simulation_replay COMMAND simulation_replay_test "${PROJECT_SOURCE_DIR}/examples/increment.sv")
             add_test(NAME failure_diagnosis COMMAND simulation_replay_test --diagnosis)
             set_tests_properties(simulation_replay failure_diagnosis PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
             add_executable(simulation_reuse_test native/tests/simulation_reuse.cpp)
             target_link_libraries(simulation_reuse_test PRIVATE svut_desktop Qt6::Test)
-            add_dependencies(simulation_reuse_test gen_sv_ut)
+            add_dependencies(simulation_reuse_test svut)
             add_test(NAME simulation_reuse COMMAND simulation_reuse_test "${PROJECT_SOURCE_DIR}/examples/increment.sv")
             set_tests_properties(simulation_reuse PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 75)
         endif()
-        add_test(NAME rm_identity COMMAND desktop_test $<TARGET_FILE:gen_sv_ut>
+        add_test(NAME rm_identity COMMAND desktop_test $<TARGET_FILE:svut>
             "${PROJECT_SOURCE_DIR}/examples/increment.sv" --rm-identity)
         set_tests_properties(desktop rm_identity PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
     endif()

@@ -26,7 +26,7 @@ export PATH=/opt/rh/devtoolset-10/root/usr/bin:$PATH
 cmake --preset el7
 cmake --build .work/el7
 ctest --test-dir .work/el7 --output-on-failure
-bash tools/check-el7-abi.sh .work/el7/gen_sv_ut .work/el7/model_probe .work/el7/parser_probe
+bash tools/check-el7-abi.sh .work/el7/svut .work/el7/model_probe .work/el7/parser_probe
 cmake --install .work/el7 --prefix .work/centos7
 ```
 
@@ -39,11 +39,11 @@ cmake --preset release -B .work/desktop -DSVUT_GUI=ON
 cmake --build .work/desktop --config Release
 ctest --test-dir .work/desktop -C Release --output-on-failure
 cmake --install .work/desktop --config Release --prefix .work/install
-.work/install/bin/gen_sv_ut -f examples/increment.sv -o .work/increment-gui
-.work/install/bin/gen_sv_ut_gui .work/increment-gui
+.work/install/bin/svut -f examples/increment.sv -o .work/increment-gui
+.work/install/bin/svut-studio .work/increment-gui
 ```
 
-也可直接启动 `gen_sv_ut_gui`，按 Ctrl+O 选择已有工程根目录。F5 重新读取，Ctrl+F 筛选表格，点击列标题切换排序。上下拖动表格下方的分隔条可调整详情区。工程包含草稿时显示草稿状态，读取失败时保留上次成功打开的内容。桌面版与下文的 P5 CLI 共用同步和回写核心。原生 CLI 可通过 `--gui` 启动同目录工作台。预览包的构建和验证见 [P8a 打包](NATIVE_PACKAGING.md)。
+也可直接启动 `svut-studio`，按 Ctrl+O 选择已有工程根目录。F5 重新读取，Ctrl+F 筛选表格，点击列标题切换排序。上下拖动表格下方的分隔条可调整详情区。工程包含草稿时显示草稿状态，读取失败时保留上次成功打开的内容。桌面版与下文的 P5 CLI 共用同步和回写核心。原生 CLI 可通过 `--gui` 启动同目录工作台。预览包的构建和验证见 [P8a 打包](NATIVE_PACKAGING.md)。
 
 `SVUT_GUI` 默认关闭。开启后生成独立的桌面程序，CLI 仍无需 Qt。安装命令不会收集 Qt 动态库和平台插件，运行时需要兼容的 Qt 环境。当前 Debian 开发构建无法直接用于 CentOS 7。Windows 可使用 windows-x64 预设及匹配 MSVC 的 Qt 开发包。
 
@@ -51,7 +51,7 @@ cmake --install .work/desktop --config Release --prefix .work/install
 
 ```sh
 SVUT_SCREENSHOT="$PWD/.work/desktop.png" xvfb-run -a -s "-screen 0 1600x1000x24" \
-    .work/desktop/desktop_test "$PWD/.work/desktop/gen_sv_ut" "$PWD/examples/increment.sv"
+    .work/desktop/desktop_test "$PWD/.work/desktop/svut" "$PWD/examples/increment.sv"
 ```
 
 ## P6b 编辑和回写

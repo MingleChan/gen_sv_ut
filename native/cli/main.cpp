@@ -20,13 +20,13 @@ using namespace svut;
 using std::string;
 namespace fs = std::filesystem;
 
-constexpr auto usage = R"(Usage: gen_sv_ut -f FILE [options]
-       gen_sv_ut --gui [-o PROJECT] [--check-gui]
-       gen_sv_ut migrate SOURCE TARGET [--apply]
-       gen_sv_ut uvs {compile COMMAND ... | regress MAKE LOG TOP JOBS CASES SEEDS WAVE COV COUNT PATTERN | report LOG}
-       gen_sv_ut sync DIR [--save] [--accept-disk]
-       gen_sv_ut draft DIR DOCUMENT.json
-       gen_sv_ut patch DIR [DOCUMENT.json] [--apply] [--allow-shared-rm]
+constexpr auto usage = R"(Usage: svut -f FILE [options]
+       svut --gui [-o PROJECT] [--check-gui]
+       svut migrate SOURCE TARGET [--apply]
+       svut uvs {compile COMMAND ... | regress MAKE LOG TOP JOBS CASES SEEDS WAVE COV COUNT PATTERN | report LOG}
+       svut sync DIR [--save] [--accept-disk]
+       svut draft DIR DOCUMENT.json
+       svut patch DIR [DOCUMENT.json] [--apply] [--allow-shared-rm]
 Generate or update a pure SystemVerilog module-level UT project.
 
   -f, --dut_file FILE       DUT Verilog/SystemVerilog source
@@ -72,9 +72,9 @@ fs::path desktop_path() {
     const auto size = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
     if (!size || size >= path.size()) throw std::runtime_error("Cannot locate executable");
     path.resize(size);
-    const auto gui = fs::path(path).parent_path() / "gen_sv_ut_gui.exe";
+    const auto gui = fs::path(path).parent_path() / "svut-studio.exe";
 #else
-    const auto gui = fs::read_symlink("/proc/self/exe").parent_path() / "gen_sv_ut_gui";
+    const auto gui = fs::read_symlink("/proc/self/exe").parent_path() / "svut-studio";
 #endif
     if (!fs::is_regular_file(gui)) throw std::runtime_error("Desktop executable missing: " + sv::utf8(gui));
     return gui;
@@ -154,7 +154,7 @@ void apply(const ProjectTree& project) {
 
 int migrate(const std::vector<string>& args) {
     if ((args.size() != 3 && args.size() != 4) || (args.size() == 4 && args[3] != "--apply"))
-        throw std::invalid_argument("Usage: gen_sv_ut migrate SOURCE TARGET [--apply]");
+        throw std::invalid_argument("Usage: svut migrate SOURCE TARGET [--apply]");
     ProjectTree source(sv::path_from_utf8(args[1])), target(sv::path_from_utf8(args[2]));
     plan_migration(source, target);
     preview(target, std::cout, true);
@@ -210,7 +210,7 @@ int run(const std::vector<string>& args) {
     }
     for (const auto& arg : args) {
         if (arg == "-h" || arg == "--help") { std::cout << usage; return 0; }
-        if (arg == "--version") { std::cout << "gen_sv_ut " SVUT_VERSION "\n"; return 0; }
+        if (arg == "--version") { std::cout << "svut " SVUT_VERSION "\n"; return 0; }
     }
     try {
         if (!args.empty() && (args.front()=="sync" || args.front()=="draft" || args.front()=="patch"))

@@ -510,7 +510,7 @@ gui:
     if (!ok || argc<2) return ok?0:1;
     const auto a=tmp.filePath("first"), b=tmp.filePath("second");
     for (const auto& root:{a,b}) {
-        if (QProcess::execute(app.applicationDirPath()+"/gen_sv_ut",{"-f",app.arguments()[1],"-o",root})) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
+        if (QProcess::execute(app.applicationDirPath()+"/svut",{"-f",app.arguments()[1],"-o",root})) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
     }
     QFile script(a+"/sim/Makefile");
     if (!script.open(QIODevice::WriteOnly)) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }

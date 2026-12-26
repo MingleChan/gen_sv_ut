@@ -12,7 +12,7 @@ import time
 
 def measure(build, config):
     rtl = Path(__file__).resolve().parents[2] / "examples/increment.sv"
-    command = [build / "layout_test", build / "gen_sv_ut", rtl, "--measure"]
+    command = [build / "layout_test", build / "svut", rtl, "--measure"]
     env = {**os.environ, "XDG_CONFIG_HOME": str(config)}
     env.pop("SVUT_CAPTURE_DIR", None)
     with tempfile.TemporaryFile() as log:

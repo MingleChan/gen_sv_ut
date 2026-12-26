@@ -9,7 +9,7 @@
 int main(int argc, char** argv) {
     svut::desktop::installQtMessageFilter();
     QApplication app(argc,argv);
-    app.setApplicationName("gen_sv_ut_gui");
+    app.setApplicationName("svut-studio");
     QCommandLineParser cli;
     cli.addHelpOption();
     cli.addOption({"self-test", "Show, render, verify the optional project and exit."});

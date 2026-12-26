@@ -104,7 +104,7 @@ def linux(args, stage):
         copy(args.runtime / "lib64" / soname, lib / soname)
         copy(args.runtime / notice, stage / "licenses" / f"{Path(notice).parent.name}.txt")
     names = ["Core", "Gui", "Widgets", "XcbQpa"]
-    gui = subprocess.check_output(["readelf", "-Wd", stage / "bin/gen_sv_ut_gui"])
+    gui = subprocess.check_output(["readelf", "-Wd", stage / "bin/svut-studio"])
     if b"libQt6Concurrent.so.6" in gui:
         names.append("Concurrent")
     for name in names:
@@ -117,14 +117,14 @@ def linux(args, stage):
     for path in sorted(files):
         rel = path.relative_to(stage).as_posix()
         subprocess.run(["strip", "--strip-unneeded", path], check=True)
-        if path.name != "gen_sv_ut":
+        if path.name != "svut":
             rpath = {"bin": "$ORIGIN/../lib", "lib": "$ORIGIN", "plugins": "$ORIGIN/../../lib"}
             # DT_RPATH gives this executable priority over EDA's LD_LIBRARY_PATH.
             subprocess.run(["patchelf", "--force-rpath", "--set-rpath", rpath[rel.split("/")[0]], path],
                            check=True)
         info = subprocess.check_output(["readelf", "-Wd", path], text=True, env={**os.environ, "LC_ALL": "C"})
         imports[rel] = sorted(re.findall(r"\(NEEDED\).*?\[(.*?)\]", info))
-        if path.name == "gen_sv_ut" and ("libQt" in info or "RPATH" in info or "RUNPATH" in info):
+        if path.name == "svut" and ("libQt" in info or "RPATH" in info or "RUNPATH" in info):
             raise ValueError("CLI must run without Qt and private search paths")
         for dep in imports[rel]:
             if dep not in EL7_SYSTEM and (Path(dep).name != dep or not (lib / dep).is_file()):
@@ -158,7 +158,7 @@ def windows(args, stage):
         with pefile.PE(str(path), fast_load=True, max_symbol_exports=65536) as pe:
             if pe.FILE_HEADER.Machine != 0x8664 or pe.OPTIONAL_HEADER.Magic != 0x20B:
                 raise ValueError(f"{rel} is not a PE32+ x64 binary")
-            if path.suffix == ".exe" and pe.OPTIONAL_HEADER.Subsystem != (2 if "_gui" in path.name else 3):
+            if path.suffix == ".exe" and pe.OPTIONAL_HEADER.Subsystem != (2 if path.name == "svut-studio.exe" else 3):
                 raise ValueError(f"Incorrect Windows subsystem for {rel}")
             pe.parse_data_directories(directories=[0, 1, 13])  # exports, imports, delay imports
             if hasattr(pe, "DIRECTORY_ENTRY_EXPORT"):
@@ -178,7 +178,7 @@ def windows(args, stage):
                     if not re.fullmatch(r"[\w+.-]+\.dll", dep, re.ASCII | re.I):
                         raise ValueError(f"{rel}: invalid DLL name {dep}")
                     if key.startswith("qt6"):
-                        if path.name == "gen_sv_ut.exe":
+                        if path.name == "svut.exe":
                             raise ValueError("CLI must run without Qt")
                         src = args.qt / "bin" / dep
                     elif args.target == "msvc" and re.fullmatch(r"(msvcp|vcruntime|concrt)140(_\w+)?\.dll", key):
@@ -224,7 +224,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.output) as tmp:
         stage = Path(tmp) / name
-        for exe in ["gen_sv_ut", "gen_sv_ut_gui"]:
+        for exe in ["svut", "svut-studio"]:
             file = "bin/" + exe + (".exe" if win else "")
             copy(args.install / file, stage / file)
         for file in ["JSON-LICENSE.txt", "PicoSHA2-LICENSE.txt"]:
