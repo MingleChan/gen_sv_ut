@@ -455,6 +455,12 @@ string fingerprint_inputs(const fs::path& cwd, const Args& args, const EnvMap& e
 } catch (const std::exception&) { return {}; }
 } // namespace
 
+Args filelist_line(std::string_view line) {
+    auto tokens = split_filelist_tokens(line);
+    if (!tokens) throw std::invalid_argument("unclosed filelist quote");
+    return *tokens;
+}
+
 string source_fingerprint(const fs::path& cwd, const Args& args) {
     return fingerprint_inputs(cwd,args,{},"svut-source-fingerprint-v1");
 }

@@ -1,4 +1,6 @@
 #include "sim/sim.hpp"
+#include "sim/audit.hpp"
+#include "core/scenario.hpp"
 #include "core/parser.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
@@ -24,6 +26,10 @@ constexpr auto usage = R"(Usage: svut -f FILE [options]
        svut --gui [-o PROJECT] [--check-gui]
        svut migrate SOURCE TARGET [--apply]
        svut uvs {compile COMMAND ... | regress MAKE LOG TOP JOBS CASES SEEDS WAVE COV COUNT PATTERN | report LOG}
+       svut triage INDEX.json [--baseline OLD.json]
+       svut manifest ROOT RUN.json [--check MANIFEST.json]
+       svut audit LOG [--json|--junit]
+       svut scenario INPUT -o MEMH [--width W] [--seed N]
        svut sync DIR [--save] [--accept-disk]
        svut draft DIR DOCUMENT.json
        svut patch DIR [DOCUMENT.json] [--apply] [--allow-shared-rm]
@@ -204,6 +210,14 @@ int workbench(const std::vector<string>& args) {
 }
 
 int run(const std::vector<string>& args) {
+    if (!args.empty() && args.front()=="scenario") {
+        std::vector<string> words{"svut"};
+        words.insert(words.end(),args.begin(),args.end());
+        std::vector<char*> argv;
+        for (auto& word:words) argv.push_back(word.data());
+        argv.push_back(nullptr);
+        return scenario_cli(static_cast<int>(words.size()),argv.data());
+    }
     if (!args.empty() && args.front()=="uvs") {
         try { return sim::run({args.begin()+1,args.end()}); }
         catch (const std::exception& e) { std::cerr << "[ERROR] " << e.what() << '\n'; return 1; }
@@ -213,6 +227,9 @@ int run(const std::vector<string>& args) {
         if (arg == "--version") { std::cout << "svut " SVUT_VERSION "\n"; return 0; }
     }
     try {
+        if (!args.empty() && args.front()=="triage") return sim::triage(args);
+        if (!args.empty() && args.front()=="manifest") return sim::manifest(args);
+        if (!args.empty() && args.front()=="audit") return audit::run(args);
         if (!args.empty() && (args.front()=="sync" || args.front()=="draft" || args.front()=="patch"))
             return workbench(args);
         if (!args.empty() && args.front() == "migrate") return migrate(args);

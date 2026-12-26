@@ -26,6 +26,56 @@ int main(int argc,char** argv) {
         return disk.open(QIODevice::WriteOnly) && disk.write(original)==original.size();
     };
     CHECK(writeFile());
+    // D01: split a wire event between reads, and isolate its fields from
+    // legacy snapshots, aggregate counters, and unrelated events.
+    {
+        RunRecord events;
+        events.testcase="tc_debug";
+        events.seed="0007";
+        Diagnostics panel(temp.path(),events,true);
+        panel.begin();
+        const QString skip="[SVUT_ISSUE_V1] KIND=SKIP CH=ADD TXN=17 CYCLE=42 FIELD=carry_o EXP=1 ACT=0";
+        const QString extra="[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=91 FIELD=- EXP=- ACT=zx";
+        panel.feed("[SCB MISMATCH][ch=old] RM txn_id=99\nTrigger Input Snapshot : { other=1 }\n");
+        panel.feed(skip.left(22));
+        panel.feed(skip.mid(22)+"\r\n"+extra+"\n");
+        panel.feed("[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=10 CHECKED=9 MISSED=1 UNKNOWN=0 DIFF=0\n");
+        panel.feed("[DIFF] other_port | EXP: 1 | ACT: 0\n");
+        panel.finish();
+        auto tree=panel.findChild<QTreeWidget*>("diagnostics");
+        CHECK(tree && tree->topLevelItemCount()==3 && events.failed && events.eventCount==2);
+        auto first=tree->topLevelItem(0);
+        CHECK(first==tree->currentItem() && first->text(0)=="ADD  #17" && first->text(1)=="carry_o");
+        CHECK(first->text(2)=="1" && first->text(3)=="0" && first->text(4).contains("漏检"));
+        CHECK(first->data(0,Qt::UserRole).toString()==skip && first->text(4).contains("周期 42"));
+        CHECK(panel.failureContext().contains("SEED=0007") && !panel.failureContext().contains("other"));
+        tree->setCurrentItem(tree->topLevelItem(1));
+        const auto actual=panel.failureContext();
+        CHECK(actual.contains(extra) && actual.contains("多余输出") && actual.contains("周期 91"));
+        CHECK(!actual.contains("#17") && !actual.contains("carry_o") && !actual.contains("other"));
+        CHECK(tree->topLevelItem(2)->text(0).isEmpty() && tree->topLevelItem(2)->text(4).isEmpty());
+        for (const auto& kind:QStringList{"DIFF","UNKNOWN","MISSING","VALID_X"}) {
+            RunRecord one;
+            one.parse(QString(skip).replace("SKIP",kind).replace("CYCLE=42","CYCLE=-")
+                      .replace("ACT=0","ACT=Xz"));
+            CHECK(one.eventCount==1 && one.issues.front().cells[3]=="Xz");
+            CHECK(one.issues.front().cells[4].contains("周期 未采集"));
+            CHECK((one.issues.front().kind==QMap<QString,QString>({{"DIFF","数值不匹配"},{"UNKNOWN","未知值"},
+                  {"MISSING","缺少输出"},{"VALID_X","有效信号未知"}}).value(kind)));
+        }
+        for (const auto& line:QStringList{"prefix "+skip,skip+" ",skip+" [DIFF] fake | EXP: 1 | ACT: 0",
+                QString(skip).replace("KIND=SKIP","KIND=INVALID"),QString(skip).replace("17","17z"),
+                QString(skip).replace("ACT=0","ACT=?"),QString(skip).replace("42","18446744073709551616")}) {
+            RunRecord bad;
+            bad.parse(line);
+            CHECK(bad.issues.isEmpty() && bad.issueProblem.contains("格式无效"));
+        }
+        RunRecord saturated;
+        for (int i=0;i<2000;++i) saturated.parse("[DIFF] legacy | EXP: 1 | ACT: 0");
+        saturated.parse(skip);
+        CHECK(saturated.limited && saturated.issues.size()==2000 && saturated.issues.last().raw==skip);
+        qInfo()<<"D01 six issue types, selection, malformed events and row limit passed";
+    }
     RunRecord cleared, intact;
     const RunPair pass{"tc_add","00101"}, fail{"tc_carry","00102"};
     for (auto* record:{&cleared,&intact}) {

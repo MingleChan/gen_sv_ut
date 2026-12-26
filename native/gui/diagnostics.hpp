@@ -11,6 +11,7 @@ struct Issue {
     QString raw;
     int line=0;
     bool mismatch=false;
+    QString kind={}; // Localized V1 issue type. Empty for legacy rows.
 };
 struct RegressionRecord {
     QString transactions;
@@ -38,7 +39,8 @@ struct RegressionRecord {
     bool requested=false;
     int unpassed() const { return completed-passed; }
     int selectedRow=-1;
-    QString selectedIssue;
+    QString selectedIssue, selectedSource;
+    int selectedIndex=-1;
     bool debugLog=false;
 };
 struct RunRecord {
@@ -51,7 +53,10 @@ struct RunRecord {
     QString runId, evidenceDir, revision, parentEvidenceRun, evidenceRevision;
     QHash<QString,QByteArray> logDigests;
     QList<Issue> issues;
-    int mismatchCount=0;
+    int mismatchCount=0, eventCount=0;
+    QString issueProblem;
+    void addMismatch(Issue issue);
+    void invalidIssueLine();
     QString channel, inputs;
     bool failed=false, limited=false, issuesCompacted=false;
     void parse(QStringView line,int number=0);
@@ -103,6 +108,8 @@ class Diagnostics final : public QWidget {
     const Issue* selected() const;
     void displayIssues();
     void selectLog(bool debug=false);
+    QString logSource() const;
+    QString evidenceNote() const;
     void flush();
 public:
     QPushButton *debugSelected, *retryFailed;

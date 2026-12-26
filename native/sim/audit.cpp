@@ -1,0 +1,269 @@
+#include "sim/audit.hpp"
+#include "core/sv_text.hpp"
+#include "third_party/json.hpp"
+
+#include <algorithm>
+#include <array>
+#include <charconv>
+#include <fstream>
+#include <iostream>
+#include <set>
+#include <stdexcept>
+
+namespace svut::audit {
+namespace {
+using namespace std::literals;
+using std::string;
+using std::string_view;
+constexpr auto field_tag = "[SVUT_FIELD_V1] "sv;
+constexpr auto issue_tag = "[SVUT_ISSUE_V1] "sv;
+constexpr auto end_tag = "[SVUT_FIELDS_END_V1] COUNT="sv;
+constexpr auto terminal_tag = "[TB_TOP] SIMULATION"sv;
+constexpr std::size_t max_line=65536;
+
+bool number(string_view value, std::uint64_t& n) {
+    if (value.empty()) return false;
+    const auto end = value.data()+value.size();
+    const auto r = std::from_chars(value.data(),end,n);
+    return r.ec == std::errc{} && r.ptr == end;
+}
+
+bool identifier(string_view s) {
+    return !s.empty() && s.size()<=1024 && sv::alpha(s.front()) &&
+           std::all_of(s.begin(),s.end(),sv::id_char);
+}
+
+// FIELD emits the base port. Handwritten V1 producers may identify an element.
+// Use canonical decimal subscripts so [1] and [01] cannot evade duplicate detection.
+bool field_name(string_view s) {
+    const auto first=s.find('[');
+    if (s.size()>1024 || !identifier(s.substr(0,first))) return false;
+    if (first==s.npos) return true;
+    s.remove_prefix(first);
+    while (!s.empty()) {
+        const auto close=s.find(']');
+        if (s.front()!='[' || close==s.npos) return false;
+        const auto index=s.substr(1,close-1);
+        std::uint64_t unused;
+        if ((index.size()>1 && index.front()=='0') || !number(index,unused)) return false;
+        s.remove_prefix(close+1);
+    }
+    return true;
+}
+
+// A plain PASS is supported for short logs. If the producer started the
+// extended form, require both complete columns, not just a PASS prefix.
+bool pass_line(string_view s) {
+    if (s=="PASS") return true;
+    if (!s.starts_with("PASS ")) return false;
+    s=sv::trim(s.substr(5));
+    if (!s.starts_with('|')) return false;
+    s=sv::trim(s.substr(1));
+    const auto split=s.find('|');
+    if (split==s.npos || !s.starts_with("DUT:") || !identifier(sv::trim(s.substr(4,split-4))))
+        return false;
+    s=sv::trim(s.substr(split+1));
+    if (!s.starts_with("TIME:")) return false;
+    s=sv::trim(s.substr(5));
+    const auto digits=[](string_view& value) {
+        const auto end=value.find_first_not_of("0123456789");
+        if (value.empty() || end==0) return false;
+        value.remove_prefix(end==value.npos ? value.size() : end);
+        return true;
+    };
+    if (!digits(s)) return false;
+    if (s.starts_with('.')) {
+        s.remove_prefix(1);
+        if (!digits(s)) return false;
+    }
+    s=sv::trim(s);
+    return s.empty() || s=="s" || s=="ms" || s=="us" || s=="ns" || s=="ps" || s=="fs";
+}
+
+bool error_count(string_view line,string_view label) {
+    const auto start=line.find(label);
+    if (start==line.npos) return false;
+    auto value=sv::trim(line.substr(start+label.size()));
+    std::uint64_t count;
+    return !number(value.substr(0,value.find_first_of(" |(")),count) || count!=0;
+}
+
+bool sample(string_view s) {
+    return s=="-" || (!s.empty() && s.find_first_not_of("0123456789abcdefABCDEFxXzZ")==s.npos);
+}
+
+struct Tokens {
+    string_view rest;
+    string_view take(string_view key) {
+        if (!rest.starts_with(key)) return {};
+        rest.remove_prefix(key.size());
+        const auto split = rest.find(' ');
+        auto out = rest.substr(0,split);
+        rest = split==rest.npos ? string_view{} : rest.substr(split+1);
+        return out;
+    }
+};
+
+std::optional<Field> parse_field(string_view line) {
+    if (!line.starts_with(field_tag)) return {};
+    Tokens t{line.substr(field_tag.size())};
+    const auto channel=t.take("CH=");
+    const auto name=t.take("FIELD=");
+    if (!identifier(channel) || !field_name(name) || line.ends_with(' ')) return {};
+    Field f{string(channel),string(name),0,0,0,0,0};
+    if (!number(t.take("REQUIRED="),f.required) || !number(t.take("CHECKED="),f.checked)
+        || !number(t.take("MISSED="),f.missed) || !number(t.take("UNKNOWN="),f.unknown)
+        || !number(t.take("DIFF="),f.diff) || !t.rest.empty() || f.checked>f.required
+        || f.required-f.checked!=f.missed || f.unknown>f.checked || f.diff>f.checked) return {};
+    return f;
+}
+
+nlohmann::json as_json(const Result& r) {
+    auto fields=nlohmann::json::array();
+    for (const auto& f:r.fields)
+        fields.push_back({{"channel",f.channel},{"field",f.name},{"required",f.required},
+            {"checked",f.checked},{"missed",f.missed},{"unknown",f.unknown},{"diff",f.diff}});
+    nlohmann::json first=nullptr;
+    if (r.first) {
+        const auto& i=*r.first;
+        first={{"kind",i.kind},{"channel",i.channel},{"field",i.field},{"txn",i.txn},
+               {"cycle",i.cycle},{"expected",i.expected},{"actual",i.actual}};
+    }
+    return {{"schema",1},{"verdict",r.verdict},{"reason",r.reason},{"fields",fields},{"first_issue",first}};
+}
+
+string describe(const Result& r) {
+    string s=r.verdict+" "+r.reason;
+    if (r.first) {
+        const auto& i=*r.first;
+        s+=" "+i.kind+" "+i.channel+" #"+i.txn+" C"+i.cycle+" "+i.field+" EXP="+i.expected+" ACT="+i.actual;
+    }
+    return s;
+}
+} // namespace
+
+std::optional<Issue> parse_issue(string_view line) {
+    if (!line.starts_with(issue_tag) || line.size()>max_line || line.ends_with(' ')) return {};
+    Tokens t{line.substr(issue_tag.size())};
+    const auto kind=t.take("KIND=");
+    const auto ch=t.take("CH=");
+    const auto txn=t.take("TXN=");
+    const auto cycle=t.take("CYCLE=");
+    const auto field=t.take("FIELD=");
+    const auto exp=t.take("EXP=");
+    const auto act=t.take("ACT=");
+    std::uint64_t n;
+    if ((kind!="DIFF" && kind!="UNKNOWN" && kind!="SKIP" && kind!="MISSING" &&
+         kind!="EXTRA" && kind!="VALID_X") || (ch!="-" && !identifier(ch)) ||
+        (txn!="-" && !number(txn,n)) || (cycle!="-" && !number(cycle,n)) || (field!="-" && !field_name(field)) ||
+        !sample(exp) || !sample(act) || !t.rest.empty()) return {};
+    return Issue{string(kind),string(ch),string(txn),string(cycle),string(field),string(exp),string(act)};
+}
+
+Result read(std::istream& stream) {
+    Result r;
+    std::set<std::pair<string,string>> seen;
+    bool closed=false, failed=false, incomplete=false, empty=false, bad=false, bypass=false;
+    bool terminal=false;
+    std::array<char,max_line+2> buf; // space for CR and the terminating NUL
+    while (stream.getline(buf.data(),buf.size())) {
+        string_view line(buf.data(),static_cast<size_t>(stream.gcount())-(stream.eof()?0:1));
+        if (line.ends_with('\r')) line.remove_suffix(1);
+        if (line.size()>max_line || line.find_first_of("\0\r",0,2)!=line.npos) {
+            bad=true;
+            continue;
+        }
+        // Do not let a log prefix hide an issue, or whitespace repair a corrupt token.
+        if (line.find("[SVUT_FIELD")!=line.npos || line.find("[SVUT_ISSUE")!=line.npos) {
+            if (terminal || closed) { bad=true; continue; }
+            if (line.starts_with(end_tag)) {
+                std::uint64_t count=0;
+                if (!number(line.substr(end_tag.size()),count) || count!=r.fields.size()) bad=true;
+                closed=true;
+            } else if (auto f=parse_field(line)) {
+                if (r.fields.size()>=65536 || !seen.emplace(f->channel,f->name).second) { bad=true; continue; }
+                empty |= !f->required;
+                incomplete |= f->missed!=0;
+                failed |= f->diff!=0 || f->unknown!=0;
+                r.fields.push_back(*f);
+            } else if (auto i=parse_issue(line)) {
+                if (i->kind=="SKIP") incomplete=true;
+                else failed=true;
+                if (!r.first) r.first=*i;
+            } else bad=true;
+            continue;
+        }
+        line=sv::trim(line);
+        if (line.find(terminal_tag)!=line.npos) {
+            if (terminal || !line.starts_with(terminal_tag) || line.find(terminal_tag,1)!=line.npos) {
+                bad=true;
+                continue;
+            }
+            terminal=true;
+            line.remove_prefix(terminal_tag.size());
+            if (!line.starts_with(' ')) bad=true;
+            line=sv::trim(line);
+            if (line=="FAIL" || line.starts_with("FAIL ")) failed=true;
+            else if (line.starts_with("PASS (BYPASS_SCB UNCHECKED)")) bypass=true;
+            else if (!pass_line(line)) bad=true;
+        }
+        // Logger verbosity may suppress individual errors. Read the surviving
+        // summary and bypass signals even when another line advertises PASS.
+        if (line.find("[SCOREBOARD SUMMARY]")!=line.npos) {
+            bypass |= line.find("BYPASS MODE")!=line.npos;
+            failed |= error_count(line,"MISMATCH:") || error_count(line,"MISSING:") ||
+                      error_count(line,"UNEXPECTED:");
+        }
+        if (line.find("[LOGGER SUMMARY]")!=line.npos) failed |= error_count(line,"ERROR:");
+        bypass |= line.find("+BYPASS_SCB active")!=line.npos || line.find("BYPASS_SCB UNCHECKED")!=line.npos;
+        failed |= line.find("[SCB MISMATCH]")!=line.npos || line.find("[FATAL]")!=line.npos ||
+                  line.find("[ERROR]")!=line.npos || line.find("WATCHDOG TIMEOUT")!=line.npos ||
+                  line.find("DRAIN TIMEOUT")!=line.npos;
+    }
+    if (stream.bad()) throw std::runtime_error("Cannot read simulation log");
+    if (!stream.eof()) bad=true; // overlong line, never accept the prefix as a complete log
+    if (bad) { r.verdict="INVALID"; r.reason="invalid, duplicate or contradictory evidence"; }
+    else if (failed) { r.verdict="FAIL"; r.reason=incomplete?"failure and missing checks":"simulation or check failure"; }
+    else if (bypass || !terminal || !closed || r.fields.empty()) {
+        r.verdict="UNVERIFIED";
+        r.reason=bypass?"scoreboard bypassed":!terminal?"missing terminal result":
+                 !closed?"missing field trailer":"no required fields";
+    } else if (incomplete || empty) {
+        r.verdict="INCOMPLETE"; r.reason=incomplete?"missing checks":"required field not exercised";
+    } else { r.verdict="COMPLETE"; r.reason="declared field checks complete"; }
+    return r;
+}
+
+int run(const std::vector<string>& args) {
+    if (args.size()<2 || args.size()>3 || args[1].empty() || args[1].starts_with("--") ||
+        (args.size()==3 && args[2]!="--json" && args[2]!="--junit"))
+        throw std::invalid_argument("usage: svut audit LOG [--json|--junit]");
+    Result r;
+    try {
+        const auto path=sv::path_from_utf8(args[1]);
+        if (!std::filesystem::is_regular_file(path)) throw std::runtime_error("Not a log file");
+        std::ifstream file(path,std::ios::binary);
+        if (!file) throw std::runtime_error("Cannot open simulation log");
+        r=read(file);
+    } catch (const std::runtime_error&) {
+        if (args.size()!=3) throw;
+        r.verdict="UNVERIFIED";
+        r.reason="cannot read simulation log";
+    }
+    const bool ok=r.verdict=="COMPLETE";
+    if (args.size()==3 && args[2]=="--json") std::cout<<as_json(r).dump()<<'\n';
+    else if (args.size()==3) {
+        // Only the verdict, fixed reasons and validated protocol tokens enter XML.
+        std::cout<<"<testsuite name=\"svut.audit\" tests=\"1\" failures=\""<<!ok
+                 <<"\"><testcase name=\"required_fields\">";
+        if (!ok) std::cout<<"<failure type=\""<<r.verdict<<"\">"<<describe(r)<<"</failure>";
+        std::cout<<"</testcase></testsuite>\n";
+    } else {
+        std::cout<<describe(r)<<'\n';
+        for (const auto& f:r.fields)
+            std::cout<<f.channel<<'.'<<f.name<<" checked="<<f.checked<<'/'<<f.required
+                     <<" missed="<<f.missed<<" unknown="<<f.unknown<<" diff="<<f.diff<<'\n';
+    }
+    return ok && std::cout.flush() ? 0 : 1;
+}
+} // namespace svut::audit

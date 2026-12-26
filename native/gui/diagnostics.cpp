@@ -1,6 +1,7 @@
 #include "gui/workspace_split.hpp"
 #include "gui/table_widths.hpp"
 #include "gui/diagnostics.hpp"
+#include "sim/audit.hpp"
 #include "gui/studio.hpp"
 #include <climits>
 #include <QPainter>
@@ -254,6 +255,7 @@ struct ConsoleLevel {
     bool isWarning=false;
 };
 inline ConsoleLevel classifyConsoleLine(QStringView line) {
+    if (line.startsWith(u"[SVUT_ISSUE_V1] ")) return {true,false};
     const QChar* d=line.data();
     const qsizetype n=line.size();
     qsizetype firstNonSpace=0;
@@ -494,7 +496,47 @@ QString stripAnsi(QStringView line) {
     }
     return out;
 }
+QString issueType(const std::string& kind) {
+    if (kind=="SKIP") return "漏检";
+    if (kind=="UNKNOWN") return "未知值";
+    if (kind=="DIFF") return "数值不匹配";
+    if (kind=="EXTRA") return "多余输出";
+    if (kind=="MISSING") return "缺少输出";
+    if (kind=="VALID_X") return "有效信号未知";
+    return "未知错误类型";
+}
+
+const Issue* preferredIssue(const RunRecord& run) {
+    for (const auto& issue:run.issues) if (!issue.kind.isEmpty()) return &issue;
+    for (const auto& issue:run.issues) if (issue.mismatch) return &issue;
+    return nullptr;
+}
 } // namespace
+
+void RunRecord::invalidIssueLine() {
+    channel.clear();
+    inputs.clear();
+    issueProblem="首错事件格式无效，无法提取字段";
+}
+
+void RunRecord::addMismatch(Issue issue) {
+    if (issues.size()>=rowLimit) {
+        limited=true;
+        if (mismatchCount>=rowLimit && (eventCount || issue.kind.isEmpty())) return;
+        auto it=std::find_if(issues.begin(),issues.end(),[](const Issue& item){return !item.mismatch;});
+        if (it==issues.end()) {
+            if (issue.kind.isEmpty() || eventCount) return;
+            // Keep the first authoritative event even under a legacy mismatch flood.
+            it=issues.end()-1;
+            --mismatchCount;
+        }
+        issues.erase(it);
+        issuesCompacted=true;
+    }
+    if (!issue.kind.isEmpty()) ++eventCount;
+    issues.append(std::move(issue));
+    ++mismatchCount;
+}
 
 void RunRecord::parse(QStringView rawLine,int number) {
     static const QRegularExpression tasks(R"(\bTASKS=(\d+))"),
@@ -535,6 +577,30 @@ void RunRecord::parse(QStringView rawLine,int number) {
         return;
     }
     if (startsProtocol && line.startsWith(u"[SVUT_RUN_V1] ")) return;
+    // A V1 record is self-contained. Never borrow a legacy header or snapshot.
+    if (line.contains(u"[SVUT_ISSUE")) {
+        channel.clear();
+        inputs.clear();
+        const auto bytes=line.toUtf8();
+        const auto event=svut::audit::parse_issue({bytes.constData(),size_t(bytes.size())});
+        if (!event || line.endsWith(u' ')) {
+            invalidIssueLine();
+            return;
+        }
+        const auto& e=*event;
+        const auto q=[](const std::string& val){return QString::fromStdString(val);};
+        const QString source=q(e.channel)+(e.txn=="-" ? QStringLiteral("  事务缺失") : "  #"+q(e.txn));
+        const auto kind=issueType(e.kind);
+        const auto message=kind+" ("+q(e.kind)+")  ·  周期 "+(e.cycle=="-" ? QStringLiteral("未采集") : q(e.cycle));
+        addMismatch({{source,q(e.field),q(e.expected),q(e.actual),message},line.toString(),number,true,kind});
+        failed=true;
+        return;
+    }
+    if (line.startsWith(u"[SVUT_FIELD")) {
+        channel.clear();
+        inputs.clear();
+        return;
+    }
     const auto scan=scanLineFast(line);
     if (scan.hasTasksEq && !frozen && reg.requestedPairs.empty() && replayDir.isEmpty() &&
         line.contains(u"回归开始"))
@@ -596,17 +662,8 @@ void RunRecord::parse(QStringView rawLine,int number) {
     if (mismatch.hasMatch()) failed=true;
     if (!mismatch.hasMatch() && !scan.hasDiagWord) return;
     if (mismatch.hasMatch()) {
-        if (issues.size()>=rowLimit) {
-            limited=true;
-            if (mismatchCount>=rowLimit) return;
-            const auto it=std::find_if(issues.begin(),issues.end(),[](const Issue& item){ return !item.mismatch; });
-            if (it==issues.end()) return;
-            issues.erase(it);
-            issuesCompacted=true;
-        }
-        issues.append({{channel,mismatch.captured(1).trimmed(),mismatch.captured(2).trimmed(),
-                        mismatch.captured(3).trimmed(),inputs},line.toString(),number,true});
-        ++mismatchCount;
+        addMismatch({{channel,mismatch.captured(1).trimmed(),mismatch.captured(2).trimmed(),
+                      mismatch.captured(3).trimmed(),inputs},line.toString(),number,true});
     } else if (!line.contains(u"回归汇总")) {
         if (issues.size()>=rowLimit) { limited=true; return; }
         auto m=reMatchView(location,line);
@@ -979,7 +1036,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     connect(extract,&QPushButton::clicked,this,[this]{
         if (auto item=selected()) QApplication::clipboard()->setText(item->cells.join("\t")+"\n"+item->raw);
     });
-    connect(results,&QTreeWidget::currentItemChanged,this,[this]{updateReplay();selectLog();});
+    connect(results,&QTreeWidget::currentItemChanged,this,[this]{selectLog();});
     connect(results,&QTreeWidget::itemSelectionChanged,this,&Diagnostics::updateReplay);
     connect(failures,&QCheckBox::toggled,this,[this](bool checked){
         if (auto row=results->currentItem();checked && row && row->text(2)=="PASS") live->click();
@@ -1003,8 +1060,12 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     connect(issues,&QTreeWidget::currentItemChanged,this,[this]{
         const auto item=selected();
         if (!item) return;
-        if (item->line) locate(evidence,item->line);
-        else {
+        if (!showingLive()) {
+            updateReplay();
+            evidence->setExtraSelections({});
+            if (item->line) locate(evidence,item->line);
+            else file->setToolTip(logSource()+"\n"+item->raw);
+        } else {
             const auto found=console->document()->find(item->raw,0,QTextDocument::FindCaseSensitively);
             if (!found.isNull()) {
                 followOutput->setChecked(false);
@@ -1093,29 +1154,29 @@ void Diagnostics::displayIssues() {
     }
     if (existing<list.size()) {
         const bool hideNonDiff=onlyDiff->isChecked();
-        const int added=int(list.size())-existing;
-        if (added==1) {
-            const auto& issue=list[existing];
-            auto row=new QTreeWidgetItem(issues,issue.cells);
-            for (int col=0;col<issue.cells.size();++col) row->setToolTip(col,issue.cells[col].toHtmlEscaped());
-            if (!issue.mismatch && hideNonDiff) row->setHidden(true);
-        } else {
-            QList<QTreeWidgetItem*> batch;
-            batch.reserve(added);
-            for (int i=existing;i<list.size();++i) {
-                const auto& issue=list[i];
-                auto row=new QTreeWidgetItem(issue.cells);
-                for (int col=0;col<issue.cells.size();++col) row->setToolTip(col,issue.cells[col].toHtmlEscaped());
-                batch.append(row);
+        QList<QTreeWidgetItem*> batch;
+        batch.reserve(list.size()-existing);
+        for (int i=existing;i<list.size();++i) {
+            const auto& issue=list[i];
+            auto row=new QTreeWidgetItem(issue.cells);
+            row->setData(0,Qt::UserRole,issue.raw);
+            for (int col=0;col<issue.cells.size();++col) {
+                const auto tip=issue.kind.isEmpty()?issue.cells[col]:issue.cells.join("  ·  ")+"\n"+issue.raw;
+                row->setToolTip(col,tip.toHtmlEscaped());
             }
-            issues->setUpdatesEnabled(false);
-            issues->addTopLevelItems(batch);
-            if (hideNonDiff) {
-                for (int i=existing;i<list.size();++i)
-                    if (!list[i].mismatch) batch[i-existing]->setHidden(true);
-            }
-            issues->setUpdatesEnabled(true);
+            batch.append(row);
         }
+        issues->setUpdatesEnabled(false);
+        issues->addTopLevelItems(batch);
+        if (hideNonDiff) {
+            for (int i=existing;i<list.size();++i)
+                if (!list[i].mismatch) batch[i-existing]->setHidden(true);
+        }
+        issues->setUpdatesEnabled(true);
+    }
+    if (active.eventCount && !issues->currentItem()) {
+        const auto* first=preferredIssue(active);
+        if (first) issues->setCurrentItem(issues->topLevelItem(int(first-list.constData())));
     }
     const bool showList=!list.empty();
     if (issues->isVisible()!=showList) issues->setVisible(showList);
@@ -1219,7 +1280,7 @@ void Diagnostics::updatePresentation() {
     if (externalTerminal) {
         terminalCard->setVisible(true);
         resultsCard->setVisible(true);
-        const bool liveIssues=liveView && !record.issues.empty() && !queueView;
+        const bool liveIssues=liveView && (!record.issues.empty() || !record.issueProblem.isEmpty()) && !queueView;
         issueCard->setVisible(!queueView || !liveView || liveIssues);
         issues->setMaximumHeight(QWIDGETSIZE_MAX);
         file->setVisible(!liveView && !file->text().isEmpty());
@@ -1237,7 +1298,7 @@ void Diagnostics::updatePresentation() {
         resultsCard->setVisible(haveResults);
         // A real live diagnostic remains available; avoid empty cards for tools,
         // before the first result, and while reading the original evidence.
-        const bool liveIssues=liveView && !record.issues.empty() && !queueView && !haveResults;
+        const bool liveIssues=liveView && (!record.issues.empty() || !record.issueProblem.isEmpty()) && !queueView && !haveResults;
         issueCard->setVisible(!liveView || liveIssues);
         issues->setMaximumHeight(QWIDGETSIZE_MAX);
         file->setVisible(!liveView && !file->text().isEmpty());
@@ -1260,24 +1321,28 @@ void Diagnostics::updateReplay() {
     replayLog->setVisible(canCompare);
     replayLog->setEnabled(idle);
     auto row=results->currentItem();
-    if (hasSelection() && row->text(2)!="PASS") {
-        replayNote->setText(disk.issues.empty() ? "未提取到结构化诊断，可点击“打开日志”查看完整仿真输出" : QString());
-    } else replayNote->setText(canCompare ? QString() : QString("调试日志与波形单独保存"));
-    replayNote->setVisible(visible && !replayNote->text().isEmpty());
+    const bool failedRow=hasSelection() && row->text(2)!="PASS";
+    const auto note=evidenceNote();
+    if (failedRow || showingLive()) replayNote->setText(note);
+    else replayNote->setText(canCompare ? QString() : QString("调试日志与波形单独保存"));
+    replayNote->setVisible((visible || failedRow || showingLive()) && !replayNote->text().isEmpty());
     if (styledRun) {
-        const bool selected=hasSelection();
-        const bool failed=selected && row->text(2)!="PASS";
+        const bool rowSelected=hasSelection();
+        const bool failed=rowSelected && row->text(2)!="PASS";
         auto headline=QString("选择回归结果");
-        if (selected) headline=failed?"失败 · 用例诊断":"通过";
-        if (failed) for (const auto& issue:disk.issues) {
-            if (!issue.mismatch) continue;
-            headline="× 失败 · "+issue.cells[1]+" 不匹配";
-            break;
+        if (rowSelected) headline=failed?"失败 · 用例诊断":"通过";
+        if (failed) {
+            const auto* issue=this->selected();
+            if (!issue) issue=preferredIssue(disk);
+            if (issue && issue->mismatch) {
+                const auto type=issue->kind.isEmpty()?QStringLiteral("不匹配"):issue->kind;
+                headline="× 失败 · "+issue->cells[1]+" "+type;
+            }
         }
         selectionTitle->setText(headline);
-        selectionMeta->setText(selected?testcase()+"    /    seed "+seed():QString());
-        selectionMeta->setVisible(selected);
-        replayNote->setVisible(failed && !replayNote->text().isEmpty());
+        selectionMeta->setText(rowSelected?testcase()+"    /    seed "+seed():QString());
+        selectionMeta->setVisible(rowSelected);
+        replayNote->setVisible((failed || showingLive()) && !replayNote->text().isEmpty());
         updatePresentation();
     }
     debugSelected->setVisible(visible);
@@ -1298,6 +1363,8 @@ void Diagnostics::rememberSelection() {
     reg.selectedRow=hasSelection()?results->indexOfTopLevelItem(results->currentItem()):-1;
     reg.selectedIssue=selected()?selected()->raw:QString();
     reg.debugLog=replayLog->isChecked();
+    reg.selectedSource=logSource();
+    reg.selectedIndex=issues->indexOfTopLevelItem(issues->currentItem());
 }
 
 void Diagnostics::restoreSelection(bool failuresOnly) {
@@ -1317,64 +1384,89 @@ void Diagnostics::restoreSelection(bool failuresOnly) {
     results->scrollToItem(row);
     if (!restore) return;
     if (reg.debugLog && reg.debugDirs.contains({testcase(),seed()})) selectLog(true);
-    for (int i=0;i<disk.issues.size();++i) {
-        if (disk.issues[i].raw==reg.selectedIssue) {
-            issues->setCurrentItem(issues->topLevelItem(i));
-            break;
-        }
-    }
+    const int i=reg.selectedIndex;
+    if (reg.selectedSource==logSource() && i>=0 && i<disk.issues.size() &&
+        disk.issues[i].raw==reg.selectedIssue)
+        issues->setCurrentItem(issues->topLevelItem(i));
+}
+
+QString Diagnostics::evidenceNote() const {
+    const auto& active=showingLive()?record:disk;
+    QStringList notes;
+    if (!active.issueProblem.isEmpty()) notes<<active.issueProblem;
+    if (active.eventCount>1) notes<<"多条首错记录可能冲突，按行独立显示";
+    if (active.limited && !showingLive()) notes<<"诊断超限，部分内容未解析";
+    if (!showingLive() && active.issues.empty() && notes.isEmpty()) notes<<"未提取到结构化诊断";
+    return notes.join("  ·  ");
 }
 
 QString Diagnostics::failureContext() const {
-    auto row=results->currentItem();
-    if (!hasSelection() || row->text(2)=="PASS") return {};
-    QStringList parts{row->text(2),testcase(),"SEED="+seed()};
-    const auto item=selected();
-    const Issue* diff=item && item->mismatch?item:nullptr;
-    if (!diff) {
-        // A source diagnostic need not belong to any particular transaction.
-        for (const auto& issue:disk.issues) {
-            if (!issue.mismatch) continue;
-            if (diff) {diff=nullptr;break;}
-            diff=&issue;
-        }
+    const auto row=results->currentItem();
+    const bool liveView=showingLive();
+    if (!liveView && (!hasSelection() || row->text(2)=="PASS")) return {};
+    const auto& active=liveView?record:disk;
+    const auto* item=selected();
+    if (liveView && (!item || item->kind.isEmpty())) return {};
+    QStringList parts;
+    if (!liveView) parts<<row->text(2);
+    // Parallel terminal output has no trustworthy per-event seed.
+    if (!liveView || !record.regression.requested || !record.replayDir.isEmpty()) {
+        if (!testcase().isEmpty()) parts<<testcase();
+        if (!seed().isEmpty()) parts<<"SEED="+seed();
     }
+    if (!liveView) {
+        parts<<(replayLog->isChecked()?"调试日志 ":"原始日志 ")+logSource();
+        if (row->text(2)=="证据冲突" && !record.ledger.summary().reason.isEmpty())
+            parts<<record.ledger.summary().reason;
+    }
+    const Issue* diff=item && item->mismatch?item:nullptr;
+    // Retain the legacy single-diff context for old source diagnostics only.
+    if (!diff && active.mismatchCount==1 && !active.eventCount && active.issueProblem.isEmpty())
+        diff=preferredIssue(active);
     if (diff) {
         const auto& c=diff->cells;
         if (!c[0].isEmpty()) parts<<"通道 / 事务 "+c[0];
         parts<<c[1]+"  期望 "+c[2]+"  实际 "+c[3];
         if (!c[4].isEmpty()) parts<<c[4];
+        if (!diff->kind.isEmpty()) parts<<diff->raw;
     }
     if (item && !item->mismatch) parts<<item->raw.trimmed();
-    if (disk.issues.empty()) parts<<"诊断未采集";
+    if (!item && active.mismatchCount>1) parts<<"请选择对应的诊断行";
+    if (active.issues.empty()) parts<<"诊断未采集";
+    if (const auto note=evidenceNote(); !note.isEmpty()) parts<<note;
+    if (!liveView && diff && !diff->kind.isEmpty()) {
+        const auto source=logSource();
+        const auto prefix=source.left(source.lastIndexOf('/')+1);
+        const auto rel="wave/"+prefix+"wave_"+testcase()+"_"+seed()+".usdb";
+        const QFileInfo wave(root+"/sim/"+rel);
+        if (wave.isSymLink() || !(wave.isDir() || (wave.isFile() && wave.size()>0)))
+            parts<<"同次运行波形未找到";
+        else parts<<"波形路径（未核验） "+rel;
+    }
     return parts.join("   ·   ");
 }
 
+QString Diagnostics::logSource() const {
+    const auto row=results->currentItem();
+    if (!row && (record.testcase.isEmpty() || record.seed.isEmpty())) return {};
+    QString dir=record.evidenceDir;
+    if (row && replayLog->isChecked()) {
+        dir=record.regression.debugDirs.value({testcase(),seed()});
+        if (dir.isEmpty()) return {};
+    } else if (!row && !record.replayDir.isEmpty()) dir=record.replayDir;
+    const auto name=row?row->text(3):"sim_"+record.testcase+"_"+record.seed+".log";
+    return dir.isEmpty()?name:dir+"/"+name;
+}
+
 QString Diagnostics::selectedLogPath() const {
-    auto row=results->currentItem();
-    const bool debug=replayLog && replayLog->isChecked();
-    auto resolveFile=[this](const QString& rel)->QString {
-        if (rel.isEmpty()) return {};
-        const QString full=root+"/sim/log/"+rel;
-        return QFileInfo(full).isFile()?full:QString{};
-    };
-    if (row) {
-        const auto name=row->text(3);
-        const auto subdir=debug?record.regression.debugDirs.value({testcase(),seed()}):record.evidenceDir;
-        if (!subdir.isEmpty()) {
-            if (const auto hit=resolveFile(subdir+"/"+name); !hit.isEmpty()) return hit;
-        }
-        if (const auto hit=resolveFile(name); !hit.isEmpty()) return hit;
-    }
-    if (!record.testcase.isEmpty()) {
-        const auto seedVal=record.seed.isEmpty()?QString("123456"):record.seed;
-        const auto name="sim_"+record.testcase+"_"+seedVal+".log";
-        if (!record.evidenceDir.isEmpty()) {
-            if (const auto hit=resolveFile(record.evidenceDir+"/"+name); !hit.isEmpty()) return hit;
-        }
-        if (const auto hit=resolveFile(name); !hit.isEmpty()) return hit;
-    }
-    return {};
+    const auto rel=logSource();
+    if (rel.isEmpty()) return {};
+    const auto base=QFileInfo(root).canonicalFilePath();
+    if (base.isEmpty()) return {};
+    const auto path=base+"/sim/log/"+rel;
+    const QFileInfo info(path);
+    if (!info.isFile() || info.canonicalFilePath()!=path) return {};
+    return path;
 }
 
 void Diagnostics::openSelectedLogFile() {
@@ -1458,8 +1550,10 @@ void Diagnostics::openSelectedLogFile() {
     layout->addWidget(view,1);
 
     // Auto-locate first failure/error line on open
-    int firstErrLine=0;
-    for (int i=0;i<allLines.size();++i) {
+    const auto* current=selected();
+    int firstErrLine=current && !showingLive() && current->line>0 &&
+        allLines.value(current->line-1)==current->raw ? current->line : 0;
+    for (int i=0;!firstErrLine && i<allLines.size();++i) {
         if (consoleLineMatches(allLines[i],1,QStringView())) { firstErrLine=i+1; break; }
     }
 
@@ -1683,55 +1777,88 @@ void Diagnostics::selectLog(bool debug) {
     }
     live->show();
     selectOutput(false);
-    const auto subdir=debug?record.regression.debugDirs.value({testcase(),seed()}):record.evidenceDir;
-    QString path=subdir.isEmpty()?row->text(3):subdir+"/"+row->text(3);
-    if (!QFileInfo(root+"/sim/log/"+path).isFile() && QFileInfo(root+"/sim/log/"+row->text(3)).isFile())
-        path=row->text(3);
+    const auto path=logSource();
     file->setText(debug ? ("调试  /  "+row->text(3)) : QString());
     file->setToolTip(path);
-    QFile log(root+"/sim/log/"+path);
-    const auto info=QFileInfo(log);
-    if (!info.isFile() || !log.open(QIODevice::ReadOnly)) {
-        evidence->setPlainText("未找到可读取的工程日志。请返回终端查看原始输出。");
-    } else {
-        const auto size=log.size();
-        const bool tail=size>tailLimit;
-        qint64 tailStart=0;
-        if (tail) {
-            file->setText(debug ? ("调试  /  末尾 512 KiB  /  "+row->text(3)) : QString("末尾 512 KiB"));
-            tailStart=size-tailLimit;
-            // Scan prefix up to 64 MiB so early [SCB MISMATCH] / [DIFF] lines in large logs are never missed.
-            constexpr qint64 maxFullScan=64*1024*1024;
-            if (tailStart<=maxFullScan) {
-                log.seek(0);
-                qint64 readSoFar=0;
-                while (readSoFar<tailStart && !log.atEnd()) {
-                    const QByteArray rawLine=log.readLine(lineLimit+2);
-                    if (rawLine.isEmpty()) break;
-                    readSoFar+=rawLine.size();
-                    const QString decoded=QString::fromUtf8(rawLine).replace("\r\n","\n").replace('\r','\n');
-                    QStringView view(decoded);
-                    if (view.endsWith(u'\n')) view.chop(1);
-                    disk.parse(view.left(lineLimit),0);
+    // A PASS selection cannot inherit another result's evidence. Its raw log
+    // remains accessible via the explicit log viewer.
+    if (row->text(2)=="PASS" && !debug) {
+        displayIssues();
+        updateReplay();
+        return;
+    }
+    auto unavailable=[&](const QString& reason) {
+        disk.issueProblem=reason;
+        evidence->setPlainText(reason);
+        displayIssues();
+        updateReplay();
+    };
+    QFile log(selectedLogPath());
+    if (log.fileName().isEmpty() || !log.open(QIODevice::ReadOnly))
+        return unavailable("对应日志缺失、路径越界或不可读");
+    const auto size=log.size();
+    if (record.logDigests.contains(path)) {
+        QCryptographicHash digest(QCryptographicHash::Sha256);
+        if (size>8*1024*1024 || !digest.addData(&log) ||
+            digest.result()!=record.logDigests.value(path) || !log.seek(0))
+            return unavailable("日志指纹冲突，内容已变化或无法核验");
+    }
+    const bool tail=size>tailLimit;
+    const qint64 tailStart=tail?size-tailLimit:0;
+    bool skipFragment=false;
+    if (tail) {
+        file->setText(debug ? ("调试  /  末尾 512 KiB  /  "+row->text(3)) : QString("末尾 512 KiB"));
+        // Consume complete prefix lines. A chunk of an overlong line must
+        // never become a stand-alone event, including across the tail cut.
+        if (tailStart<=64*1024*1024) {
+            bool continuation=false;
+            while (log.pos()<tailStart && !log.atEnd()) {
+                const auto bytes=log.readLine(lineLimit+2);
+                if (bytes.isEmpty()) break;
+                const bool more=!bytes.endsWith('\n') && !log.atEnd();
+                if (continuation || more) {
+                    disk.limited=true;
+                    disk.channel.clear();
+                    disk.inputs.clear();
+                } else {
+                    auto text=QString::fromUtf8(bytes);
+                    if (text.endsWith('\n')) text.chop(1);
+                    if (text.size()<=lineLimit) disk.parse(text);
+                    else disk.limited=true;
                 }
+                continuation=more;
             }
-            log.seek(tailStart);
+            skipFragment=log.pos()!=tailStart || continuation;
+        } else {
+            disk.limited=true;
+            skipFragment=true;
         }
-        QByteArray bytes=log.read(tailLimit);
-        if (tail) {
-            const qsizetype nl=bytes.indexOf('\n');
-            if (nl>=0) bytes.remove(0,nl+1);
+        if (!log.seek(tailStart)) return unavailable("无法定位日志末尾");
+    }
+    QByteArray bytes=log.read(tailLimit);
+    if (log.error()!=QFileDevice::NoError) return unavailable("日志读取失败");
+    if (skipFragment) {
+        const qsizetype nl=bytes.indexOf('\n');
+        bytes.remove(0,nl<0?bytes.size():nl+1);
+    }
+    const auto text=QString::fromUtf8(bytes).replace("\r\n","\n").replace('\r','\n');
+    evidence->setPlainText(text);
+    int n=0;
+    for (const auto& line:QStringTokenizer{text,u'\n'}) {
+        ++n;
+        if (line.size()<=lineLimit) disk.parse(line,n);
+        else {
+            disk.limited=true;
+            disk.channel.clear();
+            disk.inputs.clear();
         }
-        auto text=QString::fromUtf8(bytes).replace("\r\n","\n").replace('\r','\n');
-        evidence->setPlainText(text);
-        int n=0;
-        for (const auto& line:QStringTokenizer{text,u'\n'}) disk.parse(line.left(lineLimit),++n);
     }
     displayIssues();
-    updateReplay();
-    for (int i=0;i<issues->topLevelItemCount();++i) {
-        if (disk.issues[i].mismatch) {issues->setCurrentItem(issues->topLevelItem(i));break;}
+    if (!issues->currentItem()) {
+        if (const auto* first=preferredIssue(disk))
+            issues->setCurrentItem(issues->topLevelItem(int(first-disk.issues.constData())));
     }
+    updateReplay();
 }
 
 void Diagnostics::begin() {
@@ -1791,6 +1918,8 @@ void Diagnostics::feed(QString text) {
         const auto part=end<0?view.mid(pos):view.mid(pos,end-pos);
         if (!droppedLine && part.size()+partial.size()>lineLimit) {
             record.limited=droppedLine=true;
+            record.channel.clear();
+            record.inputs.clear();
             record.ledger.incompleteLine();
             partial.clear(); // Never accept a truncated prefix as terminal evidence.
         }
@@ -1958,6 +2087,7 @@ void Diagnostics::flush() {
         row->setText(3,"sim_"+cells[0]+"_"+cells[1]+".log");
         if (styledRun) row->setText(4,"日志");
         row->setHidden(failures->isChecked() ? cells[2]=="PASS" : i>=limit);
+        if (existing && row==results->currentItem()) selectLog();
     }
     const bool showResults=!reg.outcomes.empty();
     if (results->isVisible()!=showResults) {
@@ -1967,8 +2097,8 @@ void Diagnostics::flush() {
     const bool liveIssuesChanged=showingLive() &&
         (record.issuesCompacted || issues->topLevelItemCount()!=record.issues.size());
     if (liveIssuesChanged) displayIssues();
-    if (resultsChanged || liveIssuesChanged || (reg.requested && !reg.outcomes.isEmpty()))
-        updateReplay();
+    if (resultsChanged || liveIssuesChanged || !record.issueProblem.isEmpty() ||
+        (reg.requested && !reg.outcomes.isEmpty())) updateReplay();
 }
 
 void Diagnostics::finish() {

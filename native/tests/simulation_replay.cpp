@@ -164,6 +164,89 @@ bool diagnosis(const QString& root) {
     return true;
 }
 
+bool issueReplay(const QString& root) {
+    // D02. The same pair has independent original, replay and loose evidence.
+    auto save=[&](const QString& relative,const QByteArray& data) {
+        QFile file(root+"/sim/"+relative);
+        return QDir().mkpath(QFileInfo(file).path()) && file.open(QIODevice::WriteOnly) &&
+               file.write(data)==data.size();
+    };
+    const QByteArray skip="[SVUT_ISSUE_V1] KIND=SKIP CH=ADD TXN=17 CYCLE=42 FIELD=carry_o EXP=1 ACT=0";
+    const QByteArray extra="[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=91 FIELD=- EXP=- ACT=Xz";
+    const QByteArray legacy="[SCB MISMATCH][ch=other] RM txn_id=8\nTrigger Input Snapshot : { lhs=99 }\n"
+                            "[DIFF] result_o | EXP: 20 | ACT: 30\n";
+    const auto original=legacy+skip+"\nError: ../tb/check.sv:1 other port\n";
+    const QString name="sim_tc_hist_007.log";
+    CHECK(save("log/run-proof/"+name,original));
+    CHECK(save("log/replay-proof/"+name,extra+"\n"));
+    CHECK(save("wave/replay-proof/wave_tc_hist_007.usdb","replay wave"));
+    CHECK(save("log/sim_tc_hist_008.log",skip+"\n")); // must never substitute for missing proof
+    CHECK(save("log/run-proof/sim_tc_hist_009.log",extra+"\n"+skip+"\n"));
+    CHECK(save("log/run-proof/sim_tc_hist_010.log",skip+"\n")); // PASS with stale evidence
+    CHECK(save("log/run-proof/sim_tc_hist_011.log",skip+" trailing data\n"));
+    CHECK(save("log/run-proof/sim_tc_hist_012.log",QByteArray(8192,' ')+skip+"\n"));
+    RunRecord record;
+    record.evidenceDir="run-proof";
+    record.regression.requested=true;
+    record.regression.debugDirs.insert({"tc_hist","007"},"replay-proof");
+    record.logDigests.insert("run-proof/"+name,QCryptographicHash::hash(original,QCryptographicHash::Sha256));
+    for (auto seed:QStringList{"007","008","009","010","011","012"})
+        record.parse("tc_hist SEED="+seed+" : "+(seed=="010"?"PASS":"FAIL"));
+    Diagnostics view(root,record,true);
+    view.allowReplay(true);
+    auto results=view.findChild<QTreeWidget*>("results");
+    auto issues=view.findChild<QTreeWidget*>("diagnostics");
+    auto evidence=view.findChild<QPlainTextEdit*>("evidence");
+    auto compare=view.findChild<QPushButton*>("replayLog");
+    CHECK(results && issues && evidence && compare);
+    results->setCurrentItem(results->topLevelItem(0));
+    CHECK(issues->topLevelItemCount()==3 && issues->currentItem()==issues->topLevelItem(1));
+    CHECK(evidence->toPlainText().toUtf8()==original && evidence->textCursor().blockNumber()==3);
+    const auto context=view.failureContext();
+    for (auto part:QStringList{"SEED=007","原始日志 run-proof/"+name,"周期 42","carry_o","漏检","波形未找到"})
+        CHECK(context.contains(part));
+    CHECK(!context.contains("result_o") && !context.contains("lhs") && !context.contains("replay-proof"));
+    issues->setCurrentItem(issues->topLevelItem(0));
+    CHECK(view.failureContext().contains("lhs=99") && !view.failureContext().contains("周期 42"));
+    issues->setCurrentItem(issues->topLevelItem(2));
+    CHECK(view.failureContext().contains("check.sv") && !view.failureContext().contains("carry_o"));
+    compare->click();
+    const auto replay=view.failureContext();
+    CHECK(replay.contains("SEED=007") && replay.contains("周期 91") && replay.contains("多余输出"));
+    CHECK(replay.contains("wave/replay-proof/wave_tc_hist_007.usdb") && !replay.contains("#17"));
+    CHECK(evidence->toPlainText()==QString::fromUtf8(extra)+"\n" && !replay.contains("carry_o"));
+    view.rememberSelection();
+    Diagnostics reopened(root,record);
+    reopened.restoreSelection(false);
+    CHECK(reopened.failureContext()==replay);
+    compare->click();
+    CHECK(view.failureContext()==context);
+    results->setCurrentItem(results->topLevelItem(1));
+    CHECK(view.selectedLogPath().isEmpty() && issues->topLevelItemCount()==0);
+    CHECK(view.failureContext().contains("缺失") && !view.failureContext().contains("#17"));
+    results->setCurrentItem(results->topLevelItem(2));
+    CHECK(view.failureContext().contains("冲突") && !view.failureContext().contains("carry_o"));
+    issues->setCurrentItem(issues->topLevelItem(1));
+    CHECK(view.failureContext().contains("周期 42") && !view.failureContext().contains("周期 91"));
+    view.rememberSelection();
+    Diagnostics conflict(root,record,true);
+    conflict.restoreSelection(false);
+    CHECK(conflict.failureContext()==view.failureContext());
+    results->setCurrentItem(results->topLevelItem(3));
+    CHECK(issues->topLevelItemCount()==0 && view.failureContext().isEmpty());
+    CHECK(evidence->toPlainText().isEmpty() && evidence->extraSelections().isEmpty());
+    results->setCurrentItem(results->topLevelItem(4));
+    CHECK(issues->topLevelItemCount()==0 && view.failureContext().contains("格式无效"));
+    results->setCurrentItem(results->topLevelItem(5));
+    CHECK(issues->topLevelItemCount()==0 && view.failureContext().contains("超限"));
+    CHECK(save("log/run-proof/"+name,extra+"\n"));
+    results->setCurrentItem(results->topLevelItem(0));
+    CHECK(issues->topLevelItemCount()==0 && view.failureContext().contains("指纹冲突"));
+    CHECK(!view.failureContext().contains("周期 91"));
+    qInfo()<<"D02 original/replay, restore, digest, waveform, conflicts and PASS isolation passed";
+    return true;
+}
+
 bool overflow(const QString& root) {
     RunRecord record;
     record.regression.requested=true;
@@ -198,7 +281,7 @@ int main(int argc,char** argv) {
     QApplication app(argc,argv);
     QTemporaryDir tmp;
     if (app.arguments().contains("--diagnosis"))
-        return tmp.isValid() && diagnosis(tmp.path()) && overflow(tmp.path())?0:1;
+        return tmp.isValid() && diagnosis(tmp.path()) && issueReplay(tmp.path()) && overflow(tmp.path())?0:1;
     if (!tmp.isValid() || !overflow(tmp.path()) || !QDir(tmp.path()).mkdir("sim")) return 1;
     QFile file(tmp.filePath("sim/Makefile"));
     if (!file.open(QIODevice::WriteOnly)) return 1;

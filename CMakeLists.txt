@@ -12,6 +12,8 @@ endif()
 include(cmake/embed.cmake)
 add_library(svut_core STATIC
     native/sim/inputs.cpp
+    native/sim/audit.cpp
+    native/core/scenario.cpp
     native/core/model.cpp
     native/core/sv_text.cpp
     native/core/preprocessor.cpp
@@ -47,7 +49,7 @@ if(SVUT_PORTABLE_SHA)
 endif()
 find_package(Threads REQUIRED)
 add_executable(svut native/cli/main.cpp native/sim/process.cpp native/sim/cache.cpp
-    native/sim/regress.cpp native/sim/report.cpp)
+    native/sim/regress.cpp native/sim/report.cpp native/sim/manifest.cpp native/sim/triage.cpp)
 target_compile_definitions(svut PRIVATE SVUT_VERSION="${PROJECT_VERSION}-dev")
 target_link_libraries(svut PRIVATE svut_core Threads::Threads)
 if(MINGW)
@@ -84,6 +86,30 @@ if(BUILD_TESTING)
     endif()
     find_package(Python3 3.12 COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME audit_contract COMMAND "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/native/tests/audit_contract.py" $<TARGET_FILE:svut>)
+        add_test(NAME manifest_contract COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/manifest_contract.py" $<TARGET_FILE:svut>)
+        add_test(NAME triage_contract COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/triage_contract.py" $<TARGET_FILE:svut>)
+        add_test(NAME field_contract COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/field_regression.py" $<TARGET_FILE:svut> --audit)
+        add_test(NAME scenario_vectors COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/scenario_test.py" $<TARGET_FILE:svut> S01 S02 S03)
+        find_program(SVUT_IVERILOG iverilog)
+        find_program(SVUT_VVP vvp)
+        if(SVUT_IVERILOG AND SVUT_VVP)
+            execute_process(COMMAND "${Python3_EXECUTABLE}" -c "import pyslang"
+                RESULT_VARIABLE SVUT_SLANG_RESULT OUTPUT_QUIET ERROR_QUIET)
+            if(SVUT_SLANG_RESULT EQUAL 0)
+                add_test(NAME observer_contract COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/observer_regression.py" $<TARGET_FILE:svut> --audit)
+            endif()
+            add_test(NAME scenario_replay COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/scenario_test.py" $<TARGET_FILE:svut> S04)
+            add_test(NAME fault_lab COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/fault_tests.py" -v)
+        endif()
         add_test(NAME grouped_workbench COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/native/tests/grouped_workbench.py" $<TARGET_FILE:svut> $<TARGET_FILE:group_graph_probe>)
         add_test(NAME simulation_parity COMMAND "${Python3_EXECUTABLE}"

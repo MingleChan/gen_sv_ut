@@ -2,6 +2,7 @@
 #include <filesystem>
 #include <map>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace svut::sim {
@@ -11,6 +12,9 @@ using Args = std::vector<string>;
 using EnvMap = std::map<string, string>;
 
 int run(const Args& args);
+Args filelist_line(std::string_view line);
+int manifest(const Args& args);
+int triage(const Args& args);
 int execute(const Args& command, string* tail=nullptr);
 // An empty fingerprint means that reuse cannot be justified.
 string fingerprint(const fs::path& cwd, const Args& command);
