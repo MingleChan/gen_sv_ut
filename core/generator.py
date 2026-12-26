@@ -276,6 +276,8 @@ class UtContextBuilder:
         sprint_in_lines: List[str] = []
         sprint_out_lines: List[str] = []
         scb_diff_lines: List[str] = []
+        field_names: List[str] = []
+        audit_lines: List[str] = []
 
         def sprint(port,field):
             fmt = "%p" if port.is_custom_type else "0x%0h"
@@ -322,12 +324,47 @@ class UtContextBuilder:
             )
             compare_lines.append("        end")
 
-            def diff(sub,idxs):
+            def field_label(sub, idxs):
                 name = f'"{p.name}"'
                 if idxs:
                     label = p.name + '[%0d]'*len(idxs)
                     name = f'$sformatf("{label}", {", ".join(idxs)})'
-                field = f"{p.name}{sub}"
+                return name, f"{p.name}{sub}"
+
+            def audit(sub, idxs):
+                name, field = field_label(sub, idxs)
+                exp, act = f"exp.{field}", f"act.{field}"
+                if p.is_custom_type:
+                    exp, act = f"svut_field_bits'({exp})", f"svut_field_bits'({act})"
+                return [
+                    f"has_unknown |= $isunknown(exp.{field}) || $isunknown(act.{field});",
+                    f"has_diff |= exp.{field} !== act.{field};",
+                    "if (!issue_seen && (has_diff || (must_check && (!enabled || has_unknown))))",
+                    '    first_issue(!enabled ? "SKIP" : (must_check && has_unknown ? "UNKNOWN" : "DIFF"),',
+                    f"                ch_name, exp, act, {name},",
+                    f'                $sformatf("%0h", {exp}), $sformatf("%0h", {act}));',
+                ]
+
+            field_names.append(f"        if (field_name == \"{p.name}\") return 1'b1;")
+            audit_lines.extend([
+                f'        must_check = ch.required_fields.exists("{p.name}");',
+                f"        enabled = exp.check_{p.name};",
+                "        if (must_check || (legacy_failed && enabled)) begin",
+            ])
+            if p.is_custom_type:
+                audit_lines.append(f"            typedef logic [$bits({p.sv_var_type()})-1:0] svut_field_bits;")
+            audit_lines.extend([
+                "            has_unknown = 0;",
+                "            has_diff = 0;",
+                *_expand_foreach(p, f"exp.{p.name}", "            ", audit),
+                "            if (must_check) begin",
+                f"                if (ch.required_fields[\"{p.name}\"].record(enabled, has_unknown, has_diff)) failed = 1'b1;",
+                "            end",
+                "        end",
+            ])
+
+            def diff(sub,idxs):
+                name, field = field_label(sub, idxs)
                 return [f'diff_s = {{diff_s, $sformatf("  [%s] %-20s | EXP: {val_fmt} | ACT: {val_fmt}\\n", '
                         f'exp.{field} !== act.{field} ? "DIFF" : " OK ", {name}, exp.{field}, act.{field})}};']
 
@@ -366,6 +403,9 @@ class UtContextBuilder:
         )
 
         ctx["TXN_COPY_BODY"] = ctx["TXN_COPY_INPUTS"] + "\n" + ctx["TXN_COPY_OUTPUTS"]
+        ctx["SCB_FIELD_NAMES"] = "\n".join(field_names)
+        ctx["SCB_AUDIT_BODY"] = "\n".join(audit_lines)
+        del field_names, audit_lines
         del txn_in_lines, txn_out_lines, constraint_lines, copy_lines, compare_lines
         del sprint_in_lines, sprint_out_lines, scb_diff_lines
         # Driver payload and idle assignments (all input ports treated uniformly; user customizes control pins via TODO)

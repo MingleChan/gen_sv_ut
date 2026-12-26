@@ -241,6 +241,8 @@ void transactions(Context& c, const Signals& s) {
     auto& show_out = c["TXN_SPRINT_OUT_BODY"];
     auto& compare = c["TXN_COMPARE_BODY"];
     auto& diff = c["SCB_DIFF_BODY"];
+    auto& field_names = c["SCB_FIELD_NAMES"];
+    auto& audit = c["SCB_AUDIT_BODY"];
     auto copy = [](const string& n) { return "        this." + n + " = rhs." + n + ";"; };
     for (auto group : {&s.inputs, &s.ios}) {
         for (auto p : *group) {
@@ -279,6 +281,33 @@ void transactions(Context& c, const Signals& s) {
             add(compare, "        end");
             const auto label = e.indices.empty() ? "\"" + n + "\""
                 : "$sformatf(\"" + n + e.label + "\", " + e.indices + ")";
+            // Fold all elements into one port obligation. Format only the first failing element.
+            add(field_names, "        if (field_name == \"" + n + "\") return 1'b1;");
+            add(audit, "        must_check = ch.required_fields.exists(\"" + n + "\");");
+            add(audit, "        enabled = exp.check_" + n + ";");
+            add(audit, "        if (must_check || (legacy_failed && enabled)) begin");
+            // A typedef may hide an unpacked bit-stream type, which %h cannot format directly.
+            if (p->is_custom_type())
+                add(audit, "            typedef logic [$bits(" + p->sv_var_type() + ")-1:0] svut_field_bits;");
+            auto sample = [&](const string& obj) {
+                const auto value = obj + "." + f;
+                return p->is_custom_type() ? "svut_field_bits'(" + value + ")" : value;
+            };
+            add(audit, "            has_unknown = 0;");
+            add(audit, "            has_diff = 0;");
+            add(audit, e.loop("exp." + n, {
+                "has_unknown |= $isunknown(exp." + f + ") || $isunknown(act." + f + ");",
+                "has_diff |= exp." + f + " !== act." + f + ";",
+                "if (!issue_seen && (has_diff || (must_check && (!enabled || has_unknown))))",
+                "    first_issue(!enabled ? \"SKIP\" : (must_check && has_unknown ? \"UNKNOWN\" : \"DIFF\"),",
+                "                ch_name, exp, act, " + label + ",",
+                "                $sformatf(\"%0h\", " + sample("exp") + "), $sformatf(\"%0h\", " + sample("act") + "));"
+            }, 12));
+            add(audit, "            if (must_check) begin");
+            add(audit, "                if (ch.required_fields[\"" + n +
+                       "\"].record(enabled, has_unknown, has_diff)) failed = 1'b1;");
+            add(audit, "            end");
+            add(audit, "        end");
             add(diff, "        if (!exp.check_" + n + ") diff_s = {diff_s, \"  [SKIP] " + n + " (check=0)\\n\"};");
             add(diff, "        else begin");
             add(diff, e.loop("exp." + n, {"diff_s = {diff_s, $sformatf(\"  [%s] %-20s | EXP: " + fmt +

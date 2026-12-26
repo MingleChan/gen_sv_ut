@@ -12,6 +12,7 @@ class dut_txn;
 
     // Transaction Metadata
     int unsigned txn_id;
+    longint unsigned svut_cycle = '1; // Zero-based monitor tick, all ones when unavailable
     realtime     timestamp;
     string       channel = "default"; // Scoreboard channel key (supports multi-output heterogeneous latency)
     int unsigned idle_cycles = 0; // Optional inter-transaction bubble cycles
@@ -72,6 +73,7 @@ class dut_txn;
 
     function void copy_metadata(dut_txn rhs);
         this.txn_id      = rhs.txn_id;
+        this.svut_cycle  = rhs.svut_cycle;
         this.timestamp   = rhs.timestamp;
         this.channel     = rhs.channel;
         this.idle_cycles = rhs.idle_cycles;
