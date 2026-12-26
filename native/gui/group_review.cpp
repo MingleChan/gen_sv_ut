@@ -1,6 +1,7 @@
 #include "gui/group_review.hpp"
 #include "gui/review_ui.hpp"
 #include "gui/studio.hpp"
+#include "gui/table_widths.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
 #include "core/workbench/graph.hpp"
@@ -188,16 +189,18 @@ void showGroupingReview(QWidget* owner,const QString& root) {
     overviewTitle->addWidget(counts);
     overview->addLayout(overviewTitle);
     auto groups=table({"所属指令","原 TC 文件","拟生成文件","模型定义"});
+    groups->setObjectName("groupReviewGroups");
     groups->setAccessibleName("按指令分组");
     groups->setSelectionMode(QAbstractItemView::NoSelection);
     groups->setFixedHeight(36);
-    groups->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Fixed);
-    groups->setColumnWidth(0,155);
+    TableWidths::attach(groups,groups->horizontalHeader())->configure("groupReview/groups",{"instruction","source","path","model"},false);
     overview->addWidget(groups);
     auto issues=table({"需要核对","发现的问题","处理"});
+    issues->setObjectName("groupReviewIssues");
     issues->setAccessibleName("需要人工核对的来源");
     issues->setSelectionMode(QAbstractItemView::NoSelection);
     issues->setFixedHeight(36);
+    TableWidths::attach(issues,issues->horizontalHeader())->configure("groupReview/issues",{"source","message","handling"},false);
     issues->hide();
     overview->addWidget(issues);
     auto tableHint=label("所有路径均相对于 tb/tests/。分组只在内存分析，不会影响已落盘的文件。","context",true);
@@ -235,11 +238,11 @@ void showGroupingReview(QWidget* owner,const QString& root) {
     auto fileCard=card(diffBody);
     fileCard->addWidget(label("拟议文件变更","heading"));
     auto files=table({"操作","相对路径"});
-    files->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Fixed);
-    files->setColumnWidth(0,145);
+    files->setObjectName("groupReviewFiles");
     files->setAccessibleName("拟议文件变更");
     files->setProperty("groupingReviewFiles",true);
     files->setFixedHeight(36);
+    TableWidths::attach(files,files->horizontalHeader())->configure("groupReview/files",{"action","path"},false);
     fileCard->addWidget(files);
     auto diffCard=card(diffBody,1);
     auto fileTitle=label({},"heading");

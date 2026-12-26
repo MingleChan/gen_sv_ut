@@ -313,10 +313,6 @@ ReviewPane::ReviewPane(QWidget* parent):QWidget(parent),view(std::make_unique<Vi
     v.index->setMinimumHeight(87);
     v.index->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
     auto header=v.index->horizontalHeader();
-    for (const auto& [col,width]:{std::pair{0,62},{2,95},{3,96}}) {
-        header->setSectionResizeMode(col,QHeaderView::Fixed);
-        v.index->setColumnWidth(col,width);
-    }
     indexCard->addWidget(v.index,1);
     v.widths=TableWidths::attach(v.index,header);
 
@@ -536,8 +532,7 @@ void ReviewPane::reflow() {
     if (!v.split) return;
     const bool narrow=width()<950;
     v.split->configure("review/files-diff",narrow?Qt::Vertical:Qt::Horizontal,narrow,3850);
-    v.widths->configure("review/files",{"action","path","count","impact"},narrow,
-                        {{"action",70},{"count",108},{"impact",94}});
+    v.widths->configure("review/files",{"action","path","count","impact"},narrow);
     v.actions->setDirection(width()<615?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
 }
 

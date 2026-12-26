@@ -4,6 +4,7 @@
 #include "gui/editor.hpp"
 #include "gui/quick_values.hpp"
 #include "gui/studio.hpp"
+#include "gui/table_widths.hpp"
 #include "gui/view_state.hpp"
 #include "gui/window.hpp"
 #include "core/rm_template.hpp"
@@ -382,9 +383,7 @@ CaseForm::CaseForm(QWidget* parent):QWidget(parent) {
     overrides->verticalHeader()->hide();
     overrides->horizontalHeader()->setMinimumHeight(36);
     overrides->verticalHeader()->setDefaultSectionSize(42);
-    overrides->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    overrides->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch);
-    overrides->horizontalHeader()->setSectionResizeMode(3,QHeaderView::ResizeToContents);
+    TableWidths::attach(overrides,overrides->horizontalHeader())->configure("caseLocalOverrides",{"name","source","value","action"},false);
     overrides->setSelectionBehavior(QAbstractItemView::SelectRows);
     overrides->setEditTriggers(QAbstractItemView::NoEditTriggers);
     overrides->setShowGrid(false);
@@ -1675,7 +1674,8 @@ void Window::refreshCasePane() {
         caseTabPreview->setEnabled(true);
         tabState(caseTabValues,false);
         tabState(caseTabPreview,true);
-        code->setFixedHeight(237);
+        code->setMinimumHeight(180);
+        code->setMaximumHeight(QWIDGETSIZE_MAX);
         const auto model=instructionModel(available,caseIdentities,kind);
         const bool linked=model.editable && model.affected.contains(row);
         rmJump->setText(linked?"✎  前往编辑":"查看所属指令");
@@ -1728,7 +1728,8 @@ void Window::refreshCasePane() {
     rmTemplate->setEnabled(writable && !pending && model.text.isEmpty());
     view->loadText(pending?rmDrafts[activeRmKey]:model.text);
     view->useEditor(writable,document["dut"].toObject());
-    code->setFixedHeight(236);
+    code->setMinimumHeight(180);
+    code->setMaximumHeight(QWIDGETSIZE_MAX);
     view->setPlaceholderText("没有已确认的算法。可编辑时用“生成模板”开始。");
     caseRmSource->setText(model.source.isEmpty()?"▤   未确认来源":"▤   "+model.source+(pending?"  ·  暂存，尚未应用到草稿":""));
     QStringList affected;

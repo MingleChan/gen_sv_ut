@@ -5,6 +5,7 @@
 #include "core/condition_config.hpp"
 #include "gui/editor.hpp"
 #include "gui/quick_values.hpp"
+#include "gui/table_widths.hpp"
 #include <QtWidgets>
 #include <set>
 
@@ -388,13 +389,11 @@ ConditionsPage::ConditionsPage(QWidget* parent):QWidget(parent) {
     candidates->setModel(new Candidates(candidates));
     candidates->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);
     candidates->horizontalHeader()->setFixedHeight(28);
-    candidates->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);
-    candidates->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Fixed);
-    candidates->horizontalHeader()->resizeSection(1,52);
+    TableWidths::attach(candidates,candidates->horizontalHeader())->configure("conditionPins",{"name","width"},false);
     candidates->setMinimumHeight(68);
-    candidates->setMaximumHeight(240);
+    candidates->setMaximumHeight(QWIDGETSIZE_MAX);
     candidates->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
-    candidates->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    candidates->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     pins->addWidget(candidates,1);
     auto comparisons=new QHBoxLayout;
     comparisons->setSpacing(6);

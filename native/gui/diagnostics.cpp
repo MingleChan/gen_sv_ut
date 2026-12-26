@@ -856,12 +856,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         results->setMinimumHeight(78);
         results->setMaximumHeight(QWIDGETSIZE_MAX);
         results->header()->setStretchLastSection(false);
-        results->header()->setSectionResizeMode(0,QHeaderView::Stretch);
-        results->header()->setSectionResizeMode(1,QHeaderView::Interactive);
-        results->header()->setSectionResizeMode(2,QHeaderView::Interactive);
-        results->header()->setSectionResizeMode(4,QHeaderView::ResizeToContents);
-        results->setColumnWidth(1,72);
-        results->setColumnWidth(2,80);
+        TableWidths::attach(results,results->header())->configure("results",{"name","seed","status","path","evidence"},false);
         resultBox->addWidget(results,1);
         issueBox->setContentsMargins(12,10,12,10);
         issueBox->setSpacing(6);
@@ -884,13 +879,10 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         issueHead->addWidget(onlyDiff);
         issueBox->addLayout(issueHead);
         issues->setHeaderLabels({"通道 / 事务","信号","期望","实际","输入 / 消息"});
-        issues->setColumnWidth(0,116);
-        issues->setColumnWidth(1,115);
-        issues->setColumnWidth(2,70);
-        issues->setColumnWidth(3,63);
         issues->setMinimumHeight(68);
         issues->setMaximumHeight(QWIDGETSIZE_MAX);
         issues->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
+        TableWidths::attach(issues,issues->header(),false,true)->configure("diagnostics",{"source","name","expected","actual","message"},false);
         replayNote->setObjectName("runWarning");
         replayNote->setWordWrap(true);
         actions->removeWidget(replayNote);

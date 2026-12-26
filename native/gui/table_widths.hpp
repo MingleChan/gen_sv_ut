@@ -1,6 +1,7 @@
 #pragma once
 #include <QtWidgets>
 #include <algorithm>
+#include <functional>
 
 namespace svut::desktop {
 
@@ -100,8 +101,16 @@ private:
         view->installEventFilter(this);
         view->viewport()->installEventFilter(this);
         header->viewport()->installEventFilter(this);
+        QSet<int> initiallyHidden;
+        for (int i=0;i<header->count();++i)
+            if (header->isSectionHidden(i)) initiallyHidden.insert(i);
         header->setStretchLastSection(false);
         header->setSectionResizeMode(QHeaderView::Interactive);
+        for (int i:initiallyHidden) {
+            header->setSectionHidden(i,false);
+            header->resizeSection(i,0);
+            header->setSectionHidden(i,true);
+        }
         connect(header,&QHeaderView::sectionResized,this,[this](int col,int,int width){
             if (col==dragging && col>=0 && col<columns.size() && width>0) {
                 fixed[columns.at(col)]=width;
@@ -219,11 +228,15 @@ private:
                key.contains("expression") || key.contains("value") || key.contains("source") ||
                key.contains("evidence") || key.contains("input") || key.contains("references");
     }
+    static bool compactKey(const QString& key) {
+        return key=="selected" || key=="select" || key=="action";
+    }
     void measure() {
         measured.clear();
         minimum.clear();
         const auto* model=view->model();
         if (!model) return;
+        const auto* tableWidget=qobject_cast<QTableWidget*>(view);
         for (int c=0;c<header->count() && c<columns.size();++c) {
             const QString label=model->headerData(c,Qt::Horizontal).toString();
             // Header stylesheet padding, indicator and sort arrow take real space.
@@ -237,6 +250,10 @@ private:
                 const auto text=value.data().toString().left(256);
                 const bool check=value.flags().testFlag(Qt::ItemIsUserCheckable) && value.data(Qt::CheckStateRole).isValid();
                 cell=qMax(cell,view->fontMetrics().horizontalAdvance(text)+(check?39:20));
+                if (tableWidget) {
+                    if (auto* w=tableWidget->cellWidget(row,c))
+                        cell=qMax(cell,w->sizeHint().width()+12);
+                }
             };
             auto top=view->indexAt({1,1});
             const int start=top.isValid()?top.row():0;
@@ -245,7 +262,7 @@ private:
             const int n=model->rowCount();
             const int stride=qMax(1,(n+127)/128);
             for (int r=0;r<n;r+=stride) if (r<start || r>=end) inspect(r);
-            const int floor=columns.at(c)=="name"?qBound(90,cell,146):42;
+            const int floor=columns.at(c)=="name" && cell>0?qBound(64,cell,146):42;
             minimum<<qMax(floor,title);
             measured<<qMax(minimum.last(),qBound(42,cell,limit));
         }
@@ -259,43 +276,69 @@ private:
             if (!view->isVisible() || columns.isEmpty() || dragging>=0) return;
             if (measureNeeded || measured.size()!=qMin(header->count(),int(columns.size()))) measure();
             measureNeeded=false;
+            const int viewportW=view->viewport()->width();
+            if (viewportW<=0) return;
             QList<int> sizes=measured;
-            QList<int> stretch;
+            QList<int> elasticCols, regularCols, allUnlocked;
             int total=0;
             for (int c=0;c<sizes.size();++c) {
                 if (header->isSectionHidden(c)) continue;
                 const auto& key=columns.at(c);
                 if (fixed.contains(key)) sizes[c]=fixed.value(key);
-                else if (elastic(key)) stretch<<c;
+                else {
+                    allUnlocked<<c;
+                    if (!compactKey(key)) {
+                        if (elastic(key)) elasticCols<<c;
+                        else regularCols<<c;
+                    }
+                }
                 total+=sizes.at(c);
             }
-            if (stretch.isEmpty())
-                for (int c=0;c<sizes.size();++c)
-                    if (!header->isSectionHidden(c) && !fixed.contains(columns.at(c))) {stretch<<c;break;}
-            int excess=qMax(0,total-view->viewport()->width());
-            // Share pressure between long fields. Shrinking the first elastic
-            // column to its header width used to erase the actual signal name.
-            int capacity=0;
-            for (int c:stretch) capacity+=qMax(0,sizes.at(c)-minimum.value(c));
-            for (int c:stretch) {
-                if (!capacity || !excess) break;
-                const int room=qMax(0,sizes.at(c)-minimum.value(c));
-                const int reduction=qMin(room,int((qint64(excess)*room+capacity-1)/capacity));
-                capacity-=room;
-                sizes[c]-=reduction;
-                total-=reduction;
-                excess-=reduction;
+            auto shrinkPass=[&](const QList<int>& cols,const std::function<int(int)>& floorOf,int& excess){
+                int capacity=0;
+                for (int c:cols) capacity+=qMax(0,sizes.at(c)-floorOf(c));
+                for (int c:cols) {
+                    if (!capacity || !excess) break;
+                    const int room=qMax(0,sizes.at(c)-floorOf(c));
+                    const int reduction=qMin(room,int((qint64(excess)*room+capacity-1)/capacity));
+                    capacity-=room;
+                    sizes[c]-=reduction;
+                    total-=reduction;
+                    excess-=reduction;
+                }
+            };
+            int excess=qMax(0,total-viewportW);
+            if (excess>0) shrinkPass(elasticCols,[this](int c){return minimum.value(c);},excess);
+            if (excess>0) shrinkPass(regularCols,[this](int c){return minimum.value(c);},excess);
+            if (excess>0) {
+                QList<int> flex=elasticCols+regularCols;
+                shrinkPass(flex,[](int){return 42;},excess);
             }
-            int remaining=qMax(0,view->viewport()->width()-total);
+            int remaining=qMax(0,viewportW-total);
+            QList<int> growCols=elasticCols+regularCols;
+            if (growCols.isEmpty()) growCols=allUnlocked;
+            if (remaining>0 && !growCols.isEmpty()) {
+                qint64 weightSum=0;
+                QHash<int,int> weights;
+                for (int c:growCols) {
+                    const int base=qMax(42,sizes.at(c));
+                    const int w=elastic(columns.at(c))?base*2:base;
+                    weights.insert(c,w);
+                    weightSum+=w;
+                }
+                for (int i=0;i<growCols.size() && remaining>0 && weightSum>0;++i) {
+                    const int c=growCols.at(i);
+                    const int w=weights.value(c);
+                    const int share=(i==growCols.size()-1)?remaining:int((qint64(remaining)*w+weightSum/2)/weightSum);
+                    sizes[c]+=share;
+                    remaining-=share;
+                    weightSum-=w;
+                }
+            }
             // QTableView needs sectionResized to update its scroll range.
             // Ignore auto sizing in the preference writer only.
             QScopedValueRollback<bool> guard(resizing,true);
             for (int c=0;c<sizes.size();++c) if (!header->isSectionHidden(c)) {
-                if (stretch.contains(c)) {
-                    const auto share=remaining/qMax(1,int(stretch.size())-stretch.indexOf(c));
-                    sizes[c]+=share;
-                    remaining-=share;
-                }
                 if (header->sectionSize(c)!=sizes.at(c)) header->resizeSection(c,sizes.at(c));
             }
         });

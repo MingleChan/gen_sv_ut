@@ -430,7 +430,7 @@ public:
 Window::Window() {
     setWindowTitle("SVUT Studio  ·  验证工作台[*]");
     setMinimumSize(780,460);
-    sizeForScreen(*this,1320,780);
+    sizeForScreen(*this,1480,900);
     auto shell=new QWidget;
     setCentralWidget(shell);
     auto outer=new QVBoxLayout(shell);
@@ -797,8 +797,9 @@ Window::Window() {
     auto paramCode=new RmCodeView;
     paramCode->setObjectName("parameterRtlCode");
     paramCode->useEditor(false);
-    paramCode->setFixedHeight(232);
-    paramBody->addWidget(paramCode);
+    paramCode->setMinimumHeight(160);
+    paramCode->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
+    paramBody->addWidget(paramCode,1);
     auto paramFooter=new QHBoxLayout;
     auto note=studioLabel("studioMuted","位宽依据当前解析的参数值。未解析时保留原始表达式。");
     note->setWordWrap(true);
@@ -807,7 +808,6 @@ Window::Window() {
     connect(returnPorts,&QPushButton::clicked,this,[this]{selectPage(Ports);});
     paramFooter->addWidget(returnPorts);
     paramBody->addLayout(paramFooter);
-    paramBody->addStretch(1);
     auto paramPane=new QScrollArea;
     paramPane->setObjectName("parameterSourcePane");
     paramPane->setFrameShape(QFrame::NoFrame);
@@ -1354,7 +1354,7 @@ public:
         scope->setObjectName("runHistoryScope");
         top->addWidget(scope);
         table=grid("runHistoryList",{"类型","运行时间","最终状态","用例数","任务数","原始种子","通过","未通过","停止","取消","未知","耗时","运行中","排队"},
-            {126,163,108,76,76,151,73,84,73,73,73,83,73,73});
+            {"kind","time","verdict","cases","tasks","seeds","passed","failed","stopped","cancelled","unknown","elapsed","running","queued"});
         table->setMinimumHeight(100);
         top->addWidget(table,1);
         table->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -1415,7 +1415,7 @@ public:
         taskScroll->setWidgetResizable(true);
         taskLayout->addWidget(taskScroll,1);
         tasks=grid("runHistoryTasks",{"原始用例","原始种子","任务状态","采集来源"},
-            {145,78,99,118});
+            {"name","seed","status","source"});
         tasks->setMinimumSize(200,90);
         evidenceSplit->addWidget(tasks);
         auto evidencePanel=new QWidget;
@@ -1465,7 +1465,7 @@ public:
         compareSummary->setObjectName("runHistoryCompareSummary");
         compareLayout->addWidget(compareSummary);
         comparison=grid("historyComparison",{"原始用例","原始种子","基准状态","当前状态","变化"},
-            {175,95,115,115,115});
+            {"name","seed","prior","current","evidence"});
         compareLayout->addWidget(comparison,1);
         auto* compareScroll=new QScrollArea;
         compareScroll->setObjectName("runHistoryCompareScroll");
@@ -1635,7 +1635,7 @@ private:
         split->addWidget(frame);
         return box;
     }
-    static QTreeWidget* grid(const char* name,const QStringList& headers,const QList<int>& widths) {
+    static QTreeWidget* grid(const char* name,const QStringList& headers,const QStringList& keys) {
         auto* result=new QTreeWidget;
         result->setObjectName(name);
         result->setHeaderLabels(headers);
@@ -1647,7 +1647,7 @@ private:
         result->setTextElideMode(Qt::ElideRight);
         result->header()->setSectionsMovable(false);
         result->header()->setStretchLastSection(false);
-        for (int i=0;i<widths.size();++i) result->setColumnWidth(i,widths[i]);
+        TableWidths::attach(result,result->header())->configure(QString::fromLatin1(name),keys,false);
         return result;
     }
     static QTreeWidgetItem* makeRow(QTreeWidget* into,const QStringList& cells) {

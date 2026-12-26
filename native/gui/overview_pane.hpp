@@ -196,6 +196,7 @@ public:
             left->addWidget(band);
         }
         auto explanation=studioLabel("studioMuted","ⓘ   用例数不含示例 tc_sanity。运行前会核对磁盘 SV。");
+        explanation->setWordWrap(true);
         explanation->setContentsMargins(16,18,16,0);
         left->addWidget(explanation);
         left->addStretch();
@@ -208,12 +209,13 @@ public:
         for (int i=0;i<4;++i) {
             auto row=new QFrame; row->setObjectName(i<3?"studioPropertyRow":"overviewTableLast");
             row->setFixedHeight(45);
-            auto l=new QHBoxLayout(row); l->setContentsMargins(0,0,0,0);
+            auto l=new QHBoxLayout(row); l->setContentsMargins(0,0,0,0); l->setSpacing(10);
             l->addWidget(studioLabel("studioMuted",propertyNames.at(i)));
-            l->addStretch();
             projectValues[i]=studioLabel(i==0 || i==1?"portValue":"overviewProjectValue");
+            projectValues[i]->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+            projectValues[i]->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
             projectValues[i]->setTextInteractionFlags(Qt::TextSelectableByMouse);
-            l->addWidget(projectValues[i]);
+            l->addWidget(projectValues[i],1);
             right->addWidget(row);
         }
         right->addSpacing(12);

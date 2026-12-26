@@ -175,13 +175,18 @@ void Window::updateLayout() {
     if(caseStack) fitCasePane();
     updateConfigSurface();
     if (runPage && page==Regression) {
+        if (auto* leftCol=runPage->findChild<QWidget*>("runLeftColumn"))
+            if (auto* box=qobject_cast<QBoxLayout*>(leftCol->layout()))
+                box->setDirection(small?QBoxLayout::LeftToRight:QBoxLayout::TopToBottom);
+        if (auto* guardTable=runPage->findChild<QWidget*>("runGuardSources"))
+            guardTable->setVisible(!small && !shortScreen);
         if (auto* split=dynamic_cast<WorkspaceSplit*>(runPage->findChild<QSplitter*>("runUpperConsoleSplit")))
-            split->configure("run/upper-console",Qt::Vertical,small,small?6000:6400);
+            split->configure("run/upper-console",Qt::Vertical,small,small?7200:6700);
         if (auto* split=dynamic_cast<WorkspaceSplit*>(runPage->findChild<QSplitter*>("runSettingsSplit"))) {
             auto* settings=split->widget(0);
             settings->setMinimumWidth(small?0:320);
             settings->setMaximumWidth(small?QWIDGETSIZE_MAX:460);
-            split->configure("run/settings-content",small?Qt::Vertical:Qt::Horizontal,small,small?4500:3300);
+            split->configure("run/settings-content",small?Qt::Vertical:Qt::Horizontal,small,small?3600:3300);
         }
         if (auto* split=dynamic_cast<WorkspaceSplit*>(runPage->findChild<QSplitter*>("runQueueContentSplit")))
             split->configure("run/queue-content",small?Qt::Vertical:Qt::Horizontal,small,4800);
@@ -193,10 +198,14 @@ void Window::updateLayout() {
             split->configure("history/list-details",Qt::Vertical,small,4000);
     if (auto host=findChild<QWidget*>("workspaceTablePane")) {
         if (parameters) {
-            // Constrain the ordinary child card as well as QSplitter, which
-            // recalculates its height bounds when children change visibility.
-            host->setFixedHeight(138);
-            contentSplit->setFixedHeight(138);
+            // Fit parameter rows dynamically while leaving room for the RTL code card below.
+            const int rowH=table->verticalHeader()->defaultSectionSize();
+            const int headerH=qMax(32,table->horizontalHeader()->height());
+            const int paramRows=qBound(1,table->model()?table->model()->rowCount():1,6);
+            const int idealH=53+headerH+paramRows*rowH+6;
+            const int targetH=qMin(idealH,qMax(138,height()/3));
+            host->setFixedHeight(targetH);
+            contentSplit->setFixedHeight(targetH);
         } else if (host->maximumHeight()!=QWIDGETSIZE_MAX) {
             host->setMinimumHeight(0);
             host->setMaximumHeight(QWIDGETSIZE_MAX);
@@ -206,7 +215,7 @@ void Window::updateLayout() {
     }
     static const QHash<QString,QStringList> tableKeys{
         {"conditionPins",{"name","width"}},{"conditionSources",{"name","condition","source"}},
-        {"caseValues",{"name","value","source","status"}},{"caseLocalOverrides",{"name","value","source"}},
+        {"caseValues",{"name","value","source","status"}},{"caseLocalOverrides",{"name","source","value","action"}},
         {"runQueue",{"name","seed","status"}},{"results",{"name","seed","status","path","evidence"}},
         {"diagnostics",{"source","name","expected","actual","message"}},
         {"runHistoryList",{"kind","time","verdict","cases","tasks","seeds","passed","failed",
@@ -218,7 +227,7 @@ void Window::updateLayout() {
     };
     for (auto* view:findChildren<QAbstractItemView*>()) {
         const auto id=view->objectName();
-        if (!tableKeys.contains(id) || !view->isVisible()) continue;
+        if (!tableKeys.contains(id)) continue;
         auto* tab=qobject_cast<QTableView*>(view);
         auto* tree=qobject_cast<QTreeView*>(view);
         auto* head=tab?tab->horizontalHeader():tree?tree->header():nullptr;

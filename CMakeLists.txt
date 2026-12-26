@@ -193,6 +193,12 @@ if(SVUT_GUI)
         add_test(NAME timing_focus COMMAND layout_test $<TARGET_FILE:gen_sv_ut>
             "${PROJECT_SOURCE_DIR}/examples/increment.sv" --focus)
         set_tests_properties(timing_focus PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1" TIMEOUT 30)
+        add_executable(layout_responsive_test native/tests/layout_responsive.cpp)
+        target_link_libraries(layout_responsive_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(layout_responsive_test gen_sv_ut)
+        add_test(NAME layout_responsive COMMAND layout_responsive_test $<TARGET_FILE:gen_sv_ut>
+            "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv")
+        set_tests_properties(layout_responsive PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1" TIMEOUT 45)
         add_executable(view_state_test native/tests/view_state.cpp)
         target_link_libraries(view_state_test PRIVATE svut_desktop Qt6::Test)
         add_dependencies(view_state_test gen_sv_ut)

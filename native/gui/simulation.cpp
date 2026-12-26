@@ -3,6 +3,7 @@
 #include "gui/workspace_split.hpp"
 #include "gui/diagnostics.hpp"
 #include "gui/studio.hpp"
+#include "gui/table_widths.hpp"
 #include "sim/sim.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
@@ -813,6 +814,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     queue->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
     queue->setMinimumHeight(strict?130:86);
     if (!strict) queue->setMaximumHeight(132);
+    TableWidths::attach(queue,queue->header())->configure("runQueue",{"name","seed","status"},false);
     queue->hide();
     auto outputPane=new QWidget;
     outputPane->setObjectName("runOutputCanvas");
@@ -831,8 +833,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         regTop=new QHBoxLayout;
         singleFields=new QGridLayout;
         regFields=new QGridLayout;
-        singleFields->setSpacing(8);
-        regFields->setSpacing(8);
+        singleFields->setSpacing(6);
+        regFields->setSpacing(6);
         singleActions=new QHBoxLayout;
         regActions=new QHBoxLayout;
         guardActions=new QHBoxLayout;
@@ -845,18 +847,16 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         guardTable->setRootIsDecorated(false);
         guardTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
         guardTable->setSelectionMode(QAbstractItemView::NoSelection);
-        guardTable->setMinimumHeight(52);
-        guardTable->setMaximumHeight(64);
-        guardTable->setColumnWidth(0,130);
-        guardTable->setColumnWidth(1,205);
-        guardTable->setColumnWidth(2,260);
-        guardTable->header()->setSectionResizeMode(2,QHeaderView::Stretch);
+        guardTable->setMinimumHeight(86);
+        guardTable->setMaximumHeight(96);
+        TableWidths::attach(guardTable,guardTable->header())->configure("runGuardSources",{"source","path","message","status"},false);
         registrationNote=new QLabel;
         registrationNote->setObjectName("runVerified");
         registrationNote->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);
         compiledNote=new QLabel("读取磁盘输入；条件与编译可复用性在运行时核对。");
         compiledNote->setObjectName("summary");
-        compiledNote->setWordWrap(true);
+        compiledNote->setWordWrap(false);
+        compiledNote->setToolTip(compiledNote->text());
         compiledNote->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
         relation=new QLabel;
         relation->setTextFormat(Qt::PlainText);
@@ -921,7 +921,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         singleBody->setSpacing(0);
         auto singleHeaderWrap=new QWidget;
         auto singleHeaderBox=new QHBoxLayout(singleHeaderWrap);
-        singleHeaderBox->setContentsMargins(14,10,14,6);
+        singleHeaderBox->setContentsMargins(14,8,14,4);
         singleHeaderBox->setSpacing(8);
         singleTop->addWidget(section("单次仿真"));
         singleTop->addWidget(registrationNote);
@@ -936,8 +936,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         singleScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         auto singleContent=new QWidget;
         auto singleContentLayout=new QVBoxLayout(singleContent);
-        singleContentLayout->setContentsMargins(14,4,14,8);
-        singleContentLayout->setSpacing(8);
+        singleContentLayout->setContentsMargins(14,2,14,4);
+        singleContentLayout->setSpacing(6);
         singleContentLayout->addLayout(singleFields);
         auto binding=new QHBoxLayout;
         binding->addWidget(relationHead);
@@ -951,7 +951,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         auto singleFooter=new QFrame;
         singleFooter->setObjectName("runCardFooter");
         auto singleFooterBox=new QHBoxLayout(singleFooter);
-        singleFooterBox->setContentsMargins(14,8,14,8);
+        singleFooterBox->setContentsMargins(14,6,14,6);
         singleFooterBox->setSpacing(8);
         singleActions->setContentsMargins(0,0,0,0);
         singleActions->addWidget(originNote);
@@ -963,7 +963,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         regBody->setSpacing(0);
         auto regHeaderWrap=new QWidget;
         auto regHeaderBox=new QHBoxLayout(regHeaderWrap);
-        regHeaderBox->setContentsMargins(14,10,14,6);
+        regHeaderBox->setContentsMargins(14,8,14,4);
         regHeaderBox->setSpacing(8);
         regTop->addWidget(section("批量回归"));
         regTop->addStretch();
@@ -977,8 +977,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         regScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         auto regContent=new QWidget;
         auto regContentLayout=new QVBoxLayout(regContent);
-        regContentLayout->setContentsMargins(14,4,14,8);
-        regContentLayout->setSpacing(8);
+        regContentLayout->setContentsMargins(14,2,14,4);
+        regContentLayout->setSpacing(6);
         regContentLayout->addLayout(regFields);
         regContentLayout->addStretch(1);
         regScroll->setWidget(regContent);
@@ -987,7 +987,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         auto regFooter=new QFrame;
         regFooter->setObjectName("runCardFooter");
         auto regFooterBox=new QHBoxLayout(regFooter);
-        regFooterBox->setContentsMargins(14,8,14,8);
+        regFooterBox->setContentsMargins(14,6,14,6);
         regFooterBox->setSpacing(8);
         regActions->setContentsMargins(0,0,0,0);
         regFooterBox->addLayout(regActions,1);
@@ -1044,7 +1044,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         auto leftCol=new QWidget;
         leftCol->setObjectName("runLeftColumn");
         leftCol->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
-        auto leftLayout=new QVBoxLayout(leftCol);
+        auto leftLayout=new QBoxLayout(QBoxLayout::TopToBottom,leftCol);
         leftLayout->setContentsMargins(0,0,0,0);
         leftLayout->setSpacing(10);
         leftLayout->addWidget(single,1);
@@ -1071,9 +1071,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             consoleCard->setMinimumHeight(110);
             outerSplit->addWidget(consoleCard);
         }
-        outerSplit->setStretchFactor(0,64);
-        outerSplit->setStretchFactor(1,36);
-        outerSplit->configure("run/upper-console",Qt::Vertical,false,6400);
+        outerSplit->setStretchFactor(0,67);
+        outerSplit->setStretchFactor(1,33);
+        outerSplit->configure("run/upper-console",Qt::Vertical,false,6700);
         layout->addWidget(outerSplit,1);
     } else {
         auto notice=new QHBoxLayout;
@@ -1229,11 +1229,11 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         };
         regTop->insertWidget(1,workload,1);
         regTop->addWidget(allCases);
-        place(singleFields,caseTitle,tc,0,0,3);
+        place(singleFields,caseTitle,tc,0,0,1);
+        place(singleFields,modeTitle,mode,0,2,1);
         place(singleFields,seedTitle,seed,1,0,1);
         place(singleFields,countTitle,count,1,2,1);
-        place(singleFields,modeTitle,mode,2,0,3);
-        singleFields->setColumnStretch(1,1);
+        singleFields->setColumnStretch(1,2);
         singleFields->setColumnStretch(3,1);
         casesTitle->setText("用例");
         place(regFields,casesTitle,cases,0,0,3);
