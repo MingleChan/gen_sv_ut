@@ -1,5 +1,6 @@
 // Drive the real panel, generated Makefile and native CLI. Only UVS is mocked.
 #include "gui/simulation.hpp"
+#include "gui/run_history.hpp"
 #include "gui/diagnostics.hpp"
 #include "core/project.hpp"
 #include "core/workbench.hpp"
@@ -188,6 +189,17 @@ void exerciseStrictPage(const QString& project) {
     runStrict("all","debug",builds,"debug-1");
     runStrict("all","debug",builds,"debug-2");
     require(output->toPlainText().contains("$ make sim "),"debug-2 must skip comp and run make sim");
+    {
+        const auto hist=svut::desktop::readRunHistory(project,4);
+        require(hist.entries.size()>=2,"expected history records for debug-1 and debug-2");
+        for (int i=0;i<2;++i) {
+            const auto& entry=hist.entries.at(i);
+            require(!entry.summary.tasks.isEmpty(),"debug history entry must have a task");
+            const auto ev=svut::desktop::verifyHistoryEvidence(project,entry,entry.summary.tasks.first().pair,true);
+            require(!ev.wavePath.isEmpty() && ev.waveProblem.isEmpty(),
+                    QString("debug run %1 wave proof missing: %2").arg(i).arg(ev.waveProblem));
+        }
+    }
     // Consecutive coverage single simulations: 1 compile to switch to coverage, 0 on 2nd run (skips comp).
     ++builds;
     runStrict("all","coverage",builds,"cov-1");
@@ -324,10 +336,13 @@ void exerciseStrictPage(const QString& project) {
 } // namespace
 
 int main(int argc,char** argv) try {
-    QApplication app(argc,argv);
     QTemporaryDir tmp;
+    require(argc==2 && tmp.isValid(),"test setup");
+    qputenv("XDG_DATA_HOME",QFile::encodeName(tmp.filePath("appdata")));
+    qputenv("XDG_CONFIG_HOME",QFile::encodeName(tmp.filePath("config")));
+    QApplication app(argc,argv);
     const auto rtl=tmp.filePath("increment.sv"), project=tmp.filePath("ut");
-    require(argc==2 && tmp.isValid() && QFile::copy(app.arguments()[1],rtl),"test setup");
+    require(QFile::copy(app.arguments()[1],rtl),"copy rtl");
     const auto sample=tmp.filePath("digest");
     for (int size:{0,63,64,65,65535,65536,65537,131073}) {
         QByteArray data(size,'X');
@@ -349,18 +364,25 @@ case "$(cat action)" in
     slow) echo slow-compile; sleep 30 ;;
     change) echo '// changed during build' >> "$DUT" ;;
 esac
-mkdir -p design.db cov/uvs.cdb
+mkdir -p design.ddb cov/uvs.cdb
+echo "ddb-build-$n" > design.ddb/data.bin
 cat > uvsim <<SIM
 #!/bin/sh
 log=""
+wave=""
 while [ \$# -gt 0 ]; do
     case "\$1" in
         -logfile) shift; log="\$1" ;;
+        +usdbfile=*) wave="\${1#+usdbfile=}" ;;
     esac
     shift
 done
 echo executed=$n.
 echo run >> runs
+if [ -n "\$wave" ]; then
+    mkdir -p "\$(dirname "\$wave")"
+    echo "usdb-wave-build-$n" > "\$wave"
+fi
 if [ -f sim_fail ]; then
     [ -n "\$log" ] && echo '[TB_TOP] SIMULATION FAIL' > "\$log"
     exit 1

@@ -19,7 +19,7 @@ public:
         return dynamic_cast<TableWidths*>(entry);
     }
     void refresh() { queue(true); }
-    void configure(QString id,QStringList keys,bool narrow,const QHash<QString,int>& initial={}) {
+    void configure(QString id,QStringList keys,bool narrow,const QHash<QString,int>& /*initial*/={}) {
         const auto next=QString("layout/v3/columns/%1/%2").arg(id,narrow?"narrow":"wide");
         const bool changed=next!=scope || keys!=columns;
         if (changed) {
@@ -27,12 +27,13 @@ public:
             columns=std::move(keys);
             fixed.clear();
             const QSettings settings("SVUT","Studio");
-            const bool haveV3=settings.contains(scope);
-            const auto saved=settings.value(scope).toMap();
-            for (const auto& key:columns) {
-                bool ok=false;
-                const int value=(haveV3?saved.value(key):QVariant(initial.value(key))).toInt(&ok);
-                if (ok && value>=24 && value<=3000) fixed[key]=value;
+            if (settings.contains(scope)) {
+                const auto saved=settings.value(scope).toMap();
+                for (const auto& key:columns) {
+                    bool ok=false;
+                    const int value=saved.value(key).toInt(&ok);
+                    if (ok && value>=24 && value<=3000) fixed[key]=value;
+                }
             }
             measured.clear();
             if (!shared) restoreLayout();
@@ -273,17 +274,20 @@ private:
         queued=true;
         QTimer::singleShot(0,this,[this]{
             queued=false;
+            if (dragging>=0 && !(QApplication::mouseButtons() & Qt::LeftButton)) dragging=-1;
             if (!view->isVisible() || columns.isEmpty() || dragging>=0) return;
             if (measureNeeded || measured.size()!=qMin(header->count(),int(columns.size()))) measure();
             measureNeeded=false;
             const int viewportW=view->viewport()->width();
             if (viewportW<=0) return;
             QList<int> sizes=measured;
-            QList<int> elasticCols, regularCols, allUnlocked;
+            QList<int> elasticCols, regularCols, allUnlocked, visibleNonCompact, visibleAll;
             int total=0;
             for (int c=0;c<sizes.size();++c) {
                 if (header->isSectionHidden(c)) continue;
+                visibleAll<<c;
                 const auto& key=columns.at(c);
+                if (!compactKey(key)) visibleNonCompact<<c;
                 if (fixed.contains(key)) sizes[c]=fixed.value(key);
                 else {
                     allUnlocked<<c;
@@ -293,6 +297,16 @@ private:
                     }
                 }
                 total+=sizes.at(c);
+            }
+            // If every non-compact visible column was locked (e.g. legacy/stale saved widths),
+            // keep them responsive to card width changes instead of freezing or stretching checkboxes.
+            if (elasticCols.isEmpty() && regularCols.isEmpty()) {
+                const auto& fallbackCols=!visibleNonCompact.isEmpty()?visibleNonCompact:visibleAll;
+                for (int c:fallbackCols) {
+                    if (elastic(columns.at(c))) elasticCols<<c;
+                    else regularCols<<c;
+                }
+                if (allUnlocked.isEmpty()) allUnlocked=fallbackCols;
             }
             auto shrinkPass=[&](const QList<int>& cols,const std::function<int(int)>& floorOf,int& excess){
                 int capacity=0;

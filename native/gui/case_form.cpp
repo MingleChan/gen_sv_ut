@@ -903,23 +903,33 @@ void Window::fitCasePane() {
     const auto orientation=cases && !batch && width()>=1050?Qt::Horizontal:Qt::Vertical;
     const bool dark=theme==1 || (theme==2 && qApp->palette().color(QPalette::Window).lightness()<128);
     const int display=local && !batch && orientation==Qt::Horizontal?currentPage():-1;
+    bool caseColumnsChanged=false;
     if(caseColumnPresentation!=display) {
         const QSignalBlocker header(table->horizontalHeader());
         if(caseColumnPresentation==currentPage())
-            for(auto column:caseAutoHiddenColumns) table->showColumn(column);
+            for(auto column:caseAutoHiddenColumns) {
+                if (table->isColumnHidden(column)) {
+                    table->showColumn(column);
+                    caseColumnsChanged=true;
+                }
+            }
         caseAutoHiddenColumns.clear();
         caseColumnPresentation=display;
     }
     table->setProperty("caseCompactColumns",display==Cases);
     if (display>=0 && !restoringView) {
         const QSignalBlocker header(table->horizontalHeader());
-        const auto hideColumn=[this](int column) {
+        const auto hideColumn=[this,&caseColumnsChanged](int column) {
             if (column<table->model()->columnCount() && !table->isColumnHidden(column)) {
                 caseAutoHiddenColumns.insert(column);
                 table->hideColumn(column);
+                caseColumnsChanged=true;
             }
         };
         if(cases) for(int column:{2,3}) hideColumn(column);
+    }
+    if (caseColumnsChanged) {
+        if (auto* policy=TableWidths::lookup(table)) policy->refresh();
     }
     if(caseSurface!=mode || caseVisualDark!=dark) {
         const auto css=caseStyle(dark);

@@ -234,11 +234,11 @@ int main(int argc, char** argv) {
     }
 
     // -----------------------------------------------------------------------
-    // Acceptance 1 & 3: Default window size (1480x900) — zero scrollbars on
+    // Acceptance 1 & 3: Default window size (1760x1020) — zero scrollbars on
     // cards, zero Fixed table columns, zero horizontal table overflow, and
     // dynamic column width adaptation when resizing wider/narrower.
     // -----------------------------------------------------------------------
-    const QSize defaultSize(1480, 900);
+    const QSize defaultSize(1760, 1020);
     w.resize(defaultSize);
     settle(app, 60);
 
@@ -288,7 +288,7 @@ int main(int argc, char** argv) {
             }
             // 4. Resize wider (+320px) and verify columns dynamically adapt
             if (!tables.isEmpty()) {
-                w.resize(1800, 960);
+                w.resize(2080, 1100);
                 settle(app, 60);
                 for (auto* v : tables) {
                     if (!v->isVisibleTo(&w)) continue;
@@ -421,6 +421,81 @@ int main(int argc, char** argv) {
     CHECK(qAbs(rReg.bottom() - rRes.bottom()) <= 2);
     CHECK(qAbs(rConsole.left() - rSingle.left()) <= 2);
     CHECK(qAbs(rConsole.right() - rOut.right()) <= 2);
+
+    // -----------------------------------------------------------------------
+    // Acceptance 4: Stimulus & Cases left-card tables adapt to splitter drags
+    // and window resizes even when legacy views/v2 or all-column v3 widths exist.
+    // -----------------------------------------------------------------------
+    {
+        QSettings legacy("SVUT", "Studio");
+        legacy.setValue("views/v2/normal/stimulus", QVariantMap{
+            {"schema", 2},
+            {"widths", QVariantMap{{"name", 124}, {"type", 102}, {"value", 145}, {"width", 70}}}
+        });
+        legacy.setValue("views/v2/normal/cases", QVariantMap{
+            {"schema", 2},
+            {"widths", QVariantMap{{"name", 160}, {"instruction", 99}, {"origin", 146}, {"custom", 132}, {"selected", 56}}}
+        });
+        legacy.setValue("layout/v3/columns/stimulus/wide", QVariantMap{
+            {"name", 124}, {"type", 102}, {"value", 145}, {"width", 70}
+        });
+        legacy.setValue("layout/v3/columns/cases/wide", QVariantMap{
+            {"name", 160}, {"instruction", 99}, {"origin", 146}, {"custom", 132}, {"selected", 56}
+        });
+        legacy.sync();
+
+        Window w2;
+        w2.resize(defaultSize);
+        w2.show();
+        w2.openProject(root);
+        CHECK(QTest::qWaitFor([&] { return !w2.loading(); }, 10000) && w2.project() == root);
+
+        // Stimulus left-card table follows splitter drags wider & narrower
+        w2.selectPage(Stimulus);
+        settle(app, 60);
+        auto* stimTable = w2.findChild<QTableView*>("workingTable");
+        auto* stimSplit = w2.findChild<QSplitter*>("configSurfaceBody");
+        CHECK(stimTable && stimSplit && stimSplit->count() >= 2);
+        const auto s0 = inspectTable(stimTable);
+        CHECK(qAbs(s0.totalColW - s0.viewportW) <= 2 && s0.hScrollMax == 0);
+        const auto baseSizes = stimSplit->sizes();
+        stimSplit->setSizes({baseSizes[0] + 160, qMax(200, baseSizes[1] - 160)});
+        settle(app, 60);
+        const auto sWide = inspectTable(stimTable);
+        CHECK(sWide.viewportW > s0.viewportW + 100);
+        CHECK(qAbs(sWide.totalColW - sWide.viewportW) <= 2 && sWide.hScrollMax == 0);
+        CHECK(sWide.totalColW > s0.totalColW + 100);
+        stimSplit->setSizes({qMax(260, baseSizes[0] - 120), baseSizes[1] + 120});
+        settle(app, 60);
+        const auto sNarrow = inspectTable(stimTable);
+        CHECK(sNarrow.viewportW < s0.viewportW - 80);
+        CHECK(qAbs(sNarrow.totalColW - sNarrow.viewportW) <= 2 && sNarrow.hScrollMax == 0);
+        CHECK(sNarrow.totalColW < s0.totalColW - 80);
+
+        // Cases left-card table follows splitter drags wider & narrower while keeping compact checkbox col
+        w2.selectPage(Cases);
+        settle(app, 60);
+        auto* caseTable = w2.findChild<QTableView*>("workingTable");
+        auto* caseSplit = w2.findChild<QSplitter*>("studioMainSplit");
+        CHECK(caseTable && caseSplit && caseSplit->count() >= 2);
+        const auto c0 = inspectTable(caseTable);
+        CHECK(qAbs(c0.totalColW - c0.viewportW) <= 2 && c0.hScrollMax == 0);
+        CHECK(caseTable->columnWidth(4) >= 40 && caseTable->columnWidth(4) <= 80);
+        const auto cSizes = caseSplit->sizes();
+        caseSplit->setSizes({cSizes[0] + 180, qMax(240, cSizes[1] - 180)});
+        settle(app, 60);
+        const auto cWide = inspectTable(caseTable);
+        CHECK(cWide.viewportW > c0.viewportW + 120);
+        CHECK(qAbs(cWide.totalColW - cWide.viewportW) <= 2 && cWide.hScrollMax == 0);
+        CHECK(cWide.totalColW > c0.totalColW + 120);
+        CHECK(caseTable->columnWidth(4) >= 40 && caseTable->columnWidth(4) <= 80);
+        caseSplit->setSizes({qMax(240, cSizes[0] - 80), cSizes[1] + 80});
+        settle(app, 60);
+        const auto cNarrow = inspectTable(caseTable);
+        CHECK(cNarrow.viewportW < c0.viewportW - 40);
+        CHECK(qAbs(cNarrow.totalColW - cNarrow.viewportW) <= 2 && cNarrow.hScrollMax == 0);
+        w2.close();
+    }
 
     qInfo() << "layout_responsive acceptance PASSED";
     return 0;

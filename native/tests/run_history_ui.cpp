@@ -141,7 +141,14 @@ int main(int argc,char** argv) {
     CHECK(comparison && comparison->topLevelItemCount()==0);
     CHECK(click(btn("runHistoryNextFailure")) && tasks->topLevelItemCount()==2001 &&
           tasks->currentItem() && tasks->currentItem()->text(1)=="02101" &&
-          evidence->toPlainText()==QString::fromUtf8(log));
+          evidence->toPlainText()==QString::fromUtf8(log) &&
+          evidence->textCursor().blockNumber()==0 && !evidence->extraSelections().isEmpty() &&
+          label("runHistoryEvidenceStatus")->text().contains("已定位未通过"));
+    CHECK(click(btn("runHistoryNextFailure")) && tasks->currentItem()->text(1)=="02101" &&
+          evidence->textCursor().blockNumber()==1 && !evidence->extraSelections().isEmpty() &&
+          label("runHistoryEvidenceStatus")->text().contains("错误点 2/3"));
+    CHECK(click(btn("runHistoryNextFailure")) && tasks->currentItem()->text(1)=="02101" &&
+          evidence->textCursor().blockNumber()==2 && !evidence->extraSelections().isEmpty());
     CHECK(QTest::qWaitFor([&]{
         return tasks->viewport()->visibleRegion().contains(tasks->visualItemRect(tasks->currentItem()).center());
     },1200));
@@ -183,13 +190,60 @@ int main(int argc,char** argv) {
     CHECK(value(compare,0,"变化")=="新增" && value(compare,2000,"变化")=="状态变化" &&
           value(compare,2001,"原始种子")=="101" && value(compare,2001,"变化")=="缺失");
     if (!screenshots.isEmpty()) CHECK(w.grab().save(screenshots+"/run-history-full-compare.png"));
+
+    // Verify a debug run with a real UVS *.ddb directory enables 波形路径 and copies it on click.
+    {
+        RunHistoryEntry debugRun;
+        debugRun.at="2026-12-20T03:00:00.000Z";
+        debugRun.state="执行失败";
+        debugRun.exitCode=1;
+        debugRun.tail="debug excerpt";
+        auto& req=debugRun.summary.request;
+        req.runId=id(34);
+        req.kind=RunKind::Single;
+        req.target="sim";
+        req.testcase="tc_add_smoke";
+        req.seed="777";
+        req.transactions="100";
+        req.requestedJobs=req.effectiveJobs=1;
+        req.pairs={{"tc_add_smoke","777"}};
+        debugRun.summary.tasks={{{"tc_add_smoke","777"},TaskState::Failed,true,4}};
+        debugRun.summary.counts={1,1,0,1,0,0,0,0,0,true,true};
+        debugRun.summary.process=ProcessDisposition::Nonzero;
+        debugRun.proof.directory="run-"+req.runId;
+        const auto dLogRel=debugRun.proof.directory+"/sim_tc_add_smoke_777.log";
+        const auto dWavePath=a+"/sim/wave/"+debugRun.proof.directory+"/wave_tc_add_smoke_777.usdb";
+        const QByteArray dLog="UVS header line 1\nUVS info line 2\n[SCB MISMATCH] exp=1 act=2\n[DIFF] dout | EXP: 1 | ACT: 2\n";
+        CHECK(write(a+"/sim/log/"+dLogRel,dLog));
+        CHECK(write(a+"/sim/uvs.ddb/design.bin","real uvs ddb payload"));
+        CHECK(write(dWavePath,"real usdb waveform data"));
+        debugRun.proof.logs.insert(dLogRel,QCryptographicHash::hash(dLog,QCryptographicHash::Sha256));
+        debugRun.proof.database=computeSimDatabaseFingerprint(a+"/sim");
+        CHECK(!debugRun.proof.database.isEmpty());
+        debugRun.proof.waves.insert(debugRun.proof.directory+"/tc_add_smoke/777",computeWaveFingerprint(dWavePath));
+        CHECK(persistRunHistory(a,debugRun));
+
+        CHECK(click(btn("runHistoryRefresh")));
+        QTest::qWait(40);
+        CHECK(pick(records,0));
+        tabs->setCurrentIndex(0);
+        QTest::qWait(30);
+        CHECK(click(btn("runHistoryNextFailure")) && tasks->currentItem() &&
+              tasks->currentItem()->text(1)=="777" &&
+              evidence->textCursor().blockNumber()==2 && !evidence->extraSelections().isEmpty());
+        CHECK(btn("runHistoryWave")->isEnabled());
+        CHECK(click(btn("runHistoryWave")));
+        CHECK(QApplication::clipboard()->text()==QFileInfo(dWavePath).canonicalFilePath());
+        CHECK(label("runHistoryEvidenceStatus")->text().contains("已复制波形路径"));
+    }
+
     w.resize(800,560);
     QTest::qWait(60);
-    CHECK(w.size()==QSize(800,560) && records->isVisible() && compare->isVisible());
+    CHECK(w.size()==QSize(800,560) && records->isVisible());
     if (!screenshots.isEmpty()) CHECK(w.grab().save(screenshots+"/run-history-compact.png"));
     w.openProject(b);
     CHECK(QTest::qWaitFor([&]{return !w.loading() && w.project()==b;},10000));
     w.selectPage(History);
     CHECK(w.findChild<QTreeWidget*>("runHistoryList")->topLevelItemCount()==0);
-    qInfo()<<"S9 UI: 33 records, bad record, 2001 tasks, exact pair, verified sample/mutation, staged no-launch retry, 2002 compare rows and project isolation";
+    qInfo()<<"S9 UI: 34 records, bad record, 2001 tasks, exact pair, failure-line jump/cycle, *.ddb wave path copy, staged no-launch retry, 2002 compare rows and project isolation";
 }

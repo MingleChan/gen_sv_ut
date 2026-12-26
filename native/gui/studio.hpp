@@ -13,7 +13,10 @@ inline void sizeForScreen(QWidget& window,int width,int height) {
     const auto owner=window.parentWidget();
     auto screen=owner?owner->screen():window.screen();
     QSize target(width,height);
-    if (screen) target=target.boundedTo(screen->availableGeometry().size()-QSize(16,44));
+    if (screen) {
+        const auto avail=screen->availableGeometry().size()-QSize(16,44);
+        if (avail.width()>0 && avail.height()>0) target=target.boundedTo(avail);
+    }
     window.resize(target);
 }
 

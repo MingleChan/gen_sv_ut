@@ -307,6 +307,9 @@ def regress(make, folder, top, jobs, cases, seeds, wave, cov, count, pattern):
             (folder / f"regress_{tag}.bins").unlink(missing_ok=True)
             cmd = [make, "--no-print-directory", "sim", f"TC={tc}", f"SEED={seed}",
                    "REGRESS_BINS=1", f"TXN_NUM={count}", f"WAVE={wave}", f"COV={cov}"]
+            wave_dir = os.environ.get("SVUT_WAVE_DIR", "").strip()
+            if wave_dir:
+                cmd.append(f"WAVE_DIR={wave_dir}")
             if jobs == 1:
                 return verdict(log, subprocess.run(cmd).returncode, pattern)
             # Avoid interleaving unrelated scoreboard snapshots in the GUI.

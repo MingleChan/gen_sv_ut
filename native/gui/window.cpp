@@ -430,7 +430,7 @@ public:
 Window::Window() {
     setWindowTitle("SVUT Studio  ·  验证工作台[*]");
     setMinimumSize(780,460);
-    sizeForScreen(*this,1480,900);
+    sizeForScreen(*this,1760,1020);
     auto shell=new QWidget;
     setCentralWidget(shell);
     auto outer=new QVBoxLayout(shell);
@@ -1049,6 +1049,7 @@ Window::Window() {
             action->setEnabled(c!=0);
             connect(action,&QAction::toggled,this,[this,header,c](bool shown){
                 header->setSectionHidden(c,!shown);
+                if (auto* policy=TableWidths::lookup(table)) policy->refresh();
                 rememberView(true);
             });
         }
@@ -1493,23 +1494,53 @@ public:
         connect(nextFailure,&QPushButton::clicked,this,[this,revealTask]{
             const auto* current=entry();
             if (!current || !current->summary.counts.collected) return;
+            if (tabs && tabs->currentIndex()!=0) tabs->setCurrentIndex(0);
             const auto& list=current->summary.tasks;
-            const int start=tasks->indexOfTopLevelItem(tasks->currentItem())+1;
-            for (int n=0;n<list.size();++n) {
-                const int i=(start+n)%list.size();
-                if (!isRetryableVerdict(list.at(i).state)) continue;
-                if (i>=tasks->topLevelItemCount()) {
-                    taskLimit=(i/2000+1)*2000;
-                    appendTasks();
+            QList<int> failIndices;
+            for (int i=0;i<list.size();++i)
+                if (isRetryableVerdict(list.at(i).state)) failIndices<<i;
+            if (failIndices.isEmpty()) return;
+            const int currentIdx=tasks->indexOfTopLevelItem(tasks->currentItem());
+            if (failIndices.size()==1 && currentIdx==failIndices.first()) {
+                auto* row=tasks->topLevelItem(currentIdx);
+                if (row) {
+                    tasks->scrollToItem(row,QAbstractItemView::PositionAtCenter);
+                    revealTask();
                 }
-                auto* row=tasks->topLevelItem(i);
-                if (row==tasks->currentItem()) taskSelected();
-                else tasks->setCurrentItem(row);
-                tasks->scrollToItem(row,QAbstractItemView::PositionAtCenter);
-                tasks->setFocus();
-                revealTask();
+                if (!failureLines.isEmpty() && jumpToFailureLine(failureLineIndex+1)) {
+                    const auto note=QString("已定位未通过（第 1/1 项 · 错误点 %1/%2，第 %3 行）")
+                        .arg(failureLineIndex+1).arg(failureLines.size()).arg(failureLines.at(failureLineIndex)+1);
+                    evidenceNote->setText(note);
+                    evidenceNote->setToolTip(note.toHtmlEscaped());
+                } else {
+                    const auto note=QString("已定位未通过任务（第 1/1 项）");
+                    evidenceNote->setText(note);
+                    evidenceNote->setToolTip(note.toHtmlEscaped());
+                }
                 return;
             }
+            int nextOrder=0;
+            for (int k=0;k<failIndices.size();++k) {
+                if (failIndices.at(k)>currentIdx) {nextOrder=k;break;}
+            }
+            const int i=failIndices.at(nextOrder);
+            if (i>=tasks->topLevelItemCount()) {
+                taskLimit=(i/2000+1)*2000;
+                appendTasks();
+            }
+            auto* row=tasks->topLevelItem(i);
+            if (row==tasks->currentItem()) taskSelected();
+            else tasks->setCurrentItem(row);
+            tasks->scrollToItem(row,QAbstractItemView::PositionAtCenter);
+            tasks->setFocus();
+            revealTask();
+            QString note=QString("已定位未通过（第 %1/%2 项").arg(nextOrder+1).arg(failIndices.size());
+            if (!failureLines.isEmpty() && jumpToFailureLine(0)) {
+                note+=QString(" · 第 %1 行").arg(failureLines.at(0)+1);
+            }
+            note+="）";
+            evidenceNote->setText(note);
+            evidenceNote->setToolTip(note.toHtmlEscaped());
         });
         connect(tabs,&QTabWidget::currentChanged,this,[this](int index){
             if (index==1 && comparisonPending) renderComparison();
@@ -1534,9 +1565,12 @@ public:
             const auto pair=selectedPair();
             if (auto* e=entry();e && !pair.first.isEmpty()) {
                 const auto proof=verifyHistoryEvidence(this->project,*e,pair,true);
-                if (!proof.wavePath.isEmpty() && proof.waveProblem.isEmpty())
+                if (!proof.wavePath.isEmpty() && proof.waveProblem.isEmpty()) {
                     QApplication::clipboard()->setText(proof.wavePath);
-                else taskSelected();
+                    const auto note=QString("已复制波形路径：%1").arg(proof.wavePath);
+                    evidenceNote->setText(note);
+                    evidenceNote->setToolTip(note.toHtmlEscaped());
+                } else taskSelected();
             }
         });
         clearEvidence();
@@ -1603,6 +1637,8 @@ private:
     RunPair preservePair;
     QString preserveBaseline;
     int pageSize=32, taskLimit=2000, compareLimit=2000;
+    QList<int> failureLines;
+    int failureLineIndex=-1;
 
     static QLabel* label(const QString& text,const char* name) {
         auto* result=new QLabel(text);
@@ -1747,8 +1783,56 @@ private:
         moreTasks->setVisible(tasks->topLevelItemCount()<actual);
         tasks->setVisible(actual>0);
     }
+    static QList<int> findFailureLines(const QString& text) {
+        static const QRegularExpression failRe(
+            R"re(\[SCB MISMATCH\]|\[DIFF\]|\[SVUT_FAIL_V1\]|\[FAIL\]|\[ERROR\]|\[FATAL\]|\bUVM_(?:ERROR|FATAL)\b|\bSIMULATION FAIL\b|\bWATCHDOG TIMEOUT\b|\bDRAIN TIMEOUT\b|\bTEST_FAIL\b|\bassert on\b|\b(?:Error|ERROR|FATAL)\s*:)re");
+        static const QRegularExpression zeroSummaryRe(
+            R"re(\b(?:UVM_ERROR|UVM_FATAL|Errors|FAIL)\s*[:=]\s*0\b)re");
+        QList<int> lines;
+        int lineNo=0;
+        qsizetype pos=0;
+        const qsizetype len=text.size();
+        while (pos<=len) {
+            qsizetype nl=text.indexOf(u'\n',pos);
+            if (nl<0) nl=len;
+            const auto line=text.mid(pos,nl-pos);
+            if (!line.isEmpty() && failRe.match(line).hasMatch() && !zeroSummaryRe.match(line).hasMatch())
+                lines<<lineNo;
+            if (nl==len) break;
+            pos=nl+1;
+            ++lineNo;
+        }
+        return lines;
+    }
+    bool jumpToFailureLine(int matchIdx) {
+        if (failureLines.isEmpty()) {
+            evidence->setExtraSelections({});
+            failureLineIndex=-1;
+            return false;
+        }
+        const int n=int(failureLines.size());
+        const int idx=((matchIdx%n)+n)%n;
+        const int lineNo=failureLines.at(idx);
+        const auto block=evidence->document()->findBlockByNumber(lineNo);
+        if (!block.isValid()) return false;
+        QTextCursor cursor(block);
+        evidence->setTextCursor(cursor);
+        evidence->centerCursor();
+        QTextEdit::ExtraSelection hi;
+        const bool dark=palette().color(QPalette::Window).lightness()<128;
+        hi.format.setBackground(dark?QColor("#4C1D24"):QColor("#FEE2E2"));
+        hi.format.setProperty(QTextFormat::FullWidthSelection,true);
+        hi.cursor=cursor;
+        hi.cursor.clearSelection();
+        evidence->setExtraSelections({hi});
+        failureLineIndex=idx;
+        return true;
+    }
     void clearEvidence() {
+        failureLines.clear();
+        failureLineIndex=-1;
         taskIdentity->setText("选择一个具体任务查看原始证据");
+        evidence->setExtraSelections({});
         evidence->clear();
         evidenceNote->setText("未选择任务。终端摘录不能当作本任务的原始证据。");
         for (auto* b:{locateCase,retry,openLog,wave}) b->setEnabled(false);
@@ -1777,6 +1861,7 @@ private:
         if (haveLog) {
             const auto text=QString::fromUtf8(proof.bytes).replace("\r\n","\n").replace('\r','\n');
             evidence->setPlainText(text);
+            failureLines=findFailureLines(text);
         }
         const auto logText=haveLog?QString("原日志已核对"):proof.logProblem.contains("已变化")?
                                QString("原日志缺失或已变化"):QString("原日志未采集");

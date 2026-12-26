@@ -505,46 +505,10 @@ QString projectDirectory(const QString& root,const QString& relative) {
     return directory.isDir() && directory.canonicalFilePath()==expected?expected:QString{};
 }
 
-// Only accept one compilation database in the exact canonical sim directory.
-QString databaseIdentity(const QString& root,const QDateTime& since={}) try {
+QString databaseIdentity(const QString& root) {
     const auto base=projectDirectory(root,"sim");
-    if (base.isEmpty()) return {};
-    QDir sim(base);
-    const auto databases=sim.entryInfoList({"*.db","*.ddb"},QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot|QDir::NoSymLinks);
-    if (databases.size()!=1 || databases.first().canonicalPath()!=base) return {};
-    const auto db=databases.first();
-    QDateTime lastChange=db.lastModified();
-    QStringList entries;
-    if (db.isDir()) {
-        QDirIterator children(db.absoluteFilePath(),QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot|QDir::Hidden|QDir::System,
-                              QDirIterator::Subdirectories);
-        qint64 size=0;
-        while (children.hasNext()) {
-            children.next();
-            const auto file=children.fileInfo();
-            if (file.isSymLink()) return {};
-            if (file.isDir()) continue;
-            if (!file.isFile() || file.size()<0 || entries.size()>=2500) return {};
-            size+=file.size();
-            if (size>64*1024*1024) return {}; // cannot certify this DB without a full scan
-            lastChange=qMax(lastChange,file.lastModified());
-            entries<<sim.relativeFilePath(file.absoluteFilePath())+'='+
-                QString::fromStdString(svut::sha256_file(sv::path_from_utf8(file.absoluteFilePath().toStdString())));
-        }
-        if (entries.empty()) return {};
-        entries.sort();
-    } else {
-        if (db.size()>64*1024*1024) return {};
-        entries<<QString::fromStdString(svut::sha256_file(sv::path_from_utf8(db.absoluteFilePath().toStdString())));
-    }
-    if (since.isValid() && lastChange<since.addSecs(-1)) return {};
-    entries.prepend(db.fileName());
-    return QString::fromStdString(svut::sha256(entries.join(u'\n').toStdString()));
-} catch (const std::exception&) {
-    return {};
+    return base.isEmpty()?QString{}:computeSimDatabaseFingerprint(base);
 }
-
-constexpr qint64 maxVerifiedWaveBytes=32*1024*1024;
 
 QString scopedWave(const QString& root,const QString& directory,const RunPair& pair) {
     static const QRegularExpression identity("^(?:run|replay)-[0-9a-f-]{36}$");
@@ -554,21 +518,10 @@ QString scopedWave(const QString& root,const QString& directory,const RunPair& p
     const auto canonical=projectDirectory(root,"sim");
     const auto path=canonical+"/wave/"+directory+"/wave_"+pair.first+"_"+pair.second+".usdb";
     const QFileInfo wave(path);
-    if (canonical.isEmpty() || !wave.isFile() || wave.size()<=0 || wave.canonicalFilePath()!=path) return {};
+    if (canonical.isEmpty() || !wave.exists() || wave.isSymLink() || wave.canonicalFilePath()!=path) return {};
+    if (wave.isFile() && wave.size()<=0) return {};
+    if (!wave.isFile() && !wave.isDir()) return {};
     return path;
-}
-
-QByteArray waveIdentity(const QString& path,qint64 limit) try {
-    const QFileInfo before(path);
-    const auto bytes=before.size();
-    const auto written=before.lastModified();
-    if (bytes<=0 || bytes>limit) return {};
-    const auto hex=svut::sha256_file(sv::path_from_utf8(path.toStdString()));
-    const QFileInfo after(path);
-    if (after.canonicalFilePath()!=path || after.size()!=bytes || written!=after.lastModified()) return {};
-    return QByteArray::fromHex(QByteArray::fromStdString(hex));
-} catch (const std::exception&) {
-    return {};
 }
 
 QString waveProofKey(const QString& directory,const RunPair& pair) {
@@ -588,16 +541,11 @@ QList<RunPair> collectWavePairs(const RunRecord& record) {
 QHash<QString,QByteArray> computeWaveProofs(const QString& root,const QString& directory,
                                             const QList<RunPair>& pairs,int existingCount) {
     QHash<QString,QByteArray> out;
-    auto budget=maxVerifiedWaveBytes*2;
     for (const auto& pair:pairs) {
-        if (budget<=0 || existingCount+out.size()>=5000) break;
+        if (existingCount+out.size()>=5000) break;
         const auto path=scopedWave(root,directory,pair);
         if (path.isEmpty()) continue;
-        const auto size=QFileInfo(path).size();
-        const auto limit=qMin(budget,maxVerifiedWaveBytes);
-        if (size<=0 || size>limit) continue;
-        budget-=size;
-        const auto value=waveIdentity(path,size);
+        const auto value=computeWaveFingerprint(path);
         if (!value.isEmpty()) out.insert(waveProofKey(directory,pair),value);
     }
     return out;
@@ -1827,11 +1775,10 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             if (work.invalidateReplayProof)
                 regRef.sourceInputs.clear(); // observed changes during the producing run invalidate replay proof
             if (isRegressFinish) refreshQueue();
-            if (!work.dbProof.isEmpty()) {
+            if (!work.dbProof.isEmpty())
                 dialog.designProofs.insert(subdir,work.dbProof);
-                for (auto it=work.newWaveProofs.cbegin();it!=work.newWaveProofs.cend();++it)
-                    dialog.waveProofs.insert(it.key(),it.value());
-            }
+            for (auto it=work.newWaveProofs.cbegin();it!=work.newWaveProofs.cend();++it)
+                dialog.waveProofs.insert(it.key(),it.value());
             for (auto it=work.newLogDigests.cbegin();it!=work.newLogDigests.cend();++it)
                 last.logDigests.insert(it.key(),it.value());
             if (strict && last.ledger.active() &&
@@ -1882,7 +1829,6 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         }
         dialog.finalizing=true;
         cancel->setEnabled(false);
-        const auto startedAt=dialog.startedAt;
         const auto wavePairs=needWaveProof?collectWavePairs(last):QList<RunPair>{};
         const auto logPairs=needLogSnapshot?collectLogPairs(last):QList<RunPair>{};
         const int existingWaves=dialog.waveProofs.size();
@@ -1894,7 +1840,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             watch->deleteLater();
             completeFinish(std::move(result));
         });
-        watch->setFuture(QtConcurrent::run([projectRoot,subdir,startedAt,isRegressFinish,needWaveProof,
+        watch->setFuture(QtConcurrent::run([projectRoot,subdir,isRegressFinish,needWaveProof,
                                             needLogSnapshot,needNextReplayCheck,wavePairs,logPairs,
                                             existingWaves,existingLogs,regCopy]() {
             FinishWorkResult result;
@@ -1905,9 +1851,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             if (needNextReplayCheck)
                 result.nextReplayBlock=replayBlock(projectRoot,disk,regCopy);
             if (needWaveProof) {
-                result.dbProof=databaseIdentity(projectRoot,startedAt);
-                if (!result.dbProof.isEmpty())
-                    result.newWaveProofs=computeWaveProofs(projectRoot,subdir,wavePairs,existingWaves);
+                result.dbProof=databaseIdentity(projectRoot);
+                result.newWaveProofs=computeWaveProofs(projectRoot,subdir,wavePairs,existingWaves);
             }
             if (needLogSnapshot)
                 result.newLogDigests=computeLogDigests(projectRoot,subdir,logPairs,existingLogs);
@@ -2301,8 +2246,13 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             if (t=="report" && !evidenceDir.isEmpty()) args<<"LOG_DIR=log/"+evidenceDir;
         }
         auto env=strict?environment():proc.processEnvironment();
-        if (strict && t=="regress") env.insert("SVUT_RUN_EVENTS",runId);
-        else env.remove("SVUT_RUN_EVENTS");
+        if (strict && t=="regress") {
+            env.insert("SVUT_RUN_EVENTS",runId);
+            if (!evidenceDir.isEmpty()) env.insert("SVUT_WAVE_DIR","wave/"+evidenceDir);
+        } else {
+            env.remove("SVUT_RUN_EVENTS");
+            env.remove("SVUT_WAVE_DIR");
+        }
         proc.setProcessEnvironment(env);
         QString waveDir;
         QHash<QString,QByteArray> savedDigests;

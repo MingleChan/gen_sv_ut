@@ -35,6 +35,8 @@ struct HistoryEvidence {
 
 bool persistRunHistory(const QString& root, RunHistoryEntry entry);
 RunHistoryPage readRunHistory(const QString& root,int limit=32);
+QString computeSimDatabaseFingerprint(const QString& simDir);
+QByteArray computeWaveFingerprint(const QString& wavePath);
 HistoryEvidence verifyHistoryEvidence(const QString& root,const RunHistoryEntry&,
                                       const RunPair&,bool includeWave=false);
 }

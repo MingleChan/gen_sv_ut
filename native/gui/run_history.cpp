@@ -364,38 +364,155 @@ std::optional<QByteArray> exactFile(const QString& expected,qint64 limit) {
     return bytes;
 }
 
-QString databaseIdentityForHistory(const QString& sim) try {
-    const QDir base(sim);
-    const auto list=base.entryInfoList({"*.db"},QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot|QDir::NoSymLinks);
-    if (list.size()!=1 || list.first().canonicalPath()!=sim) return {};
-    const auto db=list.first();
+constexpr qint64 maxFullWaveHashBytes=64*1024*1024;
+constexpr qint64 maxFullDbHashBytes=256*1024*1024;
+constexpr int maxFullDbFiles=10000;
+
+QString hashSingleDb(const QDir& base,const QFileInfo& db,qint64& budget,int& fileBudget) {
     QStringList entries;
-    auto budget=qint64(64*1024*1024);
     if (db.isDir()) {
         QDirIterator it(db.absoluteFilePath(),QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot|QDir::Hidden|QDir::System,
                         QDirIterator::Subdirectories);
+        QList<QFileInfo> files;
+        qint64 totalSize=0;
         while (it.hasNext()) {
-            const auto path=it.next();
+            it.next();
             const auto info=it.fileInfo();
             if (info.isSymLink()) return {};
             if (info.isDir()) continue;
-            if (!info.isFile() || info.size()<0 || info.size()>budget || entries.size()>=2500 ||
-                info.canonicalFilePath()!=path) return {};
-            budget-=info.size();
-            entries<<base.relativeFilePath(path)+'='+
-                QString::fromStdString(svut::sha256_file(sv::path_from_utf8(path.toStdString())));
+            if (!info.isFile() || info.size()<0) return {};
+            if (info.canonicalFilePath()!=info.absoluteFilePath()) return {};
+            totalSize+=info.size();
+            files.append(info);
         }
-        if (entries.isEmpty()) return {};
+        if (files.isEmpty()) return {};
+        const bool fullHash=totalSize<=budget && files.size()<=fileBudget;
+        if (fullHash) {
+            budget-=totalSize;
+            fileBudget-=int(files.size());
+        }
+        entries.reserve(files.size()+1);
+        for (const auto& info:files) {
+            const auto rel=base.relativeFilePath(info.absoluteFilePath());
+            if (fullHash) {
+                entries<<rel+'='+QString::fromStdString(
+                    svut::sha256_file(sv::path_from_utf8(info.absoluteFilePath().toStdString())));
+            } else {
+                entries<<QString("meta:%1=%2:%3").arg(rel).arg(info.size()).arg(info.lastModified().toMSecsSinceEpoch());
+            }
+        }
         entries.sort();
     } else {
-        if (db.size()>budget || db.canonicalFilePath()!=db.absoluteFilePath()) return {};
-        entries<<QString::fromStdString(svut::sha256_file(sv::path_from_utf8(db.absoluteFilePath().toStdString())));
+        if (db.canonicalFilePath()!=db.absoluteFilePath()) return {};
+        if (db.size()<=budget && fileBudget>0) {
+            budget-=db.size();
+            --fileBudget;
+            entries<<QString::fromStdString(svut::sha256_file(sv::path_from_utf8(db.absoluteFilePath().toStdString())));
+        } else {
+            entries<<QString("meta:%1=%2:%3").arg(db.fileName()).arg(db.size()).arg(db.lastModified().toMSecsSinceEpoch());
+        }
     }
     entries.prepend(db.fileName());
     return QString::fromStdString(svut::sha256(entries.join(u'\n').toStdString()));
+}
+}
+
+QString computeSimDatabaseFingerprint(const QString& simDir) try {
+    const QFileInfo simInfo(simDir);
+    const auto sim=simInfo.canonicalFilePath();
+    if (sim.isEmpty() || !simInfo.isDir()) return {};
+    const QDir base(sim);
+    const auto list=base.entryInfoList({"*.db","*.ddb"},
+                                       QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot|QDir::NoSymLinks,
+                                       QDir::Name);
+    if (list.isEmpty()) return {};
+    qint64 budget=maxFullDbHashBytes;
+    int fileBudget=maxFullDbFiles;
+    if (list.size()==1) {
+        if (list.first().canonicalPath()!=sim) return {};
+        return hashSingleDb(base,list.first(),budget,fileBudget);
+    }
+    QStringList digests;
+    digests.reserve(list.size());
+    for (const auto& db:list) {
+        if (db.canonicalPath()!=sim) return {};
+        const auto digest=hashSingleDb(base,db,budget,fileBudget);
+        if (digest.isEmpty()) return {};
+        digests<<db.fileName()+'='+digest;
+    }
+    return QString::fromStdString(svut::sha256(digests.join(u'\n').toStdString()));
 } catch (const std::exception&) {
     return {};
 }
+
+QByteArray computeWaveFingerprint(const QString& wavePath) try {
+    const QFileInfo before(wavePath);
+    if (!before.exists() || before.isSymLink() || before.canonicalFilePath()!=wavePath) return {};
+    if (before.isFile()) {
+        const auto sz=before.size();
+        const auto ts=before.lastModified();
+        if (sz<=0) return {};
+        QByteArray digest;
+        if (sz<=maxFullWaveHashBytes) {
+            const auto hex=svut::sha256_file(sv::path_from_utf8(wavePath.toStdString()));
+            digest=QByteArray::fromHex(QByteArray::fromStdString(hex));
+        } else {
+            QFile file(wavePath);
+            if (!file.open(QIODevice::ReadOnly)) return {};
+            QCryptographicHash hasher(QCryptographicHash::Sha256);
+            hasher.addData(QString("wave-sampled-v1:%1:%2:").arg(sz).arg(ts.toMSecsSinceEpoch()).toUtf8());
+            constexpr qint64 chunk=1024*1024;
+            const qint64 offsets[3]={0,sz/2-chunk/2,sz-chunk};
+            for (qint64 off:offsets) {
+                if (!file.seek(qMax<qint64>(0,off))) return {};
+                const auto buf=file.read(chunk);
+                if (buf.isEmpty()) return {};
+                hasher.addData(buf);
+            }
+            digest=hasher.result();
+        }
+        const QFileInfo after(wavePath);
+        if (!after.isFile() || after.isSymLink() || after.canonicalFilePath()!=wavePath ||
+            after.size()!=sz || after.lastModified()!=ts) return {};
+        return digest;
+    }
+    if (before.isDir()) {
+        const QDir base(wavePath);
+        QDirIterator it(wavePath,QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot|QDir::Hidden|QDir::System,
+                        QDirIterator::Subdirectories);
+        QList<QFileInfo> files;
+        qint64 totalSize=0;
+        while (it.hasNext()) {
+            it.next();
+            const auto info=it.fileInfo();
+            if (info.isSymLink()) return {};
+            if (info.isDir()) continue;
+            if (!info.isFile() || info.size()<0) return {};
+            const auto canon=info.canonicalFilePath();
+            if (canon.isEmpty() || !canon.startsWith(wavePath+'/')) return {};
+            totalSize+=info.size();
+            files.append(info);
+        }
+        if (files.isEmpty()) return {};
+        const bool fullHash=totalSize<=maxFullWaveHashBytes && files.size()<=maxFullDbFiles;
+        QStringList entries;
+        entries.reserve(files.size()+1);
+        entries<<QStringLiteral("wave-dir-v1");
+        for (const auto& info:files) {
+            const auto rel=base.relativeFilePath(info.absoluteFilePath());
+            if (fullHash) {
+                entries<<rel+'='+QString::fromStdString(
+                    svut::sha256_file(sv::path_from_utf8(info.absoluteFilePath().toStdString())));
+            } else {
+                entries<<QString("meta:%1=%2:%3").arg(rel).arg(info.size()).arg(info.lastModified().toMSecsSinceEpoch());
+            }
+        }
+        std::sort(entries.begin()+1,entries.end());
+        return QByteArray::fromHex(QByteArray::fromStdString(svut::sha256(entries.join(u'\n').toStdString())));
+    }
+    return {};
+} catch (const std::exception&) {
+    return {};
 }
 
 bool persistRunHistory(const QString& root,RunHistoryEntry entry) {
@@ -528,24 +645,14 @@ HistoryEvidence verifyHistoryEvidence(const QString& root,const RunHistoryEntry&
     if (includeWave) {
         const auto waveExpected=e.proof.waves.value(taskWaveKey(dir,pair));
         const auto wave=sim+"/wave/"+taskWaveFile(dir,pair);
-        if (waveExpected.size()!=32 || !hashPattern.match(e.proof.database).hasMatch())
-            result.waveProblem="波形或配套编译数据库未留下可核对的指纹。";
+        if (waveExpected.size()!=32)
+            result.waveProblem="波形未采集或未留下可核对的指纹。";
         else {
-            const QFileInfo before(wave);
-            const auto sz=before.size();
-            const auto ts=before.lastModified();
-            QByteArray waveHash;
-            if (before.isFile() && !before.isSymLink() && before.canonicalFilePath()==wave &&
-                sz>0 && sz<=32*1024*1024) {
-                try {
-                    const auto hex=svut::sha256_file(sv::path_from_utf8(wave.toStdString()));
-                    const QFileInfo after(wave);
-                    if (after.canonicalFilePath()==wave && after.size()==sz && after.lastModified()==ts)
-                        waveHash=QByteArray::fromHex(QByteArray::fromStdString(hex));
-                } catch (const std::exception&) {}
-            }
-            if (waveHash!=waveExpected ||
-                QFileInfo(sim).canonicalFilePath()!=sim || databaseIdentityForHistory(sim)!=e.proof.database)
+            const auto waveHash=computeWaveFingerprint(wave);
+            const bool dbChecked=e.proof.database.isEmpty() ||
+                (hashPattern.match(e.proof.database).hasMatch() &&
+                 computeSimDatabaseFingerprint(sim)==e.proof.database);
+            if (waveHash!=waveExpected || QFileInfo(sim).canonicalFilePath()!=sim || !dbChecked)
                 result.waveProblem="波形路径、文件或配套编译数据库已经变化。";
             else result.wavePath=wave;
         }
