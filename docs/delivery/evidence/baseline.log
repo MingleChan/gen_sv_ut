@@ -1,0 +1,87 @@
+Test project /tmp/build
+      Start  1: cli_help
+      Start  2: cli_version
+ 1/41 Test  #1: cli_help .........................   Passed    0.00 sec
+      Start  3: cli_reject
+ 2/41 Test  #2: cli_version ......................   Passed    0.00 sec
+      Start  4: transactions
+ 3/41 Test  #3: cli_reject .......................   Passed    0.00 sec
+      Start  5: grouped_workbench
+ 4/41 Test  #4: transactions .....................   Passed    0.03 sec
+      Start  6: simulation_parity
+ 5/41 Test  #5: grouped_workbench ................   Passed    0.97 sec
+      Start  7: workbench_parity
+ 6/41 Test  #6: simulation_parity ................   Passed    2.46 sec
+      Start  8: update_parity
+ 7/41 Test  #8: update_parity ....................   Passed    0.49 sec
+      Start  9: cutover
+ 8/41 Test  #9: cutover ..........................   Passed    0.25 sec
+      Start 10: generation_parity
+ 9/41 Test  #7: workbench_parity .................   Passed    2.55 sec
+      Start 11: parser_edges
+10/41 Test #11: parser_edges .....................   Passed    0.04 sec
+      Start 12: parser_parity
+11/41 Test #12: parser_parity ....................   Passed    0.43 sec
+      Start 13: model_parity
+12/41 Test #13: model_parity .....................   Passed    0.04 sec
+      Start 14: case_form
+13/41 Test #10: generation_parity ................   Passed    0.91 sec
+      Start 15: rm_completion
+14/41 Test #14: case_form ........................   Passed    1.83 sec
+      Start 16: condition_isolation
+15/41 Test #16: condition_isolation ..............   Passed    0.27 sec
+      Start 17: quick_config
+16/41 Test #17: quick_config .....................   Passed    0.82 sec
+      Start 18: stimulus_draft
+17/41 Test #18: stimulus_draft ...................   Passed    0.85 sec
+      Start 19: config_visual
+18/41 Test #15: rm_completion ....................   Passed    4.39 sec
+      Start 20: stimulus_layout_2
+19/41 Test #20: stimulus_layout_2 ................   Passed    0.55 sec
+      Start 21: stimulus_layout_50
+20/41 Test #19: config_visual ....................   Passed    1.30 sec
+      Start 22: studio_layout
+21/41 Test #21: stimulus_layout_50 ...............   Passed    0.58 sec
+      Start 23: timing_focus
+22/41 Test #22: studio_layout ....................   Passed    1.26 sec
+      Start 24: layout_responsive
+23/41 Test #23: timing_focus .....................   Passed    1.03 sec
+      Start 25: view_state
+24/41 Test #25: view_state .......................   Passed    0.67 sec
+      Start 26: project_tools
+25/41 Test #26: project_tools ....................   Passed    0.69 sec
+      Start 27: run_summary
+26/41 Test #27: run_summary ......................   Passed    0.27 sec
+      Start 28: run_history
+27/41 Test #28: run_history ......................   Passed    0.08 sec
+      Start 29: run_history_ui
+28/41 Test #29: run_history_ui ...................   Passed    1.35 sec
+      Start 30: run_output
+29/41 Test #30: run_output .......................   Passed    1.25 sec
+      Start 31: review
+30/41 Test #31: review ...........................   Passed    1.23 sec
+      Start 32: qt_warnings_acceptance
+31/41 Test #32: qt_warnings_acceptance ...........   Passed    0.84 sec
+      Start 33: gui_launch
+32/41 Test #33: gui_launch .......................   Passed    0.43 sec
+      Start 34: gui_invalid_project
+33/41 Test #34: gui_invalid_project ..............   Passed    0.43 sec
+      Start 35: desktop
+34/41 Test #24: layout_responsive ................   Passed    8.08 sec
+      Start 36: simulation_gui
+35/41 Test #35: desktop ..........................   Passed    3.04 sec
+      Start 37: simulation_launch
+36/41 Test #37: simulation_launch ................   Passed    2.40 sec
+      Start 38: simulation_replay
+37/41 Test #36: simulation_gui ...................   Passed    5.35 sec
+      Start 39: failure_diagnosis
+38/41 Test #39: failure_diagnosis ................   Passed    0.28 sec
+      Start 40: simulation_reuse
+39/41 Test #38: simulation_replay ................   Passed    3.07 sec
+      Start 41: rm_identity
+40/41 Test #41: rm_identity ......................   Passed    0.41 sec
+41/41 Test #40: simulation_reuse .................   Passed    5.13 sec
+
+100% tests passed out of 41
+
+Total Test time (real) =  29.21 sec

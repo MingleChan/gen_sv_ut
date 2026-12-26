@@ -1,4 +1,5 @@
 #include "sim/sim.hpp"
+#include <algorithm>
 #include "core/sv_text.hpp"
 #include <array>
 #include <atomic>
