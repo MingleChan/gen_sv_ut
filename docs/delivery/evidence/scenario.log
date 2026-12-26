@@ -1,0 +1,30 @@
+test_all_widths (__main__.S01.test_all_widths) ... ok
+test_invalid_patterns_widths (__main__.S01.test_invalid_patterns_widths) ... ok
+test_arguments (__main__.S02.test_arguments) ... ok
+test_bad_fields (__main__.S02.test_bad_fields) ... ok
+test_cycle_budget (__main__.S02.test_cycle_budget) ... ok
+test_input_budget (__main__.S02.test_input_budget) ... ok
+test_random (__main__.S02.test_random) ... ok
+test_timing (__main__.S02.test_timing) ... ok
+test_example (__main__.S03.test_example) ... ok
+test_file_failures (__main__.S03.test_file_failures) ... ok
+test_literal_boundaries (__main__.S03.test_literal_boundaries) ... ok
+test_bad_memh (__main__.S04.test_bad_memh) ... ok
+test_empty_pipeline_and_drain (__main__.S04.test_empty_pipeline_and_drain) ... ok
+test_fault_detection (__main__.S04.test_fault_detection) ... Detected reset mismatch beat=1
+Detected valid mismatch beat=3 got=1 expected=0
+Detected valid mismatch beat=6 got=1 expected=0
+Detected data mismatch beat=4 got=00000 expected=10000
+Detected data mismatch beat=25 got=05bff expected=059bf
+ok
+test_real_alu (__main__.S04.test_real_alu) ... PASS W=1 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+PASS W=3 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+PASS W=16 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+PASS W=65 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+PASS W=256 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 1.123s
+
+OK
