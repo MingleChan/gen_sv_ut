@@ -14,6 +14,7 @@ add_library(svut_core STATIC
     native/sim/inputs.cpp
     native/sim/audit.cpp
     native/core/scenario.cpp
+    native/core/vectors.cpp
     native/core/model.cpp
     native/core/sv_text.cpp
     native/core/preprocessor.cpp
@@ -94,6 +95,8 @@ if(BUILD_TESTING)
             "${PROJECT_SOURCE_DIR}/native/tests/triage_contract.py" $<TARGET_FILE:svut>)
         add_test(NAME field_contract COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/field_regression.py" $<TARGET_FILE:svut> --audit)
+        add_test(NAME vectors_contract COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/vectors_test.py" $<TARGET_FILE:svut>)
         add_test(NAME scenario_vectors COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/scenario_test.py" $<TARGET_FILE:svut> S01 S02 S03)
         find_program(SVUT_IVERILOG iverilog)
@@ -105,6 +108,8 @@ if(BUILD_TESTING)
                 add_test(NAME observer_contract COMMAND "${Python3_EXECUTABLE}" -B
                     "${PROJECT_SOURCE_DIR}/native/tests/observer_regression.py" $<TARGET_FILE:svut> --audit)
             endif()
+            add_test(NAME flow_contract COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/flow_regression.py")
             add_test(NAME scenario_replay COMMAND "${Python3_EXECUTABLE}" -B
                 "${PROJECT_SOURCE_DIR}/native/tests/scenario_test.py" $<TARGET_FILE:svut> S04)
             add_test(NAME fault_lab COMMAND "${Python3_EXECUTABLE}" -B
@@ -150,6 +155,7 @@ if(SVUT_GUI)
         native/gui/diagnostics.cpp
         native/gui/run_summary.cpp
         native/gui/run_history.cpp
+        native/gui/reproduction.cpp
         native/gui/simulation.cpp)
     qt_add_resources(svut_desktop studio_icons
         PREFIX "/studio" BASE native/gui FILES native/gui/chevron.xpm native/gui/check.xpm)

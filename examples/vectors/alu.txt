@@ -1,0 +1,7 @@
+# One row per sampled tick, clock 3 is intentionally absent.
+clock reset valid opcode a      b
+0     1     0     0      0      0
+1     0     1     0      0xff   1
+2     0     1     1      -128   127
+4     0     1     0      0x7f   -1
+5     0     0     0      -2     -128
