@@ -53,12 +53,32 @@ def render():
                 check(re.search(r"^#{1,2}\s+" + item + r"(?!\w)", text, re.M), f"{path}: {item}")
     check((set(owner) | IN_PROGRESS | ONSITE) <= ids, "unknown ID")
     check(not (set(owner) & (IN_PROGRESS | ONSITE) or IN_PROGRESS & ONSITE), "mixed states")
+    deps = {
+        r[0]: ([] if r[4] == "—" else r[4].split())
+        for r in rows
+    }
+    state = {}
+
+    def visit(node):
+        mark = state.get(node, 0)
+        if mark == 1:
+            raise ValueError(f"dependency cycle involving {node}")
+        if mark == 2:
+            return
+        state[node] = 1
+        for dep in deps[node]:
+            check(dep in ids, f"{node}: unknown dependency {dep}")
+            visit(dep)
+        state[node] = 2
+
+    for item in ids:
+        visit(item)
     notes = [
         "# 芯片 UT 工具需求与验收进度", "",
         f"共 {len(rows)} 项，主审通过 {len(owner)} 项，实施中 {len(IN_PROGRESS)} 项，待现场 {len(ONSITE)} 项，"
         f"待实施 {len(ids - set(owner) - IN_PROGRESS - ONSITE)} 项。", "",
-        "[逐项输入规格和验收判据](spec.psv) · [主审记录](REVIEW.md) · [全量回归](evidence/batch-regression.log)", "",
-        "通过范围以单项验收报告为准。FLOW 为独立 SV 组件，TRIAGE 为 CLI。商用仿真和设计师试点分别记入 V01、V02。", "",
+        "[演进规划](ROADMAP.md) · [逐项输入规格和验收判据](spec.psv) · [主审记录](REVIEW.md) · [全量回归](evidence/batch-regression.log)", "",
+        "通过范围以单项验收报告为准。FLOW 为独立 SV 组件（待 P08 并入主干），TRIAGE 为 CLI（待 D08 接入 Studio）。商用仿真和设计师试点分别记入 V01、V02。", "",
         "|编号|级别|能力|依赖|状态|交付物|", "|---|---|---|---|---|---|",
     ]
     for item, group, priority, capability, requires, spec, criteria in rows:
