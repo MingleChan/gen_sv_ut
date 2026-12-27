@@ -46,6 +46,16 @@ I06 由核心副本准备和 Studio 集成两层验证。正式配置 11、草�
 
 P01 复核发现首尾逗号及纯逗号与回写器解释不一致，退回修复。新增七个输入检查，八组共 36 个采样点及主窗口导航复测通过。[专项记录](evidence/trial-timing.log) · [草稿验收](TRIAL/acceptance.md) · [时序验收](TIMING/acceptance.md) · [上批回归](evidence/44c917a-regression.log)
 
-本批[完整回归](evidence/batch-regression.log) 59 项全部通过，耗时 52.61 秒。新增 draft_trial、draft_trial_ui、timing_preview，复用并扩展 desktop。
+[63d9580 回归](evidence/63d9580-regression.log) 59 项全部通过，耗时 52.61 秒。新增 draft_trial、draft_trial_ui、timing_preview，复用并扩展 desktop。
 
-下一批按依赖优先处理 S08 场景可视编辑和 F06 输出拍和条件义务。V01 与 V02 继续保留待现场状态。工作区没有 uvs 和 uvd 可执行文件，未将开源仿真或 GUI 替身计入现场结论。
+## 场景编辑与输出拍检查复核
+
+按[十个验收步骤](S08-F06.md)分别审核。S08 在初版基础上补充分列编辑和整行撤销。直接对 GUI 导出文件执行 Icarus 回放，25 拍中检查 13 笔，复位取消一笔。[编辑器截图](evidence/editor.png) · [集成记录](evidence/editor.log)
+
+F06 试升级 63d9580 的 demo_alu 时，发现生成的 monitor 使用 SV 保留字 matches，退回后改为 kind_count。保留手写 require_field 配置，预览前后计分板文件内容一致，实际升级后启用 SVA 的 pyslang 编译为 0 错误和 0 警告。另针对连续自定义包首可能复用事务 ID 的情况，改用首拍 tick 和输出索引关联，no_fire 实测通过。
+
+主审将生成类台日志交给 svut audit，七组核对结果见[审计记录](evidence/obligation-audit.log)。[静默 RM 日志](evidence/obligation-silent.log)中，两个输入各计划三个输出，条件排除一次，剩下五次全部漏检，审计为 FAIL。单独漏发一笔仅漏检一次。完全未触达的条件审计为 INCOMPLETE。可读豁免理由经 JSON 复核。另用无 Qt 构建复核静默日志，三个输出索引均正确报漏检。
+
+[本批完整回归](evidence/batch-regression.log) 62 项通过，耗时 60.67 秒。新增 scenario_editor、editor_replay、obligation_contract。[上批回归](evidence/63d9580-regression.log) 已另存。
+
+下一批建议按首错定位的依赖关系处理 D03 值和差异位查看、D04 事务时间轴。V01 与 V02 继续保留待现场状态。工作区没有 uvs 和 uvd 可执行文件，未将开源仿真或 GUI 替身计入现场结论。

@@ -121,6 +121,9 @@ class dut_rm_comb extends dut_rm_base;
             if (!in_txn.beat_valid) continue; // 非 valid 拍仅由多拍拼包 RM 消费
             if (!accepts(dut_protocol::get_beat_kind(in_txn))) continue;
             calc_expected(in_txn, exp_txn);
+            if (exp_txn == null) continue; // No EXP. Input obligations remain open.
+            exp_txn.svut_input_tick = in_txn.svut_input_tick;
+            exp_txn.svut_beat = 0;
             produced_cnt++;
             exp_mbx.put(exp_txn);
             `DUT_LOG_DBG(log, name, $sformatf("[0-Cycle RM] Generated EXP %s", exp_txn.sprint()));
@@ -179,6 +182,9 @@ class dut_rm_pipe #(int LATENCY = 1) extends dut_rm_base;
                     end
                     foreach (lat_list[b]) begin
                         calc_pipe_expected(in_txn, b, exp_txn);
+                        if (exp_txn == null) continue;
+                        exp_txn.svut_input_tick = in_txn.svut_input_tick;
+                        exp_txn.svut_beat = b;
                         if (beat_kind != "") exp_txn.channel = beat_kind;
                         schedule_exp(exp_txn, lat_list[b]);
                     end
@@ -268,6 +274,9 @@ class dut_rm_multicycle #(int WINDOW_LEN = 4) extends dut_rm_base;
                         elapsed = win_q[kinds[k]].size() - 1;
                         for (int unsigned b = 0; b < lat_list.size(); b++) begin : emit_out_beats
                             calc_multicycle(kinds[k], win_q[kinds[k]], b, exp_txn);
+                            if (exp_txn == null) continue;
+                            exp_txn.svut_input_tick = win_q[kinds[k]][0].svut_input_tick;
+                            exp_txn.svut_beat = b;
                             exp_txn.channel = kinds[k];
                             schedule_exp(exp_txn, lat_list[b] > elapsed ? lat_list[b] - elapsed : 0);
                         end

@@ -93,6 +93,35 @@ for bad in ("[0]", "lanes[]", "lanes[-1]", "lanes[1:0]", "lanes[01]", "lanes[0]o
                   ("INVALID",[indexed.replace("lanes[0][2]",bad),field,end,ok])])
 for key in ("MISMATCH", "MISSING", "UNEXPECTED"):
     tests.append(("FAIL",[field,end,summary.replace(key+": 0",key+": 1"),ok]))
+rule = ("[SVUT_OBLIGATION_V1] CH=ADD BEAT=1 FIELD=result_o REQUIRED=1 CHECKED=1 "
+        "MISSED=0 UNKNOWN=0 DIFF=0 UNREACHED=2 WAIVED=0 MASK=ff REASON=-")
+trailer = "[SVUT_OBLIGATIONS_END_V1] COUNT=1"
+unreached = rule.replace("REQUIRED=1 CHECKED=1", "REQUIRED=0 CHECKED=0")
+waived = unreached.replace("WAIVED=0", "WAIVED=1").replace("REASON=-", "REASON=73706563")
+missing = rule.replace("CHECKED=1 MISSED=0", "CHECKED=0 MISSED=1")
+tests.extend([
+    ("COMPLETE",[rule,trailer,ok]),
+    ("COMPLETE",[rule,rule.replace("BEAT=1","BEAT=0"),trailer[:-1]+"2",field,end,ok]),
+    ("COMPLETE",[waived,trailer,field,end,ok]),
+    ("INCOMPLETE",[waived,trailer,ok]),
+    ("INCOMPLETE",[unreached,trailer,field,end,ok]),
+    ("INCOMPLETE",[missing,trailer,field,end,ok]),
+    ("FAIL",[rule.replace("UNKNOWN=0","UNKNOWN=1"),trailer,field,end,ok]),
+    ("FAIL",[rule.replace("DIFF=0","DIFF=1"),trailer,ok]),
+    ("UNVERIFIED",[rule,field,end,ok]),
+    ("UNVERIFIED",[rule,trailer,field,ok]),
+    ("INVALID",[rule,trailer,field.replace("carry_o","result_o"),end,ok]),
+    ("INVALID",[waived.replace("73706563","20"),trailer,field,end,ok]),
+    ("INVALID",[waived.replace("73706563","ff"),trailer,field,end,ok]),
+    ("INVALID",[rule,rule,trailer[:-1]+"2",ok]),
+    ("INVALID",[rule,trailer,trailer,ok]),
+    ("INVALID",[rule,trailer[:-1]+"2",ok]),
+    ("INVALID",[field,end,ok,"[SVUT_OBL"]),
+    ("INVALID",[waived.replace("73706563","-"),trailer,field,end,ok]),
+])
+for before,after in [("MASK=ff","MASK=0"),("BEAT=1","BEAT=-1"),("MASK=ff","MASK=fx"),
+                     ("REASON=-","REASON=f"),("MISSED=0","MISSED=2")]:
+    tests.append(("INVALID",[rule.replace(before,after),trailer,field,end,ok]))
 with tempfile.TemporaryDirectory() as tmp:
     log=Path(tmp)/"日志 with spaces.log"
     for ix,(expect,lines) in enumerate(tests):
@@ -104,6 +133,10 @@ with tempfile.TemporaryDirectory() as tmp:
             if option=="--json":
                 data=json.loads(p.stdout)
                 assert data["verdict"]==expect,(ix,data)
+                if lines == [waived,trailer,field,end,ok]:
+                    o = data["obligations"][0]
+                    assert o["reason"]=="spec"
+                    assert (o["beat"],o["unreached"],o["waived"],o["reason_hex"]) == (1,2,1,"73706563")
                 if lines and lines[0] == indexed:
                     assert data["first_issue"]["field"]=="lanes[0][2]" and data["first_issue"]["actual"]=="aXzF"
                 elif lines and lines[0] == issue:

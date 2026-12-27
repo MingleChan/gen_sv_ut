@@ -13,6 +13,8 @@ class dut_txn;
     // Transaction Metadata
     int unsigned txn_id;
     longint unsigned svut_cycle = '1; // Zero-based monitor tick, all ones when unavailable
+    longint unsigned svut_input_tick; // Unique head within a reset epoch even if beat_valid is low
+    int unsigned svut_beat;     // Zero-based position in out_lat, independent of arrival order
     realtime     timestamp;
     string       channel = "default"; // Scoreboard channel key (supports multi-output heterogeneous latency)
     int unsigned idle_cycles = 0; // Optional inter-transaction bubble cycles
@@ -74,6 +76,8 @@ class dut_txn;
     function void copy_metadata(dut_txn rhs);
         this.txn_id      = rhs.txn_id;
         this.svut_cycle  = rhs.svut_cycle;
+        this.svut_input_tick = rhs.svut_input_tick;
+        this.svut_beat     = rhs.svut_beat;
         this.timestamp   = rhs.timestamp;
         this.channel     = rhs.channel;
         this.idle_cycles = rhs.idle_cycles;

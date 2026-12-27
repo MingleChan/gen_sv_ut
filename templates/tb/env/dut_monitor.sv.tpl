@@ -22,6 +22,9 @@ class dut_monitor;
     int unsigned due[longint unsigned][$];
     int unsigned latencies[int][$];
 
+    dut_scb output_scb;
+    dut_output_tag_t output_tags[longint unsigned][$];
+
     // Reset cancels deadlines and the trailing sample, never a recorded failure.
     local string valid_field;
     local bit valid_tail = 0;
@@ -53,6 +56,68 @@ class dut_monitor;
 
     virtual function void add_rm_in_mbx(mailbox #(dut_txn) rm_mbx);
         rm_in_mbxs.push_back(rm_mbx);
+    endfunction
+
+    function void connect_obligations(dut_scb scb);
+        if (scb.obligations.size() == 0) return;
+        output_scb = scb;
+        foreach (scb.obligations[i]) begin
+            dut_output_rule rule = scb.obligations[i];
+            int kind_count = 0;
+            foreach (kinds[k])
+                if (kinds[k] == rule.kind && rule.beat < latencies[k].size()) kind_count++;
+            if (kind_count != 1)
+                scb.obligation_error($sformatf("Invalid instruction or output index %0d", rule.beat),
+                                     rule.kind, rule.field_name);
+        end
+    endfunction
+
+    virtual function logic output_condition(string predicate, dut_txn head, string kind);
+        if (predicate == "") return 1'b1;
+        // USER_CODE_BEGIN: output_conditions
+        // 可选 F06：在包首采样输入上判定，禁止读取 RM 结果或 DUT 输出。
+        // if (predicate == "low_byte") return head.a_i[0] == 1'b1;
+        // USER_CODE_END: output_conditions
+        output_scb.obligation_error({"Undefined output predicate: ", predicate}, kind, "-");
+        return 1'b0;
+    endfunction
+
+    // Register from the kind head, before either output filtering or RM fan-out.
+    function void register_output(string kind, int unsigned beat, longint unsigned deadline, dut_txn head);
+        dut_output_tag_t tag = {head.svut_input_tick, beat};
+        dut_scb_chan ch;
+        dut_output_slot slot;
+        output_tags[deadline].push_back(tag);
+        if (!output_scb.channels.exists(kind)) return;
+        ch = output_scb.channels[kind];
+        if (ch.rules.size() == 0) return;
+        if (ch.slots.exists(tag)) begin
+            output_scb.obligation_error("Duplicate input and output index", kind, "-");
+            return;
+        end
+        slot = new();
+        slot.source_id = head.txn_id + int'(head.beat_valid);
+        ch.slots[tag] = slot;
+        foreach (ch.rules[i]) begin
+            dut_output_rule rule = ch.rules[i];
+            logic applies;
+            if (rule.beat != beat) continue;
+            applies = output_condition(rule.predicate, head, kind);
+            if ($isunknown(applies))
+                output_scb.obligation_error("Unknown output predicate", kind, rule.field_name);
+            else if (rule.register_head(applies)) slot.active_rules.push_back(rule);
+        end
+    endfunction
+
+    function void stamp_output(dut_txn txn, longint unsigned sample, int index);
+        dut_output_tag_t tag = output_tags[sample][index];
+        dut_output_slot slot;
+        {txn.svut_input_tick, txn.svut_beat} = tag;
+        if (output_scb.channels.exists(txn.channel)) begin
+            dut_scb_chan ch = output_scb.channels[txn.channel];
+            if (ch.slots.exists(tag)) slot = ch.slots[tag];
+        end
+        dut_scb::observe_claim(slot);
     endfunction
 
     virtual function bit has_pending_out_windows();
@@ -93,6 +158,7 @@ class dut_monitor;
 
     virtual function void on_reset();
         dut_txn dummy;
+        output_tags.delete();
         due.delete();
         valid_tail = 0;
         tick = 0;
@@ -134,6 +200,7 @@ class dut_monitor;
             in_txn.beat_valid = in_fire;
             sample_inputs(in_txn);
             in_txn.txn_id = in_pkt_cnt;
+            in_txn.svut_input_tick = tick;
 
             // 包首拍打 kind 戳：RM 克隆进 EXP 后与 ACT 同通道进 scb 比对
             beat_kind = "";
@@ -142,6 +209,8 @@ class dut_monitor;
                 if (beat_kind == "") beat_kind = kinds[k];
                 for (int b = 0; b < latencies[k].size(); b++) begin
                     due[tick + latencies[k][b]].push_back(k);
+                    if (output_scb != null)
+                        register_output(kinds[k], b, tick + latencies[k][b], in_txn);
                 end
             end
             if (beat_kind != "") in_txn.channel = beat_kind;
@@ -191,6 +260,7 @@ class dut_monitor;
                     sample_outputs(out_txn);
                     out_txn.channel   = kinds[claims[c]];
                     out_txn.svut_cycle = sample_tick;
+                    if (output_scb != null) stamp_output(out_txn, sample_tick, c);
 
                     if (mon2scb_mbx     != null) mon2scb_mbx.put(out_txn);
                     if (mon2cov_out_mbx != null) mon2cov_out_mbx.put(out_txn);
@@ -198,6 +268,8 @@ class dut_monitor;
                                                       out_txn.txn_id, out_txn.channel, out_txn.sprint_outputs()));
                 end
             end
+
+            if (output_scb != null && has_due) output_tags.delete(sample_tick);
 
             // 内联扇出至全部 RM（须在 mon_step_ev 前完成，保证 RM 0ps 周期同步无竞争）
             foreach (rm_in_mbxs[i]) begin : rm_fanout

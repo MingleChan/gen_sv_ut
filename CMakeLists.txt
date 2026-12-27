@@ -125,6 +125,13 @@ if(BUILD_TESTING)
         find_program(SVUT_IVERILOG iverilog)
         find_program(SVUT_VVP vvp)
         if(SVUT_IVERILOG AND SVUT_VVP)
+            set(obligation_args)
+            if(SVUT_CLASS_BENCH)
+                list(APPEND obligation_args --verilator "${SVUT_VERILATOR}")
+            endif()
+            add_test(NAME obligation_contract COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/obligation_regression.py" $<TARGET_FILE:svut> ${obligation_args})
+            set_tests_properties(obligation_contract PROPERTIES TIMEOUT 300)
             execute_process(COMMAND "${Python3_EXECUTABLE}" -c "import pyslang"
                 RESULT_VARIABLE SVUT_SLANG_RESULT OUTPUT_QUIET ERROR_QUIET)
             if(SVUT_SLANG_RESULT EQUAL 0)

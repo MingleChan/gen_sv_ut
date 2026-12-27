@@ -237,7 +237,7 @@ class UtContextBuilder:
                     f"        !$isunknown({p.name});\n"
                     f"    endproperty\n"
                     f"    a_no_xz_{p.name}: assert property (p_no_xz_{p.name})\n"
-                    f"        else report_sva_error(\"a_no_xz_{p.name}\", $sformatf(\"Output '{p.name}' contains X/Z at time %0t\", $time));"
+                    f"        else if (!dut_scb::masked_sample(\"{p.name}\")) report_sva_error(\"a_no_xz_{p.name}\", $sformatf(\"Output '{p.name}' contains X/Z at time %0t\", $time));"
                 )
             else:
                 blk: List[str] = []
@@ -252,7 +252,7 @@ class UtContextBuilder:
                     el_expr += f"[{gn}]"
                 blk.append(
                     f"{g_ind}a_no_xz_{p.name}: assert property (@(posedge {dut.clk_name}) disable iff ({ctx['SVA_DISABLE_EXPR']}) !$isunknown({el_expr}))\n"
-                    f"{g_ind}    else report_sva_error(\"a_no_xz_{p.name}\", $sformatf(\"Output array '{p.name}' element contains X/Z at time %0t\", $time));"
+                    f"{g_ind}    else if (!dut_scb::masked_sample(\"{p.name}\")) report_sva_error(\"a_no_xz_{p.name}\", $sformatf(\"Output array '{p.name}' element contains X/Z at time %0t\", $time));"
                 )
                 for _ in range(len(p.unpacked_dim_list)):
                     g_ind = g_ind[:-4]
@@ -278,6 +278,8 @@ class UtContextBuilder:
         scb_diff_lines: List[str] = []
         field_names: List[str] = []
         audit_lines: List[str] = []
+        width_lines: List[str] = []
+        rule_lines: List[str] = []
 
         def sprint(port,field):
             fmt = "%p" if port.is_custom_type else "0x%0h"
@@ -330,6 +332,34 @@ class UtContextBuilder:
                     label = p.name + '[%0d]'*len(idxs)
                     name = f'$sformatf("{label}", {", ".join(idxs)})'
                 return name, f"{p.name}{sub}"
+
+            def output_rule(sub, idxs):
+                name, field = field_label(sub, idxs)
+                return [
+                    f"lhs = bits_t'(exp.{field});",
+                    f"rhs = bits_t'(act.{field});",
+                    "for (int b = 0; b < $bits(bits_t); b++) begin",
+                    "    if (!rule.mask[b]) begin lhs[b] = 0; rhs[b] = 0; end",
+                    "end",
+                    f"exp.{field} = element_t'(lhs);",
+                    f"act.{field} = element_t'(rhs);",
+                    "has_unknown |= $isunknown(lhs) || $isunknown(rhs);",
+                    "has_diff |= lhs !== rhs;",
+                    "if (!issue_seen && (!enabled || has_unknown || has_diff))",
+                    '    first_issue(!enabled ? "SKIP" : (has_unknown ? "UNKNOWN" : "DIFF"),',
+                    f'                rule.kind, exp, act, {name}, $sformatf("%0h", lhs), $sformatf("%0h", rhs));',
+                ]
+
+            width_lines.append(f'        if (field_name == "{p.name}") return $bits({p.sv_var_type()});')
+            rule_lines.extend([
+                f'        if (rule.field_name == "{p.name}") begin',
+                f"            typedef {p.sv_var_type()} element_t;",
+                "            typedef logic [$bits(element_t)-1:0] bits_t;",
+                "            bits_t lhs, rhs;",
+                f"            enabled = exp.check_{p.name};",
+                *_expand_foreach(p, f"exp.{p.name}", "            ", output_rule),
+                "        end",
+            ])
 
             def audit(sub, idxs):
                 name, field = field_label(sub, idxs)
@@ -405,7 +435,9 @@ class UtContextBuilder:
         ctx["TXN_COPY_BODY"] = ctx["TXN_COPY_INPUTS"] + "\n" + ctx["TXN_COPY_OUTPUTS"]
         ctx["SCB_FIELD_NAMES"] = "\n".join(field_names)
         ctx["SCB_AUDIT_BODY"] = "\n".join(audit_lines)
-        del field_names, audit_lines
+        ctx["SCB_OUTPUT_WIDTHS"] = "\n".join(width_lines)
+        ctx["SCB_OUTPUT_RULES"] = "\n".join(rule_lines)
+        del field_names, audit_lines, width_lines, rule_lines
         del txn_in_lines, txn_out_lines, constraint_lines, copy_lines, compare_lines
         del sprint_in_lines, sprint_out_lines, scb_diff_lines
         # Driver payload and idle assignments (all input ports treated uniformly; user customizes control pins via TODO)

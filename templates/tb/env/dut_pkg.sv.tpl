@@ -42,9 +42,9 @@ package dut_pkg;
     `include "dut_protocol.sv"
     `include "dut_driver.sv"
     `include "dut_stim_lib.sv"
+    `include "dut_scb.sv"
     `include "dut_monitor.sv"
     `include "dut_rm.sv"
-    `include "dut_scb.sv"
     `include "dut_cov.sv"
     `include "dut_env.sv"
 

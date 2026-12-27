@@ -82,6 +82,7 @@ class dut_env;
     endfunction
 
     virtual function void connect();
+        mon.connect_obligations(scb);
         // 零修改兜底：TC 未挂载任何 RM 时补默认 comb RM，保证开箱即用
         if (rm_q.size() == 0) begin
             dut_rm_comb def_rm = new("rm_comb_default");

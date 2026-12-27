@@ -185,7 +185,8 @@ void connections(Context& c, const DutInfo& d, const Signals& s) {
     const auto event = "@(posedge " + d.clk_name + ") disable iff (" + c.at("SVA_DISABLE_EXPR") + ")";
     for (auto p : s.outputs) {
         const auto& n = p->name;
-        const auto error = "else report_sva_error(\"a_no_xz_" + n + "\", $sformatf(\"Output ";
+        const auto error = "else if (!dut_scb::masked_sample(\"" + n + "\")) report_sva_error(\"a_no_xz_" +
+                           n + "\", $sformatf(\"Output ";
         const string finish = " contains X/Z at time %0t\", $time));";
         if (!p->has_unpacked()) {
             add(checks, "    property p_no_xz_" + n + ";\n        " + event +
@@ -243,6 +244,8 @@ void transactions(Context& c, const Signals& s) {
     auto& diff = c["SCB_DIFF_BODY"];
     auto& field_names = c["SCB_FIELD_NAMES"];
     auto& audit = c["SCB_AUDIT_BODY"];
+    auto& widths = c["SCB_OUTPUT_WIDTHS"];
+    auto& rules = c["SCB_OUTPUT_RULES"];
     auto copy = [](const string& n) { return "        this." + n + " = rhs." + n + ";"; };
     for (auto group : {&s.inputs, &s.ios}) {
         for (auto p : *group) {
@@ -281,6 +284,27 @@ void transactions(Context& c, const Signals& s) {
             add(compare, "        end");
             const auto label = e.indices.empty() ? "\"" + n + "\""
                 : "$sformatf(\"" + n + e.label + "\", " + e.indices + ")";
+            add(widths, "        if (field_name == \"" + n + "\") return $bits(" + p->sv_var_type() + ");");
+            add(rules, "        if (rule.field_name == \"" + n + "\") begin");
+            add(rules, "            typedef " + p->sv_var_type() + " element_t;");
+            add(rules, "            typedef logic [$bits(element_t)-1:0] bits_t;");
+            add(rules, "            bits_t lhs, rhs;");
+            add(rules, "            enabled = exp.check_" + n + ";");
+            add(rules, e.loop("exp." + n, {
+                "lhs = bits_t'(exp." + f + ");",
+                "rhs = bits_t'(act." + f + ");",
+                "for (int b = 0; b < $bits(bits_t); b++) begin",
+                "    if (!rule.mask[b]) begin lhs[b] = 0; rhs[b] = 0; end",
+                "end",
+                "exp." + f + " = element_t'(lhs);",
+                "act." + f + " = element_t'(rhs);",
+                "has_unknown |= $isunknown(lhs) || $isunknown(rhs);",
+                "has_diff |= lhs !== rhs;",
+                "if (!issue_seen && (!enabled || has_unknown || has_diff))",
+                "    first_issue(!enabled ? \"SKIP\" : (has_unknown ? \"UNKNOWN\" : \"DIFF\"),",
+                "                rule.kind, exp, act, " + label + ", $sformatf(\"%0h\", lhs), $sformatf(\"%0h\", rhs));"
+            }, 12));
+            add(rules, "        end");
             // Fold all elements into one port obligation. Format only the first failing element.
             add(field_names, "        if (field_name == \"" + n + "\") return 1'b1;");
             add(audit, "        must_check = ch.required_fields.exists(\"" + n + "\");");

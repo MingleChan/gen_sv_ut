@@ -31,7 +31,50 @@ class dut_scb_field;
     endfunction
 endclass : dut_scb_field
 
+// The rule exists even when its instruction or predicate is never reached.
+typedef logic [1023:0] dut_output_mask_t;
+typedef bit [95:0] dut_output_tag_t; // {head tick, out_lat index}, scoped to one channel
+
+class dut_output_rule extends dut_scb_field;
+    string kind, field_name, predicate, reason;
+    int unsigned beat;
+    dut_output_mask_t mask;
+    longint unsigned pending = 0;
+    longint unsigned unreached = 0;
+    longint unsigned waived = 0;
+
+    function bit register_head(bit applies);
+        if (!applies) unreached++;
+        else if (reason != "") waived++;
+        else begin
+            pending++;
+            return 1;
+        end
+        return 0;
+    endfunction
+
+    function void report_output();
+        string reason_hex = "";
+        for (int i = 0; i < reason.len(); i++)
+            reason_hex = {reason_hex, $sformatf("%02h", reason[i])};
+        if (reason == "") reason_hex = "-";
+        $display("[SVUT_OBLIGATION_V1] CH=%s BEAT=%0d FIELD=%s REQUIRED=%0d CHECKED=%0d MISSED=%0d UNKNOWN=%0d DIFF=%0d UNREACHED=%0d WAIVED=%0d MASK=%0h REASON=%s",
+                 kind, beat, field_name, checked_cnt + missed_cnt + pending, checked_cnt,
+                 missed_cnt + pending, unknown_cnt, diff_cnt, unreached, waived, mask, reason_hex);
+    endfunction
+endclass : dut_output_rule
+
+// One entry per input and output position, not per matched EXP. An incomplete
+// pair cannot shift the next comparison, even with repeated or unsorted delays.
+class dut_output_slot;
+    dut_output_rule active_rules[$];
+    int unsigned source_id;
+    dut_txn exp, act;
+endclass : dut_output_slot
+
 class dut_scb_chan;
+    dut_output_rule rules[$];
+    dut_output_slot slots[dut_output_tag_t];
     dut_scb_field required_fields[string];
     dut_txn      exp_q[$];
     dut_txn      act_q[$];
@@ -46,6 +89,7 @@ class dut_scb;
     mailbox #(dut_txn)   act_mbx;
 
     dut_scb_chan         channels[string];
+    dut_output_rule      obligations[$];
 
     int unsigned         match_cnt          = 0;
     int unsigned         mismatch_cnt       = 0;
@@ -86,6 +130,9 @@ class dut_scb;
         return last_chan;
     endfunction
 
+    // 可选 F06，在下方保留区内按指令、out_lat 下标和输出名声明。条件在 monitor 定义。
+    // require_output("ADD", 0, "result_o", 'hff, "low_byte");
+    // require_output("ADD", 1, "carry_o", '1, "", "reserved by spec");
     local function void configure_required_fields();
         // USER_CODE_BEGIN: required_fields
         // 可选：每个通道逐个声明必检的输出或 inout 端口（数组填端口名）。
@@ -134,11 +181,106 @@ class dut_scb;
             return;
         end
         ch = get_chan(ch_name);
+        foreach (ch.rules[i]) begin
+            if (ch.rules[i].field_name == field_name) begin
+                obligation_error("Overlapping require_field and require_output", ch_name, field_name);
+                return;
+            end
+        end
         if (!ch.required_fields.exists(field_name)) ch.required_fields[field_name] = new();
     endfunction
 
+    function void obligation_error(string msg, string kind, string field_name);
+        field_config_error = 1;
+        msg = $sformatf("[ch=%s field=%s] %s", kind, field_name, msg);
+        if (log != null) log.error(name, msg);
+        else $error("%s", msg);
+    endfunction
+
+    local function int output_width(string field_name);
+@@SCB_OUTPUT_WIDTHS@@
+        return 0;
+    endfunction
+
+    function void require_output(string kind, int beat, string field_name,
+                                 dut_output_mask_t mask = '1, string predicate = "", string reason = "");
+        int width = output_width(field_name);
+        dut_output_mask_t full = '1;
+        bit has_text = 0;
+        dut_output_rule rule;
+        dut_scb_chan ch;
+        if (width <= 0 || width > $bits(full) || field_name.len() > 1024 ||
+            beat < 0 || channel_token(kind) == "-" || bypass_check) begin
+            obligation_error("Invalid output obligation (kind, beat, port width/name or bypass)", kind, field_name);
+            return;
+        end
+        full >>= $bits(full) - width;
+        if (mask === '1) mask = full;
+        if ($isunknown(mask) || mask == 0 || (mask & ~full) != 0) begin
+            obligation_error("Invalid output mask", kind, field_name);
+            return;
+        end
+        for (int i = 0; i < reason.len(); i++)
+            if (reason[i] > 8'h20) has_text = 1;
+        if (reason.len() > 1024 || (reason != "" && !has_text)) begin
+            obligation_error("Blank or oversized waiver reason", kind, field_name);
+            return;
+        end
+        ch = get_chan(kind);
+        if (ch.required_fields.exists(field_name)) begin
+            obligation_error("Overlapping require_field and require_output", kind, field_name);
+            return;
+        end
+        foreach (ch.rules[i]) begin
+            rule = ch.rules[i];
+            if (rule.beat != beat || rule.field_name != field_name) continue;
+            if (rule.mask != mask || rule.predicate != predicate || rule.reason != reason)
+                obligation_error("Conflicting output obligation", kind, field_name);
+            return;
+        end
+        rule = new();
+        rule.kind = kind;
+        rule.beat = beat;
+        rule.field_name = field_name;
+        rule.mask = mask;
+        rule.predicate = predicate;
+        rule.reason = reason;
+        ch.rules.push_back(rule);
+        obligations.push_back(rule);
+    endfunction
+
+    // Concurrent assertions sample before the edge and run their failure actions
+    // in Reactive, after monitor sampling. Delegate X/Z to the strict masked
+    // check only if *every* ACT claiming this edge checks this port.
+    local static realtime claim_time = -1.0;
+    local static int unsigned claim_count;
+    local static int unsigned masked_claims[string];
+
+    static function void observe_claim(dut_output_slot slot);
+        if (claim_time != $realtime) begin
+            claim_time = $realtime;
+            claim_count = 0;
+            masked_claims.delete();
+        end
+        claim_count++;
+        if (slot != null) begin
+            foreach (slot.active_rules[i]) begin
+                string port_name = slot.active_rules[i].field_name;
+                masked_claims[port_name]++;
+            end
+        end
+    endfunction
+
+    static function bit masked_sample(string port_name);
+        return claim_time == $realtime && masked_claims.exists(port_name) &&
+               masked_claims[port_name] == claim_count;
+    endfunction
+
     local function void report_fields();
+        int unsigned rule_count = obligations.size();
         int unsigned count = 0;
+        foreach (obligations[i]) obligations[i].report_output();
+        if (rule_count != 0) $display("[SVUT_OBLIGATIONS_END_V1] COUNT=%0d", rule_count);
         foreach (channels[key]) begin
             dut_scb_chan ch = channels[key];
             foreach (ch.required_fields[f]) begin
@@ -177,11 +319,22 @@ class dut_scb;
         return failed;
     endfunction
 
+    // Mask private copies before the virtual comparison, F01 audit and diff table.
+    // Clear unselected bits individually so selected X and Z remain distinct.
+    local function bit apply_output_rule(dut_output_rule rule, dut_txn exp, dut_txn act);
+        bit enabled, has_unknown = 0, has_diff = 0;
+@@SCB_OUTPUT_RULES@@
+        rule.pending--;
+        return rule.record(enabled, has_unknown, has_diff);
+    endfunction
+
     // Reset cleanup invoked by dut_env::on_reset()
     virtual function void on_reset();
         dut_txn dummy;
         reset_cnt++;
+        foreach (obligations[i]) obligations[i].pending = 0;
         foreach (channels[ch]) begin
+            channels[ch].slots.delete();
             channels[ch].exp_q.delete();
             channels[ch].act_q.delete();
         end
@@ -193,7 +346,8 @@ class dut_scb;
     virtual function bit is_idle();
         if (exp_mbx.num() != 0 || act_mbx.num() != 0) return 1'b0;
         foreach (channels[ch]) begin
-            if (channels[ch].exp_q.size() != 0 || channels[ch].act_q.size() != 0) return 1'b0;
+            if (channels[ch].slots.num() != 0 ||
+                channels[ch].exp_q.size() != 0 || channels[ch].act_q.size() != 0) return 1'b0;
         end
         return 1'b1;
     endfunction
@@ -221,11 +375,36 @@ class dut_scb;
             source.get(txn);
             key = txn.channel == "" ? "default" : txn.channel;
             ch = get_chan(key);
+            if (ch.rules.size() != 0) begin
+                collect_output(key, ch, txn, expected);
+                continue;
+            end
             if (expected) ch.exp_q.push_back(txn);
             else ch.act_q.push_back(txn);
             if (bypass_check || (ch.exp_q.size() && ch.act_q.size())) compare_channel(key,ch);
         end
     endtask
+
+    function void collect_output(string key, dut_scb_chan ch, dut_txn txn, bit expected);
+        dut_output_tag_t tag = {txn.svut_input_tick, txn.svut_beat};
+        dut_output_slot slot;
+        if (!ch.slots.exists(tag)) begin
+            obligation_error($sformatf("Unregistered output input_tick=%0d beat=%0d", txn.svut_input_tick, txn.svut_beat), key, "-");
+            return;
+        end
+        slot = ch.slots[tag];
+        if ((expected && slot.exp != null) || (!expected && slot.act != null)) begin
+            obligation_error($sformatf("Duplicate output input_tick=%0d beat=%0d", txn.svut_input_tick, txn.svut_beat), key, "-");
+            return;
+        end
+        if (expected) slot.exp = txn;
+        else slot.act = txn;
+        if (slot.exp == null || slot.act == null) return;
+        ch.exp_q.push_back(slot.exp);
+        ch.act_q.push_back(slot.act);
+        compare_channel(key, ch);
+        ch.slots.delete(tag);
+    endfunction
 
     virtual function void compare_channel(string ch_name, dut_scb_chan ch_obj);
         dut_txn      exp_txn;
@@ -243,9 +422,23 @@ class dut_scb;
             return;
         end
         while (ch_obj.exp_q.size() > 0 && ch_obj.act_q.size() > 0) begin
+            bit output_failed = 0;
             exp_txn = ch_obj.exp_q.pop_front();
             act_txn = ch_obj.act_q.pop_front();
+            if (ch_obj.rules.size() != 0) begin
+                dut_output_tag_t tag = {exp_txn.svut_input_tick, exp_txn.svut_beat};
+                dut_output_slot slot = ch_obj.slots[tag];
+                if (slot.active_rules.size() != 0) begin
+                    exp_txn = exp_txn.clone();
+                    act_txn = act_txn.clone();
+                    foreach (slot.active_rules[i]) begin
+                        dut_output_rule rule = slot.active_rules[i];
+                        if (apply_output_rule(rule, exp_txn, act_txn)) output_failed = 1;
+                    end
+                end
+            end
             ok = exp_txn.compare_fields(act_txn, field_cnt);
+            if (output_failed) ok = 0;
             checked_fields_cnt += field_cnt;
             if (ch_obj.required_fields.num() || (!ok && !issue_seen)) begin
                 if (audit_fields(ch_name, ch_obj, exp_txn, act_txn, !ok)) ok = 1'b0;
@@ -285,6 +478,31 @@ class dut_scb;
         return diff_s;
     endfunction
 
+    // Close outstanding keyed pairs once, at shutdown. Preserve the legacy
+    // pending EXP counts for other require_field ports on the same channel.
+    local function bit close_outputs(string key, dut_scb_chan ch);
+        bit ok = 1;
+        foreach (ch.slots[tag]) begin
+            dut_output_slot slot = ch.slots[tag];
+            dut_txn source = slot.exp;
+            string field_name = "-";
+            if (slot.active_rules.size() != 0) field_name = slot.active_rules[0].field_name;
+            if (source == null) begin
+                source = new();
+                source.txn_id = slot.source_id;
+            end
+            first_issue(slot.exp == null ? "SKIP" : "MISSING", key, source, slot.act, field_name);
+            if (slot.exp != null) ch.exp_q.push_back(slot.exp);
+            // A scheduled ACT without an RM prediction is a skipped check, not EXTRA.
+            ok = 0;
+        end
+        if (!ok) begin
+            log.error(name, $sformatf("[ch=%s] %0d output position(s) lack EXP or ACT", key, ch.slots.num()));
+            ch.slots.delete();
+        end
+        return ok;
+    endfunction
+
     virtual function bit check_and_report();
         bit          pass           = !field_config_error;
         int unsigned total_missing  = 0;
@@ -299,8 +517,10 @@ class dut_scb;
         end
 
         foreach (channels[ch]) begin
-            int unsigned m_sz = channels[ch].exp_q.size();
-            int unsigned u_sz = channels[ch].act_q.size();
+            int unsigned m_sz, u_sz;
+            if (!close_outputs(ch, channels[ch])) pass = 0;
+            m_sz = channels[ch].exp_q.size();
+            u_sz = channels[ch].act_q.size();
             total_missing  += m_sz;
             total_unexpect += u_sz;
             if (m_sz != 0) begin

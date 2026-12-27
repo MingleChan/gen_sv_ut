@@ -15,7 +15,12 @@ struct Field {
     std::string channel, name;
     std::uint64_t required, checked, missed, unknown, diff;
 };
+struct Obligation : Field {
+    std::uint64_t beat, unreached, waived;
+    std::string mask, reason_hex, reason;
+};
 struct Result {
+    std::vector<Obligation> obligations;
     std::vector<Field> fields;
     std::optional<Issue> first;
     std::string verdict, reason;

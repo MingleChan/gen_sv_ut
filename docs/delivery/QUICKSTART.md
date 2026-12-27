@@ -74,3 +74,25 @@ vvp "$work/alu.vvp" +MEM=editor.memh +N=25
 ```
 
 应看到 25 拍中复位 3 拍、有效 14 拍、气泡 8 拍。复位取消 1 笔在途事务，最终比对 13 笔。
+
+## 7　确认参考模型漏发时仍能报错
+
+以下用 [F06 示例](../../native/tests/obligation_regression.py) 的 8 位 data_i、result_o 和 ADD 指令说明。它的三个输出延迟依次为 `2 0 2`，索引从 0 开始。索引 0 和 2 虽同拍到达，仍对应不同检查。请在新生成或已升级工程中编辑。
+
+在 `tb/env/dut_scb.sv` 的 `required_fields` 用户区登记以下规则。请勿同时对 ADD 的 result_o 调用 require_field。
+
+```systemverilog
+require_output("ADD", 0, "result_o", 'hf, "odd");
+require_output("ADD", 1, "result_o", 'hf0);
+require_output("ADD", 2, "result_o", 'hf0);
+```
+
+在 `tb/env/dut_monitor.sv` 的 `output_conditions` 用户区内定义首拍条件。
+
+```systemverilog
+if (predicate == "odd") return head.data_i[0];
+```
+
+按顺序输入 0x15、0x16。索引 0 只需检查第一笔的低四位，另两个索引都需要检查两笔的高四位。RM 仍需为要比对的字段提供黄金值并开启 check_result_o。若 RM 完全停止投递，按三个索引分别漏检 1、2、2 次。
+
+用 `svut audit sim.log --json` 查看 obligations。unreached 是条件不成立次数，waived 是携带明确豁免理由的次数，reason 是可读理由。两者均不算 checked。仅有豁免或必检规则完全未触达时，审计不会给出 COMPLETE。可直接用 [静默示例日志](evidence/obligation-silent.log) 复核，预期返回非零。

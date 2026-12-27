@@ -1,0 +1,33 @@
+F06 native/Python generation and protected update PASS
+F06 configured project + SVA elaboration PASS
+F06 four-state outside PASS COMPLETE
+F06 four-state inside PASS FAIL
+F06 four-state same PASS FAIL
+F06 four-state z PASS FAIL
+F06 four-state xz PASS FAIL
+F06 four-state silent PASS FAIL
+F06 four-state never PASS INCOMPLETE
+F06 four-state waive PASS INCOMPLETE
+F06 class normal PASS COMPLETE
+F06 class no_fire PASS COMPLETE
+F06 class mixed PASS COMPLETE
+F06 class waiver PASS COMPLETE
+F06 class legacy PASS UNVERIFIED
+F06 class unreached PASS INCOMPLETE
+F06 class reset PASS INCOMPLETE
+F06 class silent PASS FAIL
+F06 class silent_all PASS FAIL
+F06 class drop PASS FAIL
+F06 class filter PASS FAIL
+F06 class skip PASS FAIL
+F06 class diff PASS FAIL
+F06 class bad_port PASS FAIL
+F06 class bad_index PASS FAIL
+F06 class bad_kind PASS FAIL
+F06 class blank PASS FAIL
+F06 class bad_mask PASS FAIL
+F06 class overflow PASS FAIL
+F06 class conflict PASS FAIL
+F06 class overlap PASS FAIL
+F06 class bad_cond PASS FAIL
+F06 class bypass PASS FAIL
