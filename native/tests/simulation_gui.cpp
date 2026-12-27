@@ -186,7 +186,7 @@ touch cancellation_failed
     originalLog.close();
     results->setCurrentItem(nullptr);
     results->setCurrentItem(failed);
-    if (!evidence->toPlainText().contains("sample=99")) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
+    if (!evidence->toPlainText().contains("sample=99") || !evidence->toPlainText().contains("指纹冲突")) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
     bool openedLogDialog=false;
     QTimer::singleShot(0,[&]{
         auto* dlg=qobject_cast<QDialog*>(QApplication::activeModalWidget());

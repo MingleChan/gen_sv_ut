@@ -212,8 +212,10 @@ QJsonObject serialize(const RunHistoryEntry& e) {
         {"total",c.tasks},{"completed",c.completed},{"passed",c.passed},{"unpassed",c.unpassed},
         {"stopped",c.stopped},{"cancelled",c.cancelled},{"unknown",c.unknown},
         {"running",c.running},{"queued",c.queued},{"pairs",pairs},
-        {"revision",e.revision},{"evidenceRevision",e.evidenceRevision},{"sourceRevision",e.sourceRevision},
-        {"sourceFingerprint",e.sourceFingerprint},{"sourceMake",e.sourceMake},
+        {"revision",e.revision},{"evidenceRevision",e.evidenceRevision},{"sourceRevision",e.source.state},
+        {"sourceFingerprint",e.source.inputs},{"sourceMake",e.source.make},
+        {"sourceOptions",e.source.options},{"sourceProfile",e.source.profile},{"sourceProblem",e.source.problem},
+        {"retryMode",e.retryMode},{"retryDifference",e.retryDifference},
         {"logSubdirectory",dir.startsWith("run-")?dir:QString{}},
         {"replaySubdirectory",dir.startsWith("replay-")?dir:QString{}},
         {"logFingerprints",proofMap(e.proof.logs)},{"waveFingerprints",proofMap(e.proof.waves)},
@@ -268,9 +270,14 @@ std::optional<RunHistoryEntry> decode(const QJsonObject& doc,QString& error) {
     e.tail=doc.value("tail").toString().right(tailLimit);
     e.revision=bounded(doc,"revision",256);
     e.evidenceRevision=bounded(doc,"evidenceRevision",256);
-    e.sourceRevision=bounded(doc,"sourceRevision",256);
-    e.sourceFingerprint=bounded(doc,"sourceFingerprint",256);
-    e.sourceMake=bounded(doc,"sourceMake",256);
+    e.source.state=bounded(doc,"sourceRevision",256);
+    e.source.inputs=bounded(doc,"sourceFingerprint",256);
+    e.source.make=bounded(doc,"sourceMake",256);
+    e.source.options=bounded(doc,"sourceOptions",256);
+    e.source.profile=bounded(doc,"sourceProfile",32);
+    e.source.problem=bounded(doc,"sourceProblem",256);
+    e.retryMode=bounded(doc,"retryMode",32);
+    e.retryDifference=bounded(doc,"retryDifference",512);
     e.exitCode=doc.value("exitCode").toInt(-1);
     s.reason=bounded(doc,"reason",2048);
     s.elapsedMs=qMax<qint64>(0,doc.value("elapsedMs").toInteger());

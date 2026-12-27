@@ -1,5 +1,6 @@
 #pragma once
 #include "gui/run_summary.hpp"
+#include "gui/reproduction.hpp"
 #include <QByteArray>
 #include <QHash>
 #include <QStringList>
@@ -15,7 +16,9 @@ struct RunEvidenceProof {
 
 struct RunHistoryEntry {
     RunSummary summary;
-    QString at,state,command,tail,revision,evidenceRevision,sourceRevision,sourceFingerprint,sourceMake;
+    QString at,state,command,tail,revision,evidenceRevision;
+    SourceSnapshot source;
+    QString retryMode,retryDifference;
     int exitCode=-1;
     RunEvidenceProof proof;
     QString projectKey;  // Canonical-path digest, not a persisted private path.

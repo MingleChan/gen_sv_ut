@@ -159,6 +159,7 @@ int main(int argc,char** argv) {
     CHECK(!btn("runHistorySample") && btn("runHistoryStageRetry")->isEnabled() &&
           !btn("runHistoryWave")->isEnabled());
     CHECK(!evidence->toPlainText().contains("wrong newer"));
+    CHECK(!btn("runHistoryStageExact")->isEnabled() && btn("runHistoryStageExact")->toolTip().contains("指纹"));
 
     const auto screenshots=qEnvironmentVariable("SVUT_HISTORY_UI_SHOTS");
     if (!screenshots.isEmpty()) CHECK(w.grab().save(screenshots+"/run-history-sample-37.png"));
@@ -237,6 +238,89 @@ int main(int argc,char** argv) {
         CHECK(label("runHistoryEvidenceStatus")->text().contains("已复制波形路径"));
     }
 
+#ifdef Q_OS_UNIX
+    // R03: no executable is launched during inspection. A fixture make records
+    // the eventual request and returns 91, so this is a UI contract, not UVS.
+    const auto fakeUvs=temp.filePath("bin/uvs");
+    CHECK(write(fakeUvs,"#!/bin/sh\nexit 92\n"));
+    CHECK(QFile::setPermissions(fakeUvs,QFileDevice::ReadOwner|QFileDevice::WriteOwner|QFileDevice::ExeOwner));
+    for (const auto key:{"DEFINES","MAKEFLAGS","GNUMAKEFLAGS","MFLAGS","MAKEFILES","SKIP_COMP"}) qunsetenv(key);
+    RunHistoryEntry failure;
+    failure.at="2025-10-21T09:30:00.000Z";
+    failure.state="执行失败";
+    failure.command="touch MUST_NOT_EXECUTE";
+    failure.exitCode=1;
+    auto& request=failure.summary.request;
+    request.kind=RunKind::Single;
+    request.runId=id(35);
+    request.target="all";
+    request.testcase="tc_sanity";
+    request.transactions="17";
+    request.seed="007";
+    request.pairs={{request.testcase,request.seed}};
+    request.requestedJobs=request.effectiveJobs=1;
+    failure.summary.process=ProcessDisposition::Nonzero;
+    failure.summary.tasks={{request.pairs.first(),TaskState::Failed,true,4}};
+    failure.summary.counts={1,1,0,1,0,0,0,0,0,true,true};
+    failure.source=captureSource(a,runProfile("normal",false,false));
+    if (!failure.source.usable()) qWarning()<<failure.source.problem;
+    CHECK(failure.source.usable());
+    const auto listPath=a+"/rtl/rtl.f";
+    QFile list(listPath);
+    CHECK(list.open(QIODevice::ReadOnly));
+    const auto originalList=list.readAll();
+    list.close();
+    CHECK(write(listPath,originalList+"\n+define+W=7\n"));
+    CHECK(!failure.source.difference(captureSource(a,failure.source.profile)).isEmpty());
+    CHECK(write(listPath,originalList));
+    CHECK(failure.source.difference(captureSource(a,failure.source.profile)).isEmpty());
+    failure.at=QDateTime::currentDateTimeUtc().addDays(5000).toString(Qt::ISODateWithMs);
+    CHECK(persistRunHistory(a,failure));
+    tabs->setCurrentIndex(0);
+    auto chooseFailure=[&] {
+        return click(btn("runHistoryRefresh")) && pick(records,0) && pick(tasks,0)
+            && tasks->currentItem()->text(1)=="007";
+    };
+    CHECK(chooseFailure());
+    CHECK(btn("runHistoryStageExact")->isEnabled());
+    qputenv("DEFINES","W=7");
+    CHECK(chooseFailure());
+    CHECK(!btn("runHistoryStageExact")->isEnabled() && btn("runHistoryStageExact")->toolTip().contains("宏"));
+    qunsetenv("DEFINES");
+    CHECK(chooseFailure() && click(btn("runHistoryStageExact")));
+    auto* start=panel->findChild<QPushButton*>("start");
+    const auto* runStatus=panel->findChild<QLabel*>("runStatus");
+    const auto* intent=panel->findChild<QLabel*>("runHistoryIntent");
+    CHECK(start && start->isEnabled() && seed->text()=="007" && intent && intent->text().contains("原样复现"));
+    qputenv("DEFINES","ALTERED");
+    start->click();
+    CHECK(runStatus && runStatus->text().contains("阻止") && !QFileInfo::exists(a+"/sim/spawned-by-history"));
+    qunsetenv("DEFINES");
+    start->click();
+    CHECK(QTest::qWaitFor([&]{return start->isEnabled() && QFileInfo::exists(a+"/sim/spawned-by-history");},8000));
+    auto child=[&](QString kind) {
+        const auto stored=readRunHistory(a);
+        for (const auto& entry:stored.entries) {
+            const auto& req=entry.summary.request;
+            if (req.parentRun==id(35) && req.runId!=id(35) && entry.retryMode==kind &&
+                req.testcase=="tc_sanity" && req.seed=="007" && req.transactions=="17")
+                return entry.retryDifference;
+        }
+        return QString{};
+    };
+    CHECK(child("原样复现")=="输入已核对");
+    qputenv("DEFINES","W=9");
+    w.selectPage(History);
+    CHECK(chooseFailure() && click(btn("runHistoryStageRetry")));
+    CHECK(intent->text().contains("宏") && intent->text().contains("当前工程重跑"));
+    start->click();
+    CHECK(QTest::qWaitFor([&]{return start->isEnabled() && child("当前工程重跑").contains("宏");},8000));
+    CHECK(!QFileInfo::exists(a+"/sim/MUST_NOT_EXECUTE") && !QFileInfo::exists(a+"/MUST_NOT_EXECUTE"));
+    qunsetenv("DEFINES");
+    w.selectPage(History);
+    CHECK(chooseFailure() && tasks->currentItem()->text(2)=="失败");
+    qInfo()<<"R03 original vs current, stale macro, changed filelist, launch guard, parent/child, preserved failure PASS";
+#endif
     w.resize(800,560);
     QTest::qWait(60);
     CHECK(w.size()==QSize(800,560) && records->isVisible());

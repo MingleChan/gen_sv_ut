@@ -281,6 +281,8 @@ public:
     std::function<void()> updatePrimary;
     std::function<void(const RunSnapshot&)> refresh;
     std::function<void(const QStringList&,bool,bool)> dispatch;
+    std::function<void(const HistoryIntent&)> stage;
+    HistoryIntent intent;
     std::function<void(bool)> configure;
     std::function<void(bool)> failures;
     QStringDecoder decoder{QStringDecoder::Utf8};
@@ -620,9 +622,9 @@ bool storeCurrentRun(const QString& root,const RunRecord& record,const QString& 
     entry.exitCode=exitCode;
     entry.revision=record.revision;
     entry.evidenceRevision=record.evidenceRevision;
-    entry.sourceRevision=record.regression.sourceRevision;
-    entry.sourceFingerprint=record.regression.sourceInputs;
-    entry.sourceMake=record.regression.sourceMake;
+    entry.source=record.source;
+    entry.retryMode=record.retryMode;
+    entry.retryDifference=record.retryDifference;
     // A tool may use a previous run's artifacts, but its own record must not
     // claim those as newly produced evidence. A replay child owns only its
     // own subdirectory; parent hashes stay in the parent snapshot.
@@ -1298,6 +1300,23 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     else bar->addWidget(ack);
     auto cancel=button(strict?"×  取消运行":"停止","cancel",strict?header:bar);
     auto start=button(strict?"▷  启动仿真":"▷  执行","start",strict?nullptr:bar);
+    auto retryBanner=new QWidget(&dialog);
+    retryBanner->hide();
+    auto retryBox=new QHBoxLayout(retryBanner);
+    retryBox->setContentsMargins(0,0,0,0);
+    auto retryText=new QLabel;
+    retryText->setObjectName("runHistoryIntent");
+    retryText->setTextFormat(Qt::PlainText);
+    retryText->setWordWrap(true);
+    retryBox->addWidget(retryText,1);
+    auto clearRetry=button("退出重跑","runHistoryClearIntent",retryBox);
+    if (strict) layout->insertWidget(qMax(0,layout->count()-1),retryBanner);
+    const auto resetRetry=[=,&dialog]{
+        dialog.intent={};
+        retryBanner->hide();
+        retryText->clear();
+    };
+    QObject::connect(clearRetry,&QPushButton::clicked,&dialog,resetRetry);
     auto recipe=std::make_shared<MakeChoice>();
     QWidget* recipeBox=nullptr;
     QLabel* recipeSummary=nullptr;
@@ -1772,8 +1791,11 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         auto completeFinish=[=,&dialog,&last,&replay,&runNext](FinishWorkResult work) mutable {
             dialog.finalizing=false;
             auto& regRef=last.regression;
-            if (work.invalidateReplayProof)
-                regRef.sourceInputs.clear(); // observed changes during the producing run invalidate replay proof
+            if (work.invalidateReplayProof) {
+                regRef.sourceInputs.clear();
+                last.source.problem="运行期间输入变化，不能原样复现";
+                last.source.inputs.clear();
+            }
             if (isRegressFinish) refreshQueue();
             if (!work.dbProof.isEmpty())
                 dialog.designProofs.insert(subdir,work.dbProof);
@@ -1823,7 +1845,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             cancel->setEnabled(false);
         };
 
-        if (!isRegressFinish && !needWaveProof && !needLogSnapshot && !needNextReplayCheck) {
+        const auto frozenSource=last.source;
+        if (!isRegressFinish && !needWaveProof && !needLogSnapshot && !needNextReplayCheck && !frozenSource.usable()) {
             completeFinish({});
             return;
         }
@@ -1842,8 +1865,10 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         });
         watch->setFuture(QtConcurrent::run([projectRoot,subdir,isRegressFinish,needWaveProof,
                                             needLogSnapshot,needNextReplayCheck,wavePairs,logPairs,
-                                            existingWaves,existingLogs,regCopy]() {
+                                            existingWaves,existingLogs,regCopy,frozenSource]() {
             FinishWorkResult result;
+            if (frozenSource.usable() && !frozenSource.difference(captureSource(projectRoot,frozenSource.profile)).isEmpty())
+                result.invalidateReplayProof=true;
             DiskInputs disk;
             if (isRegressFinish || needNextReplayCheck) disk=readDiskInputs(projectRoot);
             if (isRegressFinish && !replayBlock(projectRoot,disk,regCopy).isEmpty())
@@ -2171,7 +2196,33 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 if (const auto err=cliCheckError(bundledCli()); !err.isEmpty()) return invalid(err);
             }
         }
-        QStringList args{t,"MODE="+mode->currentText()};
+        const auto intent=dialog.intent;
+        const bool fromHistory=strict && !intent.parent.isEmpty() && (t=="sim" || t=="all");
+        const bool exact=fromHistory && intent.exact;
+        const auto selectedMode=mode->currentText();
+        bool requestWave=t=="regress"?wave->isChecked():selectedMode=="debug";
+        bool requestCov=t=="regress"?cov->isChecked():selectedMode=="coverage";
+        if (exact) {
+            if (!intent.original.usable() || intent.original.profile.section('/',0,0)!=selectedMode ||
+                tc->currentText()!=intent.pair.first || seed->text()!=intent.pair.second ||
+                count->text()!=intent.transactions)
+                return invalid("原样复现的用例、种子、事务数或模式已改变，请退出重跑后再设置");
+            requestWave=intent.original.profile.section('/',1,1)=="1";
+            requestCov=intent.original.profile.section('/',2,2)=="1";
+        }
+        SourceSnapshot source;
+        if (strict && (t=="sim" || t=="all" || t=="regress"))
+            source=captureSource(projectRoot,runProfile(selectedMode,requestWave,requestCov));
+        QString difference;
+        if (fromHistory) {
+            difference=intent.original.difference(source);
+            if (exact && !difference.isEmpty()) return invalid("原样复现已阻止  "+difference);
+            if (tc->currentText()!=intent.pair.first || seed->text()!=intent.pair.second ||
+                count->text()!=intent.transactions)
+                difference+=(difference.isEmpty()?"":"、")+QStringLiteral("用例、种子或事务数");
+        }
+        QStringList args{t,"MODE="+selectedMode};
+        if (exact) args<<"WAVE="+QString::number(requestWave)<<"COV="+QString::number(requestCov);
         auto append=[&](QString key,QString value,const QRegularExpression& re,bool optional=false){
             value=value.simplified();
             if (optional && value.isEmpty()) return true;
@@ -2245,6 +2296,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             parentEvidenceRun=last.parentEvidenceRun.isEmpty()?last.runId:last.parentEvidenceRun;
             if (t=="report" && !evidenceDir.isEmpty()) args<<"LOG_DIR=log/"+evidenceDir;
         }
+        if (fromHistory) parentEvidenceRun=intent.parent;
         auto env=strict?environment():proc.processEnvironment();
         if (strict && t=="regress") {
             env.insert("SVUT_RUN_EVENTS",runId);
@@ -2268,6 +2320,12 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         last.evidenceDir=evidenceDir;
         last.evidenceRevision=evidenceRevision;
         last.parentEvidenceRun=parentEvidenceRun;
+        last.source=source;
+        if (fromHistory) {
+            last.retryMode=exact?"原样复现":"当前工程重跑";
+            last.retryDifference=difference.isEmpty()?"输入已核对":difference;
+        }
+        if (fromHistory || t=="regress") resetRetry();
         last.logDigests=std::move(savedDigests);
         last.revision=disk.revision.toString();
         queueRows->clear();
@@ -2293,7 +2351,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 tokens.removeDuplicates();
                 last.regression.runId=runId;
                 last.regression.sourceRevision=disk.revision.toString();
-                last.regression.sourceMake=disk.makeIdentity;
+                last.regression.sourceMake=source.make;
+                last.regression.sourceInputs=source.inputs;
                 last.regression.total=int(names.size()*tokens.size());
                 last.regression.requestedPairs.reserve(last.regression.total);
                 last.regression.taskStates.reserve(last.regression.total);
@@ -2375,9 +2434,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         }
 
         if (strict) {
-            const auto selectedMode=mode->currentText();
-            const bool wantWave=t=="regress"?wave->isChecked():(selectedMode=="debug");
-            const bool wantCov=t=="regress"?cov->isChecked():(selectedMode=="coverage");
+            const bool wantWave=requestWave;
+            const bool wantCov=requestCov;
             if (t=="regress") {
                 checkStrict(env,selectedMode,wantWave,wantCov,[=,&dialog,&last,&proc](const Build& current) {
                     if (current.inputs.empty()) return launch(args);
@@ -2531,6 +2589,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     }
     dialog.dispatch=[=,&dialog](const QStringList& names,bool regression,bool launchNow) {
         if (!dialog.canLeave() || names.empty() || (!regression && names.size()!=1)) return;
+        resetRetry();
         if (snapshot) dialog.refresh(snapshot());
         if (regression) {
             target->setCurrentText("regress");
@@ -2543,6 +2602,19 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         }
         if (dialog.configure) dialog.configure(!launchNow);
         if (launchNow && start->isEnabled()) start->click();
+    };
+    dialog.stage=[=,&dialog](const HistoryIntent& intent) {
+        if (!strict || !dialog.canLeave() || intent.parent.isEmpty()) return;
+        dialog.intent=intent;
+        seed->setText(intent.pair.second);
+        if (!intent.transactions.isEmpty()) count->setText(intent.transactions);
+        if (intent.exact) mode->setCurrentText(intent.original.profile.section('/',0,0));
+        const auto profile=intent.exact?intent.original.profile:
+            runProfile(mode->currentText(),mode->currentText()=="debug",mode->currentText()=="coverage");
+        const auto diff=intent.original.difference(captureSource(projectRoot,profile));
+        retryText->setText((intent.exact?QStringLiteral("原样复现"):QStringLiteral("当前工程重跑"))+
+            "  ·  父运行 "+intent.parent+"  ·  "+(diff.isEmpty()?"输入已核对":diff));
+        retryBanner->show();
     };
     dialog.failures=[=](bool only){output->restoreSelection(only);};
     output->restoreSelection(false);
@@ -2637,6 +2709,9 @@ void refreshRunPage(QWidget* page,const RunSnapshot& snapshot) {
 }
 void selectRunFailures(QWidget* page,bool failedOnly) {
     if (auto p=dynamic_cast<Session*>(page); p && p->canLeave()) p->failures(failedOnly);
+}
+void stageHistoryRun(QWidget* page,const HistoryIntent& intent) {
+    if (auto p=dynamic_cast<Session*>(page); p && p->stage) p->stage(intent);
 }
 void dispatchRunPage(QWidget* page,const QStringList& names,bool regression,bool launch) {
     if (auto p=dynamic_cast<Session*>(page)) p->dispatch(names,regression,launch);

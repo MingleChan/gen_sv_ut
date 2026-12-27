@@ -1324,7 +1324,7 @@ QStringList historyCells(const RunHistoryEntry& entry) {
 class RunHistoryBoard final : public QWidget {
 public:
     RunHistoryBoard(QWidget* parent,QString project,std::function<void(Jump)> jump,
-                    std::function<void(RunPair,QString)> stageRetry,std::function<void()> backToRun)
+                    std::function<void(HistoryIntent)> stageRetry,std::function<void()> backToRun)
         : QWidget(parent),project(std::move(project)),navigate(std::move(jump)),stage(std::move(stageRetry)) {
         setObjectName("runHistory");
         setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
@@ -1429,11 +1429,12 @@ public:
         auto actions=new QHBoxLayout;
         locateCase=button("用例","runHistoryLocateCase");
         locateCase->setToolTip("定位当前工程中的同名注册用例。");
-        retry=button("重试配置","runHistoryStageRetry");
-        retry->setToolTip("只填入同一个用例和原始种子，不会启动仿真。");
+        retry=button("当前重跑","runHistoryStageRetry");
+        retry->setToolTip("准备在当前磁盘工程重跑，不自动启动。");
+        exact=button("原样复现","runHistoryStageExact");
         openLog=button("原日志","runHistoryOpenLog");
         wave=button("波形路径","runHistoryWave");
-        for (auto* b:{locateCase,retry,openLog,wave}) actions->addWidget(b);
+        for (auto* b:{locateCase,retry,exact,openLog,wave}) actions->addWidget(b);
         eBox->addLayout(actions);
         evidenceNote=label({},"summary");
         evidenceNote->setObjectName("runHistoryEvidenceStatus");
@@ -1556,9 +1557,15 @@ public:
             if (const auto pair=selectedPair();!pair.first.isEmpty() && navigate)
                 navigate({Jump::Case,pair.first,"历史用例 · 原始 seed "+pair.second});
         });
-        connect(retry,&QPushButton::clicked,this,[this]{
-            if (const auto* e=entry();e && stage && retryable(*e))
-                stage(selectedPair(),e->summary.request.transactions);
+        for (auto* action:{retry,exact}) connect(action,&QPushButton::clicked,this,[this,action]{
+            const auto* e=entry();
+            if (!e || !stage || !retryable(*e)) return;
+            const auto& request=e->summary.request;
+            if (action==exact && !sourceChange(*e).isEmpty()) {
+                taskSelected();
+                return;
+            }
+            stage({request.runId,request.transactions,selectedPair(),e->source,action==exact});
         });
         connect(openLog,&QPushButton::clicked,this,[this]{taskSelected();});
         connect(wave,&QPushButton::clicked,this,[this]{
@@ -1620,7 +1627,7 @@ protected:
 private:
     QString project;
     std::function<void(Jump)> navigate;
-    std::function<void(RunPair,QString)> stage;
+    std::function<void(HistoryIntent)> stage;
     RunHistoryPage data;
     QTabWidget* tabs=nullptr;
     QPushButton* nextFailure=nullptr;
@@ -1630,7 +1637,7 @@ private:
     QLabel *count=nullptr,*scope=nullptr,*identity=nullptr,*compareNotice=nullptr,*taskCount=nullptr,
            *taskIdentity=nullptr,*evidenceNote=nullptr,*compareSummary=nullptr,*baselineLabel=nullptr;
     QPushButton *previousPage=nullptr,*moreTasks=nullptr,*moreCompare=nullptr,*locateCase=nullptr,
-                *openLog=nullptr,*wave=nullptr,*retry=nullptr;
+                *openLog=nullptr,*wave=nullptr,*retry=nullptr,*exact=nullptr;
     QComboBox* baseline=nullptr;
     QPlainTextEdit *excerpt=nullptr,*evidence=nullptr;
     WorkspaceSplit *split=nullptr,*evidenceSplit=nullptr;
@@ -1716,6 +1723,8 @@ private:
         if (e) {
             const auto& req=e->summary.request;
             identity->setText(req.runId+(req.parentRun.isEmpty()?QString():"  ·  父运行 "+req.parentRun)+
+                (e->retryMode.isEmpty()?QString():"  ·  "+e->retryMode)+
+                (e->retryDifference.isEmpty()?QString():"  ·  "+e->retryDifference)+
                 (req.transactions.isEmpty()?QString():"  ·  事务数 "+req.transactions)+
                 (req.requestedJobs>0?QString("  ·  并行请求 %1 / 实际 %2").arg(req.requestedJobs).arg(req.effectiveJobs):QString())+
                 (e->summary.reason.isEmpty()?QString():"  ·  "+e->summary.reason));
@@ -1835,12 +1844,17 @@ private:
         evidence->setExtraSelections({});
         evidence->clear();
         evidenceNote->setText("未选择任务。终端摘录不能当作本任务的原始证据。");
-        for (auto* b:{locateCase,retry,openLog,wave}) b->setEnabled(false);
+        for (auto* b:{locateCase,retry,exact,openLog,wave}) b->setEnabled(false);
     }
     bool retryable(const RunHistoryEntry& e) const {
         const auto i=tasks->currentItem()?tasks->indexOfTopLevelItem(tasks->currentItem()):-1;
         return e.summary.counts.collected && i>=0 && i<e.summary.tasks.size() &&
             isRetryableVerdict(e.summary.tasks.at(i).state);
+    }
+    QString sourceChange(const RunHistoryEntry& e) const {
+        if (e.summary.request.transactions.isEmpty()) return "未记录原始事务数";
+        if (!e.source.usable()) return e.source.difference({});
+        return e.source.difference(captureSource(project,e.source.profile));
     }
     void taskSelected() {
         clearEvidence(); // A new selection can never retain the previous file or evidence.
@@ -1850,6 +1864,12 @@ private:
         taskIdentity->setText(pair.first+"  ·  原始种子 "+pair.second);
         locateCase->setEnabled(true);
         retry->setEnabled(retryable(*e));
+        if (retry->isEnabled()) {
+            const auto change=sourceChange(*e);
+            exact->setEnabled(change.isEmpty());
+            exact->setToolTip(change.isEmpty()?"输入已核对，仅带入原配置，启动前再次校验。":change.toHtmlEscaped());
+            taskIdentity->setText(taskIdentity->text()+"  ·  "+(change.isEmpty()?"输入已核对":"仅当前工程可重跑  "+change));
+        }
         const auto proof=verifyHistoryEvidence(project,*e,pair,true);
         const bool haveLog=!proof.logPath.isEmpty() && proof.logProblem.isEmpty();
         const bool haveWave=!proof.wavePath.isEmpty() && proof.waveProblem.isEmpty();
@@ -1947,14 +1967,12 @@ void Window::showRunSurface(int page) {
     }
     if (page==History && !runHistory) {
         runHistory=new RunHistoryBoard(this,root,[this](Jump jump){jumpFromRun(jump);},
-            [this](RunPair pair,const QString& transactions) {
-                if (busy || pair.first.isEmpty() || pair.second.isEmpty()) return;
-                dispatchRun({pair.first},false,false);
+            [this](const HistoryIntent& intent) {
+                if (busy || intent.pair.first.isEmpty() || intent.pair.second.isEmpty()) return;
+                dispatchRun({intent.pair.first},false,false);
                 if (currentPage()!=Regression || !runPage) return;
-                if (auto* seed=runPage->findChild<QLineEdit*>("seed")) seed->setText(pair.second);
-                if (auto* count=runPage->findChild<QLineEdit*>("count");count && !transactions.isEmpty())
-                    count->setText(transactions);
-                report("已带入历史用例与原始种子；尚未启动。");
+                stageHistoryRun(runPage,intent);
+                report(intent.exact?"已带入原始配置，尚未启动。":"已带入用例与种子，将按当前工程运行，尚未启动。");
             },[this]{selectPage(Regression);});
         pageLayout->addWidget(runHistory,1);
     }

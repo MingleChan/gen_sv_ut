@@ -42,3 +42,7 @@ ctest --test-dir /tmp/build -R "run_output|simulation_replay|failure_diagnosis" 
 |原有全流程|原种子重试、回放目录、旧版日志及波形入口保持可用|simulation_replay 通过，3.07 秒，failure_diagnosis 通过，0.39 秒|
 
 证据为 `D02 original/replay, restore, digest, waveform, conflicts and PASS isolation passed`。测试使用临时日志、模拟的 EDA 命令和波形占位文件。未运行真实 EDA 或解析波形内容，未修改独立持久历史窗口。
+
+### D02 主审追加回归
+
+完整 GUI 测试首次发现缺日志提示不兼容，恢复“未找到”和“缺失”后又定位到 simulation_gui 第 189 行。旧入口允许读取外部变更后的当前文本，指纹冲突时也必须保留此能力。改为显示冲突说明和受限长度的磁盘文本，不生成原运行的诊断行。旧日志对话框仍可查看 sample=99，原始 sample=37 不被替换成新事件。simulation_gui 增加冲突提示断言，与 simulation_replay 的无误归因断言同时通过。见 [完整回归](../evidence/batch-regression.log)。

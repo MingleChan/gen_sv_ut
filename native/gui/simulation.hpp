@@ -7,6 +7,8 @@
 class QWidget;
 namespace svut::desktop {
 struct RunRecord;
+struct HistoryIntent;
+void stageHistoryRun(QWidget* page,const HistoryIntent& intent);
 QString runSurfaceStyle(bool dark);
 struct Jump {
     enum Target { None, Case, Timing, Preview, RunHistory, CaseList } target=None;

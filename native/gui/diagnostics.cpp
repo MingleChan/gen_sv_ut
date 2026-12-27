@@ -1795,13 +1795,19 @@ void Diagnostics::selectLog(bool debug) {
     };
     QFile log(selectedLogPath());
     if (log.fileName().isEmpty() || !log.open(QIODevice::ReadOnly))
-        return unavailable("对应日志缺失、路径越界或不可读");
+        return unavailable("未找到可读取的工程日志。对应日志缺失、路径越界或不可读。");
     const auto size=log.size();
     if (record.logDigests.contains(path)) {
         QCryptographicHash digest(QCryptographicHash::Sha256);
-        if (size>8*1024*1024 || !digest.addData(&log) ||
-            digest.result()!=record.logDigests.value(path) || !log.seek(0))
+        if (size>8*1024*1024 || !digest.addData(&log) || !log.seek(0))
             return unavailable("日志指纹冲突，内容已变化或无法核验");
+        if (digest.result()!=record.logDigests.value(path)) {
+            // Keep the current disk text readable without attributing it to this run.
+            unavailable("日志指纹冲突，当前磁盘内容仅供查看，不作原始证据");
+            if (size<=tailLimit || log.seek(size-tailLimit))
+                evidence->setPlainText(disk.issueProblem+"\n"+QString::fromUtf8(log.read(tailLimit)));
+            return;
+        }
     }
     const bool tail=size>tailLimit;
     const qint64 tailStart=tail?size-tailLimit:0;

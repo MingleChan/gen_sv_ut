@@ -1,6 +1,7 @@
 #pragma once
 #include "gui/simulation.hpp"
 #include "gui/run_summary.hpp"
+#include "gui/reproduction.hpp"
 #include <QtWidgets>
 #include <deque>
 #include <optional>
@@ -51,6 +52,8 @@ struct RunRecord {
     RunLedger ledger;
     QString replayDir;
     QString runId, evidenceDir, revision, parentEvidenceRun, evidenceRevision;
+    SourceSnapshot source;
+    QString retryMode,retryDifference;
     QHash<QString,QByteArray> logDigests;
     QList<Issue> issues;
     int mismatchCount=0, eventCount=0;
