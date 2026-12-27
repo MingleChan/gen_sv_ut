@@ -323,6 +323,12 @@ def external(tmp):
     assert b["custom"][1]["val"] == "7"
     a["rm_code"] = a["rm_code"].replace("1'b0", "1'b1")
     assert "tc_two" in patch(out, doc, write=False).stderr
+    # I05. Shared-RM approval never authorizes overwriting a post-preview edit.
+    reviewed = parent.read_bytes()
+    parent.write_bytes(reviewed + b"// edit from another designer\n")
+    assert "Stale document" in patch(out, doc, shared=True, ok=False).stderr
+    assert parent.read_bytes() == reviewed + b"// edit from another designer\n"
+    parent.write_bytes(reviewed)
     assert "Shared RM" in patch(out, doc, ok=False).stderr
     conflict = copy.deepcopy(doc)
     conflict["gui"]["cases"][1]["rm_code"] += "// incompatible\n"
