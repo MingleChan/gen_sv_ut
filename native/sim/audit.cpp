@@ -80,12 +80,14 @@ bool pass_line(string_view s) {
     return s.empty() || s=="s" || s=="ms" || s=="us" || s=="ns" || s=="ps" || s=="fs";
 }
 
-bool error_count(string_view line,string_view label) {
+// Only consume counters that the legacy formatter actually printed.
+bool bad_summary_count(string_view line,string_view label,bool expect_zero=true) {
     const auto start=line.find(label);
     if (start==line.npos) return false;
+    if (line.find(label,start+label.size())!=line.npos) return true;
     auto value=sv::trim(line.substr(start+label.size()));
     std::uint64_t count;
-    return !number(value.substr(0,value.find_first_of(" |(")),count) || count!=0;
+    return !number(value.substr(0,value.find_first_of(" |(")),count) || (count==0)!=expect_zero;
 }
 
 bool sample(string_view s) {
@@ -174,7 +176,7 @@ Result read(std::istream& stream) {
             continue;
         }
         // Do not let a log prefix hide an issue, or whitespace repair a corrupt token.
-        if (line.find("[SVUT_FIELD")!=line.npos || line.find("[SVUT_ISSUE")!=line.npos) {
+        if (line.find("[SVUT_F")!=line.npos || line.find("[SVUT_I")!=line.npos) {
             if (terminal || closed) { bad=true; continue; }
             if (line.starts_with(end_tag)) {
                 std::uint64_t count=0;
@@ -194,6 +196,11 @@ Result read(std::istream& stream) {
             continue;
         }
         line=sv::trim(line);
+        if (line.starts_with("[TB_TOP]") && !line.starts_with(terminal_tag)) {
+            const auto tail=sv::trim(line.substr("[TB_TOP]"sv.size()));
+            if (tail.starts_with("SIMULATION") || (!tail.empty() && "SIMULATION"sv.starts_with(tail)))
+                bad=true;
+        }
         if (line.find(terminal_tag)!=line.npos) {
             if (terminal || !line.starts_with(terminal_tag) || line.find(terminal_tag,1)!=line.npos) {
                 bad=true;
@@ -211,14 +218,20 @@ Result read(std::istream& stream) {
         // summary and bypass signals even when another line advertises PASS.
         if (line.find("[SCOREBOARD SUMMARY]")!=line.npos) {
             bypass |= line.find("BYPASS MODE")!=line.npos;
-            failed |= error_count(line,"MISMATCH:") || error_count(line,"MISSING:") ||
-                      error_count(line,"UNEXPECTED:");
+            failed |= bad_summary_count(line,"MISMATCH:") || bad_summary_count(line,"MISSING:") ||
+                      bad_summary_count(line,"UNEXPECTED:") || bad_summary_count(line,"| MATCH:",false) ||
+                      bad_summary_count(line,"| FIELDS:",false);
         }
-        if (line.find("[LOGGER SUMMARY]")!=line.npos) failed |= error_count(line,"ERROR:");
+        if (line.find("[LOGGER SUMMARY]")!=line.npos) failed |= bad_summary_count(line,"ERROR:");
+        if (line.find("[TEST_MGR]")!=line.npos) {
+            failed |= bad_summary_count(line,"| FAIL=");
+            bypass |= line.find(" +BYPASS_SCB")!=line.npos;
+        }
         bypass |= line.find("+BYPASS_SCB active")!=line.npos || line.find("BYPASS_SCB UNCHECKED")!=line.npos;
         failed |= line.find("[SCB MISMATCH]")!=line.npos || line.find("[FATAL]")!=line.npos ||
                   line.find("[ERROR]")!=line.npos || line.find("WATCHDOG TIMEOUT")!=line.npos ||
-                  line.find("DRAIN TIMEOUT")!=line.npos;
+                  line.find("DRAIN TIMEOUT")!=line.npos || line.find("[FAIL]")!=line.npos ||
+                  line.find("[TIMEOUT]")!=line.npos || line.find("(Result=FAIL)")!=line.npos;
     }
     if (stream.bad()) throw std::runtime_error("Cannot read simulation log");
     if (!stream.eof()) bad=true; // overlong line, never accept the prefix as a complete log
