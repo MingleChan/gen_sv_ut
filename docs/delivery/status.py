@@ -19,8 +19,10 @@ APPROVED = {
     "VECTOR": "S06 S09",
     "FLOW": "P03 P04 P05 S10",
     "WRITE": "I05",
+    "BIND": "I02 I03",
+    "IMPACT": "I04",
 }
-IN_PROGRESS = {"I02", "I03", "I04"}
+IN_PROGRESS = set()
 ONSITE = {"V01", "V02"}
 FILES = (("design", "设计"), ("tests", "测试"), ("acceptance", "验收"))
 

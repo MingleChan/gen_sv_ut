@@ -33,3 +33,11 @@ python3 docs/delivery/status.py --check
 ## 维护
 
 每批最多两名子智能体。按编号分配互不重叠的文件。完成后由主审检查报告和代码、复核测试，返工后再登记。修改 status.py 的批准清单后运行 `python3 docs/delivery/status.py`，不得手改自动生成的索引。
+
+## 工程导入复核
+
+主审新增 native/tests/import_integration.py，直接通过 CLI 生成两版中文路径工程。两个时钟都入选时没有自动指定主时钟，人工指定 clk_b 下降沿后导出、重新加载的 JSON 一致。收发两个反向 ready 分组正确。W 从 65 改到 17，旧输出改名并新增 ack_o。核对到旧 RM 的真实赋值和检查使能两行，注释中的第三处同名字符串没有进入索引。新增输出标识缺少黄金值和检查使能。比较前后两份工程文件内容都未变化。
+
+[三项集成记录](evidence/import.log) 采用正式 svut。首轮发现 s1 分组和 split_o 跨 RM 使能的测试与较早二进制不一致。核对源码时间后重新构建，保留两处反例断言，三项均通过。无 Qt 的独立构建也运行了跨版本测试。全量日志见 [batch-regression.log](evidence/batch-regression.log)。
+
+下一批按依赖优先处理 I06 草稿隔离和 P01 时序预览。V01 与 V02 继续保留待现场状态。工作区没有 uvs 和 uvd 可执行文件，未将开源仿真或 GUI 替身计入现场结论。

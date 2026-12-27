@@ -1,6 +1,6 @@
 # SVUT · RTL 模块级验证手册
 
-[CentOS 7 本机一键构建、目录说明和实机验收](docs/NATIVE_QUICKSTART.md) · [原生开发与构建说明](docs/NATIVE_BUILD.md)
+[CentOS 7 本机一键构建、目录说明和实机验收](docs/NATIVE_QUICKSTART.md) · [原生开发与构建说明](docs/NATIVE_BUILD.md) · [字段检查、向量与历史复现](docs/delivery/QUICKSTART.md) · [需求验收表](docs/delivery/README.md)
 
 `svut` 从 Verilog / SystemVerilog RTL 生成独立的模块级单元验证（UT）工程。验证环境采用纯 SystemVerilog，无需 UVM。原生桌面工作台 **SVUT Studio v4**（`svut-studio`，C++20 / Qt 6）用于协议配置、用例管理、回写审阅与结果诊断，原生命令行 `svut` 支持批量生成、增量更新、工作台配置同步与回归调度。
 

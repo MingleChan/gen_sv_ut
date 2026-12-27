@@ -2,6 +2,8 @@
 #include "sim/audit.hpp"
 #include "core/scenario.hpp"
 #include "core/vectors.hpp"
+#include "core/bind.hpp"
+#include "core/impact.hpp"
 #include "core/parser.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
@@ -31,6 +33,8 @@ constexpr auto usage = R"(Usage: svut -f FILE [options]
        svut manifest ROOT RUN.json [--check MANIFEST.json]
        svut audit LOG [--json|--junit]
        svut scenario INPUT -o MEMH [--width W] [--seed N]
+       svut impact OLD NEW
+       svut bind PROJECT [--bindings OVERRIDES.json]
        svut vectors import FILE | arithmetic [--help]
        svut sync DIR [--save] [--accept-disk]
        svut draft DIR DOCUMENT.json
@@ -212,6 +216,8 @@ int workbench(const std::vector<string>& args) {
 }
 
 int run(const std::vector<string>& args) {
+    if (!args.empty() && args.front()=="impact") return impact_cli(args);
+    if (!args.empty() && args.front()=="bind") return bind_cli(args);
     if (!args.empty() && args.front()=="vectors") return vectors_cli(args);
     if (!args.empty() && args.front()=="scenario") {
         std::vector<string> words{"svut"};

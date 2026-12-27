@@ -1,107 +1,117 @@
 Test project /tmp/build
-      Start 46: simulation_gui
-      Start 34: layout_responsive
- 1/51 Test #46: simulation_gui ...................   Passed    5.09 sec
-      Start 50: simulation_reuse
- 2/51 Test #34: layout_responsive ................   Passed    7.71 sec
-      Start  9: vectors_contract
- 3/51 Test #50: simulation_reuse .................   Passed    4.88 sec
-      Start 25: rm_completion
- 4/51 Test  #9: vectors_contract .................   Passed    3.70 sec
-      Start 45: desktop
- 5/51 Test #45: desktop ..........................   Passed    2.68 sec
-      Start 16: simulation_parity
- 6/51 Test #25: rm_completion ....................   Passed    4.19 sec
-      Start 47: simulation_launch
- 7/51 Test #16: simulation_parity ................   Passed    1.84 sec
-      Start 24: case_form
- 8/51 Test #47: simulation_launch ................   Passed    2.29 sec
-      Start 39: run_history_ui
- 9/51 Test #24: case_form ........................   Passed    1.40 sec
-      Start 29: config_visual
-10/51 Test #39: run_history_ui ...................   Passed    1.85 sec
-      Start 32: studio_layout
-11/51 Test #29: config_visual ....................   Passed    1.05 sec
-      Start 41: review
-12/51 Test #32: studio_layout ....................   Passed    1.04 sec
-      Start 48: simulation_replay
-13/51 Test #41: review ...........................   Passed    1.12 sec
-      Start  8: field_contract
-14/51 Test  #8: field_contract ...................   Passed    1.05 sec
-      Start 17: workbench_parity
-15/51 Test #48: simulation_replay ................   Passed    2.84 sec
-      Start 10: scenario_vectors
-16/51 Test #17: workbench_parity .................   Passed    2.00 sec
-      Start 33: timing_focus
-17/51 Test #10: scenario_vectors .................   Passed    0.93 sec
-      Start 12: flow_contract
-18/51 Test #33: timing_focus .....................   Passed    0.73 sec
-      Start 15: grouped_workbench
-19/51 Test #12: flow_contract ....................   Passed    0.81 sec
-      Start 28: stimulus_draft
-20/51 Test #15: grouped_workbench ................   Passed    0.73 sec
-      Start 42: qt_warnings_acceptance
-21/51 Test #28: stimulus_draft ...................   Passed    0.52 sec
-      Start 14: fault_lab
-22/51 Test #42: qt_warnings_acceptance ...........   Passed    0.54 sec
-      Start 27: quick_config
-23/51 Test #14: fault_lab ........................   Passed    0.63 sec
-      Start 36: project_tools
-24/51 Test #27: quick_config .....................   Passed    0.59 sec
-      Start 35: view_state
-25/51 Test #36: project_tools ....................   Passed    0.55 sec
-      Start 31: stimulus_layout_50
-26/51 Test #35: view_state .......................   Passed    0.55 sec
-      Start 40: run_output
-27/51 Test #31: stimulus_layout_50 ...............   Passed    0.37 sec
-      Start 30: stimulus_layout_2
-28/51 Test #30: stimulus_layout_2 ................   Passed    0.36 sec
-      Start 20: generation_parity
-29/51 Test #40: run_output .......................   Passed    1.10 sec
-      Start 44: gui_invalid_project
-30/51 Test #44: gui_invalid_project ..............   Passed    0.20 sec
-      Start 43: gui_launch
-31/51 Test #20: generation_parity ................   Passed    0.77 sec
-      Start 22: parser_parity
-32/51 Test #43: gui_launch .......................   Passed    0.21 sec
-      Start 51: rm_identity
-33/51 Test #51: rm_identity ......................   Passed    0.19 sec
-      Start  5: audit_contract
-34/51 Test #22: parser_parity ....................   Passed    0.33 sec
-      Start 26: condition_isolation
-35/51 Test #26: condition_isolation ..............   Passed    0.06 sec
-      Start 37: run_summary
-36/51 Test #37: run_summary ......................   Passed    0.04 sec
-      Start 19: cutover
-37/51 Test  #5: audit_contract ...................   Passed    0.44 sec
-38/51 Test #19: cutover ..........................   Passed    0.29 sec
-      Start 13: scenario_replay
-      Start  7: triage_contract
-39/51 Test  #7: triage_contract ..................   Passed    0.21 sec
-      Start 18: update_parity
-40/51 Test #13: scenario_replay ..................   Passed    0.24 sec
-      Start  6: manifest_contract
-41/51 Test  #6: manifest_contract ................   Passed    0.17 sec
-      Start 38: run_history
-42/51 Test #38: run_history ......................   Passed    0.07 sec
-      Start 49: failure_diagnosis
-43/51 Test #49: failure_diagnosis ................   Passed    0.08 sec
-      Start 23: model_parity
-44/51 Test #23: model_parity .....................   Passed    0.05 sec
-      Start 21: parser_edges
-45/51 Test #21: parser_edges .....................   Passed    0.03 sec
+      Start  5: field_class
+      Start 39: layout_responsive
+ 1/56 Test #39: layout_responsive ................   Passed    8.03 sec
+      Start 51: simulation_gui
+ 2/56 Test  #5: field_class ......................   Passed   12.17 sec
+      Start 55: simulation_reuse
+ 3/56 Test #51: simulation_gui ...................   Passed    5.17 sec
+      Start 30: rm_completion
+ 4/56 Test #55: simulation_reuse .................   Passed    4.94 sec
+      Start 14: vectors_contract
+ 5/56 Test #30: rm_completion ....................   Passed    4.19 sec
+      Start 50: desktop
+ 6/56 Test #50: desktop ..........................   Passed    2.84 sec
+      Start 52: simulation_launch
+ 7/56 Test #14: vectors_contract .................   Passed    3.65 sec
+      Start 21: simulation_parity
+ 8/56 Test #52: simulation_launch ................   Passed    2.27 sec
+      Start 44: run_history_ui
+ 9/56 Test #21: simulation_parity ................   Passed    1.89 sec
+      Start 29: case_form
+10/56 Test #29: case_form ........................   Passed    1.43 sec
+      Start 53: simulation_replay
+11/56 Test #44: run_history_ui ...................   Passed    1.89 sec
+      Start 46: review
+12/56 Test #46: review ...........................   Passed    1.07 sec
+      Start 34: config_visual
+13/56 Test #34: config_visual ....................   Passed    1.07 sec
+      Start 37: studio_layout
+14/56 Test #53: simulation_replay ................   Passed    2.79 sec
+      Start 10: field_contract
+15/56 Test #37: studio_layout ....................   Passed    1.24 sec
+      Start 15: scenario_vectors
+16/56 Test #10: field_contract ...................   Passed    1.31 sec
+      Start 17: flow_contract
+17/56 Test #15: scenario_vectors .................   Passed    0.99 sec
+      Start 38: timing_focus
+18/56 Test #17: flow_contract ....................   Passed    1.22 sec
+      Start 20: grouped_workbench
+19/56 Test #38: timing_focus .....................   Passed    1.20 sec
+      Start 19: fault_lab
+20/56 Test #20: grouped_workbench ................   Passed    0.78 sec
+      Start 16: observer_contract
+21/56 Test #19: fault_lab ........................   Passed    0.75 sec
+      Start 32: quick_config
+22/56 Test #16: observer_contract ................   Passed    0.83 sec
+      Start 47: qt_warnings_acceptance
+23/56 Test #32: quick_config .....................   Passed    0.73 sec
+      Start 33: stimulus_draft
+24/56 Test #47: qt_warnings_acceptance ...........   Passed    0.71 sec
+      Start 45: run_output
+25/56 Test #33: stimulus_draft ...................   Passed    0.60 sec
+      Start 41: project_tools
+26/56 Test #41: project_tools ....................   Passed    0.52 sec
+      Start 40: view_state
+27/56 Test #45: run_output .......................   Passed    1.09 sec
+      Start 25: generation_parity
+28/56 Test #40: view_state .......................   Passed    0.56 sec
+      Start 22: workbench_parity
+29/56 Test #25: generation_parity ................   Passed    0.96 sec
+      Start 36: stimulus_layout_50
+30/56 Test #36: stimulus_layout_50 ...............   Passed    0.46 sec
+      Start 35: stimulus_layout_2
+31/56 Test #35: stimulus_layout_2 ................   Passed    0.35 sec
+      Start 27: parser_parity
+32/56 Test #27: parser_parity ....................   Passed    0.40 sec
+      Start  7: audit_contract
+33/56 Test  #7: audit_contract ...................   Passed    0.46 sec
+      Start 48: gui_launch
+34/56 Test #22: workbench_parity .................   Passed    2.38 sec
+      Start 49: gui_invalid_project
+35/56 Test #48: gui_launch .......................   Passed    0.27 sec
+      Start 56: rm_identity
+36/56 Test #49: gui_invalid_project ..............   Passed    0.27 sec
+      Start 23: update_parity
+37/56 Test #56: rm_identity ......................   Passed    0.19 sec
+      Start 24: cutover
+38/56 Test #24: cutover ..........................   Passed    0.23 sec
+      Start 18: scenario_replay
+39/56 Test #23: update_parity ....................   Passed    0.42 sec
+      Start  9: triage_contract
+40/56 Test #18: scenario_replay ..................   Passed    0.19 sec
+      Start 31: condition_isolation
+41/56 Test  #9: triage_contract ..................   Passed    0.19 sec
+      Start 42: run_summary
+42/56 Test #31: condition_isolation ..............   Passed    0.06 sec
+      Start  8: manifest_contract
+43/56 Test #42: run_summary ......................   Passed    0.04 sec
+      Start 13: bind_contract
+44/56 Test  #8: manifest_contract ................   Passed    0.17 sec
+      Start 11: impact_contract
+45/56 Test #11: impact_contract ..................   Passed    0.13 sec
+      Start 54: failure_diagnosis
+46/56 Test #13: bind_contract ....................   Passed    0.32 sec
+      Start 43: run_history
+47/56 Test #54: failure_diagnosis ................   Passed    0.08 sec
+      Start 28: model_parity
+48/56 Test #43: run_history ......................   Passed    0.08 sec
+      Start 26: parser_edges
+49/56 Test #28: model_parity .....................   Passed    0.05 sec
+      Start 12: import_integration
+50/56 Test #26: parser_edges .....................   Passed    0.04 sec
       Start  4: transactions
-46/51 Test #18: update_parity ....................   Passed    0.44 sec
+51/56 Test  #4: transactions .....................   Passed    0.05 sec
       Start  1: cli_help
-47/51 Test  #1: cli_help .........................   Passed    0.00 sec
-      Start  2: cli_version
-48/51 Test  #2: cli_version ......................   Passed    0.00 sec
+52/56 Test #12: import_integration ...............   Passed    0.09 sec
       Start  3: cli_reject
-49/51 Test  #3: cli_reject .......................   Passed    0.00 sec
-      Start 11: observer_contract
-50/51 Test  #4: transactions .....................   Passed    0.03 sec
-51/51 Test #11: observer_contract ................   Passed    0.72 sec
+53/56 Test  #1: cli_help .........................   Passed    0.00 sec
+      Start  2: cli_version
+54/56 Test  #3: cli_reject .......................   Passed    0.00 sec
+      Start  6: delivery_index
+55/56 Test  #2: cli_version ......................   Passed    0.00 sec
+56/56 Test  #6: delivery_index ...................   Passed    0.02 sec
 
-100% tests passed out of 51
+100% tests passed out of 56
 
-Total Test time (real) =  29.23 sec
+Total Test time (real) =  36.94 sec

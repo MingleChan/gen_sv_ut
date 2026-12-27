@@ -15,6 +15,8 @@ add_library(svut_core STATIC
     native/sim/audit.cpp
     native/core/scenario.cpp
     native/core/vectors.cpp
+    native/core/bind.cpp
+    native/core/impact.cpp
     native/core/model.cpp
     native/core/sv_text.cpp
     native/core/preprocessor.cpp
@@ -104,6 +106,12 @@ if(BUILD_TESTING)
             "${PROJECT_SOURCE_DIR}/native/tests/triage_contract.py" $<TARGET_FILE:svut>)
         add_test(NAME field_contract COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/field_regression.py" $<TARGET_FILE:svut> --audit)
+        add_test(NAME impact_contract COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/impact_test.py" $<TARGET_FILE:svut>)
+        add_test(NAME import_integration COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/import_integration.py" $<TARGET_FILE:svut>)
+        add_test(NAME bind_contract COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/bind_test.py" $<TARGET_FILE:svut>)
         add_test(NAME vectors_contract COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/vectors_test.py" $<TARGET_FILE:svut>)
         add_test(NAME scenario_vectors COMMAND "${Python3_EXECUTABLE}" -B

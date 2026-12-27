@@ -1,6 +1,6 @@
 # 芯片 UT 工具需求与验收进度
 
-共 76 项，主审通过 36 项，实施中 3 项，待现场 2 项，待实施 35 项。
+共 76 项，主审通过 39 项，实施中 0 项，待现场 2 项，待实施 35 项。
 
 [逐项输入规格和验收判据](spec.psv) · [主审记录](REVIEW.md) · [全量回归](evidence/batch-regression.log)
 
@@ -36,9 +36,9 @@
 |R03|P0|原样重跑与当前重跑|R02|通过|[设计](REPLAY/design.md) · [测试](REPLAY/tests.md) · [验收](REPLAY/acceptance.md)|
 |R04|P1|失败序列缩减|S04 R02|待实施|—|
 |I01|P0|导入工程依赖|B01|通过|[设计](CHECKS/design.md) · [测试](CHECKS/tests.md) · [验收](CHECKS/acceptance.md)|
-|I02|P0|时钟复位确认|I01|实施中|—|
-|I03|P1|信号用途分组|I01|实施中|—|
-|I04|P0|变更影响索引|I01|实施中|—|
+|I02|P0|时钟复位确认|I01|通过|[设计](BIND/design.md) · [测试](BIND/tests.md) · [验收](BIND/acceptance.md)|
+|I03|P1|信号用途分组|I01|通过|[设计](BIND/design.md) · [测试](BIND/tests.md) · [验收](BIND/acceptance.md)|
+|I04|P0|变更影响索引|I01|通过|[设计](IMPACT/design.md) · [测试](IMPACT/tests.md) · [验收](IMPACT/acceptance.md)|
 |I05|P0|回写冲突防护|I04|通过|[设计](WRITE/design.md) · [测试](WRITE/tests.md) · [验收](WRITE/acceptance.md)|
 |I06|P1|草稿试跑|I05 R01|待实施|—|
 |P01|P1|时序配置预览|I02|待实施|—|

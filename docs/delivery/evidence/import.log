@@ -1,0 +1,16 @@
+11: I04 passed: 16 changes, 4 exact tag_i references, configuration, read-only and failure cases
+1/3 Test #11: impact_contract ..................   Passed    0.12 sec
+12: I02/I03: two clock candidates, negedge override, two independent streams, 65/17-bit widths
+12: I04: 65->17, two live RM references, comment ignored, unconfigured ack_o, unchanged sources
+2/3 Test #12: import_integration ...............   Passed    0.07 sec
+13: test_i02_multiple_clocks (__main__.BindTests.test_i02_multiple_clocks) ... ok
+13: test_i02_reject (__main__.BindTests.test_i02_reject) ... ok
+13: test_i02_save_restore (__main__.BindTests.test_i02_save_restore) ... ok
+13: test_i02_timing_sources (__main__.BindTests.test_i02_timing_sources) ... ok
+13: test_i03_grouping (__main__.BindTests.test_i03_grouping) ... ok
+13: test_i03_names_and_ranges (__main__.BindTests.test_i03_names_and_ranges) ... ok
+13: test_i03_override (__main__.BindTests.test_i03_override) ... ok
+13: test_i03_reject (__main__.BindTests.test_i03_reject) ... ok
+13: test_i03_stream_directions (__main__.BindTests.test_i03_stream_directions) ... ok
+13: Ran 10 tests in 0.219s
+3/3 Test #13: bind_contract ....................   Passed    0.27 sec
