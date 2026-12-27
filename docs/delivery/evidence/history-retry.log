@@ -1,3 +1,0 @@
-39: R03 original vs current, stale macro, changed filelist, launch guard, parent/child, preserved failure PASS
-39: S9 UI: 34 records, bad record, 2001 tasks, exact pair, failure-line jump/cycle, *.ddb wave path copy, staged no-launch retry, 2002 compare rows and project isolation
-1/5 Test #39: run_history_ui ...................   Passed    2.13 sec

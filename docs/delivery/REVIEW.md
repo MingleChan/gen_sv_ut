@@ -1,6 +1,8 @@
 # 主审交接记录
 
-基于 native_fine_gui 的 05fe9f5，在本地 implementation/ut-roadmap 上继续。需求表以 [spec.psv](spec.psv) 的原编号为准。[状态索引](README.md) 每项直接链接设计、测试和验收报告。状态只由主审明确登记，不能通过目录存在或子智能体自报推断。
+> 说明：当前分支 `implementation/ut-roadmap-v2` 仅维护需求文档与演进规划，不直接开发代码。下文中涉及的单项设计/测试/验收报告及原始回归日志（`evidence/`、`BUILD/` 等目录）保留在开发分支 `implementation/ut-roadmap`（`1c9f668`）。
+
+基于 native_fine_gui 的 05fe9f5，在本地 implementation/ut-roadmap 上继续。需求表以 [spec.psv](spec.psv) 的原编号为准。[状态索引](README.md) 汇总所有需求状态，状态只由主审明确登记，不能通过目录存在或子智能体自报推断。
 
 ## 证据与处置
 

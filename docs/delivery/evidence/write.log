@@ -1,6 +1,0 @@
-4: 28 injected errors restored original bytes and file timestamps
-1/2 Test  #4: transactions .....................   Passed    0.02 sec
-17: External cases: inherited assignments, factory, super order, .svh, shared and ambiguous RM, deletion
-17: Stale versions, protected names, invalid edits, explicit draft conflict resolution, builtin removal
-2/2 Test #17: workbench_parity .................   Passed    2.09 sec
-100% tests passed out of 2

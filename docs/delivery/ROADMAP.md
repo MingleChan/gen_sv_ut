@@ -1,8 +1,8 @@
 # SVUT v2 全量需求与分波次迭代规划
 
-> 本规划在 `implementation/ut-roadmap`（已验收通过 43 项高质量能力）的基础上升级演进，聚焦将 `svut` / `svut-studio` 打造为**面向芯片 RTL 设计师最好用的模块级 UT 测试工具**：**3 分钟首次出波形、0 假通过、30 秒首错定界、10 秒改 RTL 热复测、一键移交 DV 复现**。
+> 本规划在 `implementation/ut-roadmap`（已验收通过 43 项高质量能力）的基础上升级演进，聚焦将 `svut` / `svut-studio` 打造为**面向芯片 RTL 设计师最好用的模块级 UT 测试工具**：**3 分钟首次出波形、0 假通过、30 秒首错定界、10 秒改 RTL 热复测、一键移交 DV 复现**。本分支仅维护需求与规划文档，不承载代码开发。
 
-逐项输入规格与验收判据见 [spec.psv](spec.psv)，实时验收进度见 [README.md](README.md)，主审证据与交接见 [REVIEW.md](REVIEW.md)。
+全量三重视角规划与逐项对照见 [MASTER_PLAN.md](MASTER_PLAN.md)，逐项输入规格与验收判据见 [spec.psv](spec.psv)，实时验收进度见 [README.md](README.md)，主审交接见 [REVIEW.md](REVIEW.md)。
 
 ---
 

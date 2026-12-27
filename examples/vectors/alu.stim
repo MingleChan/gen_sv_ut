@@ -1,7 +1,0 @@
-# W=8. Independent reference for alu.csv and alu.txt.
-reset=1
-a=ones b=1
-opcode=1 a=signed_min b=signed_max
-idle=1
-a=signed_max b=ones
-valid=0 a=0xfe b=signed_min
