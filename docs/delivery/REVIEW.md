@@ -40,4 +40,12 @@ python3 docs/delivery/status.py --check
 
 [三项集成记录](evidence/import.log) 采用正式 svut。首轮发现 s1 分组和 split_o 跨 RM 使能的测试与较早二进制不一致。核对源码时间后重新构建，保留两处反例断言，三项均通过。无 Qt 的独立构建也运行了跨版本测试。全量日志见 [batch-regression.log](evidence/batch-regression.log)。
 
-下一批按依赖优先处理 I06 草稿隔离和 P01 时序预览。V01 与 V02 继续保留待现场状态。工作区没有 uvs 和 uvd 可执行文件，未将开源仿真或 GUI 替身计入现场结论。
+## 草稿试跑与时序预览复核
+
+I06 由核心副本准备和 Studio 集成两层验证。正式配置 11、草稿 22、上次运行 33 在同一行逐列核对，写入故障不留下半成品。运行替身首次失败，在相同副本内改种子后成功。保留已保存草稿入口和未保存草稿两条路径。无 Qt 构建也已重新链接 svut。
+
+P01 复核发现首尾逗号及纯逗号与回写器解释不一致，退回修复。新增七个输入检查，八组共 36 个采样点及主窗口导航复测通过。[专项记录](evidence/trial-timing.log) · [草稿验收](TRIAL/acceptance.md) · [时序验收](TIMING/acceptance.md) · [上批回归](evidence/44c917a-regression.log)
+
+本批[完整回归](evidence/batch-regression.log) 59 项全部通过，耗时 52.61 秒。新增 draft_trial、draft_trial_ui、timing_preview，复用并扩展 desktop。
+
+下一批按依赖优先处理 S08 场景可视编辑和 F06 输出拍和条件义务。V01 与 V02 继续保留待现场状态。工作区没有 uvs 和 uvd 可执行文件，未将开源仿真或 GUI 替身计入现场结论。

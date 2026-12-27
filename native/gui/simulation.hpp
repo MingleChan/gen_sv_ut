@@ -11,7 +11,7 @@ struct HistoryIntent;
 void stageHistoryRun(QWidget* page,const HistoryIntent& intent);
 QString runSurfaceStyle(bool dark);
 struct Jump {
-    enum Target { None, Case, Timing, Preview, RunHistory, CaseList } target=None;
+    enum Target { None, Case, Timing, Preview, RunHistory, CaseList, TrialRun } target=None;
     QString testcase, context;
 };
 struct RunSnapshot {
@@ -20,7 +20,9 @@ struct RunSnapshot {
 };
 QWidget* createRunPage(QWidget* owner,const QString& root,std::shared_ptr<RunRecord> record,
                        std::function<RunSnapshot()> snapshot,std::function<void(Jump)> onJump,
-                       std::function<void(bool)> onBusy);
+                       std::function<void(bool)> onBusy,bool isolated=false);
+QString showDraftTrial(QWidget* owner,const QString& root,const QJsonObject& document,
+                       const RunRecord* previous);
 void refreshRunPage(QWidget* page,const RunSnapshot& snapshot);
 void selectRunFailures(QWidget* page,bool failedOnly);
 void dispatchRunPage(QWidget* page,const QStringList& names,bool regression,bool launch=true);

@@ -1198,6 +1198,20 @@ void Window::selectPageKey(const QString& key) {
 }
 
 void Window::jumpFromRun(const Jump& jump) {
+    if (jump.target==Jump::TrialRun) {
+        if (busy || root.isEmpty()) return;
+        if (pendingCaseInput() || configPanelEditing())
+            return report("请先应用页面编辑，再准备草稿副本。");
+        if (stale) return report("工程已外部变更，请先重新载入。");
+        if (autoDraftInFlight) return report("正在保存草稿，请待保存完成后试跑。");
+        if (autoDraftTimer) autoDraftTimer->stop();
+        busy=true;
+        const auto message=showDraftTrial(this,root,document,lastRun.get());
+        busy=false;
+        if (autoDraftDirty) scheduleAutoDraft();
+        report(message);
+        return;
+    }
     if (jump.target==Jump::Preview) return preview->click();
     if (jump.target==Jump::RunHistory) return selectPage(History);
     if (jump.target==Jump::CaseList) return selectPage(Cases);
@@ -2406,7 +2420,7 @@ void Window::refreshDetails() {
     else details->setPlainText(rows->rowCount()?"没有匹配的记录":"当前工程没有此类记录");
     if (page==Instructions) {
         syncConditionPanel();
-        timing->configure(name,value(1),value(2));
+        timing->configure(name,value(1),value(2),value(3));
         if (current.isValid()) {
             QStringList names;
             for (QJsonValue item:document.value("gui")["cases"].toArray())

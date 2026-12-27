@@ -1,6 +1,6 @@
 # 芯片 UT 工具需求与验收进度
 
-共 76 项，主审通过 39 项，实施中 0 项，待现场 2 项，待实施 35 项。
+共 76 项，主审通过 41 项，实施中 0 项，待现场 2 项，待实施 33 项。
 
 [逐项输入规格和验收判据](spec.psv) · [主审记录](REVIEW.md) · [全量回归](evidence/batch-regression.log)
 
@@ -40,8 +40,8 @@
 |I03|P1|信号用途分组|I01|通过|[设计](BIND/design.md) · [测试](BIND/tests.md) · [验收](BIND/acceptance.md)|
 |I04|P0|变更影响索引|I01|通过|[设计](IMPACT/design.md) · [测试](IMPACT/tests.md) · [验收](IMPACT/acceptance.md)|
 |I05|P0|回写冲突防护|I04|通过|[设计](WRITE/design.md) · [测试](WRITE/tests.md) · [验收](WRITE/acceptance.md)|
-|I06|P1|草稿试跑|I05 R01|待实施|—|
-|P01|P1|时序配置预览|I02|待实施|—|
+|I06|P1|草稿试跑|I05 R01|通过|[设计](TRIAL/design.md) · [测试](TRIAL/tests.md) · [验收](TRIAL/acceptance.md)|
+|P01|P1|时序配置预览|I02|通过|[设计](TIMING/design.md) · [测试](TIMING/tests.md) · [验收](TIMING/acceptance.md)|
 |P02|P1|拖动输出延迟|P01|待实施|—|
 |P03|P1|弹性握手驱动|O01|通过|[设计](FLOW/design.md) · [测试](FLOW/tests.md) · [验收](FLOW/acceptance.md)|
 |P04|P1|动态输出匹配|P03|通过|[设计](FLOW/design.md) · [测试](FLOW/tests.md) · [验收](FLOW/acceptance.md)|

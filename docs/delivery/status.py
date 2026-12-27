@@ -21,6 +21,8 @@ APPROVED = {
     "WRITE": "I05",
     "BIND": "I02 I03",
     "IMPACT": "I04",
+    "TRIAL": "I06",
+    "TIMING": "P01",
 }
 IN_PROGRESS = set()
 ONSITE = {"V01", "V02"}

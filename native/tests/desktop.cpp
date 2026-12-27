@@ -265,11 +265,17 @@ int main(int argc,char** argv) {
     CHECK(model->setData(model->index(0,2),"1 3 5"));
     QTest::keyClick(wave,Qt::Key_Right);
     CHECK(wave->accessibleDescription().contains("1 3 5") && !wave->grab().isNull());
+    CHECK(wave->accessibleDescription().contains("尾拍") &&
+          wave->accessibleDescription().contains("计划输出 #0"));
+    QTest::keyClick(wave,Qt::Key_End);
+    CHECK(wave->accessibleDescription().contains("T5") &&
+          wave->accessibleDescription().contains("计划输出 #2"));
     QTest::mouseClick(timingToggle,Qt::LeftButton);
     CHECK(!wave->isVisible());
     history->undo();
     history->undo();
     CHECK(model->setData(model->index(0,3),"beat.din[2]"));
+    CHECK(wave->accessibleDescription().contains("自定义首拍"));
     table->selectRow(0);
     button("merge")->click();
     window.findChild<QComboBox*>("conditionMergeMode")->setCurrentIndex(1);

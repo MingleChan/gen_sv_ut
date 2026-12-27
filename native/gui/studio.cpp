@@ -349,66 +349,150 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
 
 TimingView::TimingView() {
     setObjectName("timingView");
-    setAccessibleName("时序示意，左右键逐拍查看");
+    setAccessibleName("时序预览，左右键逐拍查看，Home 回首拍，End 到最后事件");
     setFocusPolicy(Qt::StrongFocus);
     setMinimumHeight(165);
     setCursor(Qt::CrossCursor);
+    configure({},{},{});
 }
-void TimingView::configure(QString name,QString count,QString latency) {
-    title=name;
+
+void TimingView::configure(QString name,QString count,QString latency,QString headCondition) {
+    title=name.trimmed();
+    customHead=!headCondition.trimmed().isEmpty();
+    beats=first=last=0;
     outputs.clear();
-    first=cursor=0;
-    bool ok=false;
-    beats=count.toInt(&ok);
     message.clear();
-    if (name.isEmpty()) message="选择一条指令查看时序";
-    else if (!ok || beats<0) message="请检查输入拍数";
-    else if (!beats) message="输入拍数由参考模型决定";
+    summary.clear();
+
+    // Match workbench/protocol.cpp defaults and decimal int range.
+    auto number=[](const QString& token) {
+        static const QRegularExpression decimal("^[0-9]+$");
+        bool ok=false;
+        const int n=token.toInt(&ok);
+        return ok && decimal.match(token).hasMatch()?n:-1;
+    };
+    count=count.trimmed();
+    if (count.isEmpty()) count="1";
+    beats=number(count);
+    if (title.isEmpty()) message="选择一条指令查看时序";
+    else if (beats<0) message="请检查输入拍数，需为非负整数";
     else {
-        if (latency.isEmpty()) latency="0";
-        static const QRegularExpression sep("[ ,]+");
-        for (const auto& token:latency.split(sep)) {
-            const int n=token.toInt(&ok);
-            if (!ok || n<0) { message="请检查输出延迟"; break; }
-            outputs.insert(n);
+        static const QRegularExpression sep("[,\\s]+");
+        auto tokens=latency.split(sep,Qt::SkipEmptyParts);
+        if (tokens.isEmpty()) tokens.append("0");
+        latency=tokens.join(" ");
+        for (int index=0;index<tokens.size();++index) {
+            const int delay=number(tokens[index]);
+            if (delay<0) {
+                outputs.clear();
+                message="请检查输出延迟，需为非负整数";
+                break;
+            }
+            outputs[delay].append(index);
+        }
+        if (message.isEmpty()) {
+            last=qMax(beats-1,outputs.lastKey());
+            if (!beats) summary="尾拍由 RM 决定";
+            else if (outputs.firstKey()<beats-1) summary="输出早于尾拍";
+            else if (tokens.size()>1) summary="多输出 "+tokens.join(" / ");
+            else if (last==0) summary="组合 0";
+            else summary=QString("延迟 %1").arg(last);
         }
     }
-    setAccessibleDescription(name+"   输入拍数 "+count+"   输出延迟 "+latency);
+    description=title+"  输入拍数 "+count+"  输出延迟 "+latency+"  "+summary;
+    if (message.isEmpty()) {
+        description+=customHead?"  自定义首拍，输入接受另判":"  默认首拍按输入接受示意";
+        description+="。默认 mon_cb 在上升沿前 #1step 采样，沿后 NBA 更新的寄存输出下一拍可见。"
+                     "输出按配置从 #0 编号，计划采样仍受输出门控。";
+    }
+    select(0);
+}
+
+TimingView::Sample TimingView::sampleAt(int cycle) const {
+    Sample point;
+    if (cycle<0 || !message.isEmpty()) return point;
+    if (!cycle) {
+        point.acceptance=customHead?"另判":"默认接受";
+        point.input=beats==1?"首尾拍":"首拍";
+    } else if (cycle<beats) {
+        point.input=cycle==beats-1?"尾拍":"中间拍";
+    }
+    // The monitor enqueues before checking due[tick], even for latency zero.
+    point.outputs=outputs.value(cycle);
+    point.early=!point.outputs.isEmpty() && cycle<beats-1;
+    // Only an illustration for registered outputs. No preceding NBA for +0.
+    if (cycle<INT_MAX) point.nbaExample=outputs.value(cycle+1);
+    return point;
+}
+
+TimingView::Grid TimingView::grid() const {
+    const int bar=qBound(21,height()/6,36);
+    auto f=font();
+    f.setPixelSize(qBound(11,qMin((height()-2*bar)/5-6,QFontInfo(f).pixelSize()),16));
+    f.setBold(true);
+    const QFontMetrics fm(f);
+    const int left=qMax(fm.horizontalAdvance("输入接受"),fm.horizontalAdvance("NBA 示例"))+16;
+    const int cell=qMax(fm.horizontalAdvance("首尾拍")+12,
+                        fm.horizontalAdvance(QString("T%1").arg(qint64(qMax(cursor,last))+10))+12);
+    const int columns=qBound(1,(width()-left-8)/cell,last<6?6:10);
+    const int start=qBound(qMax(0,cursor-columns+1),first,qMin(cursor,INT_MAX-columns+1));
+    f.setBold(false);
+    return {f,bar,height()-bar,left,columns,start};
+}
+
+void TimingView::select(qint64 cycle) {
+    cursor=message.isEmpty()?int(qBound(0LL,cycle,qint64(INT_MAX))):0;
+    first=grid().first;
+    QString detail=message;
+    if (detail.isEmpty()) {
+        const auto point=sampleAt(cursor);
+        detail=QString("T%1  ").arg(cursor)+point.acceptance+" "+point.input;
+        for (int id:point.outputs) detail+=QString("  计划输出 #%1").arg(id);
+        if (point.early) detail+="  早于输入收齐";
+        for (int id:point.nbaExample) detail+=QString("  NBA 示例更新 #%1").arg(id);
+    }
+    setAccessibleDescription(description+"  "+detail);
+    setToolTip(Qt::convertFromPlainText(accessibleDescription()));
     update();
 }
-void TimingView::select(int cycle) {
-    cursor=qBound(0,cycle,INT_MAX-32);
-    first=qBound(qMax(0,cursor-columns+1),first,cursor);
-    update();
-}
+
 void TimingView::keyPressEvent(QKeyEvent* e) {
-    if (e->key()==Qt::Key_Left) select(cursor-1);
-    else if (e->key()==Qt::Key_Right) select(cursor+1);
-    else if (e->key()==Qt::Key_Home) select(0);
-    else QWidget::keyPressEvent(e);
+    switch (e->key()) {
+    case Qt::Key_Left: select(cursor-1); break;
+    case Qt::Key_Right: select(qint64(cursor)+1); break;
+    case Qt::Key_Home: select(0); break;
+    case Qt::Key_End: select(last); break;
+    case Qt::Key_PageUp: select(cursor-grid().columns); break;
+    case Qt::Key_PageDown: select(qint64(cursor)+grid().columns); break;
+    default: QWidget::keyPressEvent(e);
+    }
 }
+
 void TimingView::mousePressEvent(QMouseEvent* e) {
-    auto pos=e->position();
-    if (pos.y()<42 && pos.x()>width()-84) select(cursor+(pos.x()>width()-42?1:-1));
-    else if (pos.x()>=104 && pos.y()>=42)
-        select(first+qMin(columns-1,int((pos.x()-104)*columns/qMax(width()-122,1))));
+    if (e->button()!=Qt::LeftButton) return QWidget::mousePressEvent(e);
+    const auto g=grid();
+    const auto pos=e->position();
+    if (pos.y()<g.top && pos.x()>=width()-72)
+        select(qint64(cursor)+(pos.x()>=width()-36?1:-1));
+    else if (pos.y()>=g.top && pos.y()<g.bottom && pos.x()>=g.left && pos.x()<width()-8)
+        select(g.first+((int(pos.x())-g.left+1)*g.columns-1)/(width()-8-g.left));
 }
+
 void TimingView::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    const bool dark=window() && window()->property("studioDark").isValid()
+    const bool dark=window()->property("studioDark").isValid()
         ? window()->property("studioDark").toBool()
         : palette().color(QPalette::Window).lightness()<128;
     const QColor cardBg(dark?"#121B2B":"#FFFFFF");
-    const QColor border(dark?"#1E2C42":"#E2E7F0");
+    const QColor border(dark?"#293951":"#E2E7F0");
     const QColor ink(dark?"#EEF4FF":"#0F172A");
-    const QColor muted(dark?"#768CAB":"#64748B");
-    const QColor accent(dark?"#3B82F6":"#1D4ED8");
-    const QColor accentSoft(dark?"#182B4B":"#EBF2FF");
-    const QColor ok(dark?"#34D399":"#047857");
-    const QColor okSoft(dark?"#0D2C26":"#ECFDF5");
-    const QColor warn(dark?"#FBBF24":"#B45309");
-    const QColor gridLine(dark?"#1E2C42":"#E2E7F0");
+    const QColor muted(dark?"#A3B6D0":"#52647C");
+    const QColor accent(dark?"#78B4FF":"#1D4ED8");
+    const QColor accentSoft(dark?"#182F53":"#EBF2FF");
+    const QColor ok(dark?"#43DDB0":"#047857");
+    const QColor okSoft(dark?"#0D372F":"#E1F8F0");
+    const QColor warn(dark?"#FBBF24":"#A34B07");
 
     p.setBrush(cardBg);
     if (hasFocus()) {
@@ -419,78 +503,84 @@ void TimingView::paintEvent(QPaintEvent*) {
         p.drawRoundedRect(QRectF(rect()).adjusted(0.5,0.5,-0.5,-0.5),10,10);
     }
 
-    auto drawText=[&](QRect r,const QString& s,const QColor& c,int align=Qt::AlignCenter,bool bold=false) {
-        auto f=p.font();
+    const auto g=grid();
+    const int w=width();
+    auto draw=[&](QRect r,const QString& s,QColor color,int align=Qt::AlignCenter,bool bold=false) {
+        if (r.isEmpty()) return;
+        auto f=g.font;
         f.setBold(bold);
         p.setFont(f);
-        p.setPen(c);
+        p.setPen(color);
         p.drawText(r,align|Qt::AlignVCenter,p.fontMetrics().elidedText(s,Qt::ElideRight,r.width()));
     };
-    const int w=width(), h=height();
-    drawText({16,0,qMax(0,w-240),40},"协议时序图  ·  "+title,ink,Qt::AlignLeft,true);
-    drawText({w-224,0,136,40},"协议示意 · 非仿真",muted);
-    drawText({w-80,0,36,40},"←",ink);
-    drawText({w-42,0,36,40},"→",ink);
-    p.setPen(border); p.drawLine(1,40,w-1,40);
-    if (!message.isEmpty()) {drawText(rect().adjusted(0,40,0,0),message,muted);return;}
-
-    columns=qBound(4,(w-122)/76,10);
-    if (cursor>=first+columns) first=cursor-columns+1;
-    const double dx=(w-122.)/columns;
-    const int waveTop=64, waveBot=h-32;
-    const int pitch=qMax(24,(waveBot-waveTop)/3);
-
-    // Selected cycle column highlight
-    p.fillRect(QRectF(104+(cursor-first)*dx,41,dx,waveBot-41),accentSoft);
-
-    auto monoFont=QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    monoFont.setPixelSize(11);
-    p.setFont(monoFont);
-
-    const QColor rowColors[3]={muted,accent,ok};
-    const QStringList labels{"clk","in_beat","out_obs"};
-    for (int j=0;j<3;++j) {
-        const int y=waveTop+pitch*j+pitch/2, a=qBound(5,pitch/4,11);
-        drawText({16,y-12,82,24},labels[j],rowColors[j],Qt::AlignLeft,j>0);
-        for (int i=0;i<columns;++i) {
-            const int n=first+i;
-            const double x=104+i*dx;
-            if (!j) {
-                p.setPen(QPen(gridLine,1,n==cursor?Qt::SolidLine:Qt::DashLine));
-                p.drawLine(QPointF(x,41),QPointF(x,waveBot));
-                drawText({int(x),41,int(dx),22},QString("T%1").arg(n),n==cursor?accent:muted,Qt::AlignCenter,n==cursor);
-            }
-            if (!j) {
-                p.setPen(QPen(muted,1.5));
-                QPainterPath step;
-                step.moveTo(x,y+a); step.lineTo(x,y-a); step.lineTo(x+dx/2,y-a);
-                step.lineTo(x+dx/2,y+a); step.lineTo(x+dx,y+a);
-                p.drawPath(step);
-            } else if (j==1?n<beats:outputs.contains(n)) {
-                // Bus hexagon polygon matching our v3 SVG oscilloscope aesthetic
-                const qreal m=3, bevel=6;
-                QPolygonF hex;
-                hex<<QPointF(x+m,y)<<QPointF(x+m+bevel,y-a)<<QPointF(x+dx-m-bevel,y-a)
-                   <<QPointF(x+dx-m,y)<<QPointF(x+dx-m-bevel,y+a)<<QPointF(x+m+bevel,y+a);
-                p.setPen(QPen(j==1?accent:ok,1.5));
-                p.setBrush(j==1?accentSoft:okSoft);
-                p.drawPolygon(hex);
-                drawText(QRect(int(x+m),y-a,int(dx-2*m),a*2),
-                         j==1?QString("B%1").arg(n):QString("R%1").arg(n),
-                         j==1?accent:ok,Qt::AlignCenter,true);
-            } else {
-                p.setPen(QPen(border,1.3));
-                p.drawLine(QPointF(x,y),QPointF(x+dx,y));
-            }
-        }
+    const QFontMetrics fm(g.font);
+    auto strong=g.font;
+    strong.setBold(true);
+    const QFontMetrics bold(strong);
+    const int info=qMin(w/2,fm.horizontalAdvance(summary)+8);
+    draw({10,1,w-90-info,g.top-1},"时序示意  ·  "+title,ink,Qt::AlignLeft,true);
+    draw({w-76-info,1,info,g.top-1},summary,
+         !outputs.isEmpty() && outputs.firstKey()<beats-1?warn:muted,Qt::AlignRight);
+    draw({w-72,1,36,g.top-1},"←",ink);
+    draw({w-36,1,36,g.top-1},"→",ink);
+    p.setPen(border);
+    p.drawLine(3,g.top,w-4,g.top);
+    if (!message.isEmpty()) {
+        draw(rect().adjusted(6,g.top,-6,0),message,muted);
+        return;
     }
-    const int cx=104+int((cursor-first)*dx);
-    p.setPen(QPen(warn,1.5)); p.drawLine(cx,63,cx,waveBot);
-    p.setBrush(warn); p.drawPolygon(QPolygon{{cx-4,61},{cx+4,61},{cx,67}});
-    p.setPen(border); p.drawLine(1,waveBot,w-1,waveBot);
-    drawText({16,waveBot,w-32,32},QString("周期 T%1  ·  %2  ·  %3")
-             .arg(cursor).arg(cursor<beats?"首拍 / 输入有效":"输入窗口外",outputs.contains(cursor)?"预期输出比对":"无预期输出"),
-             muted,Qt::AlignLeft,false);
+
+    const int span=w-8-g.left;
+    if (span<=0) return;
+    const int pitch=(g.bottom-g.top)/5;
+    const QStringList labels{"采样拍","输入接受","输入窗口","计划输出","NBA 示例"};
+    const QColor colors[]{muted,accent,accent,ok,warn};
+    for (int row=0;row<5;++row)
+        draw({10,g.top+row*pitch,g.left-12,pitch},labels[row],colors[row],Qt::AlignLeft);
+    for (int i=0;i<g.columns;++i) {
+        const int cycle=g.first+i;
+        const auto point=sampleAt(cycle);
+        const int x=g.left+span*i/g.columns;
+        const int dx=g.left+span*(i+1)/g.columns-x;
+        if (cycle==cursor) {
+            p.fillRect(x,g.top+1,dx,g.bottom-g.top-1,accentSoft);
+            p.fillRect(x,g.top,dx,2,accent);
+        }
+        p.setPen(QPen(border,1,Qt::DashLine));
+        p.drawLine(x,g.top+1,x,g.bottom);
+        auto cell=[&](int row,const QString& text,QColor color) {
+            const QRect r(x+2,g.top+row*pitch,dx-4,pitch);
+            if (text.isEmpty()) {
+                p.fillRect(r.center().x()-4,r.center().y(),9,1,border);
+                return;
+            }
+            if (row==2 || row==3) {
+                p.setBrush(row==2?accentSoft:okSoft);
+                p.setPen(color);
+                p.drawRoundedRect(r.adjusted(0,1,0,-1),4,4);
+            }
+            draw(r,text,color,Qt::AlignCenter,row!=0 || cycle==cursor);
+        };
+        auto ids=[&](const QList<int>& list) {
+            QStringList values;
+            for (int id:list) values<<QString("#%1").arg(id);
+            const auto joined=values.join(" ");
+            if (list.size()>1 && bold.horizontalAdvance(joined)>dx-10)
+                return QString("×%1").arg(list.size());
+            return joined;
+        };
+        cell(0,QString("T%1").arg(cycle),cycle==cursor?accent:muted);
+        cell(1,bold.horizontalAdvance(point.acceptance)>dx-4 && !customHead?"接受":point.acceptance,accent);
+        cell(2,point.input,accent);
+        cell(3,ids(point.outputs),point.early?warn:ok);
+        cell(4,ids(point.nbaExample),warn);
+    }
+    p.setPen(border);
+    p.drawLine(3,g.bottom,w-4,g.bottom);
+    QString note="默认上升沿前 #1step 采样  ·  寄存输出在沿后 NBA 更新，下一拍可见  ·  非仿真";
+    if (fm.horizontalAdvance(note)>w-16) note="沿前 #1step 采样  ·  沿后 NBA 更新，下一拍可见";
+    if (fm.horizontalAdvance(note)>w-16) note="沿前采样 · 沿后 NBA 更新下拍可见";
+    draw({8,g.bottom,w-16,g.top-1},note,muted);
 }
 
 bool shouldSuppressQtMessage(QtMsgType type, const QString& message) {

@@ -53,6 +53,8 @@ struct RunRecord {
     QString replayDir;
     QString runId, evidenceDir, revision, parentEvidenceRun, evidenceRevision;
     SourceSnapshot source;
+    QJsonArray diskStimulus;
+    QString sampledCondition; // Disk condition at launch, independent of the editable GUI.
     QString retryMode,retryDifference;
     QHash<QString,QByteArray> logDigests;
     QList<Issue> issues;

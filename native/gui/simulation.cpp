@@ -471,6 +471,8 @@ struct DiskInputs {
     bool standard=false;
     QString makeIdentity, error;
     MakeChoice recipe;
+    QString sampledCondition;
+    QJsonArray diskStimulus;
 };
 DiskInputs readDiskInputs(const QString& root) try {
     EditRequest req;
@@ -479,6 +481,11 @@ DiskInputs readDiskInputs(const QString& root) try {
     const auto data=QJsonDocument::fromJson(QByteArray::fromStdString(result.document)).object();
     DiskInputs inputs;
     inputs.revision=data["_revision"];
+    const auto protocol=data["sync_meta"];
+    inputs.diskStimulus=protocol["stim_snapshot"].toArray();
+    const auto condition=protocol["proto_snapshot"]["in_cond"];
+    if (condition.isString() && !protocol["proto_unparsed"]["in_cond"].toBool())
+        inputs.sampledCondition=condition.toString().isEmpty()?QStringLiteral("默认条件"):condition.toString();
     const auto identities=scannedRegistrations(data.value("_case_identities").toObject());
     inputs.registered=QSet<QString>(identities.begin(),identities.end());
     // Builtins are derived from the disk document, not the editable combo.
@@ -491,7 +498,7 @@ DiskInputs readDiskInputs(const QString& root) try {
     if (!data.contains("_revision")) inputs.error="无法读取磁盘工程版本";
     return inputs;
 } catch (const std::exception& e) {
-    return {{},{},false,{},QString::fromUtf8(e.what()),{}};
+    return {{},{},false,{},QString::fromUtf8(e.what()),{},{},{}};
 }
 
 QString replayBlock(const QString& /*root*/,const DiskInputs& disk,const RegressionRecord& /*original*/) {
@@ -644,7 +651,7 @@ bool storeCurrentRun(const QString& root,const RunRecord& record,const QString& 
 Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initial,
                      std::shared_ptr<RunRecord> previous,
                      std::function<RunSnapshot()> snapshot,std::function<void(Jump)> onJump,
-                     std::function<void(bool)> onBusy,bool strict,bool allowJump) {
+                     std::function<void(bool)> onBusy,bool strict,bool allowJump,bool isolated=false) {
     auto* session=new Session(owner);
     auto& dialog=*session;
     dialog.setObjectName(strict?"runPage":"activity");
@@ -683,6 +690,16 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     state->setAlignment((strict?Qt::AlignLeft:Qt::AlignRight)|Qt::AlignVCenter);
     state->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     header->addWidget(state,2);
+    auto trialButton=new QPushButton("草稿试跑",&dialog);
+    trialButton->setObjectName("draftTrial");
+    trialButton->setToolTip("准备独立副本，核对草稿后手动启动。关闭副本后不保留试跑结果。");
+    trialButton->hide();
+    if (strict && !isolated) {
+        header->addWidget(trialButton);
+        QObject::connect(trialButton,&QPushButton::clicked,&dialog,[=,&dialog]{
+            if (dialog.canLeave() && onJump) onJump({Jump::TrialRun,{},{}});
+        });
+    }
     QPushButton *openHistory=nullptr,*returnCases=nullptr;
     QLabel *executionSummary=nullptr;
     if (strict) {
@@ -803,7 +820,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         registrationNote=new QLabel;
         registrationNote->setObjectName("runVerified");
         registrationNote->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);
-        compiledNote=new QLabel("读取磁盘输入；条件与编译可复用性在运行时核对。");
+        compiledNote=new QLabel(isolated?"本次使用隔离副本中的草稿 SV。":"读取磁盘输入；条件与编译可复用性在运行时核对。");
         compiledNote->setObjectName("summary");
         compiledNote->setWordWrap(false);
         compiledNote->setToolTip(compiledNote->text());
@@ -1241,7 +1258,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 }
             }
             relation->setText(context);
-            registrationNote->setText(isPending()?"磁盘版本待核对":"✓ 磁盘版本已核对");
+            registrationNote->setText(isolated?"✓ 草稿副本已核对":isPending()?"磁盘版本待核对":"✓ 磁盘版本已核对");
             registrationNote->setProperty("verified",!isPending());
             registrationNote->style()->unpolish(registrationNote);
             registrationNote->style()->polish(registrationNote);
@@ -1375,7 +1392,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         const bool single=selected=="all" || selected=="sim" || selected=="replay";
         QStringList summary;
         if (!recorded) {
-            summary<<QString("工程 %1").arg(QFileInfo(projectRoot).fileName())
+            summary<<(isolated?QStringLiteral("草稿副本"):QString("工程 %1").arg(QFileInfo(projectRoot).fileName()))
                    <<QString("目标 %1").arg(selected)
                    <<QString("sim/Makefile");
         } else {
@@ -1481,11 +1498,13 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             resultToggle->setVisible(!busy && last.state=="已停止");
             resultToggle->setText(*inspectResults?"返回任务队列":"查看回归结果");
             ack->setVisible(guardVisible);
-            returnCases->setVisible(guardVisible);
+            returnCases->setVisible(guardVisible && !isolated);
             const bool showReviewBtn=guarded && *stagedSettings && !busy;
             reviewVersion->setVisible(showReviewBtn);
             registrationNote->setVisible(!showReviewBtn);
-            openHistory->setVisible(!busy);
+            openHistory->setVisible(!busy && !isolated);
+            trialButton->setVisible(!isolated && guarded && !busy);
+            trialButton->setEnabled(!dialog.view.stale);
             cancel->setVisible(busy);
             const auto selectedTarget=target->currentText();
             const bool batch=selectedTarget=="regress";
@@ -1803,7 +1822,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 dialog.waveProofs.insert(it.key(),it.value());
             for (auto it=work.newLogDigests.cbegin();it!=work.newLogDigests.cend();++it)
                 last.logDigests.insert(it.key(),it.value());
-            if (strict && last.ledger.active() &&
+            if (strict && !isolated && last.ledger.active() &&
                 !storeCurrentRun(projectRoot,last,text,dialog.exitCode,dialog.designProofs,dialog.waveProofs))
                 text+=" · 历史仅保留在本次会话";
             if (!last.command.isEmpty()) {
@@ -2321,6 +2340,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         last.evidenceRevision=evidenceRevision;
         last.parentEvidenceRun=parentEvidenceRun;
         last.source=source;
+        last.sampledCondition=disk.sampledCondition;
+        last.diskStimulus=disk.diskStimulus;
         if (fromHistory) {
             last.retryMode=exact?"原样复现":"当前工程重跑";
             last.retryDifference=difference.isEmpty()?"输入已核对":difference;
@@ -2344,7 +2365,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             last.regression.requested=true;
             last.regression.transactions=count->text().simplified();
             if (strict) {
-                QSettings("SVUT","Studio").setValue(jobsKey,rawJobs->text());
+                if (!isolated) QSettings("SVUT","Studio").setValue(jobsKey,rawJobs->text());
                 auto names=cases->text().simplified().split(' ',Qt::SkipEmptyParts);
                 auto tokens=seeds->text().simplified().split(' ',Qt::SkipEmptyParts);
                 names.removeDuplicates();
@@ -2697,11 +2718,11 @@ QString runSurfaceStyle(bool dark) {
 
 QWidget* createRunPage(QWidget* owner,const QString& root,std::shared_ptr<RunRecord> record,
                        std::function<RunSnapshot()> snapshot,std::function<void(Jump)> onJump,
-                       std::function<void(bool)> onBusy) {
+                       std::function<void(bool)> onBusy,bool isolated) {
     if (!snapshot) return nullptr;
     const auto initial=snapshot();
     return makeSession(owner,root,initial,std::move(record),std::move(snapshot),std::move(onJump),
-                       std::move(onBusy),true,true);
+                       std::move(onBusy),true,!isolated,isolated);
 }
 
 void refreshRunPage(QWidget* page,const RunSnapshot& snapshot) {

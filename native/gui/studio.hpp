@@ -1,7 +1,7 @@
 #pragma once
 #include <QWidget>
 #include <QScreen>
-#include <QSet>
+#include <QMap>
 #include <QIcon>
 
 class QPlainTextEdit;
@@ -27,15 +27,30 @@ bool shouldSuppressQtMessage(QtMsgType type, const QString& message);
 void installQtMessageFilter();
 
 class TimingView final : public QWidget {
-    int beats=0, cursor=0, first=0, columns=6;
-    QSet<int> outputs;
-    QString title, message;
-    void select(int cycle);
+public:
+    // One packet, relative to is_kind_head. Indices refer to out_lat, not time order.
+    struct Sample {
+        QString acceptance, input;
+        QList<int> outputs, nbaExample;
+        bool early=false;
+    };
+    TimingView();
+    void configure(QString name, QString count, QString latency, QString headCondition={});
+    Sample sampleAt(int cycle) const;
+
+private:
+    struct Grid {
+        QFont font;
+        int top, bottom, left, columns, first;
+    };
+    Grid grid() const;
+    int beats=0, cursor=0, first=0, last=0;
+    bool customHead=false;
+    QMap<int,QList<int>> outputs;
+    QString title, message, summary, description;
+    void select(qint64 cycle);
     void paintEvent(QPaintEvent*) override;
     void keyPressEvent(QKeyEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
-public:
-    TimingView();
-    void configure(QString name, QString count, QString latency);
 };
 }

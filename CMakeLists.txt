@@ -17,6 +17,7 @@ add_library(svut_core STATIC
     native/core/vectors.cpp
     native/core/bind.cpp
     native/core/impact.cpp
+    native/core/trial.cpp
     native/core/model.cpp
     native/core/sv_text.cpp
     native/core/preprocessor.cpp
@@ -74,6 +75,11 @@ if(BUILD_TESTING)
     add_test(NAME cli_version COMMAND svut --version)
     add_test(NAME cli_reject COMMAND svut -f nonexistent.sv)
     set_tests_properties(cli_reject PROPERTIES WILL_FAIL TRUE)
+    add_executable(trial_test native/tests/trial.cpp)
+    target_link_libraries(trial_test PRIVATE svut_core)
+    add_dependencies(trial_test svut)
+    add_test(NAME draft_trial COMMAND trial_test $<TARGET_FILE:svut> "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv")
+    set_tests_properties(draft_trial PROPERTIES TIMEOUT 45)
     add_executable(transaction_test native/tests/transactions.cpp)
     target_link_libraries(transaction_test PRIVATE svut_core)
     add_test(NAME transactions COMMAND transaction_test)
@@ -173,6 +179,7 @@ if(SVUT_GUI)
         native/gui/run_summary.cpp
         native/gui/run_history.cpp
         native/gui/reproduction.cpp
+        native/gui/draft_trial_dialog.cpp
         native/gui/simulation.cpp)
     qt_add_resources(svut_desktop studio_icons
         PREFIX "/studio" BASE native/gui FILES native/gui/chevron.xpm native/gui/check.xpm)
@@ -266,6 +273,18 @@ if(SVUT_GUI)
         add_executable(run_history_test native/tests/run_history.cpp)
         target_link_libraries(run_history_test PRIVATE svut_desktop)
         add_test(NAME run_history COMMAND run_history_test)
+        if(UNIX)
+            add_executable(draft_trial_ui_test native/tests/draft_trial_ui.cpp)
+            target_link_libraries(draft_trial_ui_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(draft_trial_ui_test svut)
+            add_test(NAME draft_trial_ui COMMAND draft_trial_ui_test $<TARGET_FILE:svut>
+                "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv")
+            set_tests_properties(draft_trial_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
+        endif()
+        add_executable(timing_preview_test native/tests/timing_preview.cpp)
+        target_link_libraries(timing_preview_test PRIVATE svut_desktop Qt6::Test)
+        add_test(NAME timing_preview COMMAND timing_preview_test)
+        set_tests_properties(timing_preview PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 20)
         add_executable(run_history_ui_test native/tests/run_history_ui.cpp)
         target_link_libraries(run_history_ui_test PRIVATE svut_desktop Qt6::Test)
         add_dependencies(run_history_ui_test svut)
