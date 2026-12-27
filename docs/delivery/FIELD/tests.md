@@ -87,3 +87,7 @@ partial 实际机器行如下，首错先于尾标。
 | 隔离 diff、legacy_diff、no_cycle | 首错锁定、旧字段差异可定位、未赋 tick 无伪造 | 分别仅第一笔 DIFF、result_o 的 ab/cd、CYCLE=- |
 
 UVS/UVD 及完整四态类仿真没有完成。样本周期由夹具显式写入，实际采样拍对齐由 OBS 和集成测试复核。
+
+### 主审独立复现
+
+增加可选的 CMake 开关 SVUT_CLASS_BENCH。开启后 field_class 在临时目录从正式 CLI 重新生成工程、构建 Verilator 类台并运行 15 组断言。已核对 15 条场景结果及全部 V1 结构化记录与 [留档](../evidence/field-class.log) 逐字节一致。该项只证明两态行为。

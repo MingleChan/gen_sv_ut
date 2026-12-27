@@ -1,0 +1,35 @@
+# 主审交接记录
+
+基于 native_fine_gui 的 05fe9f5，在本地 implementation/ut-roadmap 上继续。需求表以 [spec.psv](spec.psv) 的原编号为准。[状态索引](README.md) 每项直接链接设计、测试和验收报告。状态只由主审明确登记，不能通过目录存在或子智能体自报推断。
+
+## 证据与处置
+
+|范围|主审结论|证据|
+|---|---|---|
+|B01、T01–T03、S01–S04|保留构建修复、隔离故障矩阵和场景编译器，复用原始验收数据|[基线](evidence/baseline.log)、[故障](evidence/fault.log)、[场景](evidence/scenario.log)|
+|F01–F05|保留两态真实计分板类与四态隔离台两组证据。返工补齐三次应检、两次已检、一次缺失，原事务 19|[类台](evidence/field-class.log)、[四态与更新](FIELD/tests.md)|
+|O01–O04|独立观察逐拍对照，末拍异常必须传入失败结论。未绑定时保持旧行为|[观察日志](evidence/observer.log)|
+|D01–D02|selected() 同名遮蔽已消除。扩展回归再修复缺日志提示及变更后文本查看，冲突内容不参与诊断|[Qt](evidence/qt-review.log)、[返工](DEBUG/tests.md)|
+|A01–A04、I01、R01–R02|复核 94 组审计输入、9 个命令错误、列表来源行、清单移交、损坏和差异|[测试](CHECKS/tests.md)|
+|D06–D07|2011 项中 2010 个非完整任务全部保留；缺测不算修复|[日志](evidence/triage.log)|
+|R03|相同输入与当前工程分开重跑，原运行失败和父 ID 保留|[原样复现](evidence/history-retry.log)|
+|S06、S09|正式 CLI 已接入 vectors，覆盖 CSV、TXT、全位宽边界及拒绝部分发布|[向量](VECTOR/tests.md)|
+|P03–P05、S10|独立握手与 FIFO 组件，39 个正常场景、43 个预期负例。已纳入 flow_contract|[握手](FLOW/tests.md)|
+|I05|追加已授权共享模型在预览后被外部修改的用例。28 次故障注入均已恢复|[回写](evidence/write.log)|
+
+## 复跑
+
+使用 Linux、GCC 14、Qt 6、Python 3.12、pyslang、Icarus 和支持 class 的 Verilator。以下命令在仓库根目录执行。
+
+```sh
+cmake -S . -B build -G Ninja -DSVUT_GUI=ON -DSVUT_CLASS_BENCH=ON
+cmake --build build -j2
+QT_QPA_PLATFORM=offscreen ctest --test-dir build -j2 --output-on-failure
+python3 docs/delivery/status.py --check
+```
+
+默认关闭额外的 Verilator 类台。无 Icarus、pyslang 等依赖时部分测试不会注册，应对照日志核实实际运行项目。两态仿真不用于证明 X/Z 行为。V01 需要真实授权环境，V02 需要至少五位真实设计师，当前均未通过现场验收。
+
+## 维护
+
+每批最多两名子智能体。按编号分配互不重叠的文件。完成后由主审检查报告和代码、复核测试，返工后再登记。修改 status.py 的批准清单后运行 `python3 docs/delivery/status.py`，不得手改自动生成的索引。

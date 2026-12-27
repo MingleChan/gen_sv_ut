@@ -87,6 +87,15 @@ if(BUILD_TESTING)
     endif()
     find_package(Python3 3.12 COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        option(SVUT_CLASS_BENCH "Run the generated class bench with a class-capable Verilator" OFF)
+        if(SVUT_CLASS_BENCH)
+            find_program(SVUT_VERILATOR verilator REQUIRED)
+            add_test(NAME field_class COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/field_class_build.py" $<TARGET_FILE:svut> "${SVUT_VERILATOR}")
+            set_tests_properties(field_class PROPERTIES TIMEOUT 300)
+        endif()
+        add_test(NAME delivery_index COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/docs/delivery/status.py" --check)
         add_test(NAME audit_contract COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/native/tests/audit_contract.py" $<TARGET_FILE:svut>)
         add_test(NAME manifest_contract COMMAND "${Python3_EXECUTABLE}" -B
