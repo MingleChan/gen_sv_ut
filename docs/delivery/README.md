@@ -1,6 +1,6 @@
 # 芯片 UT 工具需求与验收进度
 
-共 76 项，主审通过 41 项，实施中 0 项，待现场 2 项，待实施 33 项。
+共 76 项，主审通过 42 项，实施中 1 项，待现场 2 项，待实施 31 项。
 
 [逐项输入规格和验收判据](spec.psv) · [主审记录](REVIEW.md) · [全量回归](evidence/batch-regression.log)
 
@@ -51,12 +51,12 @@
 |S05|P1|握手场景事件|S02 P03|待实施|—|
 |S06|P1|向量文件导入|S03|通过|[设计](VECTOR/design.md) · [测试](VECTOR/tests.md) · [验收](VECTOR/acceptance.md)|
 |S07|P1|并行场景调度|S05|待实施|—|
-|S08|P1|场景可视编辑|S03|待实施|—|
+|S08|P1|场景可视编辑|S03|通过|[设计](EDITOR/design.md) · [测试](EDITOR/tests.md) · [验收](EDITOR/acceptance.md)|
 |S09|P1|算术边界模板|S01|通过|[设计](VECTOR/design.md) · [测试](VECTOR/tests.md) · [验收](VECTOR/acceptance.md)|
 |S10|P1|FIFO 边界模板|P03|通过|[设计](FLOW/design.md) · [测试](FLOW/tests.md) · [验收](FLOW/acceptance.md)|
 |S11|P2|寄存器行为模板|P03|待实施|—|
 |S12|P2|突发边界模板|P06|待实施|—|
-|F06|P1|输出拍和条件义务|F02 O02|待实施|—|
+|F06|P1|输出拍和条件义务|F02 O02|实施中|—|
 |F07|P1|定点黄金计算|F04|待实施|—|
 |F08|P1|离线黄金向量|S06 F06|待实施|—|
 |F09|P2|C++ 模型适配|F07|待实施|—|

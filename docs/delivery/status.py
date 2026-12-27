@@ -23,8 +23,9 @@ APPROVED = {
     "IMPACT": "I04",
     "TRIAL": "I06",
     "TIMING": "P01",
+    "EDITOR": "S08",
 }
-IN_PROGRESS = set()
+IN_PROGRESS = {"F06"}
 ONSITE = {"V01", "V02"}
 FILES = (("design", "设计"), ("tests", "测试"), ("acceptance", "验收"))
 

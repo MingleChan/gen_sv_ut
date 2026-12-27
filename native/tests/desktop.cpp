@@ -229,6 +229,26 @@ int main(int argc,char** argv) {
     auto sample=window.findChild<QLineEdit*>("sampling");
     const auto proto=root+"/tb/env/dut_protocol.sv";
     const auto original=content(proto);
+    {
+        auto editor=window.findChild<QAction*>("scenarioEditor");
+        CHECK(editor && editor->isEnabled() && history);
+        const int index=history->index();
+        const auto config=content(root+"/ut_gui_config.json");
+        bool opened=false;
+        QTimer closeEditor;
+        QObject::connect(&closeEditor,&QTimer::timeout,&window,[&]{
+            if (auto dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget())) {
+                opened=dialog->parentWidget()==&window && dialog->objectName()=="scenarioEditorDialog";
+                dialog->reject();
+            }
+        });
+        closeEditor.start(50);
+        editor->trigger();
+        closeEditor.stop();
+        CHECK(opened && window.currentPage()==svut::desktop::Regression && window.project()==root);
+        CHECK(history->index()==index && config==content(root+"/ut_gui_config.json") && content(proto)==original);
+        qInfo()<<"S08 Studio menu, draft, page and undo isolation PASS";
+    }
     window.resize(1180,810);
     app.processEvents();
     CHECK(window.findChild<QLabel*>("version")->text().contains("待回写"));

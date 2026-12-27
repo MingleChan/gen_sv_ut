@@ -179,6 +179,7 @@ if(SVUT_GUI)
         native/gui/run_summary.cpp
         native/gui/run_history.cpp
         native/gui/reproduction.cpp
+        native/gui/scenario_editor.cpp
         native/gui/draft_trial_dialog.cpp
         native/gui/simulation.cpp)
     qt_add_resources(svut_desktop studio_icons
@@ -280,6 +281,17 @@ if(SVUT_GUI)
             add_test(NAME draft_trial_ui COMMAND draft_trial_ui_test $<TARGET_FILE:svut>
                 "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv")
             set_tests_properties(draft_trial_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
+        endif()
+        add_executable(scenario_editor_test native/tests/scenario_editor.cpp)
+        target_link_libraries(scenario_editor_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(scenario_editor_test svut)
+        add_test(NAME scenario_editor COMMAND scenario_editor_test $<TARGET_FILE:svut> "${PROJECT_SOURCE_DIR}")
+        set_tests_properties(scenario_editor PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
+        if(Python3_Interpreter_FOUND AND SVUT_IVERILOG AND SVUT_VVP)
+            add_test(NAME editor_replay COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/editor_replay.py" $<TARGET_FILE:scenario_editor_test>
+                $<TARGET_FILE:svut> "${SVUT_IVERILOG}" "${SVUT_VVP}")
+            set_tests_properties(editor_replay PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
         endif()
         add_executable(timing_preview_test native/tests/timing_preview.cpp)
         target_link_libraries(timing_preview_test PRIVATE svut_desktop Qt6::Test)

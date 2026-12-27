@@ -8,6 +8,7 @@
 #include "gui/diagnostics.hpp"
 #include "gui/run_history.hpp"
 #include "gui/window.hpp"
+#include "gui/scenario_editor.hpp"
 #include "gui/editor.hpp"
 #include "gui/case_form.hpp"
 #include "gui/quick_values.hpp"
@@ -1019,12 +1020,18 @@ Window::Window() {
     connect(projectMenu,&QMenu::aboutToShow,refresh,[this,refresh]{refresh->setEnabled(reload->isEnabled());});
     auto runAction=verifyMenu->addAction("运行与结果",simulateButton,&QPushButton::click);
     runAction->setShortcut(QKeySequence("Ctrl+J"));
+    auto scenarioAction=verifyMenu->addAction("场景编辑器…",this,[this]{
+        if (!busy) showScenarioEditor(this,root);
+    });
+    scenarioAction->setObjectName("scenarioEditor");
+    scenarioAction->setStatusTip("编辑逐拍激励，预览和导出 MEMH 向量");
     auto sampleAction=verifyMenu->addAction("为所选输入设置采样",this,&Window::sampleSelection);
     auto stimAction=verifyMenu->addAction("为所选输入配置激励",this,[this,portStimulus]{
         if (currentPage()==Ports) portStimulus->click();
         else if (auto batch=findChild<QPushButton*>("batch")) batch->click();
     });
-    connect(verifyMenu,&QMenu::aboutToShow,this,[this,runAction,sampleAction,stimAction,portSample,portStimulus]{
+    connect(verifyMenu,&QMenu::aboutToShow,this,[this,runAction,sampleAction,stimAction,portSample,portStimulus,scenarioAction]{
+        scenarioAction->setEnabled(!busy);
         runAction->setEnabled(!root.isEmpty());
         sampleAction->setEnabled(!root.isEmpty() && !busy && currentPage()==Ports && portSample->isEnabled());
         const bool stimBatch=currentPage()==Stimulus && !root.isEmpty() && !busy &&

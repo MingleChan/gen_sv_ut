@@ -1,0 +1,14 @@
+46: S08 25 cycles: preview, GUI export, CLI and golden match
+46: S08 row insertion/deletion, paste, line 5, undo and redo PASS
+46: S08 current-line fields, comments, single undo and malformed tokens PASS
+46: S08 save/reopen, W=65 UINT64_MAX, invalid files and discard guard PASS
+1/3 Test #46: scenario_editor ..................   Passed    0.72 sec
+47: S08 25 cycles: preview, GUI export, CLI and golden match
+47: S08 row insertion/deletion, paste, line 5, undo and redo PASS
+47: S08 current-line fields, comments, single undo and malformed tokens PASS
+47: S08 save/reopen, W=65 UINT64_MAX, invalid files and discard guard PASS
+47: PASS W=16 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+2/3 Test #47: editor_replay ....................   Passed    0.77 sec
+55: S08 Studio menu, draft, page and undo isolation PASS
+3/3 Test #55: desktop ..........................   Passed    3.10 sec
+100% tests passed out of 3
