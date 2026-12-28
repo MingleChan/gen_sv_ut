@@ -5,8 +5,7 @@
 - **可执行交付手册与五大技术契约**：[DELIVERY_PLAN.md](DELIVERY_PLAN.md)
 - **92 项原子需求主表**：[spec.psv](spec.psv)
 - **实时状态与波次索引**：[README.md](README.md)
-- **审稿意见与主审交接**：[ROADMAP_REVIEW.md](ROADMAP_REVIEW.md) · [REVIEW.md](REVIEW.md)
-- **概念规划与历史对照**：[MASTER_PLAN.md](MASTER_PLAN.md)
+- **审稿意见**：[ROADMAP_REVIEW.md](ROADMAP_REVIEW.md)
 
 ---
 
@@ -82,4 +81,4 @@
 ## 四、量化验收目标与治理规则
 
 - **核心指标**：Blueprint 首跑 ≤ 3 分钟（自有简单 DUT ≤ 5 分钟）、首错定位 ≤ 30 秒、RTL 保存感知 ≤ 1 秒且预热热复测 ≤ 10 秒、证据包移交 ≤ 2 分钟、微波形热索引 P95 ≤ 200 ms、声明能力内固定故障矩阵零假通过（漏报/误报/坏证放行/越权签核均为 0）。
-- **状态校验**：所有需求唯一状态源为 [status.py](status.py)。任何对 [spec.psv](spec.psv) 或波次分配的改动均须运行 `python3 docs/delivery/status.py --mode docs` 与 `python3 docs/delivery/status.py --check --mode docs` 验证表头、格式、优先级、依赖 DAG 无环、批准冻结与零跨波次倒置，严禁手改 [README.md](README.md)。
+- **状态校验**：本分支仅保留精简后的 5 份核心规划文档；同步至开发分支落地实施后，所有需求状态更新与表头/依赖 DAG 无环/波次校验均在开发分支执行。

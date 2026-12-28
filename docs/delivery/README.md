@@ -2,7 +2,7 @@
 
 共 92 项，主审通过 43 项，实施中 0 项，待现场 2 项，待实施 47 项。
 
-[可执行交付计划](DELIVERY_PLAN.md) · [演进规划](ROADMAP.md) · [逐项规格与判据](spec.psv) · [审稿意见](ROADMAP_REVIEW.md) · [主审记录](REVIEW.md) · [概念规划与对照](MASTER_PLAN.md)
+[可执行交付计划](DELIVERY_PLAN.md) · [演进规划](ROADMAP.md) · [逐项规格与判据](spec.psv) · [审稿意见](ROADMAP_REVIEW.md)
 
 本分支为纯需求与演进规划定稿维护分支（不直接开发代码）。既有 43 项已验收交付包与回归证据固定保留在开发分支 `implementation/ut-roadmap`（`1c9f668`）。FLOW 待 P08 并入主干，TRIAGE 待 D08 接入 Studio，商用仿真和设计师试点分别记入 V01、V02。
 

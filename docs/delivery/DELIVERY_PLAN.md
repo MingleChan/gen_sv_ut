@@ -2,7 +2,7 @@
 
 > **状态**：定稿（v2.0 Final）｜**采纳依据**：[审稿意见 ROADMAP_REVIEW.md](ROADMAP_REVIEW.md)（commit `cf29fb0`）  
 > **适用范围**：本文件为开发团队（含并行子智能体）在开发分支执行 `implementation/ut-roadmap` 后续 47 项待实施 + 2 项现场任务的权威执行手册。  
-> **配套权威文件**：[需求主表 spec.psv](spec.psv)（92 项唯一实施 ID）· [演进总览 ROADMAP.md](ROADMAP.md) · [状态索引 README.md](README.md) · [校验脚本 status.py](status.py)
+> **配套权威文件**：[需求主表 spec.psv](spec.psv)（92 项唯一实施 ID）· [演进总览 ROADMAP.md](ROADMAP.md) · [状态索引 README.md](README.md) · [审稿意见 ROADMAP_REVIEW.md](ROADMAP_REVIEW.md)
 
 ---
 
@@ -12,9 +12,9 @@
 
 1. **维持 92 项编号与 43 项已验收资产不动**：全部 43 项通过项七列规格与审批记录保持冻结；不新增额外编号，暂将候选拆项职责（统一事件、正式工程故障矩阵、多文件接入、无标签匹配等）收口至 `E01`/`E03`/`E06`/`P08`/`S13`/`U05` 内落实。
 2. **冻结五大实施前契约**：开发启动前以本文第二节为统一接口标准，彻底消灭 `regress.cpp` / `audit.cpp` / `run_summary.cpp` / `report.cpp` 判定口径分裂、无标签握手身份伪造、`%0h` 丢失逐位 X/Z 以及开源后端越权签核。
-3. **补齐 26 条硬依赖边并校验零跨波次倒置**：将审稿 §6 的依赖补充全部合入 [spec.psv](spec.psv)，并在 [status.py](status.py) 内置表头、格式、优先级、重复依赖、DAG 无环、已通过冻结与波次顺序全量校验。
+3. **补齐 26 条硬依赖边并校验零跨波次倒置**：将审稿 §6 的依赖补充全部合入 [spec.psv](spec.psv)，并完成表头、格式、优先级、重复依赖、DAG 无环、已通过冻结与波次顺序全量校验。
 4. **提前两项关键验证动作**：Wave 1 提前执行 `E04` 最小正式生成工程兼容试验以反哺 `P08`/`S13` 模板；Wave 2 提前交付前 2 个 Blueprint（流水 ALU、RV FIFO）支撑 `V02` 早期试点，`V01` 明确分两轮执行。
-5. **修正文档口径与死链**：修正 [MASTER_PLAN.md](MASTER_PLAN.md) 中 `dut_sva.sv.tpl` 描述偏差、`MP-` 概念编号重名及未实测比例标注；将 [REVIEW.md](REVIEW.md) 指向开发分支的相对路径固定到 `1c9f668`。
+5. **精简规划分支交付物**：保留 5 份架构与实施核心文档（本手册、[ROADMAP.md](ROADMAP.md)、[spec.psv](spec.psv)、[README.md](README.md)、[ROADMAP_REVIEW.md](ROADMAP_REVIEW.md)），移除过程性概念草稿与脚本文件。
 
 ---
 
@@ -212,5 +212,5 @@
    - `tests.md`：逐例记录基线版本、输入、预期、实测输出与原始证据路径；
    - `acceptance.md`：分列组件验证、集成验证、现场验证、明确未测范围与主审结论。
 2. **双分支维护原则**：
-   - `implementation/ut-roadmap-v2` 仅维护规划、需求主表与契约文档，每次修订须通过 `python3 docs/delivery/status.py --check --mode docs`；
-   - 向开发分支同步规划更新时，仅cherry-pick/拷贝审核过的规划文件，严禁将本分支删源码的提交直接合并进开发分支。
+   - `implementation/ut-roadmap-v2` 仅维护核心规划、需求主表与契约文档（不承载代码与脚本）；
+   - 向开发分支同步规划更新时，仅拷贝审核过的规划文档至开发分支并在开发分支执行全量状态与回归校验，严禁将本分支删源码的提交直接合并进开发分支。
