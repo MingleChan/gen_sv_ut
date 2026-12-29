@@ -1,0 +1,1 @@
+round,case_id,normal_or_mutant,version_commit,backend_version,wave_viewer_version,flags,source_digest,model_digest,rule_digest,seed,command,expected,execution,audit,qualification,formal_pass,smoke_pass,exit_code,gui_cli_ci_parity,raw_log,waveform,json_junit,actual_first_error,reason,observed_status
