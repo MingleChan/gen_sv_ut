@@ -10,3 +10,17 @@
 - 旧输入采样与驱动受当前页及选择限制。旧缩减菜单的打开条件仅为非脏、闲置，并不证明已有稳定失败。历史记录只有在选择运行/任务后才提供相应证据。
 - 表格输入与期望已在用例页，有保存和运行；不需要重复造一个 GUI。证据导出不是接收方独立核验。外部日志审计、接收方核验和“只对本次回归放宽”的等价旧 GUI 入口尚未定位。
 - `rtl.f` 与 Makefile 编辑是原侧栏与命令面板的直接写盘入口，编辑器保存有副作用；不要归成“只读预览/审阅回写”。回写审阅、脚本、外发及恢复要分别复验不绕授权。
+
+## 实际 Qt 运行核对（Linux / Qt 6.8.2 / offscreen）
+
+[逐动作原始输出](gui-menu-runtime.tsv) 与 [Qt 标准错误](gui-menu-qt.stderr) 来自真实 `svut_desktop` Window，1600×930，隔离的空配置。测试入口 [gui_probe.cpp](gui_probe.cpp) 与生产软件使用完全相同的窗口实现；脚本从 CMake/Ninja 生成的真实链接命令构建探针，不以替代 UI 或模拟数据断言通过。输入 `examples/increment.sv` SHA-256 为 `4b7b6131e42605faaf1fa3230ddad6254312bc61e0f343c095a67a1076d76e2e`，由同提交 svut 创建临时工程。
+
+重放：在项目根目录，先准备上述提交的 Qt GUI Ninja 构建（启用测试，已构建 svut/svut_studio/依赖），在同一 Qt/编译器环境运行：
+
+~~~sh
+QT_QPA_PLATFORM=offscreen python3 docs/delivery/v3/evidence/UX00/UX00-01/replay-gui-probe.py "$BUILD" examples/increment.sv
+~~~
+
+本次退出码 **0**。空工程和干净工程分别遍历真实展开的验证菜单，均为 14 项。空工程仅独立场景可用；干净工程概览为 12 项可用、2 项需选合法输入。依次验证 14 个落点：鼠标打开菜单、用方向键选择并按回车；场景关闭、端口选取通过可见控件的鼠标事件。五个覆盖点检查了不同实际 tab，不只核对控件存在。再选择输出 dout，确认两项禁用；选输入 din 后，两项分别到达可见采样编辑器及以 din 为当前信号的激励编辑器。明确**不是**逐项编辑、写文件/签核、真实桌面、人工易用性测试。QPA 无原生鼠标抓取/置顶功能，警告原样保留；未将 offscreen 记成 X11/Windows。
+
+与原 v2 参考 `036e99d` 比较，`git diff --numstat 036e99d..c76e597 -- native/gui` 仅 case_form.cpp +10、table_check.cpp +335、table_check.hpp +6；窗口/菜单代码无差异。本地实测是 c76e597，不把提前开发的 ON02 表格检查倒填为 036e99d 已有。
