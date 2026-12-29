@@ -1,4 +1,4 @@
-#include "ux03_visible_paths.hpp"
+#include "on01_review_path.hpp"
 #include "ux02_visible_routes.hpp"
 #include "gui/window.hpp"
 #include "core/sv_text.hpp"
@@ -91,7 +91,7 @@ int main(int argc,char** argv) {
                 return;
             }
             ++step;
-            if(!ux03_routes::enterText(path,root)||!ux02_routes::mouse(buttons->button(QDialogButtonBox::Ok)))modal->close();
+            if(!ux03_routes::enterText(path,root)||!on01_routes::inspect(modal,true)||!ux02_routes::mouse(buttons->button(QDialogButtonBox::Ok)))modal->close();
         } else if (auto warning=qobject_cast<QMessageBox*>(modal)) {
             qWarning()<<warning->text();
             warning->reject();

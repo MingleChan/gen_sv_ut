@@ -9,6 +9,7 @@
 #include <QScrollArea>
 #include <optional>
 
+#include <QApplication>
 #include <QDialog>
 #include <QDir>
 #include <QFileDialog>
@@ -112,6 +113,9 @@ class ScenarioEditor final : public QDialog {
     QSpinBox* width=new QSpinBox;
     QLineEdit* seed=new QLineEdit("1");
     QLabel* status=new QLabel;
+    QPushButton* bulkLocateError=nullptr;
+    struct BulkIssue {unsigned row=0;QString key,snapshot,seed,description;};
+    std::optional<BulkIssue> bulkIssue;
     QLabel* packedTitle=nullptr;
     QPushButton* exportButton;
     QTimer debounce;
@@ -126,6 +130,59 @@ class ScenarioEditor final : public QDialog {
     }
     bool tableMode() const {return editorTabs&&editorTabs->currentIndex()==1;}
     void textMode(){if(editorTabs)editorTabs->setCurrentIndex(0);}
+    static QString hexMaximum(unsigned bits) {
+        if(!bits)return "0x0";
+        const auto first=(1u<<((bits-1)%4+1))-1;
+        return "0x"+QString::number(first,16)+QString(int((bits-1)/4),QChar('f'));
+    }
+    static QString hexPower(unsigned exponent) {
+        return "0x"+QString::number(1u<<(exponent%4),16)+QString(int(exponent/4),QChar('0'));
+    }
+    void clearBulkIssue() {
+        bulkIssue.reset();
+        if(tableEditor)tableEditor->clearError();
+        if(bulkLocateError)bulkLocateError->hide();
+        status->setWordWrap(false);
+        status->setToolTip({});
+        status->setAccessibleDescription({});
+    }
+    void locateBulkIssue() {
+        if(!bulkIssue||!tableMode()||pending||waveReview||!tableEditor||
+           bulkIssue->snapshot!=sourceText()||bulkIssue->seed!=seed->text())return;
+        // A nested file chooser (or task-palette popup) may return to this
+        // still-visible modal with its native window no longer active.
+        // The user's paste/locator gesture must restore the actual keyboard
+        // focus, not merely set a current QModelIndex in an inactive window.
+        if(QApplication::activeModalWidget()==this&&!QApplication::activePopupWidget()&&!isActiveWindow())activateWindow();
+        tableEditor->focusCell(bulkIssue->row,bulkIssue->key);
+    }
+    void showBulkIssue(const scenarios::FieldLiteralError& e,const QString& snapshot) {
+        const auto name=QString::fromStdString(e.field.name);
+        const auto key=e.field.role=="control"?name:"pin."+name;
+        const auto column=tableEditor?tableEditor->fieldColumn(key):-1;
+        QString range;
+        if(e.decimalMaximum)range=QString("十进制 %1 至 %2").arg(key=="repeat"?1:0).arg(qulonglong(*e.decimalMaximum));
+        else if(e.field.width){
+            const auto w=e.field.width;
+            if(e.field.signed_value)range=QString("有符号 %1 位，数值 -%2 至 %3；非负十六/二进制位型 0 至 %4")
+                .arg(w).arg(hexPower(w-1),hexMaximum(w-1),hexMaximum(w));
+            else range=QString("无符号 %1 位，0 至 %2").arg(w).arg(hexMaximum(w));
+        }
+        auto description=QString("整批未修改 · 第 %1 行 · 字段 %2").arg(e.line).arg(key);
+        if(column>0)description+=QString("（第 %1 列）").arg(column+1);
+        description+=" · 值不合法";
+        if(!range.isEmpty())description+="\n允许范围："+range;
+        bulkIssue=BulkIssue{e.line,key,snapshot,seed->text(),description};
+        status->setWordWrap(true);
+        status->setText(description);
+        status->setToolTip(description+"\n"+QString::fromUtf8(e.what()));
+        status->setAccessibleDescription(status->toolTip());
+        if(bulkLocateError)bulkLocateError->setVisible(tableMode()&&column>0&&e.line);
+        // Resolve the footer's new wrapping/locator geometry before scrolling
+        // the real table. No source or undo stack mutation occurs here.
+        if(layout())layout()->activate();
+        locateBulkIssue();
+    }
     void syncBulk() {
         if(!tableEditor)return;
         // The static grid never rewrites physical event programs.
@@ -136,8 +193,11 @@ class ScenarioEditor final : public QDialog {
             editorTabs->setTabEnabled(1,writable);
         }
         if(tableMode())tableEditor->setSource(sourceText());
+        if(bulkLocateError)bulkLocateError->setVisible(writable&&tableMode()&&bulkIssue&&bulkIssue->row&&
+            tableEditor->fieldColumn(bulkIssue->key)>0&&bulkIssue->snapshot==sourceText()&&bulkIssue->seed==seed->text());
     }
     bool commitBulk(const QString& snapshot,const QString& candidate) {
+        clearBulkIssue();
         if(!canonical||pending||waveReview||dynamicSource()||!tableMode()||snapshot!=sourceText()){
             status->setText("场景或选区已变化；整批未修改，请重新选择。");return false;
         }
@@ -152,18 +212,22 @@ class ScenarioEditor final : public QDialog {
         try {
             compiled=std::make_shared<scenarios::Bundle>(scenarios::compile(sv::path_from_utf8(projectRoot.toUtf8().toStdString()),
                 data.toStdString(),seed->text().toUtf8().toStdString()));
+        }catch(const scenarios::FieldLiteralError& e){
+            showBulkIssue(e,snapshot);return false;
         }catch(const std::exception& e){
             status->setText("整批未修改  ·  "+QString::fromUtf8(e.what()));return false;
         }
-        if(candidate==snapshot)return true;
-        QTextCursor edit(source->document());
-        edit.beginEditBlock();edit.select(QTextCursor::Document);edit.insertText(candidate);edit.endEditBlock();
+        if(candidate!=snapshot){
+            QTextCursor edit(source->document());
+            edit.beginEditBlock();edit.select(QTextCursor::Document);edit.insertText(candidate);edit.endEditBlock();
+        }
         // textChanged synchronizes both projections and invalidates prior
         // compilation. Publish the already-checked candidate in this event,
         // rather than compiling a second, possibly different snapshot.
         debounce.stop();errorLine=0;
         showPacked(compiled->memh);
-        status->setText(QString("整批已应用  ·  %1 拍  ·  每拍 %2 位  ·  一次撤销")
+        status->setText(QString(candidate==snapshot?"原值校验通过 · %1 拍 · 每拍 %2 位 · 未新增撤销":
+            "整批已应用  ·  %1 拍  ·  每拍 %2 位  ·  一次撤销")
             .arg(compiled->layout.at("total_cycles").get<unsigned>())
             .arg(compiled->layout.at("word_bits").get<unsigned>()));
         boundProduct=std::move(compiled);if(waveEditor)waveEditor->setProduct(boundProduct);exportButton->setEnabled(true);
@@ -241,6 +305,7 @@ class ScenarioEditor final : public QDialog {
         syncBulk();
         if(dirty&&waveEditor){waveEditor->clear();boundProduct.reset();exportButton->setEnabled(false);}
         if (dirty) {
+            clearBulkIssue();
             debounce.stop();
             preview->clear();
             status->setText("字段尚未应用，请应用到当前行或放弃修改");
@@ -501,6 +566,7 @@ class ScenarioEditor final : public QDialog {
         status->setText("已导出 "+QString::number(data.count('\n'))+" 拍  ·  "+file);
     }
     void invalidate() {
+        clearBulkIssue();
         boundProduct.reset();if(waveEditor)waveEditor->clear();
         if(waveReview)setWaveReview(false);
         exportButton->setEnabled(false);
@@ -512,6 +578,7 @@ class ScenarioEditor final : public QDialog {
     }
     QByteArray validate(bool locate) {
         if(pending||waveReview)return {};
+        if(locate)clearBulkIssue();
         boundProduct.reset();if(waveEditor)waveEditor->clear();
         debounce.stop();
         exportButton->setEnabled(false);
@@ -679,7 +746,7 @@ public:
             editorTabs->addTab(source,"场景文本");
             tableEditor=new bulk::ScenarioTable(boundFields,
                 [this](const QString& snapshot,const QString& candidate){return commitBulk(snapshot,candidate);},
-                [this](const QString& issue){status->setText(issue);},
+                [this](const QString& issue){clearBulkIssue();status->setText(issue);},
                 [this]{source->undo();},[this]{source->redo();},editorTabs);
             editorTabs->addTab(tableEditor,"表格批量编辑");
             waveEditor=new ScenarioWavePanel(sv::path_from_utf8(root.toUtf8().toStdString()),
@@ -710,10 +777,18 @@ public:
         status->setTextInteractionFlags(Qt::TextSelectableByMouse);
         status->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
         footer->addWidget(status,1);
+        bulkLocateError=button(footer,"scenarioBulkLocateError","定位错误字段",[this]{locateBulkIssue();});
+        bulkLocateError->setVisible(false);
         button(footer,"scenarioClose","关闭",&ScenarioEditor::reject);
         debounce.setSingleShot(true);
         debounce.setInterval(180);
-        connect(&debounce,&QTimer::timeout,this,[this]{validate(false);});
+        connect(&debounce,&QTimer::timeout,this,[this]{
+            validate(false);
+            // A validation of the original source may have been queued
+            // before the rejected paste. Keep the rejected proposal's
+            // precise diagnostic visible while refreshing its old preview.
+            if(bulkIssue)status->setText(bulkIssue->description);
+        });
         connect(source->document(),&QTextDocument::modificationChanged,this,&QWidget::setWindowModified);
         connect(source,&QPlainTextEdit::textChanged,this,&ScenarioEditor::invalidate);
         connect(width,&QSpinBox::valueChanged,this,&ScenarioEditor::invalidate);

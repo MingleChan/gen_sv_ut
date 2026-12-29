@@ -1,0 +1,1 @@
+UX04-02: actual exact ef97d0e, successful 100 by 2 bulk paste, one undo, invalid batch leaves no residual and physically focuses visible field/row with full 129-bit range. Independent audit PASS. Detailed raw privately retained.

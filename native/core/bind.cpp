@@ -1,5 +1,6 @@
 #include "core/bind.hpp"
 #include "core/port_catalog.hpp"
+#include "core/project.hpp"
 #include "core/sv_text.hpp"
 #include "core/transaction.hpp"
 #include "third_party/json.hpp"
@@ -80,14 +81,21 @@ std::optional<int> decimal(View text) {
 std::optional<int> bound(View expr, const Params& params, bool& used_param) {
     expr = sv::trim(expr);
     if (auto value = decimal(expr)) return value;
-    auto sign = expr.find_first_of("+-");
-    const auto it = params.find(sv::trim(expr.substr(0, sign)));
-    if (it == params.end()) return {};
-    used_param = true;
-    if (sign == View::npos) return it->second;
-    auto offset = decimal(expr.substr(sign + 1));
-    if (!offset || *offset < 0) return {};
-    std::int64_t result = it->second;
+    // Macro expansion can produce a literal bound such as "13-1".
+    // Match canonical IR's bounded decimal +/- decimal arithmetic, without
+    // inventing an arbitrary expression evaluator or treating unknown as 1.
+    const auto sign = expr.find_first_of("+-",1);
+    const auto lhs=sv::trim(expr.substr(0, sign));
+    auto base=decimal(lhs);
+    if(!base){
+        const auto it=params.find(lhs);
+        if(it==params.end())return {};
+        used_param=true;base=it->second;
+    }
+    if(sign==View::npos)return base;
+    auto offset=decimal(expr.substr(sign+1));
+    if(!offset||*offset<0)return {};
+    std::int64_t result=*base;
     result += expr[sign] == '-' ? -*offset : *offset;
     if (result < std::numeric_limits<int>::min() || result > std::numeric_limits<int>::max()) return {};
     return static_cast<int>(result);
@@ -458,6 +466,9 @@ Json analyze(const Json& state, Json config) {
 }
 } // namespace
 
+nlohmann::json inspect_bindings(const DutInfo& dut,nlohmann::json choices) {
+    return analyze(nlohmann::json::parse(state_json(dut,"",{})),std::move(choices));
+}
 int bind_cli(const std::vector<std::string>& args) {
     try {
         if (args.size() == 2 && args[0] == "bind" && (args[1] == "-h" || args[1] == "--help")) {

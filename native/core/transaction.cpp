@@ -355,6 +355,9 @@ fs::path ProjectTree::commit(bool backup, const Checkpoint& checkpoint) const {
     for (const auto& [key, next] : changes_) if (key != state_file) stage(key, next);
     if (changes_.contains(state_file)) stage(state_file, changes_.at(state_file));
     verify();
+    // Optional optimistic external-dependency gate at the last publish edge,
+    // after staging all bytes but before any output project is installed.
+    if (!exists_) step("publish", "");
     if (!exists_ && install(pending, root_, true)) return {};
     if (exists_) previous.claim(saved);
 

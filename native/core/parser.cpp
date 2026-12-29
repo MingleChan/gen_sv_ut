@@ -212,6 +212,37 @@ void detect_pins(DutInfo& dut, const ParseOptions& options) {
 }
 } // namespace
 
+std::vector<ModuleCandidate> module_candidates(
+    const std::vector<std::filesystem::path>& sources, const ParseOptions& options) {
+    // Preprocess using exactly the reviewed options; don't search file names
+    // or use a separate regex parser with different include/macro semantics.
+    std::vector<ModuleCandidate> result;
+    std::unordered_map<std::string, std::size_t> index;
+    std::vector<std::string> contents;
+    for (const auto& file : sources) {
+        auto source = preprocess(file, options);
+        for (const auto& m : modules_in(source, file)) {
+            auto name=std::string(m.name);
+            if (!index.emplace(name,result.size()).second)
+                throw ParseError("Duplicate module '"+name+"' across ordered RTL sources: "+utf8(file));
+            result.push_back({std::move(name),file,false});
+            // Only scan module contents, not file/module names or comments.
+            contents.emplace_back(module_contents(source,m,file));
+        }
+    }
+    if (result.empty()) throw ParseError("No module found in ordered RTL list. Check -I and -D.");
+    for (const auto& body : contents) {
+        std::size_t pos=0;
+        while(pos<body.size()) {
+            const auto tok=next_identifier(body,pos);
+            const auto it=index.find(std::string(tok));
+            if(it!=index.end()&&is_instance(body,pos))
+                result[it->second].referenced=true;
+        }
+    }
+    return result;
+}
+
 DutInfo parse_file(const std::filesystem::path& file, const ParseOptions& options) {
     const auto source = preprocess(file, options);
     const auto top = select_top(source, file, options.top_module);

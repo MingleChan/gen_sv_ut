@@ -25,5 +25,16 @@ public:
 // Each call creates an independent macro table. Include files share it with the root.
 std::string preprocess(const std::filesystem::path& file, const ParseOptions& options = {});
 DutInfo parse_file(const std::filesystem::path& file, const ParseOptions& options = {});
+// Read-only declaration/instance inventory across an ordered source list.
+// "referenced" records a statically recognized module instance, not simulator
+// elaboration. Multiple unreferenced candidates must be selected explicitly.
+struct ModuleCandidate {
+    std::string name;
+    std::filesystem::path source;
+    bool referenced=false;
+};
+std::vector<ModuleCandidate> module_candidates(
+    const std::vector<std::filesystem::path>& sources, const ParseOptions& options);
+
 
 } // namespace svut

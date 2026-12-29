@@ -38,7 +38,7 @@ string load_bytes(const fs::path& p,std::size_t limit){
     string s((std::istreambuf_iterator<char>(f)),{});if(f.bad()||s.size()>limit)bad("incomplete/oversized read: "+sv::utf8(p));return s;
 }
 Word mask(unsigned w){return ~Word{}>>(scenario::max_width-w);}
-Word value(V text,const Field& field){
+Word value(V text,const Field& field)try{
     if(text.empty())bad("empty operand: "+field.name);
     bool neg=text.starts_with('-');if(neg){if(!field.signed_value)bad("negative value on unsigned input "+field.name);text.remove_prefix(1);}
     unsigned base=10;
@@ -58,7 +58,7 @@ Word value(V text,const Field& field){
     if(field.signed_value&&(base==10||neg)&&n[field.width-1]&&(!neg||n.count()!=1))bad("signed value out of range: "+field.name);
     if(neg&&n.any()){bool first=false;for(unsigned i=0;i<field.width;++i){if(first)n.flip(i);else first=n[i];}}
     return n;
-}
+}catch(const std::invalid_argument& e){throw FieldLiteralError(e.what(),field);}
 Word sample(V operand,const Field& f,unsigned i,std::mt19937_64& rng){
     if(operand=="rand"){Word n;for(unsigned bit=0;bit<f.width;bit+=64)n|=Word(rng())<<bit;return n&mask(f.width);}
     if(operand=="walk1"||operand=="walk0")return scenario::pattern(f.width,operand,i%f.width);
@@ -244,10 +244,17 @@ Bundle compile(const fs::path& project,V source,V seed){
         try{
             if(line.size()>4096)bad("statement exceeds 4096 bytes");auto p=parse_statement(line,b);
             auto get=[&](V key,V fallback)->V{auto it=p.fields.find(string(key));return it==p.fields.end()?fallback:V(it->second);};
-            auto repeat=decimal(get("repeat","1"),"repeat",max_cycles),idle=decimal(get("idle","0"),"idle",max_cycles);
+            auto control=[&](V key,V fallback,std::uint64_t maximum){
+                try {return decimal(get(key,fallback),key,maximum);}
+                catch(const std::invalid_argument& e){
+                    throw FieldLiteralError(e.what(),Field{string(key),{},"control",0,0,false},0,maximum);
+                }
+            };
+            auto repeat=control("repeat","1",max_cycles),idle=control("idle","0",max_cycles);
             bool pause=p.fields.size()==1&&p.fields.contains("idle");
-            if(!repeat||(pause&&!idle)||(p.fields.contains("repeat")&&p.fields.size()==1+p.fields.count("idle")))bad("invalid repeat/idle statement");
-            auto reset=decimal(get("reset","0"),"reset",1),active=decimal(get("active",reset||pause?"0":"1"),"active",1),wait=decimal(get("wait","0"),"wait",65535);
+            if(!repeat)throw FieldLiteralError("invalid repeat/idle statement",Field{"repeat",{},"control",0,0,false},0,max_cycles);
+            if((pause&&!idle)||(p.fields.contains("repeat")&&p.fields.size()==1+p.fields.count("idle")))bad("invalid repeat/idle statement");
+            auto reset=control("reset","0",1),active=control("active",reset||pause?"0":"1",1),wait=control("wait","0",65535);
             if(reset&&(active||wait))bad("reset cannot own active or wait cycle");
             if(wait&&(b.layout.at("handshake").at("mode")=="fixed_latency"||!active||reset))bad("wait needs an active elastic request");
             if(wait&&wait>b.layout.at("handshake").value("wait_ready",0u))bad("wait exceeds protocol timeout");
@@ -266,6 +273,8 @@ Bundle compile(const fs::path& project,V source,V seed){
                     if(f&&bits[f->offset])for(auto tag:{"request_epoch","request_seq"}){auto actual=b.layout.at("handshake").at(tag);if(!actual.is_string()||!p.fields.contains(field_key(actual.get<string>())))bad("tagged request must explicitly supply epoch and seq");}
                 }
                 emit(result.memh,b.width,bits,hash);++cycles;tick_budget+=static_cast<unsigned>((wait+1));previous_reset=reset;for(unsigned j=0;j<idle;++j)emit_idle();}
+        }catch(const FieldLiteralError& e){
+            throw FieldLiteralError("line "+std::to_string(row)+": "+e.what(),e.field,row,e.decimalMaximum);
         }catch(const std::invalid_argument& e){bad("line "+std::to_string(row)+": "+e.what());}
     }
     if(!cycles)bad("empty scenario");result.layout=std::move(b.layout);

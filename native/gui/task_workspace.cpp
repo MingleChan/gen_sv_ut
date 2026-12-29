@@ -30,15 +30,30 @@ TaskWorkspace::TaskWorkspace(QWidget* parent):QWidget(parent){
     expand=new QPushButton("选择详情");expand->setObjectName("workspaceSelectionDetails");
     expand->setAutoDefault(false);expand->setCheckable(true);expand->setMaximumHeight(27);row->addWidget(expand);
     layout->addLayout(row);
-    details=new QLabel;details->setObjectName("workspaceSelectionText");details->setTextFormat(Qt::PlainText);
-    details->setWordWrap(true);details->setTextInteractionFlags(Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard);
-    details->setAccessibleName("完整共享选择身份和实际采集范围");
+    details=new QPlainTextEdit;details->setObjectName("workspaceSelectionText");
+    details->setReadOnly(true);
+    details->setTextInteractionFlags(Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard);
+    details->setTabChangesFocus(true);
+    details->setLineWrapMode(QPlainTextEdit::WidgetWidth);
+    details->setWordWrapMode(QTextOption::WrapAnywhere);
+    details->setAccessibleName("完整工程路径、共享选择身份和实际采集范围");
+    details->setFocusPolicy(Qt::StrongFocus);
+    // A long path or wide failure identity remains fully readable/copyable,
+    // without expanding the whole strip beyond a compact viewport.
+    details->setFixedHeight(90);details->setMinimumWidth(0);
+    details->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
     layout->addWidget(details);details->hide();
     connect(expand,&QPushButton::toggled,details,&QWidget::setVisible);
     lastPages=defaults;setStage(0,Overview);refresh();
 }
 // Auxiliary workflow controls share the original one-line strip. The
 // detailed panel contributes height only when the user explicitly opens it.
+bool TaskWorkspace::dismissDetails(){
+    if(!expand->isChecked()||!details->isVisible())return false;
+    expand->setChecked(false);
+    if(expand->isVisible()&&expand->isEnabled())expand->setFocus(Qt::ShortcutFocusReason);
+    return true;
+}
 void TaskWorkspace::mountAccessory(QWidget* compact,QWidget* expanded){
     auto* vertical=qobject_cast<QVBoxLayout*>(layout());
     auto* row=vertical&&vertical->count()?qobject_cast<QHBoxLayout*>(vertical->itemAt(0)->layout()):nullptr;
@@ -232,8 +247,13 @@ void TaskWorkspace::refresh(){
         .arg(shown(get("domain")),shown(get("epoch")),shown(get("channel")),shown(get("transaction")))
         .arg(shown(get("beat")),shown(get("field")),shown(get("eventSeq")),shown(get("tick")))
         .arg(shown(get("timeFs")),shown(get("windowFirst")),shown(get("windowLast")));
+    if(!project.isEmpty())fullText.prepend("完整工程路径 "+project+"\n");
     summary->setProperty("workspaceShort",project.isEmpty()?QString("未打开工程"):shortText);
-    summary->setToolTip("<pre>"+fullText.toHtmlEscaped()+"</pre>");summary->setAccessibleDescription(fullText);details->setText(fullText);elide();QTimer::singleShot(0,this,[this]{elide();});
+    summary->setToolTip("<pre>"+fullText.toHtmlEscaped()+"</pre>");summary->setAccessibleDescription(fullText);
+    // Do not reset cursor, selection or scroll position on a background
+    // refresh with the same actual identity.
+    if(details->toPlainText()!=fullText){details->setPlainText(fullText);details->setAccessibleDescription(fullText);}
+    elide();QTimer::singleShot(0,this,[this]{elide();});
 }
 void TaskWorkspace::elide(){
     const auto source=summary->property("workspaceShort").toString();

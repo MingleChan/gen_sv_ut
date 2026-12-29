@@ -1,0 +1,1 @@
+This publication contains software source, necessary test/build scripts, and concise verified acceptance status. Detailed execution artifacts and screenshots are retained as private deliverables. Original exact accepted evidence tree: 630705784f787bcdc81171dbb13a817f9b98e7ef.

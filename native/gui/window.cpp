@@ -129,6 +129,53 @@ protected:
     }
 };
 
+// Focused content can sit inside both an evidence scrollbar and the
+// outer compact history pane. Expose inner-to-outer, not only the first
+// scroll area: otherwise the actual keyboard caret remains off-screen.
+void exposeTaskControl(QWidget* focused){
+    if(!focused||!focused->isVisible())return;
+    for(auto* p=focused->parentWidget();p;p=p->parentWidget())
+        if(auto* scroll=qobject_cast<QScrollArea*>(p);scroll&&scroll->widget()&&
+           (scroll->widget()==focused||scroll->widget()->isAncestorOf(focused)))
+            scroll->ensureWidgetVisible(focused,4,6);
+}
+
+// Observe actual keyboard input in this one Studio window. Native dialogs,
+// popup menus, text editing and grid delegates keep their own Escape keys.
+class StudioTaskKeys final : public QObject {
+    QPointer<QWidget> owner;
+    std::function<bool(QWidget*)> escape;
+public:
+    StudioTaskKeys(QWidget* w,std::function<bool(QWidget*)> dismiss):QObject(w),owner(w),escape(std::move(dismiss)){
+        qApp->installEventFilter(this);
+    }
+protected:
+    bool eventFilter(QObject* watched,QEvent* e)override{
+        auto* target=qobject_cast<QWidget*>(watched);
+        if(!owner||!target||target->window()!=owner||!owner->isVisible()||
+           QApplication::activeWindow()!=owner||QApplication::activePopupWidget()||QApplication::activeModalWidget())return false;
+        if(e->type()==QEvent::KeyPress){
+            auto* k=static_cast<QKeyEvent*>(e);
+            if(k->key()==Qt::Key_Escape&&!k->modifiers()&&escape(target)){
+                k->accept();return true;
+            }
+        }else if(e->type()==QEvent::FocusIn){
+            const auto why=static_cast<QFocusEvent*>(e)->reason();
+            if(why!=Qt::TabFocusReason&&why!=Qt::BacktabFocusReason&&why!=Qt::ShortcutFocusReason)return false;
+            // A focused control in a short nested form must actually be in
+            // view. Let Qt settle the new layout first; never move focus
+            // or scroll another, unrelated window.
+            QPointer<QWidget> focused(target);
+            QTimer::singleShot(0,this,[this,focused]{
+                if(!owner||!focused||QApplication::focusWidget()!=focused||
+                   QApplication::activeWindow()!=owner||!focused->isVisibleTo(owner))return;
+                exposeTaskControl(focused);
+            });
+        }
+        return false;
+    }
+};
+
 class TableFilter final : public QLineEdit {
 public:
     std::function<void()> escape;
@@ -627,6 +674,7 @@ public:
 Window::Window() {
     setWindowTitle("SVUT Studio  ·  验证工作台[*]");
     new StudioMouseActivation(this);
+    new StudioTaskKeys(this,[this](QWidget* focus){return dismissTaskContext(focus);});
     setMinimumSize(780,460);
     sizeForScreen(*this,1760,1020);
     auto shell=new QWidget;
@@ -699,6 +747,7 @@ Window::Window() {
         } else collapsed=!collapsed;
         updateLayout();
         if(keyboard&&nav->isVisible())nav->setFocus(Qt::ShortcutFocusReason);
+        else if(keyboard)restoreTaskFocus(Qt::ShortcutFocusReason);
     };
     connect(fold,&QPushButton::clicked,this,[foldRail]{foldRail(false);});
     connect(new QShortcut(QKeySequence("Ctrl+B"),this),&QShortcut::activated,this,[foldRail]{foldRail(true);});
@@ -1581,15 +1630,7 @@ Window::Window() {
         if(closeDrawer){
             narrowNavOpen=false;updateLayout();
             if(QApplication::activeWindow()==this&&!QApplication::activeModalWidget()&&!QApplication::activePopupWidget()){
-                QWidget* next=nullptr;
-                if(currentPage()==Overview){
-                    next=overview->primaryAction();
-                    if(!next->isVisible())next=overview->createButton;
-                }else if(currentPage()==History&&runHistory)next=runHistory->findChild<QWidget*>("runHistoryList");
-                else if(currentPage()==Regression&&runPage)
-                    next=runPage->findChild<QWidget*>(busy?"cancel":"target");
-                else if(table&&table->isVisible())next=table;
-                if(next&&next->isVisible()&&next->isEnabled())next->setFocus(Qt::MouseFocusReason);
+                restoreTaskFocus(Qt::MouseFocusReason);
             }
         }else if(nav->isVisible()&&QApplication::activeWindow()==this&&
                  !QApplication::activeModalWidget()&&!QApplication::activePopupWidget()&&!QApplication::focusWidget())
@@ -1660,6 +1701,82 @@ int Window::currentPage() const {
     return row<0 || !nav->currentItem() ? -1 : nav->currentItem()->data(Qt::UserRole).toInt();
 }
 
+void Window::restoreTaskFocus(Qt::FocusReason reason){
+    if(!isVisible()||QApplication::activeWindow()!=this||
+       QApplication::activeModalWidget()||QApplication::activePopupWidget())return;
+    const auto usable=[this](QWidget* w){
+        return w&&w->window()==this&&w->isVisibleTo(this)&&w->isEnabled()&&w->focusPolicy()!=Qt::NoFocus;
+    };
+    QWidget* next=nullptr;
+    if(currentPage()==Overview){
+        next=overview?overview->primaryAction():nullptr;
+        if(!usable(next)&&overview)next=overview->createButton;
+        if(!usable(next)&&overview)next=overview->openButton;
+    }else if(currentPage()==History&&runHistory)
+        next=runHistory->findChild<QWidget*>("runHistoryList");
+    else if(currentPage()==Regression){
+        if(taskWorkspace&&taskWorkspace->stage()==5&&coverageTabs&&coverageTabs->isVisible())
+            next=coverageTabs->tabBar();
+        else if(runPage){
+            // Normal and historical Run use the single real primary. If
+            // validation blocks it, focus an actual visible scope/control
+            // rather than a hidden legacy target.
+            next=runPage->findChild<QWidget*>(busy?"cancel":"start");
+            if(!usable(next))next=runPage->findChild<QWidget*>("target");
+            if(!usable(next))next=runPage->findChild<QWidget*>("launchSingle");
+            if(!usable(next))next=runPage->findChild<QWidget*>("backendQuickToggle");
+        }
+    }else if(table&&table->isVisible())next=table;
+    if(!usable(next)&&advancedPanel&&advancedDock){
+        for(auto* child:advancedPanel->findChildren<QWidget*>())if(usable(child)){next=child;break;}
+    }
+    if(!usable(next)&&usable(nav))next=nav;
+    if(!usable(next)&&usable(zoneActions))next=zoneActions;
+    if(!usable(next)&&taskWorkspace)next=taskWorkspace->findChild<QPushButton*>("workspaceSelectionDetails");
+    if(!usable(next)&&usable(foldNav))next=foldNav;
+    if(!usable(next)&&usable(cmdTrigger))next=cmdTrigger;
+    if(usable(next))next->setFocus(reason);
+}
+
+bool Window::dismissTaskContext(QWidget* focus){
+    if(!focus||!nav||!taskWorkspace)return false;
+    // A local editor owns its own Esc, including completion and draft
+    // cancellation. Never discard a pending input to leave a task.
+    for(auto* w=focus;w&&w!=this;w=w->parentWidget()){
+        if(auto* line=qobject_cast<QLineEdit*>(w);line&&!line->isReadOnly())return false;
+        if(auto* plain=qobject_cast<QPlainTextEdit*>(w);plain&&!plain->isReadOnly())return false;
+        if(auto* rich=qobject_cast<QTextEdit*>(w);rich&&!rich->isReadOnly())return false;
+        if(qobject_cast<QAbstractSpinBox*>(w)||qobject_cast<QComboBox*>(w))return false;
+        if(auto* grid=dynamic_cast<Grid*>(w);grid&&grid->editing())return false;
+    }
+    if(taskWorkspace->dismissDetails())return true;
+    if(auto* toggle=taskWorkspace->findChild<QPushButton*>("hotReverifyToggle");
+       toggle&&toggle->isVisible()&&toggle->isChecked()&&hotReverify&&hotReverify->isVisible()){
+        // Closing this presentation does not stop a worker or change the
+        // pinned original run. Its compact status remains available.
+        toggle->setChecked(false);toggle->setFocus(Qt::ShortcutFocusReason);return true;
+    }
+    if(advancedPanel){
+        if(busy){report("当前任务仍在执行；请先在此查看进度或停止。");return true;}
+        closeAdvancedPanel(true);restoreTaskFocus(Qt::ShortcutFocusReason);return true;
+    }
+    if(width()<1050&&narrowNavOpen){
+        narrowNavOpen=false;narrowKeyboardRail=false;updateLayout();
+        restoreTaskFocus(Qt::ShortcutFocusReason);return true;
+    }
+    // Return only from an explicitly Overview-originated result path in
+    // the same project. This is navigation, not replay or re-selection.
+    const bool resultPage=currentPage()==History||
+        (currentPage()==Regression&&taskWorkspace->stage()==5);
+    if(resultPage&&!root.isEmpty()&&overviewReturnRoot==root){
+        if(!finishPageEditor())return true;
+        selectPage(Overview);
+        if(currentPage()==Overview)restoreTaskFocus(Qt::ShortcutFocusReason);
+        return true;
+    }
+    return false;
+}
+
 bool Window::finishPageEditor(){
     auto* grid=dynamic_cast<Grid*>(table);
     if(!grid||!grid->editing())return true;
@@ -1720,6 +1837,9 @@ void Window::selectWorkspaceStage(int stage){
     if(stage==4)taskWorkspace->activateSource("history");
     else if(stage==3||stage==5)taskWorkspace->activateSource("run");
     taskWorkspace->setCoverageEnabled(!busy);
+    auto* focused=QApplication::focusWidget();
+    if(!focused||focused->window()!=this||!focused->isVisibleTo(this))
+        restoreTaskFocus(Qt::ShortcutFocusReason);
 }
 void Window::configureWorkspaceCoverage(){
     if(!taskWorkspace||taskWorkspace->stage()!=5||root.isEmpty()||busy||currentPage()!=Regression||!runPage)return;
@@ -1734,6 +1854,7 @@ void Window::configureWorkspaceCoverage(){
     }
 }
 void Window::resetWorkspaceProject(){
+    overviewReturnRoot.clear();
     if(taskWorkspace)taskWorkspace->resetProject(root);
     // Destroy previous project's Run/History and their cancellable workers
     // now, not merely the next time the Run page is opened.
@@ -2329,9 +2450,15 @@ public:
             const auto note=QString("已定位经核对的原日志第 %1 行。原始时间轴未采集时，不推断失败拍或波形。")
                 .arg(originalLine+1);
             evidenceNote->setText(note);evidenceNote->setToolTip(note.toHtmlEscaped());
-            for(auto* p=evidence->parentWidget();p;p=p->parentWidget())
-                if(auto* scroll=qobject_cast<QScrollArea*>(p)){scroll->ensureWidgetVisible(evidence,4,8);break;}
-            evidence->setFocus();
+            exposeTaskControl(evidence);
+            evidence->setFocus(Qt::ShortcutFocusReason);
+            // A just-opened detail tab can still be resizing its nested
+            // splitters. Only reveal the same actual focused proof after
+            // layout settles, never reselect or steal later keyboard input.
+            QPointer<QWidget> original(evidence);
+            QTimer::singleShot(0,this,[original]{
+                if(original&&QApplication::focusWidget()==original)exposeTaskControl(original);
+            });
             return true;
         }
         // Structured evidence may still be indexing. Reuse its real first
@@ -2536,6 +2663,12 @@ private:
         auto* result=new QPlainTextEdit;
         result->setObjectName(name);
         result->setReadOnly(true);
+        // Read-only must not mean mouse-only. Qt otherwise may scroll
+        // on End instead of moving the original text cursor, leaving a
+        // wide EXPECTED/ACTUAL value unreachable by the keyboard.
+        result->setTextInteractionFlags(Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard);
+        result->setFocusPolicy(Qt::StrongFocus);
+        result->setTabChangesFocus(true);
         result->setLineWrapMode(QPlainTextEdit::NoWrap);
         result->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
         result->setMinimumHeight(82);
@@ -3397,15 +3530,21 @@ void Window::showRunSurface(int page) {
             [this](const HistoryIntent& intent) {
                 if (busy || intent.pair.first.isEmpty() || intent.pair.second.isEmpty()) return;
                 dispatchRun({intent.pair.first},false,false);
-                if (currentPage()!=Regression || !runPage) return;
+                if(currentPage()!=Regression||!runPage||runRoot!=root||!runPage->isVisibleTo(this))return;
                 stageHistoryRun(runPage,intent);
                 report(intent.exact?"已带入原始配置，尚未启动。":"已带入用例与种子，将按当前工程运行，尚未启动。");
+                auto* f=QApplication::focusWidget();
+                if(!f||f->window()!=this||!f->isVisibleTo(this)||!f->isEnabled())
+                    restoreTaskFocus(Qt::ShortcutFocusReason);
             },[this](const HistoryGroupIntent& intent) {
                 if(busy || intent.pairs.isEmpty()) return;
                 dispatchRun({intent.pairs.first().first},false,false);
-                if(currentPage()!=Regression || !runPage) return;
+                if(currentPage()!=Regression||!runPage||runRoot!=root||!runPage->isVisibleTo(this))return;
                 stageHistoryGroup(runPage,intent);
                 report(QString("已准备完整分组 %1 项，尚未启动。").arg(intent.pairs.size()));
+                auto* f=QApplication::focusWidget();
+                if(!f||f->window()!=this||!f->isVisibleTo(this)||!f->isEnabled())
+                    restoreTaskFocus(Qt::ShortcutFocusReason);
             },[this]{selectPage(Regression);});
         pageLayout->addWidget(runHistory,1);
         if(taskWorkspace)if(auto* evidence=dynamic_cast<EventEvidencePanel*>(runHistory->findChild<QWidget*>("eventEvidencePanel")))
@@ -3448,8 +3587,18 @@ void Window::dispatchRun(const QStringList& registeredNames,bool regression,bool
     if (busy || root.isEmpty() || registeredNames.empty()) return;
     if (auto widget=focusWidget()) widget->clearFocus();
     selectPage(Regression);
-    if (!runPage || runRoot!=root) showRunSurface(Regression);
+    // Navigation may refuse to leave an invalid live editor. Never dispatch
+    // through a cached hidden Run owner for the previous page/project.
+    if(currentPage()!=Regression)return;
+    if(!runPage||runRoot!=root||!runPage->isVisibleTo(this))showRunSurface(Regression);
+    if(!runPage||runRoot!=root||!runPage->isVisibleTo(this))return;
     dispatchRunPage(runPage,registeredNames,regression,launch);
+    // A keyboard-activated historical row or case action just hid the old
+    // focused control. Keep focus on the actual current run surface; this
+    // neither stages extra parameters nor triggers the primary.
+    auto* f=QApplication::focusWidget();
+    if(!f||f->window()!=this||!f->isVisibleTo(this)||!f->isEnabled())
+        restoreTaskFocus(Qt::ShortcutFocusReason);
 }
 
 void Window::showPage(int page) {
@@ -3462,6 +3611,8 @@ void Window::showPage(int page) {
         taskWorkspace->setStage(stage,page);
         taskWorkspace->setCoverageEnabled(!busy);
     }
+    if(page!=History&&(page!=Regression||!taskWorkspace||taskWorkspace->stage()!=5))
+        overviewReturnRoot.clear();
     closeAdvancedPanel(false);
     clearDeletion();
     restoreRunSurface();
@@ -4949,7 +5100,7 @@ void Window::showShortcutsDialog() {
         {"Ctrl+Shift+D","切换标准 / 紧凑行高密度"},
         {"Enter","在输入采样条件或首拍条件输入框中直接应用当前修改"},
         {"F5","重新读取磁盘工程状态"},
-        {"Esc","关闭当前弹窗或清空筛选"}
+        {"Esc","关闭当前弹窗或详情、清空筛选；从概览打开的结果返回概览"}
     };
     for (const auto& [k,desc]:rows) new QTreeWidgetItem(tree,{k,desc});
     layout->addWidget(tree,1);
@@ -4963,6 +5114,7 @@ void Window::showShortcutsDialog() {
 #include "gui/window_actions.inc"
 
 void Window::openCommandPalette() {
+    QPointer<QWidget> previousFocus=QApplication::focusWidget();
     struct Entry {
         QString label, group, search;
         std::function<void()> run;
@@ -5166,11 +5318,12 @@ void Window::openCommandPalette() {
     // unwound, so subsequent global keyboard commands remain usable.
     if(isVisible()&&!QApplication::activeModalWidget()){
         if(!isActiveWindow())activateWindow();
-        auto* focus=focusWidget();
-        if(!focus||!focus->isVisible()||focus->window()!=this){
-            if(nav->isVisible()&&nav->isEnabled())nav->setFocus(Qt::ShortcutFocusReason);
-            else if(zoneActions&&zoneActions->isVisible())zoneActions->setFocus(Qt::ShortcutFocusReason);
-            else cmdTrigger->setFocus(Qt::ShortcutFocusReason);
+        if(result!=QDialog::Accepted&&previousFocus&&previousFocus->window()==this&&
+           previousFocus->isVisibleTo(this)&&previousFocus->isEnabled())
+            previousFocus->setFocus(Qt::ShortcutFocusReason);
+        else{
+            auto* focus=focusWidget();
+            if(!focus||!focus->isVisible()||focus->window()!=this)restoreTaskFocus(Qt::ShortcutFocusReason);
         }
     }
 }

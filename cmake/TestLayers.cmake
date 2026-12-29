@@ -17,7 +17,7 @@ set(svut_studio_tests case_form rm_completion condition_isolation quick_config
     script_golden_ui_actual auxiliary_ledger auxiliary_studio auxiliary_form_ui
     burst_form_ui s12_studio_ui ai_privacy_actual ai_privacy_tls_actual multiclock_ui
     dpi_model_panel_ui p06_form_ui p08_studio_untagged p08_studio_tagged event_values_ui
-    action_routes ux01_action_contract ux02_navigation_contract ux03_overview_contract run_primary_budget task_workspace_zones task_workspace_ui bitfield_ui e01_entry_parity generic_scenario_editor hot_reverify
+    action_routes ux01_action_contract ux02_navigation_contract ux03_overview_contract ux04_bulk_contract ux04_keyboard_matrix on01_import_ui on01_import_readonly_ui on01_missing_tools_contract run_primary_budget task_workspace_zones task_workspace_ui bitfield_ui e01_entry_parity generic_scenario_editor hot_reverify hot_diagnostic_cap
     blueprint_early_ui validation_tools_ui validation_tools_ui_actual_s05
     validation_tools_ui_actual_f08 table_check_ui backend_quick_ui backend_quick_studio_parity
     project_ir_studio project_ir_formal_ui triage_studio_sparse triage_studio_large
@@ -144,6 +144,14 @@ set(svut_conditional_catalog
     "ux01_action_contract|UX01,U01|gui_linux"
     "ux02_navigation_contract|UX02,U01|gui_linux"
     "ux03_overview_contract|UX03,U04|gui_linux_icarus"
+    "hot_diagnostic_cap|UX03,E08|gui_unix_icarus"
+    "ux04_bulk_contract|UX04,U03|gui"
+    "ux04_keyboard_matrix|UX04,U02|gui_unix_python_icarus"
+    "on01_import_ui|ON01,I01,I02,I03|gui"
+    "on01_import_readonly_ui|ON01,I01|gui_unix"
+    "on01_missing_tools_contract|ON01,E04|gui_unix_icarus"
+    "on01_import_inspector|ON01,E06|python"
+    "on01_backend_preflight|ON01,E04|python_icarus"
     "run_primary_budget|UX03,U04|gui_unix"
     "task_workspace_zones|UX02,U01|gui"
     "task_workspace_ui|U01|gui"

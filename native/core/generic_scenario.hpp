@@ -1,7 +1,11 @@
 #pragma once
 #include "core/project_ir.hpp"
 #include "core/scenario.hpp"
+#include <cstdint>
 #include <filesystem>
+#include <optional>
+#include <stdexcept>
+#include <utility>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -16,6 +20,17 @@ struct Field {
     std::string name,port_id,role;
     unsigned width=0,offset=0;
     bool signed_value=false;
+};
+// In-memory diagnostic from the authoritative literal parser.  The existing
+// std::invalid_argument/CLI message is preserved verbatim; consumers need
+// not guess the physical source row, field, signedness or bounds from it.
+struct FieldLiteralError final : std::invalid_argument {
+    Field field;
+    unsigned line=0;
+    std::optional<std::uint64_t> decimalMaximum;
+    FieldLiteralError(std::string reason,Field value,unsigned row=0,
+                      std::optional<std::uint64_t> maximum=std::nullopt)
+        :std::invalid_argument(std::move(reason)),field(std::move(value)),line(row),decimalMaximum(maximum){}
 };
 // Transient editor metadata. It is deliberately not serialized: a scenario
 // artifact remains byte-identical to the existing CLI contract.

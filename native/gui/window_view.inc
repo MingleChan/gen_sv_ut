@@ -247,6 +247,7 @@ void Window::showPortPurposeMenu(const QString& pin,const QPoint& position) {
 
 bool Window::openOverviewResult(bool firstError){
     if(root.isEmpty()||busy)return false;
+    const auto origin=currentPage()==Overview?root:QString{};
     const auto facts=overviewFacts&&overviewFacts->key==overviewFactsIdentity()?overviewFacts:nullptr;
     if(!facts||!facts->archive){
         if(lastRun&&lastRun->ledger.active()){invokeAction("run.open");return true;}
@@ -256,6 +257,7 @@ bool Window::openOverviewResult(bool firstError){
             // records without borrowing a different record as its result.
             selectWorkspaceStage(4);
             report(facts->resultReason);
+            if(currentPage()==History&&!origin.isEmpty()&&root==origin)overviewReturnRoot=origin;
             return currentPage()==History;
         }
         report("原始记录尚未核对，无法定位特定历史任务。");return false;
@@ -264,6 +266,9 @@ bool Window::openOverviewResult(bool firstError){
     const auto pair=facts->selectedPair;
     selectWorkspaceStage(4);
     if(currentPage()!=History||!runHistory)return false;
+    // Even if a subsequent immutable identity check refuses selection,
+    // the user really reached History from Overview and may return.
+    if(!origin.isEmpty()&&root==origin)overviewReturnRoot=origin;
     auto* board=static_cast<RunHistoryBoard*>(runHistory);
     const auto* e=board->trustEntry();
     if(pair.first.isEmpty()){

@@ -9,6 +9,7 @@ class QLabel;
 class QPlainTextEdit;
 class QProcess;
 namespace svut::desktop {
+class IcarusToolsPane;
 // Standalone empty-Overview entry; never switches an existing project during
 // the three actions. The optional open callback is explicit and post-run.
 class BlueprintPanel final:public QWidget {
@@ -25,8 +26,10 @@ private:
     QPlainTextEdit* result=nullptr;
     QPushButton *generate=nullptr,*preview=nullptr,*run=nullptr,*open=nullptr,*cancel=nullptr;
     QProcess* process=nullptr;
+    IcarusToolsPane* toolsPane=nullptr;
+    bool previewVerified=false,toolVerified=false;
     std::function<void(const QString&)> openProject;
-    QString phase="idle",action,boundDestination,boundId,boundVariant,compiler="iverilog",runtime="vvp";
+    QString phase="idle",action,boundDestination,boundId,boundVariant;
     std::function<void(bool)> busyHandler;
     bool changing=false,advertisedBusy=false,discard=false;
     void resetSelection();

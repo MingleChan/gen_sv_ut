@@ -793,33 +793,66 @@ std::set<fs::path> compiled_dependencies(const fs::path& dependencies,const fs::
     for(const auto& [path,digest]:d.rtl)if(!actual.contains(path))bad("canonical HDL/header closure not observed by compiler");
     actual.erase(generated);return actual;
 }
+struct IcarusTools { fs::path compiler,runtime; string compilerId,runtimeId; };
+// Shared actual executable/version/flag probe; the CLI owns the private
+// directory and quick repeats the check at execution time independently.
+IcarusTools inspect_icarus(const string& compiler,const string& runtime,const Args& flags,
+                           const string& required,Directory& tmp,J& backend) {
+    auto cc=sim::resolve_tool(tmp.old,compiler),runner=sim::resolve_tool(tmp.old,runtime);
+    if(cc.empty()||runner.empty())bad(cc.empty()&&runner.empty()?
+        "Icarus compiler (iverilog) and vvp runtime are required; no installation or fallback was attempted":
+        cc.empty()?"Icarus compiler (iverilog) not found; select its executable; no fallback was attempted":
+                   "Icarus vvp runtime not found; select its executable; no fallback was attempted");
+    cc=fs::canonical(cc);runner=fs::canonical(runner);
+    const auto ccId=sim::executable_id(cc),runnerId=sim::executable_id(runner);
+    if(ccId.empty()||runnerId.empty())bad("cannot identify actual Icarus executable paths");
+    tmp.enter();
+    const auto cv=observed_version(command({sv::utf8(cc),"-V"},tmp.path/"compiler-version.txt",5),"Icarus Verilog version ");
+    const auto rvv=observed_version(command({sv::utf8(runner),"-V"},tmp.path/"runtime-version.txt",5),"Icarus Verilog runtime version ");
+    // Exact actual adapter flags; unknown switches never acquire eligibility.
+    backend=declare("icarus",(cv.empty()||cv!=rvv)?"unverified":cv,flags);
+    if(flags!=icarus_flags){
+        backend["level_ceiling"]=nullptr;
+        backend["qualification"]="UNSUPPORTED";
+        for(auto& cap:backend["capabilities"])cap="unverified";
+        backend["limitations"].push_back("Unknown actual quick-adapter feature flags; requires -g2012 -grelative-include");
+    }
+    backend["compiler"]={{"path",sv::utf8(cc)},{"version",cv},{"sha256",sha256_file(cc)}};
+    backend["runtime"]={{"path",sv::utf8(runner)},{"version",rvv},{"sha256",sha256_file(runner)}};
+    if(ccId!=sim::executable_id(cc)||runnerId!=sim::executable_id(runner))bad("backend path changed during version probe");
+    backend["verified_executable"]=eligible(backend,"L1");
+    if(!eligible(backend,required)||!eligible(backend,"L1"))
+        bad("requested verification level or exact backend version/flags unavailable; formal signoff denied");
+    return {cc,runner,ccId,runnerId};
+}
+J probe_icarus(const Args& args) {
+    string compiler="iverilog",runtime="vvp",required="L1";std::set<string> used;
+    J result={{"schema","svut.backend.probe.v1"},{"ready",false},{"formal_signoff",false},
+              {"execution","NOT_STARTED"},{"reason",""},{"backend",declare("icarus","unverified",icarus_flags)}};
+    try {
+        for(size_t i=2;i<args.size();++i){
+            const auto option=args[i];
+            if(!used.insert(option).second||++i==args.size()||args[i].empty())bad("duplicate or missing probe option");
+            if(option=="--iverilog")compiler=args[i];
+            else if(option=="--vvp")runtime=args[i];
+            else if(option=="--require"){level(args[i]);required=args[i];}
+            else bad("unknown backend probe option");
+        }
+        result["requested_level"]=required;
+        Directory tmp;
+        (void)inspect_icarus(compiler,runtime,icarus_flags,required,tmp,result["backend"]);
+        result["ready"]=true;
+        result["reason"]="Actual tools and version/flags checked; DUT and independent checks have not run.";
+    }catch(const std::exception& e){result["reason"]=e.what();}
+    return result;
+}
 J quick(const Quick& q) {
     auto out=result_for(q);judge::Execution execution=judge::Execution::NotStarted;
     try {
-        auto cc=sim::resolve_tool(fs::current_path(),q.compiler),runner=sim::resolve_tool(fs::current_path(),q.runtime);
-        if(cc.empty()||runner.empty())bad("Icarus compiler and vvp runtime are required; no installation or fallback was attempted");
-        cc=fs::canonical(cc);runner=fs::canonical(runner);
-        const auto ccId=sim::executable_id(cc),runnerId=sim::executable_id(runner);
-        if(ccId.empty()||runnerId.empty())bad("cannot identify actual Icarus executable paths");
-        Directory tmp;tmp.enter();
-        const auto cv=observed_version(command({sv::utf8(cc),"-V"},tmp.path/"compiler-version.txt",5),"Icarus Verilog version ");
-        const auto rvv=observed_version(command({sv::utf8(runner),"-V"},tmp.path/"runtime-version.txt",5),"Icarus Verilog runtime version ");
-        // Actual flags are exact, including the fixed relative-include mode.
-        // The bare -g2012 declaration describes the prior component trials;
-        // production quick with other flags is not a registered adapter route.
-        out["backend"]=declare("icarus",(cv.empty()||cv!=rvv)?"unverified":cv,q.flags);
-        if(q.flags!=icarus_flags){
-            out["backend"]["level_ceiling"]=nullptr;
-            out["backend"]["qualification"]="UNSUPPORTED";
-            for(auto& cap:out["backend"]["capabilities"])cap="unverified";
-            out["backend"]["limitations"].push_back("Unknown actual quick-adapter feature flags; requires -g2012 -grelative-include");
-        }
-        auto& backend=out["backend"];
-        backend["compiler"]={{"path",sv::utf8(cc)},{"version",cv},{"sha256",sha256_file(cc)}};
-        backend["runtime"]={{"path",sv::utf8(runner)},{"version",rvv},{"sha256",sha256_file(runner)}};
-        if(ccId!=sim::executable_id(cc)||runnerId!=sim::executable_id(runner))bad("backend path changed during version probe");
-        backend["verified_executable"]=eligible(backend,"L1");
-        if(!eligible(backend,q.required)||!eligible(backend,"L1"))bad("requested verification level or exact backend version/flags unavailable; formal signoff denied");
+        Directory tmp;
+        const auto tools=inspect_icarus(q.compiler,q.runtime,q.flags,q.required,tmp,out["backend"]);
+        const auto& cc=tools.compiler;const auto& runner=tools.runtime;
+        const auto& ccId=tools.compilerId;const auto& runnerId=tools.runtimeId;
         auto d=load_design(q.project,q.blueprint?q.profile:string{});
         if(q.evidence){
             if((!q.scene&&!q.table)||!fs::is_directory(*q.evidence)||fs::is_symlink(fs::symlink_status(*q.evidence))||
@@ -1010,6 +1043,11 @@ Json blueprint_run(const fs::path& project,const fs::path& scene,const string& i
 }
 int cli(const Args& args) {
     if(args.size()==2&&args[1]=="matrix"){std::cout<<catalog().dump(2)<<'\n';return 0;}
+    if(args.size()>=2&&args[1]=="probe"){
+        auto result=probe_icarus(args);
+        std::cout<<result.dump(2,' ',false,J::error_handler_t::replace)<<'\n';
+        return result.at("ready").get<bool>()?0:1;
+    }
     if(args.size()<3)bad("Usage: svut backend declare NAME --version VERSION --flag FLAG | quick PROJECT --profile PROFILE");
     if(args[1]=="table-layout"&&args.size()==3){
         const auto d=load_design(sv::path_from_utf8(args[2]));

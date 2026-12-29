@@ -1,4 +1,4 @@
-#include "ux03_visible_paths.hpp"
+#include "on01_review_path.hpp"
 #include "gui/window.hpp"
 #include <QtWidgets>
 #include <QTest>
@@ -47,6 +47,9 @@ int main(int argc,char** argv) {
             if(!rst_n) begin valid_o<=0;result<=0;end
             else begin valid_o<=valid_i;result<=sum;end
     endmodule
+    // A second genuine independent root makes omission of the top unsafe.
+    // A unique top may now be inferred by ON01; ambiguity still must block.
+    module other_top; endmodule
 )sv"));
     CHECK(write(child,"\"helper design.sv\"\n"));
     CHECK(write(list,QString("-F \"%1\"\n\"top design.sv\"\n")
@@ -98,14 +101,17 @@ int main(int argc,char** argv) {
             }
             // Reject a missing top through the actual dialog before configuring
             // the valid launch. The GUI must not start CLI or create a root.
-            if(!ux03_routes::enterText(path,root)||!ux02_routes::mouse(buttons->button(QDialogButtonBox::Ok))){
-                problem="target / missing-top submit not physically reachable";modal->close();return;
+            if(!ux03_routes::enterText(path,root)||!on01_routes::inspect(modal,false,"顶层")){
+                problem="target / ambiguous-top preflight not physically reachable";modal->close();return;
             }
             missingTopBlocked=modal->isVisible() && status->text().contains("顶层") &&
-                !QFileInfo::exists(root);
+                status->text().contains("edge_dut")&&status->text().contains("other_top")&&
+                !buttons->button(QDialogButtonBox::Ok)->isEnabled()&&!QFileInfo::exists(root);
             if (!missingTopBlocked) {problem="missing top did not block launch";modal->close();return;}
-            module->setText("edge_dut");
-            clock->setText("clk_b");
+            if(!on01_routes::chooseCandidate(modal->findChild<QComboBox*>("newProjectTopCandidates"),"edge_dut")||
+               module->text()!="edge_dut"||!ux03_routes::enterText(clock,"clk_b")){
+                problem="top / clock selection inaccessible";modal->close();return;
+            }
             edge->setCurrentText("negedge");
             reset->setText("rst_n");
             polarity->setCurrentText("low");
@@ -113,7 +119,7 @@ int main(int argc,char** argv) {
                 polarity->currentText()=="low" && module->text()=="edge_dut" &&
                 clock->text()=="clk_b" && reset->text()=="rst_n";
             ++step;
-            if(!ux02_routes::mouse(buttons->button(QDialogButtonBox::Ok))){problem="canonical submit not physically reachable";modal->close();return;}
+            if(!on01_routes::inspect(modal,true)||!ux02_routes::mouse(buttons->button(QDialogButtonBox::Ok))){problem="canonical submit not physically reachable";modal->close();return;}
         } else if (auto* warning=qobject_cast<QMessageBox*>(modal)) {
             problem=warning->text();
             warning->reject();

@@ -328,7 +328,11 @@ public:
             configBadges[i]->setText(d.badges[i]);
             visualize(configBadges[i],"ready",d.badges[i].startsWith(u'✓'));
         }
-        for(int i=0;i<4;++i) projectValues[i]->setText(d.project[i]);
+        for(int i=0;i<4;++i){
+            projectValues[i]->setText(d.project[i]);
+            projectValues[i]->setAccessibleDescription(d.project[i]);
+            projectValues[i]->setToolTip(d.project[i].toHtmlEscaped());
+        }
         projectFile->setText(d.projectFile);
         projectWarning->setText(d.projectWarning);
         projectWarning->setVisible(!d.projectWarning.isEmpty());

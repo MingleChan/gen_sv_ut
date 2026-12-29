@@ -2,6 +2,7 @@
 #include "core/output_beats.hpp"
 #include "core/project.hpp"
 #include "core/project_ir_sources.hpp"
+#include "core/bind.hpp"
 #include "core/auxiliary_ir.hpp"
 #include "core/csr_protocol.hpp"
 #include "core/peripheral_responder.hpp"
@@ -26,6 +27,14 @@
 #include <random>
 #include <regex>
 #include <set>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
 
 namespace svut::ir {
 namespace fs=std::filesystem;
@@ -500,7 +509,8 @@ void inventory_render(J& doc,ProjectTree& tree){
             doc["ownership"][id]["auxiliary_skeleton_sha256"]=aux_ir::skeleton(path,*bytes);
     }
 }
-J generate_definition(J doc,Inputs& input,const fs::path& output){
+J generate_definition(J doc,Inputs& input,const fs::path& output,
+                      const std::function<void()>& recheck={}){
     auto dut=from_definition(doc,input);
     // Incomplete at reset: arbitrary migrated opaque declarations need a
     // reviewed in-place transaction rather than replacing handwritten SV.
@@ -546,40 +556,242 @@ J generate_definition(J doc,Inputs& input,const fs::path& output){
     for(const auto& p:dut.params)doc["parameters"][p.name]["declaration"]=p.decl_str(false);
     doc["dut"]["compile_identity"]=compile_identity(doc);
     validate(doc,filename);
-    tree.set(filename,doc.dump(2)+"\n");input.verify();tree.commit();return doc;
+    tree.set(filename,doc.dump(2)+"\n");input.verify();
+    if(recheck) {
+        recheck();
+        tree.commit(true,[&](V phase,const string&){if(phase=="publish")recheck();});
+    } else tree.commit();
+    return doc;
 }
-J create_definition(const std::vector<string>& args){
-    if(args.size()<4)throw std::invalid_argument("Usage: svut project-ir create SOURCE PROJECT [-m TOP] [--clk PORT --edge posedge|negedge --rst PORT --rst_pol low|high] [-P NAME=INTEGER] [--elastic CONFIG.json] [--assertions CONFIG.json] [--csr CONFIG.json] [--responders CONFIG.json] [--scenario-coverage CONFIG.json] [--multiclock CONFIG.json] [--dpi-model CONFIG.json] [--burst CONFIG.json]");
-    auto input_path=sv::path_from_utf8(args[2]),output=sv::path_from_utf8(args[3]);
-    ParseOptions opts;string edge="posedge";std::map<string,string> parameters;std::optional<fs::path> elastic_config,assertion_config,csr_config,responders_config,coverage_config,multiclock_config,dpi_config,burst_config;
+struct ImportRequest {
+    fs::path input,output;
+    ParseOptions options;
+    string edge="posedge",accepted;
+    bool edge_explicit=false;
+    std::map<string,string> parameters;
+    std::map<string,fs::path> advanced;
+};
+constexpr auto import_usage="Usage: svut project-ir create|inspect-import SOURCE PROJECT [-m TOP] [--clk PORT --edge posedge|negedge --rst PORT --rst_pol low|high] [-P NAME=INTEGER] [--elastic CONFIG.json] [--assertions CONFIG.json] [--csr CONFIG.json] [--responders CONFIG.json] [--scenario-coverage CONFIG.json] [--multiclock CONFIG.json] [--dpi-model CONFIG.json] [--burst CONFIG.json] [--accept-inputs DIGEST (create only)]";
+ImportRequest import_request(const std::vector<string>& args){
+    if(args.size()<4||args[2].empty()||args[3].empty())throw std::invalid_argument(import_usage);
+    ImportRequest req;
+    req.input=sv::path_from_utf8(args[2]);req.output=sv::path_from_utf8(args[3]);
+    auto& opts=req.options;
     for(size_t i=4;i<args.size();++i){
-        const auto key=args[i];if(++i==args.size())throw std::invalid_argument("missing value for "+key);const auto v=args[i];
-        if(key=="-m")opts.top_module=v;else if(key=="--clk")opts.clk_override=v;else if(key=="--edge")edge=v;
+        const auto key=args[i];if(++i==args.size()||args[i].empty())throw std::invalid_argument("missing value for "+key);const auto v=args[i];
+        if(key=="-m")opts.top_module=v;else if(key=="--clk")opts.clk_override=v;
+        else if(key=="--edge"){req.edge=v;req.edge_explicit=true;}
         else if(key=="--rst")opts.rst_override=v;
         else if(key=="--rst_pol"){if(v!="low"&&v!="high")throw std::invalid_argument("invalid reset polarity");opts.rst_pol_override=v;}
         else if(key=="-I")opts.include_dirs.push_back(sv::path_from_utf8(v));else if(key=="-D")opts.defines.push_back(v);
-        else if(key=="-P"){auto eq=v.find('=');if(eq==string::npos||!parameters.emplace(v.substr(0,eq),v.substr(eq+1)).second)throw std::invalid_argument("expected unique NAME=VALUE parameter override");}
-        else if(key=="--elastic"){if(elastic_config)throw std::invalid_argument("duplicate --elastic");elastic_config=sv::path_from_utf8(v);}
-        else if(key=="--assertions"){if(assertion_config)throw std::invalid_argument("duplicate --assertions");assertion_config=sv::path_from_utf8(v);}
-        else if(key=="--csr"){if(csr_config)throw std::invalid_argument("duplicate --csr");csr_config=sv::path_from_utf8(v);}
-        else if(key=="--responders"){if(responders_config)throw std::invalid_argument("duplicate --responders");responders_config=sv::path_from_utf8(v);}
-        else if(key=="--scenario-coverage"){if(coverage_config)throw std::invalid_argument("duplicate --scenario-coverage");coverage_config=sv::path_from_utf8(v);}
-        else if(key=="--multiclock"){if(multiclock_config)throw std::invalid_argument("duplicate --multiclock");multiclock_config=sv::path_from_utf8(v);}
-        else if(key=="--dpi-model"){if(dpi_config)throw std::invalid_argument("duplicate --dpi-model");dpi_config=sv::path_from_utf8(v);}
-        else if(key=="--burst"){if(burst_config)throw std::invalid_argument("duplicate --burst");burst_config=sv::path_from_utf8(v);}
-        else throw std::invalid_argument("unknown IR creation option "+key);
+        else if(key=="-P"){auto eq=v.find('=');if(eq==string::npos||!req.parameters.emplace(v.substr(0,eq),v.substr(eq+1)).second)throw std::invalid_argument("expected unique NAME=VALUE parameter override");}
+        else if(one_of(key,{"--elastic","--assertions","--csr","--responders","--scenario-coverage","--multiclock","--dpi-model","--burst"})){
+            if(!req.advanced.emplace(key,sv::path_from_utf8(v)).second)throw std::invalid_argument("duplicate "+key);
+        } else if(key=="--accept-inputs"){
+            if(args[1]!="create"||!req.accepted.empty()||!hex(v,64))throw std::invalid_argument("invalid --accept-inputs review digest");
+            req.accepted=v;
+        } else throw std::invalid_argument("unknown IR creation option "+key);
     }
-    auto input=discover(input_path,opts);auto dut=elaborate(input,edge,parameters);auto doc=declare(input,dut,project_nonce(),input_path,parameters);
-    if(elastic_config)doc["channels"].push_back(elastic::declaration(doc,parse(content(*elastic_config),sv::utf8(*elastic_config))));
-    if(assertion_config)sva::configure(doc,parse(content(*assertion_config),sv::utf8(*assertion_config)));
-    if(csr_config)csr::configure(doc,parse(content(*csr_config),sv::utf8(*csr_config)));
-    if(responders_config)responders::configure(doc,parse(content(*responders_config),sv::utf8(*responders_config)));
-    if(coverage_config)coverage::configure(doc,parse(content(*coverage_config),sv::utf8(*coverage_config)));
-    if(multiclock_config)multiclock::configure(doc,parse(content(*multiclock_config),sv::utf8(*multiclock_config)));
-    if(dpi_config)doc["extensions"]["dpi_model"]=dpi_model::declaration(doc,parse(content(*dpi_config),sv::utf8(*dpi_config)));
-    if(burst_config)burst::configure(doc,parse(content(*burst_config),sv::utf8(*burst_config)));
+    if(!one_of(req.edge,{"posedge","negedge"}))throw std::invalid_argument("Sampling edge must be posedge or negedge");
+    return req;
+}
+// Snapshot configuration exactly once, so the declaration and proof consume
+// the same bytes. Temporary GUI paths are not the identity, their bytes are.
+struct AdvancedImport {J docs=J::object(),hashes=J::object();};
+AdvancedImport read_advanced(const ImportRequest& req) {
+    AdvancedImport a;
+    for(const auto& [key,path]:req.advanced) {
+        auto bytes=content(path);
+        a.hashes[key]=sha256(bytes);
+        a.docs[key]=parse(bytes,sv::utf8(path));
+    }
+    return a;
+}
+void configure_import(J& doc,const J& cfg){
+    if(cfg.contains("--elastic"))doc["channels"].push_back(elastic::declaration(doc,cfg.at("--elastic")));
+    if(cfg.contains("--assertions"))sva::configure(doc,cfg.at("--assertions"));
+    if(cfg.contains("--csr"))csr::configure(doc,cfg.at("--csr"));
+    if(cfg.contains("--responders"))responders::configure(doc,cfg.at("--responders"));
+    if(cfg.contains("--scenario-coverage"))coverage::configure(doc,cfg.at("--scenario-coverage"));
+    if(cfg.contains("--multiclock"))multiclock::configure(doc,cfg.at("--multiclock"));
+    if(cfg.contains("--dpi-model"))doc["extensions"]["dpi_model"]=dpi_model::declaration(doc,cfg.at("--dpi-model"));
+    if(cfg.contains("--burst"))burst::configure(doc,cfg.at("--burst"));
     (void)aux_ir::port_ids(doc);
-    return generate_definition(std::move(doc),input,output);
+}
+// No probe write is necessary. Check the actual create-only path rules and
+// the parent directory's ability to create a child directory; the transaction
+// is still authoritative about permission changes when publishing.
+J import_output(const fs::path& output) {
+    J result={{"path",sv::utf8(fs::absolute(output).lexically_normal())},
+              {"status","blocked"},{"reason",""}};
+    try {
+        ProjectTree tree(output);
+        result["path"]=sv::utf8(tree.root());
+        const auto& parent=tree.root().parent_path();
+        if(tree.exists())throw std::runtime_error("Output directory already exists; choose a new destination");
+        if(!fs::is_directory(parent))throw std::runtime_error("Output parent does not exist; choose an existing directory");
+#ifdef _WIN32
+        auto handle=CreateFileW(parent.c_str(),FILE_ADD_SUBDIRECTORY|FILE_TRAVERSE,
+            FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS,nullptr);
+        if(handle==INVALID_HANDLE_VALUE)throw std::runtime_error("Output parent is not writable; choose another directory");
+        CloseHandle(handle);
+#else
+        if(::access(parent.c_str(),W_OK|X_OK)!=0)throw std::runtime_error("Output parent is not writable; choose another directory");
+#endif
+        result["status"]="available";
+    } catch(const std::exception& e){result["reason"]=e.what();}
+    return result;
+}
+struct ImportReview {
+    Inputs input;
+    J report,document;
+};
+ImportReview review_import(const ImportRequest& req) {
+    ImportReview review;
+    std::vector<string> warnings;
+    auto options=req.options;
+    options.warn=[&](const string& line){if(std::find(warnings.begin(),warnings.end(),line)==warnings.end())warnings.push_back(line);};
+    auto& input=review.input;
+    input=discover(req.input,options,{},false);
+    auto& report=review.report;
+    report={{"schema","svut.import.v1"},{"source_order",J::array()},{"inputs",J::array()},
+        {"include_dirs",J::array()},{"defines",input.options.defines},{"binding",nullptr},
+        {"ready",false},{"review_digest",nullptr},{"output",import_output(req.output)}};
+    std::set<fs::path> recorded;
+    auto record=[&](const fs::path& path,V kind){
+        if(!recorded.insert(path).second)return;
+        J origin=nullptr;
+        if(auto found=input.origins.find(path);found!=input.origins.end())
+            origin={{"file",sv::utf8(found->second.file)},{"line",found->second.line}};
+        report["inputs"].push_back({{"path",sv::utf8(path)},{"kind",kind},{"sha256",input.fingerprints.at(path)},{"origin",origin}});
+    };
+    for(const auto& path:input.sources){report["source_order"].push_back(sv::utf8(path));record(path,"rtl");}
+    for(const auto& path:input.lists)record(path,"filelist");
+    for(const auto& path:input.headers)record(path,"header");
+    for(const auto& path:input.options.include_dirs)report["include_dirs"].push_back(sv::utf8(path));
+    auto candidate_options=input.options;
+    candidate_options.dependency=[&](const fs::path& path){
+        auto p=fs::weakly_canonical(fs::absolute(path));
+        if(auto it=input.fingerprints.find(p);it==input.fingerprints.end()||sha256_file(p)!=it->second)
+            throw std::runtime_error("Input changed during import review: "+sv::utf8(p));
+    };
+    auto modules=module_candidates(input.sources,candidate_options);
+    J rows=J::array(),roots=J::array();
+    bool explicit_module=false;
+    for(const auto& module:modules){
+        J row={{"module",module.name},{"path",sv::utf8(module.source)},
+            {"referenced",module.referenced},{"reason",module.referenced?"Recognized instance reference in ordered RTL":"No recognized instance reference in ordered RTL"}};
+        rows.push_back(row);
+        if(!module.referenced)roots.push_back(row);
+        explicit_module|=module.name==req.options.top_module;
+    }
+    if(roots.empty())roots=rows; // cyclic/unsupported relationship: must ask
+    // Never let source filename override actual multiple possible roots.
+    const auto selected=!req.options.top_module.empty()?req.options.top_module:
+        roots.size()==1 && !roots.front().at("referenced").get<bool>()?roots.front().at("module").get<string>():string{};
+    if(!req.options.top_module.empty()&&!explicit_module)throw std::invalid_argument("Requested top module not found: "+selected);
+    const bool explicit_top=!req.options.top_module.empty();
+    report["top"]={{"status",explicit_top?"confirmed":selected.empty()?"ambiguous":"suggested"},
+                   {"selected",selected.empty()?J(nullptr):J(selected)},
+                   {"requires_confirmation",selected.empty()},{"candidates",roots},{"modules",rows},
+                   {"reason",explicit_top?"Explicit module selection":selected.empty()?"Choose the intended top module; static inventory is ambiguous":"Unique statically unreferenced module; not simulator elaboration"}};
+    auto finish=[&]{
+        input.verify();
+        report["warnings"]=warnings;
+        // The callback captures local warnings; do not return a dangling observer.
+        input.options.warn={};
+    };
+    if(selected.empty()){finish();return review;}
+    input.options.top_module=selected;
+    const auto tentative=elaborate(input,req.edge,req.parameters);
+    J choices=J::object();
+    if(!req.options.clk_override.empty())choices["clock"]={{"port",req.options.clk_override},{"edge",req.edge}};
+    if(!req.options.rst_override.empty()){
+        choices["reset"]={{"port",req.options.rst_override}};
+        if(!req.options.rst_pol_override.empty())choices["reset"]["polarity"]=req.options.rst_pol_override;
+    }
+    auto binding=inspect_bindings(tentative,choices);
+    // Apply an explicit edge/polarity to the uniquely inferred signal only;
+    // changing the edge alone must never choose an ambiguous signal.
+    auto option=[&](V key,V field,const string& v,bool explicit_value){
+        auto& entry=binding[string(key)];
+        if(explicit_value&&!entry.at("selected").is_null()){
+            auto& pin=entry["selected"];pin[string(field)]=v;pin[string(field)+"_source"]="user";
+            for(auto& candidate:entry["candidates"])if(candidate["port"]==pin["port"])candidate=pin;
+        }
+    };
+    option("clock","edge",req.edge,req.edge_explicit);
+    option("reset","polarity",req.options.rst_pol_override,!req.options.rst_pol_override.empty());
+    report["binding"]=binding;
+    if(binding["clock"].at("requires_confirmation")==true||binding["reset"].at("requires_confirmation")==true){
+        warnings.push_back("Choose an explicit clock/reset port before creation.");finish();return review;
+    }
+    // Match the displayed binding exactly, rather than the parser's legacy
+    // first-match timing preference. Absent real candidates remain virtual
+    // (and are explicitly not claimed to have physical timing verification).
+    for(auto timing:{"clock","reset"}){
+        const auto& pin=binding[timing]["selected"];
+        auto& override_pin=V(timing)=="clock"?input.options.clk_override:input.options.rst_override;
+        if(!pin.is_null()){
+            override_pin=pin["port"].get<string>();
+            if(V(timing)=="reset")input.options.rst_pol_override=pin["polarity"].get<string>();
+        } else {
+            warnings.push_back(string("No real ")+timing+" candidate; testbench-only timing, inspect the DUT before verification.");
+        }
+    }
+    const auto dut=elaborate(input,req.edge,req.parameters);
+    report["effective"]={{"module",dut.module_name},{"clock",dut.clk_name},{"clock_virtual",!dut.has_clk_port},
+        {"edge",dut.clk_edge},{"reset",dut.rst_name},{"reset_virtual",!dut.has_rst_port},{"polarity",dut.rst_pol}};
+    auto advanced=read_advanced(req);
+    try {
+        auto doc=declare(input,dut,project_nonce(),req.input,req.parameters);
+        configure_import(doc,advanced.docs);
+        supported_widths(doc);
+        // Re-elaboration validates actual parameter widths and auxiliary
+        // ownership before a token is issued. Keep the observed pins visible
+        // even when canonical generation rejects an unsupported width.
+        (void)from_definition(doc,input);
+        review.document=std::move(doc);
+    } catch(const std::exception& e) {
+        report["blocked_reason"]=e.what();
+        warnings.push_back(e.what());
+        finish();
+        return review;
+    }
+    finish();
+    if(report["output"]["status"]!="available")return review;
+    report["ready"]=true;
+    J proof={{"report",report},{"requested",{{"top",req.options.top_module},{"clock",req.options.clk_override},
+        {"reset",req.options.rst_override},{"polarity",req.options.rst_pol_override},{"edge",req.edge},
+        {"edge_explicit",req.edge_explicit},{"parameters",req.parameters}}},{"auxiliary_sha256",advanced.hashes}};
+    report["review_digest"]=sha256(proof.dump());
+    return review;
+}
+J create_definition(const std::vector<string>& args){
+    auto req=import_request(args);
+    if(req.accepted.empty()){
+        // Legacy CLI: explicit top for multiple sources and accepted historical
+        // parser defaults; no inferred review token is silently manufactured.
+        auto input=discover(req.input,req.options);
+        auto dut=elaborate(input,req.edge,req.parameters);
+        auto doc=declare(input,dut,project_nonce(),req.input,req.parameters);
+        configure_import(doc,read_advanced(req).docs);
+        return generate_definition(std::move(doc),input,req.output);
+    }
+    auto check=[&](const ImportReview& current){
+        if(!current.report.at("ready").get<bool>()||current.report.at("review_digest")!=req.accepted) {
+            string why=current.report.value("blocked_reason",current.report["output"].value("reason",""));
+            if(!why.empty())why+="; ";
+            throw std::runtime_error("Import review is stale or incomplete; "+why+"recheck inputs, timing choices and output before creating");
+        }
+    };
+    auto reviewed=review_import(req);check(reviewed);
+    return generate_definition(std::move(reviewed.document),reviewed.input,req.output,[&]{
+        // Fresh expansion catches shadowed includes/filelist targets as well
+        // as ordinary byte drift and destination permission/identity changes.
+        check(review_import(req));
+    });
 }
 int generate_from_file(const fs::path& source,const fs::path& output){
     auto doc=load_file(source);const auto& dut=doc.at("dut");
@@ -1181,11 +1393,16 @@ Json rebuild_variant(const fs::path& base,const fs::path& destination,
     return generate_definition(std::move(doc),input,destination);
 }
 Json create_project(const std::vector<string>& args){return create_definition(args);}
+Json inspect_import(const std::vector<string>& args){
+    if(args.size()<2||args[0]!="project-ir"||args[1]!="inspect-import")throw std::invalid_argument(import_usage);
+    return review_import(import_request(args)).report;
+}
 int cli(const std::vector<string>& args){
     if(args.size()<3)throw std::invalid_argument("Usage: svut project-ir validate FILE | inspect PROJECT | preview PROJECT | migrate PROJECT --accept DIGEST");
     auto path=sv::path_from_utf8(args[2]);
     if(args[1]=="patch") return patch_cli(args);
     if(args[1]=="create"){std::cout<<create_project(args).dump(2)<<"\n";return 0;}
+    if(args[1]=="inspect-import"){std::cout<<inspect_import(args).dump(2)<<"\n";return 0;}
     if(args[1]=="assertions") return configure_managed_checks(args);
     if(args[1]=="scenario-coverage") return configure_managed_checks(args,true);
     if(args[1]=="multiclock")return configure_advanced(args,true);

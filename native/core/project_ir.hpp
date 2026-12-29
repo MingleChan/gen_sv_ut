@@ -25,6 +25,8 @@ void stage_editor_projection(ProjectTree& tree,Json doc,const Json& editor);
 // read-only re-elaboration; nonempty destination publishes the same binding.
 Json rebuild_variant(const std::filesystem::path& base,const std::filesystem::path& destination,
                      const std::map<std::string,std::string>& overrides,const std::string& variant_id);
+// Same canonical preflight for CLI and desktop; read-only, no subprocess.
+Json inspect_import(const std::vector<std::string>& args);
 Json create_project(const std::vector<std::string>& args); // same canonical create path; no process-global stdout capture
 int patch_cli(const std::vector<std::string>& args);
 int cli(const std::vector<std::string>& args);

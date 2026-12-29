@@ -1,4 +1,4 @@
-#include "ux03_visible_paths.hpp"
+#include "on01_review_path.hpp"
 #include "gui/window.hpp"
 #include <QtWidgets>
 #include <QTest>
@@ -84,8 +84,8 @@ int main(int argc,char** argv){
             QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
             auto* ok=buttons->button(QDialogButtonBox::Ok);
             if(!ok||!ok->isVisible()){failure="accept not visible";modal->close();return;}
-            if(!ux02_routes::mouse(ok)){failure="accept not physically reachable";modal->close();return;}
-            missingBlocked=modal->isVisible()&&!QFileInfo::exists(root)&&status->text().contains("绑定");
+            if(!on01_routes::inspect(modal,false,"绑定")){failure="unbound preflight did not refuse: "+status->text();modal->close();return;}
+            missingBlocked=modal->isVisible()&&!QFileInfo::exists(root)&&!ok->isEnabled()&&status->text().contains("绑定");
             qInfo()<<"P08 unbound block"<<missingBlocked<<status->text()<<modal->isVisible()<<QFileInfo::exists(root);
             if(!missingBlocked){failure="unbound mode not refused: "+status->text();modal->close();return;}
             const QMap<QString,QString> fields={
@@ -117,7 +117,7 @@ int main(int argc,char** argv){
             }
             ++step;
             qInfo()<<"P08 submitting configured"<<mode<<path->text()<<status->text();
-            if(!ux02_routes::mouse(ok)){failure="accept not physically reachable";modal->close();return;}
+            if(!on01_routes::inspect(modal,true)||!ux02_routes::mouse(ok)){failure="accept not physically reachable";modal->close();return;}
         }else if(auto* warning=qobject_cast<QMessageBox*>(modal)){
             failure=warning->text();warning->reject();
         }

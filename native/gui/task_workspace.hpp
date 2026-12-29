@@ -8,6 +8,7 @@
 #include <functional>
 #include <optional>
 class QLabel;
+class QPlainTextEdit;
 class QPushButton;
 namespace svut::desktop {
 class EventEvidencePanel;
@@ -38,6 +39,9 @@ public:
     void setCoverageEnabled(bool enabled);
     void mountAccessory(QWidget* compact,QWidget* expanded);
     void mountTaskControl(QWidget* control);
+    // Esc closes only the expanded read-only identity details and restores
+    // the button that opened them. No selection or task is changed.
+    bool dismissDetails();
     // Legacy logical route callback remains available to the Window; no
     // stage buttons are created in this shared identity strip.
     std::function<void(int)> onStage;
@@ -59,7 +63,8 @@ private:
     QVariantMap shared;
     QHash<QString,Source> sources;
     quint64 generation=0;
-    QLabel *summary=nullptr,*details=nullptr;
+    QLabel *summary=nullptr;
+    QPlainTextEdit* details=nullptr;
     QPushButton *expand=nullptr,*coverage=nullptr;
     QString fullText;
     void acceptEvent(const QString& owner,const events::Event* e);

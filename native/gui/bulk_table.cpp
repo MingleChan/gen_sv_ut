@@ -183,6 +183,22 @@ Candidate makeCandidate(const QList<Row>& rows,const QStringList& fields,const Q
     if(candidate.toUtf8().size()>maxClipboard)return {{},"整批场景超过 1 MiB。"};
     return {candidate,{}};
 }
+// The failed field remains unmistakable even when every cell of a large
+// rejected rectangle is selected. A dual border works on both selected
+// blue and light/dark backgrounds; the footer supplies text/coordinates.
+class ErrorCellDelegate final : public QStyledItemDelegate {
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+    QPersistentModelIndex error;
+    void paint(QPainter* painter,const QStyleOptionViewItem& option,const QModelIndex& index) const override {
+        QStyledItemDelegate::paint(painter,option,index);
+        if(error!=index)return;
+        painter->save();painter->setBrush(Qt::NoBrush);
+        painter->setPen(QPen(QColor(97,36,0),4));painter->drawRect(option.rect.adjusted(2,2,-2,-2));
+        painter->setPen(QPen(QColor(255,207,96),2));painter->drawRect(option.rect.adjusted(2,2,-2,-2));
+        painter->restore();
+    }
+};
 class View final : public QTableView {
 public:
     using QTableView::QTableView;
@@ -256,6 +272,7 @@ struct ScenarioTable::Impl {
     };
     Model* model;
     View *grid,*frozen;
+    ErrorCellDelegate* errorDelegate;
     QString snapshot;
     Commit commit;Report report;
     bool writable=true;
@@ -282,6 +299,8 @@ struct ScenarioTable::Impl {
                 if(chosen==copy)owner->copy();else if(chosen==paste)owner->paste();
             });
         }
+        errorDelegate=new ErrorCellDelegate(grid);
+        grid->setItemDelegate(errorDelegate);
         grid->setColumnHidden(0,true);
         for(int c=1;c<model->columnCount();++c){
             frozen->setColumnHidden(c,true);
@@ -310,7 +329,8 @@ struct ScenarioTable::Impl {
         if(!writable){report("当前场景不是可写的静态表格；请编辑源文本。");return false;}
         const auto next=makeCandidate(model->rows,model->keys,cells);
         if(!next.error.isEmpty()){report(next.error);return false;}
-        if(next.text==snapshot)return true;
+        // A corrected value may equal the original source. Let the real
+        // compiler clear a prior rejection without creating an undo step.
         return commit(snapshot,next.text); // no mutation until actual compiler gate
     }
 };
@@ -338,6 +358,29 @@ void ScenarioTable::copy(){
     QString error;const auto result=copyRectangle(*impl->model,selection->selectedIndexes(),selection->currentIndex(),error);
     if(!error.isEmpty())impl->report(error);
     else QApplication::clipboard()->setText(result);
+}
+int ScenarioTable::fieldColumn(const QString& field) const {
+    const auto column=impl->model->keys.indexOf(field);
+    return column<0?-1:int(column)+1;
+}
+bool ScenarioTable::focusCell(unsigned sourceLine,const QString& field){
+    const auto column=fieldColumn(field);
+    if(!impl->writable||!impl->grid->isVisible()||!sourceLine||sourceLine>unsigned(impl->model->rowCount())||column<1)return false;
+    const auto index=impl->model->index(int(sourceLine)-1,column);
+    if(!(index.flags()&Qt::ItemIsEditable))return false;
+    // Rollback must not rewrite the selection: users can correct/re-paste
+    // the same rectangle, while the failing field is visible and current.
+    impl->errorDelegate->error=index;
+    impl->grid->viewport()->update();
+    impl->grid->selectionModel()->setCurrentIndex(index,QItemSelectionModel::NoUpdate);
+    impl->grid->scrollTo(index,QAbstractItemView::PositionAtCenter);
+    impl->grid->setFocus(Qt::OtherFocusReason);
+    return true;
+}
+void ScenarioTable::clearError(){
+    if(!impl->errorDelegate->error.isValid())return;
+    impl->errorDelegate->error=QPersistentModelIndex{};
+    impl->grid->viewport()->update();
 }
 bool ScenarioTable::focused() const{return impl->grid->hasFocus()||impl->frozen->hasFocus()||
     impl->grid->isAncestorOf(QApplication::focusWidget())||impl->frozen->isAncestorOf(QApplication::focusWidget());}

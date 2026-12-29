@@ -1,0 +1,1 @@
+ON01-01: actual final b270ef69 17/17 targeted. Real nested RTL import, saved/reopened binding, five normal/fault Blueprint examples, previous related regression 71/71 mapped by tested revisions. Detailed raw privately retained.

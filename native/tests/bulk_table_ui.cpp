@@ -76,7 +76,8 @@ int main(int argc,char** argv){
         auto exporter=dialog->findChild<QPushButton*>("scenarioExport");
         auto status=dialog->findChild<QLabel*>("scenarioStatus");
         auto seed=dialog->findChild<QLineEdit*>("scenarioSeed");
-        CHECK(source&&preview&&validate&&undo&&redo&&exporter&&status&&seed);
+        auto locate=dialog->findChild<QPushButton*>("scenarioBulkLocateError");
+        CHECK(source&&preview&&validate&&undo&&redo&&exporter&&status&&seed&&locate);
         source->setPlainText(QString::fromUtf8(original));seed->setText("00042");
         QTest::mouseClick(validate,Qt::LeftButton);CHECK(exporter->isEnabled()&&!undo->isEnabled());
         const auto memh=preview->toPlainText().toLatin1();CHECK(memh.count('\n')==100);
@@ -92,22 +93,72 @@ int main(int argc,char** argv){
         CHECK(x>=1&&y==x+1&&table->model()->rowCount()>=100);
         CHECK(!(frozen->model()->index(0,0).flags()&Qt::ItemIsEditable));
         // Exact 100x2 mouse selection, including scroll off the first viewport.
-        clickCell(table,0,x);clickCell(table,99,y,Qt::ShiftModifier);
-        CHECK(table->selectionModel()->selectedIndexes().size()==200);
+        // Reverse rectangle: the current cell is intentionally not the
+        // failing cell. An unchanged anchor must not pass error location.
+        auto selectReverse=[&]{
+            clickCell(table,99,y);clickCell(table,0,x,Qt::ShiftModifier);
+            CHECK(table->selectionModel()->selectedIndexes().size()==200);
+            CHECK(table->currentIndex()==table->model()->index(0,x));
+        };
+        auto located=[&](int row,int col){
+            const auto expected=table->model()->index(row,col);
+            const auto rect=table->viewport()->visibleRegion().intersected(table->visualRect(expected)).boundingRect();
+            return table->currentIndex()==expected&&table->hasFocus()&&tabs->currentIndex()==1&&
+                !rect.isEmpty()&&table->indexAt(rect.center())==expected&&
+                QApplication::widgetAt(table->viewport()->mapToGlobal(rect.center()))==table->viewport();
+        };
+        auto badWide=[&](bool redoAvailable){
+            paste(table,invalid);
+            CHECK(raw(source)==original&&preview->toPlainText().toLatin1()==memh&&exporter->isEnabled()&&!undo->isEnabled());
+            CHECK(redo->isEnabled()==redoAvailable);
+            CHECK(status->text().contains("100")&&status->text().contains("pin.y")&&status->text().contains("允许范围")&&
+                status->text().contains("0 至 0x1ffffffffffffffffffffffffffffffff"));
+            CHECK(wait([&]{return located(99,y);}));
+            CHECK(table->selectionModel()->selectedIndexes().size()==200&&locate->isVisible());
+        };
+        selectReverse();
         CHECK(frozen->verticalScrollBar()->value()==table->verticalScrollBar()->value());
         CHECK(frozen->viewport()->isVisible());const auto fixedRect=frozen->geometry();
         table->horizontalScrollBar()->setValue(table->horizontalScrollBar()->maximum());QTest::qWait(20);
         CHECK(frozen->geometry()==fixedRect&&frozen->columnViewportPosition(0)==0);
         CHECK(dialog->grab().save(shots.filePath("u03-selection.png")));
-        paste(table,invalid);
-        CHECK(raw(source)==original&&preview->toPlainText().toLatin1()==memh&&exporter->isEnabled()&&!undo->isEnabled());
-        CHECK(status->text().contains("100"));CHECK(dialog->grab().save(shots.filePath("u03-invalid-rollback.png")));
+        badWide(false);
+        CHECK(dialog->grab().save(shots.filePath("u03-invalid-rollback.png")));
+        // Actual repair affordance returns to the precise field without
+        // changing the rejected proposal, original bytes or task/tab.
+        clickCell(table,0,x);
+        CHECK(table->currentIndex()==table->model()->index(0,x));
+        CHECK(QApplication::widgetAt(locate->mapToGlobal(locate->rect().center()))==locate);
+        QTest::mouseClick(locate,Qt::LeftButton);
+        CHECK(wait([&]{return located(99,y);}));
+        CHECK(raw(source)==original&&!undo->isEnabled());
+        selectReverse();
         paste(table,valid);
         CHECK(raw(source)==expected&&preview->toPlainText().toLatin1()==expectedMemh&&exporter->isEnabled()&&undo->isEnabled());
         CHECK(dialog->grab().save(shots.filePath("u03-valid-100.png")));
         QTest::mouseClick(undo,Qt::LeftButton);
         CHECK(wait([&]{return raw(source)==original&&preview->toPlainText().toLatin1()==memh&&exporter->isEnabled();}));
         CHECK(!undo->isEnabled()&&redo->isEnabled());
+        // UX04-02: after a valid 100x2 edit and one undo, the bad same-shape
+        // paste leaves source, preview, redo/undo and original export valid.
+        selectReverse();badWide(true);
+        CHECK(dialog->grab().save(shots.filePath("ux04-after-undo-invalid.png")));
+        clickCell(table,0,x);paste(table,"18446744073709551616"); // signed 65-bit +2^64
+        CHECK(raw(source)==original&&preview->toPlainText().toLatin1()==memh&&!undo->isEnabled()&&redo->isEnabled());
+        CHECK(status->text().contains("pin.x")&&status->text().contains("有符号 65 位")&&
+              status->text().contains("-0x10000000000000000 至 0xffffffffffffffff")&&
+              status->text().contains("0x1ffffffffffffffff"));
+        CHECK(wait([&]{return located(0,x);}));
+        // Correcting the field to its already-valid original value also
+        // clears the error affordance without an artificial undo entry.
+        paste(table,"0");
+        CHECK(raw(source)==original&&preview->toPlainText().toLatin1()==memh&&!undo->isEnabled()&&redo->isEnabled());
+        CHECK(status->text().contains("原值校验通过")&&!locate->isVisible());
+        const auto repeat=column(table->model(),"repeat");CHECK(repeat>0);
+        clickCell(table,0,repeat);paste(table,"0");
+        CHECK(raw(source)==original&&preview->toPlainText().toLatin1()==memh&&!undo->isEnabled()&&redo->isEnabled());
+        CHECK(status->text().contains("repeat")&&status->text().contains("1 至 65536"));
+        CHECK(wait([&]{return located(0,repeat);}));
         QTest::mouseClick(redo,Qt::LeftButton);
         CHECK(wait([&]{return raw(source)==expected&&preview->toPlainText().toLatin1()==expectedMemh&&exporter->isEnabled();}));
         clickCell(frozen,99,0);paste(frozen,"1\t2");

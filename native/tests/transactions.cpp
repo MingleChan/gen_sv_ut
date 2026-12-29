@@ -199,6 +199,21 @@ int main() try {
         });
     }, "staging error");
     require(fs::is_empty(temp.root), "Staging files leaked");
+    // A fresh create's external-dependency gate must run after staging and
+    // before any output publication. The same plan can be explicitly retried.
+    int publishChecks=0;
+    rejects([&] {
+        fresh.commit(true,[&](auto phase,const auto&) {
+            if(phase=="publish") {
+                ++publishChecks;
+                require(!fs::exists(fresh.root()),"Output was published before dependency check");
+                throw std::runtime_error("external proof stale");
+            }
+        });
+    },"external proof stale");
+    require(publishChecks==1&&fs::is_empty(temp.root),"Rejected publish leaked output or staging");
+    std::cout<<"External dependency publish gate rejected before output; staging removed\n";
+
     inject(temp.root);
     races(temp.root);
 #ifdef __unix__

@@ -251,10 +251,74 @@ void searchSource(QWidget* parent,const QString& root,const QString& rtl) {
     *stop=true;
 }
 
+class ImportDialog final:public QDialog {
+public:
+    using QDialog::QDialog;
+    bool generating=false;
+    void reject() override {
+        // A create transaction has already been explicitly requested; do
+        // not release its UI or strand a half-created output on Esc/X.
+        if(!generating)QDialog::reject();
+    }
+};
+
+// Keep source-chain diagnostics readable in the form's scrollable review
+// region. Long absolute paths remain intact in the selectable detail view,
+// but their repeated directory prefixes must not conceal the source:line
+// and actual missing filename in the summary.
+QString importDiagnosticSummary(const QString& full){
+    auto lines=full.split('\n');
+    for(auto& line:lines){
+        auto locations=line.split(": ");
+        for(auto& location:locations){
+            if(!QDir::isAbsolutePath(location))continue;
+            const auto path=QDir::fromNativeSeparators(location);
+            const auto slash=path.lastIndexOf('/');
+            if(slash>=0&&slash+1<path.size())location=path.mid(slash+1);
+        }
+        line=locations.join(": ");
+    }
+    return lines.join('\n');
+}
+class ImportStatusLabel final:public QLabel {
+public:
+    using QLabel::QLabel;
+    void setText(const QString& message){
+        QLabel::setText(message);
+        reflow(width());
+    }
+protected:
+    void resizeEvent(QResizeEvent* event) override {
+        QLabel::resizeEvent(event);
+        reflow(event->size().width());
+    }
+private:
+    void reflow(int width){
+        if(width<1)return;
+        // The form is scrollable; a wrapped reason may grow rather than
+        // being clipped by the fixed Create/Cancel footer.
+        const int height=heightForWidth(width);
+        if(height>0&&minimumHeight()!=height)setMinimumHeight(height);
+    }
+};
+
+struct ImportFiles {
+    QTemporaryFile elastic,csr,responders,burst;
+};
+struct ImportAttempt {
+    QStringList args;
+    std::shared_ptr<ImportFiles> files;
+    QString output;
+};
+struct ImportInspection {
+    QJsonObject report;
+    QString error;
+};
+
 QString generate(QWidget* parent) {
     const auto rtl=QFileDialog::getOpenFileName(parent,"选择 DUT",{},"RTL / Filelist (*.v *.sv *.f);;全部文件 (*)");
-    if (rtl.isEmpty()) return {};
-    QDialog setup(parent);
+    if(rtl.isEmpty())return {};
+    ImportDialog setup(parent);
     setup.setWindowTitle("从 DUT 生成工程");
     setup.setObjectName("newProjectSetup");
     auto* shell=new QVBoxLayout(&setup);
@@ -262,172 +326,379 @@ QString generate(QWidget* parent) {
     scroll->setFrameShape(QFrame::NoFrame);
     auto* body=new QWidget;auto* layout=new QFormLayout(body);
     layout->setContentsMargins(0,0,0,0);scroll->setWidget(body);shell->addWidget(scroll,1);
-    sizeForScreen(setup,660,330);
-    // A small initial task should not separate its three fields from the
-    // confirmation with a page of blank space. Expanded forms can scroll.
+    sizeForScreen(setup,720,440);
     if(auto* screen=setup.screen()){
         const auto available=screen->availableGeometry().size();
         setup.setMinimumSize(qMin(620,qMax(320,available.width()-24)),
-                             qMin(290,qMax(160,available.height()-48)));
+                             qMin(330,qMax(180,available.height()-48)));
     }
-    auto source=new QLineEdit(rtl); source->setReadOnly(true);
-    source->setObjectName("newProjectSource");
+
+    auto* source=new QLineEdit(rtl);source->setReadOnly(true);source->setObjectName("newProjectSource");
     layout->addRow("RTL",source);
-    auto module=new QLineEdit;
-    module->setObjectName("newProjectModule");
+    auto filelist=[=]{return QFileInfo(source->text()).suffix().compare("f",Qt::CaseInsensitive)==0;};
+    auto candidateRow=[&setup](QLineEdit* edit,const char* id,QComboBox*& choice){
+        auto* row=new QHBoxLayout;
+        row->addWidget(edit,1);
+        choice=new QComboBox;choice->setObjectName(id);choice->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        choice->setMinimumContentsLength(10);row->addWidget(choice);choice->hide();
+        auto* box=choice;
+        QObject::connect(box,qOverload<int>(&QComboBox::activated),&setup,[box,edit](int i){
+            if(i>0)edit->setText(box->itemData(i).toString());
+        });
+        return row;
+    };
+    auto* module=new QLineEdit;module->setObjectName("newProjectModule");
     module->setPlaceholderText("留空自动识别");
-    layout->addRow("顶层模块",module);
+    QComboBox *topChoice=nullptr,*clockChoice=nullptr,*resetChoice=nullptr;
+    layout->addRow("顶层模块",candidateRow(module,"newProjectTopCandidates",topChoice));
     const QFileInfo input(rtl);
-    const bool filelist=input.suffix().compare("f",Qt::CaseInsensitive)==0;
-    if(filelist) module->setPlaceholderText("必须指定顶层模块");
-    auto path=new QLineEdit(input.absolutePath()+"/ut_"+input.completeBaseName());
+    auto* path=new QLineEdit(input.absolutePath()+"/ut_"+input.completeBaseName());
     path->setObjectName("newProjectPath");
-    auto destinationRow=new QHBoxLayout;
-    destinationRow->addWidget(path,1);
-    auto browse=new QPushButton("选择父目录");
-    browse->setAutoDefault(false);
-    destinationRow->addWidget(browse);
-    layout->addRow("新工程目录",destinationRow);
+    auto* destinationRow=new QHBoxLayout;destinationRow->addWidget(path,1);
+    auto* browse=new QPushButton("选择父目录");browse->setAutoDefault(false);
+    destinationRow->addWidget(browse);layout->addRow("新工程目录",destinationRow);
     QObject::connect(browse,&QPushButton::clicked,&setup,[&]{
         auto dir=QFileDialog::getExistingDirectory(&setup,"选择父目录",input.absolutePath());
-        if (!dir.isEmpty()) path->setText(QDir(dir).filePath(QFileInfo(path->text()).fileName()));
+        if(!dir.isEmpty())path->setText(QDir(dir).filePath(QFileInfo(path->text()).fileName()));
     });
 
-    // All controls belong to this import attempt. Folding changes visibility
-    // only: it must not rebuild forms, choose a protocol or persist a draft.
-    auto advanced=new QToolButton;
+    auto* importSummary=new QLabel("正在读取 RTL 依赖与绑定建议…");
+    importSummary->setObjectName("newProjectImportSummary");importSummary->setWordWrap(true);
+    importSummary->setTextFormat(Qt::PlainText);importSummary->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    layout->addRow(importSummary);
+    auto* status=new ImportStatusLabel("只创建新目录，不覆盖已有工程。");status->setObjectName("newProjectStatus");
+    status->setTextFormat(Qt::PlainText);status->setWordWrap(true);status->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    status->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
+    layout->addRow(status);
+    auto* reviewRow=new QHBoxLayout;
+    auto* inspectMore=new QToolButton;inspectMore->setObjectName("newProjectImportDetailsToggle");
+    const QString reviewText="查看源文件顺序与绑定依据";
+    const QString errorText="查看完整错误路径与详情";
+    inspectMore->setText(reviewText);inspectMore->setCheckable(true);
+    inspectMore->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);inspectMore->setArrowType(Qt::RightArrow);
+    reviewRow->addWidget(inspectMore);
+    auto* recheck=new QPushButton("重新检查");recheck->setObjectName("newProjectRecheck");recheck->setAutoDefault(false);
+    reviewRow->addWidget(recheck);reviewRow->addStretch();layout->addRow(reviewRow);
+    auto* details=new QPlainTextEdit;details->setObjectName("newProjectImportDetails");details->setReadOnly(true);
+    details->setTextInteractionFlags(Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard);
+    details->setLineWrapMode(QPlainTextEdit::WidgetWidth);
+    details->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+    details->setMinimumHeight(175);details->setMaximumHeight(255);layout->addRow(details);details->hide();
+    auto enlarge=[&setup](int height){
+        if(!setup.isVisible()||setup.isMaximized())return;
+        sizeForScreen(setup,setup.width(),height);
+        if(auto* screen=setup.screen()){
+            const auto available=screen->availableGeometry();const auto frame=setup.frameGeometry();
+            if(frame.bottom()>available.bottom())setup.move(frame.left(),qMax(available.top(),available.bottom()-frame.height()+1));
+        }
+    };
+    QObject::connect(inspectMore,&QToolButton::toggled,&setup,[=,&setup](bool on){
+        details->setVisible(on);inspectMore->setArrowType(on?Qt::DownArrow:Qt::RightArrow);
+        if(on&&setup.height()<620)enlarge(620);
+    });
+
+    // Folding is a presentation-only operation. Manual values stay local
+    // to this dialog, even on failed inspection, failed create, or repair.
+    auto* advanced=new QToolButton;
     advanced->setObjectName("newProjectAdvancedToggle");
-    advanced->setText("高级配置 · 时钟、复位与验证协议");
-    advanced->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    advanced->setCheckable(true);advanced->setArrowType(Qt::RightArrow);
+    advanced->setText("高级配置 · 时钟、复位、编译选项与验证协议");
+    advanced->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);advanced->setCheckable(true);advanced->setArrowType(Qt::RightArrow);
     layout->addRow(advanced);
-    auto summary=new QLabel;
-    summary->setObjectName("newProjectAdvancedSummary");
-    summary->setTextFormat(Qt::PlainText);summary->setWordWrap(true);
-    summary->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    auto* summary=new QLabel;summary->setObjectName("newProjectAdvancedSummary");
+    summary->setTextFormat(Qt::PlainText);summary->setWordWrap(true);summary->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addRow(summary);
-    auto settings=new QWidget;
-    settings->setObjectName("newProjectAdvancedFields");
-    auto fields=new QFormLayout(settings);
-    fields->setContentsMargins(10,2,0,4);
-    auto canonical=new QCheckBox("统一工程 IR（推荐）");
-    canonical->setObjectName("newProjectCanonical");
-    canonical->setChecked(true);canonical->setEnabled(!filelist);
-    canonical->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);
+    auto* settings=new QWidget;settings->setObjectName("newProjectAdvancedFields");
+    auto* fields=new QFormLayout(settings);fields->setContentsMargins(10,2,0,4);
+    auto* canonical=new QCheckBox("统一工程 IR（推荐）");canonical->setObjectName("newProjectCanonical");
+    canonical->setChecked(true);canonical->setEnabled(!filelist());canonical->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);
     fields->addRow("工程格式",canonical);
-    auto clock=new QLineEdit;clock->setObjectName("newProjectClock");clock->setPlaceholderText("留空自动识别");
-    auto edge=new QComboBox;edge->setObjectName("newProjectEdge");edge->addItems({"posedge","negedge"});
-    auto reset=new QLineEdit;reset->setObjectName("newProjectReset");reset->setPlaceholderText("留空自动识别");
-    auto polarity=new QComboBox;polarity->setObjectName("newProjectPolarity");polarity->addItems({"自动","low","high"});
-    fields->addRow("时钟",clock);fields->addRow("采样沿",edge);
-    fields->addRow("复位",reset);fields->addRow("复位有效电平",polarity);
+    auto* clock=new QLineEdit;clock->setObjectName("newProjectClock");clock->setPlaceholderText("留空自动识别");
+    auto* edge=new QComboBox;edge->setObjectName("newProjectEdge");edge->addItems({"posedge","negedge"});
+    bool explicitEdge=false;
+    QObject::connect(edge,qOverload<int>(&QComboBox::activated),&setup,[&]{explicitEdge=true;});
+    auto* reset=new QLineEdit;reset->setObjectName("newProjectReset");reset->setPlaceholderText("留空自动识别");
+    auto* polarity=new QComboBox;polarity->setObjectName("newProjectPolarity");polarity->addItems({"自动","low","high"});
+    fields->addRow("时钟",candidateRow(clock,"newProjectClockCandidates",clockChoice));fields->addRow("采样沿",edge);
+    fields->addRow("复位",candidateRow(reset,"newProjectResetCandidates",resetChoice));fields->addRow("复位有效电平",polarity);
     auto* elastic=new ElasticForm;fields->addRow("验证协议",elastic);
     auto* auxiliary=new AuxiliaryForm;fields->addRow(auxiliary);
+    auto multiLine=[&](const char* id,const QString& title,const QString& hint){
+        auto* w=new QPlainTextEdit;w->setObjectName(id);w->setPlaceholderText(hint);
+        w->setMinimumHeight(56);w->setMaximumHeight(76);fields->addRow(title,w);return w;
+    };
+    // Each line is one literal argument, not shell syntax. Quoted filelist
+    // handling and exact macro/include semantics remain in the core importer.
+    auto* includes=multiLine("newProjectIncludeDirs","额外 include (-I)","每行一个目录（绝对路径）");
+    auto* defines=multiLine("newProjectDefines","额外宏 (-D)","每行 NAME 或 NAME=VALUE");
+    auto* parameters=multiLine("newProjectParameters","参数覆盖 (-P)","每行 NAME=十进制整数");
+    auto lines=[](QPlainTextEdit* edit){
+        QStringList out;for(const auto& line:edit->toPlainText().split('\n'))if(!line.trimmed().isEmpty())out<<line.trimmed();
+        return out;
+    };
     layout->addRow(settings);
     QObject::connect(canonical,&QCheckBox::toggled,&setup,[=](bool enabled){
-        clock->setEnabled(enabled);edge->setEnabled(enabled);reset->setEnabled(enabled);polarity->setEnabled(enabled);
+        for(auto* widget:{static_cast<QWidget*>(clock),static_cast<QWidget*>(edge),static_cast<QWidget*>(reset),
+                static_cast<QWidget*>(polarity),static_cast<QWidget*>(includes),static_cast<QWidget*>(defines),static_cast<QWidget*>(parameters)})
+            widget->setEnabled(enabled);
         elastic->canonical(enabled);auxiliary->canonical(enabled);
     });
     const auto updateFold=[=](bool expanded){
-        settings->setVisible(expanded);
-        advanced->setArrowType(expanded?Qt::DownArrow:Qt::RightArrow);
+        settings->setVisible(expanded);advanced->setArrowType(expanded?Qt::DownArrow:Qt::RightArrow);
         QStringList changed;
-        if(!canonical->isChecked()) changed<<"旧版工程格式（无统一 IR）";
-        else {
-            if(!clock->text().trimmed().isEmpty()) changed<<"时钟 "+clock->text().trimmed();
-            if(edge->currentIndex()!=0) changed<<"采样沿 "+edge->currentText();
-            if(!reset->text().trimmed().isEmpty()) changed<<"复位 "+reset->text().trimmed();
-            if(polarity->currentIndex()!=0) changed<<"有效电平 "+polarity->currentText();
+        if(!canonical->isChecked())changed<<"旧版工程格式（无统一 IR）";
+        else{
+            if(!clock->text().trimmed().isEmpty())changed<<"时钟 "+clock->text().trimmed();
+            if(edge->currentIndex()!=0)changed<<"采样沿 "+edge->currentText();
+            if(!reset->text().trimmed().isEmpty())changed<<"复位 "+reset->text().trimmed();
+            if(polarity->currentIndex()!=0)changed<<"有效电平 "+polarity->currentText();
             changed<<elastic->summary()<<auxiliary->summary();
+            if(auto n=lines(includes).size();n)changed<<QString("%1 个额外 include 目录").arg(n);
+            if(auto n=lines(defines).size();n)changed<<QString("%1 个宏").arg(n);
+            if(auto n=lines(parameters).size();n)changed<<QString("%1 个参数覆盖").arg(n);
         }
         summary->setText(changed.isEmpty()?QString():QString("非默认配置：%1").arg(changed.join("；")));
         summary->setVisible(!expanded&&!changed.isEmpty());
     };
     QObject::connect(advanced,&QToolButton::toggled,&setup,updateFold);
-    QObject::connect(advanced,&QToolButton::toggled,&setup,
-        [&setup,foldedHeight=330,expandedHeight=740](bool expanded) mutable {
-            if(!setup.isVisible()||setup.isMaximized())return;
-            (expanded?foldedHeight:expandedHeight)=setup.height();
-            sizeForScreen(setup,setup.width(),expanded?expandedHeight:foldedHeight);
-            if(auto* screen=setup.screen()){
-                const auto available=screen->availableGeometry();
-                const auto frame=setup.frameGeometry();
-                if(frame.bottom()>available.bottom())
-                    setup.move(frame.left(),qMax(available.top(),available.bottom()-frame.height()+1));
-            }
-        });
+    QObject::connect(advanced,&QToolButton::toggled,&setup,[&setup,enlarge,foldedHeight=440,expandedHeight=740](bool on) mutable {
+        if(!setup.isVisible()||setup.isMaximized())return;
+        (on?foldedHeight:expandedHeight)=setup.height();enlarge(on?expandedHeight:foldedHeight);
+    });
     updateFold(false);
-    auto status=new QLabel("只创建新目录，不覆盖已有工程。");
-    status->setObjectName("newProjectStatus");
-    status->setTextFormat(Qt::PlainText);
-    status->setWordWrap(true);
-    shell->addWidget(status);
-    auto buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
-    buttons->button(QDialogButtonBox::Ok)->setText("创建工程");
-    buttons->button(QDialogButtonBox::Cancel)->setText("取消");
+
+    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
+    auto* create=buttons->button(QDialogButtonBox::Ok);auto* cancel=buttons->button(QDialogButtonBox::Cancel);
+    create->setText("创建工程");cancel->setText("取消");create->setAutoDefault(false);create->setEnabled(false);
     shell->addWidget(buttons);
-    QObject::connect(buttons,&QDialogButtonBox::rejected,&setup,&QDialog::reject);
-    QObject::connect(buttons,&QDialogButtonBox::accepted,&setup,[&]{
-        const auto out=path->text().trimmed();
-        if (!QDir::isAbsolutePath(out) || QFileInfo::exists(out)) {
-            status->setText("请指定尚不存在的绝对路径。");
-            return;
+    auto showMessage=[&](const QString& full,bool problem){
+        status->setText(importDiagnosticSummary(full));
+        status->setToolTip(full);
+        inspectMore->setText(problem?errorText:reviewText);
+        if(problem)inspectMore->setEnabled(true);
+    };
+
+    // Temporary auxiliary JSONs retain the exact reviewed bytes until
+    // generation completes, including across worker/GUI ownership transfer.
+    auto attempt=[&]()->ImportAttempt {
+        ImportAttempt next;
+        next.output=QDir::cleanPath(path->text().trimmed());
+        if(!QDir::isAbsolutePath(next.output))throw std::invalid_argument("请指定绝对的新工程目录。");
+        if(!canonical->isChecked()){
+            next.args={"-f",source->text(),"-o",next.output};
+            if(!module->text().trimmed().isEmpty())next.args<<"-m"<<module->text().trimmed();
+            return next;
         }
-        if(filelist&&module->text().trimmed().isEmpty()) {
-            status->setText("多文件工程需要明确的顶层模块。");return;
+        if(auto issue=elastic->problem();!issue.isEmpty())throw std::invalid_argument(issue.toStdString());
+        if(auto issue=auxiliary->problem(elastic->enabled(),elastic->isIdOrdered(),elastic->usesWitness());!issue.isEmpty())
+            throw std::invalid_argument(issue.toStdString());
+        next.args={"project-ir","inspect-import",source->text(),next.output};
+        if(!module->text().trimmed().isEmpty())next.args<<"-m"<<module->text().trimmed();
+        if(!clock->text().trimmed().isEmpty())next.args<<"--clk"<<clock->text().trimmed();
+        if(explicitEdge||edge->currentIndex()!=0)next.args<<"--edge"<<edge->currentText();
+        if(!reset->text().trimmed().isEmpty())next.args<<"--rst"<<reset->text().trimmed();
+        if(polarity->currentIndex())next.args<<"--rst_pol"<<polarity->currentText();
+        for(const auto& value:lines(includes)){
+            if(!QDir::isAbsolutePath(value))throw std::invalid_argument("额外 include 目录需要逐行填写绝对路径。");
+            next.args<<"-I"<<value;
         }
-        if(auto problem=elastic->problem();!problem.isEmpty()){advanced->setChecked(true);status->setText(problem);return;}
-        if(auto problem=auxiliary->problem(elastic->enabled(),elastic->isIdOrdered(),elastic->usesWitness());!problem.isEmpty()){advanced->setChecked(true);status->setText(problem);return;}
-        setup.accept();
-    });
-    if (!setup.exec()) return {};
-    const auto out=path->text().trimmed();
-    QStringList args;
-    QTemporaryFile elasticConfig,csrConfig,respondersConfig,burstConfig;
-    if(canonical->isChecked()) {
-        if(elastic->enabled()){
-            const auto bytes=QJsonDocument(elastic->declaration()).toJson(QJsonDocument::Compact);
-            if(!elasticConfig.open()||elasticConfig.write(bytes)!=bytes.size()){
-                QMessageBox::warning(parent,"生成失败","无法暂存弹性握手配置。");return {};
-            }
-            elasticConfig.close();
-            args<<"project-ir"<<"create"<<rtl<<out<<"--edge"<<edge->currentText()<<"--elastic"<<elasticConfig.fileName();
-        }else args<<"project-ir"<<"create"<<rtl<<out<<"--edge"<<edge->currentText();
-        auto attachConfig=[&](QTemporaryFile& file,const QByteArray& bytes,const QString& option){
-            if(bytes.isEmpty())return true;
-            if(!file.open()||file.write(bytes)!=bytes.size()||!file.flush())return false;
-            file.close();args<<option<<file.fileName();return true;
+        for(const auto& value:lines(defines))next.args<<"-D"<<value;
+        for(const auto& value:lines(parameters))next.args<<"-P"<<value;
+        next.files=std::make_shared<ImportFiles>();
+        auto attach=[&](QTemporaryFile& file,const QByteArray& bytes,const QString& option){
+            if(bytes.isEmpty())return;
+            if(!file.open()||file.write(bytes)!=bytes.size()||!file.flush())throw std::runtime_error("无法暂存已审阅的验证配置。");
+            file.close();next.args<<option<<file.fileName();
         };
-        if(!attachConfig(csrConfig,auxiliary->csrBytes(),"--csr")||
-           !attachConfig(respondersConfig,auxiliary->respondersBytes(),"--responders")||
-           !attachConfig(burstConfig,auxiliary->burstBytes(),"--burst")){
-            QMessageBox::warning(parent,"生成失败","无法暂存已审阅的验证配置。");return {};
+        if(elastic->enabled())attach(next.files->elastic,QJsonDocument(elastic->declaration()).toJson(QJsonDocument::Compact),"--elastic");
+        attach(next.files->csr,auxiliary->csrBytes(),"--csr");attach(next.files->responders,auxiliary->respondersBytes(),"--responders");
+        attach(next.files->burst,auxiliary->burstBytes(),"--burst");
+        return next;
+    };
+    auto showCandidates=[](QComboBox* box,const QJsonArray& candidates,const char* key,bool required){
+        QSignalBlocker hold(box);box->clear();box->addItem("请选择…",QString());
+        for(const auto& value:candidates){
+            const auto name=value.toObject().value(key).toString();
+            if(!name.isEmpty()&&box->findData(name)<0)box->addItem(name,name);
         }
-        if(!clock->text().trimmed().isEmpty())args<<"--clk"<<clock->text().trimmed();
-        if(!reset->text().trimmed().isEmpty())args<<"--rst"<<reset->text().trimmed();
-        if(polarity->currentIndex())args<<"--rst_pol"<<polarity->currentText();
-    }else args<<"-f"<<rtl<<"-o"<<out;
-    if (!module->text().trimmed().isEmpty()) args<<"-m"<<module->text().trimmed();
-    QProgressDialog progress("正在生成工程…",QString(),0,0,parent);
-    progress.setWindowModality(Qt::WindowModal);
-    progress.setCancelButton(nullptr);
-    progress.setWindowTitle("SVUT");
-    QProcess proc;
-    QEventLoop loop;
-    QObject::connect(&proc,&QProcess::finished,&loop,&QEventLoop::quit);
-    QObject::connect(&proc,&QProcess::errorOccurred,&loop,[&](QProcess::ProcessError error){
-        if (error==QProcess::FailedToStart) loop.quit();
+        box->setCurrentIndex(0);box->setVisible(required&&box->count()>1);
+    };
+
+    quint64 revision=0,workingRevision=0;bool inspecting=false;
+    QTimer debounce;debounce.setSingleShot(true);debounce.setInterval(180);
+    QFutureWatcher<ImportInspection> inspector;
+    QProcess generator;
+    ImportAttempt inFlight,reviewed,running;
+    QString digest,completed;
+    auto clearReview=[&]{
+        reviewed={};digest.clear();details->clear();
+        create->setEnabled(false);
+    };
+    std::function<void()> inspectNow;
+    auto invalidate=[&]{
+        ++revision;clearReview();
+        if(!advanced->isChecked())updateFold(false);
+        importSummary->setText("输入已修改，正在重新核对 RTL 与目标目录…");
+        status->setText("预审完成前不创建工程。");status->setToolTip({});inspectMore->setText(reviewText);
+        debounce.start();
+    };
+    inspectNow=[&]{
+        debounce.stop();
+        if(setup.generating||inspecting)return;
+        clearReview();
+        try{
+            inFlight=attempt();
+            workingRevision=revision;
+            if(!canonical->isChecked()){
+                // Compatibility escape hatch, never claim a canonical preview.
+                const QFileInfo target(inFlight.output);
+                if(target.exists()||!target.absoluteDir().exists()||!QFileInfo(target.absoluteDir().absolutePath()).isWritable())
+                    throw std::invalid_argument("请选择不存在的新目录，其父目录须可写。");
+                reviewed=inFlight;
+                importSummary->setText("旧版格式 · 无统一 IR 预审，不代表已验证功能；只创建新目录。");
+                status->setText("旧版兼容生成，保留原有配置路径。");
+                inspectMore->setChecked(false);inspectMore->setEnabled(false);create->setEnabled(true);return;
+            }
+            inspectMore->setEnabled(true);
+            inspecting=true;
+            inspector.setFuture(QtConcurrent::run([captured=inFlight]{
+                ImportInspection outcome;
+                try{
+                    std::vector<std::string> args;
+                    for(const auto& part:captured.args)args.push_back(part.toUtf8().toStdString());
+                    const auto doc=svut::ir::inspect_import(args);
+                    auto object=QJsonDocument::fromJson(QByteArray::fromStdString(doc.dump(2)));
+                    if(!object.isObject()||object.object()["schema"]!="svut.import.v1")
+                        throw std::runtime_error("无法识别 RTL 预审结果。");
+                    outcome.report=object.object();
+                }catch(const std::exception& e){outcome.error=QString::fromUtf8(e.what());}
+                return outcome;
+            }));
+        }catch(const std::exception& e){
+            importSummary->setText("预审暂不可用，修正后可重新检查。");
+            const auto error=QString::fromUtf8(e.what());
+            details->setPlainText(error);showMessage(error,true);
+        }
+    };
+    QObject::connect(&debounce,&QTimer::timeout,&setup,[&]{inspectNow();});
+    QObject::connect(recheck,&QPushButton::clicked,&setup,[&]{++revision;clearReview();inspectNow();});
+    QObject::connect(&inspector,&QFutureWatcherBase::finished,&setup,[&]{
+        // A just-completed worker may still have a queued GUI callback.
+        // Keep ownership until that exact callback is consumed.
+        inspecting=false;
+        if(workingRevision!=revision){inspectNow();return;}
+        auto inspected=inspector.result();
+        if(!inspected.error.isEmpty()){
+            importSummary->setText("无法完成 RTL 预审，输入已保留。修正问题后点击重新检查。");
+            details->setPlainText(inspected.error);showMessage(inspected.error,true);return;
+        }
+        const auto result=inspected.report;
+        details->setPlainText(QString::fromUtf8(QJsonDocument(result).toJson(QJsonDocument::Indented)));
+        const auto top=result["top"].toObject(),binding=result["binding"].toObject();
+        const auto clk=binding["clock"].toObject(),rst=binding["reset"].toObject(),out=result["output"].toObject();
+        auto pinText=[](const QJsonObject& item,const char* option){
+            const auto selected=item["selected"].toObject();const auto port=selected["port"].toString();
+            if(port.isEmpty())return QString("待确认/无物理候选");
+            const auto source=selected["source"].toString(),valueSource=selected[QString::fromLatin1(option)+"_source"].toString();
+            const auto pinBasis=source=="user"?"手工确认":source=="state"?"解析提示":"命名与方向建议";
+            const auto valueBasis=valueSource=="user"?"手工确认":valueSource=="name"?"命名推断":
+                valueSource=="template_default"?"模板默认，须核对":"默认，须核对";
+            return QString("%1（%2） · %3（%4）").arg(port,pinBasis,selected[option].toString(),valueBasis);
+        };
+        const auto selectedTop=top["selected"].toString();
+        module->setPlaceholderText(selectedTop.isEmpty()?"必须明确选择顶层模块":"建议："+selectedTop);
+        clock->setPlaceholderText(clk["selected"].toObject()["port"].toString().isEmpty()?"留空自动识别":"建议："+clk["selected"].toObject()["port"].toString());
+        reset->setPlaceholderText(rst["selected"].toObject()["port"].toString().isEmpty()?"留空自动识别":"建议："+rst["selected"].toObject()["port"].toString());
+        showCandidates(topChoice,top["candidates"].toArray(),"module",top["requires_confirmation"].toBool());
+        showCandidates(clockChoice,clk["candidates"].toArray(),"port",clk["requires_confirmation"].toBool());
+        showCandidates(resetChoice,rst["candidates"].toArray(),"port",rst["requires_confirmation"].toBool());
+        QStringList reasons;
+        auto ambiguity=[&](const QJsonObject& value,const char* key,const QString& label){
+            if(!value["requires_confirmation"].toBool())return;
+            QStringList names;for(const auto& c:value["candidates"].toArray())names<<c.toObject()[key].toString();
+            reasons<<QString("%1有多候选，需要确认：%2").arg(label,names.join("、"));
+        };
+        ambiguity(top,"module","顶层模块");ambiguity(clk,"port","时钟");ambiguity(rst,"port","复位");
+        if(out["status"]=="blocked")reasons<<out["reason"].toString();
+        if(auto blocked=result["blocked_reason"].toString();!blocked.isEmpty())reasons<<blocked;
+        for(const auto& why:result["warnings"].toArray())if(why.isString())reasons<<why.toString();
+        QStringList channels;
+        for(const auto& channel:binding["channels"].toArray()){
+            const auto row=channel.toObject();const auto name=row["name"].toString(),valid=row["valid"].toString();
+            if(!valid.isEmpty())channels<<name+"="+valid;
+        }
+        const QString topText=selectedTop.isEmpty()?"待选择":selectedTop+
+            (top["status"]=="confirmed"?"（手工确认）":"（唯一静态候选，非仿真展开）");
+        importSummary->setText(QString("RTL %1 个 · 顶层 %2\n时钟 %3；复位 %4\n信号分组建议：%5\n尚未验证功能、生产类台、正式断言及覆盖率。")
+            .arg(result["source_order"].toArray().size()).arg(topText,
+            pinText(clk,"edge"),pinText(rst,"polarity"),channels.isEmpty()?"未确认":channels.join("、")));
+        const bool ready=result["ready"].toBool()&&result["review_digest"].toString().size()==64;
+        if(!ready){
+            const auto message=reasons.isEmpty()?QString("需要确认必要绑定或修正目标目录。"):reasons.join("；");
+            showMessage(message,true);
+            if(clk["requires_confirmation"].toBool()||rst["requires_confirmation"].toBool()){
+                // The required choices are not allowed to stay in a collapsed
+                // advanced region. Do not alter raw user edits or bindings.
+                if(!advanced->isChecked())advanced->setChecked(true);
+            }
+        }else{
+            const auto message=reasons.isEmpty()?QString("预审就绪，只创建新目录，不覆盖已有工程。"):
+                QString("预审就绪 · %1").arg(reasons.join("；"));
+            showMessage(message,false);
+            reviewed=inFlight;digest=result["review_digest"].toString();create->setEnabled(true);
+        }
     });
-    progress.show();
-    proc.start(cliPath(),args);
-    if (proc.state()!=QProcess::NotRunning) loop.exec();
-    progress.close();
-    if (proc.error()==QProcess::FailedToStart || proc.exitStatus()!=QProcess::NormalExit || proc.exitCode()) {
-        auto message=QString::fromUtf8(proc.readAllStandardError()).left(1500);
-        QMessageBox::warning(parent,"生成失败",message.isEmpty()?proc.errorString():message);
-        return {};
-    }
-    return out;
+    auto generationFailed=[&](const QString& error){
+        setup.generating=false;body->setEnabled(true);cancel->setEnabled(true);clearReview();
+        importSummary->setText("创建未完成，原输入保留。重新检查后可重试。");
+        const auto message=error.isEmpty()?QString("原生工具未能创建工程。"):error;
+        details->setPlainText(message);showMessage(message,true);
+        running={};
+    };
+    QObject::connect(&generator,&QProcess::errorOccurred,&setup,[&](QProcess::ProcessError error){
+        if(error==QProcess::FailedToStart)generationFailed(generator.errorString());
+    });
+    QObject::connect(&generator,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),&setup,[&](int code,QProcess::ExitStatus exit){
+        const auto error=QString::fromUtf8(generator.readAllStandardError()).left(8000);
+        if(exit!=QProcess::NormalExit||code||!QFileInfo(running.output+"/.ut-state.json").isFile()||
+           (canonical->isChecked()&&!QFileInfo(running.output+"/svut.project.json").isFile())){
+            generationFailed(error);return;
+        }
+        completed=running.output;setup.generating=false;setup.accept();
+    });
+    QObject::connect(buttons,&QDialogButtonBox::rejected,&setup,&ImportDialog::reject);
+    QObject::connect(buttons,&QDialogButtonBox::accepted,&setup,[&]{
+        if(setup.generating||reviewed.args.isEmpty()||!create->isEnabled())return;
+        // Do not silently re-review at commit time. The source/option/target
+        // digest from the actual visible preview is revalidated by the same
+        // native create path before it is allowed to publish any files.
+        running=reviewed;
+        if(canonical->isChecked()){
+            if(digest.isEmpty())return;
+            try{
+                if(auto issue=auxiliary->problem(elastic->enabled(),elastic->isIdOrdered(),elastic->usesWitness());!issue.isEmpty())
+                    throw std::runtime_error(issue.toStdString());
+            }catch(const std::exception& e){generationFailed(QString::fromUtf8(e.what()));return;}
+            running.args[1]="create";running.args<<"--accept-inputs"<<digest;
+        }
+        setup.generating=true;body->setEnabled(false);create->setEnabled(false);cancel->setEnabled(false);
+        status->setText("正在按已审阅的输入创建新工程…");
+        generator.start(cliPath(),running.args);
+    });
+
+    QObject::connect(module,&QLineEdit::textChanged,&setup,invalidate);
+    QObject::connect(path,&QLineEdit::textChanged,&setup,invalidate);
+    for(auto* box:settings->findChildren<QComboBox*>())
+        if(box!=clockChoice&&box!=resetChoice)QObject::connect(box,qOverload<int>(&QComboBox::currentIndexChanged),&setup,invalidate);
+    QObject::connect(edge,qOverload<int>(&QComboBox::activated),&setup,invalidate);
+    for(auto* edit:settings->findChildren<QLineEdit*>())QObject::connect(edit,&QLineEdit::textChanged,&setup,invalidate);
+    for(auto* box:settings->findChildren<QCheckBox*>())QObject::connect(box,&QCheckBox::toggled,&setup,invalidate);
+    for(auto* spin:settings->findChildren<QSpinBox*>())QObject::connect(spin,qOverload<int>(&QSpinBox::valueChanged),&setup,invalidate);
+    for(auto* edit:{includes,defines,parameters})QObject::connect(edit,&QPlainTextEdit::textChanged,&setup,invalidate);
+    if(auto* reload=auxiliary->findChild<QPushButton*>("auxiliaryReview"))QObject::connect(reload,&QPushButton::clicked,&setup,invalidate);
+    // No external tool launch is needed for a new dialog or cancellation.
+    invalidate();
+    setup.exec();debounce.stop();
+    return completed;
 }
 }
 

@@ -1,4 +1,4 @@
-#include "ux03_visible_paths.hpp"
+#include "on01_review_path.hpp"
 #include "gui/window.hpp"
 #include "gui/run_history.hpp"
 #include <QtWidgets>
@@ -63,7 +63,7 @@ int main(int argc,char** argv){
    if(modal->height()>window.screen()->availableGeometry().height()){abort("creation form overflows screen");return;}
    if(!modal->grab().save(screens+"/W32-auxiliary-creation.png")){abort("cannot capture creation screenshot");return;}
    auto* ok=buttons->button(QDialogButtonBox::Ok);if(!ok||!ok->isVisible()){abort("create button not visible");return;}
-   ++step;if(!ux02_routes::mouse(ok)){abort("actual create button not reachable");return;}
+   ++step;if(!on01_routes::inspect(modal,true)||!ux02_routes::mouse(ok)){abort("actual create button not reachable");return;}
   }else if(auto* warning=qobject_cast<QMessageBox*>(modal)){failure=warning->text();warning->reject();}
  });
  QTimer::singleShot(22000,&timer,[&]{if(timer.isActive()){failure="creation watchdog";if(auto* modal=app.activeModalWidget())modal->close();}});

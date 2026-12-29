@@ -62,7 +62,10 @@ constexpr auto usage = R"(Usage: svut -f FILE [options]
        svut script-golden plan-compare SESSION --python ABS --script ABS --args JSON_ARRAY
        svut script-golden compare SESSION --approve SHA | verify SESSION [PROJECT]
        svut blueprint list | generate ID NEW_DIR [--variant normal|fault] | preview DIR | run DIR
+       svut project-ir inspect-import SOURCE PROJECT [creation options]
+       svut project-ir create SOURCE PROJECT [creation options] [--accept-inputs DIGEST]
        svut backend matrix
+       svut backend probe [--iverilog FILE --vvp FILE] [--require L1]
        svut backend declare NAME --version VERSION [--flag FLAG] [--require L0|L1|L2|L3]
        svut backend table-layout PROJECT
        svut backend quick PROJECT --profile table --table FILE [--evidence EMPTY_DIR]

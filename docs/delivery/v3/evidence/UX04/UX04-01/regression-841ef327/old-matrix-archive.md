@@ -1,0 +1,1 @@
+UX04-01: actual exact 841ef327, 17/17 display profiles, 36 keyboard/theme flows, real stop/retry, 14/14 focused and separate legacy U02 matrix 17/17. Full raw evidence privately retained; native monitor and commercial site verification pending.

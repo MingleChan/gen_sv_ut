@@ -31,6 +31,11 @@ public:
     void paste();
     void copy();
     bool focused() const;
+    // Physical source line and exact column key, never display order or
+    // an English exception substring. Keep the original rectangle selected.
+    int fieldColumn(const QString& field) const;
+    bool focusCell(unsigned sourceLine,const QString& field);
+    void clearError();
 private:
     struct Impl;
     std::unique_ptr<Impl> impl;

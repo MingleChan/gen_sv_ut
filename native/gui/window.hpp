@@ -270,6 +270,9 @@ private:
     bool validationToolsBusy=false;
     int workspaceRequest=-1;
     void selectWorkspaceStage(int stage);
+    bool dismissTaskContext(QWidget* focused);
+    void restoreTaskFocus(Qt::FocusReason reason);
+    QString overviewReturnRoot;
     void resetWorkspaceProject();
     void syncWorkspaceParameterGroup();
     void workspaceTableSelection(const QModelIndex&);

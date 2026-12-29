@@ -25,7 +25,8 @@ void fingerprint(Inputs& x,const fs::path& p){
 }
 struct Importer {
     Inputs x;fs::path base;std::set<fs::path> active;std::size_t lines=0;
-    void source(const fs::path& p){
+    void source(const fs::path& p,const InputOrigin& origin={}){
+        if(origin.line)x.origins.emplace(p,origin);
         fingerprint(x,p);
         if(std::find(x.sources.begin(),x.sources.end(),p)!=x.sources.end())bad(p,"duplicate RTL source in filelist");
         x.sources.push_back(p);
@@ -34,7 +35,8 @@ struct Importer {
         if(!fs::is_directory(p))bad(p,"include directory missing");
         x.options.include_dirs.push_back(p);
     }
-    void list(const fs::path& p,bool local){
+    void list(const fs::path& p,bool local,const InputOrigin& origin={}){
+        if(origin.line)x.origins.emplace(p,origin);
         fingerprint(x,p);
         if(active.size()>=32||!active.insert(p).second)bad(p,"filelist recursion cycle");
         x.lists.push_back(p);auto dir=local?p.parent_path():base;
@@ -48,7 +50,7 @@ struct Importer {
                     auto tok=words[i];
                     auto value=[&](){if(++i==words.size()||words[i].starts_with('-')||words[i].starts_with('+'))bad(p,"missing operand "+tok);return words[i];};
                     auto plus=[&](auto f){size_t start=8;do{auto end=tok.find('+',start);f(tok.substr(start,end-start));if(end==string::npos)break;start=end+1;}while(true);};
-                    if(tok=="-f"||tok=="-F"||tok=="-filelist")list(resolve(dir,value()),tok=="-F");
+                    if(tok=="-f"||tok=="-F"||tok=="-filelist")list(resolve(dir,value()),tok=="-F",{p,n});
                     else if(tok.starts_with("+incdir+"))plus([&](const string& path){inc(resolve(dir,path));});
                     else if(tok.starts_with("+define+"))plus([&](const string& def){x.options.defines.push_back(def);});
                     else if(tok=="-I"||tok=="-incdir")inc(resolve(dir,value()));
@@ -56,16 +58,20 @@ struct Importer {
                     else if(tok=="-D"||tok=="-define")x.options.defines.push_back(value());
                     else if(tok.starts_with("-D"))x.options.defines.push_back(tok.substr(2));
                     else if(tok.starts_with('-')||tok.starts_with('+'))bad(p,"unsupported option "+tok);
-                    else source(resolve(dir,tok));
+                    else source(resolve(dir,tok),{p,n});
                 }
-            }catch(const std::exception& e){bad(p,std::to_string(n)+": "+e.what());}
+            }catch(const std::exception& e){
+                // Preserve each filelist reference as an actual file:line
+                // location (including nested references), not file: line.
+                throw std::runtime_error(sv::utf8(p)+":"+std::to_string(n)+": "+e.what());
+            }
         }
         if(file.bad()||!file.eof())bad(p,"filelist read failed");
         active.erase(p);
     }
 };
 }
-Inputs discover(const fs::path& root,const ParseOptions& options,const fs::path& invocation_base){
+Inputs discover(const fs::path& root,const ParseOptions& options,const fs::path& invocation_base,bool require_explicit_top){
     auto input=fs::weakly_canonical(fs::absolute(root));Importer imp;
     imp.base=invocation_base.empty()?input.parent_path():fs::weakly_canonical(fs::absolute(invocation_base));
     imp.x.options=options;
@@ -73,7 +79,7 @@ Inputs discover(const fs::path& root,const ParseOptions& options,const fs::path&
     for(auto& path:options.include_dirs)imp.inc(fs::weakly_canonical(fs::absolute(path)));
     if(input.extension()==".f")imp.list(input,invocation_base.empty());else imp.source(input);
     if(imp.x.sources.empty())bad(input,"no HDL source");
-    if(imp.x.sources.size()>1&&options.top_module.empty())bad(input,"multi-source generation requires an explicit -m TOP");
+    if(require_explicit_top&&imp.x.sources.size()>1&&options.top_module.empty())bad(input,"multi-source generation requires an explicit -m TOP");
     // Actual preprocessor dependency observation, including implicit nested
     // headers beside the RTL source. No directory-wide guessing.
     imp.x.options.strict_includes=true;

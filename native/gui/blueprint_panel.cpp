@@ -1,4 +1,5 @@
 #include "gui/blueprint_panel.hpp"
+#include "gui/icarus_tools.hpp"
 #include "gui/trust_hud.hpp"
 #include "sim/blueprint.hpp"
 #include <QCoreApplication>
@@ -52,6 +53,18 @@ BlueprintPanel::BlueprintPanel(QWidget* parent,std::function<void(const QString&
     steps->addStretch();outer->addLayout(steps);
     status=new QLabel("选择示例、正常/故障版本及新目录，然后生成。");status->setObjectName("blueprintStatus");
     status->setWordWrap(true);status->setTextFormat(Qt::PlainText);outer->addWidget(status);
+    toolsPane=new IcarusToolsPane("blueprint");
+    toolsPane->hide();outer->addWidget(toolsPane);
+    auto toolChanged=[this]{
+        toolVerified=false;
+        if(previewVerified&&!isWorking()){
+            phase="tool_error";status->setText("工具路径已变更 · 必须重新核对，旧工具结果不适用。");sync();
+        }
+    };
+    connect(toolsPane->compiler,&QLineEdit::textChanged,this,[toolChanged](const QString&){toolChanged();});
+    connect(toolsPane->runtime,&QLineEdit::textChanged,this,[toolChanged](const QString&){toolChanged();});
+    connect(toolsPane->recheck,&QPushButton::clicked,this,[this]{start("probe");});
+
     result=new QPlainTextEdit;result->setReadOnly(true);result->setObjectName("blueprintResult");
     result->setMinimumHeight(95);result->setMaximumHeight(225);
     result->setPlaceholderText("生成后的 IR、场景、真实独立黄金、验收结果和报告路径将显示于此。");outer->addWidget(result);
@@ -68,16 +81,19 @@ BlueprintPanel::BlueprintPanel(QWidget* parent,std::function<void(const QString&
     });
     connect(open,&QPushButton::clicked,this,[this]{if(openProject)openProject(boundDestination+"/project");});
     connect(process,&QProcess::errorOccurred,this,[this](QProcess::ProcessError error){
-        if(error==QProcess::FailedToStart){if(action=="generate"){boundDestination.clear();boundId.clear();boundVariant.clear();}phase="error";status->setText("原生工具启动失败："+process->errorString());sync();}
+        if(error==QProcess::FailedToStart){if(action=="generate"){boundDestination.clear();boundId.clear();boundVariant.clear();}phase=action=="probe"?"tool_error":"error";toolVerified=false;status->setText("原生工具启动失败："+process->errorString());sync();}
     });
     connect(process,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[this](int code,QProcess::ExitStatus exit){finish(code,exit==QProcess::NormalExit);});
     sync();
 }
 BlueprintPanel::~BlueprintPanel()=default;
-void BlueprintPanel::setTools(const QString& cc,const QString& vvp){if(!cc.isEmpty())compiler=cc;if(!vvp.isEmpty())runtime=vvp;}
+void BlueprintPanel::setTools(const QString& cc,const QString& vvp){
+    if(!cc.isEmpty())toolsPane->compiler->setText(cc);
+    if(!vvp.isEmpty())toolsPane->runtime->setText(vvp);
+}
 void BlueprintPanel::resetSelection(){
     if(changing||process->state()!=QProcess::NotRunning)return;
-    boundDestination.clear();boundId.clear();boundVariant.clear();phase="idle";result->clear();
+    boundDestination.clear();boundId.clear();boundVariant.clear();phase="idle";previewVerified=false;toolVerified=false;result->clear();
     status->setText("新示例 / 新目录 · 尚未生成。");sync();
 }
 void BlueprintPanel::sync(){
@@ -88,9 +104,10 @@ void BlueprintPanel::sync(){
     const bool completed=phase=="smoke_pass"||phase=="fault_reproduced";
     const bool allowGenerate=!busy&&!bound;
     const bool allowPreview=!busy&&bound&&(phase=="generated"||phase=="previewed"||completed||phase=="error"||phase=="cancelled");
-    const bool allowRun=!busy&&bound&&(phase=="previewed"||completed);
+    const bool allowRun=!busy&&bound&&toolVerified&&(phase=="previewed"||completed);
+    const bool allowProbe=!busy&&bound&&previewVerified&&phase=="tool_error";
     const bool allowOpen=completed&&bound&&bool(openProject);
-    auto* primary=allowOpen?open:allowRun?run:allowPreview?preview:allowGenerate?generate:nullptr;
+    auto* primary=allowOpen?open:allowRun?run:allowProbe?toolsPane->recheck:allowPreview?preview:allowGenerate?generate:nullptr;
     auto update=[&](QPushButton* button,bool visible,bool enabled){
         button->setVisible(visible);button->setEnabled(enabled);
         const bool main=button==primary&&enabled;
@@ -103,6 +120,9 @@ void BlueprintPanel::sync(){
     update(preview,allowPreview,allowPreview);
     update(run,allowRun,allowRun);update(open,allowOpen,allowOpen);
     update(cancel,busy,busy&&!discard);
+    toolsPane->setVisible(allowProbe);
+    toolsPane->setEnabled(!busy);
+    update(toolsPane->recheck,allowProbe,allowProbe&&!toolsPane->compiler->text().trimmed().isEmpty()&&!toolsPane->runtime->text().trimmed().isEmpty());
     result->setVisible(!result->document()->isEmpty());
     setProperty("blueprintState",phase);setProperty("blueprintRoot",boundDestination);
     if(busy!=advertisedBusy){advertisedBusy=busy;if(busyHandler)busyHandler(busy);}
@@ -111,7 +131,7 @@ void BlueprintPanel::sync(){
 void BlueprintPanel::start(const QString& op){
     if(isWorking()||process->state()!=QProcess::NotRunning)return;
     if((op=="generate"&&!generate->isEnabled())||(op=="preview"&&!preview->isEnabled())||
-       (op=="run"&&!run->isEnabled()))return;
+       (op=="run"&&!run->isEnabled())||(op=="probe"&&!previewVerified))return;
     discard=false;
     QString executable=QCoreApplication::applicationDirPath()+"/svut"
 #ifdef Q_OS_WIN
@@ -121,21 +141,28 @@ void BlueprintPanel::start(const QString& op){
     if(!QFileInfo(executable).isExecutable()){phase="error";status->setText("找不到同目录 svut，未运行。");sync();return;}
     const auto dir=QDir::cleanPath(QFileInfo(destination->text().trimmed()).absoluteFilePath());
     if(op=="generate"){
+        previewVerified=false;toolVerified=false;
         if(QFileInfo::exists(dir)){phase="error";status->setText("示例目录必须尚未创建；不会覆盖现有项目。");sync();return;}
         boundDestination=dir;boundId=choice->currentData().toString();boundVariant=variant->currentData().toString();
         changing=true;destination->setText(dir);changing=false;
     }else if(boundDestination!=dir||boundId!=choice->currentData().toString()||boundVariant!=variant->currentData().toString()){
         phase="error";status->setText("请先生成当前选中的独立示例。");sync();return;
     }
-    QStringList args={"blueprint",op};
-    if(op=="generate")args<<boundId<<boundDestination<<"--variant"<<boundVariant;
-    else {args<<boundDestination;if(op=="run")args<<"--iverilog"<<compiler<<"--vvp"<<runtime;}
-    action=op;phase="working";status->setText(op=="generate"?"正在生成独立 IR/场景/黄金…":op=="preview"?"正在实际核对原 IR、已审场景、辅助声明及黄金…":"正在用真实 Icarus 12 执行 L1…");
-    result->clear();sync();process->setProcessEnvironment(studioRunEnvironment());process->start(executable,args);
+    QStringList args;
+    if(op=="probe"){
+        toolVerified=false;
+        args=QStringList{"backend","probe"}+toolsPane->arguments();
+    }else{
+        args={"blueprint",op};
+        if(op=="generate")args<<boundId<<boundDestination<<"--variant"<<boundVariant;
+        else {args<<boundDestination;if(op=="run")args<<"--iverilog"<<toolsPane->compiler->text().trimmed()<<"--vvp"<<toolsPane->runtime->text().trimmed();}
+    }
+    action=op;phase="working";status->setText(op=="generate"?"正在生成独立 IR/场景/黄金…":op=="preview"?"正在实际核对原 IR、已审场景、辅助声明及黄金…":op=="probe"?"正在核对实际 Icarus / vvp 工具版本和资格…":"正在用真实 Icarus 12 执行 L1…");
+    if(op!="probe")result->clear();sync();process->setProcessEnvironment(studioRunEnvironment());process->start(executable,args);
 }
 void BlueprintPanel::finish(int code,bool normal){
     const auto bytes=process->readAllStandardOutput();const auto err=process->readAllStandardError();
-    result->setPlainText(QString::fromUtf8(bytes+err));
+    if(action!="probe")result->setPlainText(QString::fromUtf8(bytes+err));
     if(discard){
         // The CLI bounds its own simulator process groups; killing just its
         // parent would strand those children. Keep the project locked until
@@ -146,6 +173,24 @@ void BlueprintPanel::finish(int code,bool normal){
             (action=="generate"?QString("如已创建目录，请指定其他新目录。"):QString("请重新预览后再运行。")));
         sync();return;
     }
+    if(action=="probe"){
+        try{
+            if(!normal||bytes.size()>1024*1024)throw std::runtime_error("工具核对进程异常");
+            const auto doc=blueprint::Json::parse(bytes.constBegin(),bytes.constEnd());
+            if(doc.at("schema")!="svut.backend.probe.v1"||doc.at("formal_signoff")!=false||doc.at("execution")!="NOT_STARTED")
+                throw std::runtime_error("工具核对证据身份不符");
+            if(code!=0||doc.at("ready")!=true)throw std::runtime_error(doc.at("reason").get<std::string>());
+            const auto& backend=doc.at("backend");
+            if(backend.at("qualification")!="LIMITED"||backend.at("verified_executable")!=true)
+                throw std::runtime_error("Icarus 工具能力未满足 L1");
+            toolVerified=true;phase="previewed";
+            status->setText("预览已精确核对 · Icarus / vvp 实际工具已核验。可首跑 L1；未执行正式 SVA / 商业仿真。");
+        }catch(const std::exception& e){
+            toolVerified=false;phase="tool_error";
+            status->setText("工具未就绪 · 尚未启动 DUT · "+QString::fromUtf8(e.what())+"。选择本机工具路径并重新核对；不会自动安装或切换后端。");
+        }
+        sync();return;
+    }
     try{
         if(!normal||bytes.size()>16*1024*1024)throw std::runtime_error("进程异常或证据超限");
         const auto doc=blueprint::Json::parse(bytes.constBegin(),bytes.constEnd());
@@ -154,7 +199,10 @@ void BlueprintPanel::finish(int code,bool normal){
         if(action=="generate"&&code==0&&doc.at("schema")=="svut.blueprint.v1"){
             phase="generated";status->setText("已生成独立示例（包含已审场景、真实独立黄金和移交说明）。下一步预览核对。");
         }else if(action=="preview"&&code==0&&doc.at("schema")=="svut.blueprint.preview.v1"){
-            phase="previewed";status->setText("预览已精确核对。可首跑 L1；未执行正式 SVA / 商业仿真。");
+            previewVerified=true;toolVerified=false;phase="previewed";
+            // A normal user still performs three business clicks. The
+            // read-only live tool check runs automatically after preview.
+            start("probe");return;
         }else if(action=="run"&&doc.at("schema")=="svut.blueprint.run.v1"){
             const auto label=doc.at("status").get<std::string>();
             const auto pass=doc.at("verification_pass").get<bool>();
@@ -163,7 +211,13 @@ void BlueprintPanel::finish(int code,bool normal){
                 phase="smoke_pass";status->setText("实际 L1 冒烟通过（非正式签核）。报告："+qtext(doc.at("report").get<std::string>()));
             }else if(label=="fault_reproduced"&&code!=0&&!pass&&judgment.at("smoke_pass")==false&&judgment.at("audit")=="FAIL"&&boundVariant=="fault"){
                 phase="fault_reproduced";status->setText("已复现内置 RTL 故障：真实验证失败，不算通过。报告："+qtext(doc.at("report").get<std::string>()));
-            }else throw std::runtime_error("未满足实际首跑验收，保留原始结果");
+            }else {
+                if(judgment.at("execution")=="NOT_STARTED"){
+                    toolVerified=false;phase="tool_error";
+                    status->setText("本次实际启动被阻止；请重新核对工具及原始反馈，不会切换后端。");sync();return;
+                }
+                throw std::runtime_error("未满足实际首跑验收，保留原始结果");
+            }
         }else throw std::runtime_error("示例操作未完成，核对原始输出");
     }catch(const std::exception& e){
         if(action=="generate"){boundDestination.clear();boundId.clear();boundVariant.clear();}

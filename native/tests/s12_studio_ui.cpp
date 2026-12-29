@@ -1,4 +1,4 @@
-#include "ux03_visible_paths.hpp"
+#include "on01_review_path.hpp"
 #include "gui/window.hpp"
 #include <QtTest>
 #include <QtWidgets>
@@ -47,7 +47,7 @@ int main(int argc,char**argv){QCoreApplication::setAttribute(Qt::AA_DontUseNativ
    if(!reveal(modal,toggle)){abort("burst expansion unavailable");return;}QTest::mouseClick(toggle,Qt::LeftButton);QTest::qWait(35);
    if(!input("auxiliaryBurstPath",plan)||!preview->toPlainText().contains("00042")){abort(failure.isEmpty()?"burst plan not reviewed":failure);return;}
    if(auto shot=qEnvironmentVariable("SVUT_S12_STUDIO_SHOT");!shot.isEmpty()){reveal(modal,preview);modal->grab().save(shot);}
-   auto* ok=buttons->button(QDialogButtonBox::Ok);if(!ok||!reveal(modal,ok)){abort("create unavailable");return;}step=2;QTest::mouseClick(ok,Qt::LeftButton);
+   auto* ok=buttons->button(QDialogButtonBox::Ok);if(!ok||!on01_routes::inspect(modal,true)||!reveal(modal,ok)){abort("create unavailable");return;}step=2;QTest::mouseClick(ok,Qt::LeftButton);
   }else if(auto* warning=qobject_cast<QMessageBox*>(modal)){failure=warning->text();warning->reject();}
  });
  QTimer::singleShot(60000,&timer,[&]{if(timer.isActive()){failure="creation watchdog";if(auto* modal=app.activeModalWidget())modal->close();}});timer.start(50);CHECK(ux03_routes::openImport(window));timer.stop();if(!failure.isEmpty())qWarning()<<failure;
