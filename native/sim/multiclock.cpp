@@ -312,7 +312,9 @@ EvidenceCollector::EvidenceCollector(const EvidenceCollector&) noexcept=default;
 EvidenceCollector& EvidenceCollector::operator=(const EvidenceCollector&) noexcept=default;
 void EvidenceCollector::line(V raw){
     if(!impl||impl->sealed||!impl->error.empty())return;
-    auto detach=[&]{if(!impl.unique())impl=std::make_shared<Impl>(*impl);};
+    // shared_ptr::unique was removed in C++20 (MSVC does not retain the
+    // old extension). Keep the same exclusive-ownership COW condition.
+    auto detach=[&]{if(impl.use_count()!=1)impl=std::make_shared<Impl>(*impl);};
     try{
         if(raw==events::begin_tag){detach();impl->began=true;return;}
         if(raw.starts_with(events::end_tag)){detach();impl->ended=true;return;}
@@ -335,13 +337,13 @@ void EvidenceCollector::line(V raw){
         if(!impl->began||impl->ended)bad("typed observation outside actual E03 stream");
         constexpr std::size_t cap=64u*1024u*1024u;
         if(impl->relevant->size()>=max_rows+16||raw.size()>cap-impl->bytes)bad("bounded original P07 capture exhausted");
-        if(!impl->relevant.unique())impl->relevant=std::make_shared<std::vector<S>>(*impl->relevant);
+        if(impl->relevant.use_count()!=1)impl->relevant=std::make_shared<std::vector<S>>(*impl->relevant);
         impl->relevant->emplace_back(raw);impl->bytes+=raw.size();
     }catch(const std::exception& e){detach();impl->error=e.what();}
 }
 void EvidenceCollector::seal(const events::Summary& original){
     if(!impl||impl->sealed)return;
-    if(!impl.unique())impl=std::make_shared<Impl>(*impl);
+    if(impl.use_count()!=1)impl=std::make_shared<Impl>(*impl);
     impl->original=original;impl->sealed=true;
 }
 J EvidenceCollector::verify(const J& scope,bool detail) const {

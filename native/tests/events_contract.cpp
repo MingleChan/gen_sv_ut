@@ -1,6 +1,7 @@
 #include "sim/events.hpp"
 #include "sim/audit.hpp"
 #include "sim/judge.hpp"
+#include "sim/multiclock.hpp"
 #include "core/project.hpp"
 #include <algorithm>
 #include <atomic>
@@ -40,6 +41,39 @@ std::string stream(std::string_view rows,int count) {
 }
 constexpr auto pass_fields="[SVUT_FIELD_V1] CH=ADD FIELD=out REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0\n"
                             "[SVUT_FIELDS_END_V1] COUNT=1\n[TB_TOP] SIMULATION PASS\n";
+void p07_snapshot_copy_on_write_contract(){
+    // Audit Reader copies share P07 capture. Use deliberately invalid proof
+    // (not physical/CDC evidence) to observe whether a later malformed row
+    // or seal leaks into another snapshot, including the shared row vector.
+    using J=nlohmann::json;
+    const J missingDeclaration={{"extensions",J::object()}};
+    multiclock::EvidenceCollector original;
+    original.line(events::begin_tag);
+    auto appended=original;
+    appended.line("[SVUT_P07_INVALID]");
+    auto sealed=original;
+    sealed.seal({});
+    const auto unsealed=original.verify(missingDeclaration);
+    check(!unsealed.at("complete").get<bool>()&&
+          unsealed.at("reason").get<std::string>().find("not sealed")!=std::string::npos,
+          "P07 seal detaches the collector snapshot");
+    appended.seal({});
+    const auto bad=appended.verify(missingDeclaration);
+    const auto clean=sealed.verify(missingDeclaration);
+    check(!bad.at("complete").get<bool>()&&bad.at("available").get<bool>()&&
+          bad.at("reason").get<std::string>().find("unknown typed P07 receipt")!=std::string::npos,
+          "P07 copied snapshot retains its own appended invalid row");
+    check(!clean.at("complete").get<bool>()&&!clean.at("available").get<bool>()&&
+          clean.at("reason").get<std::string>().find("declaration unavailable")!=std::string::npos,
+          "P07 copied snapshot's shared row vector detaches before append");
+    // An error observed after a further copy cannot poison the source copy.
+    auto malformed=original;
+    malformed.line(" [SVUT_P07_INVALID]");
+    check(malformed.verify(missingDeclaration).at("reason").get<std::string>().find("indented/malformed")!=std::string::npos&&
+          original.verify(missingDeclaration).at("reason").get<std::string>().find("not sealed")!=std::string::npos,
+          "P07 malformed relevant line detaches error state");
+    std::cout<<"P07 C++20 collector snapshot seal/append/error copy-on-write isolation PASS\n";
+}
 void batch_read_contract(const fs::path& root){
     const auto dir=root/("e01-batch-"+std::to_string(Clock::now().time_since_epoch().count()));
     fs::create_directories(dir);
@@ -188,6 +222,7 @@ long peak_kib() {
 int main(int argc,char** argv) try {
     if (argc<2) return 2;
     fs::path dir=argv[1]; fs::create_directories(dir);
+    p07_snapshot_copy_on_write_contract();
     batch_read_contract(dir);
     auto path=dir/"e03-events.log";
     auto line=event(1,3,2,true);
