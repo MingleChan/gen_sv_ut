@@ -1,0 +1,24 @@
+{"detail":"UX02 historical/cancel/late callback only; never fulfills full UX02 gate","phase":"diagnostic-only"}
+{"detail":"工程 | 用例与检查 | 运行 | 结果; 9 pages/10 distinct leaves; no old stage-button objects; run/coverage distinct","phase":"topology"}
+{"detail":"工程概览","phase":"event-navigation"}
+{"detail":"DUT 端口","phase":"event-navigation"}
+{"detail":"参数","phase":"event-navigation"}
+{"detail":"回写审阅","phase":"event-navigation"}
+{"detail":"指令与采样","phase":"event-navigation"}
+{"detail":"随机激励","phase":"event-navigation"}
+{"detail":"测试用例","phase":"event-navigation"}
+{"detail":"coverage","phase":"event-navigation"}
+{"detail":"history","phase":"event-navigation"}
+{"detail":"all four zones retain existing exact run/seed/transaction/field and zoom window; no run/write","phase":"event-roundtrip"}
+{"detail":"actual A event task(s)=3 and actual A poll queued=2 while UI is active","phase":"late-workers-held"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"releasing 5 original A QRunnables only after B loaded","phase":"late-workers-release"}
+{"detail":"actual old poll finished signal delivered after B; old event board destroyed; B selection/stale state/files untouched, no history injected","phase":"late-worker-finished"}
+{"detail":"A test-only source bytes restored AFTER late result while B active","phase":"external-fixture-restored"}
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+{"detail":"A→B→A went through actual directory chooser and current-window choice; original historical evidence selected again by exact seed/event, no B contamination","phase":"A-B-A"}
+{"detail":"actual offscreen Qt UI, controlled historical-event fixture (no simulator claim), actual delayed QtConcurrent work and real product launch observer; not native desktop or designer pilot","phase":"boundary"}

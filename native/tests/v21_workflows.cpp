@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 // Strict V2.1 acceptance probes. Nonzero is a failure, not an expected-success
 // inversion. Use public RTL in a fresh workspace; never touch an open project.
 #include "gui/editor.hpp"
@@ -40,37 +41,14 @@ bool click(QWidget* w) {
     QTest::mouseClick(w,Qt::LeftButton,Qt::NoModifier,w->rect().center());
     return true;
 }
-bool page(Window& w, Page target) {
-    auto* nav=w.findChild<QListWidget*>("navigation");
-    if (!nav) return false;
-    for (int i=0; i<nav->count(); ++i) {
-        auto* item=nav->item(i);
-        if (item->data(Qt::UserRole).toInt()!=target) continue;
-        nav->scrollToItem(item);
-        QApplication::processEvents();
-        const auto rect=nav->visualItemRect(item);
-        const QPoint point(rect.center().x(),rect.bottom()-20);
-        if (nav->itemAt(point)!=item || !pointHits(nav->viewport(),point)) return false;
-        QTest::mouseClick(nav->viewport(),Qt::LeftButton,Qt::NoModifier,point);
-        return w.currentPage()==target;
-    }
-    return false;
-}
+bool page(Window& w, Page target) {return ux02_routes::nav(w,target);}
 bool pageTitle(Window& w,const QString& name) {
     auto* nav=w.findChild<QListWidget*>("navigation");
-    if (!nav) return false;
-    for (int i=0;i<nav->count();++i) {
-        auto* entry=nav->item(i);
-        if (entry->text()!=name) continue;
-        nav->scrollToItem(entry);
-        QApplication::processEvents();
-        const auto rect=nav->visualItemRect(entry);
-        const QPoint point(rect.center().x(),rect.bottom()-20);
-        if (nav->itemAt(point)!=entry || !pointHits(nav->viewport(),point)) return false;
-        QTest::mouseClick(nav->viewport(),Qt::LeftButton,Qt::NoModifier,point);
-        return nav->currentItem()==entry;
-    }
-    return false;
+    if(!nav)return false;
+    for(int i=0;i<nav->count();++i){auto* item=nav->item(i);
+        if(item->flags().testFlag(Qt::ItemIsSelectable)&&item->text()==name)
+            return ux02_routes::nav(w,item->data(Qt::UserRole).toInt(),item->data(Qt::UserRole+4).toInt());
+    }return false;
 }
 bool row(QTableView* view, const QString& text) {
     if (!view || !view->model()) return false;
@@ -367,7 +345,7 @@ int main(int argc,char** argv) {
                 if (!didSee && modal) modal->reject();
             });
             poll.start(10);
-            const bool initiated=click(button("preview"));
+            const bool initiated=ux02_routes::review(w);
             const bool settled=initiated && QTest::qWaitFor([&]{return didSee && !w.loading();},8000);
             return settled;
         };
@@ -419,9 +397,9 @@ int main(int argc,char** argv) {
                 QTest::keyClick(dialog,Qt::Key_Escape);
             }
         });
-        auto* preview=button("preview");
+        if(!ux02_routes::reviewAction(w))return 2;
         modalProbe.start(15);
-        if (!click(preview)) return 2;
+        if (!ux02_routes::review(w)) return 2;
         auto visibleReview=[&]() -> QWidget* {
             auto* p=w.findChild<QWidget*>("reviewPage");
             return p && p->isVisible()?p:nullptr;
@@ -484,7 +462,7 @@ int main(int argc,char** argv) {
         if (auto* cancel=visibleReview()?visibleReview()->findChild<QPushButton*>("reviewCancel"):nullptr;
             cancel && cancel->isVisible() && !click(cancel)) return 2;
         check("S7 explicit cancel leaves files untouched",inventory(a)==original);
-        if (!click(preview) || !QTest::qWaitFor([&]{
+        if (!ux02_routes::review(w) || !QTest::qWaitFor([&]{
                 const auto p=visibleReview();
                 const auto confirm=p?p->findChild<QPushButton*>("apply"):nullptr;
                 return confirm && confirm->isEnabled() && !w.loading();
@@ -502,7 +480,7 @@ int main(int argc,char** argv) {
         w.openProject(b);
         if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==b;},10000)) return 2;
         const auto clean=inventory(b);
-        const bool empty=click(preview) && QTest::qWaitFor([&]{
+        const bool empty=ux02_routes::review(w) && QTest::qWaitFor([&]{
             const auto p=visibleReview();
             const auto state=p?p->findChild<QLabel*>("reviewStatus"):nullptr;
             const auto confirm=p?p->findChild<QPushButton*>("apply"):nullptr;
@@ -805,7 +783,7 @@ exit 1
               warning->text().contains("tc_sanity.sv") && warning->text().contains("include") &&
               visibleCounts().isEmpty() && inventory(b)==intact);
         if (!shot("S10-actionable-warning")) return 2;
-        if (!click(button("preview"))) return 2;
+        if (!ux02_routes::review(w)) return 2;
         check("S10 Review still explains the actionable include warning without a write",
               QTest::qWaitFor([&]{
                   const auto label=w.findChild<QLabel*>("reviewStatus");
@@ -915,7 +893,7 @@ exit 1
             else reviewSplit=click(review->findChild<QPushButton*>("reviewCancel")) && reviewSplit;
         });
         checkReview.start(10);
-        if (click(button("preview"))) {
+        if (ux02_routes::review(w)) {
             const bool seen=QTest::qWaitFor([&]{return !checkReview.isActive();},4000);
             if (!seen) reviewSplit=false;
         }
@@ -1156,7 +1134,7 @@ exit 1
     w.openProject(a);
     if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==a;},10000)) return 2;
     watcher.start(10);
-    const bool initiated=click(button("preview"));
+    const bool initiated=ux02_routes::review(w);
     if (initiated) observed=QTest::qWaitFor([&]{return observed;},3000);
     watcher.stop();
     check("S7 review is visible and allows a real navigation click without modal",initiated && observed && !modal && canLeave);

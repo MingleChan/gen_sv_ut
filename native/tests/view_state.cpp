@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
 #include "gui/view_state.hpp"
@@ -43,7 +44,7 @@ int main(int argc,char** argv) {
         auto header=table->horizontalHeader();
         w.resize(1320,780);
         w.show();
-        CHECK(w.currentPage()==Overview && nav->item(0)->data(Qt::UserRole).toInt()==Overview);
+        CHECK(w.currentPage()==Overview && ux02_routes::leaf(nav,Overview)!=nullptr);
         app.processEvents();
         const auto recent=w.findChildren<QPushButton*>("recentProject");
         CHECK(recent.size()==1 && recent.first()->isVisible() && recent.first()->toolTip()==a);

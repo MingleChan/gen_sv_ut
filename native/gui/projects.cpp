@@ -132,7 +132,7 @@ bool editSource(QWidget* parent,const QString& path,int line=1,bool readOnly=fal
     bool saved=false;
     auto footer=new QHBoxLayout;
     if (directSave && !readOnly) {
-        auto note=new QLabel("直接写入磁盘文件，不进入回写审阅流程，不影响当前 SV 草稿。");
+        auto note=new QLabel("直接写入磁盘文件，不进入回写审阅流程；源文件变化时拒绝覆盖，保留当前编辑。");
         note->setObjectName("summary");
         footer->addWidget(note,1);
     }
@@ -161,12 +161,19 @@ bool editSource(QWidget* parent,const QString& path,int line=1,bool readOnly=fal
             QMessageBox::warning(&dialog,"无法暂存",out.errorString());
             return;
         }
-        if (!directSave) {
-            if (!file.open(QIODevice::ReadOnly) || file.readAll()!=original || file.error()!=QFile::NoError) {
-                QMessageBox::warning(&dialog,"源文件已变化","保留编辑，请复制后重新打开文件。");
-                return;
-            }
-            file.close();
+        // “直接保存” only skips generated-configuration review. It never
+        // means permission to overwrite another writer's source. The window
+        // can have been open for minutes while the user's editor or checkout
+        // updates this file; re-check the exact original bytes just before
+        // atomic publication, for both ordinary and direct editors.
+        const bool current=file.open(QIODevice::ReadOnly) &&
+            file.readAll()==original && file.error()==QFile::NoError;
+        file.close();
+        if (!current) {
+            out.cancelWriting();
+            QMessageBox::warning(&dialog,"源文件已变化",
+                "源文件已变化或无法核对，未保存、未覆盖磁盘文件。保留当前编辑，请复制后重新打开文件。");
+            return;
         }
         if (!out.commit()) QMessageBox::warning(&dialog,"保存失败",out.errorString());
         else {
@@ -486,18 +493,6 @@ void Window::editProjectFileDirect(const QString& relPath) {
     if (root.isEmpty()) return report("请先打开工程。");
     if (busy) return report("运行期间暂不能修改仿真输入。");
     if (editSource(this,root+"/"+relPath,1,false,true)) {
-        const auto savedAt=QTime::currentTime().toString("HH:mm");
-        if (relPath=="rtl/rtl.f" && editRtlfBtn) {
-            editRtlfBtn->setProperty("saved",true);
-            editRtlfBtn->setToolTip("直接编辑 rtl/rtl.f 并保存落盘（已于 "+savedAt+" 落盘）");
-            editRtlfBtn->style()->unpolish(editRtlfBtn);
-            editRtlfBtn->style()->polish(editRtlfBtn);
-        } else if (relPath=="sim/Makefile" && editMakefileBtn) {
-            editMakefileBtn->setProperty("saved",true);
-            editMakefileBtn->setToolTip("直接编辑 sim/Makefile 并保存落盘（已于 "+savedAt+" 落盘）");
-            editMakefileBtn->style()->unpolish(editMakefileBtn);
-            editMakefileBtn->style()->polish(editMakefileBtn);
-        }
         report("已直接保存落盘 "+relPath+"（免回写审阅）");
     }
 }

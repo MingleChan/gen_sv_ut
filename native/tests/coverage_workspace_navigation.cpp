@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 // Actual class simulator from the C01 fixture, run through the real native
 // regression worker with a controlled launcher. No synthetic expected log,
 // no commercial simulator claim; genuine sidecars bind raw task/run/seed.
@@ -70,7 +71,7 @@ mkdir -p "$log"
  Window w;w.resize(1100,700);w.show();w.openProject(project);CHECK(QTest::qWaitFor([&]{return !w.loading()&&w.project()==project;},10000));
  auto* strip=w.findChild<QWidget*>("taskWorkspace");CHECK(strip);
  auto context=[&]{return strip->property("workspaceSelection").toMap();};
- auto stage=[&](int n){mouse(strip->findChild<QPushButton*>("workspaceStage"+QString::number(n)));};
+ auto stage=[&](int n){CHECK(ux02_routes::nav(w,n==4?History:Regression,n));CHECK(strip->property("workspaceStage").toInt()==n);};
  stage(4);auto* board=w.findChild<QWidget*>("runHistory");CHECK(board&&board->isVisible());
  auto* records=board->findChild<QTreeWidget*>("runHistoryList");auto* tasks=board->findChild<QTreeWidget*>("runHistoryTasks");
  pick(records,0);pick(tasks,0);CHECK(context().value("run").toString()==run&&context().value("seed").toString()==seed);

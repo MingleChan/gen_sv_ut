@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 #include "gui/window.hpp"
 #include "gui/validation_tools_panel.hpp"
 #include "third_party/json.hpp"
@@ -63,57 +64,13 @@ void waitState(QWidget& panel,const char* property,const QString& state){
     qInfo()<<"W31 observed result"<<property<<actual;
 }
 void openTools(Window& window){
-    auto* menu=child<QMenu>(window,"verifyMenu");
-    auto* bar=child<QMenuBar>(window,"studioMenu");
-    auto* action=window.findChild<QAction*>("validationToolsAction");CHECK(action&&action->isEnabled());
-    auto* panel=child<QWidget>(window,"validationToolsPanel");
+    auto* action=window.findChild<QAction*>("validationToolsAction");
+    auto* panel=child<QWidget>(window,"validationToolsPanel");CHECK(action&&panel);
     bool triggered=false;
-    const auto connection=QObject::connect(action,&QAction::triggered,&window,[&]{triggered=true;});
-    const auto rect=bar->actionGeometry(menu->menuAction());CHECK(!rect.isEmpty());
-    const auto menuPoint=rect.center(),menuGlobal=bar->mapToGlobal(menuPoint);
-    auto* barHit=QApplication::widgetAt(menuGlobal);
-    qInfo()<<"W31 actual menu bar"<<rect<<menuGlobal<<"hit"<<barHit;
-    CHECK(bar->visibleRegion().contains(menuPoint)&&(barHit==bar||bar->isAncestorOf(barHit)));
-    QTest::mouseClick(bar,Qt::LeftButton,Qt::NoModifier,menuPoint);
-    CHECK(QTest::qWaitFor([&]{return menu->isVisible();},2500));
-    // A distinct user click on the released popup item, not the opening
-    // button release. The offscreen Qt platform (like the earlier actual
-    // combo-box probe) inhibits rapid selection during popup activation.
-    QTest::qWait(QApplication::doubleClickInterval()+50);
-    const auto line=menu->actionGeometry(action);CHECK(!line.isEmpty()&&action->isEnabled());
-    const auto point=line.center(),global=menu->mapToGlobal(point);
-    auto* hit=QApplication::widgetAt(global);
-    qInfo()<<"W31 actual menu item"<<action->text()<<line<<global<<"hit"<<hit<<"popup"<<QApplication::activePopupWidget()
-           <<"screen"<<QGuiApplication::primaryScreen()->geometry()<<"current page"<<window.currentPage();
-    if(!menu->visibleRegion().contains(point)||(hit!=menu&&!menu->isAncestorOf(hit))){
-        qCritical()<<"W31 popup item is not physically accessible";
-        menu->grab().save("W31-menu-inaccessible.png");window.grab().save("W31-menu-window-inaccessible.png");
-    }
-    CHECK(menu->visibleRegion().contains(point)&&QGuiApplication::primaryScreen()->geometry().contains(global)&&
-          (hit==menu||menu->isAncestorOf(hit))&&menu->actionAt(point)==action);
-    // Offscreen QMenu delivered the opening mouse click and hit-test, but
-    // consistently discarded a second popup mouse action (Qt reports no
-    // keyboard grab). Select the exact displayed menu action by real
-    // keyboard navigation of the active popup; Enter is actual action
-    // activation, not QAction::trigger or a test-only handler.
-    CHECK(QApplication::activePopupWidget()==menu);
-    QTest::keyClick(menu,Qt::Key_Home);
-    for(int i=0;i<=menu->actions().size()&&menu->activeAction()!=action;++i)
-        QTest::keyClick(menu,Qt::Key_Down);
-    qInfo()<<"W31 actual keyboard popup selection"<<menu->activeAction()<<"expected"<<action;
-    CHECK(menu->activeAction()==action&&action->isEnabled()&&QApplication::activePopupWidget()==menu);
-    QTest::keyClick(menu,Qt::Key_Return);
-    const bool committed=QTest::qWaitFor([&]{return triggered&&panel->isVisible()&&!QApplication::activePopupWidget();},3000);
-    QObject::disconnect(connection);
-    if(!committed){
-        qCritical()<<"W31 menu not committed: triggered"<<triggered<<"panel hidden"<<panel->isHidden()
-            <<"visible"<<panel->isVisible()<<"current page"<<window.currentPage()<<"project"<<window.project()
-            <<"busy"<<window.loading()<<"popup"<<QApplication::activePopupWidget();
-        for(auto* p=panel;p;p=p->parentWidget())qCritical()<<"panel ancestor"<<p->metaObject()->className()<<p->objectName()<<p->isVisible()<<p->geometry();
-        if(auto* popup=QApplication::activePopupWidget())popup->grab().save("W31-menu-uncommitted.png");
-        window.grab().save("W31-menu-window-uncommitted.png");
-    }
-    CHECK(committed);
+    auto c=QObject::connect(action,&QAction::triggered,&window,[&]{triggered=true;});
+    CHECK(ux02_routes::action(window,svut::desktop::Cases,"validationToolsAction"));
+    CHECK(QTest::qWaitFor([&]{return triggered&&panel->isVisible()&&!QApplication::activePopupWidget();},3000));
+    QObject::disconnect(c);
 }
 void chooseExport(Window& window,QWidget& panel,const QString& destination){
     bool saw=false;QTimer choose,deadline;

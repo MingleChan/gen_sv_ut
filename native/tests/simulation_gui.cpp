@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 #include "gui/run_history.hpp"
 #include "gui/simulation.hpp"
 #include "gui/diagnostics.hpp"
@@ -557,8 +558,7 @@ gui:
         return QTest::qWaitFor([&]{return !window.loading();},5000) && window.project()==root;
     };
     if (!open(a)) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
-    auto openPanel=window.findChild<QPushButton*>("simulate");
-    openPanel->click();
+    if(!ux02_routes::nav(window,svut::desktop::Regression,3)) return 1;
     auto panel=window.findChild<QWidget*>("runPage");
     if (!panel || !panel->isVisible() || app.activeModalWidget()) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
     auto start=panel->findChild<QPushButton*>("start");
@@ -615,7 +615,7 @@ gui:
         window.findChild<QTableView*>()->currentIndex().data().toString()!="tc_sanity") { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
     for (int expected:{1,0}) {
         if (!expected && !open(b)) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
-        openPanel->click();
+        if(!ux02_routes::nav(window,svut::desktop::Regression,3))return 1;
         auto next=window.findChild<QWidget*>("runPage");
         if (!next || !next->isVisible() || app.activeModalWidget()) { qWarning()<<"Run UI check failed at"<<__LINE__; return 1; }
         ok=next->findChild<QTreeWidget*>("results")->topLevelItemCount()==expected &&

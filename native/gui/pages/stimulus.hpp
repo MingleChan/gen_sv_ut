@@ -20,7 +20,7 @@ public:
     std::function<bool(int,const QJsonObject&,const QJsonObject&)> apply;
     std::function<void()> enteredNew;
     bool sync(const QString& project,const QJsonObject& doc,int configuredRow);
-    void requestTransition(std::function<void()> action);
+    void requestTransition(std::function<void()> action,std::function<void()> onStay={});
     void focusEditor();
     QString sourceSignal() const {return original.value("sig").toString();}
     QString sourceProject() const {return root;}
@@ -51,7 +51,7 @@ private:
     QString root;
     QJsonValue revision,originalRevision;
     std::optional<Refresh> deferredSync, latestConflict;
-    std::function<void()> transition;
+    std::function<void()> transition,transitionStay;
     bool submitting=false,ownerChanged=false;
     int presetWidth=0;
     QJsonObject dut, original;

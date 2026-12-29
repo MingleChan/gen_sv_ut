@@ -50,6 +50,9 @@ class ShrinkDialog final:public QDialog {
     QString project,cli,resultRoot;
     std::function<bool()> ready;
     std::function<void(bool)> busy;
+    ShrinkSelection selected;
+    QLabel* origin=nullptr;
+    QPushButton* independent=nullptr;
     QLineEdit *bundle=nullptr,*planPath=nullptr,*simulator=nullptr,*testcase=nullptr,*output=nullptr;
     QSpinBox *attempts=nullptr,*seconds=nullptr;
     QPushButton *preview=nullptr,*run=nullptr,*copyResult=nullptr;
@@ -109,10 +112,16 @@ class ShrinkDialog final:public QDialog {
         QString scene,planFile,sim;
     };
     Review review(bool checkReady=true){
+        if(selected.bound()&&(selected.bundle.isEmpty()||selected.layoutSha.isEmpty()))
+            bad("原失败未采集可核验的场景绑定。不能以同名或同 seed 的当前场景代替；可清除历史绑定，独立核验。");
         if(checkReady&&ready&&!ready())bad("当前工程或运行状态已变化，请先结束其他任务、处理草稿和未应用配置");
         Review r;r.scene=canonicalDirectory(bundle->text());r.planFile=canonicalFile(planPath->text());
         if(!simulator->text().trimmed().isEmpty())r.sim=canonicalFile(simulator->text(),true);
         r.bundle=scenarios::verify(path(project),path(r.scene));
+        if(selected.bound()&&(r.scene!=canonicalDirectory(selected.bundle)||
+           txt(r.bundle.layout.at("seed").get<std::string>())!=selected.seed||
+           txt(r.bundle.layout.at("layout_sha256").get<std::string>())!=selected.layoutSha||testcase->text()!=selected.testcase))
+            bad("场景、用例、原始 seed 或布局身份与选定失败不符");
         if(r.bundle.layout.at("total_cycles").get<unsigned>()>4096)bad("当前版本最多审阅 4096 个具体行");
         auto planBytes=read(r.planFile,2*1024*1024);
         r.plan=shrink::parse(r.bundle,parse(planBytes,"reviewed shrink plan"));
@@ -261,14 +270,19 @@ protected:
         QDialog::closeEvent(e);
     }
 public:
-    ShrinkDialog(QWidget* owner,QString root,QString exe,std::function<bool()> canRun,std::function<void(bool)> running)
-        :QDialog(owner),project(std::move(root)),cli(std::move(exe)),ready(std::move(canRun)),busy(std::move(running)){
+    ShrinkDialog(QWidget* owner,QString root,QString exe,std::function<bool()> canRun,std::function<void(bool)> running,const ShrinkSelection& frozen)
+        :QDialog(owner),project(std::move(root)),cli(std::move(exe)),ready(std::move(canRun)),busy(std::move(running)),selected(frozen){
         setObjectName("sequenceShrinkDialog");setWindowTitle("失败序列缩减 · R04");
         setAttribute(Qt::WA_DeleteOnClose);setModal(false);setProperty("shrinkProject",project);setProperty("shrinkBusy",false);
+        setProperty("shrinkBinding",selected.key());
         auto* layout=new QVBoxLayout(this);
         auto* description=new QLabel("先选择已核验的静态 P08 场景及显式片段依赖计划，再按有限预算实际复现、缩减。未核验的动态/标签/多拍边界不会自动删除。");
         description->setWordWrap(true);layout->addWidget(description);
         auto* projectLabel=new QLabel("工程："+project);projectLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);projectLabel->setWordWrap(true);layout->addWidget(projectLabel);
+        origin=new QLabel;origin->setObjectName("shrinkOriginalIdentity");origin->setWordWrap(true);
+        origin->setTextFormat(Qt::PlainText);origin->setTextInteractionFlags(Qt::TextSelectableByMouse);layout->addWidget(origin);
+        independent=new QPushButton("清除历史绑定，独立核验原始场景");
+        independent->setObjectName("shrinkIndependent");layout->addWidget(independent,0,Qt::AlignLeft);
         auto* scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);layout->addWidget(scroll,1);
         auto* body=new QWidget;auto* content=new QVBoxLayout(body);scroll->setWidget(body);
         auto* form=new QFormLayout;content->addLayout(form);
@@ -296,6 +310,28 @@ public:
         detail=new QPlainTextEdit;detail->setObjectName("shrinkReport");detail->setReadOnly(true);detail->setMinimumHeight(140);content->addWidget(detail,1);
         status=new QLabel("请选择场景并核验");status->setObjectName("shrinkStatus");status->setWordWrap(true);layout->addWidget(status);
         for(auto* edit:{bundle,planPath,simulator})connect(edit,&QLineEdit::textChanged,this,[this]{invalidate();});
+        const auto bind=[this]{
+            const bool history=selected.bound();
+            testcase->setReadOnly(history);
+            bundle->setReadOnly(history);
+            if(auto* browse=findChild<QPushButton*>("shrinkBundleBrowse"))browse->setEnabled(!history);
+            independent->setVisible(history);
+            if(history){
+                testcase->setText(selected.testcase);
+                bundle->setText(selected.bundle);
+                origin->setText("已选原始失败 · run "+selected.run+" · task "+selected.task+
+                    " · 原始 seed "+selected.seed+(selected.bundle.isEmpty()?"\n未采集可核验的原始场景绑定；不能从此历史任务启动缩减。":"\n已绑定原始场景与布局。"));
+            }else origin->setText("独立场景核验：不关联任何历史任务；必须实际复现相同失败签名。");
+            const bool eligible=!history||(!selected.bundle.isEmpty()&&!selected.layoutSha.isEmpty());
+            preview->setEnabled(eligible);run->setEnabled(false);
+            if(!eligible)status->setText("场景原件或布局身份未采集；清除历史绑定后可使用独立场景工作流。");
+        };
+        connect(independent,&QPushButton::clicked,this,[this,bind]{
+            if(process)return;
+            selected={};setProperty("shrinkBinding",QString{});invalidate();bundle->clear();
+            bind();status->setText("独立模式；请选择可核验原场景和片段依赖计划。");
+        });
+        bind();
         connect(preview,&QPushButton::clicked,this,[this]{reviewPlan();});
         connect(run,&QPushButton::clicked,this,[this]{launch();});
         connect(copyResult,&QPushButton::clicked,this,[this]{QApplication::clipboard()->setText(resultRoot);});
@@ -313,13 +349,13 @@ public:
     }
 };
 }
-void showSequenceShrink(QWidget* owner,const QString& project,const QString& cli,std::function<bool()> ready,std::function<void(bool)> busy){
+void showSequenceShrink(QWidget* owner,const QString& project,const QString& cli,std::function<bool()> ready,std::function<void(bool)> busy,const ShrinkSelection& selected){
     if(owner)if(auto* existing=owner->findChild<QDialog*>("sequenceShrinkDialog",Qt::FindDirectChildrenOnly)){
-        if(existing->property("shrinkProject").toString()==project||existing->property("shrinkBusy").toBool()){
+        if((existing->property("shrinkProject").toString()==project&&existing->property("shrinkBinding").toString()==selected.key())||existing->property("shrinkBusy").toBool()){
             existing->showNormal();existing->raise();existing->activateWindow();return;
         }
         existing->close();
     }
-    auto* panel=new ShrinkDialog(owner,project,cli,std::move(ready),std::move(busy));panel->show();
+    auto* panel=new ShrinkDialog(owner,project,cli,std::move(ready),std::move(busy),selected);panel->show();
 }
 }

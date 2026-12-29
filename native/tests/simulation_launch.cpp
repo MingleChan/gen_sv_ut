@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
 #include <QtTest>
@@ -75,7 +76,7 @@ echo '  tc_sanity SEED=0314 : PASS'
             auto* table=w.findChild<QTableView*>();
             table->selectRow(0);
             if(!mouse(w.findChild<QPushButton*>("runCurrentCase"))) return 2;
-        } else if(!mouse(w.findChild<QPushButton*>("simulate"))) return 2;
+        } else if(!ux02_routes::nav(w,svut::desktop::Regression,3)) return 2;
         auto* page=w.findChild<QWidget*>("runPage");
         auto* start=page?page->findChild<QPushButton*>("start"):nullptr;
         auto* target=page?page->findChild<QComboBox*>("target"):nullptr;

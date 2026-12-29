@@ -10,19 +10,14 @@ QString shown(const QString& s){return s.isEmpty()?QString("未采集"):s;}
 const std::array<int,6> defaults{Overview,Instructions,Stimulus,Regression,History,Regression};
 }
 TaskWorkspace::TaskWorkspace(QWidget* parent):QWidget(parent){
-    setObjectName("taskWorkspace");setAccessibleName("六阶段共享任务工作区");
+    setObjectName("taskWorkspace");setAccessibleName("四区共享任务选择与状态");
     setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
     auto* layout=new QVBoxLayout(this);layout->setContentsMargins(12,3,12,3);layout->setSpacing(3);
     auto* row=new QHBoxLayout;row->setSpacing(5);
-    auto* group=new QButtonGroup(this);group->setExclusive(true);
-    for(int i=0;i<6;++i){
-        auto* b=buttons[std::size_t(i)]=new QPushButton(stageName(i));
-        b->setObjectName("workspaceStage"+QString::number(i));b->setAutoDefault(false);b->setCheckable(true);
-        b->setAccessibleName(stageName(i)+"工作区");
-        b->setToolTip(QString("工作区 %1 · Ctrl+%2").arg(stageName(i)).arg(i+1));
-        b->setMinimumWidth(48);b->setMaximumHeight(27);group->addButton(b,i);row->addWidget(b);
-        connect(b,&QPushButton::clicked,this,[this,i]{if(onStage)onStage(i);});
-    }
+    // This strip retains only shared selection/evidence controls. The
+    // four-zone sidebar is the sole user navigation; old stage routes are
+    // still logical identities for keyboard/deep links, not a second row of
+    // hidden or duplicate buttons.
     summary=new QLabel;summary->setObjectName("workspaceContext");summary->setTextFormat(Qt::PlainText);
     summary->setAccessibleName("当前共享参数、任务、事务和时间窗");
     summary->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);summary->setMinimumWidth(0);
@@ -53,6 +48,17 @@ void TaskWorkspace::mountAccessory(QWidget* compact,QWidget* expanded){
     vertical->addWidget(expanded);
     expanded->hide();
 }
+void TaskWorkspace::mountTaskControl(QWidget* control){
+    // One context-dependent task menu owned by the same strip; it is not
+    // another stage/navigation bar. Repeated mounting is idempotent.
+    if(!control||taskControl)return;
+    auto* vertical=qobject_cast<QVBoxLayout*>(layout());
+    auto* row=vertical&&vertical->count()?qobject_cast<QHBoxLayout*>(vertical->itemAt(0)->layout()):nullptr;
+    if(!row)return;
+    taskControl=control;
+    control->setMaximumHeight(27);
+    row->insertWidget(qMax(0,row->count()-1),control);
+}
 int TaskWorkspace::stageForPage(int page){
     if(page==Instructions||page==Review)return 1;
     if(page==Stimulus||page==Cases)return 2;
@@ -64,12 +70,29 @@ QString TaskWorkspace::stageName(int stage){
     static const QStringList labels{"接入","协议","激励","运行","调试","覆盖"};
     return labels.value(stage);
 }
+int TaskWorkspace::zoneForRoute(int stage,int page){
+    // Review's old logical phase remains 1 for Ctrl+2/cache compatibility.
+    // Its product primary belongs to Engineering in the new hierarchy.
+    if(page==Overview||page==Ports||page==Parameters||page==Review)return 0;
+    if(page==Instructions||page==Stimulus||page==Cases)return 1;
+    // Run and Coverage intentionally share the old Regression page ID, but
+    // not a user task zone, logical route, or displayed result surface.
+    if(page==Regression)return stage==5?3:2;
+    if(page==History)return 3;
+    return 0;
+}
+QString TaskWorkspace::zoneName(int zone){
+    static const QStringList names{"工程","用例与检查","运行","结果"};
+    return names.value(zone);
+}
 int TaskWorkspace::route(int stage)const{return stage>=0&&stage<6?lastPages[std::size_t(stage)]:Overview;}
 void TaskWorkspace::setStage(int stage,int page){
     if(stage<0||stage>=6)return;
     currentStage=stage;lastPages[std::size_t(stage)]=page;
-    buttons[std::size_t(stage)]->setChecked(true);
-    setProperty("workspaceStage",stage);coverage->setVisible(stage==5&&!project.isEmpty());
+    currentZone=zoneForRoute(stage,page);
+    setProperty("workspaceStage",stage);
+    setProperty("workspaceZone",currentZone);
+    coverage->setVisible(page==Regression&&stage==5&&!project.isEmpty());
     refresh();
 }
 void TaskWorkspace::setCoverageEnabled(bool enabled){coverage->setEnabled(enabled&&!project.isEmpty());}

@@ -1,0 +1,22 @@
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+quickEditMakefile externalConflict true actualRoute true editorOpened true typed true warningSeen false retainedDraft false cancelled false externalPreserved false localMarkerSaved true
+direct_file_conflict_ui line 96 warningSeen&&retained&&cancelled&&now==external&&!now.contains("# direct draft marker")
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+quickEditMakefile externalConflict false actualRoute true editorOpened true typed true warningSeen false retainedDraft false cancelled false externalPreserved false localMarkerSaved true
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+quickEditRtlf externalConflict true actualRoute true editorOpened true typed true warningSeen false retainedDraft false cancelled false externalPreserved false localMarkerSaved true
+direct_file_conflict_ui line 96 warningSeen&&retained&&cancelled&&now==external&&!now.contains("# direct draft marker")
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+quickEditRtlf externalConflict false actualRoute true editorOpened true typed true warningSeen false retainedDraft false cancelled false externalPreserved false localMarkerSaved true

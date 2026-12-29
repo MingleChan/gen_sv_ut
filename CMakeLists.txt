@@ -742,6 +742,12 @@ if(SVUT_GUI)
         add_test(NAME view_state COMMAND view_state_test $<TARGET_FILE:svut>
             "${PROJECT_SOURCE_DIR}/examples/increment.sv")
         set_tests_properties(view_state PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 40)
+        add_executable(direct_file_conflict_ui_test native/tests/direct_file_conflict_ui.cpp)
+        target_link_libraries(direct_file_conflict_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(direct_file_conflict_ui_test svut)
+        add_test(NAME direct_file_conflict_ui COMMAND direct_file_conflict_ui_test "$<TARGET_FILE:svut>"
+            "${PROJECT_SOURCE_DIR}/examples/increment.sv")
+        set_tests_properties(direct_file_conflict_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
         add_executable(project_tools_test native/tests/project_tools.cpp)
         target_link_libraries(project_tools_test PRIVATE svut_desktop Qt6::Test)
         add_dependencies(project_tools_test svut)
@@ -909,7 +915,26 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
             add_test(NAME ux01_action_contract COMMAND ux01_action_contract_test "$<TARGET_FILE:svut>"
                 "${PROJECT_SOURCE_DIR}/examples/increment.sv" "${PROJECT_SOURCE_DIR}/docs/delivery/v3/routes.psv")
             set_tests_properties(ux01_action_contract PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180)
+            add_executable(ux02_navigation_contract_test native/tests/ux02_navigation_contract.cpp)
+            target_link_libraries(ux02_navigation_contract_test PRIVATE svut_desktop Qt6::Test)
+            target_compile_definitions(ux02_navigation_contract_test PRIVATE SVUT_UX02_OBSERVERS=1)
+            target_link_options(ux02_navigation_contract_test PRIVATE
+                -Wl,--wrap=_ZN8QProcess5startE6QFlagsIN13QIODeviceBase12OpenModeFlagEE
+                -Wl,--wrap=_ZN8QProcess5startERK7QStringRK5QListIS0_E6QFlagsIN13QIODeviceBase12OpenModeFlagEE
+                -Wl,--wrap=_ZN8QProcess13startDetachedEPx
+                -Wl,--wrap=_ZN8QProcess13startDetachedERK7QStringRK5QListIS0_ES2_Px
+                -Wl,--wrap=fork -Wl,--wrap=execv -Wl,--wrap=execve
+                -Wl,--wrap=posix_spawn -Wl,--wrap=posix_spawnp
+                -Wl,--wrap=_ZN11QThreadPool5startEP9QRunnablei)
+            add_dependencies(ux02_navigation_contract_test svut)
+            add_test(NAME ux02_navigation_contract COMMAND ux02_navigation_contract_test "$<TARGET_FILE:svut>"
+                "${PROJECT_SOURCE_DIR}/examples/increment.sv")
+            set_tests_properties(ux02_navigation_contract PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180)
         endif()
+        add_executable(task_workspace_zones_test native/tests/task_workspace_zones.cpp)
+        target_link_libraries(task_workspace_zones_test PRIVATE svut_desktop Qt6::Widgets)
+        add_test(NAME task_workspace_zones COMMAND task_workspace_zones_test)
+        set_tests_properties(task_workspace_zones PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
         add_executable(task_workspace_ui_test native/tests/task_workspace_ui.cpp)
         target_link_libraries(task_workspace_ui_test PRIVATE svut_desktop Qt6::Test)
         add_dependencies(task_workspace_ui_test svut)

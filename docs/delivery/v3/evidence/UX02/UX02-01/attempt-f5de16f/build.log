@@ -1,0 +1,37 @@
+[0/2] Re-checking globbed directories...
+[1/2] Re-running CMake...
+-- Could NOT find XKB (missing: XKB_LIBRARY XKB_INCLUDE_DIR) (Required is at least version "0.5.0")
+CMake Warning (deprecated) at {WORKSPACE}/v2-hostsdk/sys/usr/lib/x86_64-linux-gnu/cmake/Qt6/QtPublicCMakeVersionHelpers.cmake:120 (cmake_policy):
+  The OLD behavior for policy CMP0156 will be removed from a future version
+  of CMake.
+
+  The cmake-policies(7) manual explains that the OLD behaviors of all
+  policies are deprecated and that a policy should be set to OLD only under
+  specific short-term circumstances.  Projects should be ported to the NEW
+  behavior and not rely on setting a policy to OLD.
+Call Stack (most recent call first):
+  {WORKSPACE}/v2-hostsdk/sys/usr/lib/x86_64-linux-gnu/cmake/Qt6Core/Qt6CoreMacros.cmake:694 (__qt_internal_set_cmp0156)
+  {WORKSPACE}/v2-hostsdk/sys/usr/lib/x86_64-linux-gnu/cmake/Qt6Core/Qt6CoreMacros.cmake:646 (_qt_internal_create_executable)
+  {WORKSPACE}/v2-hostsdk/sys/usr/lib/x86_64-linux-gnu/cmake/Qt6Core/Qt6CoreMacros.cmake:945 (qt6_add_executable)
+  CMakeLists.txt:641 (qt_add_executable)
+This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+to suppress it.
+
+-- Configuring done (0.5s)
+-- Generating done (0.1s)
+-- Build files have been written to: {WORKSPACE}/v3-qa-build-gui
+[0/4] Re-checking globbed directories...
+[1/13] Building CXX object CMakeFiles/layout_test.dir/native/tests/layout.cpp.o
+[2/13] Linking CXX executable layout_test
+[3/13] Building CXX object CMakeFiles/desktop_test.dir/native/tests/desktop.cpp.o
+[4/13] Linking CXX executable desktop_test
+[5/13] Building CXX object CMakeFiles/ux02_navigation_contract_test.dir/native/tests/ux02_navigation_contract.cpp.o
+[6/13] Linking CXX executable ux02_navigation_contract_test
+[7/13] Building CXX object CMakeFiles/task_workspace_ui_test.dir/native/tests/task_workspace_ui.cpp.o
+{SOURCE}/native/tests/task_workspace_ui.cpp: In function ‘void {anonymous}::history(const QString&, int, const QString&)’:
+{SOURCE}/native/tests/task_workspace_ui.cpp:71:116: warning: missing initializer for member ‘svut::desktop::RunTask::judgment’ [-Wmissing-field-initializers]
+   71 |     request.pairs={{request.testcase,seed}};entry.summary.tasks={{{request.testcase,seed},TaskState::Failed,true,4}};
+      |                                                                                                                    ^
+[8/13] Linking CXX executable task_workspace_ui_test
+[9/13] Building CXX object CMakeFiles/ux01_action_contract_test.dir/native/tests/ux01_action_contract.cpp.o
+[10/13] Linking CXX executable ux01_action_contract_test

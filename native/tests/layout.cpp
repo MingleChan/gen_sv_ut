@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 // Run on a real screen or Xvfb with QT_SCALE_FACTOR and optional SVUT_CAPTURE_DIR.
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
@@ -68,10 +69,10 @@ int main(int argc,char** argv) {
                 app.processEvents();
                 CHECK(timing->hasFocus() && w.size()==size);
                 CHECK(!button("draft"));
-                auto previewBtn=button("preview");
-                CHECK(previewBtn);
-                if (size.width()>=1050) CHECK(previewBtn->isVisible() && previewBtn->width()>=previewBtn->sizeHint().width());
-                else CHECK(!previewBtn->isVisible());
+                CHECK(ux02_routes::reviewAction(w));
+                CHECK(!button("preview")||!button("preview")->isVisible());
+                // The review primary now belongs to Project; it remains
+                // reachable by Ctrl+Enter in compact and full layouts.
                 CHECK(button("open") && !button("open")->isVisible());
                 auto file=w.findChild<QMenu*>("fileMenu");
                 CHECK(file);
@@ -108,7 +109,7 @@ int main(int argc,char** argv) {
     for (int i=0;i<nav->count();++i) {
         if(nav->item(i)->data(Qt::UserRole).toInt()>=0) ++navPages;
     }
-    CHECK(navPages==names.size());
+    CHECK(navPages==names.size()+1); // explicit coverage leaf, sharing Regression page
     for (int i=0;i<names.size();++i) {
         w.selectPage(i);
         table->selectRow(i==svut::desktop::Cases?1:0);
@@ -152,7 +153,7 @@ int main(int argc,char** argv) {
     table->selectRow(1);
     qint64 prepared=0;
     auto inspect=[&](const char* action,const QString& name){
-        button(action)->click();
+        if(QString::fromLatin1(action)=="preview"){if(!ux02_routes::review(w))return false;}else button(action)->click();
         if (auto* regen=button("reviewRegenerate"); regen && regen->isVisible() && regen->isEnabled())
             QTest::mouseClick(regen,Qt::LeftButton);
         auto* pane=w.findChild<QWidget*>("reviewPage");
@@ -182,7 +183,7 @@ int main(int argc,char** argv) {
     CHECK(cancel && !cancel->isVisible() && applyCase && !applyCase->isVisible());
     button("caseTabPreview")->click();
     CHECK(!form->isVisible());
-    button("simulate")->click();
+    CHECK(ux02_routes::nav(w,svut::desktop::Regression,3));
     auto runPage=w.findChild<QWidget*>("runPage");
     CHECK(runPage && runPage->isVisible() && !app.activeModalWidget());
     runPage->findChild<QComboBox*>("target")->setCurrentText("regress");

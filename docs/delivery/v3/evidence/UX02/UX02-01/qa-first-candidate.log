@@ -1,0 +1,15 @@
+{"detail":"工程 | 用例与检查 | 运行 | 结果; 9 pages/10 distinct leaves; no old stage-button objects; run/coverage distinct","phase":"topology"}
+{"detail":"Ctrl+3 while actual F2 editor active: original record preserved, exactly one undo entry","phase":"cell-edit"}
+{"detail":"Ctrl+1 -> page 5 stage 0","phase":"old-shortcut"}
+{"detail":"Ctrl+2 -> page 1 stage 1","phase":"old-shortcut"}
+{"detail":"Ctrl+3 -> page 2 stage 2","phase":"old-shortcut"}
+{"detail":"Ctrl+4 -> page 4 stage 3","phase":"old-shortcut"}
+{"detail":"Ctrl+5 -> page 7 stage 4","phase":"old-shortcut"}
+{"detail":"Ctrl+6 -> page 4 stage 5","phase":"old-shortcut"}
+{"detail":"Ctrl+J -> actual run, Ctrl+Enter -> review only","phase":"old-shortcut"}
+This plugin does not support propagateSizeHints()
+{"detail":"DUT 端口 => DUT 端口    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"指令与采样 => 指令与采样    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+UX02 independent line 197: list->currentItem()->data(Qt::UserRole+2).toBool()

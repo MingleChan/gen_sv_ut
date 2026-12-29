@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 // ON02. Exercise the visible Cases route, editor, disk round trip and real CLI.
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
@@ -50,15 +51,7 @@ int main(int argc,char** argv) {
         CHECK(QTest::qWaitForWindowExposed(&w));
         w.openProject(project);
         CHECK(QTest::qWaitFor([&]{return !w.loading() && w.project()==project;},10000));
-        auto* nav=w.findChild<QListWidget*>("navigation");
-        CHECK(nav);
-        if(!nav->isVisible()) CHECK(click(w.findChild<QPushButton*>("navFold")));
-        QListWidgetItem* item=nullptr;
-        for(int i=0;i<nav->count();++i)
-            if(nav->item(i)->data(Qt::UserRole).toInt()==svut::desktop::Cases) item=nav->item(i);
-        CHECK(item);
-        nav->scrollToItem(item);
-        QTest::mouseClick(nav->viewport(),Qt::LeftButton,Qt::NoModifier,nav->visualItemRect(item).center());
+        CHECK(ux02_routes::nav(w,svut::desktop::Cases));
         auto* open=w.findChild<QPushButton*>("tableCheckOpen");
         CHECK(QTest::qWaitFor([&]{return open && open->isVisible() && w.currentPage()==svut::desktop::Cases;}));
         for(int pass=0;pass<2;++pass){

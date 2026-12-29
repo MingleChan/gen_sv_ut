@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 #include "gui/window.hpp"
 #include "gui/review.hpp"
 #include "gui/editor.hpp"
@@ -144,7 +145,7 @@ endclass
     window.findChild<QPushButton*>("instructionRmApply")->click();
     window.findChild<QPushButton*>("returnToCase")->click();
     auto preview=[&]{
-        window.findChild<QPushButton*>("preview")->click();
+        if(!ux02_routes::review(window))qFatal("UX02 real legacy review keyboard route failed");
         if (auto* regen=window.findChild<QPushButton*>("reviewRegenerate"); regen && regen->isVisible())
             (void)clickReview(regen);
     };

@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 #include "gui/window.hpp"
 #include <QtTest>
 #include <QtWidgets>
@@ -15,7 +16,7 @@ QPoint reveal(QWidget* w,std::function<QPoint()> target){QTest::qWait(35);for(au
 void click(QWidget* w){auto p=reveal(w,[w]{return w->rect().center();});QTest::mouseClick(w,Qt::LeftButton,Qt::NoModifier,p);}
 void type(QLineEdit* w,const QString& text){click(w);QTest::keyClick(w,Qt::Key_A,Qt::ControlModifier);QTest::keyClicks(w,text);CHECK(w->text()==text);}
 void check(QCheckBox* w){auto p=reveal(w,[w]{QStyleOptionButton opt;opt.initFrom(w);opt.text=w->text();return w->style()->subElementRect(QStyle::SE_CheckBoxIndicator,&opt,w).center();});QTest::mouseClick(w,Qt::LeftButton,Qt::NoModifier,p);CHECK(w->isChecked());}
-void open(Window& w,QWidget* panel){auto* menu=child<QMenu>(w,"verifyMenu");auto* bar=child<QMenuBar>(w,"studioMenu");auto* action=w.findChild<QAction*>("aiAssistAction");CHECK(action&&action->isEnabled());auto p=bar->actionGeometry(menu->menuAction()).center();hit(bar,p);QTest::mouseClick(bar,Qt::LeftButton,Qt::NoModifier,p);CHECK(QTest::qWaitFor([&]{return menu->isVisible();},2500));QTest::qWait(QApplication::doubleClickInterval()+50);auto item=menu->actionGeometry(action).center();CHECK(menu->actionAt(item)==action&&menu->visibleRegion().contains(item)&&QApplication::activePopupWidget()==menu);QTest::keyClick(menu,Qt::Key_Home);for(int i=0;i<=menu->actions().size()&&menu->activeAction()!=action;++i)QTest::keyClick(menu,Qt::Key_Down);CHECK(menu->activeAction()==action);QTest::keyClick(menu,Qt::Key_Return);CHECK(QTest::qWaitFor([&]{return panel->isVisible();},4000));}
+void open(Window& w,QWidget* panel){CHECK(ux02_routes::action(w,svut::desktop::History,"aiAssistAction"));CHECK(QTest::qWaitFor([&]{return panel->isVisible();},4000));}
 }
 int main(int argc,char**argv){QApplication app(argc,argv);CHECK(argc==3);auto fixture=json(QString::fromLocal8Bit(argv[2]));auto str=[&](const char* key){auto v=fixture[key].toString();CHECK(!v.isEmpty());return v;};
  Window window;window.resize(800,560);window.show();window.openProject(str("project"));CHECK(QTest::qWaitFor([&]{return !window.loading()&&window.project()==str("project");},20000));

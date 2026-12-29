@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 // Mounted Studio C04 route: real mouse/keyboard, real previously generated
 // original capsules and source event; never invoke a button handler directly.
 #include "gui/window.hpp"
@@ -85,18 +86,7 @@ int main(int argc,char** argv){
     const auto screen=QApplication::primaryScreen()->availableGeometry();
     Window w;w.move(screen.topLeft());w.resize(std::min(1100,screen.width()),std::min(760,screen.height()));w.show();w.openProject(project);
     CHECK(QTest::qWaitFor([&]{return !w.loading()&&w.project()==project;},15000));
-    // Enter via real verification menu. Offscreen popup receives ordinary
-    // keyboard navigation after the real menu click and hit check.
-    auto* action=w.findChild<QAction*>("coverageMergeAction");CHECK(action);
-    QMenu* menu=nullptr;for(auto* m:w.findChildren<QMenu*>())if(m->actions().contains(action)){menu=m;break;}
-    auto* bar=w.findChild<QMenuBar*>("studioMenu");CHECK(menu&&bar&&bar->actions().contains(menu->menuAction()));
-    auto mp=bar->actionGeometry(menu->menuAction()).center();exactHit(bar,mp,"verify menu");
-    QTest::mouseClick(bar,Qt::LeftButton,{},mp);CHECK(QTest::qWaitFor([&]{return menu->isVisible()&&action->isEnabled();},3000));
-    QTest::qWait(QApplication::doubleClickInterval()+50);auto ap=menu->actionGeometry(action).center();
-    CHECK(menu->visibleRegion().contains(ap)&&menu->actionAt(ap)==action&&QApplication::activePopupWidget()==menu);
-    CHECK(QApplication::widgetAt(menu->mapToGlobal(ap))==menu);
-    QTest::keyClick(menu,Qt::Key_Home);for(int i=0;i<=menu->actions().size()&&menu->activeAction()!=action;i++)QTest::keyClick(menu,Qt::Key_Down);
-    CHECK(menu->activeAction()==action);QTest::keyClick(menu,Qt::Key_Return);
+    CHECK(ux02_routes::action(w,svut::desktop::History,"coverageMergeAction"));
     CoverageMergePanel* panel=nullptr;
     CHECK(QTest::qWaitFor([&]{panel=dynamic_cast<CoverageMergePanel*>(w.findChild<QWidget*>("coverageMergePanel"));return panel&&panel->isVisible();},8000));
     auto* tabs=w.findChild<QTabWidget*>("coverageWorkspaceTabs");CHECK(tabs&&tabs->currentWidget()==panel);

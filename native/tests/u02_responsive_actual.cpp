@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 // U02: real Studio smoke workflow under measured Qt logical viewport and DPI.
 // The only backend adapter runs the previously built physical Verilator fixture.
 // No commercial EDA, native Windows, or physical-monitor claim.
@@ -164,7 +165,7 @@ mkdir -p "$log"
  entry.summary.tasks={{{tc,seed},TaskState::Failed,true,1,original}};entry.summary.counts.tasks=entry.summary.counts.completed=entry.summary.counts.unpassed=1;entry.summary.counts.collected=true;entry.summary.process=ProcessDisposition::Nonzero;
  entry.source=captureSource(project,runProfile("normal",false,false));entry.proof.directory=dir;entry.proof.logs.insert(dir+"/sim_"+task+".log",digest);CHECK(persistRunHistory(project,entry));
  Window w;w.show();w.openProject(project);CHECK(QTest::qWaitFor([&]{return !w.loading()&&w.project()==project;},10000));
- auto* strip=w.findChild<QWidget*>("taskWorkspace");CHECK(strip);auto context=[&]{return strip->property("workspaceSelection").toMap();};auto stage=[&](int n){actualMouse(strip->findChild<QPushButton*>("workspaceStage"+QString::number(n)));CHECK(strip->property("workspaceStage").toInt()==n);};
+ auto* strip=w.findChild<QWidget*>("taskWorkspace");CHECK(strip);auto context=[&]{return strip->property("workspaceSelection").toMap();};auto stage=[&](int n){const int p[]={Overview,Instructions,Stimulus,Regression,History,Regression};CHECK(ux02_routes::nav(w,p[n],n));CHECK(strip->property("workspaceStage").toInt()==n);};
  auto screens=QGuiApplication::screens();CHECK(!screens.empty());int children=0;QVariantMap migrationContext;
  for(auto* screen:screens){
     w.windowHandle()->setScreen(screen);w.move(screen->availableGeometry().topLeft()+QPoint(4,4));

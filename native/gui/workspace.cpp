@@ -176,13 +176,8 @@ void Window::updateLayout() {
     }
     if (foldNav) foldNav->setVisible(small || medium || collapsed);
     if (shortcutsBtn) shortcutsBtn->setVisible(!small);
-    if (quickFilesDock) quickFilesDock->setVisible(!root.isEmpty());
-    if (editRtlfBtn) editRtlfBtn->setEnabled(!root.isEmpty() && !busy);
-    if (editMakefileBtn) editMakefileBtn->setEnabled(!root.isEmpty() && !busy);
     const bool overviewActions=landing && !root.isEmpty() && !small;
-    findChild<QPushButton*>("simulate")->setVisible(overviewActions);
     open->setVisible(overviewActions);
-    preview->setVisible(!small);
     if (brand) brand->setVisible(true);
     if (auto b=findChild<QPushButton*>("reload")) b->setVisible(ports && !small);
     if (auto b=findChild<QPushButton*>("portSample")) b->setVisible(ports);
@@ -306,7 +301,7 @@ void Window::updateLayout() {
         while (keys.size()<head->count()) keys<<"extra"+QString::number(keys.size());
         policy->configure(id,keys,small);
     }
-
+    enforceAdvancedSurface();
 }
 void Window::updateVersion() {
     refreshTrustHUD();
@@ -332,7 +327,7 @@ void Window::followSelection() {
     auto idx=table->currentIndex();
     const int page=currentPage();
     if (page==Overview) return activateOverviewPrimary();
-    if (page==Regression || page==History) return findChild<QPushButton*>("simulate")->click();
+    if(page==Regression||page==History){invokeAction("run.open");return;}
     const auto target=idx.siblingAtColumn(page==Cases?1:0).data().toString();
     selectPage(page==Instructions?Cases:page==Cases?Instructions:page==Ports?Stimulus:Ports);
     if (page==Parameters) return;

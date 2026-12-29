@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 // P07 mounted actual Qt workflow consuming an independently generated
 // physical capture. No mocked positive logs or direct button handlers.
 #include "gui/window.hpp"
@@ -72,15 +73,7 @@ int main(int argc,char** argv){
     auto screen=QApplication::primaryScreen()->availableGeometry();Window w;w.move(screen.topLeft());
     w.resize(std::min(1100,screen.width()),std::min(760,screen.height()));w.show();w.openProject(project);
     CHECK(QTest::qWaitFor([&]{return !w.loading()&&w.project()==project;},15000));
-    auto* action=w.findChild<QAction*>("multiclockAction");CHECK(action&&action->isEnabled());
-    QMenu* menu=nullptr;for(auto* m:w.findChildren<QMenu*>())if(m->actions().contains(action)){menu=m;break;}
-    auto* bar=w.findChild<QMenuBar*>("studioMenu");CHECK(menu&&bar&&bar->actions().contains(menu->menuAction()));
-    auto mp=bar->actionGeometry(menu->menuAction()).center();hit(bar,mp);QTest::mouseClick(bar,Qt::LeftButton,{},mp);
-    CHECK(QTest::qWaitFor([&]{return menu->isVisible();},3000));QTest::qWait(QApplication::doubleClickInterval()+50);
-    auto ap=menu->actionGeometry(action).center();CHECK(menu->visibleRegion().contains(ap)&&menu->actionAt(ap)==action&&
-        QApplication::activePopupWidget()==menu&&QApplication::widgetAt(menu->mapToGlobal(ap))==menu);
-    QTest::keyClick(menu,Qt::Key_Home);for(int i=0;i<=menu->actions().size()&&menu->activeAction()!=action;i++)QTest::keyClick(menu,Qt::Key_Down);
-    CHECK(menu->activeAction()==action);QTest::keyClick(menu,Qt::Key_Return);
+    CHECK(ux02_routes::action(w,svut::desktop::History,"multiclockAction"));
     MulticlockPanel* panel=nullptr;CHECK(QTest::qWaitFor([&]{panel=dynamic_cast<MulticlockPanel*>(w.findChild<QWidget*>("multiclockPanel"));return panel&&panel->isVisible();},6000));
     auto* mode=panel->findChild<QTabWidget*>("multiclockMode");auto* details=panel->findChild<QTabWidget*>("multiclockDetails");
     auto* path=panel->findChild<QLineEdit*>("multiclockLog");auto* load=panel->findChild<QPushButton*>("multiclockInspect");

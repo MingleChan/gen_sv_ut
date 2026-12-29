@@ -340,7 +340,11 @@ StimulusPage::StimulusPage(QWidget* parent):QWidget(parent) {
     transitionBox->addLayout(choices);
     outer->insertWidget(outer->count()-1,decision);
     decision->hide();
-    connect(stay,&QPushButton::clicked,this,[this]{clearTransition();});
+    connect(stay,&QPushButton::clicked,this,[this]{
+        auto cancelled=std::move(transitionStay);
+        clearTransition();
+        if(cancelled)cancelled();
+    });
     connect(discard,&QPushButton::clicked,this,[this]{
         auto action=std::move(transition);
         clearTransition();
@@ -427,17 +431,18 @@ bool StimulusPage::sync(const QString& project,const QJsonObject& doc,int row) {
     return true;
 }
 void StimulusPage::clearTransition() {
-    transition={};
+    transition={};transitionStay={};
     decision->hide();
 }
 void StimulusPage::updateDecision() {
     if (!transition) return;
     applyTransition->setEnabled(applyButton->isEnabled());
 }
-void StimulusPage::requestTransition(std::function<void()> action) {
+void StimulusPage::requestTransition(std::function<void()> action,std::function<void()> onStay) {
     clearTransition();
     if (!dirty) {if (action) action();return;}
     transition=std::move(action);
+    transitionStay=std::move(onStay);
     if (!transition) return;
     updateDecision();
     decision->show();
@@ -547,6 +552,9 @@ void StimulusPage::refreshChoices(bool resetQuery) {
 void StimulusPage::load(int row) {
     syncing=true;
     current=row>=0 && row<rows.size()?row:-1;
+    // The new-row sentinel must stay empty. A non-const QJsonObject
+    // operator[] on its missing fields inserts null members, turning a
+    // valid unsaved new configuration into a fictitious existing owner.
     original=current>=0?rows.at(current).toObject():QJsonObject{};
     originalRevision=revision;
     ownerChanged=false;
@@ -554,8 +562,8 @@ void StimulusPage::load(int row) {
     presetWidth=0;
     refreshChoices(true);
     mode=Manual;
-    type->setCurrentText(original["typ"].toString().isEmpty()?"rand":original["typ"].toString());
-    value->setText(original["val"].toString()); writeMode->setCurrentIndex(0);
+    type->setCurrentText(original.value("typ").toString().isEmpty()?"rand":original.value("typ").toString());
+    value->setText(original.value("val").toString()); writeMode->setCurrentIndex(0);
     syncing=false;
     touched=false;
     update();
@@ -630,7 +638,7 @@ void StimulusPage::update() {
     if (syncing) return;
     const auto name=signal();
     const bool allowed=inputNames.contains(name);
-    const bool protectedPin=protectedNames.contains(name)||protectedNames.contains(original["sig"].toString());
+    const bool protectedPin=protectedNames.contains(name)||protectedNames.contains(original.value("sig").toString());
     const int bits=width();
     rangeBox->setVisible(mode==Range);
     rangeButton->setChecked(mode==Range);
@@ -651,9 +659,9 @@ void StimulusPage::update() {
     manualBox->setVisible(mode==Manual || mode==Pattern);
     value->setEnabled(type->currentText()!="rand");
     const bool appendable=mode==Range
-        ? original["typ"]=="inside"
-        : mode==Manual && (type->currentText()=="inside" || type->currentText()=="dist") && original["typ"]==type->currentText();
-    const bool samePin=name==original["sig"].toString();
+        ? original.value("typ")=="inside"
+        : mode==Manual && (type->currentText()=="inside" || type->currentText()=="dist") && original.value("typ")==type->currentText();
+    const bool samePin=name==original.value("sig").toString();
     const bool canAppend=appendable && samePin && bits && !protectedPin;
     auto appendItem=qobject_cast<QStandardItemModel*>(writeMode->model());
     if (appendItem) appendItem->item(1)->setEnabled(canAppend);
@@ -689,7 +697,7 @@ void StimulusPage::update() {
             "请选择输入信号":"没有未配置、可编辑的输入信号");
         if (!allowed) throw std::runtime_error("只能配置非时钟、非复位的输入");
         if (configuredElsewhere.contains(name)) throw std::runtime_error("这个信号已有配置，请选择该行");
-        const auto append=canAppend && writeMode->currentIndex()==1?original["val"].toString():QString{};
+        const auto append=canAppend && writeMode->currentIndex()==1?original.value("val").toString():QString{};
         auto kind=type->currentText(), text=value->text().trimmed();
         QString note;
         switch (mode) {
@@ -740,16 +748,16 @@ void StimulusPage::update() {
         preview->setPlainText(sv);
         if (name.size()>25) pin->setToolTip(name);
         else pin->setToolTip({});
-        if (mode!=Probability && samePin && original["typ"]==kind && original["val"]!=text && original["typ"]!="rand") {
+        if (mode!=Probability && samePin && original.value("typ")==kind && original.value("val")!=text && original.value("typ")!="rand") {
             if (!note.isEmpty()) note+=" · ";
-            note+=(append.isEmpty()?"替换原值：":"追加到：")+original["val"].toString();
+            note+=(append.isEmpty()?"替换原值：":"追加到：")+original.value("val").toString();
         }
         problem->setText(note);
         problem->setVisible(!note.isEmpty());
         staged=original;
         staged["sig"]=name;staged["typ"]=kind;staged["val"]=text;
         const bool unchangedRaw=mode==Manual && writeMode->currentIndex()==0 && samePin &&
-            original["typ"]==type->currentText() && original["val"].toString()==value->text();
+            original.value("typ")==type->currentText() && original.value("val").toString()==value->text();
         dirty=touched && !unchangedRaw && staged!=original;
         applyButton->setEnabled(dirty);
         pending->setVisible(dirty);

@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 #include "gui/sequence_shrink.hpp"
 #include "gui/window.hpp"
 #include "third_party/json.hpp"
@@ -25,24 +26,7 @@ void click(QWidget* w){
     QTest::mouseClick(w,Qt::LeftButton,Qt::NoModifier,center);
 }
 void openMenu(Window& window){
-    auto* menu=find<QMenu>(&window,"verifyMenu");auto* bar=find<QMenuBar>(&window,"studioMenu");
-    auto* action=window.findChild<QAction*>("sequenceShrinkAction");CHECK(action);
-    const auto line=bar->actionGeometry(menu->menuAction());CHECK(!line.isEmpty());
-    auto point=line.center();auto global=bar->mapToGlobal(point);auto* hit=QApplication::widgetAt(global);
-    CHECK(bar->visibleRegion().contains(point)&&(hit==bar||bar->isAncestorOf(hit)));
-    QTest::mouseClick(bar,Qt::LeftButton,Qt::NoModifier,point);
-    CHECK(QTest::qWaitFor([&]{return menu->isVisible();},2500));
-    QTest::qWait(QApplication::doubleClickInterval()+50);
-    const auto item=menu->actionGeometry(action);CHECK(!item.isEmpty()&&action->isEnabled());
-    point=item.center();global=menu->mapToGlobal(point);hit=QApplication::widgetAt(global);
-    CHECK(menu->visibleRegion().contains(point)&&QGuiApplication::primaryScreen()->geometry().contains(global)&&
-          (hit==menu||menu->isAncestorOf(hit))&&menu->actionAt(point)==action&&QApplication::activePopupWidget()==menu);
-    // Same actual popup selection mechanism as the existing offscreen
-    // validation-tools mouse/keyboard fixture, not QAction::trigger().
-    QTest::keyClick(menu,Qt::Key_Home);
-    for(int i=0;i<=menu->actions().size()&&menu->activeAction()!=action;++i)QTest::keyClick(menu,Qt::Key_Down);
-    CHECK(menu->activeAction()==action&&action->isEnabled());
-    QTest::keyClick(menu,Qt::Key_Return);
+    CHECK(ux02_routes::action(window,svut::desktop::History,"sequenceShrinkAction"));
     CHECK(QTest::qWaitFor([&]{auto* dialog=window.findChild<QDialog*>("sequenceShrinkDialog");return dialog&&dialog->isVisible();},4000));
 }
 void input(QWidget* w,const char* name,const QString& text){

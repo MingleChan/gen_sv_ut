@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 // Acceptance test for Issue 2:
 // 1) Inline editing/renaming instructions & cases in Window must emit ZERO
 //    "QAbstractItemView::closeEditor called with an editor that does not belong to this view" warnings.
@@ -104,13 +105,7 @@ int main(int argc,char** argv) try {
     auto* nav=window.findChild<QListWidget*>("navigation");
     auto* table=window.findChild<QTableView*>();
     require(nav && table,"navigation/table missing");
-    // Switch to Instructions page.
-    for (int r=0;r<nav->count();++r) {
-        if (nav->item(r)->data(Qt::UserRole).toInt()==svut::desktop::Instructions) {
-            nav->setCurrentRow(r);
-            break;
-        }
-    }
+    require(ux02_routes::nav(window,svut::desktop::Instructions),"new visible Instructions route");
     QTest::qWait(40);
     require(window.currentPage()==svut::desktop::Instructions,"not on Instructions page");
 

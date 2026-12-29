@@ -1,3 +1,6 @@
+#include "ux02_visible_routes.hpp"
+#include <QFutureWatcher>
+#include <QThreadPool>
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
 #include "gui/run_history.hpp"
@@ -26,20 +29,37 @@ void pick(QTreeWidget* tree,int row){
     CHECK(!rect.isEmpty()&&tree->itemAt(rect.center())==item);
     QTest::mouseClick(tree->viewport(),Qt::LeftButton,Qt::NoModifier,rect.center());CHECK(tree->currentItem()==item);
 }
-void nav(Window& w,int page){
-    auto* tree=w.findChild<QListWidget*>("navigation");CHECK(tree);
-    for(int i=0;i<tree->count();++i)if(tree->item(i)->data(Qt::UserRole).toInt()==page){
-        tree->scrollToItem(tree->item(i));QTest::qWait(15);auto rect=tree->visualItemRect(tree->item(i)).intersected(tree->viewport()->rect());
-        CHECK(!rect.isEmpty());QTest::mouseClick(tree->viewport(),Qt::LeftButton,Qt::NoModifier,rect.center());
-        CHECK(w.currentPage()==page);return;
-    }
-    CHECK(false);
-}
+void nav(Window& w,int page){CHECK(ux02_routes::nav(w,page));}
 void pickTable(QTableView* table,int row){
     CHECK(table&&row<table->model()->rowCount());visible(table);
     const auto ix=table->model()->index(row,0);table->scrollTo(ix);QTest::qWait(15);
     auto rect=table->visualRect(ix).intersected(table->viewport()->rect());
     CHECK(!rect.isEmpty());QTest::mouseClick(table->viewport(),Qt::LeftButton,Qt::NoModifier,rect.center());CHECK(table->currentIndex().row()==row);
+}
+bool switchProject(Window& w,const QString& root,bool accept){
+    bool chose=false,confirmed=false;QTimer t;t.setInterval(20);QElapsedTimer timeout;timeout.start();
+    QObject::connect(&t,&QTimer::timeout,&w,[&]{
+        auto* modal=QApplication::activeModalWidget();
+        if(timeout.elapsed()>7000){t.stop();if(modal)QTest::keyClick(modal,Qt::Key_Escape);return;}
+        if(auto* files=qobject_cast<QFileDialog*>(modal);files&&!chose){
+            auto* edit=files->findChild<QLineEdit*>("fileNameEdit");CHECK(edit&&edit->isVisible());
+            CHECK(QTest::qWaitForWindowExposed(files));CHECK(ux02_routes::mouse(edit));QTest::keyClick(edit,Qt::Key_A,Qt::ControlModifier);
+            QApplication::clipboard()->setText(root);QTest::keyClick(edit,Qt::Key_V,Qt::ControlModifier);
+            if(edit->text()!=root)qInfo()<<"UX02 chooser path readback"<<edit->text()<<"expected"<<root<<"focus"<<QApplication::focusWidget();
+            CHECK(edit->text()==root);chose=true;QTest::keyClick(edit,Qt::Key_Return);
+        }else if(auto* files=qobject_cast<QFileDialog*>(modal);files&&chose){
+            auto* box=files->findChild<QDialogButtonBox*>();if(box)for(auto* b:box->buttons())
+                if(box->buttonRole(b)==QDialogButtonBox::AcceptRole&&b->isEnabled()&&b->isVisible()){CHECK(ux02_routes::mouse(b));break;}
+        }else if(auto* answer=qobject_cast<QMessageBox*>(modal);answer&&chose&&!confirmed){
+            for(auto* button:answer->buttons()){
+                if((accept&&button->text()=="当前窗口")||(!accept&&answer->standardButton(button)==QMessageBox::Cancel)){
+                    confirmed=true;t.stop();CHECK(ux02_routes::mouse(button));return;
+                }
+            }
+        }
+    });
+    t.start();CHECK(ux02_routes::key(w,Qt::Key_O));t.stop();
+    return chose&&confirmed&&QTest::qWaitFor([&]{return !w.loading()&&(accept?w.project()==root:w.project()!=root);},15000);
 }
 void history(const QString& root,int i,const QString& seed){
     auto [raw,seq]=mini_wave_fixture::events();
@@ -61,6 +81,7 @@ int main(int argc,char**argv){
     QSettings::setDefaultFormat(QSettings::IniFormat);for(auto f:{QSettings::IniFormat,QSettings::NativeFormat}){
         QSettings::setPath(f,QSettings::UserScope,tmp.filePath("prefs/user"));QSettings::setPath(f,QSettings::SystemScope,tmp.filePath("prefs/system"));
     }
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication app(argc,argv);
     const auto a=tmp.filePath("A"),b=tmp.filePath("B");
     for(const auto& root:{a,b})CHECK(QProcess::execute(argv[1],{"project-ir","create",argv[2],root})==0);
@@ -69,7 +90,19 @@ int main(int argc,char**argv){
     CHECK(QTest::qWaitFor([&]{return !window.loading()&&window.project()==a;},10000));
     auto* strip=window.findChild<QWidget*>("taskWorkspace");CHECK(strip);
     const auto context=[&]{return strip->property("workspaceSelection").toMap();};
-    const auto stage=[&](int s){auto* button=strip->findChild<QPushButton*>("workspaceStage"+QString::number(s));CHECK(button);click(button);CHECK(strip->property("workspaceStage").toInt()==s);};
+    auto* rail=window.findChild<QListWidget*>("navigation");CHECK(rail);
+    QStringList zones;QSet<int> pages;int leafCount=0,runLeaves=0;
+    for(int i=0;i<rail->count();++i){auto* it=rail->item(i);
+        if(!it->flags().testFlag(Qt::ItemIsSelectable)){zones<<it->text();continue;}
+        ++leafCount;const int page=it->data(Qt::UserRole).toInt();pages<<page;
+        CHECK(it->data(Qt::UserRole+5).isValid());
+        if(page==Regression){++runLeaves;CHECK(it->data(Qt::UserRole+4).toInt()==3||it->data(Qt::UserRole+4).toInt()==5);}
+    }
+    CHECK(zones==QStringList({"工程","用例与检查","运行","结果"})&&pages.size()==9&&leafCount==10&&runLeaves==2);
+    CHECK(!window.findChild<QMenu*>("verifyMenu"));
+    for(int i=0;i<6;++i)CHECK(!window.findChild<QPushButton*>("workspaceStage"+QString::number(i)));
+
+    const auto stage=[&](int s){int p[]={Parameters,Instructions,Cases,Regression,History,Regression};CHECK(ux02_routes::nav(window,p[s],s));CHECK(strip->property("workspaceStage").toInt()==s);};
     auto* table=window.findChild<QTableView*>("workingTable");CHECK(table);
     CHECK(context().value("parameterGroup").toString()=="default"&&context().value("project").toString()==a&&context().value("parameterIdentity").toString().size()==64);
     nav(window,Parameters);pickTable(table,0);
@@ -79,9 +112,40 @@ int main(int argc,char**argv){
     // visibility/selection. Ctrl+K and original undo stack are not replaced.
     QTest::keyClick(&window,Qt::Key_2,Qt::ControlModifier);CHECK(window.currentPage()==Instructions&&strip->property("workspaceStage").toInt()==1);
     const int before=table->model()->rowCount();
+    auto* undo=window.findChild<QUndoStack*>();CHECK(undo);
+    auto owned=[&]{
+        QMap<QString,QByteArray> files;for(const auto& base:{a+"/tb",a+"/rtl",a+"/sim"}){
+            QDirIterator it(base,QDir::Files,QDirIterator::Subdirectories);
+            while(it.hasNext()){auto name=it.next();if(name.contains("/sim/log/"))continue;QFile f(name);CHECK(f.open(QIODevice::ReadOnly));files.insert(name,f.readAll());}}
+        for(const auto& name:{a+"/svut.project.json",a+"/.ut-state.json"}){
+            QFile f(name);CHECK(f.open(QIODevice::ReadOnly));files.insert(name,f.readAll());
+        }
+        return files;
+    };
+    const auto originalDisk=owned();
+    // The active inline editor must survive a shortcut before Return.
+    if(!before)click(window.findChild<QPushButton*>("configAddAction"));
+    CHECK(table->model()->rowCount()>0);
+    auto cell=table->model()->index(0,0);auto name=cell.data().toString();
+    pickTable(table,0);
+    const auto oldUndo=undo->index();
+    QTest::keyClick(table,Qt::Key_F2);
+    QLineEdit* active=nullptr;CHECK(QTest::qWaitFor([&]{
+        active=qobject_cast<QLineEdit*>(QApplication::focusWidget());return active&&table->isAncestorOf(active);},2000));
+    QTest::keyClick(active,Qt::Key_A,Qt::ControlModifier);QTest::keyClicks(active,"UX02_EDIT");
+    CHECK(active->text()=="UX02_EDIT");
+    QTest::keyClick(active,Qt::Key_3,Qt::ControlModifier);
+    CHECK(window.currentPage()==Stimulus||window.currentPage()==Cases);
+    CHECK(ux02_routes::key(window,Qt::Key_2)&&window.currentPage()==Instructions);
+    CHECK(table->model()->index(0,0).data().toString()=="UX02_EDIT"&&undo->index()==oldUndo+1);
+    table->setFocus();QTest::keyClick(table,Qt::Key_Z,Qt::ControlModifier);
+    CHECK(table->model()->index(0,0).data().toString()==name&&undo->index()==oldUndo);
+    if(!before){table->setFocus();QTest::keyClick(table,Qt::Key_Z,Qt::ControlModifier);}
+    CHECK(table->model()->rowCount()==before&&owned()==originalDisk);
+
     click(window.findChild<QPushButton*>("configAddAction"));
     CHECK(table->model()->rowCount()==before+1);
-    stage(2);CHECK(window.currentPage()==Stimulus);
+    nav(window,Stimulus);CHECK(window.currentPage()==Stimulus);
     stage(0);CHECK(window.currentPage()==Parameters&&table->currentIndex().data().toString()==parameter);
     stage(1);CHECK(window.currentPage()==Instructions&&table->model()->rowCount()==before+1);
     table->setFocus();QTest::keyClick(table,Qt::Key_Z,Qt::ControlModifier);
@@ -132,7 +196,7 @@ int main(int argc,char**argv){
            <<"active"<<window.isActiveWindow()<<"focus"<<QApplication::focusWidget();
     CHECK(!window.loading()&&!QApplication::activeModalWidget());
     window.activateWindow();CHECK(QTest::qWaitForWindowActive(&window));
-    auto* access=strip->findChild<QPushButton*>("workspaceStage0");
+    auto* access=window.findChild<QListWidget*>("navigation");
     CHECK(access&&access->isVisible()&&access->isEnabled());access->setFocus();
     QTest::keyClick(access,Qt::Key_6,Qt::ControlModifier);
     qInfo()<<"U01 post Ctrl+6"<<window.currentPage()<<strip->property("workspaceStage")<<window.loading()
@@ -172,13 +236,62 @@ int main(int argc,char**argv){
     QTest::keyClick(window.focusWidget()?window.focusWidget():&window,Qt::Key_K,Qt::ControlModifier);
     CHECK(legacy&&window.currentPage()==Ports&&context().value("transaction").toString()=="7");
     stage(4);CHECK(original->toPlainText()==wire&&context().value("field").toString()=="bus");
+    // Exercise each original shortcut with the new navigation; never use hidden controls.
+    for(int i=1;i<=6;++i){CHECK(ux02_routes::key(window,Qt::Key(Qt::Key_0+i))&&!window.loading());
+        CHECK(strip->property("workspaceStage").toInt()==i-1);
+        if(i==4)CHECK(window.findChild<QWidget*>("runPage")->isVisible());
+        if(i==6)CHECK(window.findChild<QTabWidget*>("coverageWorkspaceTabs")->isVisible());
+    }
+    CHECK(ux02_routes::key(window,Qt::Key_J)&&window.currentPage()==Regression&&!window.loading());
+    CHECK(owned()==originalDisk&&readRunHistory(a).entries.size()==3);
+    stage(4);
     pick(records,0);pick(tasks,0);
     CHECK(context().value("run").toString()==runId(3)&&context().value("field").toString().isEmpty()&&context().value("windowFirst").toString().isEmpty());
-    QPointer<QWidget> oldBoard=board;
-    window.openProject(b);CHECK(QTest::qWaitFor([&]{return !window.loading()&&window.project()==b;},10000));
-    CHECK(window.currentPage()==Overview&&oldBoard.isNull()&&strip->property("workspaceStage").toInt()==0);
+    // Keep a genuinely dirty current cell while testing a Cancel in the
+    // actual Open Project route. The previous project, view and edit must
+    // remain. There is no programmatic Window::openProject call here.
+    nav(window,Instructions);
+    click(window.findChild<QPushButton*>("configAddAction"));
+    pickTable(table,0);
+    QTest::keyClick(table,Qt::Key_F2);
+    auto* pending=qobject_cast<QLineEdit*>(QApplication::focusWidget());
+    CHECK(pending&&table->isAncestorOf(pending));
+    QTest::keyClick(pending,Qt::Key_A,Qt::ControlModifier);QTest::keyClicks(pending,"UX02_CANCEL_DRAFT");
+    CHECK(pending->text()=="UX02_CANCEL_DRAFT");
+    QTest::keyClick(pending,Qt::Key_Return);QTest::qWait(60);
+    const auto pendingName=table->model()->index(0,0).data().toString();
+    if(pendingName!="UX02_CANCEL_DRAFT"){qInfo()<<"UX02 current rows after Return"<<table->model()->rowCount()<<table->currentIndex().row()<<undo->index();for(int i=0;i<table->model()->rowCount();++i)qInfo()<<i<<table->model()->index(i,0).data();}
+    CHECK(pendingName=="UX02_CANCEL_DRAFT");
+    const auto beforeCancel=undo->index();
+    CHECK(switchProject(window,b,false));
+    CHECK(window.project()==a&&window.currentPage()==Instructions&&table->model()->index(0,0).data().toString()==pendingName&&undo->index()==beforeCancel);
+    table->setFocus();QTest::keyClick(table,Qt::Key_Z,Qt::ControlModifier);QTest::keyClick(table,Qt::Key_Z,Qt::ControlModifier);
+    CHECK(owned()==originalDisk);
+    // Companion regression: exercise real old evidence widget lifecycle and
+    // user A/B switches. The independent UX02 contract test deterministically
+    // holds actual A Event+Poll QRunnables until B loads; this legacy test
+    // avoids a duplicate nondeterministic large-log race.
+    history(a,4,"00045");
+    stage(4);
+    CHECK(QTest::qWaitFor([&]{return records->topLevelItemCount()==4;},3000));
+    pick(records,0);pick(tasks,0);
+    auto* late=board->findChild<QWidget*>("eventEvidencePanel");CHECK(late);
+    QPointer<QWidget> oldBoard=board,oldEvent=late;
+    auto list=late->findChildren<QFutureWatcherBase*>();
+    bool inFlight=false;for(auto* f:list)if(f->isRunning()&&!f->isFinished())inFlight=true;
+    qInfo()<<"UX02 previous real evidence pending at user switch"<<inFlight<<late->property("eventState");
+    CHECK(switchProject(window,b,true));
+    CHECK(window.currentPage()==Overview&&oldBoard.isNull()&&oldEvent.isNull()&&strip->property("workspaceStage").toInt()==0);
+    CHECK(QTest::qWaitFor([]{return QThreadPool::globalInstance()->activeThreadCount()==0;},15000));
     CHECK(context().value("project").toString()==b&&context().value("run").toString().isEmpty()&&context().value("task").toString().isEmpty());
     CHECK(context().value("seed").toString().isEmpty()&&context().value("field").toString().isEmpty()&&context().value("windowFirst").toString().isEmpty()&&context().value("parameter").toString().isEmpty());
     stage(4);auto* fresh=window.findChild<QWidget*>("runHistory");CHECK(fresh&&fresh->findChild<QTreeWidget*>("runHistoryList")->topLevelItemCount()==0);
-    qInfo()<<"U01 six real routes, old nav, Ctrl+K/undo, canonical parameter + TC, original History event and resized actual time window survive navigation, project switch clears";
+    CHECK(switchProject(window,a,true)&&context().value("project").toString()==a);
+    stage(4);auto* returned=window.findChild<QWidget*>("runHistory");CHECK(returned);
+    auto* returnedRecords=returned->findChild<QTreeWidget*>("runHistoryList");auto* returnedTasks=returned->findChild<QTreeWidget*>("runHistoryTasks");
+    CHECK(returnedRecords&&returnedTasks&&returnedRecords->topLevelItemCount()==4);
+    pick(returnedRecords,3);pick(returnedTasks,0);
+    CHECK(context().value("run").toString()==runId(1)&&context().value("seed").toString()=="00042");
+    CHECK(readRunHistory(b).entries.isEmpty());
+    qInfo()<<"UX02 four zones, six logical routes, Ctrl+K/undo, canonical parameter + TC, original History event and resized actual time window survive navigation, project switch clears";
 }

@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 #include "gui/window.hpp"
 #include "core/sv_text.hpp"
 #include "core/workbench.hpp"
@@ -39,8 +40,8 @@ int main(int argc,char** argv) {
     };
     CHECK(find("新建") && find("搜索") && !find("Makefile") && !find("rtl/rtl.f"));
     CHECK(!window.findChild<QPushButton*>("projectTools"));
-    auto* quickRtlf=window.findChild<QPushButton*>("quickEditRtlf");
-    auto* quickMake=window.findChild<QPushButton*>("quickEditMakefile");
+    auto* quickRtlf=window.findChild<QAction*>("quickEditRtlf");
+    auto* quickMake=window.findChild<QAction*>("quickEditMakefile");
     CHECK(quickRtlf && quickMake && !quickRtlf->isEnabled() && !quickMake->isEnabled());
     // Drive the real file chooser and the production generation command.
     QTimer timer;
@@ -251,22 +252,29 @@ int main(int argc,char** argv) {
     find("搜索")->trigger();
     CHECK(found);
     CHECK(quickRtlf->isEnabled() && quickMake->isEnabled());
-    QTimer::singleShot(0,[&]{
-        auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
-        if (!dialog) return;
-        dialog->findChild<QPlainTextEdit*>()->appendPlainText("# edited from studio");
-        dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
-    });
-    quickMake->click();
+    auto editThroughZone=[&](const char* id,const QString& text){
+        bool saved=false;QTimer probe;probe.setInterval(20);QElapsedTimer elapsed;elapsed.start();
+        QObject::connect(&probe,&QTimer::timeout,&window,[&]{
+            auto* dialog=qobject_cast<QDialog*>(app.activeModalWidget());
+            if(elapsed.elapsed()>5000){probe.stop();if(dialog)QTest::keyClick(dialog,Qt::Key_Escape);return;}
+            if(!dialog||dialog->objectName()!="directFileEditorDialog")return;
+            auto* editor=dialog->findChild<QPlainTextEdit*>();auto* box=dialog->findChild<QDialogButtonBox*>();
+            if(!editor||!box||!QTest::qWaitForWindowExposed(dialog))return;
+            probe.stop();
+            if(!ux02_routes::mouse(editor))qFatal("direct editor not reachable through real tool route");
+            QTest::keyClick(editor,Qt::Key_End,Qt::ControlModifier);
+            QTest::keyClick(editor,Qt::Key_Return);QTest::keyClicks(editor,text);
+            if(!editor->toPlainText().contains(text)||!ux02_routes::mouse(box->button(QDialogButtonBox::Save)))
+                qFatal("direct editor input/save did not use visible controls");
+            saved=true;
+        });
+        probe.start();const bool routed=ux02_routes::action(window,svut::desktop::Overview,id);
+        probe.stop();return routed&&saved;
+    };
+    CHECK(editThroughZone("quickEditMakefile","# edited from studio"));
     QFile file(root+"/sim/Makefile");
     CHECK(file.open(QIODevice::ReadOnly) && file.readAll().contains("# edited from studio"));
-    QTimer::singleShot(0,[&]{
-        auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
-        if (!dialog) return;
-        dialog->findChild<QPlainTextEdit*>()->appendPlainText("# rtlf direct save");
-        dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
-    });
-    quickRtlf->click();
+    CHECK(editThroughZone("quickEditRtlf","# rtlf direct save"));
     QFile rtlf(root+"/rtl/rtl.f");
     CHECK(rtlf.open(QIODevice::ReadOnly) && rtlf.readAll().contains("# rtlf direct save"));
     CHECK(window.close());

@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 #include "gui/window.hpp"
 #include "third_party/json.hpp"
 #include <QtTest>
@@ -57,23 +58,10 @@ void enter(QWidget& w,const char* id,const QString& value){
     QApplication::clipboard()->setText(value);QTest::keyClick(edit,Qt::Key_V,Qt::ControlModifier);CHECK(edit->text()==value);
 }
 void openTools(Window& w){
-    auto* menu=child<QMenu>(w,"verifyMenu");auto* bar=child<QMenuBar>(w,"studioMenu");
-    auto* action=w.findChild<QAction*>("validationToolsAction");CHECK(action&&action->isEnabled());
+    auto* action=w.findChild<QAction*>("validationToolsAction");CHECK(action);
     auto* panel=child<QWidget>(w,"validationToolsPanel");bool triggered=false;
     const auto connection=QObject::connect(action,&QAction::triggered,&w,[&]{triggered=true;});
-    const auto rect=bar->actionGeometry(menu->menuAction());CHECK(!rect.isEmpty());
-    CHECK(QApplication::widgetAt(bar->mapToGlobal(rect.center()))==bar);
-    QTest::mouseClick(bar,Qt::LeftButton,Qt::NoModifier,rect.center());
-    CHECK(QTest::qWaitFor([&]{return menu->isVisible()&&QApplication::activePopupWidget()==menu;},3000));
-    QTest::qWait(QApplication::doubleClickInterval()+50);
-    // W3.1 actual offscreen popup mouse releases were dropped: genuine
-    // active menu key navigation avoids a fake QAction::trigger and still
-    // requires actual menu click + exact visible action.
-    auto point=menu->actionGeometry(action).center();
-    CHECK(menu->actionAt(point)==action&&QApplication::widgetAt(menu->mapToGlobal(point))==menu);
-    QTest::keyClick(menu,Qt::Key_Home);
-    for(int i=0;i<=menu->actions().size()&&menu->activeAction()!=action;++i)QTest::keyClick(menu,Qt::Key_Down);
-    CHECK(menu->activeAction()==action);QTest::keyClick(menu,Qt::Key_Return);
+    CHECK(ux02_routes::action(w,svut::desktop::Cases,"validationToolsAction"));
     CHECK(QTest::qWaitFor([&]{return triggered&&panel->isVisible()&&!QApplication::activePopupWidget();},3000));
     QObject::disconnect(connection);
     auto* tabs=child<QTabWidget>(*panel,"validationToolsTabs");CHECK(tabs->count()==4);

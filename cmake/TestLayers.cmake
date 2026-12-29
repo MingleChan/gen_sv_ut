@@ -7,7 +7,7 @@ set(svut_sv_tests field_class field_contract obligation_contract observer_contra
     flow_contract scenario_replay fault_lab p08_fourstate p08_class)
 set(svut_studio_tests case_form rm_completion condition_isolation quick_config
     stimulus_draft config_visual stimulus_layout_2 stimulus_layout_50 studio_layout
-    timing_focus layout_responsive view_state project_tools project_tools_canonical
+    timing_focus layout_responsive view_state direct_file_conflict_ui project_tools project_tools_canonical
     run_summary run_history draft_trial_ui scenario_editor editor_replay timing_preview
     run_history_ui run_output review qt_warnings_acceptance gui_launch gui_invalid_project
     desktop simulation_gui simulation_launch simulation_replay failure_diagnosis
@@ -17,7 +17,7 @@ set(svut_studio_tests case_form rm_completion condition_isolation quick_config
     script_golden_ui_actual auxiliary_ledger auxiliary_studio auxiliary_form_ui
     burst_form_ui s12_studio_ui ai_privacy_actual ai_privacy_tls_actual multiclock_ui
     dpi_model_panel_ui p06_form_ui p08_studio_untagged p08_studio_tagged event_values_ui
-    action_routes ux01_action_contract task_workspace_ui bitfield_ui e01_entry_parity generic_scenario_editor hot_reverify
+    action_routes ux01_action_contract ux02_navigation_contract task_workspace_zones task_workspace_ui bitfield_ui e01_entry_parity generic_scenario_editor hot_reverify
     blueprint_early_ui validation_tools_ui validation_tools_ui_actual_s05
     validation_tools_ui_actual_f08 table_check_ui backend_quick_ui backend_quick_studio_parity
     project_ir_studio project_ir_formal_ui triage_studio_sparse triage_studio_large
@@ -115,6 +115,7 @@ set(svut_conditional_catalog
     "timing_focus|P01|gui"
     "layout_responsive|U02|gui"
     "view_state|U01|gui"
+    "direct_file_conflict_ui|UX02,I05|gui"
     "project_tools|I01|gui"
     "project_tools_canonical|E06|gui"
     "parameter_sweep_ui|E07|gui_e07"
@@ -141,6 +142,8 @@ set(svut_conditional_catalog
     "event_values_ui|D03|gui"
     "action_routes|UX01,U01|gui"
     "ux01_action_contract|UX01,U01|gui_linux"
+    "ux02_navigation_contract|UX02,U01|gui_linux"
+    "task_workspace_zones|UX02,U01|gui"
     "task_workspace_ui|U01|gui"
     "bitfield_ui|D09|gui"
     "e01_entry_parity|E01|gui_unix_python"

@@ -1,0 +1,118 @@
+[0/2] Re-checking globbed directories...
+[1/2] Re-running CMake...
+-- Could NOT find XKB (missing: XKB_LIBRARY XKB_INCLUDE_DIR) (Required is at least version "0.5.0")
+CMake Warning (deprecated) at {WORKSPACE}/v2-hostsdk/sys/usr/lib/x86_64-linux-gnu/cmake/Qt6/QtPublicCMakeVersionHelpers.cmake:120 (cmake_policy):
+  The OLD behavior for policy CMP0156 will be removed from a future version
+  of CMake.
+
+  The cmake-policies(7) manual explains that the OLD behaviors of all
+  policies are deprecated and that a policy should be set to OLD only under
+  specific short-term circumstances.  Projects should be ported to the NEW
+  behavior and not rely on setting a policy to OLD.
+Call Stack (most recent call first):
+  {WORKSPACE}/v2-hostsdk/sys/usr/lib/x86_64-linux-gnu/cmake/Qt6Core/Qt6CoreMacros.cmake:694 (__qt_internal_set_cmp0156)
+  {WORKSPACE}/v2-hostsdk/sys/usr/lib/x86_64-linux-gnu/cmake/Qt6Core/Qt6CoreMacros.cmake:646 (_qt_internal_create_executable)
+  {WORKSPACE}/v2-hostsdk/sys/usr/lib/x86_64-linux-gnu/cmake/Qt6Core/Qt6CoreMacros.cmake:945 (qt6_add_executable)
+  CMakeLists.txt:641 (qt_add_executable)
+This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+to suppress it.
+
+-- Configuring done (0.4s)
+-- Generating done (0.1s)
+-- Build files have been written to: {WORKSPACE}/v3-qa-build-gui
+[0/4] Re-checking globbed directories...
+[1/24] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/task_workspace.cpp.o
+[2/24] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/workspace.cpp.o
+[3/24] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/pages/stimulus.cpp.o
+[4/24] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/projects.cpp.o
+[5/24] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/backend_quick.cpp.o
+[6/24] Building CXX object CMakeFiles/svut_studio.dir/native/gui/main.cpp.o
+[7/24] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/case_form.cpp.o
+[8/24] Building CXX object CMakeFiles/task_workspace_zones_test.dir/native/tests/task_workspace_zones.cpp.o
+[9/24] Building CXX object CMakeFiles/layout_test.dir/native/tests/layout.cpp.o
+In file included from {SOURCE}/native/tests/layout.cpp:1:
+{SOURCE}/native/tests/ux02_visible_routes.hpp: In function ‘bool ux02_routes::action(svut::desktop::Window&, int, const char*, int)’:
+{SOURCE}/native/tests/ux02_visible_routes.hpp:101:20: warning: ignoring return value of ‘bool QTest::qWaitFor(Functor, int) [with Functor = ux02_routes::action(svut::desktop::Window&, int, const char*, int)::<lambda()>]’, declared with attribute ‘nodiscard’ [-Wunused-result]
+  101 |     QTest::qWaitFor([&]{return !watcher.isActive();},4500);watcher.stop();
+      |     ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/qtestsystem.h:9,
+                 from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/qtest.h:282,
+                 from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/QtTest:11,
+                 from {SOURCE}/native/tests/ux02_visible_routes.hpp:4:
+{WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtCore/qtestsupport_core.h:55:20: note: declared here
+   55 | [[nodiscard]] bool qWaitFor(Functor predicate, int timeout)
+      |                    ^~~~~~~~
+[10/24] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/project_io.cpp.o
+[11/24] Building CXX object CMakeFiles/desktop_test.dir/native/tests/desktop.cpp.o
+In file included from {SOURCE}/native/tests/desktop.cpp:1:
+{SOURCE}/native/tests/ux02_visible_routes.hpp: In function ‘bool ux02_routes::action(svut::desktop::Window&, int, const char*, int)’:
+{SOURCE}/native/tests/ux02_visible_routes.hpp:101:20: warning: ignoring return value of ‘bool QTest::qWaitFor(Functor, int) [with Functor = ux02_routes::action(svut::desktop::Window&, int, const char*, int)::<lambda()>]’, declared with attribute ‘nodiscard’ [-Wunused-result]
+  101 |     QTest::qWaitFor([&]{return !watcher.isActive();},4500);watcher.stop();
+      |     ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/qtestsystem.h:9,
+                 from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/qtest.h:282,
+                 from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/QtTest:11,
+                 from {SOURCE}/native/tests/ux02_visible_routes.hpp:4:
+{WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtCore/qtestsupport_core.h:55:20: note: declared here
+   55 | [[nodiscard]] bool qWaitFor(Functor predicate, int timeout)
+      |                    ^~~~~~~~
+[12/24] Building CXX object CMakeFiles/ux01_action_contract_test.dir/native/tests/ux01_action_contract.cpp.o
+In file included from {SOURCE}/native/tests/ux01_action_contract.cpp:1:
+{SOURCE}/native/tests/ux02_visible_routes.hpp: In function ‘bool ux02_routes::action(svut::desktop::Window&, int, const char*, int)’:
+{SOURCE}/native/tests/ux02_visible_routes.hpp:101:20: warning: ignoring return value of ‘bool QTest::qWaitFor(Functor, int) [with Functor = ux02_routes::action(svut::desktop::Window&, int, const char*, int)::<lambda()>]’, declared with attribute ‘nodiscard’ [-Wunused-result]
+  101 |     QTest::qWaitFor([&]{return !watcher.isActive();},4500);watcher.stop();
+      |     ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/qtestsystem.h:9,
+                 from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/qtest.h:282,
+                 from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/QtTest:11,
+                 from {SOURCE}/native/tests/ux02_visible_routes.hpp:4:
+{WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtCore/qtestsupport_core.h:55:20: note: declared here
+   55 | [[nodiscard]] bool qWaitFor(Functor predicate, int timeout)
+      |                    ^~~~~~~~
+[13/24] Building CXX object CMakeFiles/task_workspace_ui_test.dir/native/tests/task_workspace_ui.cpp.o
+In file included from {SOURCE}/native/tests/task_workspace_ui.cpp:1:
+{SOURCE}/native/tests/ux02_visible_routes.hpp: In function ‘bool ux02_routes::action(svut::desktop::Window&, int, const char*, int)’:
+{SOURCE}/native/tests/ux02_visible_routes.hpp:101:20: warning: ignoring return value of ‘bool QTest::qWaitFor(Functor, int) [with Functor = ux02_routes::action(svut::desktop::Window&, int, const char*, int)::<lambda()>]’, declared with attribute ‘nodiscard’ [-Wunused-result]
+  101 |     QTest::qWaitFor([&]{return !watcher.isActive();},4500);watcher.stop();
+      |     ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/qtestsystem.h:9,
+                 from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/qtest.h:282,
+                 from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/QtTest:11,
+                 from {SOURCE}/native/tests/ux02_visible_routes.hpp:4:
+{WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtCore/qtestsupport_core.h:55:20: note: declared here
+   55 | [[nodiscard]] bool qWaitFor(Functor predicate, int timeout)
+      |                    ^~~~~~~~
+{SOURCE}/native/tests/task_workspace_ui.cpp: In function ‘void {anonymous}::history(const QString&, int, const QString&, bool)’:
+{SOURCE}/native/tests/task_workspace_ui.cpp:78:116: warning: missing initializer for member ‘svut::desktop::RunTask::judgment’ [-Wmissing-field-initializers]
+   78 |     request.pairs={{request.testcase,seed}};entry.summary.tasks={{{request.testcase,seed},TaskState::Failed,true,4}};
+      |                                                                                                                    ^
+[14/24] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/window.cpp.o
+{SOURCE}/native/gui/window.cpp: In member function ‘virtual bool svut::desktop::{anonymous}::StudioMouseActivation::eventFilter(QObject*, QEvent*)’:
+{SOURCE}/native/gui/window.cpp:126:38: warning: ‘static void QApplication::setActiveWindow(QWidget*)’ is deprecated: Use QWidget::activateWindow() instead. [-Wdeprecated-declarations]
+  126 |         QApplication::setActiveWindow(owner);
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~
+In file included from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/QtWidgets:24,
+                 from {SOURCE}/native/gui/table_widths.hpp:2,
+                 from {SOURCE}/native/gui/window.cpp:3:
+{WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/qapplication.h:84:17: note: declared here
+   84 |     static void setActiveWindow(QWidget* act);
+      |                 ^~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp: In lambda function:
+{SOURCE}/native/gui/window.cpp:705:66: warning: ‘static void QApplication::setActiveWindow(QWidget*)’ is deprecated: Use QWidget::activateWindow() instead. [-Wdeprecated-declarations]
+  705 |                     if(active!=this)QApplication::setActiveWindow(this);
+      |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~
+{WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/qapplication.h:84:17: note: declared here
+   84 |     static void setActiveWindow(QWidget* act);
+      |                 ^~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp: In lambda function:
+{SOURCE}/native/gui/window.cpp:2174:18: warning: missing initializer for member ‘svut::desktop::HistoryIntent::hotExpected’ [-Wmissing-field-initializers]
+ 2174 |             stage({request.runId,request.transactions,selectedPair(),e->source,action==exact});
+      |             ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp:2174:18: warning: missing initializer for member ‘svut::desktop::HistoryIntent::hotKey’ [-Wmissing-field-initializers]
+[15/24] Linking CXX static library libsvut_desktop.a
+[16/24] Linking CXX executable desktop_test
+[17/24] Linking CXX executable task_workspace_zones_test
+[18/24] Linking CXX executable task_workspace_ui_test
+[19/24] Linking CXX executable svut-studio
+[20/24] Linking CXX executable ux01_action_contract_test
+[21/24] Linking CXX executable layout_test

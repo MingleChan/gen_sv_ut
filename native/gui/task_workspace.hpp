@@ -16,7 +16,12 @@ public:
     explicit TaskWorkspace(QWidget* parent=nullptr);
     static int stageForPage(int page);
     static QString stageName(int stage);
+    // The six historical Ctrl+1...6 routes remain distinct logical caches.
+    // The actual sidebar owns one hierarchy of four user task zones.
+    static int zoneForRoute(int stage,int page);
+    static QString zoneName(int zone);
     int stage() const{return currentStage;}
+    int zone() const{return currentZone;}
     int route(int stage) const;
     void setStage(int stage,int page);
     void resetProject(const QString& root);
@@ -32,6 +37,9 @@ public:
     bool canStageCase()const{return focus=="case"&&shared.value("registered").toBool()&&!shared.value("case").toString().isEmpty();}
     void setCoverageEnabled(bool enabled);
     void mountAccessory(QWidget* compact,QWidget* expanded);
+    void mountTaskControl(QWidget* control);
+    // Legacy logical route callback remains available to the Window; no
+    // stage buttons are created in this shared identity strip.
     std::function<void(int)> onStage;
     std::function<void()> onCoverage;
 protected:
@@ -44,9 +52,9 @@ private:
         std::optional<events::Event> event;
         std::optional<std::pair<std::uint64_t,std::uint64_t>> window;
     };
-    std::array<QPushButton*,6> buttons{};
     std::array<int,6> lastPages{};
-    int currentStage=0;
+    int currentStage=0,currentZone=0;
+    QPointer<QWidget> taskControl;
     QString project,paramId,paramGroup,paramRevision,parameter,paramValue,focus;
     QVariantMap shared;
     QHash<QString,Source> sources;

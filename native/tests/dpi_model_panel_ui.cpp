@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 #include "gui/window.hpp"
 #include "gui/dpi_model_panel.hpp"
 #include "third_party/json.hpp"
@@ -48,7 +49,7 @@ QPoint reveal(QWidget* w,const std::function<QPoint()>& at){
 }
 void click(QWidget* w){auto p=reveal(w,[w]{return w->rect().center();});QTest::mouseClick(w,Qt::LeftButton,Qt::NoModifier,p);}
 void input(QLineEdit* e,const QString& value){click(e);QTest::keyClick(e,Qt::Key_A,Qt::ControlModifier);QTest::keyClicks(e,value);CHECK(e->text()==value);}
-void open(Window& w,QWidget* panel){auto* menu=child<QMenu>(w,"verifyMenu");auto* bar=child<QMenuBar>(w,"studioMenu");auto* action=w.findChild<QAction*>("dpiModelAction");CHECK(action&&action->isEnabled());auto p=bar->actionGeometry(menu->menuAction()).center();visible(bar,p);QTest::mouseClick(bar,Qt::LeftButton,Qt::NoModifier,p);CHECK(QTest::qWaitFor([&]{return menu->isVisible();},2500));QTest::qWait(QApplication::doubleClickInterval()+50);auto item=menu->actionGeometry(action).center();CHECK(menu->actionAt(item)==action&&menu->visibleRegion().contains(item)&&QApplication::activePopupWidget()==menu);QTest::keyClick(menu,Qt::Key_Home);for(int i=0;i<=menu->actions().size()&&menu->activeAction()!=action;++i)QTest::keyClick(menu,Qt::Key_Down);CHECK(menu->activeAction()==action);QTest::keyClick(menu,Qt::Key_Return);CHECK(QTest::qWaitFor([&]{return panel->isVisible();},4000));}
+void open(Window& w,QWidget* panel){CHECK(ux02_routes::action(w,svut::desktop::Cases,"dpiModelAction"));CHECK(QTest::qWaitFor([&]{return panel->isVisible();},4000));}
 void state(QWidget* panel,const QString& value){CHECK(QTest::qWaitFor([&]{return !panel->property("dpiModelBusy").toBool();},60000));if(panel->property("dpiModelState").toString()!=value)qCritical()<<child<QLabel>(*panel,"dpiModelStatus")->text();CHECK(panel->property("dpiModelState").toString()==value);}
 void confirm(QCheckBox* checkbox){auto p=reveal(checkbox,[checkbox]{QStyleOptionButton op;op.initFrom(checkbox);op.text=checkbox->text();return checkbox->style()->subElementRect(QStyle::SE_CheckBoxIndicator,&op,checkbox).center();});QTest::mouseClick(checkbox,Qt::LeftButton,Qt::NoModifier,p);CHECK(checkbox->isChecked());}
 }

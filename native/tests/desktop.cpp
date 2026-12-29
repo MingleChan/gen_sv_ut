@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
 #include <QtWidgets>
@@ -53,7 +54,7 @@ int benchmark(const QString& root) {
     });
     const auto result=model->index(0,2).data().toString();
     CHECK(result=="21" || result.endsWith("'d21"));
-    CHECK(window.findChild<QPushButton*>("preview")->isEnabled());
+    CHECK(ux02_routes::reviewAction(window)&&ux02_routes::reviewAction(window)->isEnabled());
     return 0;
 }
 
@@ -125,7 +126,7 @@ int main(int argc,char** argv) {
     auto model=table->model();
     QAbstractItemModelTester tester(model,QAbstractItemModelTester::FailureReportingMode::Fatal);
     auto wait=[&]{ return QTest::qWaitFor([&]{return !window.loading();},10000); };
-    CHECK(nav->count()==12 && model->rowCount()==0);
+    CHECK(nav->count()==14 && model->rowCount()==0);
     CHECK(window.currentPage()==svut::desktop::Overview);
     window.openProject(root);
     CHECK(wait() && window.project()==root);
@@ -154,51 +155,48 @@ int main(int argc,char** argv) {
     CHECK(model->index(0,0).data().toString()=="rst_n");
     window.resize(800,560);
     app.processEvents();
-    const QStringList order{"工程概览","DUT 端口","参数","指令与采样","随机激励","测试用例","回写审阅","运行与结果","回归历史"};
-    const QStringList groups{"","工程","工程","验证配置","验证配置","验证配置","验证配置","运行分析","运行分析"};
+    const QStringList order{"工程概览","DUT 端口","参数","回写审阅","指令与采样","随机激励","测试用例","运行与结果","回归历史","覆盖与波形"};
+    const QStringList groups{"工程","工程","工程","工程","用例与检查","用例与检查","用例与检查","运行","结果","结果"};
     auto heading=window.findChild<QLabel*>("heading");
     CHECK(!nav->isVisible());
     window.activateWindow();
     CHECK(QTest::qWaitForWindowActive(&window));
     QTest::keyClick(&window,Qt::Key_B,Qt::ControlModifier);
     CHECK(QTest::qWaitFor([&]{return nav->isVisible();}));
-    window.selectPage(svut::desktop::Overview);
+    const auto overview=ux02_routes::leaf(nav,svut::desktop::Overview);CHECK(overview);
+    nav->setFocus();QTest::keyClick(nav,Qt::Key_Home);
     for (int i=0;i<order.size();++i) {
         if (i) QTest::keyClick(nav,Qt::Key_Down);
         app.processEvents();
         CHECK(nav->currentItem()->flags().testFlag(Qt::ItemIsSelectable));
-        CHECK(heading->text()==order[i] && nav->currentItem()->text()==order[i]);
-        const auto accessibleGroup=nav->currentItem()->data(Qt::AccessibleDescriptionRole).toString();
-        CHECK(i==6?accessibleGroup.startsWith(groups[i]):accessibleGroup==groups[i]);
+        if(nav->currentItem()->text()!=order[i])qInfo()<<"UX02 navigation key order"<<i<<"expected"<<order[i]<<"actual"<<nav->currentItem()->text()<<"row"<<nav->currentRow()<<"heading"<<heading->text();
+        CHECK(nav->currentItem()->text()==order[i]);
+        CHECK(heading->text()==order[i] || (i==9&&window.currentPage()==svut::desktop::Regression));
+        CHECK(nav->currentItem()->data(Qt::AccessibleDescriptionRole).toString().startsWith(groups[i]));
         CHECK(nav->viewport()->rect().contains(nav->visualItemRect(nav->currentItem())));
-        if (i==5) CHECK(model->index(0,0).data().toString()=="tc_sanity");
+        if (i==6) CHECK(model->index(0,0).data().toString()=="tc_sanity");
     }
-    nav->setFocus();
-    QTest::keyClick(nav,Qt::Key_B,Qt::ControlModifier);
+    nav->setFocus();QTest::keyClick(nav,Qt::Key_B,Qt::ControlModifier);
     CHECK(QTest::qWaitFor([&]{return !nav->isVisible();}));
     QTest::keyClick(&window,Qt::Key_B,Qt::ControlModifier);
     CHECK(QTest::qWaitFor([&]{return nav->isVisible();}));
-    CHECK(window.currentPage()==svut::desktop::History);
+    CHECK(window.currentPage()==svut::desktop::Regression && nav->currentItem()->data(Qt::UserRole+4).toInt()==5);
     CHECK(nav->viewport()->rect().contains(nav->visualItemRect(nav->currentItem())));
     QTest::keyClick(&window,Qt::Key_F,Qt::ControlModifier);
-    CHECK(window.currentPage()==svut::desktop::History && !filter->hasFocus());
-    window.selectPage(svut::desktop::Ports);
+    CHECK(window.currentPage()==svut::desktop::Regression && !filter->hasFocus());
+    CHECK(ux02_routes::nav(window,svut::desktop::Ports));
     QTest::keyClick(&window,Qt::Key_F,Qt::ControlModifier);
     CHECK(filter->hasFocus() && window.currentPage()==svut::desktop::Ports);
-    nav->setFocus();
-    QTest::keyClick(nav,Qt::Key_Home);
-    app.processEvents();
+    nav->setFocus();QTest::keyClick(nav,Qt::Key_Home);app.processEvents();
     CHECK(nav->verticalScrollBar()->value()==0 && window.currentPage()==svut::desktop::Overview);
-    // A group heading is not a page or an extra keyboard stop.
-    auto section=nav->item(4);
-    CHECK(section->text()=="验证配置" && !section->flags().testFlag(Qt::ItemIsSelectable));
-    QTest::mouseClick(nav->viewport(),Qt::LeftButton,{},nav->visualItemRect(section).center());
-    CHECK(nav->currentRow()==0);
-    auto timing=nav->item(5);
-    QTest::mouseClick(nav->viewport(),Qt::LeftButton,{},nav->visualItemRect(timing).center());
-    CHECK(window.currentPage()==svut::desktop::Instructions);
-    QTest::keyClick(nav,Qt::Key_Up);
-    CHECK(window.currentPage()==svut::desktop::Parameters);
+    QListWidgetItem* section=nullptr;for(int i=0;i<nav->count();++i)if(nav->item(i)->text()=="用例与检查"&&!nav->item(i)->flags().testFlag(Qt::ItemIsSelectable))section=nav->item(i);
+    CHECK(section);
+    nav->scrollToItem(section);app.processEvents();QTest::mouseClick(nav->viewport(),Qt::LeftButton,{},nav->visualItemRect(section).center());
+    CHECK(window.currentPage()==svut::desktop::Overview);
+    CHECK(ux02_routes::nav(window,svut::desktop::Instructions));
+    nav->setFocus();QTest::keyClick(nav,Qt::Key_Up);
+    CHECK(window.currentPage()==svut::desktop::Review);
+    CHECK(ux02_routes::nav(window,svut::desktop::Parameters));
     CHECK(model->index(0,0).data().toString()=="W");
     window.openProject(tmp.filePath("missing"));
     CHECK(wait() && window.project()==root && status->text().contains("失败"));
@@ -231,7 +229,7 @@ int main(int argc,char** argv) {
     const auto original=content(proto);
     {
         auto editor=window.findChild<QAction*>("scenarioEditor");
-        CHECK(editor && editor->isEnabled() && history);
+        CHECK(editor&&history&&ux02_routes::nav(window,svut::desktop::Stimulus)&&editor->isEnabled());
         const int index=history->index();
         const auto config=content(root+"/ut_gui_config.json");
         bool opened=false;
@@ -239,16 +237,19 @@ int main(int argc,char** argv) {
         QObject::connect(&closeEditor,&QTimer::timeout,&window,[&]{
             if (auto dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget())) {
                 opened=dialog->parentWidget()==&window && dialog->objectName()=="scenarioEditorDialog";
-                dialog->reject();
+                if(opened){auto* close=dialog->findChild<QPushButton*>("scenarioClose");
+                    if(close&&close->isVisible()&&close->isEnabled())QTest::mouseClick(close,Qt::LeftButton);
+                }
             }
         });
         closeEditor.start(50);
-        editor->trigger();
+        CHECK(ux02_routes::action(window,-1,"scenarioEditor"));
         closeEditor.stop();
-        CHECK(opened && window.currentPage()==svut::desktop::Regression && window.project()==root);
+        CHECK(opened && window.currentPage()==svut::desktop::Stimulus && window.project()==root);
         CHECK(history->index()==index && config==content(root+"/ut_gui_config.json") && content(proto)==original);
-        qInfo()<<"S08 Studio menu, draft, page and undo isolation PASS";
+        qInfo()<<"S08 actual scenario owner-zone menu, draft, page and undo isolation PASS";
     }
+    CHECK(ux02_routes::nav(window,svut::desktop::Regression,3));
     window.resize(1180,810);
     app.processEvents();
     CHECK(window.findChild<QLabel*>("version")->text().contains("待回写"));
@@ -324,7 +325,7 @@ int main(int argc,char** argv) {
     constraint->selectAll();
     QTest::keyClicks(constraint,"bad;");
     CHECK(!button("stimApply")->isEnabled() && model->index(0,2).data().toString()=="'h2a");
-    QTest::mouseClick(button("preview"),Qt::LeftButton);
+    CHECK(ux02_routes::review(window));
     CHECK(window.currentPage()==svut::desktop::Review && !app.activeModalWidget());
     auto* jumpInput=button("reviewJumpInput");
     CHECK(jumpInput && jumpInput->isVisible() && jumpInput->isEnabled());
@@ -334,7 +335,7 @@ int main(int argc,char** argv) {
     if (stimulusScroll) stimulusScroll->ensureWidgetVisible(button("stimCancel"));
     app.processEvents();
     QTest::mouseClick(button("stimCancel"),Qt::LeftButton);
-    CHECK(constraint->text()=="'h2a" && model->index(0,2).data().toString()=="'h2a" && button("preview")->isEnabled());
+    CHECK(constraint->text()=="'h2a" && model->index(0,2).data().toString()=="'h2a" && ux02_routes::reviewAction(window)->isEnabled());
     history->undo();
     CHECK(history->isClean() && model->index(0,2).data().toString()=="1");
     table->selectRow(0);
@@ -367,8 +368,7 @@ int main(int argc,char** argv) {
     window.selectPage(svut::desktop::Instructions);
     CHECK(model->setData(model->index(0,1),"-1"));
     auto invalidReview=[&] {
-        if (!button("preview")->isEnabled()) return false;
-        QTest::mouseClick(button("preview"),Qt::LeftButton);
+        if (!ux02_routes::reviewAction(window)->isEnabled()||!ux02_routes::review(window)) return false;
         if (auto* regen=button("reviewRegenerate"); regen && regen->isVisible() && regen->isEnabled())
             QTest::mouseClick(regen,Qt::LeftButton);
         auto* pane=window.findChild<QWidget*>("reviewPage");
@@ -379,7 +379,7 @@ int main(int argc,char** argv) {
     CHECK(invalidReview());
     window.selectPage(svut::desktop::Instructions);
     history->undo();
-    CHECK(button("preview")->isEnabled() && history->isClean());
+    CHECK(ux02_routes::reviewAction(window)->isEnabled() && history->isClean());
     history->redo();
     CHECK(invalidReview());
     window.selectPage(svut::desktop::Instructions);
@@ -440,7 +440,7 @@ int main(int argc,char** argv) {
     button("caseFormApply")->click();
     CHECK(model->rowCount()==2 && window.findChild<QLabel*>("caseFormError")->text().contains("同名"));
     button("caseFormCancel")->click();
-    CHECK(model->rowCount()==2 && button("preview")->isEnabled());
+    CHECK(model->rowCount()==2 && ux02_routes::reviewAction(window)->isEnabled());
     CHECK(!button("draft"));
     CHECK(QTest::qWaitFor([&]{
         const auto obj=QJsonDocument::fromJson(content(cfg.fileName())).object().value("gui").toObject();
@@ -458,7 +458,7 @@ int main(int argc,char** argv) {
     auto review=[&](bool accept,bool restoring=false,bool race=false) {
         if (restoring) restore->trigger();
         else {
-            button("preview")->click();
+            if(!ux02_routes::review(window))return false;
             if (auto regen=button("reviewRegenerate"); regen && regen->isVisible() && regen->isEnabled())
                 QTest::mouseClick(regen,Qt::LeftButton);
         }
@@ -525,7 +525,7 @@ int main(int argc,char** argv) {
     // Edit latency, preview review, and cancel writeback -> GUI edit must revert back to disk SV.
     CHECK(model->setData(model->index(0,2),"2"));
     CHECK(model->index(0,2).data().toString()=="2");
-    button("preview")->click();
+    CHECK(ux02_routes::review(window));
     auto* reviewPane=window.findChild<QWidget*>("reviewPage");
     CHECK(reviewPane && QTest::qWaitFor([&]{
         auto* files=reviewPane->findChild<QTableWidget*>("reviewTable");

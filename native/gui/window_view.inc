@@ -149,12 +149,13 @@ void Window::showPortPurposeMenu(const QString& pin,const QPoint& position) {
 void Window::activateOverviewPrimary() {
     if (busy || root.isEmpty()) return;
     if (overviewTarget==-2) return reload->click();
-    if (overviewTarget==-3) return preview->click();
+    if(overviewTarget==-3){invokeAction("project.review");return;}
     if (overviewTarget==-4) {
         selectPage(Regression);
         if (runPage) selectRunFailures(runPage,true);
         return;
     }
+    if(overviewTarget==Regression){invokeAction("run.open");return;}
     selectPage(overviewTarget);
 }
 

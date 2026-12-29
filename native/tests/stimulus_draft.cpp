@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 // V2.1/S5: strict Qt regression for the stimulus picker and draft ownership.
 // argv: native CLI, public demo_alu.sv, optional PNG evidence directory.
 #include "gui/editor.hpp"
@@ -91,19 +92,7 @@ int main(int argc,char** argv) {
         INPUT(QTest::qWaitForWindowExposed(&win,3000));
         win.openProject(root);
         INPUT(QTest::qWaitFor([&]{return !win.loading() && win.project()==root;},10000));
-        auto* nav=win.findChild<QListWidget*>("navigation");
-        INPUT(nav);
-        QListWidgetItem* stim=nullptr;
-        for(int i=0;i<nav->count();++i) {
-            if (nav->item(i)->data(Qt::UserRole).toInt()==Stimulus) stim=nav->item(i);
-        }
-        INPUT(stim);
-        nav->scrollToItem(stim);
-        QCoreApplication::processEvents();
-        const auto rect=nav->visualItemRect(stim);
-        const QPoint navPoint(rect.center().x(),rect.bottom()-20);
-        INPUT(nav->itemAt(navPoint)==stim && clicked(nav->viewport(),navPoint));
-        INPUT(win.currentPage()==Stimulus);
+        INPUT(ux02_routes::nav(win,Stimulus));
         auto* table=win.findChild<QTableView*>("workingTable");
         auto* bucket=win.findChild<QWidget*>("stimQuick");
         auto* panel=dynamic_cast<StimulusPage*>(bucket);

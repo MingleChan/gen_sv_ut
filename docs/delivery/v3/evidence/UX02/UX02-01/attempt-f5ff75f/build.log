@@ -1,0 +1,55 @@
+[0/2] Re-checking globbed directories...
+[1/22] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/backend_quick.cpp.o
+[2/22] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/project_io.cpp.o
+[3/22] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/workspace.cpp.o
+[4/22] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/projects.cpp.o
+[5/22] Building CXX object CMakeFiles/svut_studio.dir/native/gui/main.cpp.o
+[6/22] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/sequence_shrink.cpp.o
+{SOURCE}/native/gui/sequence_shrink.cpp: In lambda function:
+{SOURCE}/native/gui/sequence_shrink.cpp:340:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  340 |             if(!process)return;unsigned written=0;
+      |             ^~
+{SOURCE}/native/gui/sequence_shrink.cpp:340:32: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  340 |             if(!process)return;unsigned written=0;
+      |                                ^~~~~~~~
+[7/22] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/case_form.cpp.o
+[8/22] Building CXX object CMakeFiles/layout_test.dir/native/tests/layout.cpp.o
+[9/22] Building CXX object CMakeFiles/desktop_test.dir/native/tests/desktop.cpp.o
+[10/22] Building CXX object CMakeFiles/ux01_action_contract_test.dir/native/tests/ux01_action_contract.cpp.o
+[11/22] Building CXX object CMakeFiles/ux02_navigation_contract_test.dir/native/tests/ux02_navigation_contract.cpp.o
+[12/22] Building CXX object CMakeFiles/task_workspace_ui_test.dir/native/tests/task_workspace_ui.cpp.o
+{SOURCE}/native/tests/task_workspace_ui.cpp: In function ‘void {anonymous}::history(const QString&, int, const QString&)’:
+{SOURCE}/native/tests/task_workspace_ui.cpp:72:116: warning: missing initializer for member ‘svut::desktop::RunTask::judgment’ [-Wmissing-field-initializers]
+   72 |     request.pairs={{request.testcase,seed}};entry.summary.tasks={{{request.testcase,seed},TaskState::Failed,true,4}};
+      |                                                                                                                    ^
+[13/22] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/window.cpp.o
+{SOURCE}/native/gui/window.cpp: In member function ‘virtual bool svut::desktop::{anonymous}::StudioMouseActivation::eventFilter(QObject*, QEvent*)’:
+{SOURCE}/native/gui/window.cpp:126:38: warning: ‘static void QApplication::setActiveWindow(QWidget*)’ is deprecated: Use QWidget::activateWindow() instead. [-Wdeprecated-declarations]
+  126 |         QApplication::setActiveWindow(owner);
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~
+In file included from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/QtWidgets:24,
+                 from {SOURCE}/native/gui/table_widths.hpp:2,
+                 from {SOURCE}/native/gui/window.cpp:3:
+{WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/qapplication.h:84:17: note: declared here
+   84 |     static void setActiveWindow(QWidget* act);
+      |                 ^~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp: In lambda function:
+{SOURCE}/native/gui/window.cpp:719:66: warning: ‘static void QApplication::setActiveWindow(QWidget*)’ is deprecated: Use QWidget::activateWindow() instead. [-Wdeprecated-declarations]
+  719 |                     if(active!=this)QApplication::setActiveWindow(this);
+      |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~
+{WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/qapplication.h:84:17: note: declared here
+   84 |     static void setActiveWindow(QWidget* act);
+      |                 ^~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp: In lambda function:
+{SOURCE}/native/gui/window.cpp:2190:18: warning: missing initializer for member ‘svut::desktop::HistoryIntent::hotExpected’ [-Wmissing-field-initializers]
+ 2190 |             stage({request.runId,request.transactions,selectedPair(),e->source,action==exact});
+      |             ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp:2190:18: warning: missing initializer for member ‘svut::desktop::HistoryIntent::hotKey’ [-Wmissing-field-initializers]
+[14/22] Linking CXX static library libsvut_desktop.a
+[15/22] Linking CXX executable svut-studio
+[16/22] Linking CXX executable task_workspace_zones_test
+[17/22] Linking CXX executable ux01_action_contract_test
+[18/22] Linking CXX executable layout_test
+[19/22] Linking CXX executable ux02_navigation_contract_test
+[20/22] Linking CXX executable task_workspace_ui_test
+[21/22] Linking CXX executable desktop_test

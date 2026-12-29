@@ -1,0 +1,6 @@
+red UX02 structural observed visible legacy stage buttons 6 sections QList("工程", "验证配置", "运行分析") run/coverage physical-page rows 1
+edit cell QVariant(QString, "") QFlags<Qt::ItemFlag>(ItemIsSelectable|ItemIsEditable|ItemIsEnabled|ItemNeverHasChildren) QRect(60,0 372x32) QRect(0,0 1351x37) false
+editor after F2 QLineEdit(0x5561f47b5320) QList(QLineEdit(0x5561f47b5320))
+before uncommitted route editor "UX02_EDIT" model "" prior ""
+after Ctrl+3 page 2
+return Ctrl+2 page 1 model "" preserved false

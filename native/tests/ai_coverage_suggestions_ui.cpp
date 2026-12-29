@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 // M04 mounted AI assist tab, real prior C02/C03 evidence, real local
 // suggestion/preview and explicit handoff into the existing C03 apply UI.
 // No fabricated positive report and no direct button-handler invocation.
@@ -99,15 +100,7 @@ int main(int argc,char** argv){
     const auto screen=QApplication::primaryScreen()->availableGeometry();Window window;window.move(screen.topLeft());
     window.resize(std::min(1100,screen.width()),std::min(760,screen.height()));window.show();window.openProject(project);
     CHECK(QTest::qWaitFor([&]{return !window.loading()&&window.project()==project;},15000));
-    auto* action=window.findChild<QAction*>("aiAssistAction");CHECK(action&&action->isEnabled());
-    QMenu* menu=nullptr;for(auto* m:window.findChildren<QMenu*>())if(m->actions().contains(action)){menu=m;break;}
-    auto* bar=window.findChild<QMenuBar*>("studioMenu");CHECK(menu&&bar&&bar->actions().contains(menu->menuAction()));
-    auto mp=bar->actionGeometry(menu->menuAction()).center();hit(bar,mp);QTest::mouseClick(bar,Qt::LeftButton,{},mp);
-    CHECK(QTest::qWaitFor([&]{return menu->isVisible();},3000));QTest::qWait(QApplication::doubleClickInterval()+50);
-    auto point=menu->actionGeometry(action).center();CHECK(menu->visibleRegion().contains(point)&&menu->actionAt(point)==action&&
-        QApplication::activePopupWidget()==menu&&QApplication::widgetAt(menu->mapToGlobal(point))==menu);
-    QTest::keyClick(menu,Qt::Key_Home);for(int i=0;i<=menu->actions().size()&&menu->activeAction()!=action;i++)QTest::keyClick(menu,Qt::Key_Down);
-    CHECK(menu->activeAction()==action);QTest::keyClick(menu,Qt::Key_Return);
+    CHECK(ux02_routes::action(window,svut::desktop::History,"aiAssistAction"));
     auto* tabs=window.findChild<QTabWidget*>("aiAssistTabs");CHECK(tabs&&QTest::qWaitFor([&]{return tabs->isVisible();},6000));
     auto* panel=dynamic_cast<CoverageSuggestionsPanel*>(tabs->findChild<QWidget*>("coverageSuggestionsPanel"));CHECK(panel);
     auto tabIndex=tabs->indexOf(panel);CHECK(tabIndex>=0);tab(tabs,tabIndex);

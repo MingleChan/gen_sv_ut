@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 // Independent UX01 test. Uses actual Window and real visible UI events; direct
 // invocation is tested only for forbidden actions. A controlled local fixture
 // establishes historical/active states, never production qualification.
@@ -107,15 +108,7 @@ void keyboard(Window& w,int k,Qt::KeyboardModifiers m){
     QTest::keyClick(focus,Qt::Key(k),m);
     QTest::qWait(35);
 }
-void nav(Window& w,int p){
-    auto* list=w.findChild<QListWidget*>("navigation");CHECK(list&&list->isVisible());
-    for(int i=0;i<list->count();++i)if(list->item(i)->data(Qt::UserRole).isValid()&&list->item(i)->data(Qt::UserRole).toInt()==p){
-        auto* item=list->item(i);list->scrollToItem(item);QTest::qWait(15);
-        auto r=list->visualItemRect(item).intersected(list->viewport()->rect());CHECK(r.isValid()&&list->itemAt(r.center())==item);
-        QTest::mouseClick(list->viewport(),Qt::LeftButton,Qt::NoModifier,r.center());QTest::qWait(20);CHECK(w.currentPage()==p);return;
-    }
-    CHECK(false);
-}
+void nav(Window& w,int p){CHECK(ux02_routes::nav(w,p));}
 void selectPort(Window& w,const QString& port){
     nav(w,Ports);auto* t=w.findChild<QTableView*>("workingTable");CHECK(t&&t->isVisible());
     for(int r=0;r<t->model()->rowCount();++r){auto ix=t->model()->index(r,0);if(ix.data().toString()!=port)continue;
@@ -125,13 +118,23 @@ void selectPort(Window& w,const QString& port){
     }
     CHECK(false);
 }
-QMenu* pop(Window& w){
-    activate(w);auto b=w.findChild<QMenuBar*>("studioMenu");auto m=w.findChild<QMenu*>("verifyMenu");CHECK(b&&m&&b->isVisible());auto r=b->actionGeometry(m->menuAction());CHECK(r.isValid());
-    QTest::mouseClick(b,Qt::LeftButton,Qt::NoModifier,r.center());CHECK(QTest::qWaitFor([&]{return m->isVisible();},2000));return m;
-}
-QAction* menuAction(QMenu* m,const QString& label){
-    for(auto a:m->actions())if(a->text()==label){CHECK(a->isVisible());return a;}
-    CHECK(false);return nullptr;
+struct Primary{int page;const char* action;const char* button;};
+Primary primary(const QString& id){
+    if(id=="run.open")return {Regression,nullptr,nullptr};
+    if(id=="case.scene")return {Stimulus,"scenarioEditor",nullptr};
+    if(id=="check.models")return {Cases,"validationToolsAction",nullptr};
+    if(id=="check.dpi")return {Cases,"dpiModelAction",nullptr};
+    if(id=="result.assist")return {History,"aiAssistAction",nullptr};
+    if(id=="run.sweep")return {Regression,"parameterSweepAction",nullptr};
+    if(id=="result.rtlcov")return {History,"codeCoverageAction",nullptr};
+    if(id=="result.scenes")return {History,"scenarioCoverageAction",nullptr};
+    if(id=="result.gap")return {History,"coverageGapAction",nullptr};
+    if(id=="result.merge")return {History,"coverageMergeAction",nullptr};
+    if(id=="result.clocks")return {History,"multiclockAction",nullptr};
+    if(id=="result.shrink")return {History,"sequenceShrinkAction",nullptr};
+    if(id=="input.sample")return {Ports,nullptr,"portSample"};
+    if(id=="input.drive")return {Ports,nullptr,"portStimulus"};
+    CHECK(false);return {Overview,nullptr,nullptr};
 }
 void pick(QTreeWidget* t,int i){
     CHECK(t&&t->isVisible()&&t->topLevelItem(i));auto* item=t->topLevelItem(i);t->scrollToItem(item);QTest::qWait(20);
@@ -246,7 +249,7 @@ void verifyDestination(Window& w,const QString& id){
     if(id=="input.sample"){auto b=w.findChild<QLineEdit*>("sampling");CHECK(w.currentPage()==Instructions&&b&&b->isVisible());return;}
     if(id=="input.drive"){auto b=w.findChild<QComboBox*>("stimSignal");CHECK(w.currentPage()==Stimulus&&b&&b->isVisible()&&b->currentText()=="din");return;}
     const QMap<QString,QString> panes{{"check.models","validationToolsPanel"},{"check.dpi","dpiModelPanel"},{"result.assist","aiAssistPanel"}};
-    if(panes.contains(id)){auto p=w.findChild<QWidget*>(panes[id]);CHECK(w.currentPage()==Overview&&p&&p->isVisible());return;}
+    if(panes.contains(id)){auto p=w.findChild<QWidget*>(panes[id]);CHECK(w.currentPage()==(id=="result.assist"?History:Cases)&&p&&p->isVisible());return;}
     if(id=="run.sweep"||id=="result.shrink"){
         auto d=w.findChild<QDialog*>(id=="run.sweep"?"parameterSweepDialog":"sequenceShrinkDialog");
         CHECK(d&&d->isVisible());QTest::keyClick(d,Qt::Key_Escape);QTest::qWait(35);return;
@@ -256,24 +259,46 @@ void verifyDestination(Window& w,const QString& id){
     CHECK(t&&t->isVisible()&&t->currentIndex()==tabs[id]);
 }
 void throughMenu(Window& w,const Route& r){
-    scenarioClosed=false;auto m=pop(w);auto a=menuAction(m,r.label);CHECK(a->isEnabled());
+    scenarioClosed=false;auto p=primary(r.id);
     QTimer watcher;closeObservedModal(w,r.id,watcher);
-    // Offscreen QPA cannot grab popup pointer. Opening menubar is a real mouse
-    // event; use the popup's actual keyboard activation, not trigger().
-    for(int n=0;m->activeAction()!=a&&n<=m->actions().size()+2;++n)QTest::keyClick(m,Qt::Key_Down);
-    CHECK(m->activeAction()==a);QTest::keyClick(m,Qt::Key_Return);QTest::qWait(35);watcher.stop();
-    CHECK(!m->isVisible());verifyDestination(w,r.id);
+    if(r.id=="run.open")CHECK(ux02_routes::nav(w,Regression,3));
+    else if(p.button){CHECK(w.currentPage()==Ports);mouse(w.findChild<QPushButton*>(p.button));}
+    else CHECK(ux02_routes::action(w,p.page,p.action));
+    QTest::qWait(35);watcher.stop();verifyDestination(w,r.id);
 }
 void allowContext(Window& w,const QString& id){
     if(id.startsWith("input."))selectPort(w,"din");else nav(w,Overview);
 }
 int contextCheck(Window& w,const QList<Route>& routes,const QString& state,const QString& protectedRoot){
-    auto m=pop(w);QMap<QString,bool> enabled;for(auto r:routes)enabled[r.id]=menuAction(m,r.label)->isEnabled();
-    QTest::keyClick(m,Qt::Key_Escape);QTest::qWait(20);
+    // Per-zone actions must be visible in their mounted popup, not hidden
+    // global verification actions. File-free contexts and busy controls are
+    // inspected without triggering them.
+    QMap<QString,bool> enabled;
     int restricted=0;
     for(auto r:routes){
+        const auto p=primary(r.id);
+        nav(w,p.page);
+        if(p.button){
+            auto* button=w.findChild<QPushButton*>(p.button);
+            // Absence when there is no selectable object is permitted; guard
+            // must still be disabled and give a resolvable reason via palette.
+            if(button&&button->isVisible())enabled[r.id]=button->isEnabled();
+            else enabled[r.id]=false;
+        }else if(p.action){
+            bool saw=false;
+            CHECK(ux02_routes::inspect(w,-1,p.action,[&](QMenu* m,QAction* a){
+                CHECK(a==w.findChild<QAction*>(p.action)&&m->actions().contains(a)&&a->isVisible());
+                saw=true;enabled[r.id]=a->isEnabled();}));
+            CHECK(saw);
+        }
         auto old=search(w,r.label,r.id);auto now=search(w,r.path,r.id);auto label=descriptor(w.actionInventory(),r.id).value("label").toString();CHECK(!label.isEmpty());
-        auto fresh=search(w,label,r.id);CHECK(old.enabled==now.enabled&&old.enabled==fresh.enabled&&old.enabled==enabled[r.id]);
+        auto fresh=search(w,label,r.id);CHECK(old.enabled==now.enabled&&old.enabled==fresh.enabled);
+        if(r.id!="run.open")CHECK(old.enabled==enabled[r.id]);
+        else {
+            // Run leaf remains a legal view-navigation even where launching
+            // cannot occur. Verify the surface and no side effect separately.
+            CHECK(w.currentPage()==Regression);
+        }
         info(state,r.id,QString("old,new,path exact rank 1; enabled=%1; %2; %3").arg(old.enabled).arg(old.reason,old.next));
         if(!old.enabled){
             const auto bytes=tree(protectedRoot);auto count=launches.load();auto p=w.currentPage();auto proj=w.project();
@@ -332,7 +357,7 @@ int main(int argc,char** argv){
         throughMenu(window,r);CHECK(tree(normal)==before&&launches.load()==n);
         allowContext(window,r.id);auto focus=QApplication::focusWidget();CHECK(focus&&focus->window()==&window&&focus->isVisible());
         auto hit=search(window,r.path,r.id,true,true,focus);CHECK(hit.enabled&&hit.completed);verifyDestination(window,r.id);
-        CHECK(tree(normal)==before&&launches.load()==n);info("mouse-palette-parity",r.id,"actual visible destination identical; no business write or process");
+        CHECK(tree(normal)==before&&launches.load()==n);info("mouse-palette-parity",r.id,"actual visible four-zone destination identical; no business write or process");
     }
     nav(window,Overview);keyboard(window,Qt::Key_J,Qt::ControlModifier);verifyDestination(window,"run.open");info("shortcut","run.open","Ctrl+J actual destination");
     // Search opens direct editors; Cancel without touching files. Search must

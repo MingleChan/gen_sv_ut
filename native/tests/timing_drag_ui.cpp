@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 #include "gui/window.hpp"
 #include "gui/studio.hpp"
 #include <QtWidgets>
@@ -91,7 +92,7 @@ int main(int argc,char** argv) {
     QTest::mouseRelease(timing,Qt::LeftButton,{},marker(timing,1));
     CHECK(row.siblingAtColumn(2).data().toString()=="4 0 2");
     CHECK(window.grab().save(shots.filePath("p02-draft.png")));
-    CHECK(click(window.findChild<QPushButton*>("preview")));
+    CHECK(ux02_routes::review(window));
     auto pane=window.findChild<QWidget*>("reviewPage");
     auto apply=pane->findChild<QPushButton*>("apply");
     auto scope=pane->findChild<QTableWidget*>("reviewTable");

@@ -1,0 +1,3 @@
+5922dc3bb91e909b443857da17b43372b35512ac
+1a41525c48405c3bd03807e4804ac888e4eb25b5
+test(v3): preserve hidden draft red and actual late-worker A-B-A partial pass evidence

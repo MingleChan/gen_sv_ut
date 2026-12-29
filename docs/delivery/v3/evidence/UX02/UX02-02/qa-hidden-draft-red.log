@@ -1,0 +1,24 @@
+{"detail":"UX02 historical/cancel/late callback only; never fulfills full UX02 gate","phase":"diagnostic-only"}
+{"detail":"工程 | 用例与检查 | 运行 | 结果; 9 pages/10 distinct leaves; no old stage-button objects; run/coverage distinct","phase":"topology"}
+{"detail":"工程概览","phase":"event-navigation"}
+{"detail":"DUT 端口","phase":"event-navigation"}
+{"detail":"参数","phase":"event-navigation"}
+{"detail":"回写审阅","phase":"event-navigation"}
+{"detail":"指令与采样","phase":"event-navigation"}
+{"detail":"随机激励","phase":"event-navigation"}
+{"detail":"测试用例","phase":"event-navigation"}
+{"detail":"coverage","phase":"event-navigation"}
+{"detail":"history","phase":"event-navigation"}
+{"detail":"all four zones retain existing exact run/seed/transaction/field and zoom window; no run/write","phase":"event-roundtrip"}
+draft-state first editing true pin din owner  revision {"rev":"5e3b22cabe8921836e9a4b9a63d060b5f73c66ffd9eda66981ecdea7968fafe9"} type/value fixed 1 mode 0 preview din == 16'd1; problem  apply enabled true
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"real directory chooser + current-window choice + stay: source, pin, staged value, context, files all unchanged","phase":"cancel-switch"}
+draft-state hidden-on-coverage editing true pin din owner  revision {"rev":"5e3b22cabe8921836e9a4b9a63d060b5f73c66ffd9eda66981ecdea7968fafe9"} type/value fixed 1 mode 0 preview din == 16'd1; problem  apply enabled false
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+draft-state second prompt editing true pin din owner  revision {"rev":"5e3b22cabe8921836e9a4b9a63d060b5f73c66ffd9eda66981ecdea7968fafe9"} type/value fixed 1 mode 0 preview  problem 工程版本或原始信号配置已经变化；输入保留，请核对后放弃或另行复制。 apply enabled false
+draft-state coverage restored editing true pin din owner  revision {"rev":"5e3b22cabe8921836e9a4b9a63d060b5f73c66ffd9eda66981ecdea7968fafe9"} type/value fixed 1 mode 0 preview  problem 工程版本或原始信号配置已经变化；输入保留，请核对后放弃或另行复制。 apply enabled false
+draft-state returned Stimulus editing true pin din owner  revision {"rev":"5e3b22cabe8921836e9a4b9a63d060b5f73c66ffd9eda66981ecdea7968fafe9"} type/value fixed 1 mode 0 preview  problem 工程版本或原始信号配置已经变化；输入保留，请核对后放弃或另行复制。 apply enabled false
+hidden-stay draft: editing true pin din preview  expected din == 16'd1;
+UX02 independent line 331: pane->editing()&&combo->currentText()=="din"&&prev->toPlainText()==text

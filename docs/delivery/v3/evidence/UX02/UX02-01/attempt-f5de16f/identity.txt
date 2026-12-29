@@ -1,0 +1,3 @@
+f5de16f303426af850cf7b808996596510d3c326
+67aa82dd62ef3fd697533b16fa51a49560e3b197
+test(v3): verify cancel-switch from coverage restores exact route and hidden stimulus draft

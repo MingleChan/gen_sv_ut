@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 #include "gui/parameter_sweep.hpp"
 #include "gui/window.hpp"
 #include "third_party/json.hpp"
@@ -56,22 +57,8 @@ int main(int argc,char** argv){
     svut::desktop::Window window;window.setGeometry(QGuiApplication::primaryScreen()->availableGeometry());window.show();window.openProject(project);
     CHECK(QTest::qWaitFor([&]{return !window.loading()&&!window.project().isEmpty();},15000));
     auto* action=window.findChild<QAction*>("parameterSweepAction");CHECK(action&&action->isEnabled());
-    // Open the real menu item by mouse, not a direct QAction trigger.
-    QMenu* menu=nullptr;for(auto* m:window.findChildren<QMenu*>())if(m->actions().contains(action)){menu=m;break;}CHECK(menu);
-    auto* bar=window.findChild<QMenuBar*>("studioMenu");CHECK(bar&&bar->actions().contains(menu->menuAction()));
     auto openPanel=[&](){
-    const auto mp=bar->actionGeometry(menu->menuAction()).center();auto* bh=QApplication::widgetAt(bar->mapToGlobal(mp));
-    CHECK(bar->visibleRegion().contains(mp)&&(bh==bar||bar->isAncestorOf(bh)));
-    QTest::mouseClick(bar,Qt::LeftButton,Qt::NoModifier,mp);
-    CHECK(QTest::qWaitFor([&]{return menu->isVisible();},3000));
-    QTest::qWait(QApplication::doubleClickInterval()+50);
-    auto pos=menu->actionGeometry(action).center();auto* hit=QApplication::widgetAt(menu->mapToGlobal(pos));
-    CHECK(menu->visibleRegion().contains(pos)&&(hit==menu||menu->isAncestorOf(hit))&&menu->actionAt(pos)==action);
-    CHECK(QApplication::activePopupWidget()==menu);
-    QTest::keyClick(menu,Qt::Key_Home);
-    for(int i=0;i<=menu->actions().size()&&menu->activeAction()!=action;++i)QTest::keyClick(menu,Qt::Key_Down);
-    CHECK(menu->activeAction()==action&&QApplication::activePopupWidget()==menu);
-    QTest::keyClick(menu,Qt::Key_Return);
+    CHECK(ux02_routes::action(window,svut::desktop::Regression,"parameterSweepAction",3));
     CHECK(QTest::qWaitFor([&]{auto* p=window.findChild<QWidget*>("parameterSweepPanel");return p&&p->isVisible();},5000));
     auto* p=static_cast<svut::desktop::ParameterSweepPanel*>(window.findChild<QWidget*>("parameterSweepPanel"));CHECK(p);return p;
     };

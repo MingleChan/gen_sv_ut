@@ -1,3 +1,4 @@
+#include "ux02_visible_routes.hpp"
 // C05 actual Qt menu, imported measured branch gap, inline source jump,
 // same-path same-line source revision and stale/unavailable view.
 #include "gui/window.hpp"
@@ -60,17 +61,7 @@ int main(int argc,char** argv){
     run(cli,{"code-coverage","import",project,input,"--format","lcov","--manifest",manifest,"--out",snapshot});
     svut::desktop::Window window;window.setGeometry(QGuiApplication::primaryScreen()->availableGeometry());window.show();window.openProject(project);
     CHECK(QTest::qWaitFor([&]{return !window.loading()&&!window.project().isEmpty();},15000));
-    auto* action=window.findChild<QAction*>("codeCoverageAction");auto* menu=window.findChild<QMenu*>("verifyMenu");auto* bar=window.findChild<QMenuBar*>("studioMenu");
-    CHECK(action&&action->isEnabled()&&menu&&bar&&menu->actions().contains(action));
-    auto pt=bar->actionGeometry(menu->menuAction()).center();auto* hit=QApplication::widgetAt(bar->mapToGlobal(pt));
-    CHECK(bar->visibleRegion().contains(pt)&&(hit==bar||bar->isAncestorOf(hit)));
-    QTest::mouseClick(bar,Qt::LeftButton,Qt::NoModifier,pt);
-    CHECK(QTest::qWaitFor([&]{return menu->isVisible();},3000));QTest::qWait(QApplication::doubleClickInterval()+50);
-    pt=menu->actionGeometry(action).center();hit=QApplication::widgetAt(menu->mapToGlobal(pt));
-    CHECK(menu->visibleRegion().contains(pt)&&(hit==menu||menu->isAncestorOf(hit))&&menu->actionAt(pt)==action);
-    CHECK(QApplication::activePopupWidget()==menu);QTest::keyClick(menu,Qt::Key_Home);
-    for(int i=0;i<=menu->actions().size()&&menu->activeAction()!=action;++i)QTest::keyClick(menu,Qt::Key_Down);
-    CHECK(menu->activeAction()==action);QTest::keyClick(menu,Qt::Key_Return);
+    CHECK(ux02_routes::action(window,svut::desktop::History,"codeCoverageAction"));
     CHECK(QTest::qWaitFor([&]{auto* p=window.findChild<QWidget*>("codeCoveragePanel");return p&&p->isVisible();},5000));
     auto* panel=window.findChild<QWidget*>("codeCoveragePanel");
     auto mouse=[&](QWidget* w){

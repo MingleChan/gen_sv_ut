@@ -454,7 +454,7 @@ void Window::refreshReviewActions() {
         if (item->data(Qt::UserRole).toInt()!=Review) continue;
         const bool queued=current==ReviewState::Preparing || current==ReviewState::Ready || current==ReviewState::Stale;
         item->setData(Qt::UserRole+3,queued);
-        item->setData(Qt::AccessibleDescriptionRole,queued?"验证配置 · 待审阅":"验证配置");
+        item->setData(Qt::AccessibleDescriptionRole,queued?"工程 · 待审阅":"工程");
         item->setToolTip(queued?"待审阅 · 未写入磁盘":"回写审阅");
         break;
     }
@@ -490,6 +490,7 @@ void Window::report(const QString& text) {
 
 bool Window::discardChanges(std::function<void()> saved) {
     (void)saved;
+    if(!finishPageEditor())return false;
     if (auto focus=focusWidget()) focus->clearFocus();
     if (pendingCaseInput() || configPanelEditing()) {
         const auto pending=conditionPanel?conditionPanel->pendingEntries():QStringList{};
@@ -506,7 +507,7 @@ void Window::closeEvent(QCloseEvent* event) {
     else { cancelReview(false); rememberView(); viewState->flush(); event->accept(); }
 }
 void Window::openProject(const QString& folder) {
-    if (busy || folder.isEmpty()) return;
+    if(busy||folder.isEmpty()||!finishPageEditor())return;
     if (resolveStimulusEdit([this,folder]{openProject(folder);})) return;
     auto open=[this,dir=QDir(folder).absolutePath()]{perform(Operation::Open,dir);};
     if (discardChanges(open)) open();

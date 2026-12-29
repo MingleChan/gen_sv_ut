@@ -22,18 +22,51 @@ void Window::bindAction(const QString& id,QObject* surface,std::function<void()>
 }
 QAction* Window::addTaskAction(QMenu* menu,const QString& id,const QString& oldLabel,const QString& name,
                                std::function<void()> dispatch){
-    auto* a=menu->addAction(oldLabel);
+    auto* a=new QAction(oldLabel,this);
+    if(menu)menu->addAction(a);
     a->setObjectName(name);
     a->setVisible(true);
-    bindAction(id,a,std::move(dispatch),true,menu->title()+" / "+oldLabel);
+    const auto& catalog=actionRoutes();
+    const auto entry=std::find_if(catalog.cbegin(),catalog.cend(),[&](const auto& r){return r.id==id;});
+    const auto path=entry==catalog.cend()?oldLabel:entry->primary;
+    bindAction(id,a,std::move(dispatch),true,menu?menu->title()+" / "+oldLabel:path);
     return a;
 }
 void Window::showModelRoute(int tab){
-    selectPage(Overview);refreshTrustHUD();
-    if(dpiModel)dpiModel->hide();
-    if(aiAssist)aiAssist->hide();
-    overview->revealValidationTools(validationTools);
+    revealAdvancedPanel(validationTools,Cases);
+    refreshTrustHUD();
+    if(advancedPanel!=validationTools)return;
     if(tab>=0)if(auto* tabs=validationTools->findChild<QTabWidget*>("validationToolsTabs"))tabs->setCurrentIndex(tab);
+}
+ShrinkSelection Window::selectedShrinkTask() const {
+    ShrinkSelection selection;
+    if(!taskWorkspace)return selection;
+    const auto context=taskWorkspace->selection();
+    selection.run=context.value("run").toString();
+    selection.task=context.value("task").toString();
+    selection.testcase=context.value("case").toString();
+    selection.seed=context.value("seed").toString();
+    if(!selection.bound())return {};
+    const RunPair pair{selection.testcase,selection.seed};
+    const RunSummary* summary=nullptr;
+    if(context.value("origin").toString()=="history"&&runHistory&&runRoot==root){
+        const auto* board=static_cast<RunHistoryBoard*>(runHistory);
+        const auto* original=board->trustEntry();
+        if(original&&board->trustPair()==pair&&original->summary.request.runId==selection.run)
+            summary=&original->summary;
+    }else if(lastRun&&runRoot==root&&lastRun->ledger.active()&&
+            lastRun->ledger.summary().request.runId==selection.run)summary=&lastRun->ledger.summary();
+    if(!summary||pair.first.isEmpty()||pair.second.isEmpty()||selection.task!=pair.first+"_"+pair.second){
+        selection.problem="所选任务身份尚未核验";return selection;
+    }
+    const auto it=std::find_if(summary->tasks.cbegin(),summary->tasks.cend(),[&](const auto& task){return task.pair==pair;});
+    if(it==summary->tasks.cend()||it->state!=TaskState::Failed){
+        selection.problem="所选任务不是已记录的失败任务，不能作为失败缩减来源";return selection;
+    }
+    // Ordinary run history currently stores verified log/source digests,
+    // not an immutable scenario-layout receipt with a source directory.
+    // A matching current file, task name, or seed alone is not provenance.
+    return selection;
 }
 QString Window::actionBlockedReason(const QString& id) const {
     const auto found=actionBindings.constFind(id);
@@ -44,6 +77,10 @@ QString Window::actionBlockedReason(const QString& id) const {
     if(id=="project.examples"&&!root.isEmpty())return "经典示例当前仅从空工作台创建";
     if(id=="run.source"&&history&&history->isClean()&&!stale&&!configPanelEditing()&&!pendingCaseInput()&&
        !document.value("gui").toObject().value("draft").toBool())return "当前没有可试跑的草稿或磁盘差异";
+    if(id=="result.shrink"){
+        const auto selected=selectedShrinkTask();
+        if(!selected.problem.isEmpty())return selected.problem;
+    }
     if(id=="run.sweep"||id=="result.shrink"||id=="check.table"){
         if(stale)return "磁盘源文件已变化，当前配置已过期";
         if(!history||!history->isClean()||configPanelEditing()||pendingCaseInput()||
@@ -92,6 +129,7 @@ QString Window::actionNextStep(const QString& id) const {
     if(reason.contains("仅支持固定延迟"))return "当前握手工程从激励场景和握手黄金模型配置检查。";
     if(reason.contains("未保存"))return "应用或放弃未提交的表单，在回写审阅确认后重试。";
     if(reason.contains("手写激励"))return "在原始受管或用户自有的 SV 中核对手写约束；使用普通配置时选择非保护输入。";
+    if(id=="result.shrink"&&reason.contains("任务"))return "从结果区选择原始失败任务；成功、未知或未核验任务不可绑定。独立场景核验须先取消当前历史任务选择。";
     if(id=="input.sample"||id=="input.drive")return "打开 DUT 端口，选数据或控制输入（排除时钟、复位、输出）；配置激励也可从激励表选行。";
     return "打开运行或回归历史，选定对应原始任务与 seed；没有可核验证据时先采集证据。";
 }
@@ -110,7 +148,10 @@ QJsonArray Window::actionInventory() const {
         // A historical navigation callback can be useful now, but a lazy
         // page's nav list is not proof that its actual business control is
         // the unique primary GUI surface. UX02 / later owners close that.
-        const bool delivered=bound&&it->surface.data()!=nav;
+        bool navPrimary=false;
+        if(bound&&it->surface.data()==nav)
+            for(int n=0;n<nav->count();++n)if(nav->item(n)->data(RouteIdRole).toString()==route.id)navPrimary=true;
+        const bool delivered=bound&&(it->surface.data()!=nav||navPrimary);
         row["delivered"]=delivered;
         // The actual object and mouse path come from mounted GUI bindings.
         // Do not substitute the intended primary-path prose for a widget.
@@ -166,5 +207,78 @@ void Window::refreshActionRoutes(){
             a->setStatusTip(a->toolTip());
         }
     }
-    if(auto* a=findChild<QAction*>("reviewRouteAlias"))a->setEnabled(actionBlockedReason("project.review").isEmpty());
+    if(auto* a=findChild<QAction*>("runOpenAction"))a->setEnabled(actionBlockedReason("run.open").isEmpty());
+    if(nav)for(int i=0;i<nav->count();++i){
+        auto* row=nav->item(i);
+        if(row->data(RouteIdRole).toString()!="run.open")continue;
+        const auto reason=actionBlockedReason("run.open");
+        row->setToolTip(reason.isEmpty()?"打开当前运行任务；不会启动仿真":reason+"。"+actionNextStep("run.open"));
+        row->setData(Qt::AccessibleDescriptionRole,"运行 · "+row->toolTip());
+    }
+}
+
+
+void Window::refreshZoneMenu(){
+    if(!zoneActions||!zoneMenu||!taskWorkspace)return;
+    const int zone=taskWorkspace->zone();
+    static const QStringList names{"工程操作","用例与检查操作","运行方式","结果工具"};
+    zoneActions->setText(names.value(zone,"任务操作"));
+    zoneActions->setToolTip(TaskWorkspace::zoneName(zone)+" · 仅当前任务区相关操作；Ctrl+K 可搜索旧名");
+    if(zoneMenu->isVisible()||(zoneMenu->property("workspaceZone").toInt()==zone&&zoneMenu->property("workspaceZone").isValid()))return;
+    zoneMenu->clear();
+    zoneMenu->setProperty("workspaceZone",zone);
+    auto section=[&](int area,const QString& title,std::initializer_list<const char*> ids){
+        if(area==zone)zoneMenu->addSection(title);
+        for(auto id:ids){
+            auto route=actionBindings.find(id);
+            if(route==actionBindings.end())continue;
+            if(auto* a=qobject_cast<QAction*>(route->surface.data())){
+                // Evidence records the actual mounted control, not just
+                // the intended prose in routes.psv.
+                route->mousePath=TaskWorkspace::zoneName(area)+" / "+names.value(area)+" / "+title+" / "+a->text();
+                if(area==zone)zoneMenu->addAction(a);
+            }
+        }
+    };
+    section(0,"工程变更",{"project.review"});
+    section(0,"高级 · 直接保存落盘",{"project.filelist","project.makefile"});
+    section(1,"激励",{"case.scene","input.drive"});
+    section(1,"期望与协议",{"check.models","check.dpi","check.sva"});
+    section(2,"运行方式",{"run.quick","run.sweep"});
+    section(3,"首错与历史",{"result.first","result.history","result.shrink"});
+    section(3,"覆盖与波形",{"result.scenes","result.rtlcov","result.gap","result.merge","result.clocks"});
+    section(3,"移交与辅助",{"result.export","result.assist"});
+    refreshActionRoutes();
+}
+void Window::revealAdvancedPanel(QWidget* panel,int page){
+    if(!panel||!advancedDock||!finishPageEditor())return;
+    selectPage(page);
+    if(currentPage()!=page)return;
+    advancedPanel=panel;
+    for(auto* other:{static_cast<QWidget*>(validationTools),static_cast<QWidget*>(dpiModel),static_cast<QWidget*>(aiAssist)})
+        if(other&&other!=panel)other->hide();
+    panel->show();
+    advancedDock->show();
+    enforceAdvancedSurface();
+    advancedDock->verticalScrollBar()->setValue(0);
+}
+void Window::closeAdvancedPanel(bool restore){
+    if(!advancedPanel)return;
+    advancedPanel->hide();advancedPanel=nullptr;
+    if(advancedDock)advancedDock->hide();
+    for(const auto& w:hiddenForAdvanced)if(w)w->show();
+    hiddenForAdvanced.clear();
+    if(restore&&currentPage()>=0)showPage(currentPage());
+}
+void Window::enforceAdvancedSurface(){
+    if(!advancedPanel||!advancedDock||!pageLayout)return;
+    for(int i=0;i<pageLayout->count();++i){
+        auto* w=pageLayout->itemAt(i)->widget();
+        if(w&&w!=advancedDock&&!w->isHidden()){
+            if(!hiddenForAdvanced.contains(w))hiddenForAdvanced.append(w);
+            w->hide();
+        }
+    }
+    if(inspector)inspector->hide();
+    advancedDock->show();advancedPanel->show();
 }
