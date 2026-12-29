@@ -1,0 +1,17 @@
+Independent full-input QA, fa2d4a3c766506b5b506a94591f740c76cb81f93 tree da825653a8e9bf932f5945e21c192a7558e4d1d0
+Actual test executable SHA-256 b628f1e0233915f8d647c16f818e00d94fdf610ce0aea022851167a4d92b2c36
+Actual Studio executable SHA-256 acaaac4b4ccaf9c3da0b37c6361787b2084e37b4c39c64f999d1b39e88e3c3f0
+Build and CTest actual exit=0/0. JUnit 3 explicit status=run, no fail/disabled/skipped. UX01 contract duration 23.8765s, target suite total 23.92s.
+no-project: 14 actual menu state comparisons, 42 exact GUI searches
+ordinary: 14 actual menu state comparisons, 42 exact GUI searches
+historical-failure: 14 actual menu state comparisons, 42 exact GUI searches
+busy: 14 actual menu state comparisons, 42 exact GUI searches
+actual destination parity: 14
+denied direct+palette checks: {"no-project": 13, "ordinary": 2, "historical-failure": 2, "busy": 13} 30
+actual Window registry mutations: [('check.dpi', 'primary_path / check.dpi: missing, multiple, or CLI-only primary_path'), ('run.open', 'duplicate / run.open: duplicate task_id'), ('run.sweep', 'target / run.sweep: unbound or mismatched target'), ('case.scene', 'surface / case.scene: GUI task lacks a real non-CLI mouse surface/objectName')]
+Current Qt QA gate three named tests executed, actual guards and approval boundaries.
+Not full regression. Qt offscreen menus use real mouse-open and keyboard selection; physical popup pointer/native display not established.
+Independent audit conclusion:
+UX01-01 acceptance.psv: actual ordinary/failure/no-project/busy Window contexts, 14 legacy task IDs uniquely found; exact old/new/primary names each at first rank, enabled state matches mouse-opened old menu, actual menus+search land at the same visible destination; Ctrl+K from clicked table/navigation and Ctrl+J verified. Disabled explanations and actionable next step are exposed in real palette content. Offscreen QPA cannot physically hover/activate popup item with pointer (diagnostic separately preserved); keyboard traversal of real visible popup used. No native pointer or human acceptance. Future four-zone physical paths belong UX02/UX04/VA01.
+UX01-02: all 4 actual Window inventory mutations fail with ID-specific diagnostics; no placement only / remapped CLI claim. Every disabled direct invocation and disabled search activation leaves protected tree including paths, file hashes and mtimes equal; wrapped product-process attempts unchanged. 3 real CLI fixture launches and blocked real make advance the counter; test does not report simulator success. Explicit safeguards for direct editors cancel, script input/compare, AI send, history evidence export, and missing-backup recovery were observed. No bypass, no external request. Existing full recovery authorization behavior is separately exercised by the retained review regression. Process observation is Linux linker wrapper on actual product spawn call sites, not kernel-wide tracing; ptrace denied. No commercial/Windows/native claim.
+Targeted QA can sign UX01-01 and UX01-02 lab acceptance pending impacted prior regressions. 157 registered on candidate, 46 omitted due preexisting class dependency. Three tests are a declared subset; no post-change full regression claim here.

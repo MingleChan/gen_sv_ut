@@ -1,0 +1,2162 @@
+{
+  "backtraceGraph" :
+  {
+    "commands" :
+    [
+      "add_test"
+    ],
+    "files" :
+    [
+      "{SOURCE}/CMakeLists.txt"
+    ],
+    "nodes" :
+    [
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 654,
+        "parent" : 0
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 659,
+        "parent" : 2
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 676,
+        "parent" : 4
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 681,
+        "parent" : 6
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 685,
+        "parent" : 8
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 690,
+        "parent" : 10
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 713,
+        "parent" : 12
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 727,
+        "parent" : 14
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 736,
+        "parent" : 16
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 742,
+        "parent" : 18
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 748,
+        "parent" : 20
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 753,
+        "parent" : 22
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 760,
+        "parent" : 24
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 775,
+        "parent" : 26
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 789,
+        "parent" : 28
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 794,
+        "parent" : 30
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 799,
+        "parent" : 32
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 806,
+        "parent" : 34
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 822,
+        "parent" : 36
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 828,
+        "parent" : 38
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 837,
+        "parent" : 40
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 847,
+        "parent" : 42
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 859,
+        "parent" : 44
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 884,
+        "parent" : 46
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 885,
+        "parent" : 48
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 916,
+        "parent" : 50
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 938,
+        "parent" : 52
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 953,
+        "parent" : 54
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 958,
+        "parent" : 56
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 972,
+        "parent" : 58
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 977,
+        "parent" : 60
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 994,
+        "parent" : 62
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1000,
+        "parent" : 64
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1007,
+        "parent" : 66
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1013,
+        "parent" : 68
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1022,
+        "parent" : 70
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1038,
+        "parent" : 72
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1053,
+        "parent" : 74
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1077,
+        "parent" : 76
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1081,
+        "parent" : 78
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1133,
+        "parent" : 80
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1138,
+        "parent" : 82
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1143,
+        "parent" : 84
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1159,
+        "parent" : 86
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1165,
+        "parent" : 88
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1170,
+        "parent" : 90
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1175,
+        "parent" : 92
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1182,
+        "parent" : 94
+      }
+    ]
+  },
+  "kind" : "ctestInfo",
+  "tests" :
+  [
+    {
+      "backtrace" : 1,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/event_timeline_paths_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "event_timeline_paths",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 3,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/wave_jump_ui_test"
+      ],
+      "name" : "wave_jump_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 5,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/case_form_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "case_form",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 35.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 7,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/rm_completion_test"
+      ],
+      "name" : "rm_completion",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 25.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 9,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/condition_isolation_test"
+      ],
+      "name" : "condition_isolation",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 20.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 11,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/quick_config_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "quick_config",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 35.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 13,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/config_visual_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/demo_alu.sv",
+        "{WORKSPACE}/v3-qa-build-gui/config-visual"
+      ],
+      "name" : "config_visual",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen",
+            "QT_SCALE_FACTOR=1"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 35.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 15,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/layout_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "studio_layout",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 17,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/layout_responsive_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/demo_alu.sv"
+      ],
+      "name" : "layout_responsive",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen",
+            "QT_SCALE_FACTOR=1"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 19,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/view_state_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "view_state",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 40.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 21,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/project_tools_test",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "project_tools",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 23,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/project_tools_canonical_test"
+      ],
+      "name" : "project_tools_canonical",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 25,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/parameter_sweep_ui_test",
+        "{WORKSPACE}/v3-qa-runtime/toolroot/usr/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/toolroot/usr/bin/vvp",
+        "{WORKSPACE}/v3-qa-runtime/toolroot/usr/lib/x86_64-linux-gnu/ivl"
+      ],
+      "name" : "parameter_sweep_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 27,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/scenario_wave_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut"
+      ],
+      "name" : "scenario_wave_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen",
+            "SVUT_S14_SHOTS={WORKSPACE}/v3-qa-build-gui/s14-shots"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 29,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/bulk_table_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-build-gui/u03-shots"
+      ],
+      "name" : "bulk_table_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 31,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/scenario_events_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut"
+      ],
+      "name" : "scenario_events_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 33,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/timing_drag.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "--ui",
+        "{WORKSPACE}/v3-qa-build-gui/timing_drag_ui_test",
+        "--shots",
+        "{WORKSPACE}/v3-qa-build-gui/p02-shots"
+      ],
+      "name" : "timing_drag_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 35,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/script_golden_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{RUNTIME}/python/bin/python3.12"
+      ],
+      "name" : "script_golden_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 37,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/auxiliary_ir_integration.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-build-gui/auxiliary_studio_test",
+        "{WORKSPACE}/v3-qa-build-gui/auxiliary-studio-evidence"
+      ],
+      "name" : "auxiliary_studio",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 39,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/auxiliary_form_ui_test"
+      ],
+      "name" : "auxiliary_form_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 41,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/s12_studio_ui_test"
+      ],
+      "name" : "s12_studio_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 43,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/ai_privacy_actual.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/w52-m01",
+        "--ui-test",
+        "{WORKSPACE}/v3-qa-build-gui/ai_privacy_ui_test"
+      ],
+      "name" : "ai_privacy_actual",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 45,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/ai_privacy_tls_actual.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/w52-m01-tls"
+      ],
+      "name" : "ai_privacy_tls_actual",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 47,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/p08_studio_test",
+        "ordered_untagged"
+      ],
+      "name" : "p08_studio_untagged",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 49,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/p08_studio_test",
+        "ordered_tagged"
+      ],
+      "name" : "p08_studio_tagged",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 51,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/task_workspace_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "task_workspace_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 80.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 53,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/run_summary_test"
+      ],
+      "name" : "run_summary",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 55,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/scenario_editor_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}"
+      ],
+      "name" : "scenario_editor",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 57,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/generic_scenario_editor_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut"
+      ],
+      "name" : "generic_scenario_editor",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 59,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/blueprint_early_ui_test",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+      ],
+      "name" : "blueprint_early_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 61,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/validation_tools_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut"
+      ],
+      "name" : "validation_tools_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 63,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/table_check_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp",
+        "{SOURCE}/native/tests/fixtures/on02"
+      ],
+      "name" : "table_check_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 65,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/backend_quick_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp",
+        "{SOURCE}/examples/demo_alu.sv"
+      ],
+      "name" : "backend_quick_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 67,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/editor_replay.py",
+        "{WORKSPACE}/v3-qa-build-gui/scenario_editor_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+      ],
+      "name" : "editor_replay",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 69,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/project_ir.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/demo_alu.sv",
+        "--studio",
+        "{WORKSPACE}/v3-qa-build-gui/svut-studio",
+        "--group-probe",
+        "{WORKSPACE}/v3-qa-build-gui/group_graph_probe"
+      ],
+      "name" : "project_ir_studio",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 71,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/project_ir_formal.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "--studio",
+        "{WORKSPACE}/v3-qa-build-gui/svut-studio",
+        "--timing-probe",
+        "{WORKSPACE}/v3-qa-build-gui/project_ir_timing_ui_test",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/e06-formal-ui.json",
+        "--screenshot",
+        "{WORKSPACE}/v3-qa-build-gui/e06-timing.png"
+      ],
+      "name" : "project_ir_formal_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 73,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/triage_studio_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/increment.sv",
+        "sparse"
+      ],
+      "name" : "triage_studio_sparse",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1000.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 75,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/code_coverage_ui_test"
+      ],
+      "name" : "code_coverage_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 77,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/ai_draft_actual.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp",
+        "--python",
+        "{RUNTIME}/python/bin/python3.12",
+        "--pyslang-dir",
+        "{WORKSPACE}/v2-release-work/python-test-tools",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/w52-m03",
+        "--ui-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/w52-m03-ui-fixture.json"
+      ],
+      "name" : "ai_draft_actual",
+      "properties" :
+      [
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W52M03Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 79,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/ai_draft_panel_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-build-gui/w52-m03-ui-fixture.json"
+      ],
+      "name" : "ai_draft_panel",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "ai_draft_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W52M03Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 81,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/run_history_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/demo_alu.sv"
+      ],
+      "name" : "run_history_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 50.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 83,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/run_output_test"
+      ],
+      "name" : "run_output",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 85,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/review_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "review",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 87,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/desktop_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "desktop",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 89,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/trust_hud_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "trust_hud",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 91,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/simulation_gui_test",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "simulation_gui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 93,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/simulation_launch_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "simulation_launch",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 95,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/simulation_replay_test",
+        "--diagnosis"
+      ],
+      "name" : "failure_diagnosis",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    }
+  ],
+  "version" :
+  {
+    "major" : 1,
+    "minor" : 0
+  }
+}
