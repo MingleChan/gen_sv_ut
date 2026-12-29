@@ -1,0 +1,42 @@
+      Start  43: vectors_contract
+      Start  35: e01_contract
+      Start  75: case_form
+ 1/17 Test  #75: case_form ........................   Passed    5.74 sec
+      Start 107: e01_entry_parity
+ 2/17 Test  #35: e01_contract .....................   Passed    7.96 sec
+      Start 118: backend_quick_studio_parity
+ 3/17 Test #118: backend_quick_studio_parity ......   Passed    2.94 sec
+      Start 117: backend_quick_ui
+ 4/17 Test  #43: vectors_contract .................   Passed   11.13 sec
+      Start  44: scenario_vectors
+ 5/17 Test #107: e01_entry_parity .................   Passed    5.72 sec
+      Start  51: table_check_contract
+ 6/17 Test #117: backend_quick_ui .................   Passed    3.28 sec
+      Start  52: backend_quick_contract
+ 7/17 Test  #44: scenario_vectors .................   Passed    3.53 sec
+      Start 116: table_check_ui
+ 8/17 Test  #51: table_check_contract .............   Passed    3.24 sec
+      Start  25: project_ir_contract
+ 9/17 Test  #25: project_ir_contract ..............   Passed    2.41 sec
+      Start  33: audit_contract
+10/17 Test  #52: backend_quick_contract ...........   Passed    3.05 sec
+      Start  45: golden_vectors_contract
+11/17 Test #116: table_check_ui ...................   Passed    2.60 sec
+      Start  42: bind_contract
+12/17 Test  #45: golden_vectors_contract ..........   Passed    0.93 sec
+      Start  46: sva_receipt_audit
+13/17 Test  #42: bind_contract ....................   Passed    0.97 sec
+      Start  41: import_integration
+14/17 Test  #46: sva_receipt_audit ................   Passed    0.20 sec
+      Start 142: test_inventory_contract
+15/17 Test #142: test_inventory_contract ..........   Passed    0.02 sec
+16/17 Test  #41: import_integration ...............   Passed    0.17 sec
+17/17 Test  #33: audit_contract ...................   Passed    1.56 sec
+
+100% tests passed, 0 tests failed out of 17
+
+Label Time Summary:
+native    =  35.18 sec*proc (12 tests)
+studio    =  20.28 sec*proc (5 tests)
+
+Total Test time (real) =  18.71 sec

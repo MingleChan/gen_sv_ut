@@ -1,0 +1,4 @@
+F2 normal {'beat': 0, 'channel': 'quick', 'checked': 4, 'diff': 0, 'field': 'result', 'mask': '1fff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 4, 'unknown': 0, 'unreached': 0, 'waived': 0} wrap {'actual': '1000', 'channel': 'quick', 'cycle': '3', 'expected': '0fff', 'field': 'result', 'kind': 'DIFF', 'txn': '2'}
+表格冒烟通过 · 应检 4，已检 4
+未通过 · 应检 4，已检 4
+首错 · 事务 2 · 拍 3 · result · DIFF · 期望 4095，实测 -4096

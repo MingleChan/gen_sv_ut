@@ -1,0 +1,1 @@
+F2 negative cases, bubble, unknowns, masks, interface identity OK
