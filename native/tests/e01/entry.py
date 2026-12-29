@@ -10,5 +10,5 @@ assert result.stdout.splitlines()==[
  '0 before=INVALID after=INVALID formal=0',
  '1 before=INVALID after=INVALID formal=0',
  '2 before=FAIL after=FAIL formal=0',
- '3 before=COMPLETE after=COMPLETE formal=1'],result.stdout
+ '3 before=COMPLETE after=COMPLETE formal=0'],result.stdout
 print(result.stdout)

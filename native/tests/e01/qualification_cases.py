@@ -60,17 +60,23 @@ with tempfile.TemporaryDirectory(prefix="svut-e01-qual-") as td:
     j_unbound = json.loads(p_unbound.stdout)["judgment"]
     assert j_unbound["audit"] == "COMPLETE" and j_unbound["qualification"] == "LIMITED" and not j_unbound["formal_pass"], j_unbound
 
-    # Explicit trusted FULL still achieves formal_pass=True and exposes JUnit properties.
+    # Explicit FULL is a human request, not protected actual authority.
+    # The old test accepted this writable detached log as a false signoff.
     p_full = run([CLI, "audit", formal, "--json", "--qualification", "FULL"], w)
     assert p_full.returncode == 0
     j_full = json.loads(p_full.stdout)["judgment"]
-    assert j_full["formal_pass"] is True and j_full["qualification"] == "FULL", j_full
+    assert j_full["audit"] == "COMPLETE" and not j_full["formal_pass"] and j_full["qualification"] == "LIMITED", j_full
+    assert j_full["qualification_request"]=="FULL" and j_full["qualification_basis"] and j_full["status"]=="UNCHECKED",j_full
+    markerless=run([CLI,"audit",formal,"--json","--qualification","FULL","--smoke"],w)
+    denied=json.loads(markerless.stdout)["judgment"]
+    assert markerless.returncode==0 and denied["audit"]=="COMPLETE" and denied["status"]=="UNCHECKED" and not denied["smoke_pass"] and not denied["formal_pass"] and "SMOKE requires" in denied["qualification_basis"],denied
     p_junit = run([CLI, "audit", formal, "--junit", "--qualification", "FULL"], w)
     assert p_junit.returncode == 0
     root, props = junit_props(p_junit.stdout)
     assert root.attrib["failures"] == "0"
-    assert props["execution"] == "SUCCESS" and props["audit"] == "COMPLETE" and props["qualification"] == "FULL"
-    assert props["staleness"] == "CURRENT" and props["formal_pass"] == "true" and props["status"] == "PASS", props
+    assert props["execution"] == "SUCCESS" and props["audit"] == "COMPLETE" and props["qualification"] == "LIMITED"
+    assert props["qualification_request"]=="FULL" and props["qualification_basis"]
+    assert props["staleness"] == "CURRENT" and props["formal_pass"] == "false" and props["status"] == "UNCHECKED", props
 
     # 2. Truncated quick log (line 1 deleted) is rejected as INVALID across CLI, JUnit, regress, and HTML.
     orig = w / "orig.log"
@@ -92,6 +98,16 @@ with tempfile.TemporaryDirectory(prefix="svut-e01-qual-") as td:
     assert p_short_json.returncode == 1
     j_short = json.loads(p_short_json.stdout)["judgment"]
     assert j_short["audit"] == "INVALID" and j_short["formal_pass"] is False and j_short["status"] == "ERROR", j_short
+
+    # A start marker alone or a closed marker preceding the actual obligation
+    # block is not a genuine completed lightweight receipt. Preserve the old
+    # truncated-start negative above and test both opposite omissions.
+    for name,lines in (("missing-end",QUICK_LOG.splitlines()[:3]+QUICK_LOG.splitlines()[4:]),
+                       ("early-end",[QUICK_LOG.splitlines()[0],QUICK_LOG.splitlines()[3],*QUICK_LOG.splitlines()[1:3],QUICK_LOG.splitlines()[4]])):
+        candidate=w/(name+".log");candidate.write_text("\n".join(lines)+"\n")
+        response=run([CLI,"audit",candidate,"--json","--smoke"],w)
+        j=json.loads(response.stdout)["judgment"]
+        assert response.returncode==1 and j["audit"]=="INVALID" and not j["smoke_pass"] and not j["formal_pass"],j
 
     # 3. Provenance sidecar verification: valid LIMITED caps FULL, mismatched digest or forged FULL => INVALID.
     prov_ok = w / "verilator.provenance.json"
@@ -128,7 +144,7 @@ with tempfile.TemporaryDirectory(prefix="svut-e01-qual-") as td:
 
     # 4. Regression exit code and sum-to-Total breakdown across 4 scenarios:
     # (a) single smoke log under formal request -> rc=1, SMOKE_PASS=1, PASS=0
-    # (b) single smoke log under explicit SVUT_SMOKE=1 -> rc=0, SMOKE_PASS=1
+    # (b) inherited SVUT_SMOKE=1 remains strict; --policy allow-smoke -> rc=0, SMOKE_PASS=1
     # (c) truncated quick log under formal request -> rc=1, ERROR=1, HTML formal_pass=false
     # (d) mixed formal + smoke, stale, and fail cases
     copy_make = w / "copy-make"
@@ -146,10 +162,15 @@ with tempfile.TemporaryDirectory(prefix="svut-e01-qual-") as td:
     (src_dir / "formalA.log").write_text(FORMAL_LOG, encoding="utf8")
     (src_dir / "failA.log").write_text(FAIL_LOG, encoding="utf8")
 
-    def run_regress(name, cases, env_extra=None):
+    def run_regress(name, cases, env_extra=None, policy=None):
         ld = w / name
-        env = {**os.environ, "SRC_DIR": str(src_dir), **(env_extra or {})}
-        r = run([CLI, "uvs", "regress", copy_make, ld, "demo_alu", "1", cases, "9", "0", "0", "100", "TEST_FAIL"], w, env)
+        env = {**{k:v for k,v in os.environ.items() if k not in
+                   {"SVUT_REGRESS_POLICY","SVUT_SMOKE","SVUT_QUALIFICATION","SVUT_STALE_REASON"}},
+               "SRC_DIR": str(src_dir), **(env_extra or {})}
+        command = [CLI, "uvs", "regress", copy_make, ld, "demo_alu", "1", cases, "9", "0", "0", "100", "TEST_FAIL"]
+        if policy is not None:
+            command += ["--policy",policy]
+        r = run(command, w, env)
         rep = run([CLI, "uvs", "report", ld], w, env)
         assert rep.returncode == 0, rep
         summary = (ld / "regress_summary.log").read_text(encoding="utf8")
@@ -157,16 +178,14 @@ with tempfile.TemporaryDirectory(prefix="svut-e01-qual-") as td:
             r"Total=(\d+), PASS=(\d+), SMOKE_PASS=(\d+), UNCHECKED=(\d+), FAIL=(\d+), ERROR=(\d+), TIMEOUT=(\d+)",
             summary,
         )
-        m_compact = re.search(r"Total=(\d+), PASS=(\d+), FAIL=(\d+)\s*$", summary)
-        if m_full:
-            g = [int(x) for x in m_full.groups()]
-            counts = dict(zip(["Total", "PASS", "SMOKE_PASS", "UNCHECKED", "FAIL", "ERROR", "TIMEOUT"], g))
-            assert counts["Total"] == sum(g[1:]), (counts, summary)
-        else:
-            assert m_compact, summary
-            t, p, f = [int(x) for x in m_compact.groups()]
-            assert t == p + f, (t, p, f, summary)
-            counts = {"Total": t, "PASS": p, "SMOKE_PASS": 0, "UNCHECKED": 0, "FAIL": f, "ERROR": summary.count(" : ERROR"), "TIMEOUT": summary.count(" : TIMEOUT")}
+        assert m_full, summary
+        g = [int(x) for x in m_full.groups()]
+        counts = dict(zip(["Total", "PASS", "SMOKE_PASS", "UNCHECKED", "FAIL", "ERROR", "TIMEOUT"], g))
+        assert counts["Total"] == sum(g[1:]), (counts, summary)
+        receipt = json.loads((ld / "regress_policy.json").read_text())
+        assert receipt["policy"] == (policy or "strict"), receipt
+        assert receipt["accepted"] is (r.returncode==0), receipt
+        assert receipt["counts"] == {"TOTAL":counts["Total"],**{k:v for k,v in counts.items() if k!="Total"}},receipt
         rows = HtmlJudgments((ld / "report.html").read_text(encoding="utf8")).rows
         return r.returncode, counts, rows
 
@@ -175,18 +194,28 @@ with tempfile.TemporaryDirectory(prefix="svut-e01-qual-") as td:
     assert rc == 1 and counts["SMOKE_PASS"] == 1 and counts["PASS"] == 0 and not rows[0]["formal_pass"], (rc, counts, rows)
 
     # (b) Explicitly requested smoke regression exits 0 and reports SMOKE_PASS=1.
-    rc, counts, rows = run_regress("reg_explicit_smoke", "smokeA", {"SVUT_SMOKE": "1", "SVUT_QUALIFICATION": "LIMITED"})
-    assert rc == 0 and counts["SMOKE_PASS"] == 1 and counts["PASS"] == 0 and rows[0]["smoke_pass"], (rc, counts, rows)
+    ambient={"SVUT_SMOKE": "1", "SVUT_QUALIFICATION": "LIMITED"}
+    rc, counts, rows = run_regress("reg_inherited_smoke", "smokeA", ambient)
+    assert rc == 1 and counts["SMOKE_PASS"] == 1 and counts["PASS"] == 0 and rows[0]["smoke_pass"], (rc, counts, rows)
+    strict_rows=rows
+    rc, counts, rows = run_regress("reg_explicit_smoke", "smokeA", ambient, "allow-smoke")
+    assert rc == 0 and counts["SMOKE_PASS"] == 1 and counts["PASS"] == 0 and rows[0]["smoke_pass"] and rows==strict_rows, (rc, counts, rows)
+    rc, counts, rows = run_regress("reg_default_after_allow", "smokeA", ambient)
+    assert rc == 1 and counts["SMOKE_PASS"] == 1 and counts["PASS"]==0 and rows==strict_rows,(rc,counts,rows)
 
     # (c) Truncated quick log is rejected as ERROR/INVALID in regress and HTML.
     rc, counts, rows = run_regress("reg_short", "shortA")
     assert rc == 1 and counts["ERROR"] == 1 and rows[0]["audit"] == "INVALID" and not rows[0]["formal_pass"], (rc, counts, rows)
 
-    # (d) Mixed formal + smoke under formal request -> rc=1; under explicit smoke -> rc=0; stale + fail -> rc=1.
-    rc, counts, _ = run_regress("reg_mixed_formal", "formalA smokeA")
-    assert rc == 1 and counts["PASS"] == 1 and counts["SMOKE_PASS"] == 1, (rc, counts)
-    rc, counts, _ = run_regress("reg_mixed_smoke", "formalA smokeA", {"SVUT_SMOKE": "1"})
-    assert rc == 0 and counts["SMOKE_PASS"] == 2 and counts["PASS"] == 0, (rc, counts)
+    # (d) The old synthetic "formalA" is markerless, writable and never
+    # site-authorized. Preserve its complete comparison audit, but neither
+    # strict nor explicit allow-smoke may count it as formal/smoke success.
+    rc, counts, rows = run_regress("reg_mixed_formal", "formalA smokeA")
+    assert rc==1 and counts["PASS"]==0 and counts["UNCHECKED"]==1 and counts["SMOKE_PASS"]==1,(rc,counts)
+    assert rows[0]["audit"]=="COMPLETE" and rows[0]["status"]=="UNCHECKED" and not rows[0]["formal_pass"]
+    rc, counts, rows = run_regress("reg_mixed_smoke", "formalA smokeA", {"SVUT_SMOKE": "1"}, "allow-smoke")
+    assert rc==1 and counts["SMOKE_PASS"]==1 and counts["UNCHECKED"]==1 and counts["PASS"]==0,(rc,counts)
+    assert rows[0]["audit"]=="COMPLETE" and not rows[0]["smoke_pass"] and rows[1]["smoke_pass"]
     rc, counts, _ = run_regress("reg_stale_fail", "formalA failA", {"SVUT_STALE_REASON": "rtl changed"})
     assert rc == 1 and counts["UNCHECKED"] == 1 and counts["FAIL"] == 1, (rc, counts)
 

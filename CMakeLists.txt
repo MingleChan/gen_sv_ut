@@ -78,7 +78,7 @@ if(SVUT_PORTABLE_SHA)
 endif()
 find_package(Threads REQUIRED)
 add_library(svut_sim STATIC
-    native/sim/inputs.cpp native/sim/trust_identity.cpp native/sim/audit.cpp native/sim/judge.cpp native/sim/events.cpp
+    native/sim/inputs.cpp native/sim/trust_identity.cpp native/sim/audit.cpp native/sim/judge.cpp native/sim/formal_authority.cpp native/sim/events.cpp
     native/sim/event_timeline.cpp
     native/sim/id_order_evidence.cpp
     native/sim/csr_behavior_evidence.cpp
@@ -126,6 +126,18 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(formal_authority_provider_test native/tests/formal_authority_provider.cpp)
+        target_link_libraries(formal_authority_provider_test PRIVATE svut_core)
+        add_test(NAME formal_authority_provider_unit COMMAND formal_authority_provider_test)
+        set_tests_properties(formal_authority_provider_unit PROPERTIES TIMEOUT 90)
+    endif()
+    if(UNIX)
+        add_executable(commercial_version_probe_test native/tests/commercial_version_probe.cpp)
+        target_link_libraries(commercial_version_probe_test PRIVATE svut_sim)
+        add_test(NAME commercial_version_probe COMMAND commercial_version_probe_test)
+        set_tests_properties(commercial_version_probe PROPERTIES TIMEOUT 90)
+    endif()
     add_executable(auxiliary_scope_persistence_test native/tests/auxiliary_scope_persistence.cpp)
     target_link_libraries(auxiliary_scope_persistence_test PRIVATE svut_sim)
     add_test(NAME auxiliary_scope_persistence COMMAND auxiliary_scope_persistence_test "${CMAKE_CURRENT_BINARY_DIR}/aux-scope-fixtures")
@@ -193,8 +205,8 @@ if(BUILD_TESTING)
         target_link_options(group_graph_probe PRIVATE -municode)
     endif()
     list(APPEND SVUT_OPTIONAL_PYTHON_TESTS triage_history mini_wave_actual_vcd table_check_contract backend_quick_contract backend_quick_studio_parity)
-    list(APPEND SVUT_OPTIONAL_UNIX_TESTS triage_history triage_studio_sparse triage_studio_large)
-    list(APPEND SVUT_OPTIONAL_GUI_TESTS triage_studio_sparse triage_studio_large trust_hud)
+    list(APPEND SVUT_OPTIONAL_UNIX_TESTS triage_history triage_studio_sparse triage_studio_large triage_studio_tamper)
+    list(APPEND SVUT_OPTIONAL_GUI_TESTS triage_studio_sparse triage_studio_large triage_studio_tamper trust_hud)
     list(APPEND SVUT_OPTIONAL_UNIX_TESTS trust_hud)
     list(APPEND SVUT_OPTIONAL_PYTHON_TESTS project_ir_contract project_ir_studio project_ir_formal project_ir_formal_ui)
     list(APPEND SVUT_OPTIONAL_PYTHON_TESTS generic_scenario_contract generic_scenario_formal generic_scenario_editor generic_scenario_build_proof generic_scenario_elastic_boundaries generic_scenario_tagged_replay)
@@ -206,6 +218,11 @@ if(BUILD_TESTING)
     add_executable(e01_stream_probe native/tests/e01/stream_probe.cpp)
     target_link_libraries(e01_stream_probe PRIVATE svut_sim)
     find_package(Python3 3.12 COMPONENTS Interpreter)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND Python3_Interpreter_FOUND)
+        add_test(NAME formal_authority_provider_namespace COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/formal_authority_provider.py" $<TARGET_FILE:formal_authority_provider_test>)
+        set_tests_properties(formal_authority_provider_namespace PROPERTIES TIMEOUT 180 SKIP_RETURN_CODE 77)
+    endif()
     if(Python3_Interpreter_FOUND)
         add_test(NAME on01_import_inspector COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/import_inspector.py" $<TARGET_FILE:svut>)
@@ -513,6 +530,31 @@ if(BUILD_TESTING)
             add_test(NAME on01_backend_preflight COMMAND "${Python3_EXECUTABLE}" -B
                 "${PROJECT_SOURCE_DIR}/native/tests/on01_backend_preflight.py" $<TARGET_FILE:svut> "${SVUT_IVERILOG}" "${SVUT_VVP}")
             set_tests_properties(on01_backend_preflight PROPERTIES TIMEOUT 90)
+            if(UNIX)
+                add_test(NAME formal_authority_physical COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/formal_authority_physical.py" $<TARGET_FILE:svut>
+                    "${SVUT_IVERILOG}" "${SVUT_VVP}" "${CMAKE_CURRENT_BINARY_DIR}/formal-authority-physical-evidence")
+                set_tests_properties(formal_authority_physical PROPERTIES TIMEOUT 180)
+                add_test(NAME triage_diagnostic_physical COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/triage_diagnostic_physical.py" $<TARGET_FILE:svut>
+                    "${SVUT_IVERILOG}" "${SVUT_VVP}" --evidence "${CMAKE_CURRENT_BINARY_DIR}/triage-diagnostic-physical-evidence")
+                set_tests_properties(triage_diagnostic_physical PROPERTIES TIMEOUT 180)
+                add_test(NAME regress_policy COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/regress_policy.py" $<TARGET_FILE:svut>
+                    "${SVUT_IVERILOG}" "${SVUT_VVP}")
+                set_tests_properties(regress_policy PROPERTIES TIMEOUT 180)
+                add_test(NAME regress_bound_smoke COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/regress_bound_smoke.py" $<TARGET_FILE:svut>
+                    "${SVUT_IVERILOG}" "${SVUT_VVP}" --evidence "${CMAKE_CURRENT_BINARY_DIR}/regress-bound-smoke-evidence")
+                set_tests_properties(regress_bound_smoke PROPERTIES TIMEOUT 180)
+                if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+                    add_test(NAME regress_policy_mapped_authority COMMAND "${Python3_EXECUTABLE}" -B
+                        "${PROJECT_SOURCE_DIR}/native/tests/private_authority_namespace.py" "${Python3_EXECUTABLE}" -B
+                        "${PROJECT_SOURCE_DIR}/native/tests/regress_policy_authorized.py" $<TARGET_FILE:svut>
+                        "${SVUT_IVERILOG}" "${SVUT_VVP}")
+                    set_tests_properties(regress_policy_mapped_authority PROPERTIES TIMEOUT 180 SKIP_RETURN_CODE 77)
+                endif()
+            endif()
             add_test(NAME blueprint_early_contract COMMAND "${Python3_EXECUTABLE}" -B
                 "${PROJECT_SOURCE_DIR}/native/tests/blueprint_contract.py" $<TARGET_FILE:svut>
                 "${SVUT_IVERILOG}" "${SVUT_VVP}")
@@ -992,6 +1034,14 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
                 $<TARGET_FILE:e01_ledger_probe> $<TARGET_FILE:e01_contradiction_probe>)
             set_tests_properties(e01_entry_parity PROPERTIES TIMEOUT 180)
         endif()
+        add_executable(regress_policy_ledger_test native/tests/regress_policy_ledger.cpp)
+        target_link_libraries(regress_policy_ledger_test PRIVATE svut_desktop Qt6::Test)
+        add_test(NAME regress_policy_ledger COMMAND regress_policy_ledger_test)
+        set_tests_properties(regress_policy_ledger PROPERTIES TIMEOUT 90)
+        add_executable(regress_policy_mixed_ui_test native/tests/regress_policy_mixed_ui.cpp)
+        target_link_libraries(regress_policy_mixed_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_test(NAME regress_policy_mixed_ui COMMAND regress_policy_mixed_ui_test)
+        set_tests_properties(regress_policy_mixed_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SVUT_ON03_MIXED_UI_SHOTS=${CMAKE_CURRENT_BINARY_DIR}/on03-mixed-ui-evidence" TIMEOUT 90)
         add_executable(run_summary_test native/tests/run_summary.cpp)
         target_link_libraries(run_summary_test PRIVATE svut_desktop)
         add_test(NAME run_summary COMMAND run_summary_test)
@@ -1059,6 +1109,26 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
             add_test(NAME table_check_ui COMMAND table_check_ui_test $<TARGET_FILE:svut>
                 "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
             set_tests_properties(table_check_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+            if(UNIX)
+                add_executable(on02_negative_ui_contract_test native/tests/on02_negative_ui_contract.cpp)
+                target_link_libraries(on02_negative_ui_contract_test PRIVATE svut_desktop Qt6::Test)
+                add_dependencies(on02_negative_ui_contract_test svut)
+                add_test(NAME on02_negative_ui_contract COMMAND on02_negative_ui_contract_test $<TARGET_FILE:svut>
+                    "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
+                set_tests_properties(on02_negative_ui_contract PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SVUT_ON02_NEGATIVE_SHOTS=${CMAKE_CURRENT_BINARY_DIR}/on02-negative-evidence" TIMEOUT 180)
+                add_executable(on02_table_tool_repair_test native/tests/on02_table_tool_repair.cpp)
+                target_link_libraries(on02_table_tool_repair_test PRIVATE svut_desktop Qt6::Test)
+                add_dependencies(on02_table_tool_repair_test svut)
+                add_test(NAME on02_table_tool_repair COMMAND on02_table_tool_repair_test $<TARGET_FILE:svut>
+                    "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
+                set_tests_properties(on02_table_tool_repair PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180)
+                add_executable(on03_gui_policy_contract_test native/tests/on03_gui_policy_contract.cpp)
+                target_link_libraries(on03_gui_policy_contract_test PRIVATE svut_desktop Qt6::Test)
+                add_dependencies(on03_gui_policy_contract_test svut)
+                add_test(NAME on03_gui_policy_contract COMMAND on03_gui_policy_contract_test $<TARGET_FILE:svut>
+                    "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv" "${SVUT_IVERILOG}" "${SVUT_VVP}")
+                set_tests_properties(on03_gui_policy_contract PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SVUT_ON03_QA_SHOTS=${CMAKE_CURRENT_BINARY_DIR}/on03-gui-policy-evidence" TIMEOUT 600)
+            endif()
             add_executable(backend_quick_ui_test native/tests/backend_quick_ui.cpp)
             target_link_libraries(backend_quick_ui_test PRIVATE svut_desktop Qt6::Test)
             add_dependencies(backend_quick_ui_test svut)
@@ -1099,7 +1169,7 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
             add_executable(triage_studio_test native/tests/triage_ui.cpp)
             target_link_libraries(triage_studio_test PRIVATE svut_desktop Qt6::Test)
             add_dependencies(triage_studio_test svut)
-            foreach(scene sparse large)
+            foreach(scene sparse large tamper)
                 add_test(NAME triage_studio_${scene} COMMAND triage_studio_test $<TARGET_FILE:svut>
                     "${PROJECT_SOURCE_DIR}/examples/increment.sv" ${scene})
                 set_tests_properties(triage_studio_${scene} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 1000)

@@ -50,7 +50,7 @@ namespace fs = std::filesystem;
 constexpr auto usage = R"(Usage: svut -f FILE [options]
        svut --gui [-o PROJECT] [--check-gui]
        svut migrate SOURCE TARGET [--apply]
-       svut uvs {compile COMMAND ... | regress MAKE LOG TOP JOBS CASES SEEDS WAVE COV COUNT PATTERN | report LOG}
+       svut uvs {compile COMMAND ... | regress MAKE LOG TOP JOBS CASES SEEDS WAVE COV COUNT PATTERN [--policy strict|allow-smoke] | report LOG}
        svut triage INDEX.json [--baseline OLD.json]
        svut triage --history PROJECT ENTRY.json [--baseline OLD_ENTRY.json]
        svut manifest ROOT RUN.json [--check MANIFEST.json]

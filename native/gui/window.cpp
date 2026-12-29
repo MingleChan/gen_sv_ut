@@ -1975,7 +1975,8 @@ QString historyKind(RunKind kind) {
 
 QString historyTaskState(TaskState state) {
     switch (state) {
-    case TaskState::Passed: return "通过";
+    case TaskState::Passed: return "正式通过";
+    case TaskState::SmokePassed: return "冒烟通过（非正式）";
     case TaskState::Failed: return "失败";
     case TaskState::Error: return "执行异常";
     case TaskState::Timeout: return "超时";
@@ -1994,6 +1995,18 @@ QString historyResult(const RunHistoryEntry& entry) {
     if (sum.process==ProcessDisposition::Stopped) return "已停止";
     if (sum.process==ProcessDisposition::CompileFailed) return "编译失败";
     if (sum.process==ProcessDisposition::Crashed || sum.process==ProcessDisposition::LaunchFailed) return "执行异常";
+    // Stored aggregate counts are historical claims, not live authority.
+    // Show an explicitly recorded policy result separately from effective
+    // current qualification, never with an unqualified green PASS label.
+    if(sum.historical&&sum.recordedCounts&&sum.request.regressionPolicy){
+        const auto& recorded=*sum.recordedCounts;
+        if(sum.process==ProcessDisposition::Success&&
+           sim::regression_policy_accepts(*sum.request.regressionPolicy,recorded.tasks,recorded.passed,recorded.smokePassed)){
+            return recorded.smokePassed>0?
+                QString("原记录：冒烟策略满足（非正式；待核验）"):
+                QString("历史原判通过 · 当前资格待核验");
+        }
+    }
     if (counts.unpassed>0) return "未通过";
     if (counts.unknown>0) return "证据不足";
     if (counts.tasks>0 && counts.passed==counts.tasks) return "通过";
@@ -2286,8 +2299,12 @@ public:
             intent.original=e->source;
             intent.manifest=triageHistoryManifest(*e);
             intent.selectedGroup=*group;
+            intent.maxQualification="FULL";
             for(const auto& m:members) {
                 if(!m.value("retryable",false)) return; // never run a partly verified group
+                const auto effective=m.value("qualification",std::string{});
+                if(effective!="FULL"&&effective!="LIMITED")return;
+                if(effective=="LIMITED")intent.maxQualification="LIMITED";
                 intent.pairs.append({QString::fromStdString(m.at("case").get<std::string>()),
                                      QString::fromStdString(m.at("seed").get<std::string>())});
             }
@@ -2310,9 +2327,17 @@ public:
             if (!current || !current->summary.counts.collected) return;
             if (tabs && tabs->currentIndex()!=0) tabs->setCurrentIndex(0);
             const auto& list=current->summary.tasks;
-            QList<int> failIndices;
-            for (int i=0;i<list.size();++i)
-                if (isRetryableVerdict(list.at(i).state)) failIndices<<i;
+            QList<int> failIndices,unverified;
+            for (int i=0;i<list.size();++i) {
+                const auto state=list.at(i).state;
+                if(state==TaskState::Failed||state==TaskState::Error||state==TaskState::Timeout||state==TaskState::Conflict)
+                    failIndices<<i;
+                else if(isRetryableVerdict(state))unverified<<i;
+            }
+            // Historical claimed positives are now effective UNCHECKED
+            // until raw qualification is verified; they must not bury the
+            // first actual failure or its original task in large histories.
+            if(failIndices.isEmpty())failIndices=unverified;
             if (failIndices.isEmpty()) return;
             const int currentIdx=tasks->indexOfTopLevelItem(tasks->currentItem());
             if (failIndices.size()==1 && currentIdx==failIndices.first()) {
@@ -2750,6 +2775,9 @@ private:
                 (e->retryDifference.isEmpty()?QString():"  ·  "+e->retryDifference)+
                 (req.transactions.isEmpty()?QString():"  ·  事务数 "+req.transactions)+
                 (req.requestedJobs>0?QString("  ·  并行请求 %1 / 实际 %2").arg(req.requestedJobs).arg(req.effectiveJobs):QString())+
+                (e->summary.recordedCounts?QString("  ·  原始声明通过 %1 / %2；当前正式通过 %3 / %4")
+                    .arg(e->summary.recordedCounts->passed).arg(e->summary.recordedCounts->tasks)
+                    .arg(e->summary.counts.passed).arg(e->summary.counts.tasks):QString())+
                 (e->summary.reason.isEmpty()?QString():"  ·  "+e->summary.reason));
             identity->setToolTip(identity->text().toHtmlEscaped());
             excerpt->setPlainText(e->tail.isEmpty()?"终端摘录未采集。":e->tail);
@@ -2872,7 +2900,9 @@ private:
         const auto total=e?qMax<qsizetype>(actual,e->summary.counts.tasks):0;
         if (e) for (qsizetype i=tasks->topLevelItemCount();i<actual && i<taskLimit;++i) {
             const auto& task=e->summary.tasks.at(i);
-            const auto state=e->summary.counts.collected?historyTaskState(task.state):QString("未采集");
+            auto state=e->summary.counts.collected?historyTaskState(task.state):QString("未采集");
+            if(task.recordedState&&*task.recordedState!=task.state)
+                state="原判 "+historyTaskState(*task.recordedState)+" · 当前 "+state;
             QStringList sources;
             if (task.evidenceSources&1) sources<<"任务结束事件";
             if (task.evidenceSources&2) sources<<"回归汇总";
@@ -3013,6 +3043,37 @@ private:
         }
         if(!haveLog&&!proof.logProblem.contains("文本预览受限"))
             taskIdentity->setText(taskIdentity->text()+" · 原始日志不可核对");
+        // Revalidate only the selected actual receipt, asynchronously; never
+        // trust an archived SMOKE or FULL claim, and never rehash every row
+        // of a large history table. Preserve the original label separately.
+        const auto selected=std::find_if(e->summary.tasks.cbegin(),e->summary.tasks.cend(),
+            [&](const RunTask& t){return t.pair==pair;});
+        if(selected!=e->summary.tasks.cend()&&selected->recordedState){
+            const auto original=historyTaskState(*selected->recordedState);
+            if(haveLog){
+                const auto generation=trustSelection;
+                const auto expectedLogStamp=observedLogStamp;
+                const auto root=project;
+                const auto archived=*e;
+                taskIdentity->setText(taskIdentity->text()+" · 历史原判："+original+" · 当前证据核验中");
+                auto* watch=new QFutureWatcher<std::optional<judge::Outcome>>(this);
+                connect(watch,&QFutureWatcher<std::optional<judge::Outcome>>::finished,this,
+                    [this,watch,generation,run,pair,original,expectedLogStamp]{
+                    const auto outcome=watch->result();watch->deleteLater();
+                    if(generation!=trustSelection||!entry()||entry()->summary.request.runId!=run||
+                       selectedPair()!=pair)return;
+                    if(expectedLogStamp.empty()||logStamp(observedLogPath)!=expectedLogStamp){refreshSelectedOriginal(true);return;}
+                    auto text=taskIdentity->text();text.replace(" · 当前证据核验中",QString{});
+                    if(!outcome){taskIdentity->setText(text+" · 当前原始证据不可核验");return;}
+                    const auto status=QString::fromStdString(outcome->status());
+                    const auto qualification=QString::fromStdString(outcome->context.qualification);
+                    taskIdentity->setText(text+" · 当前核验："+status+" · 资格 "+qualification);
+                    if(auto* item=tasks->currentItem())
+                        item->setText(2,"原判 "+original+" · 当前 "+status+" ("+qualification+")");
+                });
+                watch->setFuture(QtConcurrent::run([root,archived,pair]{return revalidateHistoryTask(root,archived,pair);}));
+            }else taskIdentity->setText(taskIdentity->text()+" · 历史原判："+original+" · 当前证据未核验");
+        }
         const auto logText=haveLog?QString("原日志已核对"):proof.logProblem.contains("已变化")?
                                QString("原始日志缺失或已变化"):proof.logProblem.contains("文本预览受限")?
                                QString("原日志文本预览受限"):QString("原日志未采集");
@@ -3476,7 +3537,7 @@ void Window::showRunSurface(int page) {
         if(auto* stack=qobject_cast<QVBoxLayout*>(runPage->layout())) {
             auto* header=stack->count()>0?qobject_cast<QHBoxLayout*>(stack->itemAt(0)->layout()):nullptr;
             if(header){
-                auto* quickToggle=new QPushButton("开源轻跑");
+                auto* quickToggle=new QPushButton("本地快跑 · L1");
                 quickToggle->setObjectName("backendQuickToggle");quickToggle->setCheckable(true);
                 quickToggle->setAutoDefault(false);
                 quickToggle->setToolTip("使用独立 L1 轻量检查，不修改工程或正式签核历史");

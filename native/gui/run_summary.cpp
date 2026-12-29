@@ -18,7 +18,8 @@ TaskCounter counter(TaskState state) {
     case TaskState::Failed:
     case TaskState::Error:
     case TaskState::Timeout:
-    case TaskState::Unchecked: return {&RunCounts::unpassed,true};
+    case TaskState::Unchecked:
+    case TaskState::SmokePassed: return {&RunCounts::unpassed,true};
     case TaskState::Stopped: return {&RunCounts::stopped,false};
     case TaskState::Cancelled: return {&RunCounts::cancelled,false};
     case TaskState::Unknown:
@@ -41,7 +42,8 @@ TaskState readVerdict(QStringView text) {
     if (text==u"FAIL") return TaskState::Failed;
     if (text==u"ERROR") return TaskState::Error;
     if (text==u"TIMEOUT") return TaskState::Timeout;
-    if (text==u"UNCHECKED" || text==u"SMOKE_PASS") return TaskState::Unchecked;
+    if (text==u"UNCHECKED") return TaskState::Unchecked;
+    if (text==u"SMOKE_PASS") return TaskState::SmokePassed;
     return TaskState::Unknown;
 }
 }
@@ -75,6 +77,7 @@ QString taskStateKey(TaskState state) {
     case TaskState::Error: return "ERROR";
     case TaskState::Timeout: return "TIMEOUT";
     case TaskState::Unchecked: return "UNCHECKED";
+    case TaskState::SmokePassed: return "SMOKE_PASS";
     case TaskState::Stopped: return "STOPPED";
     case TaskState::Cancelled: return "CANCELLED";
     case TaskState::Unknown: return "UNKNOWN";
@@ -92,6 +95,30 @@ QString taskStateLabel(TaskState state) {
     case TaskState::Conflict: return "证据冲突";
     default: return taskStateKey(state);
     }
+}
+void adjustDetailedRunCounts(RunCounts& counts,TaskState state,int delta) {
+    switch(state) {
+    case TaskState::SmokePassed: counts.smokePassed+=delta;break;
+    case TaskState::Failed:counts.failed+=delta;break;
+    case TaskState::Error:counts.errored+=delta;break;
+    case TaskState::Timeout:counts.timedOut+=delta;break;
+    case TaskState::Unchecked:counts.unchecked+=delta;break;
+    default:break;
+    }
+}
+bool RunSummary::regressionAccepted() const {
+    if(historical || request.kind!=RunKind::Regression || process!=ProcessDisposition::Success ||
+       !request.regressionPolicy || !counts.collected || counts.tasks!=tasks.size() ||
+       counts.completed!=counts.tasks || counts.tasks<=0)return false;
+    // A stored count/transport never alone constitutes a verified row.
+    int formal=0,smoke=0;
+    for(const auto& task:tasks) {
+        if(!task.judgment)return false;
+        if(task.state==TaskState::Passed && task.judgment->formal_pass())++formal;
+        else if(task.state==TaskState::SmokePassed && task.judgment->smoke_pass())++smoke;
+        else return false;
+    }
+    return sim::regression_policy_accepts(*request.regressionPolicy,counts.tasks,formal,smoke);
 }
 bool isCountedVerdict(TaskState state) { return counter(state).completed; }
 bool isRetryableVerdict(TaskState state) {
@@ -153,6 +180,8 @@ void RunLedger::change(int id,TaskState state) {
     --(counts.*before.field);
     ++(counts.*after.field);
     counts.completed+=int(after.completed)-int(before.completed);
+    adjustDetailedRunCounts(counts,task.state,-1);
+    adjustDetailedRunCounts(counts,state,1);
     task.state=state;
     changed.insert(id);
 }
@@ -166,7 +195,7 @@ void RunLedger::terminal(int id,TaskState state,quint8 source) {
     // Transport PASS is provisional in production until the individual
     // raw audit + stored execution context has been checked.
     const auto visible=value.request.requireAudit && value.request.kind==RunKind::Regression &&
-        state==TaskState::Passed ? TaskState::Unchecked:state;
+        (state==TaskState::Passed || state==TaskState::SmokePassed) ? TaskState::Unchecked:state;
     change(id,evidence==bit?visible:TaskState::Conflict);
 }
 
@@ -383,8 +412,9 @@ void RunLedger::applyTaskAudit(const RunPair& pair,judge::Outcome out,bool stale
     const auto at=index.constFind(pair);if(at==index.cend()) return;
     auto& task=value.tasks[*at];
     const auto incoming=terminals.value(*at);
-    const auto passBit=quint8(1u<<(static_cast<int>(TaskState::Passed)-static_cast<int>(TaskState::Passed)));
-    if(out.formal_pass() && (protocolDefect || task.state==TaskState::Conflict || (incoming && incoming!=passBit) ||
+    const auto positive=out.formal_pass()?TaskState::Passed:TaskState::SmokePassed;
+    const auto expectedBit=quint8(1u<<(static_cast<int>(positive)-static_cast<int>(TaskState::Passed)));
+    if((out.formal_pass()||out.smoke_pass()) && (protocolDefect || task.state==TaskState::Conflict || (incoming && incoming!=expectedBit) ||
         task.state==TaskState::Stopped || task.state==TaskState::Cancelled)) {
         out.audit="INVALID";out.reason="conflicting task transport and raw evidence";
     }

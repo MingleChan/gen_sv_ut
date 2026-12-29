@@ -93,19 +93,52 @@ bool diagonal(QDialog* panel,const QString& sim,RunRecord& record) {
     start->click();
     CHECK(wait());
     const auto summary=read(sim+"/log/regress_summary.log");
-    CHECK(summary.contains("PASS=2") && record.regression.retries.size()==2);
+    // The real bundled native runner consumes the controlled raw logs.
+    // Both normal comparisons execute successfully but have no protected
+    // site authority. These are UNCHECKED, not two formal PASS claims.
+    const QList<RunPair> order{{"tc_a","11"},{"tc_a","22"},{"tc_b","11"},{"tc_b","22"}};
+    const QList<RunPair> diagonalFailures{{"tc_a","11"},{"tc_b","22"}};
+    CHECK(summary.contains("判定策略: strict")&&
+          summary.contains("Total=4, PASS=0, SMOKE_PASS=0, UNCHECKED=2, FAIL=2, ERROR=0, TIMEOUT=0"));
+    CHECK(record.regression.passed==0&&record.regression.smokePassed==0&&
+          record.regression.unchecked==2&&record.regression.failed==2&&record.regression.retries==order);
+    QHash<RunPair,QString> originalLogs;
+    auto results=panel->findChild<QTreeWidget*>("results");
+    CHECK(results->topLevelItemCount()==4);
+    QList<RunPair> visibleFailures;
+    for(int i=0;i<order.size();++i){
+        const auto pair=order[i];const auto tag=pair.first+"_"+pair.second;
+        auto* row=results->topLevelItem(i);
+        const auto verdict=diagonalFailures.contains(pair)?QString("FAIL"):QString("UNCHECKED");
+        CHECK(row->text(0)==pair.first&&row->text(1)==pair.second&&row->text(2)==verdict);
+        if(row->text(2)=="FAIL")visibleFailures<<pair;
+        CHECK(summary.contains(QRegularExpression("(?m)^\\s*"+pair.first+"\\s+SEED="+pair.second+"\\s*:\\s*"+verdict+"$")));
+        const auto raw=sim+"/log/sim_"+tag+".log";
+        originalLogs[pair]=read(raw);
+        CHECK(!originalLogs[pair].isEmpty());
+        auto observed=svut::audit::read_file(raw.toStdString());
+        CHECK(observed.verdict==(diagonalFailures.contains(pair)?"FAIL":"COMPLETE"));
+    }
+    CHECK(visibleFailures==diagonalFailures);
+    // Explicit legacy “all unpassed” includes UNCHECKED; the protected
+    // formal history group route remains independently restricted.
     panel->findChild<QPushButton*>("retryFailed")->click();
-    CHECK(wait() && !record.failed);
-    CHECK(read(sim+"/debug")=="tc_a 11 67\ntc_b 22 67\n");
+    CHECK(wait() && !record.failed); // debug command transport succeeded, not signoff.
+    CHECK(read(sim+"/debug")=="tc_a 11 67\ntc_a 22 67\ntc_b 11 67\ntc_b 22 67\n");
     CHECK(read(sim+"/log/regress_summary.log")==summary);
-    for (const auto& pair:record.regression.retries) {
+    CHECK(record.regression.passed==0&&record.regression.unchecked==2&&record.regression.failed==2);
+    for (const auto& pair:order) {
         const auto tag=pair.first+"_"+pair.second;
         const auto dir=record.regression.debugDirs.value(pair);
-        CHECK(read(sim+"/log/sim_"+tag+".log").contains("FAIL"));
-        CHECK(read(sim+"/log/"+dir+"/sim_"+tag+".log").contains("PASS"));
+        CHECK(read(sim+"/log/sim_"+tag+".log")==originalLogs[pair]);
+        const auto raw=sim+"/log/"+dir+"/sim_"+tag+".log";
+        CHECK(dir.startsWith("replay-")&&read(raw).contains("PASS"));
+        const auto observed=svut::audit::read_file(raw.toStdString());
+        svut::judge::Context local;local.qualification="LIMITED";
+        const auto result=svut::judge::evaluate(observed,local);
+        CHECK(result.audit=="COMPLETE"&&result.status()=="UNCHECKED"&&!result.formal_pass());
         CHECK(read(sim+"/wave/"+dir+"/wave_"+tag+".usdb")=="wave\n");
     }
-    auto results=panel->findChild<QTreeWidget*>("results");
     CHECK(results->topLevelItemCount()==4 && results->topLevelItem(0)->text(2)=="FAIL");
     results->setCurrentItem(results->topLevelItem(0));
     const auto shots=qEnvironmentVariable("SVUT_G3_SHOTS");
@@ -119,7 +152,8 @@ bool diagonal(QDialog* panel,const QString& sim,RunRecord& record) {
     panel->findChild<QLineEdit*>("count")->setText("999");
     panel->findChild<QPushButton*>("debugSelected")->click();
     CHECK(wait() && !record.failed);
-    CHECK(read(sim+"/debug")=="tc_a 11 67\ntc_b 22 67\ntc_a 11 67\n");
+    CHECK(read(sim+"/debug")=="tc_a 11 67\ntc_a 22 67\ntc_b 11 67\ntc_b 22 67\ntc_a 11 67\n");
+    CHECK(record.regression.passed==0&&record.regression.failed==2&&record.regression.unchecked==2);
     CHECK(record.regression.debugDirs.value({"tc_a","11"})!=previous);
     CHECK(read(sim+"/log/"+previous+"/sim_tc_a_11.log").contains("PASS"));
     CHECK(read(sim+"/log/sim_tc_a_11.log").contains("FAIL"));

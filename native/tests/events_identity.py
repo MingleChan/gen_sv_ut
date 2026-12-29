@@ -20,7 +20,7 @@ def run(args, cwd, env, ok=True):
 with tempfile.TemporaryDirectory(prefix="e03-identity-") as directory:
     tmp=Path(directory)
     env={**os.environ,"SVUT":str(svut)}
-    for key in ("SVUT_EVENT_RUN","SVUT_RUN_EVENTS","E03_RUN_ID","SVUT_WAVE_DIR"):
+    for key in ("SVUT_EVENT_RUN","SVUT_RUN_EVENTS","E03_RUN_ID","SVUT_WAVE_DIR","SVUT_REGRESS_POLICY","SVUT_SMOKE","SVUT_STALE_REASON","SVUT_QUALIFICATION"):
         env.pop(key,None)
     project=tmp/"project"
     run([svut,"-f",root/"examples/demo_alu.sv","-o",project],tmp,env)
@@ -63,10 +63,19 @@ path.write_text("[SVUT_EVENTS_BEGIN_V2]\\n[SVUT_EVENT_V2] "+json.dumps(event)+
           "tc_a tc_b","0007 7","0","0","20","NEVER"]
     standalone_runs=set()
     for flags in ({},{},{"SVUT_RUN_EVENTS":first,"SVUT_EVENT_RUN":first}):
-        run(args,sim,{**env,**flags})
+        # Real worker and raw event identities, but this argv-recording
+        # mock is not a site-authorized simulator. Strict return nonzero;
+        # every comparator audit still has complete exact evidence.
+        run(args,sim,{**env,**flags},ok=False)
         logs=sorted((sim/"log/reg").glob("sim_*.log"))
         pairs=[pair(log) for log in logs]
         assert len(pairs)==4,pairs
+        proofs=list((sim/"log/reg").glob("judgment_*.json"))
+        assert len(proofs)==4,proofs
+        for proof in proofs:
+            j=json.loads(proof.read_text())["original_result"]
+            assert j["audit"]=="COMPLETE" and j["qualification"]=="LIMITED" and j["status"]=="UNCHECKED" and not j["formal_pass"] and not j["smoke_pass"],j
+        assert (sim/"log/reg/regress_summary.log").read_text().count(": UNCHECKED")==4
         ids={r for r,t in pairs}
         assert len(ids)==1 and {t for r,t in pairs}=={"tc_a_0007","tc_a_7","tc_b_0007","tc_b_7"},pairs
         actual=next(iter(ids))

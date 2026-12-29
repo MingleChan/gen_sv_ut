@@ -1,6 +1,7 @@
 #include "sim/events.hpp"
 #include "sim/audit.hpp"
 #include "sim/judge.hpp"
+#include "core/project.hpp"
 #include <algorithm>
 #include <atomic>
 #include <future>
@@ -13,6 +14,12 @@
 #include <vector>
 #ifndef _WIN32
 #include <sys/resource.h>
+#ifdef __linux__
+#include <sys/inotify.h>
+#include <unistd.h>
+#include <cerrno>
+#include <array>
+#endif
 #endif
 namespace fs=std::filesystem;
 using namespace svut;
@@ -33,6 +40,132 @@ std::string stream(std::string_view rows,int count) {
 }
 constexpr auto pass_fields="[SVUT_FIELD_V1] CH=ADD FIELD=out REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0\n"
                             "[SVUT_FIELDS_END_V1] COUNT=1\n[TB_TOP] SIMULATION PASS\n";
+void batch_read_contract(const fs::path& root){
+    const auto dir=root/("e01-batch-"+std::to_string(Clock::now().time_since_epoch().count()));
+    fs::create_directories(dir);
+    const auto parent=dir/"triage_run.json";
+    using J=nlohmann::json;
+    constexpr unsigned tasks=64;
+    const std::string run="e01-batch-0001";
+    J manifest={{"schema","svut.triage.run.v1"},{"run_id",run},{"context",J::object()},{"pairs",J::array()}};
+    for(unsigned i=0;i<tasks;++i)manifest["pairs"].push_back({{"case","tc_case"},{"seed",std::to_string(i)}});
+    const auto frozen=manifest.dump()+"\n";
+    write(parent,frozen);
+    const auto parentDigest=sha256(frozen);
+    const std::string light="[SVUT_BACKEND_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1\n"
+        "[SVUT_OBLIGATION_V1] CH=quick BEAT=0 FIELD=y REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0 UNREACHED=0 WAIVED=0 MASK=1 REASON=-\n"
+        "[SVUT_OBLIGATIONS_END_V1] COUNT=1\n[SVUT_BACKEND_END_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1\n"
+        "[TB_TOP] SIMULATION PASS\n";
+    for(unsigned i=0;i<tasks;++i){
+        const auto seed=std::to_string(i);
+        const auto raw=dir/("sim_tc_case_"+seed+".log");
+        write(raw,i==0?light:std::string(pass_fields));
+        judge::Context ctx;ctx.expected_event_run=run;ctx.run_manifest_digest=parentDigest;
+        const auto out=judge::capture_task(dir,"tc_case",seed,ctx,sha256_file(raw));
+        check(!out.formal_pass()&&out.context.qualification=="LIMITED","batch test never grants FULL");
+        check(out.status()==(i==0?"SMOKE_PASS":"UNCHECKED"),"batch fixture exact result");
+    }
+    const auto baseline=judge::read_task(dir,"tc_case","0",run);
+#ifdef __linux__
+    // Count the actual kernel opens/closes of this one shared manifest,
+    // not a product-maintained logical counter. Every raw/sidecar is
+    // audited independently; parent cost is two reads for N=64.
+    struct Counter {int fd=inotify_init1(IN_NONBLOCK|IN_CLOEXEC);~Counter(){if(fd>=0)close(fd);}} counter;
+    check(counter.fd>=0&&inotify_add_watch(counter.fd,parent.c_str(),IN_OPEN|IN_CLOSE_NOWRITE)>=0,
+          "batch parent kernel read observation available");
+#endif
+    {
+        judge::TaskBatchReader reader(dir,run);
+        for(unsigned i=0;i<tasks;++i){
+            const auto seed=std::to_string(i);
+            std::string digest;
+            const auto out=reader.read("tc_case",seed,&digest);
+            check(digest==sha256_file(dir/("sim_tc_case_"+seed+".log"))&&!out.formal_pass(),"batch verified each exact raw");
+            check(out.status()==(i==0?"SMOKE_PASS":"UNCHECKED"),"batch result consistent with individual judge");
+            if(i==0)check(out.json()==baseline.json(),"batch preserves standalone original judgment");
+        }
+        const auto final=reader.finish();
+        check(final.global_reason.empty()&&final.task_reasons.empty(),"stable actual batch accepted for evidence");
+    }
+#ifdef __linux__
+    unsigned opens=0,closes=0;
+    alignas(inotify_event) std::array<char,4096> notices{};
+    for(;;){
+        const auto n=read(counter.fd,notices.data(),notices.size());
+        if(n<0&&errno==EINTR)continue;
+        if(n<0&&errno==EAGAIN)break;
+        check(n>0,"read batch kernel observations");
+        for(ssize_t at=0;at<n;){
+            const auto* notice=reinterpret_cast<const inotify_event*>(notices.data()+at);
+            check(!(notice->mask&IN_Q_OVERFLOW),"batch kernel observation overflow");
+            opens+=(notice->mask&IN_OPEN)!=0;closes+=(notice->mask&IN_CLOSE_NOWRITE)!=0;
+            at+=sizeof(inotify_event)+notice->len;
+        }
+    }
+    check(opens==2&&closes==2,"exact two parent full-file reads for 64 tasks");
+    std::cout<<"D08 batch shared parent actual opens="<<opens<<" closes="<<closes<<" tasks="<<tasks<<'\n';
+#endif
+    {
+        judge::TaskBatchReader reader(dir,run);
+        auto smoke=reader.read("tc_case","0");
+        const auto original=smoke.original_json();
+        const auto second=reader.read("tc_case","1");
+        check(second.status()=="UNCHECKED"&&reader.read("tc_case","2").status()=="UNCHECKED","second and third verified tasks");
+        const auto raw=dir/"sim_tc_case_0.log";
+        auto changed=light;changed[changed.find("CHECKED=1")+8]='0';
+        const auto mtime=fs::last_write_time(raw);
+        write(raw,changed);fs::last_write_time(raw,mtime);
+        const auto side=dir/"judgment_tc_case_1.json";
+        auto sideBytes=[&]{std::ifstream f(side,std::ios::binary);return std::string(std::istreambuf_iterator<char>(f),{});}();
+        auto altered=sideBytes;const auto at=altered.find("raw_sha256");
+        check(at!=std::string::npos,"sidecar digest fixture");
+        const auto first=altered.find(':',at)+2;
+        altered[first]=altered[first]=='0'?'1':'0';
+        const auto smtime=fs::last_write_time(side);
+        write(side,altered);fs::last_write_time(side,smtime);
+        const auto result=reader.finish();
+        check(result.global_reason.empty()&&result.task_reasons.size()==2&&
+              result.task_reasons.contains({"tc_case","0"})&&result.task_reasons.contains({"tc_case","1"})&&
+              !result.task_reasons.contains({"tc_case","2"}),"only altered raw/sidecar invalidate their actual tasks");
+        judge::invalidate_batch(smoke,result.task_reasons.at({"tc_case","0"}));
+        check(!smoke.smoke_pass()&&!smoke.formal_pass()&&!smoke.context.reasons.empty()&&smoke.original_json()==original,
+              "late tamper does not overwrite original smoke claim or remain eligible");
+        write(raw,light);write(side,sideBytes);
+    }
+    {
+        judge::TaskBatchReader reader(dir,run);
+        auto original=reader.read("tc_case","0");
+        check(original.smoke_pass(),"restored raw remains valid controlled smoke");
+        auto altered=frozen;const auto at=altered.find(run);altered[at+run.size()-1]='2';
+        const auto mtime=fs::last_write_time(parent);
+        write(parent,altered);fs::last_write_time(parent,mtime);
+        const auto result=reader.finish();
+        check(!result.global_reason.empty(),"parent same-size/mtime rewrite invalidates entire batch");
+        std::string wrongDigest;
+        const auto direct=judge::read_task(dir,"tc_case","0",run,&wrongDigest);
+        check(direct.audit=="INVALID"&&wrongDigest.empty()&&!direct.smoke_pass()&&
+              direct.archived_claim.has_value()&&direct.original_json()==original.original_json(),
+              "direct history reader rejects altered ordinary nonaux parent too");
+        judge::invalidate_batch(original,result.global_reason);
+        check(!original.smoke_pass()&&original.archived_claim.has_value(),"invalidated shared parent cannot preserve current positive");
+        write(parent,frozen);
+    }
+    fs::rename(parent,dir/"parent.backup");
+    {
+        judge::TaskBatchReader reader(dir,run);
+        std::string digest;
+        const auto out=reader.read("tc_case","0",&digest);
+        check(out.audit=="COMPLETE"&&!out.formal_pass()&&!out.smoke_pass()&&digest.empty()&&out.archived_claim.has_value(),
+              "interrupted bound parent absence retains old audit not current authority");
+        check(reader.finish().global_reason.empty(),"stable absence read without repeated parent scan");
+        std::string directDigest;
+        const auto direct=judge::read_task(dir,"tc_case","0",run,&directDigest);
+        check(directDigest.empty()&&direct.json()==out.json()&&direct.original_json()==out.original_json(),
+              "direct history reader and batch reject absent bound parent identically");
+    }
+    fs::rename(dir/"parent.backup",parent);
+    std::cout<<"D08 batch original raw/sidecar mutation, parent mutation and interrupted parent absence passed\n";
+}
 long rss_kib() {
 #ifdef __linux__
     std::ifstream s("/proc/self/status");
@@ -55,6 +188,7 @@ long peak_kib() {
 int main(int argc,char** argv) try {
     if (argc<2) return 2;
     fs::path dir=argv[1]; fs::create_directories(dir);
+    batch_read_contract(dir);
     auto path=dir/"e03-events.log";
     auto line=event(1,3,2,true);
     check(events::parse(line).has_value(),"valid masked original bits");
@@ -104,6 +238,24 @@ int main(int argc,char** argv) try {
         return false;
     }); } catch(const std::runtime_error&) { detected=true; }
     check(replaced && detected,"identity detects same size/mtime replacement");
+    // D08 per-child recheck observes the shared parent identity without
+    // rescanning its whole manifest. An in-place, same-length overwrite
+    // followed by mtime restoration must no longer retain that identity.
+    const auto changedPath=dir/"e03-in-place.log";
+    const std::string originalBytes="same-size-original";
+    const std::string changedBytes ="same-size-replaced";
+    check(originalBytes.size()==changedBytes.size(),"in-place fixture size");
+    write(changedPath,originalBytes);
+    const auto originalMtime=fs::last_write_time(changedPath);
+    const auto originalIdentity=events::file_identity(changedPath.string());
+    std::this_thread::sleep_for(std::chrono::milliseconds(25));
+    { std::fstream f(changedPath,std::ios::binary|std::ios::in|std::ios::out);
+      f.write(changedBytes.data(),changedBytes.size());check(bool(f),"in-place identity fixture write"); }
+    fs::last_write_time(changedPath,originalMtime);
+    check(fs::file_size(changedPath)==originalBytes.size()&&fs::last_write_time(changedPath)==originalMtime,
+          "in-place fixture retains size and last-write time");
+    check(events::file_identity(changedPath.string())!=originalIdentity,
+          "identity detects same size/mtime in-place rewrite");
     write(path,stream(line+"\n"+event(2,5),2)+pass_fields);
     events::SourceStamp audited{events::file_identity(path.string()),{}};
     auto original=[&]{std::ifstream f(path,std::ios::binary);return audit::read(f,&audited.digest);}();

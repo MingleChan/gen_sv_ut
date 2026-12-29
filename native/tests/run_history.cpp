@@ -1,10 +1,13 @@
 #include "gui/run_history.hpp"
+#include "core/sv_text.hpp"
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QDebug>
@@ -95,7 +98,9 @@ int main(int argc,char** argv) {
           typed.tasks.first().state==TaskState::Unknown);
     const auto totals=baseline.entries.first().summary;
     CHECK(totals.request.runId=="legacy-totals" && totals.tasks.empty() && totals.counts.collected &&
-          totals.counts.tasks==6 && totals.counts.completed==6 && totals.counts.passed==5 && totals.counts.unpassed==1);
+          totals.counts.tasks==6 && totals.counts.completed==6&&totals.historical&&totals.recordedCounts &&
+          totals.recordedCounts->passed==5&&totals.recordedCounts->unpassed==1&&
+          totals.counts.passed==0&&totals.counts.unpassed==6);
 
     // 33 valid records overall: 2 legacy + 30 ordinary v2 + 1 large v2.
     for (int n=1;n<=30;++n) {
@@ -164,14 +169,18 @@ int main(int argc,char** argv) {
     CHECK(read(old)==original && read(oldReg)==aggregate && readRunHistory(other).total==0);
     const auto e=page.entries.first();
     CHECK(e.summary.request.runId==runId(31) && e.summary.counts.tasks==2001 &&
-          e.summary.counts.passed==2000 && e.summary.counts.unpassed==1 &&
+          e.summary.recordedCounts&&e.summary.recordedCounts->passed==2000&&e.summary.recordedCounts->unpassed==1&&
+          e.summary.counts.passed==0&&e.summary.counts.unpassed==2001&&
+          e.summary.tasks.first().recordedState==TaskState::Passed&&e.summary.tasks.first().state==TaskState::Unchecked&&
           e.summary.tasks.size()==2001 && e.summary.tasks.last().pair==final &&
           e.summary.tasks.last().state==TaskState::Failed);
     const auto passed=older.entries[older.entries.size()-6].summary;
     const auto timeout=older.entries[older.entries.size()-3].summary;
     const auto unknown=older.entries[older.entries.size()-4].summary;
     const auto unchecked=older.entries[older.entries.size()-5].summary;
-    CHECK(passed.counts.passed==1 && timeout.tasks.first().state==TaskState::Timeout &&
+    CHECK(passed.recordedCounts&&passed.recordedCounts->passed==1&&passed.counts.passed==0&&
+          passed.tasks.first().recordedState==TaskState::Passed&&passed.tasks.first().state==TaskState::Unchecked&&
+          timeout.tasks.first().state==TaskState::Timeout &&
           unknown.tasks.first().state==TaskState::Unknown && unknown.tasks.first().pair.second.isEmpty() &&
           unknown.counts.unknown==1 && !unknown.counts.collected &&
           unchecked.tasks.first().state==TaskState::Unchecked && unchecked.counts.unpassed==1);
@@ -257,6 +266,59 @@ int main(int argc,char** argv) {
     CHECK(captureFullVcdDigest(root,vcd.proof.directory,vp,1024).isEmpty());
     CHECK(historyVcdPath(root,vloaded,vp).isEmpty());
 #endif
+    // New explicit policy history: original smoke stays separate from
+    // currently checked evidence; a selected task must re-audit exact raw.
+    const auto policyRoot=fixture.filePath("on03-policy-history");
+    auto marked=single(34,TaskState::SmokePassed);
+    auto& ps=marked.summary;
+    ps.request.kind=RunKind::Regression;
+    ps.request.target="regress";
+    ps.request.regressionPolicy=svut::sim::RegressionPolicy::AllowSmoke;
+    ps.counts.tasks=ps.counts.completed=ps.counts.unpassed=ps.counts.smokePassed=1;
+    ps.counts.passed=0;ps.counts.collected=true;
+    marked.proof.directory="run-"+ps.request.runId;
+    const auto pair=ps.tasks.front().pair;
+    const auto folder=policyRoot+"/sim/log/"+marked.proof.directory;
+    const auto name="sim_"+pair.first+"_"+pair.second+".log";
+    const QByteArray smokeRaw("[SVUT_BACKEND_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1\n"
+        "[SVUT_OBLIGATION_V1] CH=quick BEAT=0 FIELD=result_o REQUIRED=12 CHECKED=12 MISSED=0 UNKNOWN=0 DIFF=0 UNREACHED=0 WAIVED=0 MASK=1fff REASON=-\n"
+        "[SVUT_OBLIGATIONS_END_V1] COUNT=1\n"
+        "[SVUT_BACKEND_END_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1\n[TB_TOP] SIMULATION PASS\n");
+    CHECK(QDir().mkpath(folder)&&write(folder+"/"+name,smokeRaw));
+    const auto rawDigest=QCryptographicHash::hash(smokeRaw,QCryptographicHash::Sha256);
+    marked.proof.logs[marked.proof.directory+"/"+name]=rawDigest;
+    svut::judge::Context context;context.expected_event_run=ps.request.runId.toStdString();
+    auto observed=svut::judge::capture_task(svut::sv::path_from_utf8(folder.toStdString()),pair.first.toStdString(),
+        pair.second.toStdString(),context,rawDigest.toHex().toStdString());
+    CHECK(observed.smoke_pass()&&!observed.formal_pass());
+    ps.tasks.front().judgment=observed;
+    CHECK(ps.regressionAccepted());
+    CHECK(persistRunHistory(policyRoot,marked));
+    const auto policyOriginal=historyRecordPath(policyRoot,ps.request.runId);
+    const auto policyBytes=read(policyOriginal);
+    const auto loadedPolicy=readRunHistory(policyRoot).entries.first();
+    const auto& stored=loadedPolicy.summary;
+    CHECK(stored.historical&&!stored.regressionAccepted()&&stored.request.regressionPolicy==ps.request.regressionPolicy&&
+        stored.recordedCounts&&stored.recordedCounts->smokePassed==1&&stored.counts.smokePassed==0&&
+        stored.tasks.front().recordedState==TaskState::SmokePassed&&stored.tasks.front().state==TaskState::Unchecked);
+    const auto originalManifest=triageHistoryManifest(loadedPolicy);
+    CHECK(originalManifest["regressionPolicy"]=="allow-smoke"&&originalManifest["smokePassed"]==1&&
+        originalManifest["pairs"][0]["status"]=="SMOKE_PASS");
+    const auto actualSelected=revalidateHistoryTask(policyRoot,loadedPolicy,pair);
+    CHECK(actualSelected&&actualSelected->smoke_pass()&&!actualSelected->formal_pass());
+    CHECK(write(folder+"/"+name,smokeRaw+"modified\n"));
+    const auto changed=revalidateHistoryTask(policyRoot,loadedPolicy,pair);
+    CHECK(!changed||!changed->smoke_pass());
+    CHECK(read(policyOriginal)==policyBytes&&!persistRunHistory(policyRoot,loadedPolicy));
+    auto forged=QJsonDocument::fromJson(policyBytes).object();
+    forged["runId"]=runId(35);
+    forged["passed"]=1;forged["unpassed"]=0;forged["smokePassed"]=0;
+    auto forgedPairs=forged["pairs"].toArray();auto first=forgedPairs.first().toObject();
+    first["status"]="PASS";forgedPairs[0]=first;forged["pairs"]=forgedPairs;
+    CHECK(write(historyPath(policyRoot)+"/forged-policy.json",QJsonDocument(forged).toJson()));
+    const auto checkedPolicy=readRunHistory(policyRoot);
+    CHECK(checkedPolicy.total==1&&checkedPolicy.skipped==1&&
+          checkedPolicy.skipReasons.join(" ").contains("逐任务判定")&&read(policyOriginal)==policyBytes);
     qInfo()<<"legacy v1 unchanged; pagination 32/33; two rejected snapshots; archived tasks 2001;"
               " log and wave proofs scoped; newest write failure merged once beside disk records";
     return 0;

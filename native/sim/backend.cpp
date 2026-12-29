@@ -72,7 +72,7 @@ void write(const fs::path& p,const string& bytes) {
     if(count!=bytes.size()||rc)bad("cannot write complete backend artifact");
 }
 struct Directory {
-    fs::path path,old;
+    fs::path path,old;bool entered=false;
     Directory():old(fs::current_path()) {
         std::random_device r;
         for(int n=0;n<32;n++){
@@ -88,8 +88,8 @@ struct Directory {
     }
     // Only backend CLI process (including Studio subprocess) changes its own
     // working directory; no GUI process or shared project cwd is modified.
-    void enter(){fs::current_path(path);}
-    ~Directory(){std::error_code ec;fs::current_path(old,ec);fs::remove_all(path,ec);}
+    void enter(){fs::current_path(path);entered=true;}
+    ~Directory(){std::error_code ec;if(entered)fs::current_path(old,ec);fs::remove_all(path,ec);}
 };
 struct Process {int rc=-1;bool timeout=false;string output;};
 #ifdef _WIN32
@@ -664,6 +664,39 @@ Json declare(const string& name,const string& version,const Args& flags) {
              "UVS/VCS/Xcelium require site-specific measured version, switches, complete four-state and asserted-rule execution; legacy UVS results are not E04 matrix-certified"};
     }
     return out;
+}
+std::optional<string> observe_commercial_version(const fs::path& path,const string& family) {
+    // Fixed observed tool query per known family; no shell, custom command,
+    // environment-provided answer, guessed version, or eligibility fallback.
+    try {
+        if(!path.is_absolute()||!fs::is_regular_file(path))return {};
+        const auto real=fs::canonical(path);
+        const auto before=sim::executable_id(real);
+        if(before.empty())return {};
+        string flag;
+        if(family=="uvs")flag="-version";
+        else if(family=="vcs")flag="-ID";
+        else if(family=="xcelium")flag="-version";
+        else return {};
+        Directory tmp; // absolute capture, do not change the shared process cwd
+        const auto observed=command({sv::utf8(real),flag},tmp.path/"commercial-version.txt",5);
+        if(observed.rc!=0||observed.timeout||observed.output.empty()||observed.output.size()>4096||
+           fs::canonical(path)!=real||sim::executable_id(real)!=before)return {};
+        string normalized;
+        for(size_t i=0;i<observed.output.size();++i){
+            const auto c=static_cast<unsigned char>(observed.output[i]);
+            if(c=='\r'&&i+1<observed.output.size()&&observed.output[i+1]=='\n')continue;
+            if((c<32&&c!='\n'&&c!='\t')||c==127)return {};
+            normalized.push_back(static_cast<char>(c));
+        }
+        while(!normalized.empty()&&(normalized.back()=='\n'||normalized.back()=='\t'||normalized.back()==' '))normalized.pop_back();
+        if(normalized.empty())return {};
+        auto lower=normalized;for(auto& c:lower)if(c>='A'&&c<='Z')c=char(c-'A'+'a');
+        if(lower.find("icarus verilog")!=string::npos||lower.find("verilator")!=string::npos)return {};
+        // This tool's observation is only data for a separately protected,
+        // exact per-run authority binding. It never grants FULL by itself.
+        return normalized;
+    }catch(const std::exception&){return {};}
 }
 Json catalog() {
     J profiles=J::array();

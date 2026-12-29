@@ -1,7 +1,13 @@
 #include "sim/sim.hpp"
 #include "sim/judge.hpp"
+#include "sim/regression_policy.hpp"
 #include "sim/triage.hpp"
 #include "core/sv_text.hpp"
+#include "core/project.hpp"
+#include "core/project_ir.hpp"
+#include "sim/cache_explain.hpp"
+#include "sim/backend.hpp"
+#include "sim/formal_authority.hpp"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -17,10 +23,44 @@
 #include <set>
 #include <sstream>
 #include <thread>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+extern char** environ;
+#endif
 
 namespace svut::sim {
 namespace {
 bool number(const string& s) { return !s.empty() && s.find_first_not_of("0123456789")==string::npos; }
+// This runner is entered only by the dedicated native CLI executable.
+// Normalize the strict default or explicitly selected v3 policy before creating any child
+// process or worker thread. The GUI uses its own per-process environment;
+// no process-global GUI environment or unrelated EDA inputs are changed.
+RegressionPolicy selected_policy(const Args& args) {
+    string option="strict";
+    if(args.size()==13){
+        if(args[11]!="--policy")throw std::invalid_argument("Expected --policy strict|allow-smoke");
+        option=args[12];
+    }else if(const auto* v=std::getenv("SVUT_REGRESS_POLICY");v&&*v)option=v;
+    auto result=parse_regression_policy(option);
+    if(!result)throw std::invalid_argument("Invalid regression policy; expected strict|allow-smoke");
+    auto set=[](const char* key,const string& value){
+#ifdef _WIN32
+        if(_putenv_s(key,value.c_str())!=0 || !SetEnvironmentVariableA(key,value.c_str()))
+#else
+        if(::setenv(key,value.c_str(),1)!=0)
+#endif
+            throw std::runtime_error("Cannot establish explicit regression child environment");
+    };
+    // Allowing true smoke outcomes is NOT requesting that every child be
+    // recorded as smoke. Only actual audited evidence marks a smoke task.
+    set("SVUT_SMOKE","0");
+    set("SVUT_REGRESS_POLICY",string(regression_policy_key(*result)));
+    return *result;
+}
 
 // Parse simple ERE literal alternations such as "(\[FAIL\]|\[ERROR\]|TEST_FAIL|assert on)"
 // into exact literal substrings so verdict() can scan in-process in one pass without
@@ -75,13 +115,103 @@ Args uniqueWords(const string& raw,bool numeric) {
     return items;
 }
 
+// Actual enrollment material is observed once before the worker pool and
+// re-observed before publishing qualified END records. A mutable Make/IR/
+// receipt/user declaration alone is never an authorization. The fixed
+// independent provider must approve *each* exact task's final binding.
+struct AuthorityParent {
+    string project,profile,tool,toolSha,version,inputSha,makeId,binaryId,environmentSha;
+    Args compileArgv;
+};
+string actual_environment_digest(){
+#ifdef _WIN32
+    // Windows has no independent site provider in v3.
+    return {};
+#else
+    std::map<string,string> material;
+    for(char** e=environ;e&&*e;++e){
+        string item(*e);const auto split=item.find('=');
+        if(split==string::npos||split==0)return {};
+        const auto key=item.substr(0,split);
+        // These change only aggregate accounting, not simulation evidence
+        // (the explicit v3 path has already normalized SVUT_SMOKE=0).
+        if(key=="SVUT_REGRESS_POLICY")continue;
+        if(!material.emplace(key,svut::sha256(item.substr(split+1))).second)return {};
+    }
+    // Hashes only; never persist environment secrets.
+    return svut::sha256(nlohmann::json(material).dump());
+#endif
+}
+std::optional<AuthorityParent> authority_parent(const std::optional<svut::triage::RunBinding>& bound,
+        const Args& a)try{
+    if(!bound)return {};
+    const auto cwd=fs::canonical(fs::current_path()),project=cwd.parent_path();
+    const auto& context=bound->manifest.at("context");
+    if(context.at("project")!=svut::sha256(sv::utf8(project)) || cwd.filename()!="sim")return {};
+    if(cwd!=project/"sim" || !fs::is_regular_file(project/ir::filename))return {};
+    const auto receipt=cache_explanation(cwd);
+    const auto decision=receipt.at("decision").get<string>();
+    if(receipt.at("inspection_only")!=false||(decision!="HIT"&&decision!="REBUILT"))return {};
+    const auto argv=receipt.at("observed_compile_argv").get<Args>();
+    if(argv.empty()||sv::utf8(sv::path_from_utf8(argv.front()).filename())!="uvs")return {};
+    const auto& current=receipt.at("current");
+    if(current.at("schema")!="svut.cache.inputs.v1"||current.at("complete")!=true||
+       !current.at("unproven").empty())return {};
+    const auto key=current.at("key").get<string>();
+    if(key!=svut::sha256(nlohmann::json{{"schema","svut.cache.inputs.v1"},{"inputs",current.at("inputs")}}.dump()))return {};
+    const auto binary=receipt.at(decision=="HIT"?"current_binary_id":"published_binary_id").get<string>();
+    if(!native_cache_material_matches(cwd,key,binary,argv))return {};
+    const auto tool=fs::canonical(resolve_tool(cwd,argv.front()));
+    const auto toolId=executable_id(tool);
+    const auto make=fs::canonical(resolve_tool(cwd,a[1]));
+    const auto makeId=executable_id(make);
+    const auto toolDigest=svut::sha256_file(tool);
+    if(toolId.empty()||makeId.empty()||current.at("inputs").at("tool").at("path")!=sv::utf8(tool)||
+       current.at("inputs").at("tool").at("sha256")!=toolDigest)return {};
+    const auto version=backend::observe_commercial_version(tool,"uvs");
+    if(!version||executable_id(tool)!=toolId||executable_id(cwd/"uvsim")!=binary||
+       executable_id(make)!=makeId)return {};
+    const auto env=actual_environment_digest();
+    if(env.empty())return {};
+    nlohmann::json material={{"context",context},{"native_compile",current},
+        {"observed_compile_argv",argv},{"compiled_binary",binary},
+        {"canonical_ir_sha256",svut::sha256_file(project/ir::filename)},
+        {"generator_state_sha256",svut::sha256_file(project/state_file)},
+        {"makefile_sha256",svut::sha256_file(cwd/"Makefile")},{"actual_environment_sha256",env},
+        {"commercial_tool_identity",toolId},{"observed_version",*version},{"make_identity",makeId}};
+    AuthorityParent parent;
+    parent.project=sv::utf8(project);parent.profile=context.at("profile").get<string>();
+    parent.tool=sv::utf8(tool);parent.toolSha=toolDigest;parent.version=*version;
+    parent.inputSha=svut::sha256(material.dump());parent.makeId=makeId;
+    parent.binaryId=binary;parent.environmentSha=env;parent.compileArgv=argv;
+    return parent;
+}catch(const std::exception&){return {};}
+std::optional<formal_authority::Binding> task_authority(const AuthorityParent& parent,const fs::path& log,
+    const fs::path& dir,const string& run,const string& tc,const string& seed,
+    const Args& actualMakeArgv,const string& digest,const judge::Context& ctx)try{
+    if(ctx.execution!=judge::Execution::Success||ctx.custom_failure||!ctx.reasons.empty()||
+       ctx.qualification!="FULL"||ctx.smoke||digest.empty()||tc=="all"||
+       !fs::is_regular_file(fs::symlink_status(log)))return {};
+    const auto actual=fs::canonical(log);
+    if(actual.parent_path()!=fs::canonical(dir)||actual.filename()!=log.filename())return {};
+    nlohmann::json invocation={{"actual_make_argv",actualMakeArgv},{"make_identity",parent.makeId},
+        {"observed_compile_argv",parent.compileArgv},{"compiled_simulator_identity",parent.binaryId},
+        {"actual_environment_sha256",parent.environmentSha}};
+    return formal_authority::Binding{parent.project,sv::utf8(actual),run,tc,seed,
+        "uvs",parent.version,parent.profile,parent.tool,parent.toolSha,
+        svut::sha256(invocation.dump()),parent.inputSha,digest,judge::execution_key(ctx.execution)};
+}catch(const std::exception&){return {};}
+
 judge::Context context_for(const fs::path& log,int rc,const string& pattern,
-               const std::optional<std::vector<string>>& failLiterals,judge::Context ctx,string& digest) {
+               const std::optional<std::vector<string>>& failLiterals,judge::Context ctx,string& digest,
+               bool& completeCandidate,bool& lightCandidate) {
     ctx.execution=rc?judge::Execution::Failed:judge::Execution::Success;
     // Built-in failures come solely from the shared auditor. A user-defined
     // pattern may add a failure, but cannot manufacture a PASS.
     auto raw=judge::read_log(log);
     digest=raw.digest;
+    completeCandidate=raw.audit.verdict=="COMPLETE"&&!raw.audit.lightweight_backend;
+    lightCandidate=raw.audit.verdict=="COMPLETE"&&raw.audit.lightweight_backend&&!raw.audit.obligations.empty();
     if (raw.audit.verdict=="FAIL" || raw.audit.verdict=="INVALID" || raw.digest.empty()) return ctx;
     if (failLiterals) {
         std::ifstream input(log,std::ios::binary);
@@ -100,6 +230,7 @@ judge::Context context_for(const fs::path& log,int rc,const string& pattern,
 }
 
 int regress(const Args& a) {
+    const auto policy=selected_policy(a);
     const auto dir=sv::path_from_utf8(a[2]);
     if (!number(a[4]) || a[4].size()>2 || a[4][0]=='0' || std::stoi(a[4])>64)
         throw std::invalid_argument("REGRESS_JOBS must be 1..64");
@@ -142,15 +273,37 @@ int regress(const Args& a) {
         eventRunId=id.str();
     }
     fs::create_directories(dir);
+    // A log directory may be reused by a standalone CLI. Do not let a
+    // previous accepted policy receipt survive an interrupted new run.
+    // Invalidate only this reserved file, never follow a link or remove a
+    // directory. Any failure stops before output truncation or child launch.
+    const auto policyReceipt=dir/"regress_policy.json";
+    const auto oldReceipt=fs::symlink_status(policyReceipt);
+    if(oldReceipt.type()!=fs::file_type::not_found){
+        if((!fs::is_regular_file(oldReceipt)&&!fs::is_symlink(oldReceipt))||
+           !fs::remove(policyReceipt)||fs::symlink_status(policyReceipt).type()!=fs::file_type::not_found)
+            throw std::runtime_error("Cannot invalidate prior regression policy receipt");
+    }
     const auto binding=svut::triage::prepare_binding(dir,eventRunId,a[1],a[9],a[7],a[8],a[4],cases,seeds);
+    const auto site=formal_authority::load_site();
+    const auto authority=(site.available()&&requestContext.qualification=="FULL"&&!requestContext.smoke&&requestContext.reasons.empty())?
+        authority_parent(binding,a):std::optional<AuthorityParent>{};
+    if(requestContext.qualification=="FULL"&&!requestContext.smoke) {
+        if(!site.available())std::cout<<"[SVUT_AUTHORITY] Independent site qualification unavailable; raw audit does not grant FULL.\n"<<std::flush;
+        else if(!authority)std::cout<<"[SVUT_AUTHORITY] Actual native compiler/executable/recipe/source binding incomplete; FULL is not established.\n"<<std::flush;
+    }
     const auto path=dir/"regress_summary.log", temp=dir/"regress_summary.tmp";
-    const string header="  DUT: "+a[3]+" | UVS 回归开始 (WAVE="+a[7]+", COV="+a[8]+
+    string header="  DUT: "+a[3]+" | UVS 回归开始 (WAVE="+a[7]+", COV="+a[8]+
                         ", JOBS="+a[4]+", TASKS="+std::to_string(total)+")\n";
+    header+="  判定策略: "+string(regression_policy_key(policy))+
+        "（逐任务原判与资格独立保留）\n";
     std::ofstream progress(path,std::ios::binary);
     if (!progress) throw std::runtime_error("Cannot open regression summary");
     progress<<header<<std::flush;
     std::cout<<header<<std::flush;
     Args results(total);
+    struct Pending {judge::Context context;string rawDigest;std::optional<formal_authority::Binding> bound;};
+    std::vector<std::optional<Pending>> deferred(total);
     std::atomic<size_t> next{0};
     std::mutex mutex;
     auto line=[&](size_t i){
@@ -183,12 +336,27 @@ int regress(const Args& a) {
                 if (const char* waveDir=std::getenv("SVUT_WAVE_DIR"); waveDir && *waveDir)
                     simCmd.push_back(string("WAVE_DIR=")+waveDir);
                 int rc=execute(simCmd,jobs>1?&tail:nullptr);
-                string reviewedDigest;
-                auto context=context_for(log,rc,a[10],failLiterals,requestContext,reviewedDigest);
+                string reviewedDigest;bool candidateComplete=false,lightCandidate=false;
+                auto context=context_for(log,rc,a[10],failLiterals,requestContext,reviewedDigest,candidateComplete,lightCandidate);
                 context.expected_event_run=eventRunId;
                 context.expected_event_task=tag;
                 if(binding) context.run_manifest_digest=binding->digest;
-                results[i]=judge::capture_task(dir,tc,seed,std::move(context),reviewedDigest).status();
+                const auto candidate=(authority&&candidateComplete)?
+                    task_authority(*authority,log,dir,eventRunId,tc,seed,simCmd,reviewedDigest,context):
+                    std::optional<formal_authority::Binding>{};
+                const bool authorizedCandidate=candidate&&formal_authority::authorize(*candidate,site).approved;
+                const bool boundSmoke=binding&&lightCandidate&&!context.custom_failure&&
+                    context.execution==judge::Execution::Success&&context.reasons.empty();
+                if(authorizedCandidate||boundSmoke){
+                    deferred[i]=Pending{std::move(context),reviewedDigest,authorizedCandidate?candidate:std::nullopt};
+                    std::lock_guard<std::mutex> guard(mutex);
+                    // A terminal positive requires the final parent binding.
+                    // Both FULL candidates and scope-bound actual lightweight
+                    // success stay pending until source identity is verified.
+                    std::cout<<"[SVUT_REGRESS] "<<tag<<" executed; integrity verification pending\n"<<std::flush;
+                    continue;
+                }
+                results[i]=judge::capture_task(dir,tc,seed,std::move(context),reviewedDigest,candidate,&site).status();
             } catch (const std::exception& e) {
                 results[i]="ERROR";
                 tail=e.what();
@@ -211,12 +379,72 @@ int regress(const Args& a) {
     }
     worker();
     for (auto& thread : pool) thread.join();
-    if(binding) {
-        const auto finalBinding=svut::triage::prepare_binding(dir,eventRunId,a[1],a[9],a[7],a[8],a[4],cases,seeds,true);
-        if(finalBinding && finalBinding->digest==binding->digest) {
-            try {svut::triage::install_binding(*binding);}
-            catch(const std::exception&) {std::cerr<<"[SVUT_TRIAGE] production context could not be installed; historical comparison unverified\n";}
-        } else std::cerr<<"[SVUT_TRIAGE] source identity changed; historical comparison unverified\n";
+    const auto finalBinding=binding?svut::triage::prepare_binding(dir,eventRunId,a[1],a[9],a[7],a[8],a[4],cases,seeds,true):std::optional<svut::triage::RunBinding>{};
+    const bool graphStillBound=binding&&finalBinding&&finalBinding->digest==binding->digest;
+    bool manifestInstalled=false;
+    string installedIdentity;
+    const auto manifestPath=dir/"triage_run.json";
+    if(graphStillBound) {
+        try {
+            svut::triage::install_binding(*binding);
+            installedIdentity=svut::events::file_identity(svut::sv::utf8(manifestPath));
+            manifestInstalled=true;
+        }catch(const std::exception&) {std::cerr<<"[SVUT_TRIAGE] production context could not be installed; historical comparison unverified\n";}
+    } else if(binding)std::cerr<<"[SVUT_TRIAGE] source identity changed; historical comparison unverified\n";
+    const auto manifestCurrent=[&]()->bool{
+        if(!manifestInstalled||!binding)return false;
+        try{return fs::is_regular_file(fs::symlink_status(manifestPath))&&
+            svut::events::file_identity(svut::sv::utf8(manifestPath))==installedIdentity&&svut::sha256_file(manifestPath)==binding->digest&&
+            svut::events::file_identity(svut::sv::utf8(manifestPath))==installedIdentity;}
+        catch(const std::exception&){return false;}
+    };
+    const bool pending=std::any_of(deferred.begin(),deferred.end(),[](const auto& item){return item.has_value();});
+    if(pending)manifestInstalled=manifestCurrent();
+    const bool pendingFormal=std::any_of(deferred.begin(),deferred.end(),[](const auto& item){return item&&item->bound.has_value();});
+    const auto finalAuthority=(pendingFormal&&manifestInstalled)?authority_parent(finalBinding,a):std::optional<AuthorityParent>{};
+    const bool materialCurrent=authority&&finalAuthority&&authority->inputSha==finalAuthority->inputSha;
+    const bool approved=materialCurrent&&formal_authority::still_current(site);
+    struct Unpublished {string digest;bool formal=false;};
+    std::map<size_t,Unpublished> unpublishedProofs;
+    auto captureDeferred=[&](size_t i,bool useAuthority){
+        const auto& tc=cases[i/seeds.size()];const auto& seed=seeds[i%seeds.size()];
+        auto& task=*deferred[i];auto context=task.context;
+        if(!manifestInstalled){
+            // Keep the actual raw audit outcome and explicit stale reason,
+            // but do not claim a parent manifest that never became valid.
+            context.run_manifest_digest.clear();
+            context.reasons.push_back("required regression parent context not installed or changed");
+        }
+        if(task.bound&&!materialCurrent)context.reasons.push_back("inputs or native tool identity changed during regression");
+        const auto candidate=useAuthority&&manifestInstalled?task.bound:std::nullopt;
+        auto out=judge::capture_task(dir,tc,seed,std::move(context),task.rawDigest,candidate,candidate?&site:nullptr);
+        results[i]=out.status();
+        if(out.formal_pass()||out.smoke_pass())unpublishedProofs[i]={svut::sha256_file(dir/("judgment_"+tc+"_"+seed+".json")),out.formal_pass()};
+    };
+    for(size_t i=0;i<total;++i)if(deferred[i])try{
+        captureDeferred(i,approved);
+    }catch(const std::exception& e){results[i]="ERROR";std::cerr<<"[SVUT_REGRESS] final task proof failed: "<<e.what()<<'\n';}
+    // Before announcing any positive, check the common parent once again.
+    // A replaced/lost manifest revokes both smoke and formal candidates;
+    // loss of independent site authority revokes formal candidates only.
+    // Re-capture only our own unannounced positive proof, never user files.
+    if(!unpublishedProofs.empty()){
+        manifestInstalled=manifestCurrent();
+        const bool hasFormal=std::any_of(unpublishedProofs.begin(),unpublishedProofs.end(),[](const auto& item){return item.second.formal;});
+        const bool siteCurrent=!hasFormal||formal_authority::still_current(site);
+        for(const auto& [i,proofData]:unpublishedProofs)if(!manifestInstalled||(proofData.formal&&!siteCurrent))try{
+            const auto proof=dir/("judgment_"+cases[i/seeds.size()]+"_"+seeds[i%seeds.size()]+".json");
+            if(!fs::is_regular_file(fs::symlink_status(proof))||svut::sha256_file(proof)!=proofData.digest)
+                throw std::runtime_error("unannounced proof externally changed");
+            if(!fs::remove(proof))throw std::runtime_error("could not invalidate unannounced proof");
+            captureDeferred(i,false);
+        }catch(const std::exception& e){results[i]="ERROR";std::cerr<<"[SVUT_REGRESS] parent/authority recheck: "<<e.what()<<'\n';}
+    }
+    for(size_t i=0;i<total;++i)if(deferred[i]){
+        const auto& tc=cases[i/seeds.size()];const auto& seed=seeds[i%seeds.size()];
+        progress<<line(i)<<std::flush;
+        if(events)std::cout<<"[SVUT_RUN_V1] "<<runId<<" END "<<tc<<" "<<seed<<" "<<results[i]<<'\n';
+        std::cout<<line(i)<<std::flush;
     }
     progress.close();
     const size_t passed=std::count(results.begin(),results.end(),"PASS");
@@ -226,11 +454,7 @@ int regress(const Args& a) {
     const size_t errored=std::count(results.begin(),results.end(),"ERROR");
     const size_t timedout=std::count(results.begin(),results.end(),"TIMEOUT");
     const size_t other=total-passed-smokepassed-unchecked-failed-errored-timedout;
-    const string footer=(smokepassed==0 && unchecked==0)
-        ? ("  回归汇总: Total="+std::to_string(total)+
-           ", PASS="+std::to_string(passed)+
-           ", FAIL="+std::to_string(total-passed)+"\n")
-        : ("  回归汇总: Total="+std::to_string(total)+
+    const string footer=("  回归汇总: Total="+std::to_string(total)+
            ", PASS="+std::to_string(passed)+
            ", SMOKE_PASS="+std::to_string(smokepassed)+
            ", UNCHECKED="+std::to_string(unchecked)+
@@ -249,7 +473,17 @@ int regress(const Args& a) {
     std::cout<<footer<<"  报告路径: "<<sv::utf8(path)<<'\n';
     // Only explicitly requested smoke regressions may treat SMOKE_PASS as exit 0;
     // formal regressions must reject lower-qualification results.
-    const bool ok=requestContext.smoke ? (passed+smokepassed==total) : (passed==total);
+    const bool ok=regression_policy_accepts(policy,total,passed,smokepassed);
+    {
+        // Machine-readable aggregate policy/result. The sidecars/HTML/raw
+        // logs retain each original independent task judgment.
+        nlohmann::json receipt={{"schema","svut.regression.policy.v1"},{"run_id",eventRunId},
+            {"policy",string(regression_policy_key(policy))},{"accepted",ok},
+            {"counts",{{"TOTAL",total},{"PASS",passed},{"SMOKE_PASS",smokepassed},
+                       {"UNCHECKED",unchecked},{"FAIL",failed},{"ERROR",errored+other},{"TIMEOUT",timedout}}}};
+        if(!cache_atomic_write(policyReceipt,receipt.dump(2)+"\n"))
+            throw std::runtime_error("Failed writing regression policy receipt");
+    }
     return ok?0:1;
 }
 } // namespace svut::sim

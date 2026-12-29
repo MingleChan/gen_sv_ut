@@ -52,12 +52,21 @@ r,t=a["E03_RUN_ID"],tag
 scene=os.environ["D08_SCENE"]
 bad=scene=="old" or (scene=="new" and tc=="tc_b") or scene=="wrong"
 if scene=="wrong":r="foreign-run"
+if scene=="smoke":
+    Path(a["LOG_DIR"],"sim_"+tag+".log").write_text("[SVUT_BACKEND_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1\\n"
+      "[SVUT_ISSUE_V1] KIND=DIFF CH=ADD TXN=1 CYCLE=1 FIELD=carry_o EXP=1 ACT=0\\n"
+      "[SVUT_OBLIGATION_V1] CH=ADD BEAT=0 FIELD=carry_o REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=1 UNREACHED=0 WAIVED=0 MASK=1 REASON=-\\n"
+      "[SVUT_OBLIGATIONS_END_V1] COUNT=1\\n[SVUT_BACKEND_END_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1\\n[TB_TOP] SIMULATION FAIL\\n")
+    sys.exit(0)
 beat=1 if seed in ("0007","7") else 2
 event=dict(schema="svut.event.v2",run_id=r,task_id=t,event_seq=1,domain="clk",epoch=0,
     tick=100,sim_time_fs="100000",sample_region="clocking_1step",channel="ADD",input_seq=1,beat=beat,
     event="COMPARE",field="carry_o",width=1,expected="1",actual="0" if bad else "1",
     compare_mask="1",result="DIFF" if bad else "MATCH")
 field="[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF="+("1" if bad else "0")
+if scene=="zero":
+    Path(a["LOG_DIR"],"sim_"+tag+".log").write_text("[SVUT_ISSUE_V1] KIND=DIFF CH=ADD TXN=1 CYCLE=1 FIELD=carry_o EXP=1 ACT=0\\n[TB_TOP] SIMULATION FAIL\\n")
+    sys.exit(0)
 Path(a["LOG_DIR"],"sim_"+tag+".log").write_text("[SVUT_EVENTS_BEGIN_V2]\\n[SVUT_EVENT_V2] "+
  json.dumps(event,separators=(",",":"))+"\\n[SVUT_EVENTS_END_V2] COUNT=1\\n"+field+
  "\\n[SVUT_FIELDS_END_V1] COUNT=1\\n[TB_TOP] SIMULATION "+("FAIL" if bad else "PASS")+"\\n")
@@ -80,13 +89,14 @@ Path(a["LOG_DIR"],"sim_"+tag+".log").write_text("[SVUT_EVENTS_BEGIN_V2]\\n[SVUT_
     first=triage(old)
     assert first["context_verified"] and first["tasks"]==6 and len(first["groups"])==2,first
     assert sorted(len(g["members"]) for g in first["groups"])==[2,4],first
+    assert all(x["qualification"]=="LIMITED" for g in first["groups"] for x in g["members"]),first
     assert {g["timing"] for g in first["groups"]}=={"beat:1/domain:clk","beat:2/domain:clk"}
     assert {x["seed"] for g in first["groups"] for x in g["members"]}=={"0007","7","9"}
     assert all(x["retryable"] and x["parent_run"]==old_manifest["runId"] and x["transactions"]=="17"
                for g in first["groups"] for x in g["members"])
     diff=triage(new,old)
     states={(r["case"],r["seed"]):r["state"] for r in diff["changes"]}
-    assert states=={("tc_a","0007"):"resolved",("tc_a","7"):"resolved",("tc_b","0007"):"persistent",
+    assert states=={("tc_a","0007"):"unverified",("tc_a","7"):"unverified",("tc_b","0007"):"persistent",
                     ("tc_b","7"):"persistent",("tc_a","9"):"not_run",("tc_b","9"):"not_run"},states
     # A replaced success log is not a repair, even if it still says PASS.
     log=sim/"log"/new_manifest["logSubdirectory"]/"sim_tc_a_0007.log"
@@ -116,9 +126,13 @@ Path(a["LOG_DIR"],"sim_"+tag+".log").write_text("[SVUT_EVENTS_BEGIN_V2]\\n[SVUT_
     new_manifest["pairs"].append(new_manifest["pairs"][0]);new_manifest["total"]+=1;new.write_text(json.dumps(new_manifest))
     p=invoke("triage","--history",root,new,cwd=sim);assert p.returncode and not p.stdout
     new.write_text(json.dumps(saved_context))
-    smoke,_=produce("44444444-4444-4444-8444-444444444444",["tc_a"],["0007"],"old",True)
+    smoke,_=produce("44444444-4444-4444-8444-444444444444",["tc_a"],["0007"],"smoke",True)
     no_repair=triage(new,smoke)
     assert all(x["state"]!="resolved" for x in no_repair["changes"])
+    assert all(not x["retryable"] for g in triage(smoke)["groups"] for x in g["members"])
+    zero,_=produce("55555555-5555-4555-8555-555555555555",["tc_a"],["0007"],"zero")
+    z=triage(zero)
+    assert all(not x["retryable"] and x["evidence"]=="UNVERIFIED" for g in z["groups"] for x in g["members"]),z
     wrong,_=produce("33333333-3333-4333-8333-333333333333",["tc_a"],["0007"],"wrong")
     data=triage(wrong)
     assert data["groups"][0]["members"][0]["evidence"]=="UNVERIFIED" and not data["groups"][0]["members"][0]["retryable"]
@@ -161,16 +175,17 @@ chmod +x uvsim
         if launch is not None:
             cmd.append("SKIP_COMP=1");more["SVUT_TRIAGE_CONTEXT"]=json.dumps(launch,separators=(",",":"))
         result=subprocess.run(cmd,cwd=sim,env=real_env(run,**more),text=True,capture_output=True,timeout=60)
-        assert result.returncode==0,(cmd,result.stdout[-1500:],result.stderr[-1500:])
+        assert result.returncode!=0,(cmd,result.stdout[-1500:],result.stderr[-1500:])
         return record(root,run,[("tc_sanity","0007"),("tc_sanity","9")])
     positive,positive_manifest=actual_make(uuid(10))
-    assert triage(positive,rc=0)["context_verified"]
+    assert triage(positive)["context_verified"]
+    assert all(x["evidence"]=="UNVERIFIED" and not x["retryable"] for group in triage(positive)["groups"] for x in group["members"])
     actual_context=json.loads((sim/"log"/positive_manifest["logSubdirectory"]/"triage_run.json").read_text())["context"]
     assert (sim/"actual-compiles").read_text().splitlines()==["compile"]
     warm_context={k:v for k,v in actual_context.items() if k!="effective_options"}
     warm_context["run_id"]=uuid(11)
     warm,_=actual_make(uuid(11),launch=warm_context)
-    assert triage(warm,positive,rc=0)["context_verified"] and (sim/"actual-compiles").read_text().splitlines()==["compile"]
+    assert triage(warm,positive)["context_verified"] and (sim/"actual-compiles").read_text().splitlines()==["compile"]
 
     # Alternate rules and environment make overrides really change the worker
     # recipe (as shown by the executable trace) but must not change its E01
@@ -178,16 +193,16 @@ chmod +x uvsim
     def unbound(n,expected_recipe=None,**env):
         run=uuid(n);loc="log/run-"+run
         invoke("uvs","regress",real_make,loc,"increment","1","tc_sanity","0007","0","0","17","NEVER_MATCH",
-               cwd=sim,env=real_env(run,**env),rc=0)
+               cwd=sim,env=real_env(run,**env),rc=1)
         folder=sim/loc
         assert not (folder/"triage_run.json").exists(),(n,env)
         proof=json.loads((folder/"judgment_tc_sanity_0007.json").read_text())
-        assert proof["original_result"]["formal_pass"] and "run_manifest_sha256" not in proof,proof
+        assert not proof["original_result"]["formal_pass"] and proof["original_result"]["status"]=="UNCHECKED" and "run_manifest_sha256" not in proof,proof
         if expected_recipe:
             assert (sim/"actual-recipe-trace").read_text().splitlines()[-1].endswith(expected_recipe)
         forged=copy.deepcopy(positive_manifest)
         forged.update(runId=run,logSubdirectory="run-"+run,total=1,
-                      pairs=[dict(testcase="tc_sanity",seed="0007",status="PASS",judgment=proof["original_result"])],
+                      pairs=[dict(testcase="tc_sanity",seed="0007",status="UNCHECKED",judgment=proof["original_result"])],
                       logFingerprints={"run-"+run+"/sim_tc_sanity_0007.log":sha((folder/"sim_tc_sanity_0007.log").read_bytes())})
         output=root/(run+".json");output.write_text(json.dumps(forged))
         guarded=triage(output,positive)

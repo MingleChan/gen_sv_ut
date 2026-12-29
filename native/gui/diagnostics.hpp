@@ -39,6 +39,11 @@ struct RegressionRecord {
     bool stopped=false;
     bool eventStream=false;
     int total=0, completed=0, passed=0;
+    int smokePassed=0,failed=0,errored=0,timedOut=0,unchecked=0;
+    std::optional<sim::RegressionPolicy> policy;
+    bool accepted(QStringView status) const {
+        return status==u"PASS" || (status==u"SMOKE_PASS"&&policy==sim::RegressionPolicy::AllowSmoke);
+    }
     bool requested=false;
     int unpassed() const { return completed-passed; }
     int selectedRow=-1;
@@ -87,7 +92,7 @@ class Diagnostics final : public QWidget {
     RunRecord& record;
     RunRecord disk;
     QTreeWidget *results, *issues;
-    QLabel *summary, *file;
+    QLabel *summary, *file, *bucketSummary;
     EventEvidencePanel* eventEvidence=nullptr;
     QPushButton *live;
     QCheckBox *failures, *onlyDiff, *followOutput;

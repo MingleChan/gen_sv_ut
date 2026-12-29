@@ -59,4 +59,9 @@ QString historyVcdPath(const QString& root,const RunHistoryEntry&,const RunPair&
 QString historyEventLogPath(const QString& root,const RunHistoryEntry&,const RunPair&);
 HistoryEvidence verifyHistoryEvidence(const QString& root,const RunHistoryEntry&,
                                       const RunPair&,bool includeWave=false);
+// Explicit selected-task audit of original stable raw bytes, not the writable
+// history claim. Callers displaying a protected current result must use this
+// or the independently verified grouped triage path.
+std::optional<judge::Outcome> revalidateHistoryTask(const QString& root,const RunHistoryEntry&,const RunPair&);
+
 }

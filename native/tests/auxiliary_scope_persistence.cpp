@@ -26,8 +26,9 @@ int main(int argc,char** argv){
     const auto field="[SVUT_FIELD_V1] CH=default FIELD=out REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0\n[SVUT_FIELDS_END_V1] COUNT=1\n[TB_TOP] SIMULATION PASS\n";
     write(raw,"[SVUT_P10_BEGIN_V1] ID="+id+" KIND=SINK\n[SVUT_P10_SUMMARY_V1] ID="+id+" KIND=SINK TICKS=4 STARTED=1 COMPLETED=1 CANCELLED=0 PENDING=0 ERRORS=0\n"+field);
     const auto captured=judge::capture_task(dir,"tc_sanity","1",expected,sha256_file(raw));
-    check(captured.formal_pass(),"bound original positive");
-    check(judge::read_task(dir,"tc_sanity","1",run).formal_pass(),"bound historical reread");
+    check(captured.audit=="COMPLETE"&&!captured.formal_pass()&&captured.context.qualification=="LIMITED","bound original audit complete, unapproved qualification limited");
+    const auto reread=judge::read_task(dir,"tc_sanity","1",run);
+    check(reread.audit=="COMPLETE"&&!reread.formal_pass()&&reread.json()==captured.json(),"bound historical reread exact");
     auto proof=dir/"judgment_tc_sanity_1.json";std::ifstream f(proof);J p;f>>p;
     // Internally self-consistent worker erases scope. Parent manifest remains.
     p.erase("expected_auxiliaries");p["original_result"].erase("expected_auxiliaries");

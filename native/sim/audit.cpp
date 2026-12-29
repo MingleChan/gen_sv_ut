@@ -338,7 +338,7 @@ void Reader::line(string_view line) {
                     bad=true; cause("BACKEND","MARKER_MALFORMED");
                 } else r.lightweight_backend=true;
             } else if (line=="[SVUT_BACKEND_END_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1") {
-                if (!r.lightweight_backend || backend_ended || terminal) {
+                if(!r.lightweight_backend||backend_ended||terminal||!rules_closed||r.obligations.empty()){
                     bad=true; cause("BACKEND","MARKER_TRUNCATED");
                 } else backend_ended=true;
             } else {
@@ -671,6 +671,7 @@ Result Reader::finish() {
     r.f09=f09Collector.finish();
     if(r.f09.invalid||(r.f09.seen&&!r.f09.complete&&!r.f09.tool_error)){bad=true;cause("F09","DPI_RECEIPT_MALFORMED_OR_INCOMPLETE");}
     if(r.f09.tool_error){cause("F09","DPI_TOOL_ERROR");}
+    if(r.lightweight_backend&&!backend_ended){bad=true;cause("BACKEND","MARKER_TRUNCATED");}
     if (r.events.invalid || (r.events.began && !r.events.ended)) bad=true;
     if(p06Seen||elastic_mode=="id_ordered"){
         r.p06=p06Collector.finish();bool ok=r.p06.value("present",false)&&r.p06.value("valid",false)&&r.p06.value("closed",false)&&
@@ -897,9 +898,10 @@ int run(const std::vector<string>& args) {
         }
         else throw std::invalid_argument("Invalid or duplicate audit option");
     }
-    // Without an explicit qualification argument or verified provenance sidecar,
-    // a detached raw log cannot self-certify FULL formal signoff.
-    if (!qual) ctx.qualification="LIMITED";
+    // A detached log and its writable provenance can only restrict the
+    // requested qualification. Explicit FULL is a request, never grant.
+    if(!qual)ctx.qualification="LIMITED";
+    else if(ctx.qualification=="FULL")ctx.qualification_request="FULL";
     judge::validate(ctx);
     eventWindow |= deepSeen;
     if (eventWindow && mode!="--json") throw std::invalid_argument("Event index requires --json");
@@ -974,6 +976,8 @@ int run(const std::vector<string>& args) {
                  <<"<property name=\"execution\" value=\""<<xml_attr(judge::execution_key(judged.context.execution))<<"\"/>"
                  <<"<property name=\"audit\" value=\""<<xml_attr(judged.audit)<<"\"/>"
                  <<"<property name=\"qualification\" value=\""<<xml_attr(judged.context.qualification)<<"\"/>"
+                 <<"<property name=\"qualification_request\" value=\""<<xml_attr(judged.context.qualification_request.empty()?judged.context.qualification:judged.context.qualification_request)<<"\"/>"
+                 <<"<property name=\"qualification_basis\" value=\""<<xml_attr(judged.context.qualification_basis)<<"\"/>"
                  <<"<property name=\"staleness\" value=\""<<(judged.context.reasons.empty()?"CURRENT":"STALE")<<"\"/>"
                  <<"<property name=\"formal_pass\" value=\""<<(judged.formal_pass()?"true":"false")<<"\"/>"
                  <<"<property name=\"smoke_pass\" value=\""<<(judged.smoke_pass()?"true":"false")<<"\"/>"
@@ -983,6 +987,11 @@ int run(const std::vector<string>& args) {
         std::cout<<"</testcase></testsuite>\n";
     } else {
         std::cout<<describe(r)<<'\n';
+        const auto judged=judge::evaluate(r,ctx);
+        std::cout<<"qualification="<<judged.context.qualification<<" status="<<judged.status()
+                 <<" formal_pass="<<(judged.formal_pass()?"true":"false");
+        if(!judged.context.qualification_basis.empty())std::cout<<" ("<<judged.context.qualification_basis<<")";
+        std::cout<<'\n';
         for (const auto& o:r.obligations)
             std::cout<<o.channel<<"["<<o.beat<<"]."<<o.name<<" checked="<<o.checked<<'/'<<o.required
                      <<" missed="<<o.missed<<" unknown="<<o.unknown<<" diff="<<o.diff

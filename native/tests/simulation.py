@@ -1,6 +1,8 @@
 """P7 regression tests. Run only in temporary projects with mock UVS processes."""
 import os
 import re
+import html as html_module
+import json
 from pathlib import Path
 import shutil
 import signal
@@ -15,8 +17,9 @@ REFERENCE = ROOT/"templates/sim/uvs_tools.py.tpl"
 
 
 def invoke(folder, *args, ok=True, **env):
+    base = {k:v for k,v in os.environ.items() if k not in {"SVUT_REGRESS_POLICY","SVUT_SMOKE","SVUT_QUALIFICATION","SVUT_STALE_REASON"}}
     p = subprocess.run(args, cwd=folder, text=True, encoding="utf8", stdout=subprocess.PIPE,
-                       stderr=subprocess.STDOUT, env={**os.environ, **env}, timeout=40)
+                       stderr=subprocess.STDOUT, env={**base, **env}, timeout=40)
     if (p.returncode == 0) != ok:
         raise AssertionError((args, p.returncode, p.stdout[-3000:]))
     return p.stdout
@@ -43,12 +46,20 @@ def reports(sim):
         (folder/"report.html").unlink()
         invoke(sim, EXE, "uvs", "report", "log")
         html = (folder/"report.html").read_bytes()
-        # Keep byte-equivalence of coverage/details and format. Only strip the
-        # deliberately added judgment attribute, append-only transport column;
-        # restore the legacy transport projection at its original position.
-        normalized = re.sub(rb' data-judgment="[^"]*"', b"", html)
+        # Verify the added authoritative current judgment and the separate
+        # original claim *before* projecting to the frozen Python format.
+        # No sidecar/physical authority in this mock report can imply PASS.
+        attrs = re.findall(rb' data-judgment="([^"]*)" data-original-judgment="([^"]*)"', html)
+        assert len(attrs)==1,attrs
+        current, original_claim = (json.loads(html_module.unescape(a.decode("utf8"))) for a in attrs[0])
+        assert current["audit"]=="FAIL" and not current["formal_pass"] and current["qualification"]!="FULL"
+        assert original_claim==current, (current,original_claim)
+        # Keep exact legacy coverage/details/escaping bytes. Strip only the
+        # new current/original judgment/qualification presentation and the
+        # append-only original transport column, restoring its old position.
+        normalized = re.sub(rb' data-(?:original-)?judgment="[^"]*"', b"", html)
         normalized = normalized.replace(b"<th>Original summary (not proof)", b"")
-        normalized = re.sub(rb'(<tr><td><a href="[^"]+">[^<]+</a><td>[^<]+<td>)[^<]+(<td>.*?<td>.*?)<td>([A-Z_]+)(?=</table>|<tr>)',
+        normalized = re.sub(rb'(<tr><td><a href="[^"]+">[^<]+</a><td>[^<]+<td>).*?(<td>.*?<td>.*?)<td>([A-Z_]+)(?=</table>|<tr>)',
                             rb'\1\3\2', normalized, flags=re.S)
         assert normalized == expected.replace(b"\r\n", b"\n")
         assert b"<script>" not in html and b"&lt;script&gt;" in html
@@ -201,6 +212,27 @@ for status in PASS FAIL UNCHECKED ERROR TIMEOUT; do"""
     replacement = "cat >mock_comp <<'EOF'\n#!/bin/sh\nset -eu\ncp fixture_uvsim uvsim\nchmod +x uvsim\nmkdir -p cov/uvs.cdb"
     assert script.count(startup)==script.count("UVS=true REGRESS_COV=0")==script.count(coverage)==1
     script = script.replace(startup, plain).replace("UVS=true REGRESS_COV=0", "UVS=./mock_plain REGRESS_COV=0").replace(coverage, replacement)
+    # Only the disposable native fixture changes expected trust semantics:
+    # the frozen Python shell remains byte-identical. This mock compiler and
+    # complete markerless log cannot acquire protected site authorization.
+    old_status = '  grep -q ": $status" log/regress_summary.log\n  if [[ $status = PASS ]]; then test "$rc" = 0; else test "$rc" != 0; fi'
+    native_status = '''  expected=$status
+  if [[ $status = PASS ]]; then
+    expected=UNCHECKED
+    grep -q '"audit":"COMPLETE"' log/judgment_tc_a_1.json
+    grep -q '"qualification":"LIMITED"' log/judgment_tc_a_1.json
+    grep -q '"formal_pass":false' log/judgment_tc_a_1.json
+  fi
+  grep -q ": $expected" log/regress_summary.log
+  test "$rc" != 0'''
+    cov_launch = 'SCENARIO=COVER "${MAKE:-make}" regress UVS=./mock_comp REGRESS_COV=1 REGRESS_WAVE=1 \\\n    REGRESS_JOBS=2 REGRESS_TCS="tc_a tc_b" REGRESS_SEEDS="1 1"'
+    # Preserve both workers, waves, code database, exact report coverage and
+    # compile-count checks. The aggregate strict return now rejects both
+    # successful-but-unqualified markerless fixture tasks.
+    assert script.count(old_status)==script.count(cov_launch)==1
+    script=script.replace(old_status,native_status).replace(cov_launch,
+        'cover_rc=0\n'+cov_launch+' || cover_rc=$?\ntest "$cover_rc" != 0\n'
+        'test "$(grep -c ": UNCHECKED" log/regress_summary.log)" -eq 2')
     native_fixture = tmp/"native-regress.sh"
     native_fixture.write_text(script, encoding="utf8")
     out = invoke(tmp, "bash", native_fixture, PYTHON="false", SVUT=str(EXE))
@@ -225,7 +257,7 @@ esac""")
     args = ["make", "log", "increment", "2", "alpha beta alpha", "1 2 1", "0", "0", "50"]
     run_id = "77777777-7777-7777-7777-777777777777"
     event_args = ["make", "log", "increment", "2", "alpha beta alpha", "1 2 1", "0", "0", "50"]
-    captured = invoke(sim, EXE, "uvs", "regress", *event_args, "NEVER", SCENARIO="ok",
+    captured = invoke(sim, EXE, "uvs", "regress", *event_args, "NEVER", SCENARIO="ok",ok=False,
                       SVUT=str(EXE), SVUT_RUN_EVENTS=run_id)
     active, finished = set(), set()
     for line in captured.splitlines():
@@ -239,10 +271,14 @@ esac""")
             active.add(pair)
             assert len(active) <= 2
         else:
-            assert action == "END" and verdict == ["PASS"] and pair in active
+            assert action == "END" and verdict == ["UNCHECKED"] and pair in active
             active.remove(pair)
             finished.add(pair)
     assert not active and finished == {("alpha", "1"), ("alpha", "2"), ("beta", "1"), ("beta", "2")}
+    def unapproved(tc,seed):
+        j=json.loads((sim/"log"/f"judgment_{tc}_{seed}.json").read_text())["original_result"]
+        assert j["audit"]=="COMPLETE" and j["qualification"]=="LIMITED" and not j["formal_pass"] and not j["smoke_pass"] and j["status"]=="UNCHECKED",j
+    for tc,seed in finished:unapproved(tc,seed)
     assert "[SVUT_RUN_V1]" not in (sim/"log/regress_summary.log").read_text()
     names, seeds = ("tc_add_smoke", "tc_add_carry", "tc_xor_mask"), ("101", "102")
     captured = invoke(sim, EXE, "uvs", "regress", "make", "log", "increment", "2",
@@ -264,22 +300,45 @@ esac""")
             executing.remove(pair)
             verdicts[pair] = state[0]
     assert not executing and set(verdicts) == {(tc, seed) for tc in names for seed in seeds}
-    assert peak == 2 and list(verdicts.values()).count("PASS") == 5
-    assert verdicts[("tc_add_carry", "102")] == "FAIL"
+    assert peak==2 and list(verdicts.values()).count("UNCHECKED")==5 and list(verdicts.values()).count("PASS")==0
+    assert verdicts[("tc_add_carry","102")]=="FAIL"
+    for (tc,seed),verdict in verdicts.items():
+        if verdict=="UNCHECKED":unapproved(tc,seed)
     assert "sample=37" in (sim/"log/sim_tc_add_carry_102.log").read_text()
-    print("S9 native scheduler: 3 cases × 2 seeds, peak=2, PASS=5 FAIL=1, exact sample marker=37")
+    print("S9 native scheduler: 3 cases × 2 seeds, peak=2, audited but unqualified=5 FAIL=1, exact sample marker=37")
 
     for scenario, pattern, verdict in [("ok", "bad$", "FAIL"), ("ok", "NEVER", "PASS"),
         ("double", "NEVER", "ERROR"), ("fail", "NEVER", "FAIL"), ("timeout", "NEVER", "TIMEOUT"),
         ("nonzero", "NEVER", "ERROR"), ("ok", "[", "ERROR")]:
         expected = None
         for helper in ([sys.executable, REFERENCE], [EXE, "uvs"]):
-            invoke(sim, *helper, "regress", *args, pattern, ok=verdict=="PASS",
+            native=helper[0]==EXE
+            observed="UNCHECKED" if native and verdict=="PASS" else verdict
+            invoke(sim, *helper, "regress", *args, pattern, ok=observed=="PASS",
                    SCENARIO=scenario, SVUT=str(EXE))
             data = (sim/"log/regress_summary.log").read_bytes()
-            assert data.count(b": "+verdict.encode()) == 4
+            assert data.count(b": "+observed.encode()) == 4
             if expected is not None:
-                assert data == expected
+                # V3 always exposes its default policy and six distinct
+                # buckets, while the frozen Python summary remains coarse.
+                # Preserve every legacy header/task line, including negative
+                # status text & ordering, and validate each exact new bucket.
+                old_lines=expected.splitlines();new_lines=data.splitlines()
+                assert old_lines[0]==new_lines[0]
+                assert new_lines[1]=="  判定策略: strict（逐任务原判与资格独立保留）".encode("utf8")
+                reference_rows=[line for line in old_lines if b"SEED=" in line]
+                converted_rows=[line.replace(b": PASS",b": UNCHECKED") if verdict=="PASS" else line for line in reference_rows]
+                assert converted_rows==[line for line in new_lines if b"SEED=" in line]
+                assert f"Total=4, PASS={4 if verdict=='PASS' else 0}, FAIL={0 if verdict=='PASS' else 4}".encode() in expected
+                keys=("PASS","SMOKE_PASS","UNCHECKED","FAIL","ERROR","TIMEOUT")
+                buckets={key:4 if key==observed else 0 for key in keys}
+                expected_footer=("  回归汇总: Total=4, "+", ".join(f"{k}={v}" for k,v in buckets.items())).encode("utf8")
+                assert new_lines[2:-1]==converted_rows and new_lines[-1]==expected_footer,(new_lines,expected_footer)
+                receipt=json.loads((sim/"log/regress_policy.json").read_text())
+                assert receipt["policy"]=="strict" and receipt["accepted"] is False and receipt["counts"]=={"TOTAL":4,**buckets},receipt
+                if verdict=="PASS":
+                    for tc in ("alpha","beta"):
+                        for seed in ("1","2"):unapproved(tc,seed)
             expected = data
     for i, value in [(3,"65"), (4,"../bad"), (5,"1 -2")]:
         bad = args.copy()
@@ -289,6 +348,15 @@ esac""")
 
 
 def interrupted(sim):
+    # The prior allowed-smoke receipt is produced by one actual native
+    # regression of this controlled local transport fixture (not formal
+    # signoff). A new default-strict attempt in the *same* LOG_DIR must
+    # invalidate that old accepted aggregate before starting any work.
+    executable(sim/"uvsim", """printf '%s\n' '[SVUT_BACKEND_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1' '[SVUT_OBLIGATION_V1] CH=quick BEAT=0 FIELD=result_o REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0 UNREACHED=0 WAIVED=0 MASK=1 REASON=-' '[SVUT_OBLIGATIONS_END_V1] COUNT=1' '[SVUT_BACKEND_END_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1' '[TB_TOP] SIMULATION PASS' > "$2" """)
+    invoke(sim,EXE,"uvs","regress","make","log","increment","1","alpha","1","0","0","50","FAIL","--policy","allow-smoke")
+    policy_path=sim/"log/regress_policy.json"
+    old_policy=json.loads(policy_path.read_text())
+    assert old_policy["policy"]=="allow-smoke" and old_policy["accepted"] and old_policy["counts"]["SMOKE_PASS"]==1,old_policy
     executable(sim/"uvsim", """case "$2" in
   *alpha*) printf '%s\n' '[SVUT_FIELD_V1] CH=default FIELD=y REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0' '[SVUT_FIELDS_END_V1] COUNT=1' '[TB_TOP] SIMULATION PASS  | DUT: x | TIME: 100' > "$2";;
   *) touch started; sleep 30;;
@@ -305,12 +373,16 @@ esac""")
             assert proc.poll() is None
             time.sleep(.025)
         assert (sim/"started").exists()
+        assert not policy_path.exists(),"new in-flight run retained previous accepted aggregate receipt"
     finally:
         if proc.poll() is None:
             os.killpg(proc.pid, signal.SIGTERM)
         proc.wait(timeout=5)
     data = summary.read_text(encoding="utf8")
-    assert "TASKS=2" in data and data.count(": PASS") == 1 and "Total=" not in data
+    assert not policy_path.exists(),"interrupted run must not publish old or fabricated accepted aggregate"
+    assert "TASKS=2" in data and data.count(": UNCHECKED") == 1 and ": PASS" not in data and "Total=" not in data
+    j=json.loads((sim/"log/judgment_alpha_1.json").read_text())["original_result"]
+    assert j["audit"]=="COMPLETE" and j["qualification"]=="LIMITED" and not j["formal_pass"],j
     (sim/"log/regress_alpha_1.bins").write_text("BEGIN 2\nIN i 1 1\nOUT o 1 1\nEND\n")
     invoke(sim, EXE, "uvs", "report", "log")
     html = (sim/"log/report.html").read_text(encoding="utf8")

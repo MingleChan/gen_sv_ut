@@ -10,6 +10,7 @@
 #include "sim/sim.hpp"
 #include "sim/cache_explain.hpp"
 #include "sim/triage.hpp"
+#include "sim/events.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
 #include "core/workbench.hpp"
@@ -693,7 +694,7 @@ QHash<QString,QByteArray> computeLogDigests(const QString& root,const QString& s
 }
 
 struct FinishWorkResult {
-    bool invalidateReplayProof=false,cacheProofInvalid=false;
+    bool invalidateReplayProof=false,batchEvidenceInvalid=false,cacheProofInvalid=false;
     QString dbProof,cacheReceiptSummary,cacheReceiptJson;
     QHash<QString,QByteArray> newWaveProofs;
     QHash<QString,QByteArray> newLogDigests, newFullVcds;
@@ -949,7 +950,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         auto values=new QHBoxLayout(completedMetrics);
         values->setContentsMargins(0,0,0,0);
         values->setSpacing(18);
-        const auto columns=QStringList{"已完成","通过","未通过","并行数","耗时"};
+        const auto columns=QStringList{"已完成","正式通过","非正式/未通过","并行数","耗时"};
         for (int i=0;i<columns.size();++i) {
             auto column=new QWidget;
             column->setObjectName("runMetricColumn");
@@ -1195,6 +1196,29 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     auto mode=new Choice;
     mode->addItems({"normal","debug","coverage"});
     auto modeTitle=field("模式",mode,"mode");
+    // New Studio regression policy is a one-run choice, independent of
+    // backend qualification. Changing it never starts a process.
+    auto regressionPolicy=new Choice;
+    regressionPolicy->setParent(&dialog);
+    regressionPolicy->setObjectName("regressionPolicy");
+    regressionPolicy->setAccessibleName("批量回归判定要求");
+    regressionPolicy->addItem("严格（默认）",QString("strict"));
+    regressionPolicy->addItem("仅本次允许冒烟",QString("allow-smoke"));
+    regressionPolicy->setToolTip("严格要求每项正式通过；仅本次允许真实冒烟通过，不升级签核。失败、未检查、错误及超时仍不通过。");
+    regressionPolicy->setCurrentIndex(0);
+    QLabel* regressionPolicyLabel=nullptr;
+    auto* regressionPolicyNote=new QLabel(&dialog);
+    regressionPolicyNote->setObjectName("regressionPolicyNote");
+    regressionPolicyNote->setWordWrap(true);
+    regressionPolicyNote->setTextFormat(Qt::PlainText);
+    const auto showPolicy=[=]{
+        regressionPolicyNote->setText(regressionPolicy->currentData().toString()=="allow-smoke"?
+            "仅本次允许真实冒烟通过（非正式签核）；其他未通过仍阻断。":
+            "默认严格 · 冒烟不能当正式通过，未检查或失败不放行。");
+    };
+    showPolicy();
+    QObject::connect(regressionPolicy,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[=](int){showPolicy();});
+    if(!strict){regressionPolicy->hide();regressionPolicyNote->hide();}
     const auto projectKey=QString::fromLatin1(QCryptographicHash::hash(QFileInfo(projectRoot).canonicalFilePath().toUtf8(),
                                                                       QCryptographicHash::Sha256).toHex());
     const auto jobsKey="runPreferences/"+projectKey+"/jobs";
@@ -1323,6 +1347,11 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         localCountTitle->setObjectName("runField");
         regFields->addWidget(localCountTitle,3,2);
         regFields->addWidget(localCount,3,3);
+        regressionPolicyLabel=new QLabel("判定要求");
+        regressionPolicyLabel->setObjectName("runField");regressionPolicyLabel->setBuddy(regressionPolicy);
+        regFields->addWidget(regressionPolicyLabel,4,0);
+        regFields->addWidget(regressionPolicy,4,1,1,3);
+        regFields->addWidget(regressionPolicyNote,5,0,1,4);
         regFields->setColumnStretch(1,1);
         regFields->setColumnStretch(3,1);
         regActions->insertLayout(0,checks);
@@ -1481,6 +1510,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             recipeBlock();
         const bool allowed=idle&&!pendingConfirmation&&recipeBlock().isEmpty();
         start->setEnabled(allowed);
+        regressionPolicy->setEnabled(idle);
         start->setToolTip(blockedTip.isEmpty()?QString("执行已选择的运行方式"):blockedTip);
         // Exactly one current primary action: a required review is primary
         // before acknowledgement; afterward the gated start is primary.
@@ -1512,6 +1542,12 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         } else {
             if (!selected.isEmpty()) summary<<QString("目标 %1").arg(selected);
             if (!dialog.executionStage.isEmpty()) summary<<QString("实际命令 make %1").arg(dialog.executionStage);
+        }
+        if(selected=="regress"){
+            const auto policy=recorded&&last.ledger.active()?last.ledger.summary().request.regressionPolicy:
+                sim::parse_regression_policy(regressionPolicy->currentData().toString().toStdString());
+            summary<< (policy==sim::RegressionPolicy::AllowSmoke?
+                QString("本次策略：允许冒烟（非正式）"):QString("本次策略：严格"));
         }
         if (single) {
             const auto name=recorded?last.testcase:tc->currentText().simplified();
@@ -1675,6 +1711,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             cancel->setVisible(busy);
             const auto selectedTarget=target->currentText();
             const bool batch=selectedTarget=="regress";
+            regressionPolicy->setVisible(batch&&!busy);
+            regressionPolicyNote->setVisible(batch&&!busy);
+            if(regressionPolicyLabel)regressionPolicyLabel->setVisible(batch&&!busy);
             const bool standardSingle=selectedTarget=="all";
             const auto launchLabel=selectedTarget=="comp"?QString("▷  编译"):
                 selectedTarget=="report"?QString("▷  生成报告"):
@@ -1860,7 +1899,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             const bool live=summary.process==ProcessDisposition::Pending;
             progress->setRange(0,qMax(1,totals.tasks));
             progress->setValue(totals.completed);
-            stats->setText(QString("%1 已完成 / %2 项    ·    %3 已通过    ·    %4 未通过    ·    %5 运行中    ·    并行 %6")
+            stats->setText(QString("%1 已完成 / %2 项    ·    %3 正式通过    ·    %4 非正式/未通过    ·    %5 运行中    ·    并行 %6")
                 .arg(totals.completed).arg(totals.tasks).arg(totals.passed).arg(totals.unpassed)
                 .arg(totals.running).arg(summary.request.effectiveJobs));
             const auto runLabel=QString("R-%1    ·    ").arg(summary.request.runId.left(8));
@@ -1880,9 +1919,14 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             metricNumbers[2]->setText(QString::number(totals.unpassed));
             metricNumbers[3]->setText(QString::number(summary.request.effectiveJobs));
             metricNumbers[4]->setText(QString::number((live?dialog.clock.elapsed():summary.elapsedMs)/1000.0,'f',1)+" s");
-            if (!live) finishedTotals->setText(QString("完成 %1 / %2    ·    通过 %3    ·    未通过 %4    ·    停止 %5    ·    取消 %6    ·    未知 %7")
-                .arg(totals.completed).arg(totals.tasks).arg(totals.passed).arg(totals.unpassed)
-                .arg(totals.stopped).arg(totals.cancelled).arg(totals.unknown));
+            if (!live) {
+                const auto selectedPolicy=summary.request.regressionPolicy==sim::RegressionPolicy::AllowSmoke?
+                    QString("仅本次允许冒烟"):summary.request.regressionPolicy?QString("严格"):QString("历史未记录策略");
+                finishedTotals->setText(QString("完成 %1 / %2 · %3 · 正式通过 %4 · 冒烟通过 %5 · 未检查 %6 · 失败 %7 · 错误 %8 · 超时 %9")
+                    .arg(totals.completed).arg(totals.tasks).arg(selectedPolicy).arg(totals.passed).arg(totals.smokePassed)
+                    .arg(totals.unchecked).arg(totals.failed).arg(totals.errored).arg(totals.timedOut)+
+                    QString(" · 停止 %1 · 取消 %2 · 未知 %3").arg(totals.stopped).arg(totals.cancelled).arg(totals.unknown));
+            }
         }
         for (auto it=queueRows->cbegin();it!=queueRows->cend();++it) {
             const auto nextState=reg.taskStates.value(it.key(),QStringLiteral("待分配"));
@@ -1980,9 +2024,10 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             if(last.trustByRun.size()<5000&&trust::valid_run(last.trustIdentity,last.runId.toStdString()))
                 last.trustByRun.insert(last.runId,last.trustIdentity);
             auto& regRef=last.regression;
-            if (work.invalidateReplayProof) {
+            if (work.invalidateReplayProof || work.batchEvidenceInvalid) {
                 regRef.sourceInputs.clear();
-                last.source.problem="运行期间输入变化，不能原样复现";
+                last.source.problem=work.invalidateReplayProof?"运行期间输入变化，不能原样复现":
+                    "回归收口期间原始证据或资格变化，不能原样复现";
                 last.source.inputs.clear();
             }
             if(strict && last.ledger.active()) {
@@ -1992,8 +2037,11 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 last.syncSummary();
                 const auto& summary=last.ledger.summary();
                 if(summary.request.kind!=RunKind::Tool && text.startsWith("执行完成")) {
-                    if(summary.request.kind==RunKind::Regression && summary.counts.passed!=summary.counts.tasks)
-                        text="执行完成    回归证据未全部通过";
+                    if(summary.request.kind==RunKind::Regression){
+                        if(!summary.regressionAccepted())text="执行完成    本次回归判定要求未满足";
+                        else if(summary.counts.smokePassed>0)text="执行完成    本次允许冒烟策略满足（非正式签核）";
+                        else text="执行完成    本次严格回归通过";
+                    }
                     else if(summary.judgment && summary.judgment->audit=="FAIL")
                         text="执行完成    日志含未通过项";
                     else if(summary.judgment && !summary.judgment->formal_pass() && !summary.judgment->smoke_pass())
@@ -2173,6 +2221,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 result.newWaveProofs=computeWaveProofs(projectRoot,subdir,wavePairs,existingWaves);
                 result.newFullVcds=computeFullVcdProofs(projectRoot,subdir,wavePairs,existingVcds);
             }
+            std::unique_ptr<judge::TaskBatchReader> batch;
             if (needLogSnapshot) {
                 result.newLogDigests=computeLogDigests(projectRoot,subdir,logPairs,existingLogs);
                 // Audit actual scoped logs and their per-task execution proof
@@ -2182,12 +2231,14 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 const bool safe=!base.isEmpty() && !subdir.isEmpty() &&
                                 QFileInfo(folder).isDir() && QFileInfo(folder).canonicalFilePath()==folder;
                 const auto path=sv::path_from_utf8(folder.toStdString());
+                if(safe&&requestedKind==RunKind::Regression)
+                    batch=std::make_unique<judge::TaskBatchReader>(path,expectedRun);
                 for(const auto& pair:requestedPairs) {
                     const auto tc=pair.first.toStdString(),seed=pair.second.toStdString();
                     if(requestedKind==RunKind::Regression) {
                         if(safe) {
                             std::string digest;
-                            result.taskAudits.insert(pair,judge::read_task(path,tc,seed,expectedRun,&digest));
+                            result.taskAudits.insert(pair,batch->read(tc,seed,&digest));
                             const auto key=subdir+"/sim_"+pair.first+"_"+pair.second+".log";
                             if (!digest.empty() && (result.newLogDigests.contains(key) ||
                                 existingLogs+result.newLogDigests.size()<5000))
@@ -2215,6 +2266,22 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             if(needWaveProof && needLogSnapshot && !result.invalidateReplayProof)
                 result.newWaveJumpSources=captureWaveJumpSources(projectRoot,subdir,QString::fromStdString(expectedRun),
                     wavePairs,result.newLogDigests,result.newFullVcds,existingJumps);
+            // The optional waveform scan may be long. Validate the frozen
+            // batch as the final worker operation before publishing results.
+            if(batch){
+                const auto integrity=batch->finish();
+                result.batchEvidenceInvalid=!integrity.global_reason.empty()||!integrity.task_reasons.empty();
+                for(auto it=result.taskAudits.begin();it!=result.taskAudits.end();++it){
+                    const auto pair=it.key();
+                    const auto local=integrity.task_reasons.find({pair.first.toStdString(),pair.second.toStdString()});
+                    const auto reason=!integrity.global_reason.empty()?integrity.global_reason:
+                        local!=integrity.task_reasons.end()?local->second:std::string{};
+                    if(reason.empty())continue;
+                    judge::invalidate_batch(it.value(),reason);
+                    result.newLogDigests.remove(subdir+"/sim_"+pair.first+"_"+pair.second+".log");
+                }
+                if(result.batchEvidenceInvalid)result.newWaveJumpSources.clear();
+            }
             return result;
         }));
     };
@@ -2301,11 +2368,18 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         if(strict)ack->setChecked(false);
         links(true);updateStart();cancel->setEnabled(false);
     };
-    auto qualificationReady=[]{
+    auto qualificationReady=[](const HistoryGroupIntent& group){
         try {
             const auto ctx=judge::environment();
-            return ctx.qualification=="FULL" && ctx.reasons.empty() && !ctx.smoke;
+            return (group.maxQualification=="FULL"||group.maxQualification=="LIMITED")&&
+                (ctx.qualification=="FULL"||ctx.qualification=="LIMITED")&&
+                (group.launchQualification.isEmpty()||group.launchQualification==QString::fromStdString(ctx.qualification))&&
+                ctx.reasons.empty()&&!ctx.smoke;
         }catch(const std::exception&) {return false;}
+    };
+    const auto groupChildContext=[](judge::Context ctx,const HistoryGroupIntent& group){
+        if(group.maxQualification=="LIMITED")ctx.qualification="LIMITED";
+        ctx.smoke=false;return ctx;
     };
     // Verify the exact archived pair, log and E01 outcome, then bind the
     // proof's original identity. Reading it again at the real launch edge
@@ -2343,6 +2417,38 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     const auto sameQualification=[](const judge::Context& a,const judge::Context& b) {
         return a.qualification==b.qualification&&a.smoke==b.smoke&&a.reasons==b.reasons;
     };
+    // Recheck precisely the selected child's original evidence at its actual
+    // launch edge. Do not re-read the entire parent manifest per child.
+    const auto groupMemberStillSafe=[=](const HistoryGroupIntent& group,qsizetype i) {
+        try {
+            if(i<0||i>=group.pairs.size()||group.manifestIdentity.empty())return false;
+            namespace fs=std::filesystem;
+            const auto root=fs::canonical(sv::path_from_utf8(projectRoot.toStdString()));
+            const auto directory="sim/log/run-"+group.parent.toStdString()+"/";
+            const auto& pair=group.pairs.at(i);
+            const auto tag=pair.first.toStdString()+"_"+pair.second.toStdString();
+            const auto& member=group.selectedGroup.at("members").at(i);
+            const auto safeFile=[&](const std::string& rel) {
+                const auto file=root/sv::path_from_utf8(rel);
+                if(!fs::is_regular_file(fs::symlink_status(file))||fs::canonical(file)!=file)
+                    throw std::runtime_error("historical evidence path changed");
+                return file;
+            };
+            const auto manifest=safeFile(directory+"triage_run.json");
+            if(events::file_identity(sv::utf8(manifest))!=group.manifestIdentity)return false;
+            const auto check=[&](const char* pathKey,const char* hashKey,const std::string& expected) {
+                if(member.at(pathKey)!=expected)return false;
+                const auto file=safeFile(expected);
+                const auto before=events::file_identity(sv::utf8(file));
+                return member.at(hashKey)==svut::sha256_file(file)&&
+                    before==events::file_identity(sv::utf8(file))&&fs::canonical(file)==file;
+            };
+            return member.at("case")==pair.first.toStdString()&&member.at("seed")==pair.second.toStdString()&&
+                check("log","raw_sha256",directory+"sim_"+tag+".log")&&
+                check("sidecar","sidecar_sha256",directory+"judgment_"+tag+".json")&&
+                events::file_identity(sv::utf8(manifest))==group.manifestIdentity;
+        }catch(...){return false;}
+    };
     const auto originalStillSafe=[=,&last,&replay,&dialog] {
         if(!replay.group && last.retryMode!="原样复现" && last.retryMode!="热复测")return true;
         if(last.retryMode=="热复测"){
@@ -2372,10 +2478,17 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         }
         const auto profile=last.source.profile;
         if(!last.source.usable() || !last.source.difference(captureSource(projectRoot,profile)).isEmpty())return false;
-        if(replay.group && !qualificationReady())return false;
+        if(replay.group && (!qualificationReady(*replay.group)||
+            !groupMemberStillSafe(*replay.group,replay.started-1)))return false;
         try {
-            const auto now=judge::environment();
+            auto now=judge::environment();
             const auto original=last.ledger.summary().request.auditContext;
+            if(replay.group){
+                now=groupChildContext(now,*replay.group);
+                const auto env=dialog.process.processEnvironment();
+                const auto actual=env.value("SVUT_QUALIFICATION","FULL");
+                if(actual.toStdString()!=now.qualification||env.value("SVUT_SMOKE")!="0")return false;
+            }
             return now.qualification==original.qualification && now.smoke==original.smoke && now.reasons==original.reasons;
         }catch(...){return false;}
     };
@@ -2384,7 +2497,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             // The just-assigned child has not started at all. Include it in
             // the remaining count, and create no fabricated child history.
             if(replay.started>0)--replay.started;
-            abortGroup("分组原样重跑已阻止：启动前输入或审计资格已变化");
+            abortGroup("分组原样重跑已阻止：启动前输入、原始证据或审计资格已变化");
         }else finish(last.retryMode=="热复测"?"无法启动：热复测输入或审计资格已变化":"无法启动：原样复现的输入或审计资格已变化");
     };
     auto launch=[=,&dialog,&last,&proc](const QStringList& args,QString note=QString(),
@@ -2427,9 +2540,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         watch->setFuture(QtConcurrent::run(trust::capture,pre));
     };
     runNext=[=,&last,&replay,&dialog]{
-        if(replay.group && (!qualificationReady() || !replay.group->original.difference(
+        if(replay.group && (!qualificationReady(*replay.group) || !groupMemberStillSafe(*replay.group,replay.started) || !replay.group->original.difference(
             captureSource(projectRoot,replay.group->original.profile)).isEmpty())) {
-            abortGroup("分组原样重跑已阻止：输入或审计资格已变化");
+            abortGroup("分组原样重跑已阻止：输入、原始证据或审计资格已变化");
             return;
         }
         dialog.clock.restart();
@@ -2467,7 +2580,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         last.regression.debugRunIds.insert(pair,last.runId);
         if (strict) {
             RunRequest request;
-            try {request.auditContext=judge::environment();judge::bind_project(request.auditContext,sv::path_from_utf8(projectRoot.toStdString()));}
+            try {request.auditContext=judge::environment();request.auditContext.smoke=false;
+                if(replay.group)request.auditContext=groupChildContext(request.auditContext,*replay.group);
+                judge::bind_project(request.auditContext,sv::path_from_utf8(projectRoot.toStdString()));}
             catch(const std::exception&) {request.auditContext.qualification="UNSUPPORTED";}
             request.runId=last.runId;
             request.parentRun=last.parentEvidenceRun;
@@ -2493,6 +2608,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         cancel->setEnabled(false);
         if (strict) {
             auto replayEnv=environment();
+            replayEnv.insert("SVUT_SMOKE","0");replayEnv.insert("SVUT_REGRESS_POLICY","strict");
+            if(replay.group&&last.ledger.active())replayEnv.insert("SVUT_QUALIFICATION",
+                QString::fromStdString(last.ledger.summary().request.auditContext.qualification));
             replayEnv.remove("SVUT_RUN_EVENTS");
             replayEnv.remove("SVUT_WAVE_DIR");
             replayEnv.insert("SVUT_EVENT_RUN",last.runId);
@@ -2669,14 +2787,29 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             }
         }
         if(strict && !dialog.groupIntent.parent.isEmpty()) {
-            const auto group=dialog.groupIntent;
+            auto group=dialog.groupIntent;
             if(t!="all" || group.pairs.isEmpty() || group.pairs.size()>10000 ||
                mode->currentText()!=group.original.profile.section('/',0,0) ||
                tc->currentText()!=group.pairs.first().first || seed->text()!=group.pairs.first().second ||
-               count->text()!=group.transactions || !group.original.usable() || !qualificationReady() ||
+               count->text()!=group.transactions || !group.original.usable() || !qualificationReady(group) ||
                !group.original.difference(captureSource(projectRoot,group.original.profile)).isEmpty())
                 return invalid("原样分组参数、输入或审计资格已变化；请退出后重新选择分组");
             try {
+                namespace fs=std::filesystem;
+                const auto root=fs::canonical(sv::path_from_utf8(projectRoot.toStdString()));
+                const auto manifestPath=root/sv::path_from_utf8("sim/log/run-"+group.parent.toStdString()+"/triage_run.json");
+                if(!fs::is_regular_file(fs::symlink_status(manifestPath))||fs::canonical(manifestPath)!=manifestPath)
+                    return invalid("分组原始清单路径已变化");
+#ifdef Q_OS_WIN
+                // The parent manifest is shared by every child. Hold its read
+                // handle without write/delete sharing so an ordinary Windows
+                // writer cannot replace the accepted parent between children.
+                const auto handle=CreateFileW(manifestPath.c_str(),GENERIC_READ,FILE_SHARE_READ,
+                    nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
+                if(handle==INVALID_HANDLE_VALUE)return invalid("无法锁定分组原始清单；未启动");
+                group.manifestReadGuard=std::shared_ptr<void>(handle,[](void* h){CloseHandle(h);});
+#endif
+                group.manifestIdentity=events::file_identity(sv::utf8(manifestPath));
                 const auto index=triage::inspect_history(sv::path_from_utf8(projectRoot.toStdString()),group.manifest);
                 const auto checked=triage::summarize(index).json;
                 const auto& groups=checked.at("groups");
@@ -2692,11 +2825,15 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 const auto& members=found->at("members");
                 if(members.size()!=static_cast<size_t>(group.pairs.size()))
                     return invalid("分组任务数量不一致");
+                const auto digest=svut::sha256_file(manifestPath);
+                if(events::file_identity(sv::utf8(manifestPath))!=group.manifestIdentity||
+                   fs::canonical(manifestPath)!=manifestPath)
+                    return invalid("分组原始清单在核对期间变化");
                 QSet<RunPair> unique;
                 for(int i=0;i<group.pairs.size();++i) {
                     const auto& pair=group.pairs.at(i);
                     const auto& member=members.at(i);
-                    if(!member.value("retryable",false) ||
+                    if(!member.value("retryable",false) || member.at("run_manifest_sha256")!=digest ||
                        member.at("case")!=pair.first.toStdString() || member.at("seed")!=pair.second.toStdString() ||
                        !disk.registered.contains(pair.first) || unique.contains(pair))
                         return invalid("分组含未核验、失效或重复的任务；未启动");
@@ -2712,6 +2849,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             last.regression.sourceInputs=group.original.inputs;
             last.evidenceDir="run-"+group.parent;
             last.evidenceRevision=disk.revision.toString();
+            group.launchQualification=QString::fromStdString(judge::environment().qualification);
             replay={};replay.pairs=group.pairs;replay.group=group;
             resetRetry();
             links(false);
@@ -2854,6 +2992,15 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         }
         if (fromHistory) parentEvidenceRun=intent.parent;
         auto env=strict?environment():proc.processEnvironment();
+        const auto selectedPolicy=t=="regress"&&regressionPolicy->currentData().toString()=="allow-smoke"?
+            sim::RegressionPolicy::AllowSmoke:sim::RegressionPolicy::Strict;
+        if(strict){
+            // Per-launch context overrides inherited smoke/policy.
+            // Raw evidence and independent protected authority still
+            // determine the actual per-task verdict and qualification.
+            env.insert("SVUT_SMOKE","0");
+            env.insert("SVUT_REGRESS_POLICY",QString::fromLatin1(sim::regression_policy_key(selectedPolicy).data()));
+        }
         if(hotGate&&hotGate->child.qualification!=hotGate->ambient.qualification)
             env.insert("SVUT_QUALIFICATION",QString::fromStdString(hotGate->child.qualification));
         // The event stream must carry the same run UUID as the RunRequest.
@@ -2980,6 +3127,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             RunRequest request;
             try {
                 request.auditContext=dialog.hotGate?dialog.hotGate->child:judge::environment();
+                request.auditContext.smoke=false;
                 judge::bind_project(request.auditContext,sv::path_from_utf8(projectRoot.toStdString()));
             }
             catch(const std::exception&) {request.auditContext.qualification="UNSUPPORTED";}
@@ -2996,6 +3144,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             if (t=="regress") {
                 last.regression.transactions=request.transactions;
                 request.kind=RunKind::Regression;
+                request.regressionPolicy=selectedPolicy;
                 request.pairs=last.regression.requestedPairs;
                 request.authoritativeEvents=env.value("SVUT_RUN_EVENTS")==runId;
                 request.requestedJobs=argument(args,"REGRESS_JOBS").toInt();
@@ -3008,6 +3157,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 }
             } else request.kind=RunKind::Tool;
             last.ledger.begin(std::move(request));
+            // Only reset when this launch has passed all guards and has
+            // frozen its own policy; the following run is strict again.
+            regressionPolicy->setCurrentIndex(0);
         }
         links(false);
         if (setup) setup->setEnabled(false);

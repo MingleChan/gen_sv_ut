@@ -1174,7 +1174,7 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     listHead->addWidget(tableCheck);
     bindAction("check.table",tableCheck,[this]{
         if(currentPage()!=Cases)selectPage(Cases);
-        if(root.isEmpty() || busy || stale || !history->isClean() || caseFormBlocking() ||
+        if(currentPage()!=Cases||root.isEmpty() || busy || stale || !history->isClean() || caseFormBlocking() ||
            configPanelEditing() || document.value("gui").toObject().value("draft").toBool())
             return report("请先完成当前操作，保存或放弃未提交的配置，并刷新工程。");
         showTableCheck(this,root);

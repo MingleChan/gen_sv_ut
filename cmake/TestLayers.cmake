@@ -17,10 +17,10 @@ set(svut_studio_tests case_form rm_completion condition_isolation quick_config
     script_golden_ui_actual auxiliary_ledger auxiliary_studio auxiliary_form_ui
     burst_form_ui s12_studio_ui ai_privacy_actual ai_privacy_tls_actual multiclock_ui
     dpi_model_panel_ui p06_form_ui p08_studio_untagged p08_studio_tagged event_values_ui
-    action_routes ux01_action_contract ux02_navigation_contract ux03_overview_contract ux04_bulk_contract ux04_keyboard_matrix on01_import_ui on01_import_readonly_ui on01_missing_tools_contract run_primary_budget task_workspace_zones task_workspace_ui bitfield_ui e01_entry_parity generic_scenario_editor hot_reverify hot_diagnostic_cap
+    action_routes ux01_action_contract ux02_navigation_contract ux03_overview_contract ux04_bulk_contract ux04_keyboard_matrix regress_policy_ledger regress_policy_mixed_ui on03_gui_policy_contract on02_negative_ui_contract on02_table_tool_repair on01_import_ui on01_import_readonly_ui on01_missing_tools_contract run_primary_budget task_workspace_zones task_workspace_ui bitfield_ui e01_entry_parity generic_scenario_editor hot_reverify hot_diagnostic_cap
     blueprint_early_ui validation_tools_ui validation_tools_ui_actual_s05
     validation_tools_ui_actual_f08 table_check_ui backend_quick_ui backend_quick_studio_parity
-    project_ir_studio project_ir_formal_ui triage_studio_sparse triage_studio_large
+    project_ir_studio project_ir_formal_ui triage_studio_sparse triage_studio_large triage_studio_tamper
     evidence_bundle_panel code_coverage_ui u02_matrix_actual ai_draft_actual
     ai_draft_panel ai_diagnosis_panel ai_coverage_suggestions_ui coverage_gap_panel
     coverage_merge_ui scenario_coverage_panel coverage_workspace_navigation trust_hud
@@ -152,6 +152,19 @@ set(svut_conditional_catalog
     "on01_missing_tools_contract|ON01,E04|gui_unix_icarus"
     "on01_import_inspector|ON01,E06|python"
     "on01_backend_preflight|ON01,E04|python_icarus"
+    "formal_authority_provider_unit|ON03,E01,E04|linux"
+    "formal_authority_provider_namespace|ON03,E01,E04|python_linux"
+    "commercial_version_probe|ON03,E04|unix"
+    "formal_authority_physical|ON03,E01,E04|python_unix_icarus"
+    "triage_diagnostic_physical|D08,E01|python_unix_icarus"
+    "regress_policy|ON03,E01|python_unix_icarus"
+    "regress_bound_smoke|ON03,E01,E04|python_unix_icarus"
+    "regress_policy_mapped_authority|ON03,E01,E04|python_linux_icarus"
+    "regress_policy_ledger|ON03,E01|gui"
+    "on03_gui_policy_contract|ON03,E01,E04|gui_unix_python_icarus"
+    "regress_policy_mixed_ui|ON03,E01,E04|gui"
+    "on02_negative_ui_contract|ON02,F01,F02|gui_unix_python_icarus"
+    "on02_table_tool_repair|ON02,E04|gui_unix_python_icarus"
     "run_primary_budget|UX03,U04|gui_unix"
     "task_workspace_zones|UX02,U01|gui"
     "task_workspace_ui|U01|gui"
@@ -177,6 +190,7 @@ set(svut_conditional_catalog
     "timing_preview|P01|gui"
     "triage_studio_sparse|D08|gui_unix"
     "triage_studio_large|D08|gui_unix"
+    "triage_studio_tamper|D08|gui_unix"
     "evidence_bundle_panel|E05|gui_unix_python"
     "code_coverage_ui|C05|gui"
     "u02_matrix_actual|U02|gui_class_slang_icarus_unix"

@@ -40,10 +40,11 @@ public:
         if (opt->text.isEmpty()) return;
         const bool dark=opt->palette.color(QPalette::Base).lightness()<128;
         const bool pass=opt->text=="PASS";
-        const QColor ink(pass?(dark?"#34D399":"#047857"):(dark?"#FB7185":"#BE123C"));
+        const bool limited=opt->text=="SMOKE_PASS"||opt->text=="UNCHECKED";
+        const QColor ink(pass?(dark?"#34D399":"#047857"):limited?(dark?"#FBBF24":"#B45309"):(dark?"#FB7185":"#BE123C"));
         opt->palette.setColor(QPalette::Text,ink);
         if (idx.column()==2) {
-            opt->text.prepend(pass?"✓  ":"×  ");
+            opt->text.prepend(pass?"✓  ":limited?"·  ":"×  ");
             opt->palette.setColor(QPalette::HighlightedText,ink);
         }
     }
@@ -55,11 +56,14 @@ public:
         auto view=options;
         initStyleOption(&view,idx);
         const auto verdict=idx.siblingAtColumn(2).data().toString();
-        const bool failed=verdict!="PASS", dark=view.palette.color(QPalette::Base).lightness()<128;
+        const bool limited=verdict=="SMOKE_PASS"||verdict=="UNCHECKED";
+        const bool failed=verdict!="PASS"&&!limited, dark=view.palette.color(QPalette::Base).lightness()<128;
         const auto negative=QColor(dark?"#FB7185":"#BE123C");
         const auto positive=QColor(dark?"#34D399":"#047857");
         const auto negFill=QColor(dark?"#331520":"#FFF1F2");
         const auto posFill=QColor(dark?"#0D2C26":"#ECFDF5");
+        const auto caution=QColor(dark?"#FBBF24":"#B45309");
+        const auto cautionFill=QColor(dark?"#422E13":"#FFFBEB");
         const bool failureSelected=failed && view.state.testFlag(QStyle::State_Selected);
         if (failureSelected) {
             view.state &= ~QStyle::State_Selected;
@@ -74,7 +78,8 @@ public:
         }
         view.text.clear();
         style->drawControl(QStyle::CE_ItemViewItem,&view,painter,view.widget);
-        const auto text=verdict=="PASS"?QString("✓ 通过"):verdict=="FAIL"?QString("× 失败"):verdict;
+        const auto text=verdict=="PASS"?QString("✓ 通过"):verdict=="FAIL"?QString("× 失败"):
+            verdict=="SMOKE_PASS"?QString("冒烟通过"):verdict=="UNCHECKED"?QString("未检查"):verdict;
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing);
         QFont font=view.font;
@@ -84,9 +89,9 @@ public:
         if (width>10) {
             const QRect badge(view.rect.x()+6,view.rect.center().y()-10,width,20);
             painter->setPen(Qt::NoPen);
-            painter->setBrush(failed?negFill:posFill);
+            painter->setBrush(limited?cautionFill:failed?negFill:posFill);
             painter->drawRoundedRect(badge,6,6);
-            painter->setPen(failed?negative:positive);
+            painter->setPen(limited?caution:failed?negative:positive);
             painter->drawText(badge,Qt::AlignCenter,painter->fontMetrics().elidedText(text,Qt::ElideRight,width-6));
         }
         painter->restore();
@@ -542,8 +547,8 @@ void RunRecord::addMismatch(Issue issue) {
 
 void RunRecord::parse(QStringView rawLine,int number) {
     static const QRegularExpression tasks(R"(\bTASKS=(\d+))"),
-        event(R"(^\[SVUT_RUN_V1\] ([0-9a-f-]{36}) (START|END) ([A-Za-z_][A-Za-z0-9_]*) ([0-9]+)(?: (PASS|FAIL|ERROR|TIMEOUT|UNCHECKED))?$)"),
-        result(R"(^\s*([A-Za-z_][A-Za-z0-9_]*)\s+SEED=(\d+)\s*:\s*(PASS|FAIL|ERROR|TIMEOUT|UNCHECKED)\s*$)"),
+        event(R"(^\[SVUT_RUN_V1\] ([0-9a-f-]{36}) (START|END) ([A-Za-z_][A-Za-z0-9_]*) ([0-9]+)(?: (PASS|FAIL|ERROR|TIMEOUT|UNCHECKED|SMOKE_PASS))?$)"),
+        result(R"(^\s*([A-Za-z_][A-Za-z0-9_]*)\s+SEED=(\d+)\s*:\s*(PASS|FAIL|ERROR|TIMEOUT|UNCHECKED|SMOKE_PASS)\s*$)"),
         header(R"(\[\s*SCB MISMATCH\s*\]\[ch=([^\]]*)\]\s*RM txn_id=(\d+))",QRegularExpression::CaseInsensitiveOption),
         diff(R"(\[\s*DIFF\s*\]\s+([^|]+)\|\s*EXP\s*[:=]\s*([^|]*)\|\s*ACT\s*[:=]\s*(.*))",QRegularExpression::CaseInsensitiveOption),
         location(R"rx(([^\s"(),]+?\.(?:svh?|vh?))\s*["]?\s*[:(,]\s*(\d+))rx",QRegularExpression::CaseInsensitiveOption);
@@ -624,10 +629,12 @@ void RunRecord::parse(QStringView rawLine,int number) {
         auto m=reMatchView(result,line);
         if (m.hasMatch()) {
             if (frozen) return; // Already reconciled by the frozen ledger.
-            const bool pass=m.capturedView(3)==u"PASS";
+            const auto verdict=m.captured(3);
+            const bool pass=verdict=="PASS";
+            const bool accepted=reg.accepted(verdict);
             const RunPair pair{m.captured(1),m.captured(2)};
             if (!replayDir.isEmpty()) {
-                if (!pass) failed=true;
+                if (!accepted) failed=true;
                 return;
             }
             if (!reg.requestedPairs.empty()) {
@@ -635,10 +642,15 @@ void RunRecord::parse(QStringView rawLine,int number) {
                 reg.completedPairs.insert(pair);
                 reg.taskStates[pair]=m.captured(3);
             }
-            if (!pass) failed=true;
+            if (!accepted) failed=true;
             ++reg.completed;
             if (pass) ++reg.passed;
-            else if (reg.requested) {
+            else if(verdict=="SMOKE_PASS")++reg.smokePassed;
+            else if(verdict=="FAIL")++reg.failed;
+            else if(verdict=="ERROR")++reg.errored;
+            else if(verdict=="TIMEOUT")++reg.timedOut;
+            else if(verdict=="UNCHECKED")++reg.unchecked;
+            if (!accepted && reg.requested) {
                 if (!reg.seen.contains(pair)) {
                     reg.seen.insert(pair);
                     reg.retries.append(pair);
@@ -647,7 +659,7 @@ void RunRecord::parse(QStringView rawLine,int number) {
             if (reg.outcomes.size()<rowLimit) reg.outcomes.append({m.captured(1),m.captured(2),m.captured(3)});
             else {
                 limited=true;
-                if (!pass && reg.unpassed()<=rowLimit)
+                if (!accepted && reg.unpassed()<=rowLimit)
                     reg.laterFailures.append({m.captured(1),m.captured(2),m.captured(3)});
             }
             channel.clear();
@@ -698,6 +710,12 @@ void RunRecord::syncSummary() {
         reg.total=summary.counts.tasks;
         reg.completed=summary.counts.completed;
         reg.passed=summary.counts.passed;
+        reg.smokePassed=summary.counts.smokePassed;
+        reg.failed=summary.counts.failed;
+        reg.errored=summary.counts.errored;
+        reg.timedOut=summary.counts.timedOut;
+        reg.unchecked=summary.counts.unchecked;
+        reg.policy=summary.request.regressionPolicy;
     }
     for (const int i:changed) {
         const auto& result=summary.tasks.at(i);
@@ -707,7 +725,15 @@ void RunRecord::syncSummary() {
             reg.taskStates.insert(pair,text);
             if (isCountedVerdict(result.state)) reg.completedPairs.insert(pair);
             else reg.completedPairs.remove(pair);
-            if (isRetryableVerdict(result.state)) {
+            // PASS/SMOKE transport is provisional UNCHECKED while the
+            // independent raw audit is pending. Do not crowd actual weak/
+            // failing tasks out of the retry list or capped failure rows.
+            const bool provisionalPositive=summary.request.requireAudit&&
+                result.state==TaskState::Unchecked&&!result.judgment;
+            const bool requiredRetry=isRetryableVerdict(result.state)&&!provisionalPositive&&
+                !(result.state==TaskState::SmokePassed&&result.judgment&&result.judgment->smoke_pass()&&
+                  reg.policy==sim::RegressionPolicy::AllowSmoke);
+            if (requiredRetry) {
                 if (!reg.seen.contains(pair)) {
                     reg.seen.insert(pair);
                     reg.retries.append(pair);
@@ -727,7 +753,9 @@ void RunRecord::syncSummary() {
             reg.outcomes.append(cells);
         } else {
             limited=true;
-            if (result.state!=TaskState::Passed && reg.laterFailures.size()<rowLimit) {
+            if (!reg.accepted(text) &&
+                !(summary.request.requireAudit&&result.state==TaskState::Unchecked&&!result.judgment) &&
+                reg.laterFailures.size()<rowLimit) {
                 reg.extraResultRows.insert(pair,int(reg.laterFailures.size()));
                 reg.laterFailures.append(cells);
             }
@@ -782,6 +810,14 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     copy->setObjectName("copyCommand");
     bar->addWidget(copy);
     layout->addLayout(bar);
+    bucketSummary=new QLabel;
+    bucketSummary->setObjectName("regressionBuckets");
+    bucketSummary->setWordWrap(true);
+    bucketSummary->setTextFormat(Qt::PlainText);
+    bucketSummary->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Minimum);
+    bucketSummary->setAccessibleName("回归判定策略与独立结果分桶");
+    bucketSummary->hide();
+    if(!styledRun)layout->addWidget(bucketSummary);
     results=grid("results",{"用例","种子","结果","磁盘日志"},{160,90,100});
     results->setMinimumHeight(90);
     results->setItemDelegateForColumn(2,new Verdict(results));
@@ -939,6 +975,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         bar->addWidget(retryFailed);
         bar->removeWidget(copy);
         resultBox->addLayout(bar);
+        resultBox->addWidget(bucketSummary);
         results->setHeaderLabels({"用例","seed","状态","文件","日志"});
         results->setItemDelegateForColumn(2,nullptr);
         results->setItemDelegate(new RunResultCell(results));
@@ -1073,12 +1110,12 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     connect(results,&QTreeWidget::currentItemChanged,this,[this]{selectLog();});
     connect(results,&QTreeWidget::itemSelectionChanged,this,&Diagnostics::updateReplay);
     connect(failures,&QCheckBox::toggled,this,[this](bool checked){
-        if (auto row=results->currentItem();checked && row && row->text(2)=="PASS") live->click();
+        if (auto row=results->currentItem();checked && row && record.regression.accepted(row->text(2))) live->click();
         const auto limit=record.regression.outcomes.size();
         if (!checked && results->indexOfTopLevelItem(results->currentItem())>=limit) live->click();
         for (int i=0;i<results->topLevelItemCount();++i) {
             auto row=results->topLevelItem(i);
-            row->setHidden(checked ? row->text(2)=="PASS" : i>=limit);
+            row->setHidden(checked ? record.regression.accepted(row->text(2)) : i>=limit);
         }
     });
     connect(live,&QPushButton::clicked,this,[this]{
@@ -1112,7 +1149,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         if (checked && showingLive() && record.mismatchCount==0 && results->topLevelItemCount()>0) {
             for (int i=0;i<results->topLevelItemCount();++i) {
                 auto* row=results->topLevelItem(i);
-                if (row && !row->isHidden() && row->text(2)!="PASS") {
+                if (row && !row->isHidden() && !record.regression.accepted(row->text(2))) {
                     results->setCurrentItem(row);
                     return;
                 }
@@ -1361,16 +1398,21 @@ void Diagnostics::updateReplay() {
     replayLog->setVisible(canCompare);
     replayLog->setEnabled(idle);
     auto row=results->currentItem();
-    const bool failedRow=hasSelection() && row->text(2)!="PASS";
+    const bool failedRow=hasSelection() && !reg.accepted(row->text(2));
     const auto note=evidenceNote();
     if (failedRow || showingLive()) replayNote->setText(note);
     else replayNote->setText(canCompare ? QString() : QString("调试日志与波形单独保存"));
     replayNote->setVisible((visible || failedRow || showingLive()) && !replayNote->text().isEmpty());
     if (styledRun) {
         const bool rowSelected=hasSelection();
-        const bool failed=rowSelected && row->text(2)!="PASS";
+        const bool failed=rowSelected&&!reg.accepted(row->text(2))&&row->text(2)!="SMOKE_PASS"&&row->text(2)!="UNCHECKED";
         auto headline=QString("选择回归结果");
-        if (rowSelected) headline=failed?"失败 · 用例诊断":"通过";
+        if (rowSelected) {
+            if(row->text(2)=="SMOKE_PASS")headline=reg.accepted(row->text(2))?
+                "冒烟通过 · 本次允许，非正式":"冒烟通过 · 严格策略未放行";
+            else if(row->text(2)=="UNCHECKED")headline="未检查 · 不作为通过";
+            else headline=failed?"失败 · 用例诊断":"正式通过";
+        }
         if (failed) {
             const auto* issue=this->selected();
             if (!issue) issue=preferredIssue(disk);
@@ -1443,7 +1485,7 @@ QString Diagnostics::evidenceNote() const {
 QString Diagnostics::failureContext() const {
     const auto row=results->currentItem();
     const bool liveView=showingLive();
-    if (!liveView && (!hasSelection() || row->text(2)=="PASS")) return {};
+    if (!liveView && (!hasSelection() || row->text(2)=="PASS"||row->text(2)=="SMOKE_PASS")) return {};
     const auto& active=liveView?record:disk;
     const auto* item=selected();
     if (liveView && (!item || item->kind.isEmpty())) return {};
@@ -2172,9 +2214,19 @@ void Diagnostics::flush() {
     }
     const auto& reg=record.regression;
     const bool regression=reg.completed || reg.total;
-    QString text=regression?QString("回归    %1 / %2     通过 %3     未通过 %4")
-        .arg(reg.completed).arg(reg.total?QString::number(reg.total):"—")
-        .arg(reg.passed).arg(reg.unpassed()):QStringLiteral("运行日志");
+    QString bins=QString("正式通过 %1 · 冒烟通过 %2 · 未检查 %3 · 失败 %4 · 错误 %5 · 超时 %6")
+        .arg(reg.passed).arg(reg.smokePassed).arg(reg.unchecked).arg(reg.failed).arg(reg.errored).arg(reg.timedOut);
+    const auto policy=reg.policy==sim::RegressionPolicy::AllowSmoke?
+        QString("本次允许冒烟（不授予正式通过）"):reg.policy==sim::RegressionPolicy::Strict?
+        QString("严格判定（冒烟不计成功）"):QString("旧记录 · 判定策略未登记");
+    QString text=regression?QString("回归    %1 / %2    %3")
+        .arg(reg.completed).arg(reg.total?QString::number(reg.total):"—").arg(bins):QStringLiteral("运行日志");
+    const auto detailed=policy+"  ·  "+bins;
+    if(bucketSummary->text()!=detailed){
+        bucketSummary->setText(detailed);bucketSummary->setToolTip(detailed);
+        bucketSummary->setAccessibleDescription(detailed);
+    }
+    if(bucketSummary->isVisible()!=regression)bucketSummary->setVisible(regression);
     if (!record.replayDir.isEmpty()) text.prepend(QStringLiteral("原"));
     if (displayLimited || record.limited || reg.completed>rowLimit) text+=QStringLiteral("    ·    部分显示");
     const QString summaryLabel=styledRun?(regression?QStringLiteral("回归结果"):QStringLiteral("运行记录")):text;
@@ -2197,7 +2249,10 @@ void Diagnostics::flush() {
         if (existing) for (int c=0;c<3;++c) row->setText(c,cells[c]);
         row->setText(3,"sim_"+cells[0]+"_"+cells[1]+".log");
         if (styledRun) row->setText(4,"日志");
-        row->setHidden(failures->isChecked() ? cells[2]=="PASS" : i>=limit);
+        if(cells[2]=="SMOKE_PASS")row->setToolTip(2,"SMOKE_PASS：真实冒烟检查通过，非正式签核");
+        else if(cells[2]=="UNCHECKED")row->setToolTip(2,"UNCHECKED：未满足检查或资格条件，不作为通过");
+        else row->setToolTip(2,cells[2]);
+        row->setHidden(failures->isChecked() ? reg.accepted(cells[2]) : i>=limit);
         if (existing && row==results->currentItem()) selectLog();
     }
     const bool showResults=!reg.outcomes.empty();

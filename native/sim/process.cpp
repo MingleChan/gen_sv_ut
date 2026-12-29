@@ -85,7 +85,7 @@ int execute(const Args& command,string* tail) {
 
 int run(const Args& args) {
     if (args.size()==2 && args[0]=="report") { report(sv::path_from_utf8(args[1])); return 0; }
-    if (args.size()==11 && args[0]=="regress") return regress(args);
+    if ((args.size()==11 || args.size()==13) && args[0]=="regress") return regress(args);
     if (args.size()>=2 && args[0]=="compile") return compile({args.begin()+1,args.end()});
     throw std::invalid_argument("Invalid uvs command. Run svut --help");
 }

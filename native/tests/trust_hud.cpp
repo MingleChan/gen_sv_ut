@@ -157,6 +157,14 @@ printf 'fixture\n' >cov/uvs.cdb/db
                    "trustAudit","trustQualification","trustVersion","trustApplicability"})CHECK(label(name)&&label(name)->isVisible());
     const auto text=[&](const char* n){return label(n)->text();};
     const auto state=[&]{return hud->property("applicability").toString();};
+    // A genuinely verified source/compile identity is independent of a
+    // protected commercial "FULL" authority. The local fixture asks for
+    // FULL, but must remain COMPLETE / LIMITED / UNCHECKED.
+    const auto currentUnqualified=[&]{return state()=="CURRENT_UNQUALIFIED"&&
+        text("trustExecution").contains("SUCCESS")&&text("trustAudit").contains("COMPLETE")&&
+        text("trustQualification").contains("LIMITED")&&
+        text("trustApplicability").contains("UNCHECKED")&&
+        !text("trustApplicability").contains("原始正式 PASS");};
     const auto startRun=[&](bool regression=false){
         window.selectPage(Regression);
         auto page=window.findChild<QWidget*>("runPage");
@@ -182,7 +190,7 @@ printf 'fixture\n' >cov/uvs.cdb/db
     };
     CHECK(startRun());
     window.selectPage(Ports);
-    CHECK(wait([&]{return state()=="CURRENT";},15000));
+    CHECK(wait(currentUnqualified,15000));
     // A newer legitimate native build B (same source/compile input, actual
     // newly published executable and complete manifest) is NOT the
     // executable that produced the immutable previous run's proof A.
@@ -213,12 +221,12 @@ printf 'fixture\n' >cov/uvs.cdb/db
               newBinding.originalBinaryDigest!=prior.originalBinaryDigest&&svut::trust::capture(newBinding).build.value("verified",false));
         CHECK(wait([&]{return state()=="STALE"&&text("trustApplicability").contains("编译产物");},15000));
         CHECK(startRun());window.selectPage(Ports);
-        CHECK(wait([&]{return state()=="CURRENT";},15000));
+        CHECK(wait(currentUnqualified,15000));
     }
     CHECK(hud->isVisible()&&text("trustSource").contains("磁盘")&&text("trustProject").contains("project")&&
           text("trustParameter").contains("default")&&text("trustBackend").contains("UVS")&&
           text("trustExecution").contains("SUCCESS")&&text("trustAudit").contains("COMPLETE")&&
-          text("trustQualification").contains("FULL"));
+          text("trustQualification").contains("LIMITED")&&currentUnqualified());
     const auto originalVersion=text("trustVersion");
     auto history=readRunHistory(project);CHECK(!history.entries.isEmpty());
     const auto original=history.entries.first();
@@ -226,7 +234,13 @@ printf 'fixture\n' >cov/uvs.cdb/db
     const auto files=QDir(historyRoot).entryList({"*-"+original.summary.request.runId+".json"},QDir::Files);
     CHECK(files.size()==1);const auto originalFile=historyRoot+"/"+files.first();const auto saved=read(originalFile);CHECK(!saved.isEmpty());
     auto stored=QJsonDocument::fromJson(saved).object();
-    CHECK(stored.value("trustIdentity").isObject()&&stored.value("judgment").toObject().value("formal_pass").toBool());
+    const auto originalJudgment=stored.value("judgment").toObject();
+    CHECK(stored.value("trustIdentity").isObject()&&originalJudgment.value("execution").toString()=="SUCCESS"&&
+          originalJudgment.value("audit").toString()=="COMPLETE"&&originalJudgment.value("qualification").toString()=="LIMITED"&&
+          originalJudgment.value("qualification_request").toString()=="FULL"&&
+          !originalJudgment.value("qualification_basis").toString().isEmpty()&&
+          originalJudgment.value("status").toString()=="UNCHECKED"&&originalJudgment.value("formal_pass").isBool()&&
+          !originalJudgment.value("formal_pass").toBool()&&!originalJudgment.value("smoke_pass").toBool());
     const auto proof=stored["trustIdentity"].toObject();
     CHECK(proof["verified"].toBool()&&proof["build"].toObject()["verified"].toBool()&&
           !read(project+"/sim/.uvs-key").isEmpty()&&!read(project+"/sim/uvsim").isEmpty());
@@ -255,7 +269,7 @@ printf 'fixture\n' >cov/uvs.cdb/db
     QTest::keyClicks(sample,samplingBefore=="in_valid"?"!in_valid":"in_valid");
     CHECK(wait([&]{return state()=="DRAFT"&&text("trustSource").contains("草稿")&&text("trustApplicability").contains("草稿未验证");}));
     CHECK(read(originalFile)==saved&&click(cancelSample));
-    CHECK(wait([&]{return state()=="CURRENT";})&&sample->text()==samplingBefore);
+    CHECK(wait(currentUnqualified)&&sample->text()==samplingBefore);
     window.selectPage(Ports);
     // Each source class is observed independently from the original real
     // run; changes are restored, rather than obtaining expected from HUD.
@@ -265,7 +279,7 @@ printf 'fixture\n' >cov/uvs.cdb/db
         const bool stale=wait([&]{return state()=="STALE"&&text("trustApplicability").contains(reason);},10000);
         if(!stale)qCritical()<<"expected stale reason"<<reason<<state()<<text("trustApplicability");
         if(!replace(file,before))return false;
-        return stale&&read(originalFile)==saved&&wait([&]{return state()=="CURRENT";},10000);
+        return stale&&read(originalFile)==saved&&wait(currentUnqualified,10000);
     };
     auto h=read(header);h.replace("HUD_UNOPENED 1","HUD_UNOPENED 2");
     CHECK(h.size()==read(header).size()&&checkChange(header,h,"头文件"));
@@ -284,10 +298,10 @@ printf 'fixture\n' >cov/uvs.cdb/db
     CHECK(checkChange(scene,read(scene)+"\n// new testcase scene observation\n","场景"));
     qputenv("DEFINES","HUD_TEST=2");
     CHECK(wait([&]{return state()=="STALE"&&text("trustApplicability").contains("宏");}));
-    qputenv("DEFINES","HUD_TEST=1");CHECK(wait([&]{return state()=="CURRENT";}));
+    qputenv("DEFINES","HUD_TEST=1");CHECK(wait(currentUnqualified));
     // Unbound export must not invalidate this ordinary run.
     CHECK(write(project+"/unused/scenario.memh","01\n"));
-    QTest::qWait(1800);CHECK(state()=="CURRENT"||state()=="CHECKING");
+    QTest::qWait(1800);CHECK(currentUnqualified()||state()=="CHECKING");
     // A replaced actual compiled binary (even with identical size/mtime)
     // must revoke this current result, not merely leave SOURCE=CURRENT.
     const auto binary=project+"/sim/uvsim";
@@ -303,15 +317,14 @@ printf 'fixture\n' >cov/uvs.cdb/db
     CHECK(read(originalFile)==saved&&text("trustAudit").contains("COMPLETE"));
     CHECK(startRun());
     window.selectPage(Instructions);
-    CHECK(wait([&]{return state()=="CURRENT"&&text("trustVersion")!=originalVersion;},15000));
+    CHECK(wait([&]{return currentUnqualified()&&text("trustVersion")!=originalVersion;},15000));
     CHECK(read(originalFile)==saved);
     // Qualified presentation must not confuse an execution result and audit
     // completeness with formal qualification, including under theme changes.
     qputenv("SVUT_QUALIFICATION","LIMITED");
     CHECK(startRun());
     window.selectPage(Ports);
-    CHECK(wait([&]{return state()=="CURRENT_UNQUALIFIED"&&text("trustExecution").contains("SUCCESS")&&
-                           text("trustAudit").contains("COMPLETE")&&text("trustQualification").contains("LIMITED");}));
+    CHECK(wait(currentUnqualified));
     CHECK(text("trustApplicability").contains("非正式 PASS")&&read(originalFile)==saved);
     CHECK(!window.property("studioDark").toBool()&&visibleContrast(label("trustApplicability"),false));
     if(argc==4)CHECK(window.grab().save(app.arguments().at(3)+".light.png"));
@@ -319,7 +332,7 @@ printf 'fixture\n' >cov/uvs.cdb/db
     CHECK(fitsNarrowHUD(hud)&&visibleContrast(label("trustApplicability"),false));
     window.resize(1440,900);QTest::qWait(75);
     CHECK(click(window.findChild<QPushButton*>("theme")));
-    CHECK(wait([&]{return state()=="CURRENT_UNQUALIFIED"&&window.property("studioDark").toBool();})&&
+    CHECK(wait([&]{return currentUnqualified()&&window.property("studioDark").toBool();})&&
           text("trustApplicability").contains("非正式 PASS"));
     CHECK(visibleContrast(label("trustApplicability"),true));
     if(argc==4)CHECK(window.grab().save(app.arguments().at(3)));
@@ -329,7 +342,7 @@ printf 'fixture\n' >cov/uvs.cdb/db
     window.resize(1440,900);QTest::qWait(75);
     qputenv("SVUT_QUALIFICATION","FULL");
     // Cold native-stock regression with a previously compiled binary. The
-    // actual compiled A publishes a valid native E01 task PASS, then atomically
+    // actual compiled A publishes COMPLETE raw checks (unqualified), then atomically
     // replaces itself with B. A GUI fallback must never synthesize a new
     // native stamp for B just because the regression exited successfully.
     qputenv("DEFINES","HUD_TEST=3");
@@ -345,9 +358,12 @@ printf 'fixture\n' >cov/uvs.cdb/db
     window.selectPage(Ports);
     CHECK(wait([&]{return state()=="UNVERIFIED"&&text("trustApplicability").contains("编译产物");},15000));
     const auto replaced=readRunHistory(project).entries.first();
-    CHECK(replaced.summary.request.kind==RunKind::Regression&&replaced.summary.counts.passed==1&&
-          replaced.summary.tasks.size()==1&&replaced.summary.tasks.first().judgment&&
-          replaced.summary.tasks.first().judgment->formal_pass()&&
+    CHECK(replaced.summary.request.kind==RunKind::Regression&&replaced.summary.counts.passed==0&&
+          replaced.summary.counts.unchecked==1&&replaced.summary.tasks.size()==1&&
+          replaced.summary.tasks.first().state==TaskState::Unchecked&&replaced.summary.tasks.first().judgment&&
+          replaced.summary.tasks.first().judgment->audit=="COMPLETE"&&
+          replaced.summary.tasks.first().judgment->context.qualification=="LIMITED"&&
+          !replaced.summary.tasks.first().judgment->formal_pass()&&!replaced.summary.tasks.first().judgment->smoke_pass()&&
           !replaced.trustIdentity.value("verified",true)&&
           !replaced.trustIdentity.at("build").value("verified",true)&&read(originalFile)==saved);
     // The adjacent explicit compiler-only route also must fail closed
@@ -372,7 +388,7 @@ printf 'fixture\n' >cov/uvs.cdb/db
         "-cov","stmt,cond,tgl,fsm,assert,group","-covdir","cov/uvs.cdb"});
     CHECK(!covKey.empty()&&!svut::sim::stamp_matches(cwd,covKey,svut::sim::executable_id(cwd/"uvsim")));
     window.openProject(other);CHECK(wait([&]{return !window.loading()&&window.project()==other;}));
-    CHECK(wait([&]{return state()!="CURRENT"&&text("trustProject").contains("other");}));
+    CHECK(wait([&]{return state()!="CURRENT"&&state()!="CURRENT_UNQUALIFIED"&&text("trustProject").contains("other");}));
     CHECK(!text("trustAudit").contains("COMPLETE"));
     // A real old-format project remains runnable and the old original E01
     // verdict is retained, but unchanged absence of canonical IR is

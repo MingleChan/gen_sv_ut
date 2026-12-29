@@ -245,8 +245,11 @@ void report(const fs::path& dir) {
     }
     if (summary.bad()) throw std::runtime_error("Failed reading summary");
     const unsigned records=static_cast<unsigned>(tasks.size());
-    std::map<std::pair<string,string>,size_t> repetitions;
-    for(const auto& task:tasks) ++repetitions[{task.tc,task.seed}];
+    std::map<std::pair<string,string>,size_t> repetitions,firstRow;
+    for(size_t i=0;i<tasks.size();++i){
+        const auto key=std::make_pair(tasks[i].tc,tasks[i].seed);
+        ++repetitions[key];firstRow.emplace(key,i);
+    }
 
     struct TaskResult {
         string name,reason,bars;
@@ -255,17 +258,30 @@ void report(const fs::path& dir) {
         judge::Outcome judgment;
     };
     std::vector<TaskResult> results(tasks.size());
+    // One exact parent manifest and immutable protected site for the
+    // entire report. Workers still scan independent tasks concurrently;
+    // no repeated parent hashing/parsing or per-task registry reads.
+    judge::TaskBatchReader batch(dir,{});
 
     auto processOne=[&](size_t idx,string& logData,string& binsData){
         const auto& t=tasks[idx];
         auto& out=results[idx];
         const string tag=t.tc+"_"+t.seed;
         out.name="sim_"+tag+".log";
-        out.judgment=judge::read_task(dir,t.tc,t.seed);
-        if(repetitions.at({t.tc,t.seed})!=1) {
-            out.judgment.audit="INVALID";out.judgment.reason="duplicate regression task identity; evidence is not independent";
-        } else if(out.judgment.formal_pass() && t.status!="PASS") {
-            out.judgment.audit="INVALID";out.judgment.reason="conflicting regression summary and individual judgment";
+        const auto key=std::make_pair(t.tc,t.seed);
+        // Duplicate summary rows are not independent executions. Audit the
+        // original only once; after the pool joins, copy the same rejected
+        // judgment to its duplicate rows without inventing another claim.
+        if(firstRow.at(key)==idx){
+            out.judgment=batch.read(t.tc,t.seed);
+            const auto invalidate=[&](const string& why){
+                if(!out.judgment.archived_claim)out.judgment.archived_claim=nlohmann::json::parse(out.judgment.json());
+                out.judgment.audit="INVALID";out.judgment.reason=why;
+            };
+            if(repetitions.at(key)!=1)invalidate("duplicate regression task identity; evidence is not independent");
+            else if((out.judgment.formal_pass()&&t.status!="PASS")||
+                    (out.judgment.smoke_pass()&&t.status!="SMOKE_PASS"))
+                invalidate("conflicting regression summary and individual judgment");
         }
         unsigned expected=1;
         if (readWholeFile(dir/out.name,logData)) {
@@ -331,43 +347,85 @@ void report(const fs::path& dir) {
         for (auto& th:pool) th.join();
     }
 
+    // The first original was read exactly once after all parallel workers
+    // finished. Every duplicate has the same archived claim and INVALID
+    // current result; there is no separate positive raw task.
+    for(size_t i=0;i<tasks.size();++i){
+        const auto first=firstRow.at({tasks[i].tc,tasks[i].seed});
+        if(i!=first)results[i].judgment=results[first].judgment;
+    }
     Points merged;
-    string rows;
-    rows.reserve(tasks.size()*160+1024);
+    std::vector<bool> mergeOk(tasks.size(),false);
     unsigned valid=0;
     std::set<string> seen;
     for (size_t i=0;i<tasks.size();++i) {
         const auto& t=tasks[i];
         const auto& res=results[i];
         const string tag=t.tc+"_"+t.seed;
-        string note;
         try {
             if (repetitions.at({t.tc,t.seed})!=1 || !seen.insert(tag).second || !res.pointsOk) throw std::invalid_argument("Invalid run");
             merge(merged,res.points);
-            ++valid;
-        } catch (const std::invalid_argument&) { note=" · 无合并数据"; }
-        rows+="<tr data-judgment=\""+escape(res.judgment.json())+"\"><td><a href=\""; rows+=res.name; rows+="\">"; rows+=t.tc;
-        rows+="</a><td>"; rows+=t.seed; rows+="<td>"; rows+=res.judgment.status();
-        rows+="<td>"; rows+=res.bars; rows+=note; rows+="<td>"; rows+=res.reason; rows+="<td>";rows+=escape(t.status);
+            mergeOk[i]=true;++valid;
+        } catch (const std::invalid_argument&) { }
     }
-    if (!runs) runs=records;
+    if(!runs)runs=records;
     const auto temp=dir/"report.html.tmp";
-    fs::remove(temp);
-    std::ofstream page(temp,std::ios::binary);
-    page<<"<!doctype html><meta charset=\"utf-8\"><title>UVS regression</title>"
-        "<style>body{font:16px system-ui;margin:3em}td,th{padding:.6em;text-align:left}"
-        "tr:nth-child(even){background:#eef4fa}</style><h1>UVS regression</h1>"
-        "<h2>Regression functional coverage · 自动生成的覆盖点</h2>";
-    if (!valid || valid!=runs || records!=runs)
-        page<<"<p>总覆盖率 N/A · 有效数据 "<<valid<<"/"<<runs<<"。缺少完整或一致的命中数据，请更新工程并重新回归。</p>";
-    else
-        page<<"<p><strong>总覆盖率 "<<score(merged,"")<<"</strong> · IN "<<score(merged,"IN")
-            <<" · OUT "<<score(merged,"OUT")<<"</p><p>合并 "<<runs
-            <<" 次运行，按覆盖点对命中 bin 取并集，再对覆盖点等权平均。不含手写覆盖点、cross 或代码覆盖率。</p>";
-    page<<"<table><tr><th>Case<th>Seed<th>Verdict<th>Functional coverage (IN / OUT)<th>First error<th>Original summary (not proof)"
-        <<rows<<"</table>";
-    page.close();
-    if (!page) throw std::runtime_error("Failed writing report");
+    const auto writePage=[&]{
+        string rows;rows.reserve(tasks.size()*160+1024);
+        for(size_t i=0;i<tasks.size();++i){
+            const auto& t=tasks[i];const auto& res=results[i];
+            const auto currentJson=res.judgment.json();
+            const auto originalJson=res.judgment.archived_claim?res.judgment.original_json():currentJson;
+            rows+="<tr data-judgment=\""+escape(currentJson)+"\" data-original-judgment=\""+escape(originalJson)+"\"><td><a href=\"";rows+=res.name;rows+="\">";rows+=t.tc;
+            rows+="</a><td>";rows+=t.seed;rows+="<td>";rows+=res.judgment.status();
+            rows+=" · "+escape(res.judgment.context.qualification);
+            if(!res.judgment.context.qualification_basis.empty())rows+="<br><small>"+escape(res.judgment.context.qualification_basis)+"</small>";
+            for(const auto& why:res.judgment.context.reasons)
+                rows+="<br><small>Stale evidence: "+escape(why)+"</small>";
+            if(res.judgment.archived_claim)rows+="<br><small>Original claim (not current authority): "+
+                escape(res.judgment.archived_claim->at("status").get<string>())+" · "+escape(res.judgment.archived_claim->at("qualification").get<string>())+"</small>";
+            rows+="<td>";rows+=res.bars;if(!mergeOk[i])rows+=" · 无合并数据";
+            rows+="<td>";rows+=res.reason;rows+="<td>";rows+=escape(t.status);
+        }
+        fs::remove(temp);
+        std::ofstream page(temp,std::ios::binary);
+        page<<"<!doctype html><meta charset=\"utf-8\"><title>UVS regression</title>"
+            "<style>body{font:16px system-ui;margin:3em}td,th{padding:.6em;text-align:left}"
+            "tr:nth-child(even){background:#eef4fa}</style><h1>UVS regression</h1>"
+            "<h2>Regression functional coverage · 自动生成的覆盖点</h2>";
+        if (!valid || valid!=runs || records!=runs)
+            page<<"<p>总覆盖率 N/A · 有效数据 "<<valid<<"/"<<runs<<"。缺少完整或一致的命中数据，请更新工程并重新回归。</p>";
+        else
+            page<<"<p><strong>总覆盖率 "<<score(merged,"")<<"</strong> · IN "<<score(merged,"IN")
+                <<" · OUT "<<score(merged,"OUT")<<"</p><p>合并 "<<runs
+                <<" 次运行，按覆盖点对命中 bin 取并集，再对覆盖点等权平均。不含手写覆盖点、cross 或代码覆盖率。</p>";
+        page<<"<table><tr><th>Case<th>Seed<th>Verdict<th>Functional coverage (IN / OUT)<th>First error<th>Original summary (not proof)"
+            <<rows<<"</table>";
+        page.close();
+        if(!page)throw std::runtime_error("Failed writing report");
+    };
+    writePage();
+    // Even rendering a large report may take time. Final exact raw,
+    // sidecar, shared parent identity/digest and rare protected site check
+    // occur immediately before publication. No per-task parent rescans.
+    const auto integrity=batch.finish();
+    if(!integrity.global_reason.empty()||!integrity.task_reasons.empty()){
+        for(size_t i=0;i<tasks.size();++i){
+            const auto& t=tasks[i];auto& result=results[i];
+            const auto local=integrity.task_reasons.find({t.tc,t.seed});
+            const auto why=!integrity.global_reason.empty()?integrity.global_reason:
+                local!=integrity.task_reasons.end()?local->second:string{};
+            if(why.empty())continue;
+            judge::invalidate_batch(result.judgment,why);
+            if(!result.reason.empty())result.reason="Unverified raw text: "+result.reason;
+        }
+        // Do not repeat coverage aggregation. A re-render after a detected
+        // integrity failure is conservative: any other formerly full
+        // approval is also no longer granted at this publication boundary.
+        for(auto& result:results)if(result.judgment.context.qualification=="FULL")
+            judge::invalidate_batch(result.judgment,"grouped report evidence changed before publication");
+        writePage();
+    }
     fs::rename(temp,dir/"report.html");
 }
 } // namespace svut::sim

@@ -1,5 +1,6 @@
 #pragma once
 #include "gui/run_summary.hpp"
+#include <memory>
 
 namespace svut::desktop {
 // Only compare immutable observations. Never replay the stored command or environment.
@@ -24,6 +25,9 @@ struct HistoryGroupIntent {
     SourceSnapshot original;
     // Frozen manifest and selected group, reverified at the actual start.
     nlohmann::json manifest, selectedGroup;
+    std::shared_ptr<void> manifestReadGuard; // Windows deny write/delete while group is active
+    std::string manifestIdentity; // frozen filesystem identity, checked at every child launch
+    QString maxQualification, launchQualification; // effective parent ceiling and frozen actual request
 };
 
 SourceSnapshot captureSource(const QString& root,const QString& profile);

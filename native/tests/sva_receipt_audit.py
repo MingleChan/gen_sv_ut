@@ -96,7 +96,8 @@ def probe(root,name,rows):
 
 def single(root,name,rows,expected,cause):
     j=probe(root,name,rows)
-    assert j["verdict"]==expected and j["judgment"]["formal_pass"]==(expected=="COMPLETE"),(name,j)
+    assert j["verdict"]==expected and j["judgment"]["audit"]==expected,(name,j)
+    assert not j["judgment"]["formal_pass"] and j["judgment"]["qualification"]!="FULL",(name,j)
     typed=[row for row in rows if row.startswith(TAG)]
     if expected=="COMPLETE" and typed:
         assert len(j["sva_receipts"])==len(typed),(name,j)

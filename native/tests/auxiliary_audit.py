@@ -37,7 +37,8 @@ with tempfile.TemporaryDirectory() as t:
     r=subprocess.run([cli,"audit",p,"--json","--qualification","FULL"],capture_output=True,text=True)
     j=json.loads(r.stdout)
     assert j["verdict"]==expected,(expected,rows,j)
-    assert j["judgment"]["formal_pass"]==(expected=="COMPLETE"),j
+    assert j["judgment"]["formal_pass"] is False and j["judgment"]["qualification"]!="FULL",j
+    assert j["judgment"]["audit"]==expected,j
     unbound=json.loads(subprocess.run([cli,"audit",p,"--json"],capture_output=True,text=True).stdout)
     assert unbound["verdict"]==expected and unbound["judgment"]["formal_pass"] is False,unbound
 print(f"{len(tests)} auxiliary receipt cases passed")

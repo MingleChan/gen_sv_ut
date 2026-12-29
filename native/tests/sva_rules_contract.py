@@ -349,7 +349,8 @@ def runtime_contract(args,active,work):
     positive_raw.write_text(positive+"\n[SVUT_FIELD_V1] CH=ADD FIELD=result_o REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0\n"
                             "[SVUT_FIELDS_END_V1] COUNT=1\n[TB_TOP] SIMULATION PASS\n")
     audited=json.loads(run([args.svut,"audit",positive_raw,"--json","--execution","SUCCESS","--qualification","FULL"],work).stdout)
-    assert audited["verdict"]=="COMPLETE" and audited["judgment"]["formal_pass"],audited
+    assert audited["verdict"]=="COMPLETE" and not audited["judgment"]["formal_pass"] and audited["judgment"]["qualification"]=="LIMITED",audited
+    assert audited["judgment"]["qualification_request"]=="FULL" and audited["judgment"]["status"]=="UNCHECKED",audited
     assert len(audited["sva_receipts"])==13 and all(r["state"]=="EXERCISED" for r in audited["sva_receipts"]),audited
     # Unbound default audit cannot self-certify FULL from two-state Verilator receipts alone.
     unbound=json.loads(run([args.svut,"audit",positive_raw,"--json"],work).stdout)

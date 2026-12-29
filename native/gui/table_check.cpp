@@ -1,4 +1,6 @@
 #include "gui/table_check.hpp"
+#include "gui/icarus_tools.hpp"
+#include "gui/trust_hud.hpp"
 #include "sim/table_check.hpp"
 #include "core/project_ir.hpp"
 #include "core/project.hpp"
@@ -11,6 +13,18 @@ namespace {
 using namespace table_check;
 constexpr char filename[] = "svut.table.json";
 QString str(const std::string& s) { return QString::fromStdString(s); }
+
+// Read and validate exactly the canonical bytes whose digest the dialog
+// freezes. Never bind a table to a separately read, newer/older IR.
+std::string openIr(const std::filesystem::path& path) {
+    ProjectTree tree(path);
+    const auto raw=tree.bytes(ir::filename);
+    if(!raw)throw std::runtime_error("缺少已核对的 svut.project.json，请先导入 RTL");
+    const auto doc=ir::parse(*raw,ir::filename);
+    ir::validate(doc,ir::filename);
+    tree.verify();
+    return *raw;
+}
 
 // Audit samples are raw hex, including X/Z. Small signed values are easier
 // to compare in the same decimal notation used to enter their expectations.
@@ -30,7 +44,7 @@ QString displaySample(const Json& issue,const char* key,const Layout& spec) {
 class Editor final : public QDialog {
     const QString root;
     const std::filesystem::path path;
-    const std::string irSha;
+    const std::string irRaw,irSha;
     const Json doc;
     const Layout spec;
     FileImage original;
@@ -39,18 +53,70 @@ class Editor final : public QDialog {
     QSpinBox *delay=new QSpinBox(this);
     QLabel *status=new QLabel(this);
     QPushButton *preview, *save, *run;
+    IcarusToolsPane* tools=nullptr;
     QProcess process;
     QTemporaryDir scratch;
-    QString snapshot;
+    QFileSystemWatcher sources;
+    QTimer watchDebounce;
+    QStringList watchedFiles,watchedDirs;
+    QString snapshot,staleReason;
     std::string snapshotSha;
-    bool changed=false, running=false;
+    unsigned snapshotRequired=0;
+    std::map<std::string,std::string> snapshotMasks;
+    bool changed=false, running=false, staleProject=false, repairTools=false, probing=false;
     std::vector<QWidget*> controls;
 
+    void showStatus(const QString& text) {
+        status->setText(text);status->setToolTip(text.toHtmlEscaped());status->setAccessibleDescription(text);
+    }
+    void refreshButtons() {
+        for(auto* widget:controls)widget->setEnabled(!running);
+        if(staleProject)save->setEnabled(false);
+        tools->setVisible(repairTools);
+        tools->setEnabled(!running&&!staleProject);
+        run->setEnabled(!running&&!staleProject&&!repairTools&&!snapshot.isEmpty());
+    }
+    void revoke(const QString& reason) {
+        snapshot.clear();snapshotSha.clear();snapshotRequired=0;snapshotMasks.clear();
+        showStatus(staleProject?staleReason:reason);
+        refreshButtons();
+    }
     void invalidate() {
         changed=true;
-        snapshot.clear();
-        run->setEnabled(false);
-        status->setText("表格已修改，请重新预览。");
+        revoke("表格已修改，请重新预览。");
+    }
+    void projectChanged(const QString& detail) {
+        staleProject=true;
+        staleReason="工程已改变 · 源文件、接口或表格文件需重新核对；请关闭后重新打开输入与期望。\n"+detail;
+        revoke(staleReason);
+    }
+    void armSources() {
+        for(const auto& file:watchedFiles)
+            if(QFileInfo(file).isFile()&&!sources.files().contains(file))sources.addPath(file);
+        for(const auto& dir:watchedDirs)
+            if(QFileInfo(dir).isDir()&&!sources.directories().contains(dir))sources.addPath(dir);
+    }
+    void watchSources() {
+        watchedFiles<<QDir(root).absoluteFilePath(ir::filename)<<QDir(root).absoluteFilePath(filename);
+        for(const auto& source:doc.at("sources")) {
+            const auto name=str(source.at("path").get<std::string>());
+            if(name=="ut_gui_config.json")continue;
+            const auto file=QDir::cleanPath(QDir(root).absoluteFilePath(name));
+            watchedFiles<<file;
+        }
+        watchedFiles.removeDuplicates();
+        for(const auto& file:watchedFiles)watchedDirs<<QFileInfo(file).absolutePath();
+        watchedDirs.removeDuplicates();
+        armSources();
+        watchDebounce.setSingleShot(true);watchDebounce.setInterval(120);
+        connect(&sources,&QFileSystemWatcher::fileChanged,this,[this]{watchDebounce.start();});
+        connect(&sources,&QFileSystemWatcher::directoryChanged,this,[this]{watchDebounce.start();});
+        connect(&watchDebounce,&QTimer::timeout,this,[this]{
+            if(staleProject)return;
+            // A watch notification only prompts a fresh exact read. An
+            // equal-byte save or our own table save does not revoke proof.
+            if(currentInputs())armSources();
+        });
     }
     void bindOutput() {
         for(int i=0;i<grid->columnCount();++i)
@@ -117,85 +183,154 @@ class Editor final : public QDialog {
             }
         }
     }
-    void checkProject() const {
-        if(sha256_file(path/ir::filename)!=irSha)
-            throw std::runtime_error("工程已改变，请重新打开输入与期望");
+    void checkProject(ProjectTree& tree) const {
+        const auto raw=tree.bytes(ir::filename);
+        if(!raw||sha256(*raw)!=irSha)
+            throw std::runtime_error("svut.project.json 已改变（接口、位宽或参数可能不同）");
+        // Same strict canonical source guard as the actual backend. Do
+        // not start version probes, writes or DUT on already stale input.
+        ir::check_editor_sources(tree,doc,false);
+        tree.verify();
+    }
+    bool currentInputs(ProjectTree& tree) {
+        if(staleProject){showStatus(staleReason);return false;}
+        try {
+            checkProject(tree);
+            if(tree.bytes(filename)!=original)
+                throw std::runtime_error("svut.table.json 已被外部修改，已阻止覆盖或沿用旧表格");
+            tree.verify();
+            return true;
+        }catch(const std::exception& e){projectChanged(QString::fromUtf8(e.what()));return false;}
+    }
+    bool currentInputs(){
+        try {ProjectTree tree(path);return currentInputs(tree);}
+        catch(const std::exception& e){projectChanged(QString::fromUtf8(e.what()));return false;}
     }
     void prepare(bool persist) {
+        if(running)return;
         try {
-            checkProject();
+            ProjectTree tree(path);
+            if(!currentInputs(tree))return;
             auto table=capture();
             const auto plan=table_check::compile(doc,table);
             const auto bytes=table.dump(2)+"\n";
             if(bytes.size()>4*1024*1024) throw std::runtime_error("表格超过 4 MiB，请减少行数");
             if(persist){
-                ProjectTree tree(path);
-                if(tree.bytes(filename)!=original || !tree.bytes(ir::filename) ||
-                   sha256(*tree.bytes(ir::filename))!=irSha)
-                    throw std::runtime_error("文件已被外部修改，已阻止覆盖。请重新打开。");
+                // A valid typed table and unchanged original files are
+                // both required before the only persistent write.
+                if(!currentInputs(tree))return;
                 tree.set(filename,bytes);
                 tree.commit(false);
                 original=bytes;
                 changed=false;
+                armSources();
             }
             snapshot=QString::fromStdString(bytes);
             snapshotSha=sha256(bytes);
-            run->setEnabled(true);
-            status->setText(QString("%1 · %2 拍输入，%3 笔有效，%4 个必检字段 · 输入拍 + %5 比较")
+            snapshotRequired=plan.required;snapshotMasks=plan.masks;
+            showStatus(QString("%1 · %2 拍输入，%3 笔有效，%4 个必检字段 · 输入拍 + %5 比较%6")
                 .arg(persist?"已保存 svut.table.json":"预览就绪").arg(grid->rowCount()-1)
-                .arg(plan.required).arg(plan.masks.size()).arg(delay->value()));
+                .arg(plan.required).arg(plan.masks.size()).arg(delay->value())
+                .arg(repairTools?" · 工具未核对，请先修复路径":QString{}));
+            refreshButtons();
         } catch(const std::exception& e){
-            snapshot.clear();
-            run->setEnabled(false);
-            status->setText(QString::fromUtf8(e.what()));
+            revoke(QString::fromUtf8(e.what()));
         }
     }
-    void setRunning(bool active) {
-        running=active;
-        for(auto* widget:controls) widget->setEnabled(!active);
-        run->setEnabled(!active && !snapshot.isEmpty());
+    void setRunning(bool active) {running=active;refreshButtons();}
+    QString cliPath() const {
+        auto cli=QCoreApplication::applicationDirPath()+"/svut";
+#ifdef Q_OS_WIN
+        cli+=".exe";
+#endif
+        return cli;
+    }
+    void probeTools(){
+        if(running||!repairTools||!currentInputs())return;
+        if(!QFileInfo(cliPath()).isExecutable()){revoke("找不到同目录的 svut，未核对工具。");return;}
+        probing=true;setRunning(true);
+        showStatus("正在实际核对当前 Icarus / vvp 工具；未启动 DUT。");
+        process.setProcessEnvironment(studioRunEnvironment());
+        process.start(cliPath(),QStringList{"backend","probe"}+tools->arguments());
     }
     void launch() {
-        if(running || snapshot.isEmpty()) return;
+        if(running||snapshot.isEmpty()||repairTools||!currentInputs())return;
         try {
-            checkProject();
+            if(sha256(capture().dump(2)+"\n")!=snapshotSha||!snapshotRequired||snapshotMasks.empty())
+                throw std::runtime_error("表格输入已改变或功能检查无效，请重新预览");
+            if(!QFileInfo(cliPath()).isExecutable())throw std::runtime_error("找不到同目录的 svut 可执行文件");
             if(!scratch.isValid()) throw std::runtime_error("无法创建临时目录");
             const auto file=scratch.filePath("inputs.json");
             QSaveFile f(file);
             const auto bytes=snapshot.toUtf8();
             if(!f.open(QIODevice::WriteOnly)||f.write(bytes)!=bytes.size()||!f.commit())
                 throw std::runtime_error("无法写入临时表格");
-            auto cli=QCoreApplication::applicationDirPath()+"/svut";
-#ifdef Q_OS_WIN
-            cli+=".exe";
-#endif
-            setRunning(true);
-            status->setText("正在编译并检查当前表格…");
-            process.start(cli,{"backend","quick",root,"--profile","table","--table",file});
-        } catch(const std::exception& e) {status->setText(QString::fromUtf8(e.what()));}
+            probing=false;setRunning(true);
+            showStatus("正在编译并检查当前表格…");
+            process.setProcessEnvironment(studioRunEnvironment());
+            process.start(cliPath(),QStringList{"backend","quick",root,"--profile","table","--table",file}+tools->arguments());
+        } catch(const std::exception& e) {revoke(QString::fromUtf8(e.what()));}
     }
     void finish(int code,QProcess::ExitStatus exit) {
+        const auto wasProbe=probing;probing=false;
+        const auto data=process.readAllStandardOutput();
+        const auto error=process.readAllStandardError();
         setRunning(false);
+        if(!currentInputs())return;
         try {
-            checkProject();
-            auto data=process.readAllStandardOutput();
-            if(exit!=QProcess::NormalExit || data.isEmpty()) throw std::runtime_error("轻跑进程异常，未取得结果");
+            if(exit!=QProcess::NormalExit||data.isEmpty())
+                throw std::runtime_error(("轻跑进程异常，未取得结果。"+QString::fromUtf8(error)).toStdString());
             const auto r=ir::parse(data.toStdString(),"table run");
-            if(r.contains("error")) throw std::runtime_error(r.at("error").get<std::string>());
+            if(wasProbe){
+                const bool valid=r.at("schema")=="svut.backend.probe.v1"&&r.at("execution")=="NOT_STARTED"&&
+                    r.at("formal_signoff")==false;
+                const bool ready=valid&&code==0&&r.at("ready")==true&&r.at("backend").at("qualification")=="LIMITED";
+                repairTools=!ready;
+                revoke(ready?"当前工具路径已实际核对，尚未运行 DUT；请重新预览表格后运行。":
+                    "工具未就绪，尚未启动 DUT · "+(valid?str(r.at("reason").get<std::string>()):QString("核对证据异常")));
+                return;
+            }
+            if(r.at("schema")!="svut.backend.quick.v1"||r.at("profile")!="table")
+                throw std::runtime_error("不是本次表格轻跑结果");
             const auto& j=r.at("judgment");
-            if(r.at("profile")!="table" || r.at("table").at("sha256")!=snapshotSha ||
-               r.at("project").at("ir_sha256")!=irSha || j.at("formal_pass")!=false ||
-               j.at("qualification")!="LIMITED" || (code==0)!=j.at("smoke_pass").get<bool>())
+            if(j.at("execution")=="NOT_STARTED"&&!r.at("backend").value("verified_executable",false)){
+                repairTools=true;
+                revoke("开源工具未就绪 · 尚未启动 DUT；选择当前工具路径并重新核对。\n"+
+                    str(r.value("error",j.value("reason",std::string{}))));
+                return;
+            }
+            if(r.contains("error"))throw std::runtime_error(r.at("error").get<std::string>());
+            if(r.at("table").at("sha256")!=snapshotSha||r.at("table").at("binding")!=spec.binding||
+               r.at("table").at("required_per_field")!=snapshotRequired||
+               r.at("table").at("masks")!=Json(snapshotMasks)||
+               r.at("project").at("ir_sha256")!=irSha||
+               r.at("project").at("id")!=doc.at("project_id")||
+               r.at("log_sha256")!=sha256(r.at("log").get<std::string>())||
+               j.at("formal_pass")!=false||j.at("qualification")!="LIMITED"||
+               (code==0)!=j.at("smoke_pass").get<bool>())
                 throw std::runtime_error("结果与本次表格、工程或验证资格不匹配");
             const auto& audit=r.at("audit");
-            int required=0,checked=0;
+            int required=0,checked=0,missed=0,diff=0,unknown=0;
+            auto expected=snapshotMasks;
+            bool inventory=true;
             for(const auto& field:audit.at("obligations")) {
-                required+=field.at("required").get<int>();
-                checked+=field.at("checked").get<int>();
+                const auto it=expected.find(field.at("field").get<std::string>());
+                if(it==expected.end()||field.at("required")!=snapshotRequired||field.at("mask")!=it->second||
+                   field.at("channel")!="quick"||field.at("beat")!=0||field.at("unreached")!=0||field.at("waived")!=0)
+                    inventory=false;
+                else expected.erase(it);
+                required+=field.at("required").get<int>();checked+=field.at("checked").get<int>();
+                missed+=field.at("missed").get<int>();diff+=field.at("diff").get<int>();unknown+=field.at("unknown").get<int>();
             }
-            if(code==0 && (!required || required!=checked || audit.at("verdict")!="COMPLETE"))
+            if(code==0&&(!snapshotRequired||!required||required!=checked||missed||diff||unknown||
+                         !inventory||!expected.empty()||audit.at("verdict")!="COMPLETE"||r.at("actual_level")!="L1"||
+                         audit.value("backend_scope",std::string{})!="L1_LIGHTWEIGHT"||
+                         !r.at("backend").value("verified_executable",false)||
+                         j.at("execution")!="SUCCESS"||j.at("audit")!="COMPLETE"||j.at("status")!="SMOKE_PASS"||
+                         j.at("staleness").at("state")!="CURRENT"||!j.at("staleness").at("reasons").empty()))
                 throw std::runtime_error("未完成有效检查");
-            auto text=QString("%1 · 应检 %2，已检 %3").arg(code==0?"表格冒烟通过":"未通过").arg(required).arg(checked);
+            auto text=QString("%1 · 应检 %2，已检 %3 · 差异 %4，漏检 %5，未知 %6")
+                .arg(code==0?"表格冒烟通过":"未通过").arg(required).arg(checked).arg(diff).arg(missed).arg(unknown);
             const auto& issue=audit.at("first_issue");
             if(!issue.is_null()){
                 text+=QString("\n首错 · 事务 %1 · 拍 %2 · %3 · %4 · 期望 %5，实测 %6")
@@ -205,8 +340,8 @@ class Editor final : public QDialog {
                 int input=str(issue.at("cycle")).toInt(&ok)-delay->value();
                 if(ok && input>=0 && input+1<grid->rowCount()) grid->selectRow(input+1);
             } else if(code!=0) text+=" · "+str(j.at("reason"));
-            status->setText(text);
-        } catch(const std::exception& e){status->setText("未核验 · "+QString::fromUtf8(e.what()));}
+            showStatus(text);
+        } catch(const std::exception& e){revoke("未核验 · "+QString::fromUtf8(e.what()));}
     }
     void reject() override {
         if(running) return;
@@ -217,8 +352,16 @@ class Editor final : public QDialog {
 public:
     Editor(QWidget* parent,const QString& project)
         :QDialog(parent),root(project),path(sv::path_from_utf8(project.toStdString())),
-         irSha(sha256_file(path/ir::filename)),doc(ir::load(path)),spec(table_check::layout(doc)) {
-        checkProject();
+         irRaw(openIr(path)),irSha(sha256(irRaw)),doc(ir::parse(irRaw,ir::filename)),spec(table_check::layout(doc)) {
+        ProjectTree tree(path);
+        const auto raw=tree.bytes(ir::filename);
+        if(!raw||sha256(*raw)!=irSha)throw std::runtime_error("工程已改变，请重新打开输入与期望");
+        original=tree.bytes(filename);tree.verify();
+        // A saved table with an obsolete binding must explain that exact
+        // interface/width mismatch before showing any editor. Still verify
+        // all actual source bytes before opening even a compatible table.
+        if(original)table_check::compile(doc,ir::parse(*original,filename));
+        checkProject(tree);
         setObjectName("tableCheckDialog");
         setWindowTitle("输入与期望 · 固定延迟");
         resize(740,480);
@@ -272,19 +415,20 @@ public:
             if(!combo->count()) throw std::runtime_error("请使用具有一位输入有效和输出有效端口的固定延迟工程");
             combo->setCurrentIndex(combo->count()==1?0:combo->findText(combo==request?"in_valid":"out_valid"));
         }
-        ProjectTree tree(path);
-        original=tree.bytes(filename);
         if(original) restore(ir::parse(*original,filename));
         else for(int i=0;i<4;++i) addRow();
         bindOutput();
         status->setTextFormat(Qt::PlainText);
         status->setObjectName("tableStatus");
         status->setWordWrap(true);
-        status->setText(original?"已读取 svut.table.json，请核对后预览。":"填写后预览，确认比较范围。");
+        showStatus(original?"已读取 svut.table.json，请核对后预览。":"填写后预览，确认比较范围。");
         outer->addWidget(status);
         auto* scope=new QLabel("Icarus 12 · L1 LIMITED · 仅检查表格与输出有效时序，不作正式签核");
         scope->setWordWrap(true);
         outer->addWidget(scope);
+        // Reuse the same explicit local tool repair UI as other L1 routes.
+        // It is absent from the ordinary workflow unless a tool probe fails.
+        tools=new IcarusToolsPane("tableCheck",this);tools->hide();outer->addWidget(tools);
         auto* actions=new QHBoxLayout;
         outer->addLayout(actions);
         auto button=[&](const char* id,const char* title){
@@ -316,10 +460,14 @@ public:
         connect(preview,&QPushButton::clicked,this,[this]{prepare(false);});
         connect(save,&QPushButton::clicked,this,[this]{prepare(true);});
         connect(run,&QPushButton::clicked,this,[this]{launch();});
+        connect(tools->recheck,&QPushButton::clicked,this,[this]{probeTools();});
+        for(auto* edit:{tools->compiler,tools->runtime})
+            connect(edit,&QLineEdit::textChanged,this,[this]{if(repairTools)revoke("工具路径已变更，请重新核对；不沿用旧结果。");});
         connect(&process,&QProcess::finished,this,&Editor::finish);
         connect(&process,&QProcess::errorOccurred,this,[this](QProcess::ProcessError error){
-            if(error==QProcess::FailedToStart){setRunning(false);status->setText("找不到同目录的 svut 可执行文件");}
+            if(error==QProcess::FailedToStart){probing=false;setRunning(false);revoke("找不到同目录的 svut 可执行文件");}
         });
+        watchSources();
     }
 };
 }

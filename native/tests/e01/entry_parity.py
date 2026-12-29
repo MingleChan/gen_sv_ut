@@ -33,6 +33,7 @@ with tempfile.TemporaryDirectory() as temp:
         if qa.returncode!=int(expected!='COMPLETE'):errs.append('legacy CLI rc')
         if hr.returncode or h!=j:errs.append('HTML vs CLI: '+str([k for k in set(h)|set(j) if h.get(k)!=j.get(k)]))
         if rg.returncode!=int(not j['formal_pass']):errs.append('CI aggregation rc')
+        if j.get('formal_pass') or j.get('qualification')=='FULL' or j.get('status')=='PASS':errs.append('detached/writable fixture acquired formal authority')
         side=logs/'judgment_caseA_9.json'
         if not side.exists():errs.append('missing actual CI artifact')
         else:

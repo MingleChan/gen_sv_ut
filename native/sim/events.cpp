@@ -12,7 +12,9 @@
 #ifndef _WIN32
 #include <sys/stat.h>
 #else
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <windows.h>
 #endif
 namespace svut::events {
@@ -65,8 +67,12 @@ Json summary_json(const Summary& s) {
 struct Identity {
     bool operator==(const Identity&) const = default;
     std::uint64_t device=0, inode=0, size=0;
+#ifdef _WIN32
+    // Obtain all times from the same open handle. LastWriteTime alone
+    // permits rewriting equal-length bytes then resetting their mtime.
+    std::int64_t modified=0, changed=0;
+#else
     std::filesystem::file_time_type modified;
-#ifndef _WIN32
     std::int64_t changed=0, changed_ns=0;
 #endif
 };
@@ -78,11 +84,23 @@ Identity identity(const std::filesystem::path& path) {
                        nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
     if (h==INVALID_HANDLE_VALUE) throw std::runtime_error("cannot identify event log");
     BY_HANDLE_FILE_INFORMATION info{};
-    const bool ok=GetFileInformationByHandle(h,&info);
+    FILE_BASIC_INFO basic{};
+    const bool ok=GetFileInformationByHandle(h,&info) &&
+        GetFileInformationByHandleEx(h,FileBasicInfo,&basic,sizeof(basic));
     CloseHandle(h);
-    if (!ok) throw std::runtime_error("cannot identify event log");
+    const auto lastWrite=(std::uint64_t(info.ftLastWriteTime.dwHighDateTime)<<32)|
+        info.ftLastWriteTime.dwLowDateTime;
+    // Unsupported filesystem metadata is not proof that the same parent
+    // manifest or original raw log remains unchanged.
+    if (!ok || basic.ChangeTime.QuadPart<=0 || basic.LastWriteTime.QuadPart<=0 ||
+        lastWrite!=static_cast<std::uint64_t>(basic.LastWriteTime.QuadPart) ||
+        (info.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY))
+        throw std::runtime_error("cannot verify event log change time");
     id.device=info.dwVolumeSerialNumber;
     id.inode=(std::uint64_t(info.nFileIndexHigh)<<32)|info.nFileIndexLow;
+    id.size=(std::uint64_t(info.nFileSizeHigh)<<32)|info.nFileSizeLow;
+    id.modified=basic.LastWriteTime.QuadPart;
+    id.changed=basic.ChangeTime.QuadPart;
 #else
     struct stat st{};
     if (::stat(path.c_str(),&st)) throw std::runtime_error("cannot identify event log");
@@ -92,16 +110,19 @@ Identity identity(const std::filesystem::path& path) {
 #else
     id.changed=st.st_ctim.tv_sec; id.changed_ns=st.st_ctim.tv_nsec;
 #endif
-#endif
     id.size=std::filesystem::file_size(path);
     id.modified=std::filesystem::last_write_time(path);
+#endif
     return id;
 }
 string identity_key(const Identity& stamp) {
     auto out=std::to_string(stamp.device)+":"+std::to_string(stamp.inode)+":"+
-        std::to_string(stamp.size)+":"+std::to_string(stamp.modified.time_since_epoch().count());
-#ifndef _WIN32
-    out+=":"+std::to_string(stamp.changed)+":"+std::to_string(stamp.changed_ns);
+        std::to_string(stamp.size)+":";
+#ifdef _WIN32
+    out+=std::to_string(stamp.modified)+":"+std::to_string(stamp.changed);
+#else
+    out+=std::to_string(stamp.modified.time_since_epoch().count())+
+        ":"+std::to_string(stamp.changed)+":"+std::to_string(stamp.changed_ns);
 #endif
     return out;
 }

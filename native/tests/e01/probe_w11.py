@@ -13,7 +13,7 @@ E='[SVUT_FIELDS_END_V1] COUNT=1'
 P='  [TB_TOP] SIMULATION PASS  |  DUT: demo_alu  |  TIME: 100'
 flow='[FLOW_ISSUE] KIND=GAP CYCLE=2 EPOCH=0 SEQ=1'; sva='[SVA][a_no_xz_result] bad'
 tests=[
-('control',[F,E,P],{'COMPLETE'},0,False),
+('control-without-site-authority',[F,E,P],{'COMPLETE'},0,True),
 ('bare',[P],{'UNVERIFIED'},0,True),('missing-trailer',[F,P],{'UNVERIFIED'},0,True),
 ('missed',[F.replace('CHECKED=1 MISSED=0','CHECKED=0 MISSED=1'),E,P],{'INCOMPLETE'},0,True),
 ('unknown',[F.replace('UNKNOWN=0','UNKNOWN=1'),E,P],{'FAIL'},0,True),
@@ -61,13 +61,13 @@ def run_all(tmp):
         if verdict not in expected or a.returncode!=int(verdict!='COMPLETE'): record['errors'].append('standalone audit mismatch')
         if not row or h.returncode: record['errors'].append('no real HTML result')
         if notpass and (state=='PASS' or r.returncode==0): record['errors'].append('native regression accepted negative')
-        if notpass and row and len(row)>2 and row[2]=='PASS': record['errors'].append('HTML advertises PASS as task verdict')
+        if notpass and row and len(row)>2 and row[2].startswith('PASS'): record['errors'].append('HTML advertises PASS as task verdict')
         if record['errors']:failures.append(name)
         records.append(record)
     wd=tmp/'stale-summary';wd.mkdir();(wd/'regress_summary.log').write_text('  caseA SEED=9 : PASS\n')
     h=run(wd,'uvs','report','.');rows=checked_html(wd/'report.html')
     row=next((row for row in rows or [] if row and row[0]=='caseA'),None)
-    error = ['HTML promoted stale summary with missing task log'] if row and len(row)>2 and row[2]=='PASS' else []
+    error = ['HTML promoted stale summary with missing task log'] if row and len(row)>2 and row[2].startswith('PASS') else []
     if not row and h.returncode==0:error.append('silently removed missing-evidence task')
     if error:failures.append('stale-summary')
     records.append(dict(case='stale-summary',report_rc=h.returncode,report_row=row,errors=error))

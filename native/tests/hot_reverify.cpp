@@ -128,7 +128,10 @@ chmod +x uvsim
     run->findChild<QLineEdit*>("seed")->setText("00041");run->findChild<QLineEdit*>("count")->setText("17");
     CHECK(wait([&]{return start->isVisible()&&start->isEnabled();})&&click(start));
     CHECK(wait([&]{return !window.loading()&&!readRunHistory(project).entries.isEmpty();},15000));
-    const auto first=readRunHistory(project).entries.first();CHECK(first.summary.judgment&&first.summary.judgment->audit=="FAIL");
+    const auto first=readRunHistory(project).entries.first();
+    CHECK(first.summary.judgment&&first.summary.judgment->audit=="FAIL"&&
+          first.summary.judgment->context.qualification=="LIMITED"&&!first.summary.judgment->formal_pass()&&
+          !first.summary.judgment->smoke_pass());
     CHECK(first.summary.request.seed=="00041"&&first.summary.request.transactions=="17");
     const auto oldPath=proofPath(project,first);const auto oldBytes=read(oldPath);
     CHECK(!oldBytes.isEmpty()&&oldBytes.contains("KIND=DIFF"));
@@ -194,7 +197,9 @@ chmod +x uvsim
     if(!shots.isEmpty())CHECK(window.grab().save(shots+"/hot-comparison.png"));
     const auto child=readRunHistory(project).entries.first();CHECK(child.summary.request.parentRun==first.summary.request.runId);
     CHECK(child.summary.request.seed=="00041"&&child.summary.request.transactions=="17");
-    CHECK(child.summary.judgment&&child.summary.judgment->audit=="COMPLETE");
+    CHECK(child.summary.judgment&&child.summary.judgment->audit=="COMPLETE"&&
+          child.summary.judgment->context.qualification=="LIMITED"&&!child.summary.judgment->formal_pass()&&
+          !child.summary.judgment->smoke_pass()&&child.summary.counts.passed==0&&child.summary.counts.unchecked==1);
     CHECK(read(oldPath)==oldBytes&&proofPath(project,child)!=oldPath);
     CHECK(read(tmp.filePath("trace"))=="compile\nsim tc_sanity 00041 17\ncompile\nsim tc_sanity 00041 17\n");
     CHECK(!child.trustIdentity.value("verified",false)); // stale IR not silently promoted

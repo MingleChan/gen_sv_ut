@@ -15,12 +15,14 @@ int main(){
         auto result=judge::evaluate(raw,ctx);
         if(result.formal_pass()||result.audit!="INVALID")throw std::runtime_error("missing entire auxiliary evidence gave PASS");
         raw.auxiliary_receipts.push_back({id,"SRAM",10,1,1,0,0,0,1,1});
-        if(!judge::evaluate(raw,ctx).formal_pass())throw std::runtime_error("matching expected witness rejected");
+        const auto matched=judge::evaluate(raw,ctx);
+        if(matched.audit!="COMPLETE"||matched.formal_pass()||matched.context.qualification!="LIMITED")
+            throw std::runtime_error("matching expected witness rejected or unapproved authority acquired");
         raw.auxiliary_receipts[0].kind="SINK";
-        if(judge::evaluate(raw,ctx).formal_pass())throw std::runtime_error("wrong kind accepted");
+        if(judge::evaluate(raw,ctx).audit!="INVALID")throw std::runtime_error("wrong kind accepted");
         raw.auxiliary_receipts[0].kind="SRAM";
         raw.auxiliary_receipts.push_back({"p10_222222222222222222222222","SRAM"});
-        if(judge::evaluate(raw,ctx).formal_pass())throw std::runtime_error("foreign witness accepted");
+        if(judge::evaluate(raw,ctx).audit!="INVALID")throw std::runtime_error("foreign witness accepted");
         std::cout<<"auxiliary context PASS\n";
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

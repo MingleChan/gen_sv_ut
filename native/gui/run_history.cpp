@@ -88,6 +88,7 @@ QString stateName(TaskState state) {
     case TaskState::Error:return "ERROR";
     case TaskState::Timeout:return "TIMEOUT";
     case TaskState::Unchecked:return "UNCHECKED";
+    case TaskState::SmokePassed:return "SMOKE_PASS";
     case TaskState::Stopped:return "STOPPED";
     case TaskState::Cancelled:return "CANCELLED";
     case TaskState::Unknown:return "UNKNOWN";
@@ -97,7 +98,7 @@ QString stateName(TaskState state) {
 }
 std::optional<TaskState> stateFrom(const QString& s) {
     for (const auto state:{TaskState::Queued,TaskState::Started,TaskState::Passed,TaskState::Failed,
-             TaskState::Error,TaskState::Timeout,TaskState::Unchecked,TaskState::Stopped,
+             TaskState::Error,TaskState::Timeout,TaskState::Unchecked,TaskState::SmokePassed,TaskState::Stopped,
              TaskState::Cancelled,TaskState::Unknown,TaskState::Conflict})
         if (s==stateName(state)) return state;
     return {};
@@ -118,7 +119,8 @@ RunCounts countRows(const QList<RunTask>& tasks) {
         case TaskState::Failed:
         case TaskState::Error:
         case TaskState::Timeout:
-        case TaskState::Unchecked:++count.unpassed;++count.completed; break;
+        case TaskState::Unchecked:
+        case TaskState::SmokePassed:++count.unpassed;++count.completed; break;
         case TaskState::Stopped:  ++count.stopped; break;
         case TaskState::Cancelled:++count.cancelled; break;
         case TaskState::Started:  ++count.running; break;
@@ -126,6 +128,7 @@ RunCounts countRows(const QList<RunTask>& tasks) {
         case TaskState::Conflict:
         case TaskState::Unknown:  ++count.unknown; break;
         }
+        adjustDetailedRunCounts(count,item.state,1);
     }
     return count;
 }
@@ -197,12 +200,19 @@ QJsonObject proofMap(const QHash<QString,QByteArray>& map) {
 QJsonObject serialize(const RunHistoryEntry& e) {
     const auto& s=e.summary;
     const auto& r=s.request;
-    const auto& c=s.counts;
+    const auto& c=s.recordedCounts?*s.recordedCounts:s.counts;
     QJsonArray pairs;
+    // Serialize original claims for history/triage, not the effective cap.
+    // New runs have no recorded fields and serialize their actual judgment.
+    auto jsonValue=[](const std::optional<nlohmann::json>& recorded,const std::optional<judge::Outcome>& actual){
+        if(recorded)return QJsonValue(QJsonDocument::fromJson(QByteArray::fromStdString(recorded->dump())).object());
+        if(actual)return QJsonValue(QJsonDocument::fromJson(QByteArray::fromStdString(actual->original_json())).object());
+        return QJsonValue();
+    };
     for (const auto& p:s.tasks) {
-        QJsonObject item{{"testcase",p.pair.first},{"seed",p.pair.second},{"status",stateName(p.state)},
+        QJsonObject item{{"testcase",p.pair.first},{"seed",p.pair.second},{"status",stateName(p.recordedState.value_or(p.state))},
                          {"started",p.started},{"evidenceSources",int(p.evidenceSources)}};
-        if(p.judgment) item["judgment"]=QJsonDocument::fromJson(QByteArray::fromStdString(p.judgment->json())).object();
+        if(p.recordedJudgment||p.judgment) item["judgment"]=jsonValue(p.recordedJudgment,p.judgment);
         pairs.append(item);
     }
     const auto dir=e.proof.directory;
@@ -212,7 +222,7 @@ QJsonObject serialize(const RunHistoryEntry& e) {
         {"requestedJobs",r.requestedJobs},{"effectiveJobs",r.effectiveJobs},
         {"authoritativeEvents",r.authoritativeEvents},{"elapsedMs",s.elapsedMs},{"exitCode",e.exitCode},
         {"processDisposition",int(s.process)},{"reason",s.reason},
-        {"judgment",s.judgment?QJsonValue(QJsonDocument::fromJson(QByteArray::fromStdString(s.judgment->json())).object()):QJsonValue()},
+        {"judgment",jsonValue(s.recordedJudgment,s.judgment)},
         {"applicable",c.applicable},{"collected",c.collected},
         {"total",c.tasks},{"completed",c.completed},{"passed",c.passed},{"unpassed",c.unpassed},
         {"stopped",c.stopped},{"cancelled",c.cancelled},{"unknown",c.unknown},
@@ -231,6 +241,21 @@ QJsonObject serialize(const RunHistoryEntry& e) {
         const auto bytes=QByteArray::fromStdString(it.value().dump());
         if(bytes.size()<=4096 && e.proof.logs.value(it.key()).size()==32)
             jumpSources.insert(it.key(),QJsonDocument::fromJson(bytes).object());
+    }
+    if(r.regressionPolicy) {
+        const auto key=sim::regression_policy_key(*r.regressionPolicy);
+        object["regressionPolicy"]=QString::fromLatin1(key.data(),qsizetype(key.size()));
+        // Keep original counts for persisted history. Derive detail from
+        // exact recorded rows so legacy/manual test snapshots cannot invent
+        // a six-bin split for an aggregate-only historical result.
+        auto detailed=s.tasks;
+        for(auto& task:detailed)if(task.recordedState)task.state=*task.recordedState;
+        const auto bins=countRows(detailed);
+        object["smokePassed"]=bins.smokePassed;
+        object["failed"]=bins.failed;
+        object["errored"]=bins.errored;
+        object["timedOut"]=bins.timedOut;
+        object["unchecked"]=bins.unchecked;
     }
     if(!jumpSources.isEmpty()) object["waveJumpSources"]=jumpSources;
     if(trust::valid_run(e.trustIdentity,r.runId.toStdString()))
@@ -289,6 +314,13 @@ std::optional<RunHistoryEntry> decode(const QJsonObject& doc,QString& error) {
     const auto kind=version==1?std::optional<RunKind>(legacyKind(r.target)):kindFrom(bounded(doc,"kind",32));
     if (!kind) {error="运行类型不合法";return {};}
     r.kind=*kind;
+    if(doc.contains("regressionPolicy")){
+        if(r.kind!=RunKind::Regression||!doc.value("regressionPolicy").isString()){
+            error="回归判定策略不合法";return {};
+        }
+        r.regressionPolicy=sim::parse_regression_policy(doc.value("regressionPolicy").toString().toStdString());
+        if(!r.regressionPolicy){error="回归判定策略不合法";return {};}
+    }
     r.testcase=bounded(doc,"testcase",20000);
     r.seed=bounded(doc,"seed",20000);
     r.transactions=bounded(doc,"transactions",32);
@@ -347,8 +379,19 @@ std::optional<RunHistoryEntry> decode(const QJsonObject& doc,QString& error) {
             if(o.value("judgment").isObject()) {
                 try {
                     const auto raw=QJsonDocument(o.value("judgment").toObject()).toJson(QJsonDocument::Compact);
-                    s.tasks.last().judgment=judge::outcome_from_json(nlohmann::json::parse(raw.constData(),raw.constData()+raw.size()));
+                    auto original=nlohmann::json::parse(raw.constData(),raw.constData()+raw.size());
+                    s.tasks.last().judgment=judge::outcome_from_json(original);
+                    s.tasks.last().recordedJudgment=std::move(original);
                 } catch(const std::exception&) {error="任务判定证据不一致";return {};}
+            }
+            if(r.regressionPolicy&&(*state==TaskState::Passed||*state==TaskState::SmokePassed)){
+                const auto& archived=s.tasks.last().recordedJudgment;
+                // A v3 positive row must include its corresponding original
+                // machine judgment; a self-consistent count alone is not even
+                // a valid declared historical positive outcome.
+                if(!archived||archived->value("status","")!=stateName(*state).toStdString()){
+                    error="回归通过记录与逐任务判定不一致";return {};
+                }
             }
             r.pairs.append(pair);
         }
@@ -363,7 +406,9 @@ std::optional<RunHistoryEntry> decode(const QJsonObject& doc,QString& error) {
     if(doc.value("judgment").isObject()) {
         try {
             const auto raw=QJsonDocument(doc.value("judgment").toObject()).toJson(QJsonDocument::Compact);
-            s.judgment=judge::outcome_from_json(nlohmann::json::parse(raw.constData(),raw.constData()+raw.size()));
+            auto original=nlohmann::json::parse(raw.constData(),raw.constData()+raw.size());
+            s.judgment=judge::outcome_from_json(original);
+            s.recordedJudgment=std::move(original);
         } catch(const std::exception&) {error="运行判定证据不一致";return {};}
     }
     s.counts=countRows(s.tasks);
@@ -404,7 +449,31 @@ std::optional<RunHistoryEntry> decode(const QJsonObject& doc,QString& error) {
                 s.reason="旧快照汇总与明细不一致，仅保留可核对的各项结果。";
         }
     }
+    if(r.regressionPolicy&&(doc.value("smokePassed").toInt(-1)!=c.smokePassed||
+        doc.value("failed").toInt(-1)!=c.failed||doc.value("errored").toInt(-1)!=c.errored||
+        doc.value("timedOut").toInt(-1)!=c.timedOut||doc.value("unchecked").toInt(-1)!=c.unchecked)){
+        error="六类回归摘要与任务明细不一致";return {};
+    }
     copyProof(doc,e,version);
+    s.historical=true;
+    s.recordedCounts=c;
+    // The writable history provides original labels, never live authority.
+    // Defer expensive raw-log revalidation to the selected task or explicit
+    // grouped audit. This keeps D08 history browsing bounded for 10k rows.
+    for(auto& task:s.tasks){
+        task.recordedState=task.state;
+        if(task.judgment&&!task.recordedJudgment)
+            task.recordedJudgment=nlohmann::json::parse(task.judgment->original_json());
+        if(task.state==TaskState::Passed || task.state==TaskState::SmokePassed){
+            const auto old=task.state;
+            if(old==TaskState::Passed){--c.passed;++c.unpassed;}
+            adjustDetailedRunCounts(c,old,-1);
+            task.state=TaskState::Unchecked;
+            adjustDetailedRunCounts(c,task.state,1);
+        }
+    }
+    // Legacy aggregate-only PASS has no original row/raw proof whatsoever.
+    if(c.passed>0){c.unchecked+=c.passed;c.unpassed+=c.passed;c.passed=0;}
     return e;
 }
 
@@ -578,7 +647,7 @@ nlohmann::json triageHistoryManifest(const RunHistoryEntry& entry) {
 
 bool persistRunHistory(const QString& root,RunHistoryEntry entry) {
     const auto canonical=canonicalProject(root);
-    if (canonical.isEmpty() || !idPattern.match(entry.summary.request.runId).hasMatch()) return false;
+    if (canonical.isEmpty() || entry.summary.historical || !idPattern.match(entry.summary.request.runId).hasMatch()) return false;
     const auto now=QDateTime::currentDateTimeUtc();
     entry.projectKey=projectKey(canonical);
     if (entry.at.isEmpty()) entry.at=now.toString(Qt::ISODateWithMs);
@@ -758,6 +827,36 @@ QString historyEventLogPath(const QString& root,const RunHistoryEntry& e,const R
     const QFileInfo info(path);
     return info.isFile() && !info.isSymLink() && info.canonicalFilePath()==path?path:QString();
 }
+
+std::optional<judge::Outcome> revalidateHistoryTask(const QString& root,const RunHistoryEntry& entry,
+        const RunPair& pair)try{
+    const auto task=std::find_if(entry.summary.tasks.cbegin(),entry.summary.tasks.cend(),
+        [&](const auto& item){return item.pair==pair;});
+    if(task==entry.summary.tasks.cend())return {};
+    const auto raw=historyEventLogPath(root,entry,pair);
+    const auto expected=entry.proof.logs.value(taskLog(entry.proof.directory,pair));
+    if(raw.isEmpty()||expected.size()!=32)return {};
+    const auto rawPath=sv::path_from_utf8(raw.toStdString());
+    const auto site=formal_authority::load_site();
+    judge::Outcome effective;
+    std::string actual;
+    if(entry.summary.request.kind==RunKind::Regression){
+        effective=judge::read_task(rawPath.parent_path(),pair.first.toStdString(),pair.second.toStdString(),
+            entry.summary.request.runId.toStdString(),&actual,nullptr,nullptr,&site);
+        if(task->recordedJudgment&&nlohmann::json::parse(effective.original_json())!=*task->recordedJudgment)
+            return {};
+    }else{
+        if(!task->judgment)return {};
+        const auto snap=judge::read_log(rawPath);
+        actual=snap.digest;
+        // Single/replay requires a fresh independently approved actual task
+        // binding to become FULL. A stored stream claim cannot mint one.
+        effective=judge::evaluate(snap.audit,task->judgment->context);
+    }
+    if(actual!=expected.toHex().toStdString()||
+       (effective.formal_pass()&&(!site.available()||!formal_authority::still_current(site))))return {};
+    return effective;
+}catch(const std::exception&){return {};}
 
 HistoryEvidence verifyHistoryEvidence(const QString& root,const RunHistoryEntry& e,
                                       const RunPair& pair,bool includeWave) {

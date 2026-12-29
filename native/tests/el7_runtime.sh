@@ -69,8 +69,14 @@ EOF
 chmod +x fake-compiler fake-make
 "$exe" uvs compile ./fake-compiler -filelist ../tb/tb.f
 "$exe" uvs compile ./fake-compiler -filelist ../tb/tb.f | grep -F 'reusing uvsim'
-"$exe" uvs regress ./fake-make log increment 2 "tc_a tc_b" "1 2" 0 0 100 "TEST_FAIL"
-grep -F 'Total=4, PASS=4, FAIL=0' log/regress_summary.log
+# The marker-only fake worker is not formal verification. It still
+# exercises the native process/log/coverage path on this old runtime.
+rc=0
+SVUT_SMOKE=1 "$exe" uvs regress ./fake-make log increment 2 "tc_a tc_b" "1 2" 0 0 100 "TEST_FAIL" || rc=$?
+test "$rc" = 1
+grep -F 'Total=4, PASS=0, SMOKE_PASS=0, UNCHECKED=4, FAIL=0, ERROR=0, TIMEOUT=0' log/regress_summary.log
+grep -F '"accepted": false' log/regress_policy.json
+grep -F '"policy": "strict"' log/regress_policy.json
 "$exe" uvs report log
 grep -q '50.00%' log/report.html
 echo "CentOS 7 native simulation smoke checks passed"

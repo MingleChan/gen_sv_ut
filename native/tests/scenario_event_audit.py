@@ -27,7 +27,8 @@ with tempfile.TemporaryDirectory() as d:
     p=subprocess.run([cli,"audit",log,"--json","--qualification","FULL"],capture_output=True,text=True)
     result=json.loads(p.stdout)
     assert result["verdict"]==expected,(expected,rows,result)
-    assert result["judgment"]["formal_pass"]==(expected=="COMPLETE"),result
+    assert not result["judgment"]["formal_pass"] and result["judgment"]["qualification"]!="FULL",result
+    assert result["judgment"]["audit"]==expected,result
     unbound=json.loads(subprocess.run([cli,"audit",log,"--json"],capture_output=True,text=True).stdout)
     assert unbound["verdict"]==expected and unbound["judgment"]["formal_pass"] is False,unbound
 print(f"{len(cases)} S05 raw receipt restrictions passed")

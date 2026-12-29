@@ -134,8 +134,22 @@ int main(int argc,char** argv) {
     CHECK(label("runHistoryCount")->text().contains("32 / 33") && label("runHistoryScope")->text().contains("跳过 1 条"));
     CHECK(click(btn("runHistoryMore")) && records->topLevelItemCount()==33);
     CHECK(label("runHistoryCount")->text().contains("33 / 33") && pick(records,0));
+    // The original legacy archive asserted 2000 PASS rows without site
+    // authority. Preserve the claim, but the actual current table cannot
+    // report them as verified successes. The sole declared failure remains
+    // the first-error target rather than 2000 downgraded positives.
+    const auto loaded=readRunHistory(a);
+    CHECK(!loaded.entries.isEmpty()&&loaded.entries.front().summary.request.runId==latest.summary.request.runId);
+    const auto& archived=loaded.entries.front().summary;
+    CHECK(archived.recordedCounts&&archived.recordedCounts->passed==2000&&archived.recordedCounts->unpassed==1&&
+          archived.counts.passed==0&&archived.counts.unpassed==2001&&archived.counts.unchecked==2000&&
+          archived.tasks.front().recordedState==TaskState::Passed&&archived.tasks.front().state==TaskState::Unchecked);
     CHECK(value(records,0,"用例数")=="1" && value(records,0,"任务数")=="2001" &&
-          value(records,0,"通过")=="2000" && value(records,0,"未通过")=="1" && value(records,0,"停止")=="0");
+          value(records,0,"通过")=="0" && value(records,0,"未通过")=="2001" && value(records,0,"停止")=="0");
+    // The current display explicitly distinguishes a historical formal-pass
+    // declaration from the unverified effective state; do not accept an
+    // ambiguous bare "通过" row or promote the old archive.
+    CHECK(value(tasks,0,"任务状态")==QStringLiteral("原判 正式通过 · 当前 未校验"));
     CHECK(tasks->topLevelItemCount()==2000 && label("runHistoryTaskCount")->text().contains("2000 / 2001"));
     auto* comparison=tree("historyComparison");
     CHECK(comparison && comparison->topLevelItemCount()==0);

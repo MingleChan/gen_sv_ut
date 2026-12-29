@@ -250,8 +250,17 @@ touch cancellation_failed
     if (child.request.kind!=svut::desktop::RunKind::Replay ||
         child.request.parentRun!=parent.summary.request.runId ||
         child.tasks.size()!=1 || child.tasks.first().pair!=svut::desktop::RunPair{"tc_sanity","101"} ||
-        child.counts.passed!=1 || child.counts.tasks!=1 || parentBytes()!=frozenParent) {
-        qWarning()<<"Replay snapshot must be a successful independent child"<<child.counts.passed<<child.counts.tasks;
+        child.counts.passed!=0 || child.counts.unchecked!=1 || child.counts.tasks!=1 ||
+        !child.judgment || child.judgment->audit!="COMPLETE" ||
+        child.judgment->context.execution!=svut::judge::Execution::Success ||
+        child.judgment->context.qualification!="LIMITED" || child.judgment->formal_pass() || child.judgment->smoke_pass() ||
+        child.tasks.first().state!=svut::desktop::TaskState::Unchecked ||
+        !child.tasks.first().judgment || child.tasks.first().judgment->formal_pass() ||
+        parentBytes()!=frozenParent) {
+        // This controlled make producer supplied valid raw checks, not a
+        // protected site authority. Preserve audit success and provenance,
+        // but the resulting replay must not acquire formal PASS.
+        qWarning()<<"Replay snapshot must be a completed diagnostic independent child"<<child.counts.passed<<child.counts.unchecked<<child.counts.tasks;
         return false;
     }
     // D10 full-file VCD must be captured on the actual finished child process,
@@ -494,6 +503,9 @@ int main(int argc,char** argv) {
 #ifdef Q_OS_UNIX
     qputenv("XDG_DATA_HOME",QFile::encodeName(data.path()));
     qputenv("XDG_CONFIG_HOME",QFile::encodeName(data.path()));
+    // Explicitly attempt the old local FULL request. A request is not
+    // site authority, and must never promote the synthetic fixture.
+    qputenv("SVUT_QUALIFICATION","FULL");qputenv("SVUT_SMOKE","0");qputenv("SVUT_STALE_REASON","");
 #endif
     QApplication app(argc,argv);
     QTemporaryDir tmp;
@@ -596,11 +608,23 @@ gui:
             }
             return n;
         };
-        if(targetCombo->isVisible()||!ux03_routes::runMode(panel,"comp")||targetCombo->currentText()!="comp"||
+        // The compact rail closes synchronously on mouse selection, but
+        // its splitter applies the resulting geometry in queued Qt layout
+        // events. Require a real visible Run viewport before clicking mode
+        // (instead of scrolling its briefly zero-width parent).
+        const auto visibleControl=[&](QPushButton* control){
+            return QTest::qWaitFor([&]{
+                if(panel->visibleRegion().isEmpty()||!control||!control->isVisible())return false;
+                for(auto* up=control->parentWidget();up;up=up->parentWidget())
+                    if(auto* scroll=qobject_cast<QScrollArea*>(up))scroll->ensureWidgetVisible(control,6,6);
+                return ux02_routes::hit(control,control->rect().center());
+            },2500);
+        };
+        if(targetCombo->isVisible()||!visibleControl(quickComp)||!ux03_routes::runMode(panel,"comp")||targetCombo->currentText()!="comp"||
            launches()!=1||!start->isVisible()||!start->text().contains("编译")||window.loading()||QFileInfo::exists(a+"/sim/launch-count")){
             qWarning()<<"only selected compile mode must offer one actual start, zero launches";return 1;
         }
-        if(!ux03_routes::runMode(panel,"all")||targetCombo->currentText()!="all"||launches()!=1
+        if(!visibleControl(panel->findChild<QPushButton*>("launchSingle"))||!ux03_routes::runMode(panel,"all")||targetCombo->currentText()!="all"||launches()!=1
             ||!start->text().contains("启动仿真")||!quickComp->isVisible()||window.loading()||QFileInfo::exists(a+"/sim/launch-count")){
             qWarning()<<"switch back to single mode, one launch action, zero processes";return 1;
         }

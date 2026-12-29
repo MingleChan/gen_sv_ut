@@ -287,9 +287,10 @@ void publish_decision(const fs::path& cwd,J result) {
     std::cout<<"[SVUT_CACHE_V1] "<<summary.dump()<<"\n";
     std::cout.flush();
 }
-void record_manifest(const fs::path& cwd,const J& manifest,const string& binary){
+void record_manifest(const fs::path& cwd,const J& manifest,const string& binary,const Args& observedCommand){
     if(!manifest_valid(manifest)||binary.empty())bad("cannot publish unproven compile manifest");
-    J record={{"schema","svut.cache.build.v1"},{"manifest",manifest},{"binary_id",binary}};
+    J record={{"schema","svut.cache.build.v1"},{"manifest",manifest},{"binary_id",binary},
+              {"observed_compile_argv",observedCommand}};
     record["proof_sha256"]=digest(record);
     auto data=record.dump(2)+"\n";if(data.size()>maxManifest)bad("compile dependency manifest exceeds evidence budget");
     atomic_write(cwd/manifestName,data);
@@ -381,6 +382,13 @@ int compile(const Args& command) {
         const auto checked=cache_inputs(cwd,command);
         const auto key=checked.at("key").get<string>();
         if(checked==result.at("current")&&native_cache_matches(cwd,key,result.at("current_binary_id").get<string>())){
+            // Preserve the original observed compiler argv on a verified
+            // HIT. A pre-v3 cache still reuses its binary, but does not claim
+            // exact original invocation material that it never recorded.
+            const auto saved=previous(cwd);
+            result["requested_compile_argv"]=command;
+            if(saved.state=="VALID"&&saved.data.contains("observed_compile_argv"))
+                result["observed_compile_argv"]=saved.data.at("observed_compile_argv");
             std::cout<<"UVS inputs unchanged, reusing uvsim\n";
             publish_decision(cwd,result);return 0;
         }
@@ -406,6 +414,8 @@ int compile(const Args& command) {
             fs::remove_all(covdir,ignored);
             fs::remove_all(covdir.parent_path()/".comp_base.cdb",ignored);
         }
+        result["observed_compile_argv"]=command;
+        result["requested_compile_argv"]=command;
         const int rc=execute(command);
         result["compile_exit_code"]=rc;
         if(rc){
@@ -422,7 +432,7 @@ int compile(const Args& command) {
             if(after.at("key")!=key)bad("Compilation inputs changed during build. Rebuild before simulation");
             // All three must agree; .uvs-key is last native compile commit
             // marker, S13 proof follows inside the same exclusive lock.
-            record_manifest(cwd,manifest,built);
+            record_manifest(cwd,manifest,built,command);
             if(!write_stamp(cwd,key,built))bad("Unable to publish compilation cache stamp");
             record_scenario_build(cwd,scenario,key,built);
             if(!native_cache_matches(cwd,key,built))bad("Published compilation cache proof did not verify");

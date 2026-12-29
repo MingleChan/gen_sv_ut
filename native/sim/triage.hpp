@@ -19,6 +19,10 @@ struct Task {
     State state=State::Unverified;
     Signature signature;
     std::string original_status, diagnostic;
+    // Set only after actual scoped raw/sidecar/manifest revalidation; used
+    // by the launcher for a diagnostic qualification cap and final per-task
+    // identity check without rescanning the entire group.
+    std::string qualification, raw_sha256, sidecar_sha256, run_manifest_sha256;
 };
 struct Index {
     Json context;

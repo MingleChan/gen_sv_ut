@@ -2,6 +2,7 @@
 #include "sim/sim.hpp"
 #include "third_party/json.hpp"
 #include <filesystem>
+#include <optional>
 
 namespace svut::backend {
 using Json=nlohmann::json;
@@ -9,6 +10,8 @@ using Json=nlohmann::json;
 // version and feature flags must match an observed profile, unknown stays null.
 Json declare(const std::string& name,const std::string& version,const sim::Args& flags);
 Json catalog();
+// Exact bounded observation only, never an authorization or run verdict.
+std::optional<std::string> observe_commercial_version(const std::filesystem::path&,const std::string& family);
 Json quick_preview(const sim::Args& args);
 Json quick_json(const sim::Args& args);
 // Internal, known U05 routes only. Not an arbitrary user harness/API and not

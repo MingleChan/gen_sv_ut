@@ -7,13 +7,14 @@
 #include <QString>
 #include <QStringView>
 #include "sim/judge.hpp"
+#include "sim/regression_policy.hpp"
 
 namespace svut::desktop {
 
 using RunPair=QPair<QString,QString>;
 
 enum class RunKind { Single, Regression, Replay, Tool };
-enum class TaskState { Queued, Started, Passed, Failed, Error, Timeout, Unchecked,
+enum class TaskState { Queued, Started, Passed, Failed, Error, Timeout, Unchecked, SmokePassed,
                        Stopped, Cancelled, Unknown, Conflict };
 enum class ProcessDisposition { Pending, Success, Nonzero, Crashed, LaunchFailed, Stopped, CompileFailed };
 
@@ -27,6 +28,9 @@ struct RunRequest {
     // require the shared judge including evidence availability.
     bool requireAudit=true;
     judge::Context auditContext;
+    // Absent only for legacy/unrecorded requests. Studio always freezes one
+    // explicit selection; accepting smoke doesn't change auditContext.
+    std::optional<sim::RegressionPolicy> regressionPolicy;
 };
 struct RunTask {
     RunPair pair;
@@ -34,9 +38,17 @@ struct RunTask {
     bool started=false;
     quint8 evidenceSources=0;
     std::optional<judge::Outcome> judgment;
+    // Decoded history retains the original declaration independently of its
+    // current evidence/authority availability. Never rewrite old claims.
+    std::optional<TaskState> recordedState;
+    std::optional<nlohmann::json> recordedJudgment;
 };
 struct RunCounts {
     int tasks=0,completed=0,passed=0,unpassed=0,stopped=0,cancelled=0,unknown=0,running=0,queued=0;
+    // Preserve passed as formal-only and unpassed as ALL completed
+    // non-formal outcomes for existing consumers. The six exact bins are
+    // independently counted and never conflate smoke with unchecked/fail.
+    int smokePassed=0,failed=0,errored=0,timedOut=0,unchecked=0;
     bool collected=false, applicable=true;
 };
 struct RunSummary {
@@ -47,6 +59,10 @@ struct RunSummary {
     QString reason;
     qint64 elapsedMs=0;
     std::optional<judge::Outcome> judgment;
+    bool historical=false;
+    std::optional<RunCounts> recordedCounts;
+    std::optional<nlohmann::json> recordedJudgment;
+    bool regressionAccepted() const;
 };
 
 QString runKindKey(RunKind kind);
@@ -55,6 +71,7 @@ QString taskStateKey(TaskState state);
 QString taskStateLabel(TaskState state);
 bool isCountedVerdict(TaskState state);
 bool isRetryableVerdict(TaskState state);
+void adjustDetailedRunCounts(RunCounts&,TaskState,int delta);
 
 class RunLedger final {
 public:

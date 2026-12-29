@@ -18,6 +18,10 @@ int main(){
   auto before=*led.summary().judgment;
   led.applySingleAudit(file,false);
   auto after=*led.summary().judgment;
+  // A consistently measured audit is still nonformal without protected
+  // site authority. Neither contradictory nor clean matching raw bytes
+  // may turn an unbound Studio request into a qualified pass.
+  if(after.formal_pass()||after.context.qualification=="FULL")return 5;
   std::cout<<scene<<" before="<<before.audit<<" after="<<after.audit<<" formal="<<after.formal_pass()<<"\n";
  }
 }

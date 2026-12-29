@@ -136,10 +136,18 @@ namespace {
 bool uncertain(State s) {return s==State::Unverified || s==State::NotRun;}
 J key(const Index& index,const Key& k,const Task& task) {
     if(index.legacy) return {{"case",k.testcase},{"seed",std::stoull(k.seed)}};
-    return {{"case",k.testcase},{"seed",k.seed},{"transactions",index.transactions},
+    const bool retryable=index.verified_context&&task.state==State::Failed;
+    J row={{"case",k.testcase},{"seed",k.seed},{"transactions",index.transactions},
             {"parameters",index.parameters},{"profile",index.profile},{"parent_run",index.run},
             {"evidence",state_key(task.state)},{"original_status",task.original_status},
-            {"diagnostic",task.diagnostic},{"retryable",index.verified_context && task.state==State::Failed}};
+            {"diagnostic",task.diagnostic},{"retryable",retryable}};
+    if(retryable&&!task.qualification.empty()){
+        const auto directory="sim/log/run-"+index.run+"/", tag=k.testcase+"_"+k.seed;
+        row.update(J{{"qualification",task.qualification},{"raw_sha256",task.raw_sha256},
+                     {"sidecar_sha256",task.sidecar_sha256},{"run_manifest_sha256",task.run_manifest_sha256},
+                     {"log",directory+"sim_"+tag+".log"},{"sidecar",directory+"judgment_"+tag+".json"}});
+    }
+    return row;
 }
 bool unclassified(const Signature& s) {
     const auto& k=std::get<0>(s);
@@ -157,7 +165,10 @@ Analysis summarize(const Index& now,const Index* base) {
         row["state"]=state;
         if (!now.legacy) {
             row["current"]=state=="not_run"?"NOT_RUN":state_key(task.state);
-            if(state=="not_run") {row["evidence"]="NOT_RUN";row["retryable"]=false;}
+            if(state=="not_run") {
+                row["evidence"]="NOT_RUN";row["retryable"]=false;
+                for(const auto* name:{"qualification","raw_sha256","sidecar_sha256","run_manifest_sha256","log","sidecar"})row.erase(name);
+            }
             row["previous"]=old?state_key(old->state):"NOT_RUN";
         }
         changes.push_back(std::move(row));
@@ -543,6 +554,8 @@ Index inspect_history(const fs::path& project,const J& history) {
             judge::read_auxiliary_scope(snap.required_auxiliary,actual.at("auxiliary_scope"));
         parentSnapshot=std::move(snap);
     }catch(const std::exception&) {index.verified_context=false;runManifestDigest.clear();parentSnapshot.reset();}
+    const auto site=formal_authority::load_site();
+    bool observedFull=false;
     for(const auto& row:pairs) {
         Key k{text(row,"testcase",256),text(row,"seed",20000)};
         const auto status=text(row,"status",32);
@@ -569,22 +582,42 @@ Index inspect_history(const fs::path& project,const J& history) {
                     throw std::runtime_error("sidecar identity differs");
                 string checked;
                 audit::Result audited;
-                auto outcome=judge::read_task(logs,k.testcase,k.seed,index.run,&checked,&*parentSnapshot,&audited);
-                auto original=judge::outcome_from_json(row.at("judgment"));
+                auto outcome=judge::read_task(logs,k.testcase,k.seed,index.run,&checked,&*parentSnapshot,&audited,&site);
+                // The archived claim may legitimately differ from the current
+                // authorization (e.g. old FULL now LIMITED). Match the exact
+                // original sidecar and its revalidated declaration instead
+                // of treating a downgrade as evidence corruption. A claimed
+                // manual smoke mode without its real required marker is not
+                // an eligible diagnostic replay either.
+                const bool smoke=captured.value("smoke",false)||outcome.context.smoke||audited.lightweight_backend||
+                    captured.value("qualification_basis",string{})=="SMOKE requires actual complete lightweight backend and obligation receipts";
                 if(checked!=hash->get<string>() || checked.empty() ||
-                   J::parse(outcome.json())!=J::parse(original.json()) || !outcome.context.reasons.empty() ||
-                   outcome.context.qualification!="FULL" || outcome.context.smoke)
+                   captured.at("original_result")!=row.at("judgment") ||
+                   J::parse(outcome.original_json())!=row.at("judgment") || !outcome.context.reasons.empty() || smoke ||
+                   (outcome.context.qualification!="FULL"&&outcome.context.qualification!="LIMITED"))
                     throw std::runtime_error("task evidence or execution context differs");
                 if(!regular(log) || sha256_file(log)!=checked || !regular(sidecar) || sha256_file(sidecar)!=sidecarDigest)
                     throw std::runtime_error("log or sidecar changed during triage");
+                const bool full=outcome.context.qualification=="FULL";
                 const bool positive=outcome.formal_pass() && status=="PASS";
-                const bool failed=(outcome.audit=="FAIL" || (outcome.audit=="COMPLETE" &&
+                const bool fullFailure=full&&(outcome.audit=="FAIL" || (outcome.audit=="COMPLETE" &&
                     outcome.context.execution==judge::Execution::Failed)) &&
-                    (status=="FAIL" || status=="ERROR" || status=="TIMEOUT") &&
-                    outcome.status()==status;
-                if(positive) task={State::Passed,{},status,{}};
-                else if(failed) task={State::Failed,cause(k,audited,outcome),status,{}};
-                else task=uncertain_task(k,status,"task is not a verified formal outcome");
+                    (status=="FAIL" || status=="ERROR" || status=="TIMEOUT");
+                const auto measured=[](const auto& field){return field.required>0&&field.checked>0;};
+                // LIMITED is a diagnostic failure only, not a formal result.
+                // In particular do not retry unchecked normal runs, smoke,
+                // a tool/timeout failure, naked failure markers or a custom
+                // pattern with no measured audit failure.
+                const bool diagnosticFailure=!full&&outcome.audit=="FAIL"&&audited.verdict=="FAIL"&&
+                    outcome.context.execution==judge::Execution::Success&&status=="FAIL"&&
+                    (std::any_of(audited.fields.cbegin(),audited.fields.cend(),measured)||
+                     std::any_of(audited.obligations.cbegin(),audited.obligations.cend(),measured));
+                if(positive) {observedFull=true;task={State::Passed,{},status,{}};}
+                else if((fullFailure||diagnosticFailure)&&outcome.status()==status) {
+                    observedFull|=full;
+                    task={State::Failed,cause(k,audited,outcome),status,{},
+                        outcome.context.qualification,checked,sidecarDigest,runManifestDigest};
+                }else task=uncertain_task(k,status,"task is not a verified formal outcome or measured diagnostic failure");
             }catch(const std::exception&) {task=uncertain_task(k,status,"task evidence missing, changed or conflicting");}
         }
         if(!index.tasks.emplace(k,std::move(task)).second)
@@ -596,10 +629,11 @@ Index inspect_history(const fs::path& project,const J& history) {
         try {
             manifestStable=regular(logs/"triage_run.json") && sha256_file(logs/"triage_run.json")==runManifestDigest;
         } catch(const std::exception&) { manifestStable=false; }
-        if(!manifestStable) {
+        if(!manifestStable||(observedFull&&!formal_authority::still_current(site))) {
             index.verified_context=false;
             for(auto& [k,t]:index.tasks)
-                t=uncertain_task(k,t.original_status,"parent run manifest changed during triage");
+                t=uncertain_task(k,t.original_status,manifestStable?"protected site authority changed during triage":
+                                 "parent run manifest changed during triage");
         }
     }
     return index;
