@@ -1,0 +1,22 @@
+ID|波次|优先级|任务|前置ID|关联v2|主归属|实施范围|建议起查点|全部必验AC
+UX00|0|P0|冻结入口和任务基线|-|U01 U04 U05 V02|全局 · 实施前|建立 GUI 动作清单和现状实测，逐项标识直达、难找、只读、仅 CLI、内部、现场或缺失。每项记录旧路径、前置、结果和证据。|window.cpp · task_workspace.cpp · native/cli/main.cpp · CMakeLists.txt|UX00-01 UX00-02 UX00-03
+UX01|1|P0|同一任务只保留一个动作定义|UX00|U01 E01 M01 I05|全局 · 导航、菜单与 Ctrl+K|统一动作 ID、中文名、别名、主归属、上下文条件、禁用原因、处理函数与风险级别。各入口引用同一动作。新建用户任务缺可点击入口即阻断。|window.cpp · task_workspace.cpp · projects.cpp|UX01-01 UX01-02
+UX02|1|P0|四区导航替代两套常驻导航|UX01|U01 U02 U04|工程 / 用例与检查 / 运行 / 结果|将六个阶段映射为四区，九个旧页作为区内视图。移除平铺的验证菜单和重复顶栏跳转。保留原快捷键、深链、未保存编辑和撤销。|window.cpp · task_workspace.cpp · workspace.cpp · native/tests/task_workspace_ui.cpp|UX02-01 UX02-02
+UX03|1|P0|首屏减负和状态引导|UX02|U04 U05 I06 E08|首页 / 当前任务|空态仅导入 RTL、打开工程、体验示例三类任务。项目内仅一个主动作，次动作最多两个。其余放对象所在区域。隐藏工程格式、文件直写、扫参、DPI、AI 等默认入口。|window.cpp · overview_pane.hpp · trust_hud.cpp · projects.cpp|UX03-01 UX03-02
+UX04|1|P0|可找、可读、可撤回|UX03|U01 U02 U03 U04|各区 · 键盘与表单|统一中文动宾名称。错误就地说明原因和修复动作。窄屏改抽屉，保留键盘、焦点、文本状态和撤销。|window.cpp · editor.cpp · bulk_table.cpp · native/tests/u02_responsive_actual.cpp|UX04-01 UX04-02
+ON01|2|P0|未配置工程也能开始|UX03|I01 I02 I03 E04 E06 U05|工程 › 导入 RTL / 体验示例|复用工程导入与 Blueprint，按需展开编译选项。推断顶层、时钟、复位、通道并显示依据。运行前检查工具能力和输出目录。|projects.cpp · elastic_form.hpp · blueprint_panel.cpp · backend_quick.cpp|ON01-01 ON01-02
+ON02|2|P0|用表格写出第一个功能检查|ON01 UX04|F01 F02 F03 F06 F08 S13 U03|用例与检查 › 输入与期望|输入、有效条件、期望字段、比较拍和掩码在同一份可编辑用例上配置。先支持 F2 单时钟定延迟，复用比对与证据，允许没有完整 SV 模型。|case_form.cpp · scenario_editor.cpp · validation_tools_panel.cpp · native/sim|ON02-01 ON02-02
+ON03|2|P0|把运行选择收口到一处|ON01|E04 E07 E01 I06 U04 A04|运行 › 运行方式|同屏选择范围和判定要求。区分本地快跑、完整单例和批量回归。将冒烟回归设为显式单次选择，默认严格。高级参数按任务显示。|simulation.cpp · backend_quick.cpp · parameter_sweep.cpp · run_summary.cpp|ON03-01 ON03-02
+ON04|2|P0|一眼看懂结果和未验证内容|ON02 ON03|U04 E01 F02 A02 A03 D01 D02|结果 › 摘要|一屏回答运行对象、判定、实际检查、未检查及下一步。保留后端、来源和资格。展开可核对原判、JSON 与证据。|trust_hud.cpp · run_summary.cpp · run_history.cpp · diagnostics.cpp|ON04-01 ON04-02
+ON05|2|P0|首错、修改、复测连在一起|ON04|D01 D03 D04 D05 D08 D09 D10 R03 E08|结果 › 首错 › 复测|失败默认聚焦首笔异常与预期实测差异，同步输入、波形及时间窗。保持运行身份和原失败上下文。区分原样重放与当前 RTL 复测。|diagnostics.cpp · event_evidence.cpp · hot_reverify.cpp · reproduction.cpp|ON05-01 ON05-02
+GP01|3|P0|接收方在 GUI 核验证据包|UX04 ON04|E05 R01 R02 A02|结果 › 移交 › 核验证据包|复用 evidence verify。允许未打开工程的接收者通过文件菜单打开核验视图，首版只选已解压目录。已存在等价路径则迁移并补测。|evidence_bundle_panel.cpp · window.cpp · native/cli/main.cpp|GP01-01 GP01-02
+GP02|3|P0|独立日志审计可从 GUI 完成|UX04 ON04|A01 A02 A03 A04 E01 E04|结果 › 外部日志 › 审计|复用 audit，选本地日志、自动匹配或手选旁证，提供只读预览和 JSON / JUnit 导出。无工程可经文件菜单打开同一视图。|window.cpp · run_summary.cpp · native/sim/audit.cpp · native/cli/main.cpp|GP02-01 GP02-02
+GP03|3|P0|封住新增功能遗漏与重复入口|GP01 GP02 ON05|U01 U02 U03 U04 U05 E01 E04 E05 E08 M01|跨区 · 交付检查|维护能力到用户任务再到可见路径的登记表。每个已交付的用户任务至少有一条纯 GUI 路径、真实操作测试和受限态测试。将登记校验接入 CTest / CI。|native/tests · CMakeLists.txt · docs/V2_QUICKSTART.md|GP03-01 GP03-02
+VA01|3|P0|真实设计师对照验收|GP03|V02 U02 U05 E08 E05|现场 · 设计师试点|UX00 先招募并测旧版，本项验收新版本。至少五位 RTL 设计师，按版本和等难样例交叉平衡。分别记录安装、操作和等待。|V02 现场任务单与去标识记录|VA01-01 VA01-02
+VA02|3|P0|商用后端现场交叉验收|GP03|V01 E01 E04 P08 S13 F10|现场 · UVS / UVD|复用 V01 两轮故障矩阵验证真实工程与入口一致性。可提前预约。仅阻断正式签核声明，不阻断明确标注 LIMITED 的本地试点。|V01 现场日志、波形、报告、命令与工具版本|VA02-01 VA02-02
+EV01|4|P1|接口变化和复杂工程可继续编辑|GP03|I04 I05 P08 P09 P10 E06 E08|工程 › 变更审阅|位宽、改名、延迟和新增输出显示影响。CSR 与外设回到专用表单，复用原声明，预览、确认后回写，支持回滚。|projects.cpp · auxiliary_form.hpp · hot_reverify.cpp · review.cpp · window.cpp|EV01-01 EV01-02
+EV02|4|P1|常用规则与模板按需引入|GP03|F07 F08 F11 S09 S10 S11 S12 U05|用例与检查 › 期望 › 更多方式|将表格扩展为受限表达式和模板。首批提供有符号饱和及 FIFO 行为，展示计算过程。高级模型复用既有编辑器与授权。|validation_tools_panel.cpp · scenario_editor.cpp · blueprint_panel.cpp|EV02-01 EV02-02
+EV03|4|P1|失败保留为回归并按影响选测|GP03|R04 R03 D07 I04 E08|结果 › 失败 › 保存为回归|缩减前后展示同一失败签名。将可复现输入与独立期望保存为回归用例，关联修复记录。选择受影响集合，证据不足退回全量。|sequence_shrink.cpp · reproduction.cpp · case_form.cpp · hot_reverify.cpp|EV03-01 EV03-02
+EV04|4|P1|从未测行为生成可审阅的用例|GP03|C01 C02 C03 C04 C05 S09 S10|结果 › 覆盖 › 待验证行为|在原覆盖页按未配置、未触达、漏检、已验证、豁免分类，先支持算术边界和 FIFO。生成草稿前预览，实际执行才更新。|coverage_gap_panel.cpp · scenario_coverage_panel.cpp · code_coverage_panel.cpp|EV04-01 EV04-02
+EV05|4|P1|大波形和源码联动|GP03|D03 D04 D05 D09 D10|结果 › 首错 › 波形与源码|在原首错区域保留微波形。大文件优先可靠外部跳时，展示源位置依据与可疑范围，推测不覆盖原判。|mini_wave.cpp · wave_jump.cpp · diagnostics.cpp|EV05-01 EV05-02
+EV06|4|P1|稳定安装和连续使用验证|GP03|B01 B02 U02 V02|工程 › 环境检查|在目标 Linux 版本提供经过测试的发行包和环境报告，覆盖只读源、离线与 Qt 版本风险。完成四周实际使用评估。|CMakeLists.txt · 发布包 · docs/V2_QUICKSTART.md|EV06-01 EV06-02
