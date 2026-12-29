@@ -354,8 +354,8 @@ Json run(const fs::path& destination,const string& compiler,const string& runtim
     bool exported=false;
     if(result.contains("exported_evidence")){
         const auto& files=result.at("exported_evidence");
-        exported=files.is_object()&&files.size()==3;
-        for(const auto* file:{"simulation.log","golden-light.sv","quick.vcd"}){
+        exported=files.is_object()&&files.size()==4;
+        for(const auto* file:{"simulation.log","simulation.log.provenance.json","golden-light.sv","quick.vcd"}){
             if(!files.contains(file)||!fs::is_regular_file(report/file))exported=false;
             else if(sha256(read(report/file,32*1024*1024))!=files.at(file).get<string>())exported=false;
         }

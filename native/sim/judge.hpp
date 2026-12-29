@@ -43,10 +43,17 @@ struct Snapshot {
     audit::Result audit;
     std::string digest;
 };
+struct ParentManifestSnapshot {
+    std::string digest, run_id;
+    bool has_auxiliary_scope=false;
+    Context required_auxiliary;
+};
 Snapshot read_log(const std::filesystem::path&);
 Outcome capture_task(const std::filesystem::path& dir,const std::string& tc,const std::string& seed,Context,const std::string& expected_digest);
 Outcome read_task(const std::filesystem::path& dir,const std::string& tc,const std::string& seed,
-                  const std::string& expected_event_run={}, std::string* verified_digest=nullptr);
+                  const std::string& expected_event_run={}, std::string* verified_digest=nullptr,
+                  const ParentManifestSnapshot* cached_parent=nullptr,
+                  audit::Result* audited_out=nullptr);
 // Local trusted caller already consumed and hashed the bounded original stream;
 // caller verifies file identity before/after. Reuse original sidecar judgment.
 Outcome read_task_from_verified_snapshot(const std::filesystem::path& dir,const std::string& tc,const std::string& seed,

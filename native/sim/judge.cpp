@@ -330,7 +330,7 @@ Outcome capture_task(const fs::path& dir,const string& tc,const string& seed,Con
     auto out=evaluate(snapshot.audit,ctx);
     // New E04 restriction is carried into the immutable captured context as
     // well as its judgment. Existing no-marker E01 sidecars stay unchanged.
-    if(snapshot.audit.lightweight_backend||snapshot.audit.scenario_event||snapshot.audit.p06.is_object()||snapshot.audit.s11.seen||snapshot.audit.p07||snapshot.audit.f09.seen){ctx.qualification=out.context.qualification;ctx.smoke=out.context.smoke;if(snapshot.audit.f09.tool_error)ctx.execution=out.context.execution;}
+    if(snapshot.audit.lightweight_backend||snapshot.audit.scenario_event||snapshot.audit.p06.is_object()||snapshot.audit.s11.seen||snapshot.audit.p07||snapshot.audit.f09.seen||(snapshot.audit.s12.is_object()&&snapshot.audit.s12.value("present",false))){ctx.qualification=out.context.qualification;ctx.smoke=out.context.smoke;if(snapshot.audit.f09.tool_error)ctx.execution=out.context.execution;}
     auto payload=J{{"schema",1},{"testcase",tc},{"seed",seed},{"raw_sha256",snapshot.digest},
        {"execution",execution_key(ctx.execution)},{"qualification",ctx.qualification},
        {"stale_reasons",ctx.reasons},{"smoke",ctx.smoke},{"custom_failure",ctx.custom_failure},
@@ -344,7 +344,7 @@ Outcome capture_task(const fs::path& dir,const string& tc,const string& seed,Con
     try {install(stage,proof);} catch (...) {std::error_code ec;fs::remove(stage,ec);throw;}
     return out;
 }
-static Outcome read_task_snapshot_impl(const fs::path& dir,const string& tc,const string& seed,const string& expected_event_run,Snapshot snap,string* verified_digest) {
+static Outcome read_task_snapshot_impl(const fs::path& dir,const string& tc,const string& seed,const string& expected_event_run,Snapshot snap,string* verified_digest,const ParentManifestSnapshot* cached_parent=nullptr,audit::Result* audited_out=nullptr) {
     if(!identity(tc,seed)) return invalid("invalid task identity");
     const auto tag=tc+"_"+seed;
     const auto proof=dir/("judgment_"+tag+".json");
@@ -365,17 +365,26 @@ static Outcome read_task_snapshot_impl(const fs::path& dir,const string& tc,cons
         ctx.reasons=payload.at("stale_reasons").get<std::vector<string>>();
         ctx.smoke=payload.at("smoke").get<bool>();ctx.custom_failure=payload.at("custom_failure").get<bool>();
         read_auxiliary_scope(ctx,payload);
-        const auto manifest=dir/"triage_run.json";
-        if(regular(manifest)){
-            if(fs::file_size(manifest)>16*1024*1024)return invalid("oversized captured auxiliary manifest");
-            const auto digest=sha256_file(manifest);std::ifstream mf(manifest);J frozen;mf>>frozen;
-            const auto& context=frozen.at("context");
-            if(context.contains("auxiliary_scope")||!auxiliary_scope(ctx).empty()){
-                Context required;read_auxiliary_scope(required,context.value("auxiliary_scope",J::object()));
-                if(frozen.at("schema")!="svut.triage.run.v1"||payload.value("run_manifest_sha256",string{})!=digest||
-                   payload.value("expected_event_run",string{})!=frozen.at("run_id").get<string>()||
-                   sha256_file(manifest)!=digest||!same_auxiliary_scope(required,ctx))
+        if(cached_parent){
+            if(cached_parent->has_auxiliary_scope||!auxiliary_scope(ctx).empty()){
+                if(payload.value("run_manifest_sha256",string{})!=cached_parent->digest||
+                   payload.value("expected_event_run",string{})!=cached_parent->run_id||
+                   !same_auxiliary_scope(cached_parent->required_auxiliary,ctx))
                     return invalid("worker auxiliary context differs from frozen run manifest");
+            }
+        } else {
+            const auto manifest=dir/"triage_run.json";
+            if(regular(manifest)){
+                if(fs::file_size(manifest)>16*1024*1024)return invalid("oversized captured auxiliary manifest");
+                const auto digest=sha256_file(manifest);std::ifstream mf(manifest);J frozen;mf>>frozen;
+                const auto& context=frozen.at("context");
+                if(context.contains("auxiliary_scope")||!auxiliary_scope(ctx).empty()){
+                    Context required;read_auxiliary_scope(required,context.value("auxiliary_scope",J::object()));
+                    if(frozen.at("schema")!="svut.triage.run.v1"||payload.value("run_manifest_sha256",string{})!=digest||
+                       payload.value("expected_event_run",string{})!=frozen.at("run_id").get<string>()||
+                       sha256_file(manifest)!=digest||!same_auxiliary_scope(required,ctx))
+                        return invalid("worker auxiliary context differs from frozen run manifest");
+                }
             }
         }
         const auto capturedRun=payload.value("expected_event_run",string{});
@@ -405,12 +414,13 @@ static Outcome read_task_snapshot_impl(const fs::path& dir,const string& tc,cons
         if(J::parse(checked.json())!=payload.at("original_result"))
             return invalid("task execution context failed integrity verification");
         if (verified_digest) *verified_digest=snap.digest;
+        if (audited_out) *audited_out=std::move(snap.audit);
         return checked;
     }catch(const std::exception&){return invalid("invalid judgment context");}
 }
-Outcome read_task(const fs::path& dir,const string& tc,const string& seed,const string& expected_event_run,string* verified_digest){
+Outcome read_task(const fs::path& dir,const string& tc,const string& seed,const string& expected_event_run,string* verified_digest,const ParentManifestSnapshot* cached_parent,audit::Result* audited_out){
     if(!identity(tc,seed))return invalid("invalid task identity");
-    return read_task_snapshot_impl(dir,tc,seed,expected_event_run,read_log(dir/("sim_"+tc+"_"+seed+".log")),verified_digest);
+    return read_task_snapshot_impl(dir,tc,seed,expected_event_run,read_log(dir/("sim_"+tc+"_"+seed+".log")),verified_digest,cached_parent,audited_out);
 }
 Outcome read_task_from_verified_snapshot(const fs::path& dir,const string& tc,const string& seed,const string& expected_event_run,
     const fs::path& verified_raw,const Snapshot& snapshot,string* verified_digest){

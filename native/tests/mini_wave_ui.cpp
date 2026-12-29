@@ -186,6 +186,18 @@ int main(int argc,char** argv){
                <<"verified seq"<<seq<<"last marker"<<previous<<"windows [24,56] <-> [34,66]";
         CHECK(p95<=200.&&exactCompare());
         step("miniWaveZoomOut",8,72); // Leave the original full view for the old assertions.
+        // Solidified 65-tick full-window warm zoom-out P95 across 20 cycles per tier.
+        QList<double> fullRaw;std::vector<double> fullSorted;
+        for(int i=0;i<20;++i){
+            (void)step("miniWaveZoomIn",24,56);
+            auto [ms,marker]=step("miniWaveZoomOut",8,72);
+            (void)marker;
+            fullRaw.push_back(ms);fullSorted.push_back(ms);
+        }
+        std::sort(fullSorted.begin(),fullSorted.end());
+        const auto fullP95=fullSorted[static_cast<std::size_t>(std::ceil(.95*fullSorted.size()))-1];
+        qInfo()<<"D10 GUI WARM 65-tick zoom-out tier"<<tier<<"raw ms"<<fullRaw<<"P95 ms"<<fullP95;
+        CHECK(fullP95<=200.&&exactCompare());
     };
     verifyScrollable(16);benchmarkWarm(16);
     QTest::mouseClick(limit,Qt::LeftButton);QTest::keyClick(limit,Qt::Key_End);QTest::keyClick(limit,Qt::Key_Up);QTest::keyClick(limit,Qt::Key_Return);

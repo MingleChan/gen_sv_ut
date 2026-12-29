@@ -61,13 +61,27 @@ bool identifier(std::string_view s) {
            std::all_of(s.begin(),s.end(),sv::id_char);
 }
 
-void validate(const Json& spec) {
+bool seed_text(const string& s) {
+    return !s.empty() && s.size()<=64 && s.find_first_not_of("0123456789")==string::npos;
+}
+
+bool id_token(const string& s) {
+    return !s.empty() && s.size()<=256 && std::all_of(s.begin(),s.end(),[](unsigned char c){
+        return c>=0x21 && c<=0x7e && c!='"' && c!='\\';
+    });
+}
+
+void validate_run(const Json& spec,bool allowExtendedSeed) {
     require(spec.is_object() && spec.size()==10,"expected exactly ten run properties");
-    for (auto k:{"seed","transactions"}) {
-        auto& v=spec.at(k);
-        require(v.is_number_unsigned() && v<=UINT32_MAX,"invalid unsigned count");
+    const auto& seed=spec.at("seed");
+    if (allowExtendedSeed) {
+        if (seed.is_string()) require(seed_text(seed.get_ref<const string&>()),"invalid raw seed string");
+        else require(seed.is_number_unsigned(),"invalid unsigned 64-bit seed");
+    } else {
+        require(seed.is_number_unsigned() && seed<=UINT32_MAX,"invalid unsigned count");
     }
-    require(spec.at("transactions")!=0,"empty transaction budget");
+    const auto& txns=spec.at("transactions");
+    require(txns.is_number_unsigned() && txns<=UINT32_MAX && txns!=0,"invalid transaction budget");
     for (auto k:{"case","tool"}) require(literal(spec.at(k).get<string>()),"invalid case or tool");
     require(identifier(spec.at("top").get<string>()),"invalid top module");
     for (auto k:{"parameters","defines"}) {
@@ -85,10 +99,45 @@ void validate(const Json& spec) {
     require(!spec.at("files").empty() || !spec.at("filelists").empty(),"no declared inputs");
 }
 
+void validate_v2_envelope(const Json& env) {
+    require(env.is_object() && env.size()==4 && env.at("schema")=="svut.manifest.v2","invalid v2 manifest input");
+    validate_run(env.at("run"),true);
+    const auto& id=env.at("identity");
+    require(id.is_object() && id.size()==9,"expected nine Contract F identity fields");
+    for (const auto* k:{"project","revision","build","run","task","parameter_set","model","rule_set"})
+        require(id.at(k).is_string() && id_token(id.at(k).get_ref<const string&>()),string("invalid identity.")+k);
+    const auto& parent=id.at("parent_run");
+    require(parent.is_null() || (parent.is_string() && id_token(parent.get_ref<const string&>())),
+            "invalid identity.parent_run");
+    const auto& si=env.at("seed_identity");
+    require(si.is_object() && si.size()==4,"expected four seed_identity fields");
+    const auto& raw=si.at("raw");
+    require(raw.is_string() && seed_text(raw.get_ref<const string&>()),"invalid seed_identity.raw");
+    const auto& dom=si.at("domain");
+    require(dom.is_string() && (dom=="scenario_64" || dom=="manifest_32" || dom=="backend"),"invalid seed_identity.domain");
+    for (const auto* k:{"backend_requested","backend_observed"})
+        require(si.at(k).is_string() && (si.at(k).get_ref<const string&>().empty() || id_token(si.at(k).get_ref<const string&>())),
+                string("invalid seed_identity.")+k);
+    // Ensure run.seed agrees with seed_identity.raw without silent truncation.
+    const auto& runSeed=env.at("run").at("seed");
+    if (runSeed.is_string()) require(runSeed.get_ref<const string&>()==raw.get_ref<const string&>(),"run.seed differs from seed_identity.raw");
+    else require(std::to_string(runSeed.get<std::uint64_t>())==raw.get_ref<const string&>(),"numeric run.seed differs from seed_identity.raw");
+}
+
 // Validate the saved data without ever opening a path from it.
 void validate_saved(const Json& saved) {
-    require(saved.size()==4 && saved.at("schema")=="svut.manifest.v1","invalid manifest schema");
-    validate(saved.at("run"));
+    require(saved.is_object() && saved.contains("schema") && saved.at("schema").is_string(),"invalid manifest schema");
+    const auto schema=saved.at("schema").get<string>();
+    if (schema=="svut.manifest.v1") {
+        require(saved.size()==4,"invalid manifest schema");
+        validate_run(saved.at("run"),false);
+    } else if (schema=="svut.manifest.v2") {
+        require(saved.size()==6,"invalid v2 manifest schema");
+        validate_v2_envelope(Json{{"schema",schema},{"run",saved.at("run")},
+            {"identity",saved.at("identity")},{"seed_identity",saved.at("seed_identity")}});
+    } else {
+        require(false,"invalid manifest schema");
+    }
     const auto& files=saved.at("files");
     require(files.is_object() && !files.empty() && files.size()<=10000,"invalid file map");
     for (const auto& [name,digest]:files.items()) {
@@ -236,8 +285,11 @@ struct Snapshot {
         require(in.eof()&&!in.bad(),"filelist read error");
         active.erase(name);
     }
-    Json build(const Json& spec) {
-        validate(spec);
+    Json build(const Json& input) {
+        const bool isV2=input.is_object() && input.contains("schema") && input.at("schema")=="svut.manifest.v2";
+        const Json& spec=isV2 ? input.at("run") : input;
+        if (isV2) validate_v2_envelope(input);
+        else validate_run(spec,false);
         for (auto& item:spec.at("filelists")) list(relative({},item.get<string>()),false);
         for (auto& item:spec.at("files")) add(relative({},item.get<string>()));
         require(source_count || !spec.at("files").empty(),"no declared source files after expansion");
@@ -252,7 +304,10 @@ struct Snapshot {
                 add(relative({},string(u.begin(),u.end())));
             }
         }
-        Json result={{"schema","svut.manifest.v1"},{"run",spec},{"order",order},{"files",files}};
+        Json result=isV2
+            ? Json{{"schema","svut.manifest.v2"},{"identity",input.at("identity")},
+                   {"seed_identity",input.at("seed_identity")},{"run",spec},{"order",order},{"files",files}}
+            : Json{{"schema","svut.manifest.v1"},{"run",spec},{"order",order},{"files",files}};
         require(result.dump().size()<json_limit,"manifest too large");
         return result;
     }
@@ -270,6 +325,7 @@ int manifest(const Args& args) {
         }
         auto saved=load(sv::path_from_utf8(args[4]));
         validate_saved(saved);
+        require(saved.at("schema")==current.at("schema"),"manifest schema version mismatch");
         auto diff=Json::diff(saved,current);
         for (auto& change:diff) change.erase("value");
         std::cout<<Json{{"match",diff.empty()},{"changes",diff}}.dump()<<'\n';

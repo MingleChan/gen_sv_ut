@@ -92,7 +92,7 @@ private:
     std::set<std::pair<std::string,std::string>> seen;
     std::set<std::tuple<std::string,std::uint64_t,std::string>> rules;
     bool closed=false, failed=false, incomplete=false, empty=false, bad=false, bypass=false;
-    bool rules_closed=false, exercised=false, terminal=false, all=false;
+    bool rules_closed=false, exercised=false, terminal=false, all=false, backend_ended=false;
     std::string elastic_mode;
     std::uint64_t flow_issues=0;
     bool offline_ended=false;

@@ -312,8 +312,10 @@ string joined_words(const std::vector<string>& words) {
 // uses its own Makefile and explicit command variables. Never trust external
 // makefile injection, -e/-n/-i, substitutions or unrecognized overrides.
 std::optional<bool> recursive_request(const std::map<string,string>& expected) {
-    for(const auto* k:{"MAKEFILES","GNUMAKEFLAGS","MAKEOVERRIDES"})
+    for(const auto* k:{"MAKEFILES","GNUMAKEFLAGS"})
         if(!environment_value(k).empty())return {};
+    const auto overrides=environment_value("MAKEOVERRIDES");
+    if(!overrides.empty() && overrides!="${-*-command-variables-*-}")return {};
     const auto mf=recursive_words(environment_value("MFLAGS"));
     if(!mf || !std::all_of(mf->begin(),mf->end(),printing_flag))return {};
     const auto flags=recursive_words(environment_value("MAKEFLAGS"));
@@ -337,6 +339,7 @@ std::optional<bool> recursive_request(const std::map<string,string>& expected) {
         // agree as well. (The direct CLI need not define these variables.)
         if(const auto* inherited=std::getenv(name.c_str());inherited && value!=inherited)return {};
     }
+    if(!overrides.empty() && !assignments)return {};
     if(const auto* inherited=std::getenv("SKIP_COMP"); inherited && *inherited &&
        (!skip || string(inherited)!="1")) return {};
     // Recognize SKIP_COMP only as the canonical Studio recursion's explicit,
@@ -518,6 +521,7 @@ Index inspect_history(const fs::path& project,const J& history) {
     const auto& proof=history.at("logFingerprints");
     if(!proof.is_object()) throw std::invalid_argument("invalid log fingerprint map");
     string runManifestDigest;
+    std::optional<judge::ParentManifestSnapshot> parentSnapshot;
     try {
         if(!safe || !index.verified_context) throw std::invalid_argument("unverified historical context");
         const auto runManifest=load_proof(logs/"triage_run.json",16*1024*1024,&runManifestDigest);
@@ -531,7 +535,14 @@ Index inspect_history(const fs::path& project,const J& history) {
         J actualPairs=J::array();
         for(const auto& row:pairs) actualPairs.push_back({{"case",row.at("testcase")},{"seed",row.at("seed")}});
         if(runManifest.at("pairs")!=actualPairs) throw std::invalid_argument("historical task set differs from production manifest");
-    }catch(const std::exception&) {index.verified_context=false;runManifestDigest.clear();}
+        judge::ParentManifestSnapshot snap;
+        snap.digest=runManifestDigest;
+        snap.run_id=index.run;
+        snap.has_auxiliary_scope=actual.contains("auxiliary_scope");
+        if(snap.has_auxiliary_scope)
+            judge::read_auxiliary_scope(snap.required_auxiliary,actual.at("auxiliary_scope"));
+        parentSnapshot=std::move(snap);
+    }catch(const std::exception&) {index.verified_context=false;runManifestDigest.clear();parentSnapshot.reset();}
     for(const auto& row:pairs) {
         Key k{text(row,"testcase",256),text(row,"seed",20000)};
         const auto status=text(row,"status",32);
@@ -541,7 +552,7 @@ Index inspect_history(const fs::path& project,const J& history) {
         const auto tag=k.testcase+"_"+k.seed;
         const auto log=logs/("sim_"+tag+".log");
         auto hash=proof.find(dir+"/sim_"+tag+".log");
-        if(index.verified_context && safe && hash!=proof.end() && hash->is_string() &&
+        if(index.verified_context && safe && parentSnapshot && hash!=proof.end() && hash->is_string() &&
            digest(hash->get_ref<const string&>()) && row.contains("judgment") && regular(log)) {
             try {
                 // Verify the actual native per-task sidecar and the exact
@@ -557,14 +568,14 @@ Index inspect_history(const fs::path& project,const J& history) {
                    captured.at("testcase")!=k.testcase || captured.at("seed")!=k.seed)
                     throw std::runtime_error("sidecar identity differs");
                 string checked;
-                auto outcome=judge::read_task(logs,k.testcase,k.seed,index.run,&checked);
+                audit::Result audited;
+                auto outcome=judge::read_task(logs,k.testcase,k.seed,index.run,&checked,&*parentSnapshot,&audited);
                 auto original=judge::outcome_from_json(row.at("judgment"));
                 if(checked!=hash->get<string>() || checked.empty() ||
                    J::parse(outcome.json())!=J::parse(original.json()) || !outcome.context.reasons.empty() ||
                    outcome.context.qualification!="FULL" || outcome.context.smoke)
                     throw std::runtime_error("task evidence or execution context differs");
-                auto raw=judge::read_log(log);
-                if(raw.digest!=checked || !regular(sidecar) || sha256_file(sidecar)!=sidecarDigest)
+                if(!regular(log) || sha256_file(log)!=checked || !regular(sidecar) || sha256_file(sidecar)!=sidecarDigest)
                     throw std::runtime_error("log or sidecar changed during triage");
                 const bool positive=outcome.formal_pass() && status=="PASS";
                 const bool failed=(outcome.audit=="FAIL" || (outcome.audit=="COMPLETE" &&
@@ -572,12 +583,24 @@ Index inspect_history(const fs::path& project,const J& history) {
                     (status=="FAIL" || status=="ERROR" || status=="TIMEOUT") &&
                     outcome.status()==status;
                 if(positive) task={State::Passed,{},status,{}};
-                else if(failed) task={State::Failed,cause(k,raw.audit,outcome),status,{}};
+                else if(failed) task={State::Failed,cause(k,audited,outcome),status,{}};
                 else task=uncertain_task(k,status,"task is not a verified formal outcome");
             }catch(const std::exception&) {task=uncertain_task(k,status,"task evidence missing, changed or conflicting");}
         }
         if(!index.tasks.emplace(k,std::move(task)).second)
             throw std::invalid_argument("duplicate raw testcase/seed in manifest");
+    }
+    // Detect mid-pass replacement or modification of the shared parent manifest.
+    if(index.verified_context && parentSnapshot) {
+        bool manifestStable=false;
+        try {
+            manifestStable=regular(logs/"triage_run.json") && sha256_file(logs/"triage_run.json")==runManifestDigest;
+        } catch(const std::exception&) { manifestStable=false; }
+        if(!manifestStable) {
+            index.verified_context=false;
+            for(auto& [k,t]:index.tasks)
+                t=uncertain_task(k,t.original_status,"parent run manifest changed during triage");
+        }
     }
     return index;
 }

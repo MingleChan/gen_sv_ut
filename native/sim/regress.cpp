@@ -220,8 +220,23 @@ int regress(const Args& a) {
     }
     progress.close();
     const size_t passed=std::count(results.begin(),results.end(),"PASS");
-    const string footer="  回归汇总: Total="+std::to_string(total)+", PASS="+std::to_string(passed)+
-                        ", FAIL="+std::to_string(total-passed)+"\n";
+    const size_t smokepassed=std::count(results.begin(),results.end(),"SMOKE_PASS");
+    const size_t unchecked=std::count(results.begin(),results.end(),"UNCHECKED");
+    const size_t failed=std::count(results.begin(),results.end(),"FAIL");
+    const size_t errored=std::count(results.begin(),results.end(),"ERROR");
+    const size_t timedout=std::count(results.begin(),results.end(),"TIMEOUT");
+    const size_t other=total-passed-smokepassed-unchecked-failed-errored-timedout;
+    const string footer=(smokepassed==0 && unchecked==0)
+        ? ("  回归汇总: Total="+std::to_string(total)+
+           ", PASS="+std::to_string(passed)+
+           ", FAIL="+std::to_string(total-passed)+"\n")
+        : ("  回归汇总: Total="+std::to_string(total)+
+           ", PASS="+std::to_string(passed)+
+           ", SMOKE_PASS="+std::to_string(smokepassed)+
+           ", UNCHECKED="+std::to_string(unchecked)+
+           ", FAIL="+std::to_string(failed)+
+           ", ERROR="+std::to_string(errored+other)+
+           ", TIMEOUT="+std::to_string(timedout)+"\n");
     // Keep the completion-order log intact until the full ordered log is ready.
     fs::remove(temp);
     std::ofstream final(temp,std::ios::binary);
@@ -232,7 +247,9 @@ int regress(const Args& a) {
     if (!final) throw std::runtime_error("Failed writing ordered summary");
     fs::rename(temp,path);
     std::cout<<footer<<"  报告路径: "<<sv::utf8(path)<<'\n';
-    const auto smokepassed=std::count(results.begin(),results.end(),"SMOKE_PASS");
-    return passed+smokepassed==total?0:1;
+    // Only explicitly requested smoke regressions may treat SMOKE_PASS as exit 0;
+    // formal regressions must reject lower-qualification results.
+    const bool ok=requestContext.smoke ? (passed+smokepassed==total) : (passed==total);
+    return ok?0:1;
 }
 } // namespace svut::sim

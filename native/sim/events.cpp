@@ -156,33 +156,105 @@ bool is_failure(string_view result) { return one_of(result,{"DIFF","UNKNOWN","SK
 std::optional<Event> parse(string_view line) {
     if (!line.starts_with(row_tag) || line.size()>max_line) return {};
     line.remove_prefix(row_tag.size());
-    try {
-        bool duplicate=false;
-        std::map<int,std::vector<string>> keys;
-        auto callback=[&](int depth,Json::parse_event_t type,Json& v) {
-            if (type==Json::parse_event_t::object_start) keys[depth+1].clear();
-            if (type==Json::parse_event_t::key) {
-                auto& k=keys[depth]; auto key=v.get<string>();
-                if (std::find(k.begin(),k.end(),key)!=k.end()) duplicate=true;
-                k.push_back(std::move(key));
-            }
-            return true;
-        };
-        auto j=Json::parse(line,callback);
-        if (duplicate || !j.is_object() || j.at("schema")!="svut.event.v2") return {};
+    struct FastSax : nlohmann::json_sax<Json> {
         Event e;
         std::optional<std::uint64_t> seq;
-        if (!name(j.at("run_id"),e.run) || !name(j.at("task_id"),e.task) ||
-            !number(j.at("event_seq"),seq) || !*seq ||
-            !name(j.at("domain"),e.domain,true) || !number(j.at("epoch"),e.epoch,true) ||
-            !number(j.at("tick"),e.tick,true) || !number(j.at("sim_time_fs"),e.time_fs,true,true) ||
-            !name(j.at("sample_region"),e.region,true) ||
-            !name(j.at("channel"),e.channel,true) || !number(j.at("input_seq"),e.input_seq,true) ||
-            !number(j.at("beat"),e.beat,true) || !name(j.at("event"),e.kind) ||
-            !name(j.at("field"),e.field,true) || !number(j.at("width"),e.width,true) ||
+        std::optional<std::string> expected_raw, actual_raw, mask_raw;
+        std::uint32_t seen=0;
+        int depth=0;
+        int cur=-1;
+        bool ok=true, fallback=false;
+        bool fail() { ok=false; return false; }
+        bool null() override {
+            if (depth!=1) return fail();
+            switch (cur) {
+            case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11:
+            case 13: case 14: case 15: case 16: case 17: return true;
+            default: return fail();
+            }
+        }
+        bool boolean(bool) override { return fail(); }
+        bool number_integer(number_integer_t) override { return fail(); }
+        bool number_unsigned(number_unsigned_t v) override {
+            if (depth!=1) return fail();
+            const auto u=static_cast<std::uint64_t>(v);
+            switch (cur) {
+            case 3: if (!u) return fail(); seq=u; return true;
+            case 5: e.epoch=u; return true;
+            case 6: e.tick=u; return true;
+            case 10: e.input_seq=u; return true;
+            case 11: e.beat=u; return true;
+            case 14: if (!u || u>16384) return fail(); e.width=u; return true;
+            default: return fail();
+            }
+        }
+        bool number_float(number_float_t,const string_t&) override { return fail(); }
+        bool string(string_t& val) override {
+            if (depth!=1) return fail();
+            switch (cur) {
+            case 0: return val=="svut.event.v2" ? true : fail();
+            case 1: if (!token(val)) return fail(); e.run=std::move(val); return true;
+            case 2: if (!token(val)) return fail(); e.task=std::move(val); return true;
+            case 4: if (!token(val)) return fail(); e.domain=std::move(val); return true;
+            case 7: {
+                std::uint64_t n=0;
+                if (!count(val,n)) return fail();
+                e.time_fs=n; return true;
+            }
+            case 8: if (!token(val)) return fail(); e.region=std::move(val); return true;
+            case 9: if (!token(val)) return fail(); e.channel=std::move(val); return true;
+            case 12: if (!token(val)) return fail(); e.kind=std::move(val); return true;
+            case 13: if (!token(val)) return fail(); e.field=std::move(val); return true;
+            case 15: expected_raw=std::move(val); return true;
+            case 16: actual_raw=std::move(val); return true;
+            case 17: mask_raw=std::move(val); return true;
+            case 18: if (!token(val)) return fail(); e.result=std::move(val); return true;
+            default: return fail();
+            }
+        }
+        bool binary(binary_t&) override { return fail(); }
+        bool start_object(std::size_t) override {
+            if (depth!=0) return fail();
+            depth=1; return true;
+        }
+        bool key(string_t& k) override {
+            if (depth!=1) return fail();
+            int idx=-1;
+            if (k=="schema") idx=0;
+            else if (k=="run_id") idx=1;
+            else if (k=="task_id") idx=2;
+            else if (k=="event_seq") idx=3;
+            else if (k=="domain") idx=4;
+            else if (k=="epoch") idx=5;
+            else if (k=="tick") idx=6;
+            else if (k=="sim_time_fs") idx=7;
+            else if (k=="sample_region") idx=8;
+            else if (k=="channel") idx=9;
+            else if (k=="input_seq") idx=10;
+            else if (k=="beat") idx=11;
+            else if (k=="event") idx=12;
+            else if (k=="field") idx=13;
+            else if (k=="width") idx=14;
+            else if (k=="expected") idx=15;
+            else if (k=="actual") idx=16;
+            else if (k=="compare_mask") idx=17;
+            else if (k=="result") idx=18;
+            else { fallback=true; return false; }
+            const auto bit=std::uint32_t(1u)<<idx;
+            if (seen&bit) return fail();
+            seen|=bit; cur=idx; return true;
+        }
+        bool end_object() override {
+            if (depth!=1) return fail();
+            depth=0; return true;
+        }
+        bool start_array(std::size_t) override { return fail(); }
+        bool end_array() override { return fail(); }
+        bool parse_error(std::size_t,const std::string&,const nlohmann::detail::exception&) override { return fail(); }
+    };
+    auto validate_event=[&](Event& e,std::optional<std::uint64_t> seq) -> std::optional<Event> {
+        if (!seq || !*seq ||
             (e.width && (!*e.width || *e.width>16384)) ||
-            !bits(j.at("expected"),e.expected,e.width) || !bits(j.at("actual"),e.actual,e.width) ||
-            !bits(j.at("compare_mask"),e.mask,e.width,true) || !name(j.at("result"),e.result) ||
             !one_of(e.kind,{"COMPARE","OBSERVE","OFFER","ACCEPT","AVAILABLE","COMPLETE","CANCEL","TIMEOUT","DRAIN","EXPECT","ISSUE","SAMPLE"}) ||
             !one_of(e.result,{"MATCH","DIFF","UNKNOWN","SKIP","MISSING","EXTRA","VALID_X","TIMEOUT","FAIL","OK","NONE"}) ||
             (e.result=="EXTRA" && e.input_seq) ||
@@ -213,7 +285,52 @@ std::optional<Event> parse(string_view line) {
             }
         }
         e.wire=line;
-        return e;
+        return std::move(e);
+    };
+    FastSax sax;
+    const bool parsed=Json::sax_parse(line.begin(),line.end(),&sax,Json::input_format_t::json,true);
+    if (!sax.fallback) {
+        if (!parsed || !sax.ok || sax.depth!=0 || sax.seen!=((1u<<19)-1u)) return {};
+        auto check_bits=[&](std::optional<string>& raw,std::optional<string>& dst,bool mask) {
+            if (!raw) return true;
+            if (!sax.e.width || raw->size()!=*sax.e.width ||
+                raw->find_first_not_of(mask?"01":"01xz")!=string::npos) return false;
+            dst=std::move(raw);
+            return true;
+        };
+        if (!check_bits(sax.expected_raw,sax.e.expected,false) ||
+            !check_bits(sax.actual_raw,sax.e.actual,false) ||
+            !check_bits(sax.mask_raw,sax.e.mask,true)) return {};
+        return validate_event(sax.e,sax.seq);
+    }
+    try {
+        bool duplicate=false;
+        std::map<int,std::vector<string>> keys;
+        auto callback=[&](int depth,Json::parse_event_t type,Json& v) {
+            if (type==Json::parse_event_t::object_start) keys[depth+1].clear();
+            if (type==Json::parse_event_t::key) {
+                auto& k=keys[depth]; auto key=v.get<string>();
+                if (std::find(k.begin(),k.end(),key)!=k.end()) duplicate=true;
+                k.push_back(std::move(key));
+            }
+            return true;
+        };
+        auto j=Json::parse(line,callback);
+        if (duplicate || !j.is_object() || j.at("schema")!="svut.event.v2") return {};
+        Event e;
+        std::optional<std::uint64_t> seq;
+        if (!name(j.at("run_id"),e.run) || !name(j.at("task_id"),e.task) ||
+            !number(j.at("event_seq"),seq) || !*seq ||
+            !name(j.at("domain"),e.domain,true) || !number(j.at("epoch"),e.epoch,true) ||
+            !number(j.at("tick"),e.tick,true) || !number(j.at("sim_time_fs"),e.time_fs,true,true) ||
+            !name(j.at("sample_region"),e.region,true) ||
+            !name(j.at("channel"),e.channel,true) || !number(j.at("input_seq"),e.input_seq,true) ||
+            !number(j.at("beat"),e.beat,true) || !name(j.at("event"),e.kind) ||
+            !name(j.at("field"),e.field,true) || !number(j.at("width"),e.width,true) ||
+            (e.width && (!*e.width || *e.width>16384)) ||
+            !bits(j.at("expected"),e.expected,e.width) || !bits(j.at("actual"),e.actual,e.width) ||
+            !bits(j.at("compare_mask"),e.mask,e.width,true) || !name(j.at("result"),e.result)) return {};
+        return validate_event(e,seq);
     } catch (const Json::exception&) { return {}; }
 }
 std::optional<std::pair<string,string>> Reader::line(string_view text) {

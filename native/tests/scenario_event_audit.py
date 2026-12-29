@@ -24,8 +24,10 @@ with tempfile.TemporaryDirectory() as d:
  log=Path(d)/"case.log"
  for expected,rows in cases:
     log.write_text("\n".join(rows+base)+"\n")
-    p=subprocess.run([cli,"audit",log,"--json"],capture_output=True,text=True)
+    p=subprocess.run([cli,"audit",log,"--json","--qualification","FULL"],capture_output=True,text=True)
     result=json.loads(p.stdout)
     assert result["verdict"]==expected,(expected,rows,result)
     assert result["judgment"]["formal_pass"]==(expected=="COMPLETE"),result
+    unbound=json.loads(subprocess.run([cli,"audit",log,"--json"],capture_output=True,text=True).stdout)
+    assert unbound["verdict"]==expected and unbound["judgment"]["formal_pass"] is False,unbound
 print(f"{len(cases)} S05 raw receipt restrictions passed")

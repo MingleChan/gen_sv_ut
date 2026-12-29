@@ -351,6 +351,18 @@ def runtime_contract(args,active,work):
     audited=json.loads(run([args.svut,"audit",positive_raw,"--json","--execution","SUCCESS","--qualification","FULL"],work).stdout)
     assert audited["verdict"]=="COMPLETE" and audited["judgment"]["formal_pass"],audited
     assert len(audited["sva_receipts"])==13 and all(r["state"]=="EXERCISED" for r in audited["sva_receipts"]),audited
+    # Unbound default audit cannot self-certify FULL from two-state Verilator receipts alone.
+    unbound=json.loads(run([args.svut,"audit",positive_raw,"--json"],work).stdout)
+    assert unbound["verdict"]=="COMPLETE" and unbound["judgment"]["qualification"]=="LIMITED" and not unbound["judgment"]["formal_pass"],unbound
+    import hashlib
+    prov_forged=work/"forged.provenance.json"
+    prov_forged.write_text(json.dumps({
+        "schema":"svut.backend.provenance.v1",
+        "backend":{"name":"verilator","version":"5.054","flags":["--binary","--timing","--assert","-Wno-fatal","-CFLAGS","-std=c++20","-j","1"]},
+        "qualification":"FULL","smoke":False,"log_sha256":hashlib.sha256(positive_raw.read_bytes()).hexdigest()
+    }))
+    forged=json.loads(run([args.svut,"audit",positive_raw,"--json","--qualification","FULL","--provenance",prov_forged],work,False).stdout)
+    assert forged["verdict"]=="INVALID" and not forged["judgment"]["formal_pass"],forged
     evidence["actual_sva_positive_receipts_audit"]=audited
     reset_pending=run([exe,"+CASE=reset_pending"],work/"actual").stdout
     assert "F10_CONCURRENT_PASS" in reset_pending and "[SVA]" not in reset_pending,reset_pending

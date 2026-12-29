@@ -267,7 +267,8 @@ bool RunLedger::singleConfirmedPass() const {
         ctx.execution=judge::Execution::Success;
         const auto out=judge::evaluate(copy.finish(),ctx);
         return value.request.testcase!="all" && !protocolDefect && !earlyPhaseError && !singleError &&
-               !singleFailed && !singleTimeout && (out.formal_pass() || out.smoke_pass());
+               !singleFailed && !singleTimeout &&
+               (out.formal_pass() || (value.request.auditContext.smoke && out.smoke_pass()));
     }
     return (value.request.kind==RunKind::Single || value.request.kind==RunKind::Replay) &&
         passMarkers==1 && !singleError && !earlyPhaseError && !singleFailed && !singleTimeout && !singleUnchecked;

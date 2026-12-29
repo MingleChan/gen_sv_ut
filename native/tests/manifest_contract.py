@@ -133,4 +133,40 @@ with tempfile.TemporaryDirectory() as work:
         assert not reply["match"] and "error" in reply, reply
     saved.write_text(raw)
     assert cmd(True)==dict(match=True,changes=[])
-    print("I01 R01 R02: ordered nested lists, literal paths, alias rejection, stable export, relocation, drift and malformed manifests passed")
+    # Contract F: versioned v2 envelope carries nine-dimensional identity and lossless raw/64-bit seed.
+    v2_identity={
+        "project":"proj-demo-alu","revision":"a"*64,"build":"b"*64,"run":"run-001",
+        "task":"tc_sanity_0009","parent_run":None,"parameter_set":"W16",
+        "model":"rm-v1","rule_set":"rules-v2",
+    }
+    for raw_seed,run_seed,domain in [("0009","0009","manifest_32"),("4294967296",4294967296,"scenario_64")]:
+        v2_input={
+            "schema":"svut.manifest.v2",
+            "identity":v2_identity,
+            "seed_identity":{"raw":raw_seed,"domain":domain,"backend_requested":raw_seed,"backend_observed":raw_seed},
+            "run":{**spec,"seed":run_seed},
+        }
+        run.write_text(json.dumps(v2_input))
+        m2=cmd()
+        assert m2["schema"]=="svut.manifest.v2" and m2["identity"]==v2_identity
+        assert m2["seed_identity"]["raw"]==raw_seed and m2["run"]["seed"]==run_seed
+        saved.write_text(json.dumps(m2))
+        assert cmd(True)==dict(match=True,changes=[])
+        # Single-character identity or seed drift is detected; v1/v2 cross-check is rejected.
+        drifted={**v2_input,"identity":{**v2_identity,"parameter_set":"W33"}}
+        run.write_text(json.dumps(drifted))
+        d=cmd(True,1)["changes"]
+        assert any(item["path"]=="/identity/parameter_set" for item in d),d
+        saved.write_text(raw) # v1 manifest vs v2 current run -> error
+        cross=cmd(True,1)
+        assert not cross["match"] and "error" in cross,cross
+    # Truncation/mismatch between run.seed and seed_identity.raw is rejected.
+    bad_v2={
+        "schema":"svut.manifest.v2",
+        "identity":v2_identity,
+        "seed_identity":{"raw":"0009","domain":"manifest_32","backend_requested":"0009","backend_observed":"0009"},
+        "run":{**spec,"seed":9},
+    }
+    run.write_text(json.dumps(bad_v2))
+    assert not cmd(rc=1)["match"]
+    print("I01 R01 R02 + Contract F v2: ordered nested lists, literal paths, alias rejection, stable export, relocation, drift, v2 nine-dim identity and lossless seed passed")

@@ -377,6 +377,7 @@ module svut_quick_top;
         @(negedge clk);
     endtask
     task automatic stop_test(input bit ok);
+        $display("[SVUT_BACKEND_END_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1");
         if(ok)$display("[TB_TOP] SIMULATION PASS");
         else $display("[TB_TOP] SIMULATION FAIL");
         $finish;

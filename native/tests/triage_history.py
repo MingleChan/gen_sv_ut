@@ -202,6 +202,7 @@ chmod +x uvsim
     unbound(22,expected_recipe="alternate_sim",MAKEFILES=str(injection))
     unbound(23,expected_recipe="alternate_sim",MAKEFLAGS="-- SIM_EXEC=./alternate_sim")
     unbound(24,expected_recipe="uvsim",SKIP_COMP="1")
+    unbound(26,expected_recipe="uvsim",MAKEOVERRIDES="SIM_EXEC=./alternate_sim")
     # Even a plausible Studio recursion marker cannot certify a stale or
     # missing compile cache. Keep the normal E01 result, not a trusted binding.
     stamp=sim/".uvs-key";saved_stamp=stamp.read_bytes()

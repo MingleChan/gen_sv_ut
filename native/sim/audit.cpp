@@ -1,5 +1,6 @@
 #include "sim/audit.hpp"
 #include "sim/judge.hpp"
+#include "sim/backend.hpp"
 #include "core/sv_text.hpp"
 #include "third_party/json.hpp"
 #include "third_party/picosha2.h"
@@ -331,10 +332,18 @@ void Reader::line(string_view line) {
             return;
         }
         if (line.find("[SVUT_BACKEND")!=line.npos) {
-            if (line!="[SVUT_BACKEND_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1" ||
-                r.lightweight_backend || terminal || closed || rules_closed ||
-                !r.obligations.empty() || !r.fields.empty() || eventReader.summary().began) bad=true;
-            else r.lightweight_backend=true;
+            if (line=="[SVUT_BACKEND_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1") {
+                if (r.lightweight_backend || backend_ended || terminal || closed || rules_closed ||
+                    !r.obligations.empty() || !r.fields.empty() || eventReader.summary().began) {
+                    bad=true; cause("BACKEND","MARKER_MALFORMED");
+                } else r.lightweight_backend=true;
+            } else if (line=="[SVUT_BACKEND_END_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1") {
+                if (!r.lightweight_backend || backend_ended || terminal) {
+                    bad=true; cause("BACKEND","MARKER_TRUNCATED");
+                } else backend_ended=true;
+            } else {
+                bad=true; cause("BACKEND","MARKER_MALFORMED");
+            }
             return;
         }
         if(line.find("[SVUT_S05")!=line.npos){scenario_event_line(line);return;}
@@ -769,12 +778,105 @@ nlohmann::json as_json(const Result& r) {
     return legacy_json(r);
 }
 
+namespace {
+int qual_rank(const string& q) {
+    if (q=="UNSUPPORTED") return 0;
+    if (q=="LIMITED") return 1;
+    if (q=="FULL") return 2;
+    return -1;
+}
+string xml_attr(const string& s) {
+    string out;
+    out.reserve(s.size());
+    for (char c : s) {
+        if (c=='&') out+="&amp;";
+        else if (c=='<') out+="&lt;";
+        else if (c=='>') out+="&gt;";
+        else if (c=='"') out+="&quot;";
+        else out+=c;
+    }
+    return out;
+}
+void apply_provenance(const std::filesystem::path& provPath,const string& logDigest,bool qualExplicit,
+                      judge::Context& ctx,Result& r) {
+    namespace fs=std::filesystem;
+    using J=nlohmann::json;
+    auto fail=[&](string reason,string kind) {
+        r.verdict="INVALID";
+        r.reason=std::move(reason);
+        r.sources.push_back({"BACKEND",std::move(kind),0,1});
+    };
+    std::error_code ec;
+    if (!fs::is_regular_file(fs::symlink_status(provPath,ec)) || ec) {
+        fail("backend provenance sidecar missing or symlink","PROVENANCE_INVALID");
+        return;
+    }
+    if (fs::file_size(provPath,ec)>1024*1024 || ec) {
+        fail("backend provenance sidecar oversized","PROVENANCE_INVALID");
+        return;
+    }
+    std::ifstream in(provPath,std::ios::binary);
+    if (!in) { fail("cannot open backend provenance sidecar","PROVENANCE_INVALID"); return; }
+    const string bytes((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());
+    if (in.bad() || bytes.find('\0')!=string::npos) {
+        fail("invalid backend provenance bytes","PROVENANCE_INVALID");
+        return;
+    }
+    try {
+        bool duplicate=false;
+        std::vector<std::set<string>> seenKeys;
+        auto j=J::parse(bytes,[&](int depth,J::parse_event_t ev,J& val) {
+            if (depth>16) return false;
+            if (ev==J::parse_event_t::object_start) seenKeys.emplace_back();
+            else if (ev==J::parse_event_t::object_end && !seenKeys.empty()) seenKeys.pop_back();
+            else if (ev==J::parse_event_t::key && !seenKeys.empty())
+                if (!seenKeys.back().insert(val.get<string>()).second) duplicate=true;
+            return true;
+        });
+        if (duplicate || !j.is_object() || j.at("schema")!="svut.backend.provenance.v1") {
+            fail("invalid backend provenance schema","PROVENANCE_INVALID");
+            return;
+        }
+        const auto savedDigest=j.at("log_sha256").get<string>();
+        if (savedDigest.size()!=64 || savedDigest!=logDigest) {
+            fail("backend provenance log digest mismatch","PROVENANCE_DIGEST_MISMATCH");
+            return;
+        }
+        const auto& b=j.at("backend");
+        const auto bname=b.at("name").get<string>();
+        const auto bver=b.at("version").get<string>();
+        const auto bflags=b.at("flags").get<sim::Args>();
+        const auto declared=backend::declare(bname,bver,bflags);
+        const auto matrixQual=declared.at("qualification").get<string>();
+        const auto claimedQual=j.at("qualification").get<string>();
+        if (qual_rank(claimedQual)<0 || qual_rank(claimedQual)>qual_rank(matrixQual)) {
+            fail("forged or unverified backend qualification claim","PROVENANCE_FORGED");
+            return;
+        }
+        const bool provSmoke=j.value("smoke",false);
+        if (provSmoke && !r.lightweight_backend) {
+            fail("lightweight backend marker stripped from provenance-bound log","MARKER_TRUNCATED");
+            return;
+        }
+        if (qualExplicit) {
+            if (qual_rank(claimedQual)<qual_rank(ctx.qualification)) ctx.qualification=claimedQual;
+        } else {
+            ctx.qualification=claimedQual;
+        }
+        if (provSmoke) ctx.smoke=true;
+    } catch (const std::exception&) {
+        fail("malformed backend provenance sidecar","PROVENANCE_INVALID");
+    }
+}
+} // namespace
+
 int run(const std::vector<string>& args) {
     if (args.size()<2 || args[1].empty() || args[1].starts_with("--"))
         throw std::invalid_argument("usage: svut audit LOG [--json|--junit]");
     string mode;
     judge::Context ctx;
-    bool smoke=false,exec=false,qual=false,stale=false,eventWindow=false,deepSeen=false,projectBound=false;
+    bool smoke=false,exec=false,qual=false,stale=false,eventWindow=false,deepSeen=false,projectBound=false,provExplicit=false;
+    std::optional<std::filesystem::path> provenancePath;
     std::uint64_t deepBytes=0;
     for (size_t i=2;i<args.size();++i) {
         const auto& opt=args[i];
@@ -783,6 +885,9 @@ int run(const std::vector<string>& args) {
         else if (opt=="--qualification" && !qual && i+1<args.size()) {ctx.qualification=args[++i];qual=true;}
         else if (opt=="--stale" && !stale && i+1<args.size() && !args[i+1].empty()) {ctx.reasons.push_back(args[++i]);stale=true;}
         else if (opt=="--smoke" && !smoke) {ctx.smoke=true;smoke=true;}
+        else if (opt=="--provenance" && !provExplicit && i+1<args.size() && !args[i+1].empty()) {
+            provenancePath=sv::path_from_utf8(args[++i]); provExplicit=true;
+        }
         else if(opt=="--project"&&!projectBound&&i+1<args.size()){judge::bind_project(ctx,sv::path_from_utf8(args[++i]));projectBound=true;}
         else if (opt=="--event-window" && !eventWindow) eventWindow=true;
         else if (opt=="--deep-events" && !deepSeen && i+1<args.size()) {
@@ -792,21 +897,31 @@ int run(const std::vector<string>& args) {
         }
         else throw std::invalid_argument("Invalid or duplicate audit option");
     }
+    // Without an explicit qualification argument or verified provenance sidecar,
+    // a detached raw log cannot self-certify FULL formal signoff.
+    if (!qual) ctx.qualification="LIMITED";
     judge::validate(ctx);
     eventWindow |= deepSeen;
     if (eventWindow && mode!="--json") throw std::invalid_argument("Event index requires --json");
     Result r;
     std::optional<events::SourceStamp> source;
+    string exactDigest;
+    std::filesystem::path logPath;
+    bool logReadable=false;
     try {
-        const auto path=sv::path_from_utf8(args[1]);
-        if (!std::filesystem::is_regular_file(path)) throw std::runtime_error("Not a log file");
+        logPath=sv::path_from_utf8(args[1]);
+        if (!std::filesystem::is_regular_file(logPath)) throw std::runtime_error("Not a log file");
         if (eventWindow) source=events::SourceStamp{events::file_identity(args[1]),{}};
-        std::ifstream file(path,std::ios::binary);
+        std::ifstream file(logPath,std::ios::binary);
         if (!file) throw std::runtime_error("Cannot open simulation log");
-        r=read(file,source?&source->digest:nullptr);
-        if (source && source->identity!=events::file_identity(args[1]))
-            throw std::runtime_error("event log replaced during audit");
-        if (sv::utf8(path.filename()).starts_with("sim_all_") && r.verdict=="COMPLETE") {
+        r=read(file,&exactDigest);
+        logReadable=true;
+        if (source) {
+            source->digest=exactDigest;
+            if (source->identity!=events::file_identity(args[1]))
+                throw std::runtime_error("event log replaced during audit");
+        }
+        if (sv::utf8(logPath.filename()).starts_with("sim_all_") && r.verdict=="COMPLETE") {
             r.verdict="UNVERIFIED";r.reason="unattributed multi-testcase evidence";
         }
     } catch (const std::runtime_error&) {
@@ -814,6 +929,18 @@ int run(const std::vector<string>& args) {
         if (mode.empty()) throw;
         r.verdict="UNVERIFIED";
         r.reason="cannot read simulation log";
+    }
+    if (logReadable) {
+        if (!provenancePath) {
+            auto adjacent=logPath;
+            adjacent+=".provenance.json";
+            std::error_code ec;
+            if (std::filesystem::exists(std::filesystem::symlink_status(adjacent,ec)) && !ec)
+                provenancePath=std::move(adjacent);
+        }
+        if (provenancePath) apply_provenance(*provenancePath,exactDigest,qual,ctx,r);
+    } else if (provExplicit) {
+        r.verdict="INVALID"; r.reason="cannot verify backend provenance without readable log";
     }
     if(projectBound){
         auto bound=judge::evaluate(r,ctx);
@@ -841,8 +968,17 @@ int run(const std::vector<string>& args) {
         std::cout<<data.dump()<<'\n';
     } else if (mode=="--junit") {
         // Only the verdict, fixed reasons and validated protocol tokens enter XML.
-        std::cout<<"<testsuite name=\"svut.audit\" tests=\"1\" failures=\""<<!ok
-                 <<"\"><testcase name=\"required_fields\">";
+        const auto judged=judge::evaluate(r,ctx);
+        std::cout<<"<testsuite name=\"svut.audit\" tests=\"1\" failures=\""<<!ok<<"\">"
+                 <<"<properties>"
+                 <<"<property name=\"execution\" value=\""<<xml_attr(judge::execution_key(judged.context.execution))<<"\"/>"
+                 <<"<property name=\"audit\" value=\""<<xml_attr(judged.audit)<<"\"/>"
+                 <<"<property name=\"qualification\" value=\""<<xml_attr(judged.context.qualification)<<"\"/>"
+                 <<"<property name=\"staleness\" value=\""<<(judged.context.reasons.empty()?"CURRENT":"STALE")<<"\"/>"
+                 <<"<property name=\"formal_pass\" value=\""<<(judged.formal_pass()?"true":"false")<<"\"/>"
+                 <<"<property name=\"smoke_pass\" value=\""<<(judged.smoke_pass()?"true":"false")<<"\"/>"
+                 <<"<property name=\"status\" value=\""<<xml_attr(judged.status())<<"\"/>"
+                 <<"</properties><testcase name=\"required_fields\">";
         if (!ok) std::cout<<"<failure type=\""<<r.verdict<<"\">"<<describe(r)<<"</failure>";
         std::cout<<"</testcase></testsuite>\n";
     } else {

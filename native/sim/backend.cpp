@@ -40,6 +40,7 @@ namespace svut::backend {
 namespace {
 using J=Json; using std::string; using sim::Args; namespace fs=std::filesystem;
 constexpr const char* marker="[SVUT_BACKEND_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1";
+constexpr const char* end_marker="[SVUT_BACKEND_END_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1";
 constexpr std::size_t max_log=4*1024*1024;
 const Args icarus_flags={"-g2012","-grelative-include"};
 const Args verilator_flags={"--binary","--timing","--assert","-Wno-fatal","-CFLAGS","-std=c++20","-j","1"};
@@ -346,7 +347,7 @@ string initial(const Design& d){
     return s.str();
 }
 string finish(const string& expected){
-    return "if("+expected+")begin $display(\"[TB_TOP] SIMULATION PASS\"); $finish; end else begin "
+    return string("$display(\"")+end_marker+"\");\nif("+expected+")begin $display(\"[TB_TOP] SIMULATION PASS\"); $finish; end else begin "
       "$display(\"[TB_TOP] SIMULATION FAIL\"); $fatal(1,\"E04 quick check failed\"); end\nend\nendmodule\n";
 }
 string alu(Design& d,bool omit) {
@@ -938,6 +939,16 @@ J quick(const Quick& q) {
         if(context.reasons.empty()&&audit.lightweight_backend&&complete_inventory&&expected.empty()&&wave&&
            !ran.timeout&&audit.verdict!="INVALID")out["actual_level"]="L1";
         decision(out,audit,context);
+        J prov={{"schema","svut.backend.provenance.v1"},{"backend",out.at("backend")},
+            {"profile",q.profile},{"blueprint",q.blueprint},{"level_ceiling",out.at("backend").at("level_ceiling")},
+            {"actual_level",out.at("actual_level")},{"qualification",out.at("judgment").at("qualification")},
+            {"smoke",true},{"log_sha256",out.at("log_sha256")}};
+        out["provenance"]=prov;
+        if(q.evidence){
+            const auto provBytes=prov.dump(2)+"\n";
+            write(*q.evidence/"simulation.log.provenance.json",provBytes);
+            out["exported_evidence"]["simulation.log.provenance.json"]=sha256(provBytes);
+        }
         return out;
     }catch(const std::exception& e) {
         reject(out,e.what(),execution);return out;

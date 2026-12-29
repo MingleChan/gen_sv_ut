@@ -215,6 +215,7 @@ def verify(cli,work,log,mode,case,verdict,expect):
     result=json.loads(invoke([cli,"audit",path,"--json","--event-window"],work,verdict=="COMPLETE").stdout)
     (work/(mode+"-"+case+".json")).write_text(json.dumps(result,indent=2))
     assert result["verdict"]==verdict,(result,log[-10000:])
+    assert result["judgment"]["formal_pass"] is False and result["judgment"]["qualification"]=="LIMITED",result
     assert result["elastic"]["mode"]==mode
     for key,value in expect.items():
         if key=="issue":
