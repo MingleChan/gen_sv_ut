@@ -1,5 +1,9 @@
 # 芯片 UT 工具需求与验收进度
 
+**Studio v3 易用性改版**　[执行提示词](v3/ARCHITECT_PROMPT.md) · [规划与验收标准](v3/PLAN.md) · [21 个实施包](v3/requirements.psv) · [43 条验收用例](v3/acceptance.psv) · [入口迁移](v3/routes.psv) · [92 项追踪](v3/trace92.psv)
+
+本分支保留[空白进度模板](v3/progress.psv)。在[交付分支 implementation/ut-delivery-v3](https://github.com/MingleChan/gen_sv_ut/tree/implementation/ut-delivery-v3/docs/delivery/v3)执行校验脚本并登记证据。以下历史状态属于 v2，和 v3 的 43 条新验收用例分开统计。
+
 共 92 项，主审通过 43 项，实施中 0 项，待现场 2 项，待实施 47 项。
 
 [可执行交付计划](DELIVERY_PLAN.md) · [演进规划](ROADMAP.md) · [逐项规格与判据](spec.psv) · [审稿意见](ROADMAP_REVIEW.md)
