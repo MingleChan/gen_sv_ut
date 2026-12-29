@@ -1,0 +1,88 @@
+task_id	route	v2_context_ids	owner	old_alias_and_subtask	target_primary_path	old_objectName	precondition_and_risk	source_anchor	status	runtime_evidence
+check.models/fixedEvaluate	check.models	F07	UX02	定点黄金 › 计算定点黄金	用例与检查 › 期望 › 更多方式 › 计算定点黄金	fixedEvaluate	声明格式、规格输入，导出须新路径	native/gui/validation_tools_panel.cpp:127	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/fixedEmitSv	check.models	F07	UX02	定点黄金 › 生成SV参考表达式	用例与检查 › 期望 › 更多方式 › 生成SV参考表达式	fixedEmitSv	声明格式、规格输入，导出须新路径	native/gui/validation_tools_panel.cpp:128	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/fixedCompare	check.models	F07	UX02	定点黄金 › 应用声明容差比较	用例与检查 › 期望 › 更多方式 › 应用声明容差比较	fixedCompare	声明格式、规格输入，导出须新路径	native/gui/validation_tools_panel.cpp:131	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/fixedGolden	check.models	F07	UX02	定点黄金 › 生成场景绑定黄金	用例与检查 › 期望 › 更多方式 › 生成场景绑定黄金	fixedGolden	声明格式、规格输入，导出须新路径	native/gui/validation_tools_panel.cpp:136	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/fixedExport	check.models	F07	UX02	定点黄金 › 导出已审阅的新文件	用例与检查 › 期望 › 更多方式 › 导出已审阅的新文件	fixedExport	声明格式、规格输入，导出须新路径	native/gui/validation_tools_panel.cpp:137	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/offlineBinding	check.models	F08	UX02	离线黄金 › 核对绑定	用例与检查 › 期望 › 更多方式 › 核对绑定	offlineBinding	显式绑定、独立黄金与当前DUT，历史采集仅诊断	native/gui/validation_tools_panel.cpp:154	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/offlineValidate	check.models	F08	UX02	离线黄金 › 校验向量	用例与检查 › 期望 › 更多方式 › 校验向量	offlineValidate	显式绑定、独立黄金与当前DUT，历史采集仅诊断	native/gui/validation_tools_panel.cpp:155	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/offlineExport	check.models	F08	UX02	离线黄金 › 导出绑定参考	用例与检查 › 期望 › 更多方式 › 导出绑定参考	offlineExport	显式绑定、独立黄金与当前DUT，历史采集仅诊断	native/gui/validation_tools_panel.cpp:155	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/offlineCompareCapture	check.models	F08	UX02	离线黄金 › 诊断已有采集	用例与检查 › 期望 › 更多方式 › 诊断已有采集	offlineCompareCapture	显式绑定、独立黄金与当前DUT，历史采集仅诊断	native/gui/validation_tools_panel.cpp:160	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/offlineRun	check.models	F08	UX02	离线黄金 › 实际运行独立黄金对比	用例与检查 › 期望 › 更多方式 › 实际运行独立黄金对比	offlineRun	显式绑定、独立黄金与当前DUT，历史采集仅诊断	native/gui/validation_tools_panel.cpp:174	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/offlineEventRun	check.models	F08	UX02	离线黄金 › 运行动态事件计划	用例与检查 › 期望 › 更多方式 › 运行动态事件计划	offlineEventRun	显式绑定、独立黄金与当前DUT，历史采集仅诊断	native/gui/validation_tools_panel.cpp:175	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/scriptExistingSession	check.models	F11	UX02	脚本黄金 › 选择既有会话	用例与检查 › 期望 › 更多方式 › 选择既有会话	scriptExistingSession	输入与比对分别需要明确路径和单次批准；核验不执行	native/gui/validation_tools_panel.cpp:225	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/scriptPlanInput	check.models	F11	UX02	脚本黄金 › 预览输入计划	用例与检查 › 期望 › 更多方式 › 预览输入计划	scriptPlanInput	输入与比对分别需要明确路径和单次批准；核验不执行	native/gui/validation_tools_panel.cpp:242	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/scriptGenerate	check.models	F11	UX02	脚本黄金 › 一次批准运行输入脚本	用例与检查 › 期望 › 更多方式 › 一次批准运行输入脚本	scriptGenerate	输入与比对分别需要明确路径和单次批准；核验不执行	native/gui/validation_tools_panel.cpp:262	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/scriptCapture	check.models	F11	UX02	脚本黄金 › 真实采集	用例与检查 › 期望 › 更多方式 › 真实采集	scriptCapture	输入与比对分别需要明确路径和单次批准；核验不执行	native/gui/validation_tools_panel.cpp:247	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/scriptPlanCompare	check.models	F11	UX02	脚本黄金 › 预览比对计划	用例与检查 › 期望 › 更多方式 › 预览比对计划	scriptPlanCompare	输入与比对分别需要明确路径和单次批准；核验不执行	native/gui/validation_tools_panel.cpp:258	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/scriptCompare	check.models	F11	UX02	脚本黄金 › 独立批准运行比对脚本	用例与检查 › 期望 › 更多方式 › 独立批准运行比对脚本	scriptCompare	输入与比对分别需要明确路径和单次批准；核验不执行	native/gui/validation_tools_panel.cpp:264	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.models/scriptVerify	check.models	F11	UX02	脚本黄金 › 核验已存会话	用例与检查 › 期望 › 更多方式 › 核验已存会话	scriptVerify	输入与比对分别需要明确路径和单次批准；核验不执行	native/gui/validation_tools_panel.cpp:265	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.sva/assertionsImportConfig	check.sva	F10	UX02	协议与复位 › 导入声明	用例与检查 › 协议 › 断言 › 导入声明	assertionsImportConfig	规则需当前工程与可审阅差异，取消不写	native/gui/validation_tools_panel.cpp:195	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.sva/assertionsLoadCurrent	check.sva	F10	UX02	协议与复位 › 读取当前规则	用例与检查 › 协议 › 断言 › 读取当前规则	assertionsLoadCurrent	规则需当前工程与可审阅差异，取消不写	native/gui/validation_tools_panel.cpp:196	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.sva/assertionsAddRule	check.sva	F10	UX02	协议与复位 › 新增规则	用例与检查 › 协议 › 断言 › 新增规则	assertionsAddRule	规则需当前工程与可审阅差异，取消不写	native/gui/validation_tools_panel.cpp:205	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.sva/assertionsRemoveRule	check.sva	F10	UX02	协议与复位 › 移除所选	用例与检查 › 协议 › 断言 › 移除所选	assertionsRemoveRule	规则需当前工程与可审阅差异，取消不写	native/gui/validation_tools_panel.cpp:205	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.sva/assertionsPreview	check.sva	F10	UX02	协议与复位 › 预览实际差异	用例与检查 › 协议 › 断言 › 预览实际差异	assertionsPreview	规则需当前工程与可审阅差异，取消不写	native/gui/validation_tools_panel.cpp:206	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.sva/assertionsApply	check.sva	F10	UX02	协议与复位 › 应用所审差异	用例与检查 › 协议 › 断言 › 应用所审差异	assertionsApply	规则需当前工程与可审阅差异，取消不写	native/gui/validation_tools_panel.cpp:206	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.dpi/dpiModelDependencyChoose	check.dpi	F09	UX02	C/C++模型 › 选择依赖	用例与检查 › 期望 › C/C++ › 选择依赖	dpiModelDependencyChoose	可信本地库，ABI及显式依赖，预览后方可批准	native/gui/dpi_model_panel.cpp:53	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.dpi/dpiModelPreview	check.dpi	F09	UX02	C/C++模型 › 预览ABI绑定与差异	用例与检查 › 期望 › C/C++ › 预览ABI绑定与差异	dpiModelPreview	可信本地库，ABI及显式依赖，预览后方可批准	native/gui/dpi_model_panel.cpp:56	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.dpi/dpiModelCancel	check.dpi	F09	UX02	C/C++模型 › 取消预览	用例与检查 › 期望 › C/C++ › 取消预览	dpiModelCancel	可信本地库，ABI及显式依赖，预览后方可批准	native/gui/dpi_model_panel.cpp:44	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.dpi/dpiModelApply	check.dpi	F09	UX02	C/C++模型 › 应用已批准配置	用例与检查 › 期望 › C/C++ › 应用已批准配置	dpiModelApply	可信本地库，ABI及显式依赖，预览后方可批准	native/gui/dpi_model_panel.cpp:61	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiUseStagedProjection	result.assist	M04	UX02	隐私与模型 › 生成本地候选请求	结果 › 更多 › 辅助分析 › 生成本地候选请求	aiUseStagedProjection	已配置允许列表；外发必须逐次明确允许	native/gui/ai_assist_panel.cpp:35	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiPreview	result.assist	M04	UX02	隐私与模型 › 预览精确请求	结果 › 更多 › 辅助分析 › 预览精确请求	aiPreview	已配置允许列表；外发必须逐次明确允许	native/gui/ai_assist_panel.cpp:43	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiCancel	result.assist	M04	UX02	隐私与模型 › 取消	结果 › 更多 › 辅助分析 › 取消	aiCancel	已配置允许列表；外发必须逐次明确允许	native/gui/ai_assist_panel.cpp:43	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiSend	result.assist	M04	UX02	隐私与模型 › 向审阅对象发送一次	结果 › 更多 › 辅助分析 › 向审阅对象发送一次	aiSend	已配置允许列表；外发必须逐次明确允许	native/gui/ai_assist_panel.cpp:46	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiDiagAnalyze	result.assist	M02	UX02	失败诊断 › 分析选定证据	结果 › 更多 › 辅助分析 › 分析选定证据	aiDiagAnalyze	需可核验的原始记录与身份，假设不是事实	native/gui/ai_diagnosis_panel.cpp:64	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiDiagCancel	result.assist	M02	UX02	失败诊断 › 取消本地分析	结果 › 更多 › 辅助分析 › 取消本地分析	aiDiagCancel	需可核验的原始记录与身份，假设不是事实	native/gui/ai_diagnosis_panel.cpp:65	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiDiagLocate	result.assist	M02	UX02	失败诊断 › 定位原事件	结果 › 更多 › 辅助分析 › 定位原事件	aiDiagLocate	需可核验的原始记录与身份，假设不是事实	native/gui/ai_diagnosis_panel.cpp:94	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiDiagStageProjection	result.assist	M02	UX02	失败诊断 › 生成隐私审阅请求	结果 › 更多 › 辅助分析 › 生成隐私审阅请求	aiDiagStageProjection	需可核验的原始记录与身份，假设不是事实	native/gui/ai_diagnosis_panel.cpp:95	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiDraftPlan	result.assist	M01	UX02	测试草稿 › 预览独立规格	结果 › 更多 › 辅助分析 › 预览独立规格	aiDraftPlan	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:49	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiDraftPrepare	result.assist	M01	UX02	测试草稿 › 本地检查草稿	结果 › 更多 › 辅助分析 › 本地检查草稿	aiDraftPrepare	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:51	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiDraftClear	result.assist	M01	UX02	测试草稿 › 清除审阅	结果 › 更多 › 辅助分析 › 清除审阅	aiDraftClear	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:52	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiDraftExport	result.assist	M01	UX02	测试草稿 › 导出向量	结果 › 更多 › 辅助分析 › 导出向量	aiDraftExport	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:72	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiDraftApply	result.assist	M01	UX02	测试草稿 › 应用断言	结果 › 更多 › 辅助分析 › 应用断言	aiDraftApply	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:74	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/coverageSuggestionsInspect	result.assist	M03	UX02	覆盖建议 › 核验建议	结果 › 更多 › 辅助分析 › 核验建议	coverageSuggestionsInspect	核实RTL差异与缺口，交接草案不算命中	native/gui/coverage_suggestions_panel.cpp:53	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/coverageSuggestionsPreview	result.assist	M03	UX02	覆盖建议 › 预览草案	结果 › 更多 › 辅助分析 › 预览草案	coverageSuggestionsPreview	核实RTL差异与缺口，交接草案不算命中	native/gui/coverage_suggestions_panel.cpp:68	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/coverageSuggestionsHandoff	result.assist	M03	UX02	覆盖建议 › 交给缺口激励审阅	结果 › 更多 › 辅助分析 › 交给缺口激励审阅	coverageSuggestionsHandoff	核实RTL差异与缺口，交接草案不算命中	native/gui/coverage_suggestions_panel.cpp:68	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+case.scene/scenarioOpen	case.scene	S01 S02 S03 S05 S06 S07 S08 S09 S10 S11 S12 S13 S14	UX02	场景编辑 › 打开场景	用例与检查 › 激励 › 场景 › 打开场景	scenarioOpen	独立模式与绑定项目的能力不同；写文件需选新路径	native/gui/scenario_editor.cpp:628	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+case.scene/scenarioSave	case.scene	S01 S02 S03 S05 S06 S07 S08 S09 S10 S11 S12 S13 S14	UX02	场景编辑 › 场景另存	用例与检查 › 激励 › 场景 › 场景另存	scenarioSave	独立模式与绑定项目的能力不同；写文件需选新路径	native/gui/scenario_editor.cpp:629	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+case.scene/scenarioAdd	case.scene	S01 S02 S03 S05 S06 S07 S08 S09 S10 S11 S12 S13 S14	UX02	场景编辑 › 新增一行	用例与检查 › 激励 › 场景 › 新增一行	scenarioAdd	独立模式与绑定项目的能力不同；写文件需选新路径	native/gui/scenario_editor.cpp:646	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+case.scene/scenarioDelete	case.scene	S01 S02 S03 S05 S06 S07 S08 S09 S10 S11 S12 S13 S14	UX02	场景编辑 › 删除所选	用例与检查 › 激励 › 场景 › 删除所选	scenarioDelete	独立模式与绑定项目的能力不同；写文件需选新路径	native/gui/scenario_editor.cpp:647	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+case.scene/scenarioPaste	case.scene	S01 S02 S03 S05 S06 S07 S08 S09 S10 S11 S12 S13 S14	UX02	场景编辑 › 粘贴行或文本	用例与检查 › 激励 › 场景 › 粘贴行或文本	scenarioPaste	独立模式与绑定项目的能力不同；写文件需选新路径	native/gui/scenario_editor.cpp:648	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+case.scene/scenarioUndo	case.scene	S01 S02 S03 S05 S06 S07 S08 S09 S10 S11 S12 S13 S14	UX02	场景编辑 › 撤销编辑	用例与检查 › 激励 › 场景 › 撤销编辑	scenarioUndo	独立模式与绑定项目的能力不同；写文件需选新路径	native/gui/scenario_editor.cpp:649	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+case.scene/scenarioRedo	case.scene	S01 S02 S03 S05 S06 S07 S08 S09 S10 S11 S12 S13 S14	UX02	场景编辑 › 重做编辑	用例与检查 › 激励 › 场景 › 重做编辑	scenarioRedo	独立模式与绑定项目的能力不同；写文件需选新路径	native/gui/scenario_editor.cpp:650	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+case.scene/scenarioValidate	case.scene	S01 S02 S03 S05 S06 S07 S08 S09 S10 S11 S12 S13 S14	UX02	场景编辑 › 校验并定位	用例与检查 › 激励 › 场景 › 校验并定位	scenarioValidate	独立模式与绑定项目的能力不同；写文件需选新路径	native/gui/scenario_editor.cpp:656	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+case.scene/scenarioExport	case.scene	S01 S02 S03 S05 S06 S07 S08 S09 S10 S11 S12 S13 S14	UX02	场景编辑 › 导出回放或向量	用例与检查 › 激励 › 场景 › 导出回放或向量	scenarioExport	独立模式与绑定项目的能力不同；写文件需选新路径	native/gui/scenario_editor.cpp:657	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+case.scene/scenarioEditorTabs	case.scene	S01 S02 S03 S05 S06 S07 S08 S09 S10 S11 S12 S13 S14	UX02	场景编辑 › 在场景文本和表格与波形之间切换	用例与检查 › 激励 › 场景 › 在场景文本和表格与波形之间切换	scenarioEditorTabs	独立模式与绑定项目的能力不同；写文件需选新路径	native/gui/scenario_editor.cpp:678	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+run.sweep/sweepLoad	run.sweep	E07	UX02	参数扫描 › 载入配置	运行 › 批量 › 参数扫描 › 载入配置	sweepLoad	干净工程，预计与批准；继续仅针对未完成项	native/gui/parameter_sweep.cpp:86	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+run.sweep/sweepOpenSession	run.sweep	E07	UX02	参数扫描 › 打开已有会话	运行 › 批量 › 参数扫描 › 打开已有会话	sweepOpenSession	干净工程，预计与批准；继续仅针对未完成项	native/gui/parameter_sweep.cpp:86	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+run.sweep/sweepAddGroup	run.sweep	E07	UX02	参数扫描 › 新增参数组	运行 › 批量 › 参数扫描 › 新增参数组	sweepAddGroup	干净工程，预计与批准；继续仅针对未完成项	native/gui/parameter_sweep.cpp:96	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+run.sweep/sweepRemoveGroup	run.sweep	E07	UX02	参数扫描 › 删除参数组	运行 › 批量 › 参数扫描 › 删除参数组	sweepRemoveGroup	干净工程，预计与批准；继续仅针对未完成项	native/gui/parameter_sweep.cpp:96	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+run.sweep/sweepForecast	run.sweep	E07	UX02	参数扫描 › 预估审阅	运行 › 批量 › 参数扫描 › 预估审阅	sweepForecast	干净工程，预计与批准；继续仅针对未完成项	native/gui/parameter_sweep.cpp:86	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+run.sweep/sweepRun	run.sweep	E07	UX02	参数扫描 › 批准并运行	运行 › 批量 › 参数扫描 › 批准并运行	sweepRun	干净工程，预计与批准；继续仅针对未完成项	native/gui/parameter_sweep.cpp:86	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+run.sweep/sweepCancel	run.sweep	E07	UX02	参数扫描 › 取消扫描	运行 › 批量 › 参数扫描 › 取消扫描	sweepCancel	干净工程，预计与批准；继续仅针对未完成项	native/gui/parameter_sweep.cpp:87	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+run.sweep/sweepResume	run.sweep	E07	UX02	参数扫描 › 继续未完成项	运行 › 批量 › 参数扫描 › 继续未完成项	sweepResume	干净工程，预计与批准；继续仅针对未完成项	native/gui/parameter_sweep.cpp:87	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+run.sweep/sweepRefresh	run.sweep	E07	UX02	参数扫描 › 刷新结果	运行 › 批量 › 参数扫描 › 刷新结果	sweepRefresh	干净工程，预计与批准；继续仅针对未完成项	native/gui/parameter_sweep.cpp:87	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.shrink/shrinkPreview	result.shrink	R04	UX02	失败缩减 › 核验并预览	结果 › 失败 › 缩减 › 核验并预览	shrinkPreview	稳定签名，保护段及预算，缺原始失败仅可查看	native/gui/sequence_shrink.cpp:287	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.shrink/shrinkRun	result.shrink	R04	UX02	失败缩减 › 实际缩减	结果 › 失败 › 缩减 › 实际缩减	shrinkRun	稳定签名，保护段及预算，缺原始失败仅可查看	native/gui/sequence_shrink.cpp:288	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.shrink/shrinkCopyResult	result.shrink	R04	UX02	失败缩减 › 复制结果目录	结果 › 失败 › 缩减 › 复制结果目录	shrinkCopyResult	稳定签名，保护段及预算，缺原始失败仅可查看	native/gui/sequence_shrink.cpp:289	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+project.examples/blueprintGenerate	project.examples	U05	ON01	示例 › 生成独立工程	工程 › 体验示例 › 生成独立工程	blueprintGenerate	示例与变体、独立新目录和可用开源后端	native/gui/blueprint_panel.cpp:44	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+project.examples/blueprintPreview	project.examples	U05	ON01	示例 › 预览核对	工程 › 体验示例 › 预览核对	blueprintPreview	示例与变体、独立新目录和可用开源后端	native/gui/blueprint_panel.cpp:45	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+project.examples/blueprintRun	project.examples	U05	ON01	示例 › 真实首跑	工程 › 体验示例 › 真实首跑	blueprintRun	示例与变体、独立新目录和可用开源后端	native/gui/blueprint_panel.cpp:46	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+project.examples/blueprintOpen	project.examples	U05	ON01	示例 › 打开生成工程	工程 › 体验示例 › 打开生成工程	blueprintOpen	示例与变体、独立新目录和可用开源后端	native/gui/blueprint_panel.cpp:47	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.table/tableAdd	check.table	F01 F02 F03 F06 F08 S13 U03	ON02	输入与期望 › 添加一拍	用例与检查 › 输入与期望 › 添加一拍	tableAdd	干净定延迟工程、真实对照，非商业签核	native/gui/table_check.cpp:297	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.table/tableRemove	check.table	F01 F02 F03 F06 F08 S13 U03	ON02	输入与期望 › 删末拍	用例与检查 › 输入与期望 › 删末拍	tableRemove	干净定延迟工程、真实对照，非商业签核	native/gui/table_check.cpp:298	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.table/tablePreview	check.table	F01 F02 F03 F06 F08 S13 U03	ON02	输入与期望 › 预览向量	用例与检查 › 输入与期望 › 预览向量	tablePreview	干净定延迟工程、真实对照，非商业签核	native/gui/table_check.cpp:300	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.table/tableSave	check.table	F01 F02 F03 F06 F08 S13 U03	ON02	输入与期望 › 保存配置	用例与检查 › 输入与期望 › 保存配置	tableSave	干净定延迟工程、真实对照，非商业签核	native/gui/table_check.cpp:301	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+check.table/tableRun	check.table	F01 F02 F03 F06 F08 S13 U03	ON02	输入与期望 › 真实运行检查	用例与检查 › 输入与期望 › 真实运行检查	tableRun	干净定延迟工程、真实对照，非商业签核	native/gui/table_check.cpp:302	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.first/eventTimelineFirst	result.first	D01 D02 D03 D04 D05 D09 D10	ON05	首错与事件 › 跳到首错	结果 › 首错 › 跳到首错	eventTimelineFirst	仅原始任务的可核验证据，缺失不得回填	native/gui/event_evidence.cpp:44	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.first/eventTimelineDeep	result.first	D01 D02 D03 D04 D05 D09 D10	ON05	首错与事件 › 打开深层信息	结果 › 首错 › 打开深层信息	eventTimelineDeep	仅原始任务的可核验证据，缺失不得回填	native/gui/event_evidence.cpp:47	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.first/eventValueToggle	result.first	D01 D02 D03 D04 D05 D09 D10	ON05	首错与事件 › 查看字段值	结果 › 首错 › 查看字段值	eventValueToggle	仅原始任务的可核验证据，缺失不得回填	native/gui/event_evidence.cpp:50	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.first/eventMiniWaveToggle	result.first	D01 D02 D03 D04 D05 D09 D10	ON05	首错与事件 › 切换微波形	结果 › 首错 › 切换微波形	eventMiniWaveToggle	仅原始任务的可核验证据，缺失不得回填	native/gui/event_evidence.cpp:52	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.first/eventWaveJumpToggle	result.first	D01 D02 D03 D04 D05 D09 D10	ON05	首错与事件 › 配置原生波形跳转	结果 › 首错 › 配置原生波形跳转	eventWaveJumpToggle	仅原始任务的可核验证据，缺失不得回填	native/gui/event_evidence.cpp:54	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.export/evidencePreview	result.export	E05 R01 R02	GP01	导出证据包 › 预览移交内容	结果 › 移交 › 导出证据包 › 预览移交内容	evidencePreview	选择具体历史任务，检查审阅项与目标；不可覆盖	native/gui/evidence_bundle_panel.cpp:51	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.export/evidenceApproval	result.export	E05 R01 R02	GP01	导出证据包 › 确认授权	结果 › 移交 › 导出证据包 › 确认授权	evidenceApproval	选择具体历史任务，检查审阅项与目标；不可覆盖	native/gui/evidence_bundle_panel.cpp:63	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.export/evidenceExport	result.export	E05 R01 R02	GP01	导出证据包 › 导出证据包	结果 › 移交 › 导出证据包 › 导出证据包	evidenceExport	选择具体历史任务，检查审阅项与目标；不可覆盖	native/gui/evidence_bundle_panel.cpp:66	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.retest/hotReverifyToggle	result.retest	E08 R03	ON05	热复测 › 展开热复测	结果 › 首错 › 复测 › 展开热复测	hotReverifyToggle	选择历史输入与磁盘版本，作业进入子记录	native/gui/hot_reverify.cpp:204	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.retest/hotImpact	result.retest	E08 R03	ON05	热复测 › 查看变更审阅	结果 › 首错 › 复测 › 查看变更审阅	hotImpact	选择历史输入与磁盘版本，作业进入子记录	native/gui/hot_reverify.cpp:225	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.retest/hotImpactCopy	result.retest	E08 R03	ON05	热复测 › 复制影响索引	结果 › 首错 › 复测 › 复制影响索引	hotImpactCopy	选择历史输入与磁盘版本，作业进入子记录	native/gui/hot_reverify.cpp:226	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.retest/hotReverifyRun	result.retest	E08 R03	ON05	热复测 › 启动当前磁盘热复测	结果 › 首错 › 复测 › 启动当前磁盘热复测	hotReverifyRun	选择历史输入与磁盘版本，作业进入子记录	native/gui/hot_reverify.cpp:223	源代码映射（展开子任务，非独立验收）	未逐按钮实测

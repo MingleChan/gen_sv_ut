@@ -1,0 +1,32 @@
+QA scope: design contract identity and mutation checks only. No user task or product feature is accepted by this record.
+c76e597534d13a00383d32b4988d3e9a53d9a8e6
+c09af01665741d6b826f0e5190d6a397a3a95fd8
+c09af01665741d6b826f0e5190d6a397a3a95fd8
+v2 status structural rc=0
+PASS modified frozen v1 baseline: frozen v1 baseline differs from 1c9f668
+PASS bad header: <temporary>/spec.psv: invalid seven-column header
+PASS duplicate ID: <temporary>/spec.psv:94: duplicate ID B02
+PASS changed accepted spec: B01: accepted v1 specification changed
+PASS unknown dependency: B02: unknown dependency {'Z99'}
+PASS duplicate dependency: B02: malformed or repeated dependency
+PASS cycle: dependency cycle at B02
+PASS later dependency: B02: later prerequisite U02
+PASS missing batch: delivery matrix must cover exactly 49 outstanding IDs
+PASS 9 invalid inputs rejected; original check intact
+v2 malformed contract test rc=0
+Baseline gate: core
+结构正确。21 个实施包，43 条 AC，28 个迁移动作，92 项追踪。已登记完成 0/21。
+尚未满足 core  UX00 UX01 UX02 UX03 UX04 ON01 ON02 ON03 ON04 ON05 GP01 GP02 GP03
+gate rc=1 (initial TODO expected)
+Baseline gate: usability
+结构正确。21 个实施包，43 条 AC，28 个迁移动作，92 项追踪。已登记完成 0/21。
+尚未满足 usability  UX00 UX01 UX02 UX03 UX04 ON01 ON02 ON03 ON04 ON05 GP01 GP02 GP03 VA01
+gate rc=1 (initial TODO expected)
+Baseline gate: formal
+结构正确。21 个实施包，43 条 AC，28 个迁移动作，92 项追踪。已登记完成 0/21。
+尚未满足 formal  UX00 UX01 UX02 UX03 UX04 ON01 ON02 ON03 ON04 ON05 GP01 GP02 GP03 VA02
+gate rc=1 (initial TODO expected)
+Baseline gate: all
+结构正确。21 个实施包，43 条 AC，28 个迁移动作，92 项追踪。已登记完成 0/21。
+尚未满足 all  UX00 UX01 UX02 UX03 UX04 ON01 ON02 ON03 ON04 ON05 GP01 GP02 GP03 VA01 VA02 EV01 EV02 EV03 EV04 EV05 EV06
+gate rc=1 (initial TODO expected)

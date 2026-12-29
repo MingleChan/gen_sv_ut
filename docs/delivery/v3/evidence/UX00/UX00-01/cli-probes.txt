@@ -1,0 +1,469 @@
+source c76e597534d13a00383d32b4988d3e9a53d9a8e6 CLI sha256 2d731bff59851a5fe0e950a0d4e6b34514152fe1c405f80ae769d119f0c754a4
+$ svut --version [exit=0]
+svut 0.1.0-dev
+
+$ svut --help [exit=0]
+Usage: svut -f FILE [options]
+       svut --gui [-o PROJECT] [--check-gui]
+       svut migrate SOURCE TARGET [--apply]
+       svut uvs {compile COMMAND ... | regress MAKE LOG TOP JOBS CASES SEEDS WAVE COV COUNT PATTERN | report LOG}
+       svut triage INDEX.json [--baseline OLD.json]
+       svut triage --history PROJECT ENTRY.json [--baseline OLD_ENTRY.json]
+       svut manifest ROOT RUN.json [--check MANIFEST.json]
+       svut cache explain SIM_DIRECTORY [--decision ID]
+       svut fixed-point evaluate DECL INPUTS | compare DECL EXPECTED ACTUAL | sv DECL | golden PROJECT SCENE_BUNDLE DECL INPUT_MAPPING
+       svut golden binding PROJECT SCENE_BUNDLE | validate PROJECT SCENE_BUNDLE VECTORS
+       svut script-golden plan-input PROJECT --session NEW --python ABS --script ABS --args JSON_ARRAY --seed RAW
+       svut script-golden generate SESSION --approve SHA | capture SESSION [--case TC] [--sim EXE]
+       svut script-golden plan-compare SESSION --python ABS --script ABS --args JSON_ARRAY
+       svut script-golden compare SESSION --approve SHA | verify SESSION [PROJECT]
+       svut blueprint list | generate ID NEW_DIR [--variant normal|fault] | preview DIR | run DIR
+       svut backend matrix
+       svut backend declare NAME --version VERSION [--flag FLAG] [--require L0|L1|L2|L3]
+       svut backend table-layout PROJECT
+       svut backend quick PROJECT --profile table --table FILE [--evidence EMPTY_DIR]
+       svut backend quick PROJECT --profile alu|rv-echo [--iverilog FILE --vvp FILE] [--require L1]
+       svut audit LOG [--json|--junit] [--execution STATE] [--qualification LEVEL] [--stale REASON] [--smoke]
+       svut scenario INPUT -o MEMH [--width W] [--seed N]
+       svut scenario shrink PROJECT BUNDLE --plan PLAN.json --output NEW_DIR --attempts N --seconds N [--case TC] [--sim EXE]
+       svut parameter-sweep plan PROJECT SPEC.json --session NEW_DIR | run SESSION --approve SHA | cancel SESSION | resume SESSION --approve SHA | status SESSION
+       svut evidence plan|export PROJECT --receipt FILE [--scene DIR] --grade diagnostic|reproduction|full [--include ID...] [--approve SHA --out ZIP]
+       svut evidence verify EXTRACTED_DIRECTORY
+       svut coverage-merge capture PROJECT --receipt RECEIPT --out DIR | summarize CAPSULE ...
+       svut coverage gap preview|code-preview|apply|verify PROJECT ...
+       svut coverage analyze PROJECT LOG --run RUN --task TASK [--log-sha256 SHA]
+       svut code-coverage snapshot|import|inspect|source|capabilities|verilator-plan|verilator-run ...
+       svut impact OLD NEW
+       svut bind PROJECT [--bindings OVERRIDES.json]
+       svut vectors import FILE | arithmetic [--help]
+       svut sync DIR [--save] [--accept-disk]
+       svut draft DIR DOCUMENT.json
+       svut patch DIR [DOCUMENT.json] [--apply] [--allow-shared-rm]
+Generate or update a pure SystemVerilog module-level UT project.
+
+  -f, --dut_file FILE       DUT Verilog/SystemVerilog source
+  -m, --top_module NAME     Override top module selection
+  -o, --out_dir DIR         Output directory (default: ut_<module>)
+  -t, --template_dir DIR    Use an external .tpl tree instead of embedded templates
+  -I DIR                    Include directory (repeatable)
+  -D NAME[=VALUE]           Preprocessor definition (repeatable)
+      --clk NAME            Clock signal
+      --rst NAME            Reset signal
+      --rst_pol low|high    Reset active polarity
+      --update              Preserve edits and reject regeneration conflicts
+      --force               Replace generated files, backing up originals
+      --gui                 Open the bundled workbench after generation
+      --check-gui           With --gui, verify window startup then exit
+      --dry-run             Print port changes and unified diffs without writing
+  -h, --help                Show help
+      --version             Show version
+
+Migration previews protocol and RM hooks by default. --apply writes to TARGET.
+sync exports an editable JSON document. draft saves only the configuration.
+patch previews SV changes by default. --apply writes the project and config.
+The desktop executable must be beside this executable.
+
+$ svut blueprint list [exit=0]
+{
+  "blueprints": [
+    {
+      "fault_mutation": "corrupt registered result bit 0 independently of operands",
+      "id": "alu-pipeline",
+      "qualification": "L1",
+      "title": "流水 ALU · 两级 ADD/XOR",
+      "variants": [
+        "normal",
+        "fault"
+      ]
+    },
+    {
+      "fault_mutation": "advance read data address before the accepted pop (wrong queue order)",
+      "id": "rv-fifo",
+      "qualification": "L1",
+      "title": "RV FIFO · 深度3有序队列",
+      "variants": [
+        "normal",
+        "fault"
+      ]
+    },
+    {
+      "fault_mutation": "datapath ignores the committed CSR bias while APB readback remains correct",
+      "id": "csr-datapath",
+      "qualification": "L1",
+      "title": "CSR + Datapath · APB4 配置先行",
+      "variants": [
+        "normal",
+        "fault"
+      ]
+    },
+    {
+      "fault_mutation": "round robin grant 0 fails to hand priority to competing request 1",
+      "id": "round-robin-arbiter",
+      "qualification": "L1",
+      "title": "双请求仲裁 · Round Robin",
+      "variants": [
+        "normal",
+        "fault"
+      ]
+    },
+    {
+      "fault_mutation": "DUT drives all SRAM byte enables despite requested partial/zero byte mask",
+      "id": "external-sram",
+      "qualification": "L1",
+      "title": "外部 SRAM · 字节掩码写回",
+      "variants": [
+        "normal",
+        "fault"
+      ]
+    }
+  ],
+  "early_only": false,
+  "formal_signoff": false,
+  "remaining": [],
+  "schema": "svut.blueprint.catalog.v1"
+}
+
+$ svut ai capabilities [exit=0]
+{
+  "default": "OFF",
+  "https": "optional_system_https_runtime",
+  "loopback": "literal_only",
+  "model_verified": false,
+  "network_attempted": false,
+  "status": "AVAILABLE"
+}
+
+$ svut code-coverage capabilities [exit=0]
+{
+  "lcov": {
+    "branch": "textual record",
+    "fsm": "UNAVAILABLE",
+    "instance": "COMBINED_ONLY",
+    "line": "textual record",
+    "toggle": "UNAVAILABLE"
+  },
+  "schema": "svut.code.coverage.capabilities.v1",
+  "text": {
+    "branch": "explicit point",
+    "formal_signoff": false,
+    "fsm": "explicit state/arc",
+    "line": "explicit point",
+    "toggle": "explicit transition"
+  },
+  "uvs": {
+    "authorized_export": "user supplied explicit typed text or LCOV plus captured source manifest; onsite not tested",
+    "formal_signoff": false,
+    "native_database": "UNAVAILABLE"
+  },
+  "verilator": {
+    "branch": "native measured points",
+    "formal_signoff": false,
+    "fsm": "only genuine state/arc metadata when emitted",
+    "instance": "explicit per-instance capture only",
+    "line": "native measured points",
+    "native_database": "SUPPORTED_CAPTURE_PROFILE",
+    "toggle": "explicit transition metadata",
+    "version": "5.054"
+  }
+}
+
+$ svut vectors --help [exit=0]
+Usage:
+  svut vectors import FILE [--format csv|txt] [--width W] [--signed a|b|a,b]
+      [--map clock=tick,reset=rst,valid=en,opcode=op,a=lhs,b=rhs] (--preview | -o NEW.memh)
+  svut vectors arithmetic [--width W] [--op all|add|shift|div] [--opcode 0|1]
+      [--shift-width B] (--preview | -o NEW.memh)
+Width 1..256 (default 16). Import headers default to clock,reset,valid,opcode,a,b.
+Clock is an increasing zero-based tick. Gaps insert idle cycles. TXT uses whitespace.
+Signed decimal uses two's complement. Unsigned 0x literals specify raw bits.
+Arithmetic emits stimuli only. Select the DUT opcode explicitly (default 0).
+Shift counts must fit B bits (default W). Division expectations are specification-defined.
+Preview validates all rows without writing. Output must be a new file.
+
+$ svut scenario --help [exit=0]
+Usage: svut scenario INPUT -o NEW.memh [--width 1..256] [--seed UINT64]
+Defaults: width=16 seed=1. One statement per line, # comments.
+  reset=1 repeat=2
+  valid=1 opcode=0 a=ones b=1 idle=2
+  repeat=8 opcode=rand a=walk1 b=rand
+  idle=3
+reset/valid/opcode: 0 or 1. opcode also accepts rand (0 ADD, 1 XOR).
+a/b: unsigned decimal, 0x hex, 0b binary, zero, ones, signed_min, signed_max,
+     alt5, alta, walk1, walk0 or rand. idle inserts bubbles after each beat.
+Limits: 1 MiB input, 4096 bytes per statement, 65536 cycles including idle.
+Output: one hex {reset,valid,opcode,a,b} per cycle. Existing files are refused.
+
+$ svut bind --help [exit=0]
+Usage: svut bind PROJECT [--bindings OVERRIDES.json]
+Read PROJECT/.ut-state.json only. Save stdout outside PROJECT to replay with --bindings.
+Example overrides:
+{"clock":{"port":"clk_b","edge":"negedge"},"reset":{"port":"rst_n","polarity":"low"},
+ "ports":{"rx_strobe":{"role":"valid","channel":"rx"}}}
+Roles: valid, ready, opcode, payload, unknown. Only explicit choices are restored.
+
+$ svut backend matrix [exit=0]
+{
+  "note": "Exact registered version/flags. A matrix entry is not a live executable or run proof. Unknown site tool profiles are unverified.",
+  "profiles": [
+    {
+      "capabilities": {
+        "class": "unsupported",
+        "clocking": "unsupported",
+        "coverage": "unverified",
+        "exit_code": "supported",
+        "four_state": "supported",
+        "mailbox": "unsupported",
+        "sva": "unsupported",
+        "virtual_interface": "unsupported",
+        "waveform": "supported"
+      },
+      "flags": [
+        "-g2012",
+        "-grelative-include"
+      ],
+      "formal_signoff": false,
+      "level_ceiling": "L1",
+      "levels": {
+        "L0": "static parsing and elaboration only",
+        "L1": "light functional smoke only",
+        "L2": "verified subset of formal generated TB",
+        "L3": "qualified complete four-state and declared assertion execution"
+      },
+      "limitations": [
+        "Icarus 12.0: generated procedural light bench; formal virtual-interface/class TB and declared SVA not executed",
+        "No commercial full-environment signoff; VCD is an actual quick-run artifact, not formal coverage",
+        "Reference matrix is a tested profile, not proof of this machine's executable"
+      ],
+      "name": "icarus",
+      "qualification": "LIMITED",
+      "schema": "svut.backend.v1",
+      "verified_executable": false,
+      "version": "12.0"
+    },
+    {
+      "capabilities": {
+        "class": "unsupported",
+        "clocking": "unsupported",
+        "coverage": "unverified",
+        "exit_code": "supported",
+        "four_state": "supported",
+        "mailbox": "unsupported",
+        "sva": "unsupported",
+        "virtual_interface": "unsupported",
+        "waveform": "unverified"
+      },
+      "flags": [
+        "-g2012"
+      ],
+      "formal_signoff": false,
+      "level_ceiling": "L1",
+      "levels": {
+        "L0": "static parsing and elaboration only",
+        "L1": "light functional smoke only",
+        "L2": "verified subset of formal generated TB",
+        "L3": "qualified complete four-state and declared assertion execution"
+      },
+      "limitations": [
+        "Icarus 12.0: generated procedural light bench; formal virtual-interface/class TB and declared SVA not executed",
+        "No commercial full-environment signoff; VCD is an actual quick-run artifact, not formal coverage",
+        "Reference matrix is a tested profile, not proof of this machine's executable"
+      ],
+      "name": "icarus",
+      "qualification": "LIMITED",
+      "schema": "svut.backend.v1",
+      "verified_executable": false,
+      "version": "12.0"
+    },
+    {
+      "capabilities": {
+        "class": "unverified",
+        "clocking": "limited",
+        "coverage": "unverified",
+        "exit_code": "supported",
+        "four_state": "unsupported",
+        "mailbox": "unverified",
+        "sva": "unverified",
+        "virtual_interface": "unverified",
+        "waveform": "unverified"
+      },
+      "flags": [
+        "--binary",
+        "--timing",
+        "--assert",
+        "-Wno-fatal",
+        "-CFLAGS",
+        "-std=c++20",
+        "-j",
+        "1"
+      ],
+      "formal_signoff": false,
+      "level_ceiling": "L1",
+      "levels": {
+        "L0": "static parsing and elaboration only",
+        "L1": "light functional smoke only",
+        "L2": "verified subset of formal generated TB",
+        "L3": "qualified complete four-state and declared assertion execution"
+      },
+      "limitations": [
+        "E06/S13 actual generated timed interface and DUT with this exact feature switch profile; class/mailbox not tested in this profile",
+        "Two-state execution cannot prove X/Z; declared SVA execution remains unverified even when --assert is present"
+      ],
+      "name": "verilator",
+      "qualification": "LIMITED",
+      "schema": "svut.backend.v1",
+      "verified_executable": false,
+      "version": "5.054"
+    },
+    {
+      "capabilities": {
+        "class": "limited",
+        "clocking": "limited",
+        "coverage": "unverified",
+        "exit_code": "supported",
+        "four_state": "unsupported",
+        "mailbox": "limited",
+        "sva": "unverified",
+        "virtual_interface": "limited",
+        "waveform": "unverified"
+      },
+      "flags": [
+        "--binary",
+        "-CFLAGS",
+        "-std=c++20",
+        "-Wno-fatal",
+        "-j",
+        "1"
+      ],
+      "formal_signoff": false,
+      "level_ceiling": "L1",
+      "levels": {
+        "L0": "static parsing and elaboration only",
+        "L1": "light functional smoke only",
+        "L2": "verified subset of formal generated TB",
+        "L3": "qualified complete four-state and declared assertion execution"
+      },
+      "limitations": [
+        "W1.2/F06 generated classes after documented compatibility adaptations; no complete unmodified formal TB",
+        "Two-state execution cannot prove X/Z; declared SVA execution remains unverified even when --assert is present"
+      ],
+      "name": "verilator",
+      "qualification": "LIMITED",
+      "schema": "svut.backend.v1",
+      "verified_executable": false,
+      "version": "5.054"
+    },
+    {
+      "capabilities": {
+        "class": "unverified",
+        "clocking": "unverified",
+        "coverage": "unverified",
+        "exit_code": "unverified",
+        "four_state": "unverified",
+        "mailbox": "unverified",
+        "sva": "unverified",
+        "virtual_interface": "unverified",
+        "waveform": "unverified"
+      },
+      "flags": [],
+      "formal_signoff": false,
+      "level_ceiling": null,
+      "levels": {
+        "L0": "static parsing and elaboration only",
+        "L1": "light functional smoke only",
+        "L2": "verified subset of formal generated TB",
+        "L3": "qualified complete four-state and declared assertion execution"
+      },
+      "limitations": [
+        "No verified version and exact compile-flag profile: unsupported for signoff and unverified for individual capabilities",
+        "UVS/VCS/Xcelium require site-specific measured version, switches, complete four-state and asserted-rule execution; legacy UVS results are not E04 matrix-certified"
+      ],
+      "name": "uvs",
+      "qualification": "UNSUPPORTED",
+      "schema": "svut.backend.v1",
+      "verified_executable": false,
+      "version": "unobserved"
+    },
+    {
+      "capabilities": {
+        "class": "unverified",
+        "clocking": "unverified",
+        "coverage": "unverified",
+        "exit_code": "unverified",
+        "four_state": "unverified",
+        "mailbox": "unverified",
+        "sva": "unverified",
+        "virtual_interface": "unverified",
+        "waveform": "unverified"
+      },
+      "flags": [],
+      "formal_signoff": false,
+      "level_ceiling": null,
+      "levels": {
+        "L0": "static parsing and elaboration only",
+        "L1": "light functional smoke only",
+        "L2": "verified subset of formal generated TB",
+        "L3": "qualified complete four-state and declared assertion execution"
+      },
+      "limitations": [
+        "No verified version and exact compile-flag profile: unsupported for signoff and unverified for individual capabilities",
+        "UVS/VCS/Xcelium require site-specific measured version, switches, complete four-state and asserted-rule execution; legacy UVS results are not E04 matrix-certified"
+      ],
+      "name": "vcs",
+      "qualification": "UNSUPPORTED",
+      "schema": "svut.backend.v1",
+      "verified_executable": false,
+      "version": "unobserved"
+    },
+    {
+      "capabilities": {
+        "class": "unverified",
+        "clocking": "unverified",
+        "coverage": "unverified",
+        "exit_code": "unverified",
+        "four_state": "unverified",
+        "mailbox": "unverified",
+        "sva": "unverified",
+        "virtual_interface": "unverified",
+        "waveform": "unverified"
+      },
+      "flags": [],
+      "formal_signoff": false,
+      "level_ceiling": null,
+      "levels": {
+        "L0": "static parsing and elaboration only",
+        "L1": "light functional smoke only",
+        "L2": "verified subset of formal generated TB",
+        "L3": "qualified complete four-state and declared assertion execution"
+      },
+      "limitations": [
+        "No verified version and exact compile-flag profile: unsupported for signoff and unverified for individual capabilities",
+        "UVS/VCS/Xcelium require site-specific measured version, switches, complete four-state and asserted-rule execution; legacy UVS results are not E04 matrix-certified"
+      ],
+      "name": "xcelium",
+      "qualification": "UNSUPPORTED",
+      "schema": "svut.backend.v1",
+      "verified_executable": false,
+      "version": "unobserved"
+    }
+  ],
+  "reference_only": true,
+  "schema": "svut.backend.matrix.v1"
+}
+
+$ svut backend declare unrecognized-engine --version 0.1 --require L3 [exit=1]
+[ERROR] backend must be uvs, vcs, xcelium, verilator or icarus
+
+$ svut evidence verify empty [exit=1]
+{"error":"invalid, unsafe or unverifiable evidence inventory","historical":null,"integrity":"INVALID","replay_qualification":"BLOCKED","schema":"svut.evidence.verify.v1"}
+
+$ svut audit orphan.log --json [exit=1]
+{"event_evidence":{"available":false,"complete":false,"counts_by_kind":{},"counts_by_result":{},"event_count":0,"failure_count":0,"first_error":null,"invalid":false,"legacy_missing":"V1 does not establish original bits, width, epoch or physical time","schema":"svut.event.v2"},"fields":[],"first_issue":null,"judgment":{"audit":"UNVERIFIED","execution":"SUCCESS","failure_sources":[],"first_cause":null,"formal_pass":false,"qualification":"LIMITED","reason":"missing field trailer","smoke_pass":false,"staleness":{"reasons":[],"state":"CURRENT"},"status":"UNCHECKED"},"obligations":[],"reason":"missing field trailer","schema":1,"verdict":"UNVERIFIED"}
+
+$ svut audit orphan.log --junit [exit=1]
+<testsuite name="svut.audit" tests="1" failures="1"><properties><property name="execution" value="SUCCESS"/><property name="audit" value="UNVERIFIED"/><property name="qualification" value="LIMITED"/><property name="staleness" value="CURRENT"/><property name="formal_pass" value="false"/><property name="smoke_pass" value="false"/><property name="status" value="UNCHECKED"/></properties><testcase name="required_fields"><failure type="UNVERIFIED">UNVERIFIED missing field trailer</failure></testcase></testsuite>
+
+$ python3 <source>/native/tests/table_check.py <svut> iverilog vvp [exit=0]
+F2 normal {'beat': 0, 'channel': 'quick', 'checked': 4, 'diff': 0, 'field': 'result', 'mask': '1fff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 4, 'unknown': 0, 'unreached': 0, 'waived': 0} wrap {'actual': '1000', 'channel': 'quick', 'cycle': '3', 'expected': '0fff', 'field': 'result', 'kind': 'DIFF', 'txn': '2'}
+F2 negative cases, bubble, unknowns, masks, interface identity OK
+
+END; selective baseline probes only. No claim of GUI or formal qualification.

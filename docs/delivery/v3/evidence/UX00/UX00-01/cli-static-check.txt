@@ -1,0 +1,4 @@
+plan v2 v3 authoritative blobs: c09af01665741d6b826f0e5190d6a397a3a95fd8 c09af01665741d6b826f0e5190d6a397a3a95fd8 c09af01665741d6b826f0e5190d6a397a3a95fd8
+snapshot: c76e597534d13a00383d32b4988d3e9a53d9a8e6 ; source-bound top-level commands: 26  ; expanded CLI operations: 138
+authoritative IDs: 92 ; legacy: 76 ; added: 16
+Static inventory verified; no runtime, GUI usability, commercial signoff, or PASS claim.

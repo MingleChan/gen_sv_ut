@@ -1,0 +1,8 @@
+QA review of GUI 6ff9ce5 and CLI 2a6e705; reproducible from repository root once both inventories are present.
+$ python3 tools/v3_qa/check_baseline_inventory.py
+reference c76e597534d13a00383d32b4988d3e9a53d9a8e6
+28 route IDs with exact primary path, owner and context; 14 actual verifyMenu labels bound one-to-one
+617 exact source excerpts, 87 source-bound GUI subtasks; 138 distinct CLI tasks
+92 frozen ability rows match trace92 naming/classification/destination/owner; 16 additions tabulated separately
+three missing baseline GUI bindings explicitly identified: result.audit, result.verify, run.policy
+Depth: static source mapping only, not actual GUI/CLI functionality, GP03, or formal qualification.
