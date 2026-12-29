@@ -111,6 +111,14 @@ int main(int argc,char** argv) {
         }
         CHECK(persistRunHistory(root,row));
     }
+    // C04 requires a unique exact on-disk original, never a similar run
+    // name, another project's record or a session-only fallback.
+    const auto exactRecord=historyRecordPath(root,runId(1));
+    CHECK(!exactRecord.isEmpty()&&QFileInfo(exactRecord).isFile());
+    CHECK(historyRecordPath(other,runId(1)).isEmpty()&&historyRecordPath(root,"../"+runId(1)).isEmpty());
+    const auto duplicate=historyPath(root)+"/duplicate-"+runId(1)+".json";
+    CHECK(write(duplicate,read(exactRecord))&&historyRecordPath(root,runId(1)).isEmpty());
+    CHECK(QFile::remove(duplicate)&&historyRecordPath(root,runId(1))==exactRecord);
     RunHistoryEntry large=single(31);
     auto& all=large.summary;
     all.request.kind=RunKind::Regression;
@@ -209,6 +217,46 @@ int main(int argc,char** argv) {
           QFile::copy(loc+"/"+diskFiles.first(),otherHistory+"/copied-v2.json"));
     const auto rejected=readRunHistory(other);
     CHECK(rejected.total==0 && rejected.skipped==1 && rejected.skipReasons.join(" ").contains("其他工程"));
+    // D10 full VCD proof is independent of the sampled legacy waveform
+    // fingerprint. Original task/path/zero-padded seed and full digest must survive
+    // the actual v2 history serializer; an absent proof must never be promoted.
+    auto vcd=single(33);
+    const auto vp=vcd.summary.tasks.first().pair;
+    vcd.proof.directory="run-"+vcd.summary.request.runId;
+    const auto vrel=vcd.proof.directory+"/wave_"+vp.first+"_"+vp.second+".vcd";
+    const auto vpath=QFileInfo(root).canonicalFilePath()+"/sim/wave/"+vrel;
+    const auto vLog=vcd.proof.directory+"/sim_"+vp.first+"_"+vp.second+".log";
+    CHECK(QDir().mkpath(QFileInfo(vpath).absolutePath()));
+    CHECK(QDir().mkpath(root+"/sim/log/"+vcd.proof.directory));
+    const QByteArray vcdBytes="$timescale 1 ns $end\n$enddefinitions $end\n#0\n";
+    CHECK(write(vpath,vcdBytes)&&write(root+"/sim/log/"+vLog,"original event bytes"));
+    const auto exactDigest=QCryptographicHash::hash(vcdBytes,QCryptographicHash::Sha256);
+    CHECK(captureFullVcdDigest(root,vcd.proof.directory,vp,1024)==exactDigest);
+    CHECK(captureFullVcdDigest(root,vcd.proof.directory,vp,4).isEmpty());
+    CHECK(captureFullVcdDigest(root,"../wave",vp,1024).isEmpty());
+    CHECK(captureFullVcdDigest(root,vcd.proof.directory,{vp.first,"102"},1024).isEmpty());
+    vcd.proof.logs.insert(vLog,digest("original event bytes"));
+    vcd.proof.waves.insert(vcd.proof.directory+"/"+vp.first+"/"+vp.second,exactDigest);
+    CHECK(historyVcdPath(root,vcd,vp).isEmpty()); // sampled/legacy proof never enough
+    vcd.proof.fullVcds.insert(vrel,exactDigest);
+    CHECK(persistRunHistory(root,vcd));
+    const auto vloaded=readRunHistory(root,64).entries.first();
+    CHECK(vloaded.summary.request.runId==vcd.summary.request.runId);
+    CHECK(vloaded.proof.fullVcds.value(vrel)==exactDigest);
+    CHECK(historyVcdPath(root,vloaded,vp)==vpath);
+    CHECK(historyVcdPath(root,vloaded,{vp.first,"102"}).isEmpty());
+    CHECK(historyVcdPath(other,vloaded,vp).isEmpty());
+    auto noLog=vloaded;noLog.proof.logs.clear();
+    CHECK(historyVcdPath(root,noLog,vp).isEmpty());
+    // The UI's worker rehashes exact bytes against the pinned digest; ensure
+    // capture is content based and not indiscriminately returning a prior digest.
+    CHECK(write(vpath,vcdBytes+"#1\n"));
+    CHECK(captureFullVcdDigest(root,vcd.proof.directory,vp,1024)!=exactDigest);
+#ifndef Q_OS_WIN
+    CHECK(QFile::remove(vpath)&&QFile::link(outside,vpath));
+    CHECK(captureFullVcdDigest(root,vcd.proof.directory,vp,1024).isEmpty());
+    CHECK(historyVcdPath(root,vloaded,vp).isEmpty());
+#endif
     qInfo()<<"legacy v1 unchanged; pagination 32/33; two rejected snapshots; archived tasks 2001;"
               " log and wave proofs scoped; newest write failure merged once beside disk records";
     return 0;

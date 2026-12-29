@@ -25,18 +25,22 @@ bool exerciseFrozenQueue(svut::desktop::Window& window,const QString& root) {
     if (!fake.open(QIODevice::WriteOnly)) { qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
     fake.write(R"sh(#!/bin/sh
 if [ "$1" = all ]; then
+    [ -n "$SVUT_EVENT_RUN" ] && [ -z "$SVUT_RUN_EVENTS" ] || exit 17
+    [ "$SVUT_EVENT_RUN" != "$(cat e03-regress-run)" ] || exit 18
     case " $* " in
       *' MODE=debug TC=tc_sanity SEED=101 WAVE=1 COV=0 LOG_DIR=log/replay-'*) ;;
       *) exit 5;;
     esac
     for arg in "$@"; do
-        case "$arg" in WAVE_DIR=*) wave=${arg#WAVE_DIR=};; esac
+        case "$arg" in WAVE_DIR=*) wave=${arg#WAVE_DIR=};; LOG_DIR=*) log=${arg#LOG_DIR=};; esac
     done
-    mkdir -p "$wave"
+    mkdir -p "$wave" "$log"
     printf wave-identity >"$wave/wave_tc_sanity_101.usdb"
+    printf '%s\n' '$timescale 1 ns $end' '$scope module tb_top $end' '$var wire 1 ! clk $end' '$upscope $end' '$enddefinitions $end' '#0' '0!' '#1' '1!' >"$wave/wave_tc_sanity_101.vcd"
+    printf '%s\n' '[SVUT_FIELD_V1] CH=default FIELD=y REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0' '[SVUT_FIELDS_END_V1] COUNT=1' '[TB_TOP] SIMULATION PASS' >"$log/sim_tc_sanity_101.log"
     printf synthetic-db >design.db
     touch replay_launched
-    printf '%s\n' '[TB_TOP] SIMULATION PASS  |  DUT: increment  |  TIME: 99'
+    printf '%s\n' '[SVUT_FIELD_V1] CH=default FIELD=y REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0' '[SVUT_FIELDS_END_V1] COUNT=1' '[TB_TOP] SIMULATION PASS  |  DUT: increment  |  TIME: 99'
     exit 0
 fi
 if [ "$1" = gui ]; then
@@ -53,6 +57,8 @@ for arg in "$@"; do
 done
 [ "$cases" = tc_sanity ] && [ "$seeds" = '101 00102' ] && [ "$jobs" = 2 ] || exit 4
 printf '%s\n' '  DUT: increment | UVS 回归开始 (TASKS=2)'
+[ -n "$SVUT_EVENT_RUN" ] && [ "$SVUT_EVENT_RUN" = "$SVUT_RUN_EVENTS" ] || exit 19
+printf '%s\n' "$SVUT_EVENT_RUN" > e03-regress-run
 printf '[SVUT_RUN_V1] %s START tc_sanity 101\n' "$SVUT_RUN_EVENTS"
 printf '[SVUT_RUN_V1] %s START tc_sanity 00102\n' "$SVUT_RUN_EVENTS"
 mkdir -p "$log"
@@ -245,6 +251,33 @@ touch cancellation_failed
         qWarning()<<"Replay snapshot must be a successful independent child"<<child.counts.passed<<child.counts.tasks;
         return false;
     }
+    // D10 full-file VCD must be captured on the actual finished child process,
+    // not inferred from the legacy USDB fingerprint or accepted across runs.
+    const svut::desktop::RunPair childPair{"tc_sanity","101"};
+    const auto &archive=childPage.entries.first();
+    const auto vrel=svut::desktop::scopedVcdRelative(archive.proof.directory,childPair);
+    const auto vpath=svut::desktop::historyVcdPath(root,archive,childPair);
+    if(vpath.isEmpty() || archive.proof.fullVcds.value(vrel).size()!=32 ||
+       archive.proof.fullVcds.value(vrel)!=svut::desktop::captureFullVcdDigest(root,archive.proof.directory,childPair,1024) ||
+       !parent.proof.fullVcds.isEmpty() || !svut::desktop::historyVcdPath(root,parent,childPair).isEmpty()) {
+        qWarning()<<"D10 actual child full VCD provenance missing or leaked to parent"<<vpath<<vrel;
+        return false;
+    }
+    // D05: actual producer must persist full original USDB + unique database
+    // proof, scoped to the replay child. Read the persisted history JSON,
+    // not a digest freshly synthesized at selection time.
+    bool hasOriginalJumpProof=false;
+    // Locate the authoritative persisted replay record by run ID.
+    QDirIterator receipts(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)+"/runs",QStringList{"*.json"},QDir::Files,QDirIterator::Subdirectories);
+    while(receipts.hasNext()) {
+        QFile receipt(receipts.next());
+        if(!receipt.open(QIODevice::ReadOnly)||receipt.size()>8*1024*1024) continue;
+        auto j=QJsonDocument::fromJson(receipt.readAll()).object();
+        if(j.value("runId").toString()!=child.request.runId)continue;
+        const auto proof=j.value("waveJumpSources").toObject().value(archive.proof.directory+"/sim_tc_sanity_101.log").toObject();
+        if(!proof.isEmpty())hasOriginalJumpProof=true;
+    }
+    if(!hasOriginalJumpProof){qWarning()<<"D05 completed replay has no original full wave/database receipt";return false;}
     // A matched synthetic .usdb can open. A regular file with exactly the
     // same size but different bytes cannot reuse that verification.
     const auto fireUvd=[&]{
@@ -345,9 +378,9 @@ bool checkNotice(const QString& root,bool draft,bool dirty,bool stale) {
                    text.contains("已同步")==!pending && ack->isVisible()==pending &&
                    !ack->isChecked() && start->isEnabled()==!pending;
         };
-        ok=verify("本次会话");
+        ok=verify("原生编译规则");
         target->setCurrentText("sim");
-        ok=ok && verify("本次会话") && mode->findText("fast")<0;
+        ok=ok && verify("原生编译规则") && mode->findText("fast")<0;
         mode->setCurrentText("debug");
         ok=ok && verify("重新编译");
         mode->setCurrentText("coverage");

@@ -1,4 +1,5 @@
 #include "sim/sim.hpp"
+#include "sim/judge.hpp"
 #include <algorithm>
 #include "core/sv_text.hpp"
 #include <array>
@@ -116,6 +117,8 @@ void appendPercentMeters(std::string_view line,string& bars) {
 
 bool readWholeFile(const fs::path& path,string& out) {
     out.clear();
+    std::error_code ec;
+    if(!fs::is_regular_file(fs::symlink_status(path,ec)) || ec) return false;
     std::ifstream file(path,std::ios::binary|std::ios::ate);
     if (!file) return false;
     const auto pos=file.tellg();
@@ -242,11 +245,14 @@ void report(const fs::path& dir) {
     }
     if (summary.bad()) throw std::runtime_error("Failed reading summary");
     const unsigned records=static_cast<unsigned>(tasks.size());
+    std::map<std::pair<string,string>,size_t> repetitions;
+    for(const auto& task:tasks) ++repetitions[{task.tc,task.seed}];
 
     struct TaskResult {
         string name,reason,bars;
         Points points;
         bool pointsOk=false;
+        judge::Outcome judgment;
     };
     std::vector<TaskResult> results(tasks.size());
 
@@ -255,6 +261,12 @@ void report(const fs::path& dir) {
         auto& out=results[idx];
         const string tag=t.tc+"_"+t.seed;
         out.name="sim_"+tag+".log";
+        out.judgment=judge::read_task(dir,t.tc,t.seed);
+        if(repetitions.at({t.tc,t.seed})!=1) {
+            out.judgment.audit="INVALID";out.judgment.reason="duplicate regression task identity; evidence is not independent";
+        } else if(out.judgment.formal_pass() && t.status!="PASS") {
+            out.judgment.audit="INVALID";out.judgment.reason="conflicting regression summary and individual judgment";
+        }
         unsigned expected=1;
         if (readWholeFile(dir/out.name,logData)) {
             const std::string_view all(logData);
@@ -330,13 +342,13 @@ void report(const fs::path& dir) {
         const string tag=t.tc+"_"+t.seed;
         string note;
         try {
-            if (!seen.insert(tag).second || !res.pointsOk) throw std::invalid_argument("Invalid run");
+            if (repetitions.at({t.tc,t.seed})!=1 || !seen.insert(tag).second || !res.pointsOk) throw std::invalid_argument("Invalid run");
             merge(merged,res.points);
             ++valid;
         } catch (const std::invalid_argument&) { note=" · 无合并数据"; }
-        rows+="<tr><td><a href=\""; rows+=res.name; rows+="\">"; rows+=t.tc;
-        rows+="</a><td>"; rows+=t.seed; rows+="<td>"; rows+=t.status;
-        rows+="<td>"; rows+=res.bars; rows+=note; rows+="<td>"; rows+=res.reason;
+        rows+="<tr data-judgment=\""+escape(res.judgment.json())+"\"><td><a href=\""; rows+=res.name; rows+="\">"; rows+=t.tc;
+        rows+="</a><td>"; rows+=t.seed; rows+="<td>"; rows+=res.judgment.status();
+        rows+="<td>"; rows+=res.bars; rows+=note; rows+="<td>"; rows+=res.reason; rows+="<td>";rows+=escape(t.status);
     }
     if (!runs) runs=records;
     const auto temp=dir/"report.html.tmp";
@@ -352,7 +364,7 @@ void report(const fs::path& dir) {
         page<<"<p><strong>总覆盖率 "<<score(merged,"")<<"</strong> · IN "<<score(merged,"IN")
             <<" · OUT "<<score(merged,"OUT")<<"</p><p>合并 "<<runs
             <<" 次运行，按覆盖点对命中 bin 取并集，再对覆盖点等权平均。不含手写覆盖点、cross 或代码覆盖率。</p>";
-    page<<"<table><tr><th>Case<th>Seed<th>Verdict<th>Functional coverage (IN / OUT)<th>First error"
+    page<<"<table><tr><th>Case<th>Seed<th>Verdict<th>Functional coverage (IN / OUT)<th>First error<th>Original summary (not proof)"
         <<rows<<"</table>";
     page.close();
     if (!page) throw std::runtime_error("Failed writing report");

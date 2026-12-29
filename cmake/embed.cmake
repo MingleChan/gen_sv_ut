@@ -1,25 +1,20 @@
-# Reconfigure when a template is added, deleted or edited. No runtime source tree.
-set(root "${CMAKE_CURRENT_SOURCE_DIR}/templates")
+# Native templates are owned by the C++ product. The separate legacy template
+# snapshot at /templates belongs to the frozen Python compatibility path.
+set(root "${CMAKE_CURRENT_SOURCE_DIR}/native/templates")
 file(GLOB_RECURSE templates CONFIGURE_DEPENDS RELATIVE "${root}" "${root}/*.tpl")
+if(NOT templates OR NOT "sim/Makefile.tpl" IN_LIST templates)
+    message(FATAL_ERROR "Missing native built-in template tree")
+endif()
 set(entries "")
 foreach(name IN LISTS templates)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${root}/${name}")
-    # Only the native built-ins use the standalone CLI. Preserve the Python
-    # templates for the reference generator and explicit external -t trees.
-    if(name STREQUAL "sim/uvs_tools.py.tpl")
-        continue()
-    endif()
     file(READ "${root}/${name}" body)
-    if(name STREQUAL "sim/Makefile.tpl")
-        string(REPLACE "PYTHON ?= python3" "SVUT ?= svut" body "${body}")
-        string(REPLACE "$(PYTHON) uvs_tools.py $(UVS)" [=["$(SVUT)" uvs compile $(UVS)]=] body "${body}")
-        string(REPLACE "$(PYTHON) -u uvs_tools.py regress" [=["$(SVUT)" uvs regress]=] body "${body}")
-        string(REPLACE "$(PYTHON) uvs_tools.py report" [=["$(SVUT)" uvs report]=] body "${body}")
-        if(body MATCHES "uvs_tools|PYTHON")
-            message(FATAL_ERROR "Unconverted Python dependency in native Makefile")
-        endif()
+    if(name STREQUAL "sim/uvs_tools.py.tpl" OR
+       (name STREQUAL "sim/Makefile.tpl" AND body MATCHES "uvs_tools[.]py|[$][(]PYTHON[)]"))
+        message(FATAL_ERROR "Legacy Python simulator helper in native built-in templates")
     endif()
-    if(body MATCHES "\\)svut_tpl\"")
+    string(FIND "${body}" [=[)svut_tpl"]=] delimiter)
+    if(NOT delimiter EQUAL -1)
         message(FATAL_ERROR "Raw literal delimiter in ${name}")
     endif()
     string(REGEX REPLACE "[.]tpl$" "" output "${name}")

@@ -45,6 +45,7 @@ int main(int argc,char** argv) {
     // Drive the real file chooser and the production generation command.
     QTimer timer;
     int step=0;
+    bool legacySetupVerified=false;
     QObject::connect(&timer,&QTimer::timeout,&window,[&]{
         auto modal=app.activeModalWidget();
         if (!modal) return;
@@ -57,12 +58,39 @@ int main(int argc,char** argv) {
             if (!input) return chooser->reject();
             input->setText(QFileInfo(source).fileName());
             QMetaObject::invokeMethod(chooser,"accept",Qt::QueuedConnection);
-        } else if (step==1 && modal->windowTitle().contains("生成工程")) {
-            auto paths=modal->findChildren<QLineEdit*>();
-            if (paths.size()!=3) return;
+        } else if (step==1 && modal->objectName()=="newProjectSetup") {
+            auto sourceEdit=modal->findChild<QLineEdit*>("newProjectSource");
+            auto module=modal->findChild<QLineEdit*>("newProjectModule");
+            auto path=modal->findChild<QLineEdit*>("newProjectPath");
+            auto clock=modal->findChild<QLineEdit*>("newProjectClock");
+            auto reset=modal->findChild<QLineEdit*>("newProjectReset");
+            auto canonical=modal->findChild<QCheckBox*>("newProjectCanonical");
+            auto edge=modal->findChild<QComboBox*>("newProjectEdge");
+            auto polarity=modal->findChild<QComboBox*>("newProjectPolarity");
+            auto buttons=modal->findChild<QDialogButtonBox*>();
+            // This test specifically exercises the unchanged V4 legacy grouping
+            // upgrade and review behavior below. Canonical is deliberately
+            // the new default; explicitly select the supported legacy option.
+            if (!sourceEdit || !module || !path || !clock || !reset || !canonical ||
+                !edge || !polarity || !buttons || !buttons->button(QDialogButtonBox::Ok) ||
+                !sourceEdit->isReadOnly() ||
+                QFileInfo(sourceEdit->text()).canonicalFilePath()!=QFileInfo(source).canonicalFilePath() ||
+                !canonical->isChecked() || !canonical->isEnabled()) {
+                qWarning()<<"Generation dialog is missing named controls or default IR option";
+                modal->close();
+                return;
+            }
+            QTest::mouseClick(canonical,Qt::LeftButton,Qt::NoModifier,QPoint(8,canonical->height()/2));
+            legacySetupVerified=!canonical->isChecked() && !clock->isEnabled() &&
+                !reset->isEnabled() && !edge->isEnabled() && !polarity->isEnabled();
+            if (!legacySetupVerified) {
+                qWarning()<<"Explicit legacy selection did not disable canonical-only settings";
+                modal->close();
+                return;
+            }
             ++step;
-            paths.last()->setText(root);
-            modal->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+            path->setText(root);
+            QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);
         } else if (auto warning=qobject_cast<QMessageBox*>(modal)) {
             qWarning()<<warning->text();
             warning->reject();
@@ -77,8 +105,9 @@ int main(int argc,char** argv) {
     timer.start(40);
     find("新建")->trigger();
     timer.stop();
-    CHECK(step==2 && QTest::qWaitFor([&]{return !window.loading();},10000));
+    CHECK(step==2 && legacySetupVerified && QTest::qWaitFor([&]{return !window.loading();},10000));
     CHECK(window.project()==root && QFileInfo::exists(root+"/.ut-state.json"));
+    CHECK(!QFileInfo::exists(root+"/svut.project.json")); // V4 grouping fixture, not canonical IR.
     auto grouping=window.findChild<QAction*>("previewInstructionGrouping");
     CHECK(grouping);
     {

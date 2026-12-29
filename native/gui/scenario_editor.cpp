@@ -1,6 +1,13 @@
 #include "gui/scenario_editor.hpp"
 #include "gui/studio.hpp"
+#include "gui/bulk_table.hpp"
+#include "gui/scenario_wave.hpp"
 #include "core/scenario.hpp"
+#include "core/generic_scenario.hpp"
+#include "core/scenario_events.hpp"
+#include "core/sv_text.hpp"
+#include <QScrollArea>
+#include <optional>
 
 #include <QDialog>
 #include <QDir>
@@ -22,6 +29,7 @@
 #include <QSplitter>
 #include <QTextBlock>
 #include <QTimer>
+#include <QTabWidget>
 
 #include <algorithm>
 #include <charconv>
@@ -93,7 +101,10 @@ public:
 
 class ScenarioEditor final : public QDialog {
     static constexpr int inputLimit=1<<20;
-    QString path;
+    QString path,projectRoot;
+    bool canonical=false;
+    std::shared_ptr<const scenarios::Bundle> boundProduct;
+    QStringList boundFields;
     bool crlf=false;
     int errorLine=0;
     Lines* source=new Lines("scenarioSource");
@@ -101,8 +112,108 @@ class ScenarioEditor final : public QDialog {
     QSpinBox* width=new QSpinBox;
     QLineEdit* seed=new QLineEdit("1");
     QLabel* status=new QLabel;
+    QLabel* packedTitle=nullptr;
     QPushButton* exportButton;
     QTimer debounce;
+    QTabWidget* editorTabs=nullptr;
+    bulk::ScenarioTable* tableEditor=nullptr;
+    ScenarioWavePanel* waveEditor=nullptr;
+    bool waveReview=false;
+    QWidget* fieldPanel=nullptr;
+
+    QString sourceText() const {
+        return source->document()->toRawText().replace(QChar::ParagraphSeparator,'\n');
+    }
+    bool tableMode() const {return editorTabs&&editorTabs->currentIndex()==1;}
+    void textMode(){if(editorTabs)editorTabs->setCurrentIndex(0);}
+    void syncBulk() {
+        if(!tableEditor)return;
+        // The static grid never rewrites physical event programs.
+        const bool writable=!pending&&!waveReview&&!dynamicSource();
+        tableEditor->setWritable(writable);
+        if(editorTabs){
+            if(!writable&&tableMode())textMode();
+            editorTabs->setTabEnabled(1,writable);
+        }
+        if(tableMode())tableEditor->setSource(sourceText());
+    }
+    bool commitBulk(const QString& snapshot,const QString& candidate) {
+        if(!canonical||pending||waveReview||dynamicSource()||!tableMode()||snapshot!=sourceText()){
+            status->setText("场景或选区已变化；整批未修改，请重新选择。");return false;
+        }
+        auto data=candidate.toUtf8();
+        if(crlf)data.replace("\n","\r\n");
+        if(data.size()>inputLimit){status->setText("整批场景超过 1 MiB；未修改。");return false;}
+        // Compile the *entire* proposed source using the actual canonical
+        // project, current physical widths and exact current seed. Keep the
+        // existing source, preview, bundle and QTextDocument history intact
+        // on any exception, including a failure on the hundredth row.
+        std::shared_ptr<scenarios::Bundle> compiled;
+        try {
+            compiled=std::make_shared<scenarios::Bundle>(scenarios::compile(sv::path_from_utf8(projectRoot.toUtf8().toStdString()),
+                data.toStdString(),seed->text().toUtf8().toStdString()));
+        }catch(const std::exception& e){
+            status->setText("整批未修改  ·  "+QString::fromUtf8(e.what()));return false;
+        }
+        if(candidate==snapshot)return true;
+        QTextCursor edit(source->document());
+        edit.beginEditBlock();edit.select(QTextCursor::Document);edit.insertText(candidate);edit.endEditBlock();
+        // textChanged synchronizes both projections and invalidates prior
+        // compilation. Publish the already-checked candidate in this event,
+        // rather than compiling a second, possibly different snapshot.
+        debounce.stop();errorLine=0;
+        showPacked(compiled->memh);
+        status->setText(QString("整批已应用  ·  %1 拍  ·  每拍 %2 位  ·  一次撤销")
+            .arg(compiled->layout.at("total_cycles").get<unsigned>())
+            .arg(compiled->layout.at("word_bits").get<unsigned>()));
+        boundProduct=std::move(compiled);if(waveEditor)waveEditor->setProduct(boundProduct);exportButton->setEnabled(true);
+        return true;
+    }
+
+    QByteArray showPacked(const std::string& data) {
+        if(packedTitle)packedTitle->setText(dynamicSource()?"编译负载/掩码 HEX（非物理时序）":"向量槽 HEX（wait 可能延长实际拍）");
+        // Large vector artifacts remain complete; only the secondary textual
+        // view is clipped. The waveform scrolls the same immutable bytes.
+        constexpr std::size_t limit=256u<<10;
+        auto n=data.size();
+        if(n>limit){auto end=data.rfind('\n',limit);n=end==std::string::npos?limit:end+1;}
+        auto visible=QByteArray(data.data(),qsizetype(n));
+        preview->setPlainText(QString::fromLatin1(visible)+(n<data.size()?QString("\n… 仅显示开头；完整向量由校验后的场景导出，波形可滚动全部拍。"):QString{}));
+        return visible;
+    }
+    void setWaveReview(bool value) {
+        waveReview=value;
+        controls->setEnabled(!pending&&!value);
+        source->setEnabled(!pending&&!value);
+        if(editorTabs){editorTabs->setTabEnabled(0,!value);editorTabs->setTabEnabled(1,!value&&!pending&&!dynamicSource());}
+        if(value){debounce.stop();exportButton->setEnabled(false);}
+        else exportButton->setEnabled(!pending&&bool(boundProduct));
+    }
+    bool commitWave(const std::shared_ptr<const scenarios::Bundle>& base,const scenarios::wave::Edit& edit) {
+        if(!canonical||pending||!base||!edit.product||boundProduct!=base||
+            bytes().toStdString()!=base->source||seed->text().toUtf8().toStdString()!=base->layout.at("seed").get<std::string>()){
+            setWaveReview(false);invalidate();status->setText("场景/种子已变化；波形编辑未应用。");return false;
+        }
+        try{
+            // Recheck current disk/IR after the user has reviewed a proposed
+            // materialization; do not commit a previously valid stale bundle.
+            auto current=scenarios::binding(sv::path_from_utf8(projectRoot.toUtf8().toStdString()));
+            for(auto key:{"ir_sha256","compile_identity","parameter_identity","source_inventory_sha256"})
+                if(current.layout.at(key)!=base->layout.at(key))throw std::invalid_argument("IR/parameter/source identity changed");
+        }catch(const std::exception& e){
+            setWaveReview(false);invalidate();debounce.stop();status->setText("波形未修改 · "+QString::fromUtf8(e.what()));return false;
+        }
+        auto candidate=QString::fromUtf8(edit.source.data(),qsizetype(edit.source.size()));
+        if(crlf)candidate.replace("\r\n","\n");
+        setWaveReview(false);
+        QTextCursor cursor(source->document());cursor.beginEditBlock();
+        cursor.select(QTextCursor::Document);cursor.insertText(candidate);cursor.endEditBlock();
+        debounce.stop();errorLine=0;boundProduct=edit.product;
+        showPacked(boundProduct->memh);waveEditor->setProduct(boundProduct);syncBulk();
+        exportButton->setEnabled(true);
+        status->setText("波形已应用 · 文本、表格及编译向量已同步 · 一次撤销");
+        return true;
+    }
 
     // Only locate tokens here. The CLI compiler remains the authority for
     // patterns, ranges, defaults, combinations, and the entire cycle budget.
@@ -111,6 +222,7 @@ class ScenarioEditor final : public QDialog {
         QLineEdit* edit;
         int start=-1;
         int length=0;
+        int keyLength=0;
     };
     QList<Field> fields;
     QLabel* lineHint=new QLabel;
@@ -125,6 +237,9 @@ class ScenarioEditor final : public QDialog {
         discard->setEnabled(dirty);
         controls->setEnabled(!dirty);
         source->setEnabled(!dirty);
+        if(editorTabs){editorTabs->setTabEnabled(1,!dirty&&!waveReview);if(waveEditor)editorTabs->setTabEnabled(2,!dirty);}
+        syncBulk();
+        if(dirty&&waveEditor){waveEditor->clear();boundProduct.reset();exportButton->setEnabled(false);}
         if (dirty) {
             debounce.stop();
             preview->clear();
@@ -143,17 +258,22 @@ class ScenarioEditor final : public QDialog {
         selection.format.setProperty(QTextFormat::FullWidthSelection,true);
         source->setExtraSelections({selection});
         if (locate) {
+            textMode();
             source->setTextCursor(selection.cursor);
             source->centerCursor();
             source->setFocus();
         }
+    }
+    bool dynamicSource() const {
+        const auto text=bytes();
+        return canonical&&scenarios::event_plan::selected(std::string_view(text.constData(),text.size()));
     }
     void loadFields() {
         if (pending) return;
         const auto block=source->textCursor().block();
         const QString row=block.text().section('#',0,0);
         for (auto& field:fields) field.start=-1;
-        bool editable=row.size()<=inputLimit;
+        bool editable=row.size()<=inputLimit&&!dynamicSource();
         static const QRegularExpression token("[^ \\t\\r\\n\\f\\x0b]+");
         auto matches=token.globalMatch(row);
         while (editable && matches.hasNext()) {
@@ -161,7 +281,7 @@ class ScenarioEditor final : public QDialog {
             const auto word=match.captured();
             const int eq=word.indexOf('=');
             auto it=std::find_if(fields.begin(),fields.end(),[&](const Field& f){
-                return f.key==word.left(eq);
+                return f.key==word.left(eq)||(canonical&&f.key.startsWith("pin.")&&f.key.mid(4)==word.left(eq));
             });
             if (eq<=0 || eq==word.size()-1 || word.lastIndexOf('=')!=eq ||
                 it==fields.end() || it->start!=-1) {
@@ -170,18 +290,21 @@ class ScenarioEditor final : public QDialog {
             }
             it->start=match.capturedStart();
             it->length=match.capturedLength();
+            it->keyLength=eq;
         }
         for (const auto& f:std::as_const(fields)) {
             const QSignalBlocker blocker(f.edit);
             f.edit->setEnabled(editable);
-            const int prefix=f.key.size()+1;
+            const int prefix=f.keyLength+1;
             f.edit->setText(editable && f.start>=0 ? row.mid(f.start+prefix,f.length-prefix) : QString());
         }
         lineHint->setText(QString("第 %1 行  ·  ").arg(block.blockNumber()+1)+(editable ?
-            "留空省略该字段，按高位到低位打包 {reset, valid, opcode, a, b}" :
-            "无法分列，请检查原文中的未知字段、重复键、键值格式或长度"));
+            (canonical?"留空置默认值，实际 DUT 端口和位宽来自已审 IR；pin.* 表示物理输入":"留空省略该字段，按高位到低位打包 {reset, valid, opcode, a, b}") :
+            dynamicSource()?QString("动态握手计划：请直接编辑源文本，不能按绝对拍的静态字段改写。"):
+            QString("无法分列，请检查原文中的未知字段、重复键、键值格式或长度")));
     }
     void applyFields() {
+        if(dynamicSource()){status->setText("动态握手计划禁止静态行写回。");return;}
         auto cursor=source->textCursor();
         const auto original=cursor.block().text();
         QString row=original;
@@ -228,23 +351,33 @@ class ScenarioEditor final : public QDialog {
     void buildFields(QVBoxLayout* layout) {
         layout->addWidget(lineHint);
         auto grid=new QGridLayout;
-        layout->addLayout(grid);
-        for (const QString& key:QStringList{"reset","valid","opcode","a","b","repeat","idle"}) {
+        if(canonical){
+            auto body=new QWidget;body->setLayout(grid);
+            auto scroll=new QScrollArea;
+            scroll->setObjectName("scenarioBoundFields");
+            scroll->setWidgetResizable(true);scroll->setWidget(body);
+            scroll->setMaximumHeight(154);layout->addWidget(scroll);
+        }else layout->addLayout(grid);
+        const auto keys=canonical?boundFields:QStringList{"reset","valid","opcode","a","b","repeat","idle"};
+        const int columns=canonical?6:std::max(1,int(keys.size()));
+        for (const QString& key:keys) {
             auto edit=new QLineEdit;
             edit->setObjectName("scenarioField_"+key);
             edit->setMaxLength(inputLimit);
             edit->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
-            const bool operand=key=="a" || key=="b";
-            if (operand) edit->setToolTip("无符号整数、0x、0b、zero、ones、signed_min、signed_max、alt5、alta、walk1、walk0 或 rand");
+            const bool operand=key=="a" || key=="b" || key.startsWith("pin.");
+            if (operand) edit->setToolTip(canonical?"实际声明位宽：十进制、0x/0b、zero/ones、signed_min/max、walk1/0、rand":"无符号整数、0x、0b、zero、ones、signed_min、signed_max、alt5、alta、walk1、walk0 或 rand");
             else if (key=="opcode") edit->setToolTip("0 为 ADD，1 为 XOR，rand 随机选择");
             else if (key=="repeat") edit->setToolTip("重复事务的次数");
+            else if (key=="wait") edit->setToolTip("弹性请求等待上限，绝对拍填 0");
             else if (key=="idle") edit->setToolTip("每次事务后插入的空拍数，单独使用时只插入空拍");
             else edit->setToolTip("0 或 1");
             auto label=new QLabel(key);
             label->setBuddy(edit);
-            const int col=fields.size();
-            grid->addWidget(label,0,col);
-            grid->addWidget(edit,1,col);
+            const int col=fields.size()%columns;
+            const int row=(fields.size()/columns)*2;
+            grid->addWidget(label,row,col);
+            grid->addWidget(edit,row+1,col);
             grid->setColumnStretch(col,operand?2:1);
             fields.append({key,edit});
             connect(edit,&QLineEdit::textChanged,this,[this]{setPending(true);});
@@ -253,8 +386,13 @@ class ScenarioEditor final : public QDialog {
         discard->setObjectName("scenarioDiscard");
         apply->setAutoDefault(false);
         discard->setAutoDefault(false);
-        grid->addWidget(discard,0,fields.size());
-        grid->addWidget(apply,1,fields.size());
+        if(canonical){
+            auto actions=new QHBoxLayout;actions->addStretch();
+            actions->addWidget(discard);actions->addWidget(apply);layout->addLayout(actions);
+        }else{
+            grid->addWidget(discard,0,fields.size());
+            grid->addWidget(apply,1,fields.size());
+        }
         connect(apply,&QPushButton::clicked,this,&ScenarioEditor::applyFields);
         connect(discard,&QPushButton::clicked,this,[this]{
             setPending(false);
@@ -271,7 +409,7 @@ class ScenarioEditor final : public QDialog {
     }
 
     bool confirmDiscard() {
-        return (!pending && !source->document()->isModified()) ||
+        return (!pending && !waveReview && !source->document()->isModified()) ||
             QMessageBox::question(this,"场景尚未保存","放弃对场景语句的修改？",
                 QMessageBox::Discard|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Discard;
     }
@@ -282,7 +420,7 @@ class ScenarioEditor final : public QDialog {
     // QTextDocument::toPlainText would also turn non-breaking spaces into
     // ASCII spaces, potentially accepting input that the CLI rejects.
     QByteArray bytes() const {
-        auto data=source->document()->toRawText().replace(QChar::ParagraphSeparator,'\n').toUtf8();
+        auto data=sourceText().toUtf8();
         if (crlf) data.replace("\n","\r\n");
         return data;
     }
@@ -332,6 +470,18 @@ class ScenarioEditor final : public QDialog {
         status->setText("已保存场景  "+file);
     }
     void exportMemh() {
+        if(pending||waveReview)return;
+        if(canonical){
+            const auto file=QFileDialog::getSaveFileName(this,"导出新场景回放目录",
+                QDir(projectRoot).filePath("scenario-replay"),"回放目录 (*)",nullptr,QFileDialog::DontConfirmOverwrite);
+            if(file.isEmpty())return;
+            if(validate(true).isEmpty()||!boundProduct)return;
+            try{
+                scenarios::publish(sv::path_from_utf8(file.toUtf8().toStdString()),*boundProduct);
+                status->setText((boundProduct->layout.value("schema_minor",0u)==1?QString("已导出动态事件源、payload MEMH、布局及程序  ·  "):QString("已导出场景、MEMH、布局  ·  "))+file);
+            }catch(const std::exception& e){status->setText("导出失败，不覆盖已有目录  "+QString::fromUtf8(e.what()));}
+            return;
+        }
         const QFileInfo info(path);
         const auto dest=info.dir().filePath(info.completeBaseName()+".memh");
         const auto file=QFileDialog::getSaveFileName(this,"导出新向量文件",dest,
@@ -351,6 +501,8 @@ class ScenarioEditor final : public QDialog {
         status->setText("已导出 "+QString::number(data.count('\n'))+" 拍  ·  "+file);
     }
     void invalidate() {
+        boundProduct.reset();if(waveEditor)waveEditor->clear();
+        if(waveReview)setWaveReview(false);
         exportButton->setEnabled(false);
         errorLine=0;
         highlightRow();
@@ -359,6 +511,8 @@ class ScenarioEditor final : public QDialog {
         debounce.start();
     }
     QByteArray validate(bool locate) {
+        if(pending||waveReview)return {};
+        boundProduct.reset();if(waveEditor)waveEditor->clear();
         debounce.stop();
         exportButton->setEnabled(false);
         errorLine=0;
@@ -374,37 +528,58 @@ class ScenarioEditor final : public QDialog {
             return {};
         }
         try {
+            if(canonical){
+                auto result=std::make_shared<scenarios::Bundle>(scenarios::compile(sv::path_from_utf8(projectRoot.toUtf8().toStdString()),bytes().toStdString(),raw.toStdString()));
+                const auto data=showPacked(result->memh);
+                if(result->layout.value("schema_minor",0u)==1)
+                    status->setText(QString("动态握手计划已校验 · %1 次声明发送 · 最多 %2 实际采样拍 · payload 行不是绝对时序")
+                        .arg(result->layout.at("program").at("planned_sends").get<unsigned>())
+                        .arg(result->layout.at("maximum_runtime_ticks").get<unsigned>()));
+                else status->setText(QString("校验通过  ·  %1 拍  ·  每拍 %2 位  ·  实际 IR 独占激励")
+                    .arg(result->layout.at("total_cycles").get<unsigned>()).arg(result->layout.at("word_bits").get<unsigned>()));
+                boundProduct=std::move(result);if(waveEditor)waveEditor->setProduct(boundProduct);exportButton->setEnabled(true);return data;
+            }
             const auto result=scenario::compile(bytes().toStdString(),width->value(),value);
             const auto data=QByteArray::fromStdString(result.memh);
             preview->setPlainText(QString::fromLatin1(data));
             status->setText(QString("校验通过  ·  %1 拍  ·  每拍 %2 位").arg(result.cycles).arg(2*width->value()+3));
             exportButton->setEnabled(true);
             return data;
-        } catch (const std::invalid_argument& e) {
+        } catch (const std::exception& e) {
             preview->clear();
             const QString reason=QString::fromUtf8(e.what());
-            static const QRegularExpression line("^line ([0-9]+): ");
+            static const QRegularExpression line("^line ([0-9]+)(?:, column ([0-9]+))?: ");
             const auto match=line.match(reason);
             status->setText("校验失败  ·  "+reason);
             if (match.hasMatch()) {
                 errorLine=match.captured(1).toInt();
                 highlightRow(locate);
+                if(locate&&!match.captured(2).isEmpty()){
+                    auto block=source->document()->findBlockByNumber(errorLine-1);
+                    if(block.isValid()){
+                        QTextCursor cursor(block);
+                        cursor.setPosition(block.position()+qBound(0,match.captured(2).toInt()-1,block.length()-1));
+                        source->setTextCursor(cursor);
+                    }
+                }
             }
             return {};
         }
     }
     void addLine() {
+        textMode();
         auto cursor=source->textCursor();
         cursor.movePosition(QTextCursor::EndOfBlock);
         cursor.beginEditBlock();
         if (!cursor.block().text().isEmpty()) cursor.insertBlock();
-        cursor.insertText("opcode=0 a=0 b=0");
+        cursor.insertText(dynamicSource()?"delay ticks=1":canonical?"active=1":"opcode=0 a=0 b=0");
         cursor.endEditBlock();
         cursor.select(QTextCursor::LineUnderCursor);
         source->setTextCursor(cursor);
         source->setFocus();
     }
     void deleteLine() {
+        textMode();
         auto cursor=source->textCursor();
         cursor.beginEditBlock();
         cursor.select(QTextCursor::LineUnderCursor);
@@ -418,9 +593,21 @@ class ScenarioEditor final : public QDialog {
 
 public:
     ScenarioEditor(QWidget* owner,const QString& root)
-        : QDialog(owner),path(QDir(root.isEmpty()?QDir::homePath():root).filePath("demo_alu.stim")) {
+        : QDialog(owner),path(QDir(root.isEmpty()?QDir::homePath():root).filePath("demo_alu.stim")),projectRoot(root) {
+        canonical=!root.isEmpty()&&QFileInfo(QDir(root).filePath("svut.project.json")).isFile();
+        QString initial=QString::fromUtf8(demo);
+        if(canonical){
+            path=QDir(root).filePath("scenario.stim");
+            boundFields={"reset","active","repeat","idle","wait"};
+            initial="# 实际 DUT 场景：复位、恢复空拍、独占输入\nreset=1 repeat=2\nidle=1\nactive=1";
+            try{
+                const auto b=scenarios::binding(sv::path_from_utf8(root.toUtf8().toStdString()));
+                for(const auto& field:b.inputs){const auto key="pin."+QString::fromStdString(field.name);boundFields<<key;initial+=" "+key+"=0";}
+            }catch(const std::exception&){/* validate displays the exact binding failure; never silently use demo_alu */}
+            initial+="\n";
+        }
         setObjectName("scenarioEditorDialog");
-        setWindowTitle("场景编辑器  ·  demo_alu 示例[*]");
+        setWindowTitle(canonical?"场景编辑器  ·  当前工程 IR[*]":"场景编辑器  ·  demo_alu 示例[*]");
         sizeForScreen(*this,1040,720);
         auto layout=new QVBoxLayout(this);
         auto bar=new QHBoxLayout;
@@ -444,8 +631,13 @@ public:
         width->setObjectName("scenarioWidth");
         width->setRange(1,scenario::max_width);
         width->setValue(16);
-        bar->addWidget(new QLabel("位宽 W"));
-        bar->addWidget(width);
+        if(canonical){
+            bar->addWidget(new QLabel("端口位宽：实际 IR"));
+            // This legacy-width widget never appears in the canonical layout,
+            // but still needs a parent so destruction and introspection are safe.
+            width->setParent(controls);width->hide();
+        }
+        else{bar->addWidget(new QLabel("位宽 W"));bar->addWidget(width);}
         seed->setObjectName("scenarioSeed");
         seed->setMaximumWidth(seed->fontMetrics().horizontalAdvance(QString(20,'0'))+28);
         bar->addWidget(new QLabel("种子"));
@@ -453,7 +645,7 @@ public:
         rows->addLayout(tools);
         button(tools,"scenarioAdd","新增行",&ScenarioEditor::addLine);
         button(tools,"scenarioDelete","删除行",&ScenarioEditor::deleteLine);
-        button(tools,"scenarioPaste","粘贴",[this]{source->setFocus(); source->paste();});
+        button(tools,"scenarioPaste","粘贴",[this]{if(tableMode())tableEditor->paste();else{source->setFocus();source->paste();}});
         auto undo=button(tools,"scenarioUndo","撤销",[this]{source->undo();});
         auto redo=button(tools,"scenarioRedo","重做",[this]{source->redo();});
         undo->setEnabled(false);
@@ -462,11 +654,11 @@ public:
         connect(source,&QPlainTextEdit::redoAvailable,redo,&QPushButton::setEnabled);
         tools->addStretch();
         button(tools,"scenarioValidate","校验并定位",[this]{validate(true);});
-        exportButton=button(tools,"scenarioExport","导出向量…",&ScenarioEditor::exportMemh);
+        exportButton=button(tools,"scenarioExport",canonical?"导出场景回放目录…":"导出向量…",&ScenarioEditor::exportMemh);
 
         auto split=new QSplitter;
         split->setChildrenCollapsible(false);
-        auto pane=[split](Lines* editor,const QString& title){
+        auto pane=[split](QWidget* editor,const QString& title){
             auto area=new QWidget;
             auto column=new QVBoxLayout(area);
             column->setContentsMargins(0,0,0,0);
@@ -479,15 +671,39 @@ public:
             editor->setAccessibleName(title);
             column->addWidget(editor);
             split->addWidget(area);
+            return label;
         };
-        pane(source,"场景语句  ·  每行一条，# 后为注释");
-        pane(preview,"打包预览  ·  每拍一行 HEX");
+        if(canonical){
+            editorTabs=new QTabWidget;
+            editorTabs->setObjectName("scenarioEditorTabs");
+            editorTabs->addTab(source,"场景文本");
+            tableEditor=new bulk::ScenarioTable(boundFields,
+                [this](const QString& snapshot,const QString& candidate){return commitBulk(snapshot,candidate);},
+                [this](const QString& issue){status->setText(issue);},
+                [this]{source->undo();},[this]{source->redo();},editorTabs);
+            editorTabs->addTab(tableEditor,"表格批量编辑");
+            waveEditor=new ScenarioWavePanel(sv::path_from_utf8(root.toUtf8().toStdString()),
+                [this](const auto& base,const auto& edit){return commitWave(base,edit);},
+                [this](bool waiting){setWaveReview(waiting);if(!waiting)validate(false);},
+                [this](const QString& message){status->setText(message);},editorTabs);
+            editorTabs->addTab(waveEditor,"波形编辑");
+            pane(editorTabs,"场景语句  ·  文本 / 表格 / 波形共享源");
+            connect(editorTabs,&QTabWidget::currentChanged,this,[this](int page){
+                if(fieldPanel)fieldPanel->setVisible(page==0);
+                syncBulk();
+            });
+            connect(source,&QPlainTextEdit::textChanged,this,&ScenarioEditor::syncBulk);
+        }else pane(source,"场景语句  ·  每行一条，# 后为注释");
+        packedTitle=pane(preview,canonical?"向量槽 HEX（wait 可能延长实际拍）":"打包预览  ·  每拍一行 HEX");
+        if(!canonical)packedTitle=nullptr;else packedTitle->setObjectName("scenarioPackedTitle");
         split->setSizes({760,240});
         layout->addWidget(split,1);
-        source->setPlaceholderText("例如 repeat=4 opcode=rand a=walk1 b=rand idle=1");
+        source->setPlaceholderText(canonical?"例如 repeat=4 pin.data=walk1 idle=1":"例如 repeat=4 opcode=rand a=walk1 b=rand idle=1");
         preview->setReadOnly(true);
         preview->setPlaceholderText("校验通过后显示向量");
-        buildFields(layout);
+        fieldPanel=new QWidget;
+        auto fieldLayout=new QVBoxLayout(fieldPanel);fieldLayout->setContentsMargins(0,0,0,0);
+        buildFields(fieldLayout);layout->addWidget(fieldPanel);
         layout->addLayout(footer);
         status->setObjectName("scenarioStatus");
         status->setTextFormat(Qt::PlainText);
@@ -502,7 +718,7 @@ public:
         connect(source,&QPlainTextEdit::textChanged,this,&ScenarioEditor::invalidate);
         connect(width,&QSpinBox::valueChanged,this,&ScenarioEditor::invalidate);
         connect(seed,&QLineEdit::textChanged,this,&ScenarioEditor::invalidate);
-        loadSource(demo);
+        loadSource(initial);
         source->setFocus();
         validate(false);
     }

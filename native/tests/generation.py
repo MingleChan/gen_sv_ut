@@ -49,9 +49,11 @@ def native_reference(tmp):
 def compare(tmp, key, rtl, extra=(), lint=False):
     dest, ref = tmp / key, tmp / (key + "_ref")
     args = ["-f", str(rtl), *map(str, extra)]
-    actual = run(tmp, *args, "-o", dest)
     if "-t" not in args and "--template_dir" not in args:
         args.extend(native_reference(tmp))
+    # Differential checks are strictly for the frozen template contract.
+    # The installed-native and feature suites exercise the evolving built-in root.
+    actual = run(tmp, *args, "-o", dest)
     files = snapshot(dest)
     state = json.loads(files[".ut-state.json"])
     created = datetime.datetime.strptime(state["created"], "%Y-%m-%d %H:%M:%S")
@@ -131,13 +133,13 @@ def main(tmp):
         (custom / "sub" / f"hash{size}.tpl").write_bytes(b"x" * size)
     total += compare(tmp, "nested", rtl, [*extra, "--template_dir", custom])
 
-    run(tmp, "-f", ROOT / "examples/increment.sv")
+    run(tmp, "-f", ROOT / "examples/increment.sv", *native_reference(tmp))
     assert (tmp / "ut_increment/.ut-state.json").exists()
     existing = tmp / "demo_alu"
     (existing / "manual").write_text("preserve")
     before = snapshot(existing)
     for flag in ([], ["--force", "--update"], ["--gui"]):
-        run(tmp, "-f", ROOT / "examples/demo_alu.sv", "-o", existing, *flag, success=False)
+        run(tmp, "-f", ROOT / "examples/demo_alu.sv", "-o", existing, *native_reference(tmp), *flag, success=False)
         assert before == snapshot(existing)
 
     # Detect a file/directory collision before publishing the tree.

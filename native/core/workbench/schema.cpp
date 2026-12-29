@@ -1,5 +1,6 @@
 #include "core/workbench/detail.hpp"
 #include "core/workbench/graph.hpp"
+#include "core/project_ir.hpp"
 
 namespace svut::wb {
 J document(const string& raw) {
@@ -31,6 +32,8 @@ void legacy_schema(const J& cfg) {
 
 namespace svut {
 void require_legacy_workbench_schema(ProjectTree& tree) {
+    if(tree.bytes(ir::filename))
+        throw std::runtime_error("Canonical project IR exists; legacy regeneration is disabled. Review the IR instead.");
     if (auto raw=tree.text(wb::config)) wb::legacy_schema(wb::document(*raw));
 }
 } // namespace svut

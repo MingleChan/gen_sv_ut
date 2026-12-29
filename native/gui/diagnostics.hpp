@@ -2,6 +2,8 @@
 #include "gui/simulation.hpp"
 #include "gui/run_summary.hpp"
 #include "gui/reproduction.hpp"
+#include "sim/trust_identity.hpp"
+#include "gui/event_evidence.hpp"
 #include <QtWidgets>
 #include <deque>
 #include <optional>
@@ -23,7 +25,7 @@ struct RegressionRecord {
     // in arrival order so display truncation cannot drop a retry.
     QList<RunPair> retries;
     QSet<RunPair> seen;
-    QHash<RunPair,QString> debugDirs;
+    QHash<RunPair,QString> debugDirs, debugRunIds;
     QList<RunPair> requestedPairs;
     QHash<RunPair,QString> taskStates;
     QSet<RunPair> completedPairs;
@@ -46,6 +48,8 @@ struct RegressionRecord {
 };
 struct RunRecord {
     QString command, state, tail, testcase, seed;
+    QString cacheDecisionId,cacheReceiptSummary,cacheReceiptJson;
+    bool cacheMarkerAmbiguous=false;
     QStringList history;
     std::string normalBuild; // Valid only for this project's last verified normal build.
     RegressionRecord regression;
@@ -53,10 +57,17 @@ struct RunRecord {
     QString replayDir;
     QString runId, evidenceDir, revision, parentEvidenceRun, evidenceRevision;
     SourceSnapshot source;
+    // U04 is additive: never replace the R03/D08 identity or original E01 verdict.
+    std::optional<trust::Request> trustRequest;
+    nlohmann::json trustOrigin,trustIdentity;
+    // Bounded original per-run proofs for the current session's replay rows,
+    // so selecting a parent after a child never assigns the child's identity.
+    QHash<QString,nlohmann::json> trustByRun;
     QJsonArray diskStimulus;
     QString sampledCondition; // Disk condition at launch, independent of the editable GUI.
     QString retryMode,retryDifference;
-    QHash<QString,QByteArray> logDigests;
+    QHash<QString,QByteArray> logDigests, fullVcdDigests;
+    QHash<QString,nlohmann::json> waveJumpSources;
     QList<Issue> issues;
     int mismatchCount=0, eventCount=0;
     QString issueProblem;
@@ -77,6 +88,7 @@ class Diagnostics final : public QWidget {
     RunRecord disk;
     QTreeWidget *results, *issues;
     QLabel *summary, *file;
+    EventEvidencePanel* eventEvidence=nullptr;
     QPushButton *live;
     QCheckBox *failures, *onlyDiff, *followOutput;
     QStackedWidget* stack;
@@ -97,6 +109,8 @@ class Diagnostics final : public QWidget {
     QLabel *selectionTitle=nullptr,*selectionMeta=nullptr;
     QPushButton *consoleFilterAll=nullptr,*consoleFilterErr=nullptr,*consoleFilterWarn=nullptr,*jumpFirstErr=nullptr;
     QLineEdit* consoleSearch=nullptr;
+    QLabel* cacheReceiptLabel=nullptr;
+    QPushButton* cacheReceiptCopy=nullptr;
     std::deque<QString> consoleHistoryLines;
     bool consoleHistoryEndsWithNewline=true;
     int consoleFilterMode=0; // 0=all, 1=err, 2=warn
@@ -113,6 +127,7 @@ class Diagnostics final : public QWidget {
     const Issue* selected() const;
     void displayIssues();
     void selectLog(bool debug=false);
+    void loadSelectedEventEvidence();
     QString logSource() const;
     QString evidenceNote() const;
     void flush();
@@ -127,6 +142,8 @@ public:
     void begin();
     void feed(QString text);
     void finish();
+    void indexCompletedRun();
+    void showCacheReceipt();
     void refreshSummary() { flush(); }
     void restoreSelection(bool failuresOnly);
     void rememberSelection();

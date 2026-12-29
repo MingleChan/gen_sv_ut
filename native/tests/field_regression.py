@@ -1,6 +1,6 @@
 """FIELD generation, update, static SV checks and isolated four-state simulation.
 
-Usage: python3 native/tests/field_regression.py /path/to/svut [--audit] [--require-tools]
+Usage: python3 native/tests/field_regression.py /path/to/svut [--audit] [--require-tools] [--legacy-parity]
 """
 import argparse
 import importlib.util
@@ -103,11 +103,16 @@ def main():
     parser.add_argument("--external", action="store_true", help="read native templates from source")
     parser.add_argument("--audit", action="store_true", help="also parse the isolated logs using svut audit")
     parser.add_argument("--require-tools", action="store_true", help="require pyslang, iverilog and vvp")
+    parser.add_argument("--legacy-parity", action="store_true", help="compare both engines using the frozen legacy templates")
     args = parser.parse_args()
+    if args.legacy_parity and args.external:
+        parser.error("--legacy-parity and --external select different template roots")
     exe = args.native.resolve()
     native = [exe]
-    if args.external:
+    if args.legacy_parity:
         native.extend(["-t", ROOT / "templates"])
+    elif args.external:
+        native.extend(["-t", ROOT / "native/templates"])
     py = [sys.executable, "-B", ROOT / "gen_sv_ut.py"]
     lint = importlib.util.find_spec("pyslang") is not None
     sim = shutil.which("iverilog") and shutil.which("vvp")
@@ -130,15 +135,21 @@ def main():
         for rtl in [fixture, scalar, empty, packed, unpacked, ROOT / "examples/demo_alu.sv"]:
             dest, ref = folder / rtl.stem, folder / (rtl.stem + "_ref")
             invoke(native, rtl, dest)
-            invoke(py, rtl, ref)
-            for key in (SCB, TXN):
-                assert (dest / key).read_bytes() == (ref / key).read_bytes(), (rtl.name, key)
-            print("Python/native parity PASS", rtl.name)
-            if lint:
+            if args.legacy_parity:
+                invoke(py, rtl, ref)
+                for key in (SCB, TXN):
+                    assert (dest / key).read_bytes() == (ref / key).read_bytes(), (rtl.name, key)
+                print("Frozen legacy Python/native parity PASS", rtl.name)
+            if lint and not args.legacy_parity:
                 subprocess.run([sys.executable, ROOT / "benchmarks/lint.py"], cwd=dest / "sim",
                                check=True, timeout=30)
         dest = folder / fixture.stem
         check_contract(dest)
+        if args.legacy_parity:
+            check_update(native, fixture, dest)
+            check_update(py, fixture, folder / (fixture.stem + "_ref"))
+            assert (dest / SCB).read_bytes() == (folder / (fixture.stem + "_ref") / SCB).read_bytes()
+            return
         if lint:
             lint_class(dest)
             print("field_scoreboard.sv static elaboration PASS (not simulated)")
@@ -150,8 +161,6 @@ def main():
         else:
             print("SKIP isolated simulation: iverilog/vvp unavailable")
         check_update(native, fixture, dest)
-        check_update(py, fixture, folder / (fixture.stem + "_ref"))
-        assert (dest / SCB).read_bytes() == (folder / (fixture.stem + "_ref") / SCB).read_bytes()
 
 
 if __name__ == "__main__":

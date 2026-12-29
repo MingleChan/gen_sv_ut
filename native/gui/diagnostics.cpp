@@ -1,6 +1,8 @@
 #include "gui/workspace_split.hpp"
 #include "gui/table_widths.hpp"
 #include "gui/diagnostics.hpp"
+#include "gui/wave_context.hpp"
+#include "gui/run_history.hpp"
 #include "sim/audit.hpp"
 #include "gui/studio.hpp"
 #include <climits>
@@ -545,7 +547,6 @@ void RunRecord::parse(QStringView rawLine,int number) {
         header(R"(\[\s*SCB MISMATCH\s*\]\[ch=([^\]]*)\]\s*RM txn_id=(\d+))",QRegularExpression::CaseInsensitiveOption),
         diff(R"(\[\s*DIFF\s*\]\s+([^|]+)\|\s*EXP\s*[:=]\s*([^|]*)\|\s*ACT\s*[:=]\s*(.*))",QRegularExpression::CaseInsensitiveOption),
         location(R"rx(([^\s"(),]+?\.(?:svh?|vh?))\s*["]?\s*[:(,]\s*(\d+))rx",QRegularExpression::CaseInsensitiveOption);
-    if (rawLine.isEmpty()) return;
     QString strippedBuf;
     QStringView line=rawLine;
     if (rawLine.contains(QChar(0x1b))) {
@@ -553,12 +554,26 @@ void RunRecord::parse(QStringView rawLine,int number) {
         line=strippedBuf;
     }
     while (!line.isEmpty() && line.back()==u'\r') line.chop(1);
-    if (line.isEmpty()) return;
+    if (line.isEmpty()) {
+        if(ledger.active()) ledger.observeLine(line,rawLine);
+        return;
+    }
+    if(line.startsWith(u"[SVUT_CACHE_V1] ")) {
+        const auto raw=line.mid(16).toString().toUtf8();
+        const auto marker=QJsonDocument::fromJson(raw).object();
+        const auto id=marker.value("decision_id").toString();
+        static const QRegularExpression hexId("^[0-9a-f]{64}$");
+        if(marker.value("schema").toString()=="svut.cache.marker.v1"&&hexId.match(id).hasMatch()) {
+            if(!cacheDecisionId.isEmpty()&&cacheDecisionId!=id)cacheMarkerAmbiguous=true;
+            cacheDecisionId=id;
+        } else cacheMarkerAmbiguous=true;
+        return; // cache metadata is not an E01 simulator event
+    }
     auto& reg=regression;
     const bool frozen=ledger.active();
     const bool startsProtocol=line.size()>=13 && line[0]==u'[' && line.startsWith(u"[SVUT_RUN_V1]");
     if (frozen) {
-        ledger.observeLine(line);
+        ledger.observeLine(line,rawLine);
         syncSummary();
         if (startsProtocol) return;
     }
@@ -810,6 +825,9 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     auto extract=new QPushButton("复制诊断");
     tools->addWidget(extract);
     layout->addLayout(tools);
+    eventEvidence=new EventEvidencePanel(this);
+    eventEvidence->setStateHandler([this]{updatePresentation();});
+    layout->addWidget(eventEvidence);
     issues=grid("diagnostics",{"通道 / 事务","字段 / 文件","期望 / 行","实际","输入 / 消息"},{128,132,96,76});
     issues->setItemDelegateForColumn(3,new Verdict(issues));
     issues->setAccessibleName("诊断和比对差异");
@@ -842,6 +860,20 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
     consoleTools->addWidget(bottom);
     consoleTools->addWidget(clear);
     liveLayout->addLayout(consoleTools);
+    auto* cacheRow=new QWidget(liveOutput);
+    cacheRow->setObjectName("cacheReceiptRow");
+    auto* cacheLayout=new QHBoxLayout(cacheRow);cacheLayout->setContentsMargins(0,0,0,0);
+    cacheReceiptLabel=new QLabel(cacheRow);
+    cacheReceiptLabel->setObjectName("cacheReceiptSummary");
+    cacheReceiptLabel->setWordWrap(true);cacheReceiptLabel->setTextInteractionFlags(Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard);
+    cacheLayout->addWidget(cacheReceiptLabel,1);
+    cacheReceiptCopy=new QPushButton("复制完整缓存差异 JSON",cacheRow);
+    cacheReceiptCopy->setObjectName("cacheReceiptCopy");cacheReceiptCopy->setAutoDefault(false);
+    cacheLayout->addWidget(cacheReceiptCopy);
+    connect(cacheReceiptCopy,&QPushButton::clicked,this,[this]{
+        if(!record.cacheReceiptJson.isEmpty())QApplication::clipboard()->setText(record.cacheReceiptJson);
+    });
+    liveLayout->addWidget(cacheRow);cacheRow->hide();
     liveLayout->addWidget(console,1);
     connect(followOutput,&QCheckBox::toggled,this,[this](bool follow){if (follow) scrollToBottom();});
     connect(bottom,&QPushButton::clicked,this,&Diagnostics::scrollToBottom);
@@ -865,6 +897,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
             layout->removeItem(item);
         for (auto widget:{static_cast<QWidget*>(results),static_cast<QWidget*>(issues),static_cast<QWidget*>(stack)})
             layout->removeWidget(widget);
+        layout->removeWidget(eventEvidence);
         stack->removeWidget(liveOutput);
         stack->removeWidget(evidence);
         liveOutput->setParent(this);
@@ -955,6 +988,7 @@ Diagnostics::Diagnostics(const QString& dir,RunRecord& last,bool styled):root(di
         auto issueContentLayout=new QVBoxLayout(issueContent);
         issueContentLayout->setContentsMargins(0,0,0,0);
         issueContentLayout->setSpacing(6);
+        issueContentLayout->addWidget(eventEvidence);
         issueContentLayout->addWidget(issues,1);
         issueContentLayout->addWidget(replayNote);
         issueContentLayout->addLayout(tools);
@@ -1276,16 +1310,22 @@ void Diagnostics::updatePresentation() {
     }
     setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
     const bool haveResults=results->topLevelItemCount()>0 && (!queueView || hasSelection());
+    const auto eventState=eventEvidence?eventEvidence->property("eventState").toString():QString();
+    // A successfully completed single simulation may contain V2 ACCEPT /
+    // COMPLETE evidence with zero diagnostic issues. Do not hide that
+    // timeline just because the older issue card has no failures.
+    const bool timelineEvidence=eventState=="ready"||eventState=="incomplete"||eventState=="loading";
+    const bool diagnosticIssues=!record.issues.empty()||!record.issueProblem.isEmpty();
     regularRun->setVisible(true);
     if (externalTerminal) {
         terminalCard->setVisible(true);
         resultsCard->setVisible(true);
-        const bool liveIssues=liveView && (!record.issues.empty() || !record.issueProblem.isEmpty()) && !queueView;
+        const bool liveIssues=liveView && (diagnosticIssues||timelineEvidence) && !queueView;
         issueCard->setVisible(!queueView || !liveView || liveIssues);
         issues->setMaximumHeight(QWIDGETSIZE_MAX);
         file->setVisible(!liveView && !file->text().isEmpty());
         if (liveIssues) {
-            selectionTitle->setText("编译与失败诊断");
+            selectionTitle->setText(!diagnosticIssues&&timelineEvidence?"事务事件证据":"编译与失败诊断");
             selectionMeta->setText(record.testcase.isEmpty()?QString():record.testcase+"    /    seed "+record.seed);
             selectionMeta->setVisible(!record.testcase.isEmpty());
         } else if (liveView) {
@@ -1298,12 +1338,12 @@ void Diagnostics::updatePresentation() {
         resultsCard->setVisible(haveResults);
         // A real live diagnostic remains available; avoid empty cards for tools,
         // before the first result, and while reading the original evidence.
-        const bool liveIssues=liveView && (!record.issues.empty() || !record.issueProblem.isEmpty()) && !queueView && !haveResults;
+        const bool liveIssues=liveView && (diagnosticIssues||timelineEvidence) && !queueView && !haveResults;
         issueCard->setVisible(!liveView || liveIssues);
         issues->setMaximumHeight(QWIDGETSIZE_MAX);
         file->setVisible(!liveView && !file->text().isEmpty());
         if (liveIssues) {
-            selectionTitle->setText("编译与失败诊断");
+            selectionTitle->setText(!diagnosticIssues&&timelineEvidence?"事务事件证据":"编译与失败诊断");
             selectionMeta->setText(record.testcase.isEmpty()?QString():record.testcase+"    /    seed "+record.seed);
             selectionMeta->setVisible(!record.testcase.isEmpty());
         }
@@ -1760,7 +1800,40 @@ void Diagnostics::jumpToFirstConsoleError() {
     console->setExtraSelections({});
 }
 
+void Diagnostics::loadSelectedEventEvidence() {
+    if (!eventEvidence) return;
+    auto row=results->currentItem();
+    if (!row && record.regression.requested && record.replayDir.isEmpty()) {
+        eventEvidence->reset();
+        return;
+    }
+    const RunPair pair=row?RunPair{testcase(),seed()}:RunPair{record.testcase,record.seed};
+    const auto run=row?(replayLog->isChecked()?record.regression.debugRunIds.value(pair):record.regression.runId):record.runId;
+    if (pair.first.isEmpty() || pair.second.isEmpty() || run.isEmpty()) {
+        eventEvidence->reset();
+        return;
+    }
+    const auto rel=logSource(),task=pair.first+"_"+pair.second;
+    const auto log=selectedLogPath();
+    const auto digest=record.logDigests.value(rel);
+    const auto provenance=trust::valid_run(record.trustIdentity,run.toStdString())?
+        record.trustIdentity:record.trustByRun.value(run);
+    eventEvidence->load(log,run,task,digest);
+    eventEvidence->setDecodeContext(root,provenance,run);
+    const auto directory=rel.section('/',0,0);
+    // Accept only exact same isolated log filename/seed and original digest.
+    const bool scoped=!log.isEmpty()&&rel==directory+"/sim_"+pair.first+"_"+pair.second+".log";
+    const auto vcdKey=scoped?scopedVcdRelative(directory,pair):QString{};
+    eventEvidence->setWaveSource(waveContext(root,provenance,run,task,
+        vcdKey.isEmpty()?QString{}:scopedVcdPath(root,directory,pair),record.fullVcdDigests.value(vcdKey),digest));
+    eventEvidence->setWaveJumpSource(waveJumpContext(root,provenance,run,task,scoped?directory:QString{},
+        vcdKey.isEmpty()?QString{}:scopedVcdPath(root,directory,pair),record.fullVcdDigests.value(vcdKey),
+        digest,scoped?record.waveJumpSources.value(rel):nlohmann::json{}));
+}
+void Diagnostics::indexCompletedRun() { loadSelectedEventEvidence(); }
+
 void Diagnostics::selectLog(bool debug) {
+    if (eventEvidence) eventEvidence->reset();
     replayLog->setChecked(debug);
     replayLog->setText(debug ? "查看原始日志" : "查看调试日志");
     auto row=results->currentItem();
@@ -1778,6 +1851,7 @@ void Diagnostics::selectLog(bool debug) {
     live->show();
     selectOutput(false);
     const auto path=logSource();
+    loadSelectedEventEvidence();
     file->setText(debug ? ("调试  /  "+row->text(3)) : QString());
     file->setToolTip(path);
     // A PASS selection cannot inherit another result's evidence. Its raw log
@@ -1798,8 +1872,24 @@ void Diagnostics::selectLog(bool debug) {
         return unavailable("未找到可读取的工程日志。对应日志缺失、路径越界或不可读。");
     const auto size=log.size();
     if (record.logDigests.contains(path)) {
+        if (size>8*1024*1024) {
+            // The synchronous legacy view must not allocate/hash a large file.
+            // The shared V2 worker checks the full hash and retains first error.
+            disk.issueProblem="日志较大，原始指纹由后台事件索引核验；末尾文本仅供查看";
+            if (log.seek(qMax<qint64>(0,size-tailLimit))) {
+                auto bytes=log.read(tailLimit);
+                if (size>tailLimit) {
+                    auto newline=bytes.indexOf('\n');
+                    bytes.remove(0,newline<0?bytes.size():newline+1);
+                }
+                evidence->setPlainText(disk.issueProblem+"\n"+QString::fromUtf8(bytes));
+            }
+            displayIssues();
+            updateReplay();
+            return;
+        }
         QCryptographicHash digest(QCryptographicHash::Sha256);
-        if (size>8*1024*1024 || !digest.addData(&log) || !log.seek(0))
+        if (!digest.addData(&log) || !log.seek(0))
             return unavailable("日志指纹冲突，内容已变化或无法核验");
         if (digest.result()!=record.logDigests.value(path)) {
             // Keep the current disk text readable without attributing it to this run.
@@ -1867,7 +1957,16 @@ void Diagnostics::selectLog(bool debug) {
     updateReplay();
 }
 
+void Diagnostics::showCacheReceipt() {
+    if(!cacheReceiptLabel||!cacheReceiptCopy)return;
+    cacheReceiptLabel->setText(record.cacheReceiptSummary);
+    cacheReceiptLabel->setTextFormat(Qt::PlainText);
+    cacheReceiptCopy->setEnabled(!record.cacheReceiptJson.isEmpty());
+    cacheReceiptLabel->parentWidget()->setVisible(!record.cacheReceiptSummary.isEmpty());
+}
 void Diagnostics::begin() {
+    showCacheReceipt();
+    if (eventEvidence) eventEvidence->reset();
     timer.stop();
     pending.clear();
     partial.clear();
@@ -1922,7 +2021,13 @@ void Diagnostics::feed(QString text) {
     while (pos<view.size()) {
         const auto end=view.indexOf(u'\n',pos);
         const auto part=end<0?view.mid(pos):view.mid(pos,end-pos);
-        if (!droppedLine && part.size()+partial.size()>lineLimit) {
+        // The live audit can accept a 65536-byte protocol line (plus CR).
+        // Keep the display/legacy transport cap separate. Reader still checks
+        // the exact UTF-8 byte length and rejects an overlong line.
+        const auto& request=record.ledger.summary().request;
+        const auto protocolLimit=record.ledger.active() && request.requireAudit &&
+            (request.kind==RunKind::Single || request.kind==RunKind::Replay)?65537:lineLimit;
+        if (!droppedLine && part.size()+partial.size()>protocolLimit) {
             record.limited=droppedLine=true;
             record.channel.clear();
             record.inputs.clear();

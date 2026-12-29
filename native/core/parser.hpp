@@ -11,6 +11,10 @@ struct ParseOptions {
     std::vector<std::string> defines;
     // Deliver warnings in source order, even if a later error aborts parsing.
     std::function<void(const std::string&)> warn;
+    // Optional exact dependency observer. Legacy parsing stays permissive;
+    // canonical IR imports require all actually consumed includes.
+    std::function<void(const std::filesystem::path&)> dependency;
+    bool strict_includes=false;
 };
 
 class ParseError : public std::runtime_error {

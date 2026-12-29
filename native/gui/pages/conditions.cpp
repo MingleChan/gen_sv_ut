@@ -4,6 +4,7 @@
 #include <optional>
 #include "core/condition_config.hpp"
 #include "gui/editor.hpp"
+#include "gui/studio.hpp"
 #include "gui/quick_values.hpp"
 #include "gui/table_widths.hpp"
 #include <QtWidgets>
@@ -771,21 +772,8 @@ void ConditionsPage::sync(const QString& project,const QJsonObject& doc,const QM
     if (fresh || scopeChanged || headValue!=previousHead || !validHeadOwner())
         displayDraft(head,validHeadOwner()?name:QString{},validHeadOwner()?headValue:QString{});
     if (fresh) {
-        auto edge=QString("请在接口源文件核对");
-        if(!project.isEmpty()) {
-            QFile source(QDir(project).filePath("tb/env/dut_if.sv"));
-            if (source.open(QIODevice::ReadOnly) && source.size()<=256*1024) {
-                const auto contents=QString::fromUtf8(source.readAll());
-                static const QRegularExpression declaration(
-                    R"sv(^[ \t]*clocking[ \t]+mon_cb[ \t]*@[ \t]*\([ \t]*(posedge|negedge)[ \t]+[A-Za-z_]\w*[ \t]*\)[ \t]*;)sv",
-                    QRegularExpression::MultilineOption);
-                auto matches=declaration.globalMatch(contents);
-                if(matches.hasNext()) {
-                    const auto found=matches.next().captured(1);
-                    if(!matches.hasNext()) edge=found=="posedge"?"上升沿":"下降沿";
-                }
-            }
-        }
+        const auto actual=projectSamplingEdge(project);
+        auto edge=actual=="posedge"?QString("上升沿"):actual=="negedge"?QString("下降沿"):QString("请在接口源文件核对");
         sampleClock->setText("采样时序   mon_cb · "+edge+"   ·   用于 is_in_handshake");
         showMessage({});subset.clear();batchBox->hide();closeGeneration();
         if (editing()) showMessage("工程版本已变化。未应用编辑保留；过期的内容不会写入。");

@@ -15,6 +15,10 @@ for arg in "$@"; do
     +UT_BIN_FILE=*) bins=${arg#*=} ;;
   esac
 done
+pass_result() {
+  printf '%s\n' '[SVUT_FIELD_V1] CH=default FIELD=y REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0' \
+    '[SVUT_FIELDS_END_V1] COUNT=1' '  [TB_TOP] SIMULATION PASS  | DUT: e | TIME: 100'
+}
 case "$SCENARIO" in
  COVER)
    case "$bins" in
@@ -40,8 +44,8 @@ case "$SCENARIO" in
    fi
    printf "BEGIN 2\\nIN cp_x 4 %s\\nOUT cp_y 4 3\\nEND\\n" "$mask" >> "$bins"
    echo '  [COVERAGE SUMMARY] IN Sampled: 1 (50.00%) | OUT Sampled: 1 (50.00%)'
-   echo '  [TB_TOP] SIMULATION PASS  | DUT: e' ;;
- PASS) echo '  [TB_TOP] SIMULATION PASS  | DUT: e' ;;
+   pass_result ;;
+ PASS) pass_result ;;
  UNCHECKED) echo '[TB_TOP] SIMULATION PASS (BYPASS_SCB UNCHECKED)' ;;
  TIMEOUT) echo 'WATCHDOG TIMEOUT'; exit 1 ;;
  ERROR) exit 0 ;;
@@ -53,7 +57,11 @@ for status in PASS FAIL UNCHECKED ERROR TIMEOUT; do
   mkdir -p log
   echo '[TB_TOP] SIMULATION PASS  |' > log/sim_all_1.log
   rc=0
-  SCENARIO=$status "${MAKE:-make}" regress UVS=true REGRESS_COV=0 REGRESS_SEEDS=1 >/dev/null 2>&1 || rc=$?
+  # Keep the original all selector exercising the frozen Python helper.
+  # Native E01 requires attribution to one explicit testcase.
+  tc=all
+  if [[ -n ${SVUT:-} ]]; then tc=tc_a; fi
+  SCENARIO=$status "${MAKE:-make}" regress UVS=true REGRESS_COV=0 REGRESS_SEEDS=1 REGRESS_TCS="$tc" >/dev/null 2>&1 || rc=$?
   grep -q ": $status" log/regress_summary.log
   if [[ $status = PASS ]]; then test "$rc" = 0; else test "$rc" != 0; fi
 done

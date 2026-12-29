@@ -61,6 +61,12 @@ public:
         if (changed) queueRestore();
     }
 
+    // Some scrollable layouts switch axis and then establish their true
+    // extent in the same resize event. Apply the saved/default divider
+    // immediately so the first physical grip is accessible before the
+    // queued resize restoration. No preference is saved by this method.
+    void restoreNow() {restoreSizes();}
+
     void reset() {
         if (key.isEmpty()) return;
         desired=-1;
@@ -132,19 +138,22 @@ private:
         restoreQueued=true;
         QTimer::singleShot(0,this,[this]{
             restoreQueued=false;
-            if (!isVisible() || key.isEmpty()) return;
-            const auto visible=participating();
-            if (visible.size()!=2) return;
-            const int extent=(orientation()==Qt::Horizontal?width():height())-handleWidth();
-            if (extent<=1) return;
-            const int value=desired>=0?desired:fallback;
-            const int minPx=orientation()==Qt::Horizontal?160:86;
-            const int first=absolute?qBound(minPx,value,360):qRound(extent*value/10000.0);
-            QList<int> next(count(),0);
-            next[visible.first()]=qBound(1,first,extent-1);
-            next[visible.last()]=extent-next[visible.first()];
-            setSizes(next);
+            restoreSizes();
         });
+    }
+    void restoreSizes() {
+        if (!isVisible() || key.isEmpty()) return;
+        const auto visible=participating();
+        if (visible.size()!=2) return;
+        const int extent=(orientation()==Qt::Horizontal?width():height())-handleWidth();
+        if (extent<=1) return;
+        const int value=desired>=0?desired:fallback;
+        const int minPx=orientation()==Qt::Horizontal?160:86;
+        const int first=absolute?qBound(minPx,value,360):qRound(extent*value/10000.0);
+        QList<int> next(count(),0);
+        next[visible.first()]=qBound(1,first,extent-1);
+        next[visible.last()]=extent-next[visible.first()];
+        setSizes(next);
     }
 
     QTimer saveTimer;

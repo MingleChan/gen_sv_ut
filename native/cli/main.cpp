@@ -1,8 +1,30 @@
 #include "sim/sim.hpp"
+#include "sim/cache_explain.hpp"
+#include "sim/scenario_run.hpp"
+#include "sim/sequence_shrink.hpp"
+#include "sim/parameter_sweep.hpp"
+#include "sim/evidence_bundle.hpp"
+#include "sim/code_coverage.hpp"
+#include "sim/coverage_capture.hpp"
+#include "sim/coverage_merge.hpp"
+#include "sim/coverage_gap.hpp"
+#include "sim/multiclock.hpp"
+#include "sim/ai_privacy.hpp"
+#include "sim/ai_diagnosis.hpp"
+#include "sim/ai_draft.hpp"
+#include "sim/coverage_suggestions.hpp"
 #include "sim/audit.hpp"
+#include "sim/backend.hpp"
+#include "sim/blueprint.hpp"
+#include "core/fixed_point.hpp"
+#include "sim/golden_vectors.hpp"
+#include "sim/script_golden.hpp"
 #include "core/scenario.hpp"
+#include "core/generic_scenario.hpp"
+#include <algorithm>
 #include "core/vectors.hpp"
 #include "core/bind.hpp"
+#include "core/project_ir.hpp"
 #include "core/impact.hpp"
 #include "core/parser.hpp"
 #include "core/project.hpp"
@@ -30,9 +52,29 @@ constexpr auto usage = R"(Usage: svut -f FILE [options]
        svut migrate SOURCE TARGET [--apply]
        svut uvs {compile COMMAND ... | regress MAKE LOG TOP JOBS CASES SEEDS WAVE COV COUNT PATTERN | report LOG}
        svut triage INDEX.json [--baseline OLD.json]
+       svut triage --history PROJECT ENTRY.json [--baseline OLD_ENTRY.json]
        svut manifest ROOT RUN.json [--check MANIFEST.json]
-       svut audit LOG [--json|--junit]
+       svut cache explain SIM_DIRECTORY [--decision ID]
+       svut fixed-point evaluate DECL INPUTS | compare DECL EXPECTED ACTUAL | sv DECL | golden PROJECT SCENE_BUNDLE DECL INPUT_MAPPING
+       svut golden binding PROJECT SCENE_BUNDLE | validate PROJECT SCENE_BUNDLE VECTORS
+       svut script-golden plan-input PROJECT --session NEW --python ABS --script ABS --args JSON_ARRAY --seed RAW
+       svut script-golden generate SESSION --approve SHA | capture SESSION [--case TC] [--sim EXE]
+       svut script-golden plan-compare SESSION --python ABS --script ABS --args JSON_ARRAY
+       svut script-golden compare SESSION --approve SHA | verify SESSION [PROJECT]
+       svut blueprint list | generate ID NEW_DIR [--variant normal|fault] | preview DIR | run DIR
+       svut backend matrix
+       svut backend declare NAME --version VERSION [--flag FLAG] [--require L0|L1|L2|L3]
+       svut backend quick PROJECT --profile alu|rv-echo [--iverilog FILE --vvp FILE] [--require L1]
+       svut audit LOG [--json|--junit] [--execution STATE] [--qualification LEVEL] [--stale REASON] [--smoke]
        svut scenario INPUT -o MEMH [--width W] [--seed N]
+       svut scenario shrink PROJECT BUNDLE --plan PLAN.json --output NEW_DIR --attempts N --seconds N [--case TC] [--sim EXE]
+       svut parameter-sweep plan PROJECT SPEC.json --session NEW_DIR | run SESSION --approve SHA | cancel SESSION | resume SESSION --approve SHA | status SESSION
+       svut evidence plan|export PROJECT --receipt FILE [--scene DIR] --grade diagnostic|reproduction|full [--include ID...] [--approve SHA --out ZIP]
+       svut evidence verify EXTRACTED_DIRECTORY
+       svut coverage-merge capture PROJECT --receipt RECEIPT --out DIR | summarize CAPSULE ...
+       svut coverage gap preview|code-preview|apply|verify PROJECT ...
+       svut coverage analyze PROJECT LOG --run RUN --task TASK [--log-sha256 SHA]
+       svut code-coverage snapshot|import|inspect|source|capabilities|verilator-plan|verilator-run ...
        svut impact OLD NEW
        svut bind PROJECT [--bindings OVERRIDES.json]
        svut vectors import FILE | arithmetic [--help]
@@ -216,8 +258,38 @@ int workbench(const std::vector<string>& args) {
 }
 
 int run(const std::vector<string>& args) {
+    if(args.size()>1&&args[0]=="ai"&&args[1]=="diagnose")return ai_diagnosis::cli(args);
+    if(args.size()>1&&args[0]=="ai"&&args[1]=="draft")return ai_draft::cli(args);
+    if(args.size()>1&&args[0]=="ai"&&args[1]=="coverage-suggestions")return ai_coverage::cli(args);
+    if(!args.empty()&&args[0]=="ai")return ai_privacy::cli(args);
+    if(args.size()>1&&args[0]=="scenario"&&args[1]=="run")return sim::scenario_run(args);
+    if(args.size()>1&&args[0]=="scenario"&&args[1]=="shrink")return sim::sequence_shrink(args);
+    if(!args.empty()&&args[0]=="evidence")return evidence_bundle::cli(args);
+    if(!args.empty()&&args[0]=="coverage-merge"){
+        try{return coverage_merge::cli(args);}
+        catch(const std::exception& e){std::cerr<<"[ERROR] "<<e.what()<<'\n';return 1;}
+    }
+    if(args.size()>1&&args[0]=="coverage"&&args[1]=="gap")return coverage_gap::cli(args);
+    if(!args.empty()&&args[0]=="multiclock"){
+        try{return multiclock::cli(args);}catch(const std::exception& e){std::cerr<<"[ERROR] "<<e.what()<<"\n";return 1;}
+    }
+    if(!args.empty()&&args[0]=="coverage"){
+        try{return coverage::cli(args);}
+        catch(const std::exception& e){std::cerr<<"[ERROR] "<<e.what()<<'\n';return 1;}
+    }
+    if(!args.empty()&&args[0]=="code-coverage"){
+        try{return code_coverage::cli(args);}
+        catch(const std::exception& e){std::cerr<<"[ERROR] "<<e.what()<<'\n';return 1;}
+    }
+    if(!args.empty()&&args[0]=="parameter-sweep"){
+        try{return sweep::cli(args);}
+        catch(const std::exception& e){std::cerr<<"[ERROR] "<<e.what()<<'\n';return 1;}
+    }
     if (!args.empty() && args.front()=="impact") return impact_cli(args);
     if (!args.empty() && args.front()=="bind") return bind_cli(args);
+    if (!args.empty() && (args.front()=="scenario"||args.front()=="vectors") &&
+        (std::find(args.begin(),args.end(),"--project")!=args.end() ||
+         (args.size()>1&&args.front()=="scenario"&&args[1]=="verify"))) return scenarios::cli(args);
     if (!args.empty() && args.front()=="vectors") return vectors_cli(args);
     if (!args.empty() && args.front()=="scenario") {
         std::vector<string> words{"svut"};
@@ -231,11 +303,26 @@ int run(const std::vector<string>& args) {
         try { return sim::run({args.begin()+1,args.end()}); }
         catch (const std::exception& e) { std::cerr << "[ERROR] " << e.what() << '\n'; return 1; }
     }
+    // Backend declarations own their --version option; do not let the
+    // top-level convenience flag swallow the subcommand's capability query.
+    if (!args.empty() && args.front()=="cache") {
+        try{return sim::cache_cli(args);}
+        catch(const std::exception& e){std::cerr<<"[ERROR] "<<e.what()<<'\n';return 1;}
+    }
+    if (!args.empty() && args.front()=="backend") {
+        try { return backend::cli(args); }
+        catch(const std::exception& e) { std::cerr << "[ERROR] " << e.what() << '\n'; return 1; }
+    }
     for (const auto& arg : args) {
         if (arg == "-h" || arg == "--help") { std::cout << usage; return 0; }
         if (arg == "--version") { std::cout << "svut " SVUT_VERSION "\n"; return 0; }
     }
     try {
+        if (!args.empty() && args.front()=="fixed-point") return fixed_point::cli(args);
+        if (!args.empty() && args.front()=="golden") return golden::cli(args);
+        if (!args.empty() && args.front()=="script-golden") return script_golden::cli(args);
+        if (!args.empty() && args.front()=="blueprint") return blueprint::cli(args);
+        if (!args.empty() && args.front()=="project-ir") return ir::cli(args);
         if (!args.empty() && args.front()=="triage") return sim::triage(args);
         if (!args.empty() && args.front()=="manifest") return sim::manifest(args);
         if (!args.empty() && args.front()=="audit") return audit::run(args);

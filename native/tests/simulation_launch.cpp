@@ -99,6 +99,14 @@ echo '  tc_sanity SEED=0314 : PASS'
             QApplication::processEvents();
         }
         if (scene=="tool exit") { target->setCurrentText("comp"); QApplication::processEvents(); }
+        const auto beforeStatus=page->findChild<QLabel*>("runStatus")->text();
+        const auto beforeVisible=start->isVisible(),beforeEnabled=start->isEnabled();
+        const auto beforeRect=start->geometry();
+        const auto beforeTarget=target->currentText();
+        const auto beforeHit=QApplication::widgetAt(start->mapToGlobal(start->rect().center()));
+        const auto beforeHitName=beforeHit?beforeHit->objectName():QString("null");
+        const auto beforeParent=start->parentWidget()?start->parentWidget()->objectName():QString("null");
+        check(scene+" immediately available primary action",beforeVisible&&beforeEnabled&&!beforeRect.isEmpty());
         const bool clicked=mouse(start);
         const bool expected=scene!="disk changed";
         if (expected) (void)QTest::qWaitFor([&]{return !read(log).isEmpty() && start->isEnabled();},2000);
@@ -106,6 +114,11 @@ echo '  tc_sanity SEED=0314 : PASS'
         const auto args=read(log);
         const auto* execution=page->findChild<QLabel*>("runExecutionSummary");
         const auto outcome=execution?execution->text():QString{};
+        qInfo().noquote()<<"launch diagnostics"<<scene<<"clicked"<<clicked<<"before visible/enabled"<<beforeVisible<<beforeEnabled
+            <<"rect"<<beforeRect<<"hit"<<beforeHitName<<"parent"<<beforeParent<<"target"<<beforeTarget
+            <<"before status"<<beforeStatus<<"after status"<<page->findChild<QLabel*>("runStatus")->text()
+            <<"start enabled"<<start->isEnabled()<<"execution visible"<<(execution&&execution->isVisible())<<"outcome"<<outcome<<"args"<<args;
+
         if (scene=="tool exit") {
             check(scene,clicked && args.count(QFile::encodeName(sim)+"\n")==1 && args.contains("[comp]") &&
                 execution && execution->isVisible() && outcome.contains("实际命令 make comp") &&

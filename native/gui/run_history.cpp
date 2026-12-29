@@ -1,4 +1,5 @@
 #include "gui/run_history.hpp"
+#include "sim/trust_identity.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
 #include <QCryptographicHash>
@@ -198,16 +199,20 @@ QJsonObject serialize(const RunHistoryEntry& e) {
     const auto& r=s.request;
     const auto& c=s.counts;
     QJsonArray pairs;
-    for (const auto& p:s.tasks) pairs.append(QJsonObject{
-        {"testcase",p.pair.first},{"seed",p.pair.second},{"status",stateName(p.state)},
-        {"started",p.started},{"evidenceSources",int(p.evidenceSources)}});
+    for (const auto& p:s.tasks) {
+        QJsonObject item{{"testcase",p.pair.first},{"seed",p.pair.second},{"status",stateName(p.state)},
+                         {"started",p.started},{"evidenceSources",int(p.evidenceSources)}};
+        if(p.judgment) item["judgment"]=QJsonDocument::fromJson(QByteArray::fromStdString(p.judgment->json())).object();
+        pairs.append(item);
+    }
     const auto dir=e.proof.directory;
-    return {{"version",2},{"runId",r.runId},{"kind",kindName(r.kind)},{"target",r.target},{"projectKey",e.projectKey},
+    QJsonObject object={{"version",2},{"runId",r.runId},{"kind",kindName(r.kind)},{"target",r.target},{"projectKey",e.projectKey},
         {"parentRun",r.parentRun},{"at",e.at},{"state",e.state},{"command",e.command},
         {"testcase",r.testcase},{"seed",r.seed},{"transactions",r.transactions},
         {"requestedJobs",r.requestedJobs},{"effectiveJobs",r.effectiveJobs},
         {"authoritativeEvents",r.authoritativeEvents},{"elapsedMs",s.elapsedMs},{"exitCode",e.exitCode},
         {"processDisposition",int(s.process)},{"reason",s.reason},
+        {"judgment",s.judgment?QJsonValue(QJsonDocument::fromJson(QByteArray::fromStdString(s.judgment->json())).object()):QJsonValue()},
         {"applicable",c.applicable},{"collected",c.collected},
         {"total",c.tasks},{"completed",c.completed},{"passed",c.passed},{"unpassed",c.unpassed},
         {"stopped",c.stopped},{"cancelled",c.cancelled},{"unknown",c.unknown},
@@ -220,6 +225,17 @@ QJsonObject serialize(const RunHistoryEntry& e) {
         {"replaySubdirectory",dir.startsWith("replay-")?dir:QString{}},
         {"logFingerprints",proofMap(e.proof.logs)},{"waveFingerprints",proofMap(e.proof.waves)},
         {"databaseFingerprint",e.proof.database},{"tail",e.tail.right(tailLimit)}};
+    if(!e.proof.fullVcds.isEmpty()) object["fullVcdFingerprints"]=proofMap(e.proof.fullVcds);
+    QJsonObject jumpSources;
+    for(auto it=e.proof.waveJumpSources.cbegin();it!=e.proof.waveJumpSources.cend();++it) {
+        const auto bytes=QByteArray::fromStdString(it.value().dump());
+        if(bytes.size()<=4096 && e.proof.logs.value(it.key()).size()==32)
+            jumpSources.insert(it.key(),QJsonDocument::fromJson(bytes).object());
+    }
+    if(!jumpSources.isEmpty()) object["waveJumpSources"]=jumpSources;
+    if(trust::valid_run(e.trustIdentity,r.runId.toStdString()))
+        object["trustIdentity"]=QJsonDocument::fromJson(QByteArray::fromStdString(e.trustIdentity.dump())).object();
+    return object;
 }
 
 void copyProof(const QJsonObject& doc,RunHistoryEntry& result,int version) {
@@ -229,6 +245,8 @@ void copyProof(const QJsonObject& doc,RunHistoryEntry& result,int version) {
     result.proof.directory=dir;
     const auto logs=doc.value("logFingerprints").toObject();
     const auto waves=doc.value("waveFingerprints").toObject();
+    const auto fullVcds=doc.value("fullVcdFingerprints").toObject();
+    const auto jumpSources=doc.value("waveJumpSources").toObject();
     const auto db=bounded(doc,"databaseFingerprint",65);
     if (version==2 && hashPattern.match(db).hasMatch()) result.proof.database=db;
     const auto copy=[](const QJsonObject& values,QHash<QString,QByteArray>& to,const QString& key){
@@ -239,7 +257,21 @@ void copyProof(const QJsonObject& doc,RunHistoryEntry& result,int version) {
     for (const auto& t:result.summary.tasks) {
         if (!validPair(t.pair)) continue;
         copy(logs,result.proof.logs,taskLog(dir,t.pair));
-        if (version==2) copy(waves,result.proof.waves,taskWaveKey(dir,t.pair));
+        if (version==2) {
+            copy(waves,result.proof.waves,taskWaveKey(dir,t.pair));
+            const auto logKey=taskLog(dir,t.pair);
+            if(result.proof.logs.value(logKey).size()==32) {
+                copy(fullVcds,result.proof.fullVcds,scopedVcdRelative(dir,t.pair));
+                const auto src=jumpSources.value(logKey);
+                if(src.isObject() && result.proof.waveJumpSources.size()<proofLimit) {
+                    const auto bytes=QJsonDocument(src.toObject()).toJson(QJsonDocument::Compact);
+                    if(bytes.size()<=4096) {
+                        auto j=nlohmann::json::parse(bytes.constData(),bytes.constData()+bytes.size(),nullptr,false);
+                        if(j.is_object())result.proof.waveJumpSources.insert(logKey,std::move(j));
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -276,6 +308,11 @@ std::optional<RunHistoryEntry> decode(const QJsonObject& doc,QString& error) {
     e.source.options=bounded(doc,"sourceOptions",256);
     e.source.profile=bounded(doc,"sourceProfile",32);
     e.source.problem=bounded(doc,"sourceProblem",256);
+    // Missing, malformed or future U04 proof never upgrades historical applicability.
+    if(doc.value("trustIdentity").isObject())try{
+        auto proof=nlohmann::json::parse(QJsonDocument(doc["trustIdentity"].toObject()).toJson(QJsonDocument::Compact).toStdString());
+        if(trust::valid_run(proof,r.runId.toStdString()))e.trustIdentity=std::move(proof);
+    }catch(...){}
     e.retryMode=bounded(doc,"retryMode",32);
     e.retryDifference=bounded(doc,"retryDifference",512);
     e.exitCode=doc.value("exitCode").toInt(-1);
@@ -306,7 +343,13 @@ std::optional<RunHistoryEntry> decode(const QJsonObject& doc,QString& error) {
             }
             index.insert(pair,s.tasks.size());
             s.tasks.append({pair,*state,version==2?o.value("started").toBool():*state==TaskState::Stopped,
-                static_cast<quint8>(version==2?qBound(0,o.value("evidenceSources").toInt(),255):0)});
+                static_cast<quint8>(version==2?qBound(0,o.value("evidenceSources").toInt(),255):0),{}});
+            if(o.value("judgment").isObject()) {
+                try {
+                    const auto raw=QJsonDocument(o.value("judgment").toObject()).toJson(QJsonDocument::Compact);
+                    s.tasks.last().judgment=judge::outcome_from_json(nlohmann::json::parse(raw.constData(),raw.constData()+raw.size()));
+                } catch(const std::exception&) {error="任务判定证据不一致";return {};}
+            }
             r.pairs.append(pair);
         }
     } else if (version==1 && (r.kind==RunKind::Single || r.kind==RunKind::Replay) &&
@@ -314,8 +357,14 @@ std::optional<RunHistoryEntry> decode(const QJsonObject& doc,QString& error) {
         // Older singles/replays used top-level identity. Old child rows can
         // accidentally contain their parent's pairs, so do not import them.
         const RunPair pair{r.testcase,seedPattern.match(r.seed).hasMatch()?r.seed:QString{}};
-        s.tasks.append({pair,TaskState::Unknown,false,0});
+        s.tasks.append({pair,TaskState::Unknown,false,0,{}});
         r.pairs.append(pair);
+    }
+    if(doc.value("judgment").isObject()) {
+        try {
+            const auto raw=QJsonDocument(doc.value("judgment").toObject()).toJson(QJsonDocument::Compact);
+            s.judgment=judge::outcome_from_json(nlohmann::json::parse(raw.constData(),raw.constData()+raw.size()));
+        } catch(const std::exception&) {error="运行判定证据不一致";return {};}
     }
     s.counts=countRows(s.tasks);
     auto& c=s.counts;
@@ -522,6 +571,11 @@ QByteArray computeWaveFingerprint(const QString& wavePath) try {
     return {};
 }
 
+nlohmann::json triageHistoryManifest(const RunHistoryEntry& entry) {
+    const auto raw=QJsonDocument(serialize(entry)).toJson(QJsonDocument::Compact);
+    return nlohmann::json::parse(raw.constData(),raw.constData()+raw.size());
+}
+
 bool persistRunHistory(const QString& root,RunHistoryEntry entry) {
     const auto canonical=canonicalProject(root);
     if (canonical.isEmpty() || !idPattern.match(entry.summary.request.runId).hasMatch()) return false;
@@ -551,6 +605,28 @@ bool persistRunHistory(const QString& root,RunHistoryEntry entry) {
     }
     keepSession(canonical,entry,saved);
     return saved;
+}
+
+QString historyRecordPath(const QString& root,const QString& runId){
+    const auto canonical=canonicalProject(root);
+    if(canonical.isEmpty()||!idPattern.match(runId).hasMatch())return {};
+    const auto location=historyDirectory(canonical);
+    if(location.isEmpty()||QFileInfo(location).canonicalFilePath()!=location)return {};
+    const auto files=QDir(location).entryInfoList({"*-"+runId+".json"},QDir::Files|QDir::NoDotAndDotDot);
+    // Multiple names for one run are ambiguous, even if the stored digest
+    // might agree. C04 must not select the newest filename on our behalf.
+    if(files.size()!=1)return {};
+    const auto& info=files.first();
+    if(info.isSymLink()||info.canonicalFilePath()!=info.absoluteFilePath()||info.size()>fileLimit)return {};
+    QFile file(info.absoluteFilePath());
+    if(!file.open(QIODevice::ReadOnly))return {};
+    const auto bytes=file.read(fileLimit+1);
+    if(bytes.size()>fileLimit)return {};
+    QJsonParseError syntax;const auto doc=QJsonDocument::fromJson(bytes,&syntax);
+    if(syntax.error!=QJsonParseError::NoError||!doc.isObject())return {};
+    QString why;const auto entry=decode(doc.object(),why);
+    if(!entry||entry->summary.request.runId!=runId||entry->projectKey!=projectKey(canonical))return {};
+    return info.absoluteFilePath();
 }
 
 RunHistoryPage readRunHistory(const QString& root,int limit) {
@@ -623,6 +699,66 @@ RunHistoryPage readRunHistory(const QString& root,int limit) {
     return result;
 }
 
+QString scopedVcdRelative(const QString& directory,const RunPair& pair) {
+    if(!directoryPattern.match(directory).hasMatch() || !validPair(pair)) return {};
+    return directory+"/wave_"+pair.first+"_"+pair.second+".vcd";
+}
+
+QString scopedVcdPath(const QString& root,const QString& directory,const RunPair& pair) {
+    const auto base=canonicalProject(root), relative=scopedVcdRelative(directory,pair);
+    if(base.isEmpty() || relative.isEmpty()) return {};
+    const auto path=base+"/sim/wave/"+relative;
+    const QFileInfo wave(path);
+    return wave.isFile() && !wave.isSymLink() && wave.size()>0 &&
+        wave.canonicalFilePath()==path?path:QString{};
+}
+
+QByteArray captureFullVcdDigest(const QString& root,const QString& directory,const RunPair& pair,qint64 byteLimit) try {
+    const auto path=scopedVcdPath(root,directory,pair);
+    if(path.isEmpty()||byteLimit<=0) return {};
+    const QFileInfo before(path);
+    const auto size=before.size();
+    const auto time=before.lastModified();
+    if(size<=0||size>byteLimit) return {};
+    // Read exactly the observed bytes, never chase a file that is growing
+    // during finalization. A changed/oversize producer remains unverified.
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly)) return {};
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    qint64 remaining=size;
+    while(remaining>0) {
+        const auto chunk=file.read(qMin<qint64>(remaining,1024*1024));
+        if(chunk.isEmpty()) return {};
+        hash.addData(chunk);
+        remaining-=chunk.size();
+    }
+    if(!file.atEnd() && !file.read(1).isEmpty()) return {};
+    const auto digest=hash.result();
+    const QFileInfo after(path);
+    if(digest.size()!=32 || scopedVcdPath(root,directory,pair)!=path ||
+       after.size()!=size || after.lastModified()!=time) return {};
+    return digest;
+} catch(const std::exception&) { return {}; }
+
+QString historyVcdPath(const QString& root,const RunHistoryEntry& e,const RunPair& pair) {
+    if(historyEventLogPath(root,e,pair).isEmpty() ||
+       e.proof.logs.value(taskLog(e.proof.directory,pair)).size()!=32 ||
+       e.proof.fullVcds.value(scopedVcdRelative(e.proof.directory,pair)).size()!=32) return {};
+    return scopedVcdPath(root,e.proof.directory,pair);
+}
+
+QString historyEventLogPath(const QString& root,const RunHistoryEntry& e,const RunPair& pair) {
+    const auto base=canonicalProject(root);
+    const auto dir=e.proof.directory;
+    if (base.isEmpty() || (!e.projectKey.isEmpty() && e.projectKey!=projectKey(base)) ||
+        !validPair(pair) || !validDirectory(e.summary.request,dir) ||
+        std::none_of(e.summary.tasks.cbegin(),e.summary.tasks.cend(),[&](const auto& t){return t.pair==pair;}))
+        return {};
+    const auto path=base+"/sim/log/"+taskLog(dir,pair);
+    const QFileInfo info(path);
+    return info.isFile() && !info.isSymLink() && info.canonicalFilePath()==path?path:QString();
+}
+
 HistoryEvidence verifyHistoryEvidence(const QString& root,const RunHistoryEntry& e,
                                       const RunPair& pair,bool includeWave) {
     HistoryEvidence result;
@@ -641,7 +777,10 @@ HistoryEvidence verifyHistoryEvidence(const QString& root,const RunHistoryEntry&
     const auto path=sim+"/log/"+log;
     const auto expected=e.proof.logs.value(log);
     if (expected.size()!=32) result.logProblem="原始日志未采集或未留下指纹。";
-    else {
+    else if (QFileInfo(path).isFile() && QFileInfo(path).canonicalFilePath()==path &&
+             QFileInfo(path).size()>fileLimit) {
+        result.logProblem="原日志较大，文本预览受限；使用事件后台索引核验。";
+    } else {
         const auto bytes=exactFile(path,fileLimit);
         const auto got=bytes?QByteArray::fromHex(QByteArray::fromStdString(
             svut::sha256({bytes->constData(),static_cast<size_t>(bytes->size())}))):QByteArray{};

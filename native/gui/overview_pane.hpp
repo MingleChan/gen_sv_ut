@@ -1,5 +1,6 @@
 #pragma once
 #include <QtWidgets>
+#include <QPointer>
 #include <array>
 #include <functional>
 #include "gui/port_details.hpp"
@@ -234,6 +235,28 @@ public:
         vertical->addWidget(body,1);
     }
     QPushButton* step(int i) const {return steps[i];}
+    // Keep the three-step example workflow in the empty project surface.
+    // Opening the generated project is a separate explicit action.
+    void mountBlueprint(QWidget* panel) {
+        if(!panel)return;
+        if(auto* home=qobject_cast<QVBoxLayout*>(empty->layout()))home->insertWidget(1,panel);
+    }
+    void mountValidationTools(QWidget* panel) {
+        if(!panel)return;
+        if(auto* rows=qobject_cast<QVBoxLayout*>(body->layout()))rows->insertWidget(1,panel);
+        panel->hide();
+    }
+    void revealValidationTools(QWidget* panel) {
+        if(!panel||!body->isVisible())return;
+        panel->show();
+        QPointer<QWidget> safe(panel);
+        QTimer::singleShot(0,this,[this,safe]{
+            if(safe&&safe->isVisible()){
+                auto* content=widget();
+                if(content)verticalScrollBar()->setValue(safe->mapTo(content,QPoint()).y());
+            }
+        });
+    }
     QPushButton* primaryAction() const {return primary;}
     QPushButton* historyAction() const {return openHistory;}
     void setRecentMenu(QMenu* menu,QStringList paths,const std::function<void(QString)>& launch) {

@@ -104,6 +104,34 @@ void highlightSv(QPlainTextEdit* editor) {
     new SvColor(editor->document());
 }
 
+void refreshStudioGlyphs(QWidget* w,QListWidget* nav,bool dark) {
+    const QString fg=dark?"#EEF4FF":"#0F172A",muted=dark?"#768CAB":"#64748B",accent=dark?"#3B82F6":"#1D4ED8";
+    const qreal scale=w->devicePixelRatioF();w->setProperty("studioIconDpr",scale);
+    for (int i=0;i<nav->count();++i) {
+        const auto id=nav->item(i)->data(Qt::UserRole).toInt();
+        if (id<0) continue;
+        auto icons=glyph(id,QColor(muted),scale);
+        icons.addPixmap(glyph(id,QColor(accent),scale).pixmap(QSize(20,20),scale),QIcon::Selected);
+        nav->item(i)->setIcon(icons);
+    }
+    const auto file=glyph(SourceFile,QColor(muted),scale);
+    for (auto button:w->findChildren<QPushButton*>()) {
+        const auto id=button->objectName();
+        if (button->property("fileLink").toBool()) button->setIcon(file);
+        else if (id=="open") button->setIcon(glyph(OpenFolder,QColor(fg),scale));
+        else if (id=="reload") button->setIcon(glyph(-7,QColor(fg),scale));
+        else if (id=="simulate") button->setIcon(glyph(-8,Qt::white,scale));
+        else if(id=="parameterSearch"||id=="showTableFilter")button->setIcon(glyph(-6,QColor(muted),scale));
+        else continue;
+        button->setIconSize(QSize(16,16));
+    }
+    for(auto* action:w->findChildren<QAction*>()){
+        const auto id=action->objectName();
+        if(id=="filterClearIcon")action->setIcon(glyph(-9,QColor(fg),scale));
+        else if(id=="filterSearchIcon")action->setIcon(glyph(-6,QColor(muted),scale));
+    }
+}
+
 void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
     // SVUT Studio v3 Precision Silicon Instrument Tokens:
     // Porcelain Lab (Light) & Obsidian Oscilloscope (Dark — zero purple).
@@ -130,27 +158,13 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
     palette.setColor(QPalette::HighlightedText,QColor(accent));
     palette.setColor(QPalette::PlaceholderText,QColor(muted));
     w->setPalette(palette);
-    for (int i=0;i<nav->count();++i) {
-        const auto id=nav->item(i)->data(Qt::UserRole).toInt();
-        if (id<0) continue;
-        auto icons=glyph(id,QColor(muted),w->devicePixelRatioF());
-        icons.addPixmap(glyph(id,QColor(accent),w->devicePixelRatioF()).pixmap(20,20),QIcon::Selected);
-        nav->item(i)->setIcon(icons);
-    }
-    const auto file=glyph(SourceFile,QColor(muted),w->devicePixelRatioF());
-    for (auto button:w->findChildren<QPushButton*>()) {
-        const auto id=button->objectName();
-        if (button->property("fileLink").toBool()) button->setIcon(file);
-        else if (id=="open") button->setIcon(glyph(OpenFolder,QColor(fg),w->devicePixelRatioF()));
-        else if (id=="reload") button->setIcon(glyph(-7,QColor(fg),w->devicePixelRatioF()));
-        else if (id=="simulate") button->setIcon(glyph(-8,Qt::white,w->devicePixelRatioF()));
-        else continue;
-        button->setIconSize(QSize(16,16));
-    }
+    refreshStudioGlyphs(w,nav,dark);
     auto css=QString(R"css(
         QWidget { color:%1; background:%2; font-family:"Inter","Noto Sans CJK SC","DejaVu Sans","Microsoft YaHei UI"; font-size:%8px }
         #welcome,#workspacePane,#workspaceTablePane,#workspaceContentSplit,#overviewContent,#overviewPane,#overviewBody,#overviewLower { background:%16 }
         #studioTopBar { background:%2; border-bottom:1px solid %4 }
+        #trustApplicability[trustCurrent="true"] { color:%1 }
+        #trustApplicability[trustCurrent="false"] { color:%5 }
         #topDivider { background:%4; border:0 }
         #railProjectCard { background:transparent; border:none }
         #railProjectCard QLabel { background:transparent }
@@ -347,16 +361,34 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
     w->setStyleSheet(css+runSurfaceStyle(dark)+configStyle(dark,size));
 }
 
+QString projectSamplingEdge(const QString& project) {
+    if(project.isEmpty())return {};
+    QFile source(QDir(project).filePath("tb/env/dut_if.sv"));
+    if(!source.open(QIODevice::ReadOnly)||source.size()>256*1024)return {};
+    const auto contents=QString::fromUtf8(source.readAll());
+    static const QRegularExpression declaration(
+        R"sv(^[ \t]*clocking[ \t]+mon_cb[ \t]*@[ \t]*\([ \t]*(posedge|negedge)[ \t]+[A-Za-z_]\w*[ \t]*\)[ \t]*;)sv",
+        QRegularExpression::MultilineOption);
+    auto matches=declaration.globalMatch(contents);
+    if(!matches.hasNext())return {};
+    const auto found=matches.next().captured(1);
+    return matches.hasNext()?QString{}:found;
+}
+
 TimingView::TimingView() {
     setObjectName("timingView");
     setAccessibleName("时序预览，左右键逐拍查看，Home 回首拍，End 到最后事件");
     setFocusPolicy(Qt::StrongFocus);
     setMinimumHeight(165);
     setCursor(Qt::CrossCursor);
+    setMouseTracking(true);
     configure({},{},{});
 }
 
-void TimingView::configure(QString name,QString count,QString latency,QString headCondition) {
+void TimingView::configure(QString name,QString count,QString latency,QString headCondition,QString edge) {
+    // A refreshed project/row invalidates any press in flight.
+    drag.reset();pendingPicker.reset();dragHandler={};dragBegin={};armedOrdinal=-1;dragNote.clear();setCursor(Qt::CrossCursor);
+    samplingEdge=edge=="posedge"?"上升沿":edge=="negedge"?"下降沿":QString{};
     title=name.trimmed();
     customHead=!headCondition.trimmed().isEmpty();
     beats=first=last=0;
@@ -402,8 +434,9 @@ void TimingView::configure(QString name,QString count,QString latency,QString he
     description=title+"  输入拍数 "+count+"  输出延迟 "+latency+"  "+summary;
     if (message.isEmpty()) {
         description+=customHead?"  自定义首拍，输入接受另判":"  默认首拍按输入接受示意";
-        description+="。默认 mon_cb 在上升沿前 #1step 采样，沿后 NBA 更新的寄存输出下一拍可见。"
-                     "输出按配置从 #0 编号，计划采样仍受输出门控。";
+        description+=samplingEdge.isEmpty()?"。mon_cb 采样沿未确认，请核对接口源文件。":
+            QString("。mon_cb 在%1前 #1step 采样，沿后 NBA 更新的寄存输出下一拍可见。").arg(samplingEdge);
+        description+="输出按配置从 #0 编号，计划采样仍受输出门控。";
     }
     select(0);
 }
@@ -451,12 +484,19 @@ void TimingView::select(qint64 cycle) {
         if (point.early) detail+="  早于输入收齐";
         for (int id:point.nbaExample) detail+=QString("  NBA 示例更新 #%1").arg(id);
     }
+    if(dragHandler)detail+="。可拖动计划输出标记；仅改变该编号的延迟，松开后可撤销。";
+    if(!dragNote.isEmpty())detail+="  "+dragNote;
     setAccessibleDescription(description+"  "+detail);
     setToolTip(Qt::convertFromPlainText(accessibleDescription()));
     update();
 }
 
 void TimingView::keyPressEvent(QKeyEvent* e) {
+    if(drag||pendingPicker) {
+        if(e->key()==Qt::Key_Escape){cancelDrag();e->accept();return;}
+        // Other navigation invalidates the hit grid; no coordinate rebinding.
+        cancelDrag();
+    }
     switch (e->key()) {
     case Qt::Key_Left: select(cursor-1); break;
     case Qt::Key_Right: select(qint64(cursor)+1); break;
@@ -468,14 +508,140 @@ void TimingView::keyPressEvent(QKeyEvent* e) {
     }
 }
 
+void TimingView::setDragHandler(DragHandler handler,std::function<bool()> begin) {
+    drag.reset();pendingPicker.reset();armedOrdinal=-1;dragNote.clear();dragHandler=std::move(handler);dragBegin=std::move(begin);
+    select(cursor);
+}
+void TimingView::cancelPreview() {
+    drag.reset();pendingPicker.reset();dragNote.clear();setCursor(Qt::CrossCursor);select(cursor);
+}
+void TimingView::cancelDrag() {
+    if(drag||pendingPicker)cancelPreview();
+}
+QList<TimingView::Marker> TimingView::markers(const Grid& g,int column) const {
+    const auto ids=outputs.value(g.first+column);
+    if(ids.isEmpty()||!dragHandler)return {};
+    const int span=width()-8-g.left,pitch=(g.bottom-g.top)/5;
+    const int xl=g.left+span*column/g.columns+2;
+    const int xr=g.left+span*(column+1)/g.columns-2;
+    const QRect cell(xl,g.top+3*pitch+1,xr-xl,pitch-2);
+    int minWidth=0;
+    auto bold=g.font;bold.setBold(true);QFontMetrics fm(bold);
+    for(int id:ids)minWidth=qMax(minWidth,fm.horizontalAdvance(QString("#%1").arg(id))+8);
+    if(ids.size()>1&&qint64(minWidth)*ids.size()>cell.width())return {{cell,ids}};
+    QList<Marker> result;
+    for(int i=0;i<ids.size();++i){
+        const int x=xl+cell.width()*i/ids.size();
+        const int r=xl+cell.width()*(i+1)/ids.size();
+        result.push_back({QRect(x,cell.top(),r-x,cell.height()).adjusted(1,0,-1,0),{ids[i]}});
+    }
+    return result;
+}
+std::optional<int> TimingView::targetAt(const Grid& g,const QPoint& pos) const {
+    const int span=width()-8-g.left,pitch=(g.bottom-g.top)/5;
+    if(span<=0||pitch<=0||pos.x()<g.left||pos.x()>=width()-8||
+       pos.y()<g.top+3*pitch||pos.y()>=g.top+4*pitch)return std::nullopt;
+    const auto col=(qint64(pos.x()-g.left+1)*g.columns-1)/span;
+    const auto tick=qint64(g.first)+col;
+    if(tick<0||tick>INT_MAX)return std::nullopt;
+    return int(tick);
+}
+std::optional<TimingView::Marker> TimingView::markerAt(const Grid& g,const QPoint& pos) const {
+    const auto target=targetAt(g,pos);
+    if(!target)return std::nullopt;
+    for(const auto& m:markers(g,*target-g.first))if(m.rect.contains(pos))return m;
+    return std::nullopt;
+}
 void TimingView::mousePressEvent(QMouseEvent* e) {
     if (e->button()!=Qt::LeftButton) return QWidget::mousePressEvent(e);
+    if(drag||pendingPicker)cancelPreview();
     const auto g=grid();
     const auto pos=e->position();
+    if(dragHandler)if(const auto marker=markerAt(g,pos.toPoint())){
+        int ordinal=marker->ordinals[0];
+        if(marker->ordinals.size()>1) {
+            // Selecting from a collapsed cell is explicit: never silently use
+            // the first ID at a coincident tick. Then drag that chosen marker.
+            if(!marker->ordinals.contains(armedOrdinal)){
+                // Open on release, not within mousePress: the implicit
+                // press grab must finish before a popup can receive input.
+                pendingPicker=*marker;
+                e->accept();return;
+            }
+            ordinal=armedOrdinal;
+        }
+        const auto tick=targetAt(g,pos.toPoint());
+        if(tick) {
+            if(dragBegin&&!dragBegin()){e->accept();return;}
+            select(*tick);
+            drag=Drag{ordinal,*tick,pos.toPoint(),*tick,false};
+            setCursor(Qt::ClosedHandCursor);
+            e->accept();return;
+        }
+    }
+    armedOrdinal=-1;dragNote.clear();
     if (pos.y()<g.top && pos.x()>=width()-72)
         select(qint64(cursor)+(pos.x()>=width()-36?1:-1));
     else if (pos.y()>=g.top && pos.y()<g.bottom && pos.x()>=g.left && pos.x()<width()-8)
-        select(g.first+((int(pos.x())-g.left+1)*g.columns-1)/(width()-8-g.left));
+        select(qint64(g.first)+((qint64(int(pos.x())-g.left+1)*g.columns-1)/(width()-8-g.left)));
+}
+void TimingView::mouseMoveEvent(QMouseEvent* e) {
+    const auto g=grid();
+    if(!drag) {
+        setCursor(dragHandler&&markerAt(g,e->position().toPoint())?Qt::OpenHandCursor:Qt::CrossCursor);
+        return QWidget::mouseMoveEvent(e);
+    }
+    drag->moved=drag->moved||(e->position().toPoint()-drag->start).manhattanLength()>=QApplication::startDragDistance();
+    drag->target=targetAt(g,e->position().toPoint());
+    if(drag->moved){
+        dragNote=drag->target?QString("预览：输出 #%1  T%2 → T%3（松开应用）").arg(drag->ordinal).arg(drag->origin).arg(*drag->target):
+            QString("输出 #%1：无效落点，松开取消").arg(drag->ordinal);
+        select(cursor);
+    }
+    e->accept();
+}
+void TimingView::mouseReleaseEvent(QMouseEvent* e) {
+    if(e->button()==Qt::LeftButton&&pendingPicker) {
+        const auto picker=*pendingPicker;
+        pendingPicker.reset();
+        if(picker.rect.contains(e->position().toPoint())&&dragHandler){
+            // Queue the menu after this release is returned to Qt's dispatcher,
+            // so the original button cannot accidentally select a popup item.
+            QTimer::singleShot(0,this,[this,picker]{
+                if(!isVisible()||!dragHandler)return;
+                const auto current=markerAt(grid(),picker.rect.center());
+                if(!current||current->ordinals!=picker.ordinals)return;
+                QMenu menu(this);
+                for(int id:picker.ordinals){
+                    auto* action=menu.addAction(QString("选择输出 #%1").arg(id));action->setData(id);
+                }
+                if(auto* selected=menu.exec(mapToGlobal(picker.rect.bottomLeft()))) {
+                    // Selection only arms an ordinal. A second physical press
+                    // and release are required to request any declaration edit.
+                    armedOrdinal=selected->data().toInt();
+                    dragNote=QString("已选择输出 #%1；再次按住此处拖动").arg(armedOrdinal);
+                    select(cursor);
+                }
+            });
+        }
+        e->accept();return;
+    }
+    if(e->button()!=Qt::LeftButton||!drag)return QWidget::mouseReleaseEvent(e);
+    const auto move=*drag;
+    const auto target=targetAt(grid(),e->position().toPoint());
+    const auto moved=move.moved||(e->position().toPoint()-move.start).manhattanLength()>=QApplication::startDragDistance();
+    const auto commit=dragHandler; // owner callback may synchronously reconfigure this widget
+    cancelPreview();armedOrdinal=-1;
+    if(moved&&target&&*target!=move.origin&&commit) {
+        if(commit(move.ordinal,move.origin,*target))select(*target);
+    }
+    e->accept();
+}
+void TimingView::focusOutEvent(QFocusEvent* e){
+    cancelDrag();QWidget::focusOutEvent(e);
+}
+void TimingView::hideEvent(QHideEvent* e){
+    cancelDrag();QWidget::hideEvent(e);
 }
 
 void TimingView::paintEvent(QPaintEvent*) {
@@ -572,15 +738,40 @@ void TimingView::paintEvent(QPaintEvent*) {
         cell(0,QString("T%1").arg(cycle),cycle==cursor?accent:muted);
         cell(1,bold.horizontalAdvance(point.acceptance)>dx-4 && !customHead?"接受":point.acceptance,accent);
         cell(2,point.input,accent);
-        cell(3,ids(point.outputs),point.early?warn:ok);
+        if(!dragHandler||point.outputs.isEmpty())cell(3,ids(point.outputs),point.early?warn:ok);
+        else for(const auto& marker:markers(g,i)){
+            const bool active=drag&&marker.ordinals.contains(drag->ordinal);
+            p.setBrush(active?accentSoft:okSoft);
+            p.setPen(QPen(active?accent:(point.early?warn:ok),active?2:1));
+            p.drawRoundedRect(marker.rect,4,4);
+            const QString label=marker.ordinals.size()==1?QString("#%1").arg(marker.ordinals[0]):
+                marker.ordinals.contains(armedOrdinal)?QString("#%1 ▾").arg(armedOrdinal):
+                QString("×%1 ▾").arg(marker.ordinals.size());
+            draw(marker.rect.adjusted(2,0,-2,0),label,active?accent:(point.early?warn:ok),Qt::AlignCenter,true);
+        }
         cell(4,ids(point.nbaExample),warn);
+    }
+    if(drag&&drag->moved&&drag->target){
+        const auto i=qint64(*drag->target)-g.first;
+        if(i>=0&&i<g.columns){
+            const int x=g.left+span*int(i)/g.columns;
+            const int dx=g.left+span*int(i+1)/g.columns-x;
+            const QRect target(x+2,g.top+3*pitch+1,dx-4,pitch-2);
+            p.setBrush(accentSoft);p.setPen(QPen(accent,2,Qt::DashLine));
+            p.drawRoundedRect(target,5,5);
+            draw(target,QString("#%1 → T%2").arg(drag->ordinal).arg(*drag->target),accent,Qt::AlignCenter,true);
+        }
     }
     p.setPen(border);
     p.drawLine(3,g.bottom,w-4,g.bottom);
-    QString note="默认上升沿前 #1step 采样  ·  寄存输出在沿后 NBA 更新，下一拍可见  ·  非仿真";
-    if (fm.horizontalAdvance(note)>w-16) note="沿前 #1step 采样  ·  沿后 NBA 更新，下一拍可见";
-    if (fm.horizontalAdvance(note)>w-16) note="沿前采样 · 沿后 NBA 更新下拍可见";
-    draw({8,g.bottom,w-16,g.top-1},note,muted);
+    const auto edge=samplingEdge.isEmpty()?QString("采样沿未确认"):samplingEdge;
+    QString note=samplingEdge.isEmpty()?edge+"  ·  请核对接口源文件  ·  非仿真":
+        edge+"前 #1step 采样  ·  寄存输出在沿后 NBA 更新，下一拍可见  ·  非仿真";
+    if (fm.horizontalAdvance(note)>w-16) note=edge+(samplingEdge.isEmpty()?" · 核对接口":"前 #1step 采样  ·  沿后 NBA 更新，下一拍可见");
+    if (fm.horizontalAdvance(note)>w-16) note=edge+(samplingEdge.isEmpty()?"":"前采样 · NBA 更新下拍可见");
+    if(!dragNote.isEmpty())draw({8,g.bottom,w-16,g.top-1},dragNote,accent);
+    else if(dragHandler)draw({8,g.bottom,w-16,g.top-1},note+" · 拖动输出标记",muted);
+    else draw({8,g.bottom,w-16,g.top-1},note,muted);
 }
 
 bool shouldSuppressQtMessage(QtMsgType type, const QString& message) {

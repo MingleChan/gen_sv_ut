@@ -1,4 +1,5 @@
 #include "sim/sim.hpp"
+#include "core/filelist.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
 #include "third_party/json.hpp"

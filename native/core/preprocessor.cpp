@@ -220,6 +220,7 @@ std::string Preprocessor::read(const fs::path& file, unsigned depth) {
         "timescale", "default_nettype", "resetall", "celldefine", "endcelldefine",
         "begin_keywords", "end_keywords", "line", "pragma", "unconnected_drive", "nounconnected_drive"
     };
+    if(options.dependency)options.dependency(file);
     const auto source = strip_comments(source_text(file), file);
     struct Branch { bool parent, taken; };
     std::vector<Branch> stack;
@@ -268,9 +269,13 @@ std::string Preprocessor::read(const fs::path& file, unsigned depth) {
         } else if (op == "include") {
             const auto value = expand(arg);
             const auto stop = value.find('"', 1);
-            if (!value.starts_with('"') || stop == std::string::npos || stop == 1) continue;
+            if (!value.starts_with('"') || stop == std::string::npos || stop == 1) {
+                if(options.strict_includes)throw ParseError(location()+": unresolved include expression");
+                continue;
+            }
             const auto name = value.substr(1, stop - 1);
             if (auto found = include_path(file, name)) emit(read(*found, depth + 1));
+            else if(options.strict_includes)throw ParseError(location()+": include not found: "+name);
             else warning(options, location() + ": `include \"" + name +
                          "\" not found (pass -I <dir> to resolve if needed).");
         } else {

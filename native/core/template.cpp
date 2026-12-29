@@ -1,4 +1,5 @@
 #include "core/generator.hpp"
+#include "core/project.hpp"
 #include "core/sv_text.hpp"
 
 #include <algorithm>
@@ -93,7 +94,7 @@ struct Renderer {
 
     bool selected(string_view list, const PortInfo& p) const {
         if (list == "all_ports") return true;
-        if (control(dut, p)) return false;
+        if (control(dut, p) || auxiliary(dut,p)) return false;
         return (list == "data_inputs" && p.direction == "input") ||
                (list == "outputs" && p.direction == "output") ||
                (list == "inouts" && p.direction == "inout");
@@ -201,16 +202,30 @@ std::string render_template(std::string_view source, const DutInfo& dut, const C
     return std::move(out);
 }
 
-std::string builtin_makefile(const std::string& module) {
+std::string builtin_template_identity() {
+    static const auto digest=[] {
+        std::string material;
+        for(const auto& source:builtins)material+=sha256(source.name)+sha256(source.text);
+        return sha256(material);
+    }();
+    return digest;
+}
+
+std::string builtin_makefile(const std::string& module,bool dpi) {
     for (const auto& source : builtins)
         if (source.name == "sim/Makefile")
-            return render_template(source.text, DutInfo{}, {{"TOP_MODULE", module}});
+            return render_template(source.text, DutInfo{}, {{"TOP_MODULE", module},{"F09_ENABLED",dpi?"1":""}});
     throw runtime_error("Missing built-in Makefile");
 }
 
 Files render_templates(const DutInfo& dut, const Context& context, const std::filesystem::path& root) {
     Files files;
     auto render = [&](const string& key, string_view text) {
+        if(key=="tb/env/dut_scenario_events.svh"&&(!context.contains("S05_SUPPORTED")||context.at("S05_SUPPORTED").empty()))return;
+        if((key=="tb/env/dut_csr_agent.sv"&&!context.contains("P09_ENABLED"))||
+           (key=="tb/peripheral/svut_responders.sv"&&!context.contains("P10_ACTIVE"))||
+           (key=="tb/observation/svut_multiclock.sv"&&(!context.contains("P07_ACTIVE")||context.at("P07_ACTIVE").empty()))||
+           ((key=="sim/svut_dpi_model_abi.h"||key=="sim/svut_dpi_sha256.h"||key=="sim/svut_dpi_bridge.cpp")&&!context.contains("F09_ENABLED")))return;
         try {
             if (key == ".ut-state.json" || files.contains(key)) throw runtime_error("Reserved or duplicate path");
             files.emplace(key, render_template(text, dut, context));

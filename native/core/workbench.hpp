@@ -18,6 +18,8 @@ struct EditRequest {
     EditAction action = EditAction::sync;
     // The JSON returned by sync, with edits confined to gui.
     FileImage document;
+    // Optional reviewed canonical IR input; supported only for patch planning.
+    FileImage ir_document;
     bool write = false;
     bool accept_disk = false;
     bool discard_draft = false;
@@ -26,6 +28,9 @@ struct EditRequest {
     bool include_case_identities = false;
     // Desktop edits must never adopt user-authored constraint text implicitly.
     bool keep_external_stimulus = false;
+    // E08-only read-only source drift observation, bound to stable exact SHA.
+    // Not an IR update, not accept_disk, never available to a write or review.
+    std::map<std::string,std::string> hot_source_observations;
 };
 
 struct EditResult {

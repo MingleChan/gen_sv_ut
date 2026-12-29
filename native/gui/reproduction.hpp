@@ -14,6 +14,16 @@ struct HistoryIntent {
     RunPair pair;
     SourceSnapshot original;
     bool exact=false;
+    SourceSnapshot hotExpected; // E08 stable current-disk guard, independent of the original failure
+    QString hotKey;            // nonempty only for explicit hot rerun
+};
+
+struct HistoryGroupIntent {
+    QString parent, transactions;
+    QList<RunPair> pairs;
+    SourceSnapshot original;
+    // Frozen manifest and selected group, reverified at the actual start.
+    nlohmann::json manifest, selectedGroup;
 };
 
 SourceSnapshot captureSource(const QString& root,const QString& profile);

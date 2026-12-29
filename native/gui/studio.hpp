@@ -3,6 +3,8 @@
 #include <QScreen>
 #include <QMap>
 #include <QIcon>
+#include <functional>
+#include <optional>
 
 class QPlainTextEdit;
 class QListWidget;
@@ -21,10 +23,13 @@ inline void sizeForScreen(QWidget& window,int width,int height) {
 }
 
 void styleStudio(QWidget* window, QListWidget* nav, bool dark, int size);
+void refreshStudioGlyphs(QWidget* window,QListWidget* nav,bool dark);
 QIcon studioGlyph(int id,QColor color,qreal scale);
 void highlightSv(QPlainTextEdit* editor);
 bool shouldSuppressQtMessage(QtMsgType type, const QString& message);
 void installQtMessageFilter();
+// Same observed generated clocking declaration used by Conditions and TimingView.
+QString projectSamplingEdge(const QString& project);
 
 class TimingView final : public QWidget {
 public:
@@ -35,8 +40,14 @@ public:
         bool early=false;
     };
     TimingView();
-    void configure(QString name, QString count, QString latency, QString headCondition={});
+    void configure(QString name, QString count, QString latency, QString headCondition={},QString edge="posedge");
     Sample sampleAt(int cycle) const;
+    // Installed only for a resolved canonical editable instruction. The
+    // owner must verify the captured project/row/revision before accepting.
+    using DragHandler=std::function<bool(int ordinal,int from,int to)>;
+    void setDragHandler(DragHandler handler,std::function<bool()> begin={});
+    bool dragging() const {return drag.has_value();}
+    void cancelDrag();
 
 private:
     struct Grid {
@@ -44,13 +55,30 @@ private:
         int top, bottom, left, columns, first;
     };
     Grid grid() const;
+    struct Marker {QRect rect; QList<int> ordinals;};
+    struct Drag {int ordinal,origin; QPoint start; std::optional<int> target; bool moved=false;};
+    QList<Marker> markers(const Grid&,int column) const;
+    std::optional<int> targetAt(const Grid&,const QPoint&) const;
+    std::optional<Marker> markerAt(const Grid&,const QPoint&) const;
+    void cancelPreview();
+    DragHandler dragHandler;
+    std::function<bool()> dragBegin;
+    std::optional<Drag> drag;
+    std::optional<Marker> pendingPicker;
+    int armedOrdinal=-1;
+    QString dragNote;
+
     int beats=0, cursor=0, first=0, last=0;
     bool customHead=false;
     QMap<int,QList<int>> outputs;
-    QString title, message, summary, description;
+    QString title, message, summary, description, samplingEdge;
     void select(qint64 cycle);
     void paintEvent(QPaintEvent*) override;
     void keyPressEvent(QKeyEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
+    void mouseMoveEvent(QMouseEvent*) override;
+    void mouseReleaseEvent(QMouseEvent*) override;
+    void focusOutEvent(QFocusEvent*) override;
+    void hideEvent(QHideEvent*) override;
 };
 }

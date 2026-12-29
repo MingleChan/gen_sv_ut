@@ -251,6 +251,7 @@ bool overflow(const QString& root) {
     RunRecord record;
     record.regression.requested=true;
     RunRequest frozen;
+    frozen.requireAudit=false;
     frozen.runId="11111111-1111-1111-1111-111111111111";
     frozen.kind=RunKind::Regression;
     frozen.target="regress";
@@ -353,7 +354,7 @@ if test -n "$wave"; then
 else
     case "$tc/$seed" in tc_a/11|tc_b/22) result=FAIL ;; esac
 fi
-echo "[TB_TOP] SIMULATION $result | $tc SEED=$seed" >"$log"
+printf '%s\n' '[SVUT_FIELD_V1] CH=default FIELD=y REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0' '[SVUT_FIELDS_END_V1] COUNT=1' "[TB_TOP] SIMULATION $result | DUT: demo | TIME: 100" >"$log"
 SIM
 chmod +x uvsim
 )sh");

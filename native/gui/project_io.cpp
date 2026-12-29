@@ -517,7 +517,7 @@ void Window::monitor() {
     const auto old=watcher->files()+watcher->directories();
     if (!old.isEmpty()) watcher->removePaths(old);
     QStringList paths{root,root+"/tb/env",root+"/tb/tests"};
-    for (auto name : {"/ut_gui_config.json","/.ut-state.json"})
+    for (auto name : {"/ut_gui_config.json","/.ut-state.json","/svut.project.json"})
         if (QFileInfo::exists(root+name)) paths<<root+name;
     for (const auto& key : document["file_hashes"].toObject().keys()) paths<<root+"/"+key;
     watcher->addPaths(paths);
@@ -638,6 +638,7 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
         const bool changed=root!=dir;
         root=dir;
         if (changed) {
+            resetWorkspaceProject();
             lastRun.reset();
             recovery=result.undo;
             QSettings settings("SVUT","Studio");
@@ -650,6 +651,7 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
                              reviewSession.state==ReviewState::Preparing ||
                              reviewSession.state==ReviewState::Empty;
         document=result.data;
+        syncWorkspaceParameterGroup();
         caseIdentities=document.take("_case_identities").toObject();
         warnings=result.warnings;
         if (hasReview && !reviewInputCurrent())

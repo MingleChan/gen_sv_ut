@@ -19,6 +19,7 @@ RunRequest regression() {
     request.requestedJobs=request.effectiveJobs=2;
     request.pairs={a,b,c,d,e,f};
     request.authoritativeEvents=true;
+    request.requireAudit=false;
     return request;
 }
 
@@ -144,6 +145,7 @@ int main(int argc,char** argv) {
         RunLedger ledger;
         RunRequest request;
         request.runId=other;
+        request.requireAudit=false;
         request.parentRun=kind==RunKind::Replay?id:QString();
         request.kind=kind;
         request.target=kind==RunKind::Tool?"comp":kind==RunKind::Replay?"replay":"sim";
@@ -217,4 +219,27 @@ int main(int argc,char** argv) {
     CHECK(huge.regression.outcomes.size()==2000 && huge.regression.laterFailures.size()==1 &&
           huge.regression.retries.size()==1 && huge.regression.retries.first()==large.pairs.last());
     qInfo().noquote()<<"Last failure beyond display cap preserved:" << snapshot(huge.ledger.summary().counts);
+    // Strict actual Diagnostics input preserves the raw line ordinal even when
+    // ordinary log lines exceed the legacy UI presentation limit. A discarded
+    // overlong line invalidates, never hides, a subsequent SVA event.
+    for (const auto size:{65536,65538}) {
+        RunRecord strict;
+        RunRequest request;
+        request.runId=id;
+        request.kind=RunKind::Single;request.testcase="tc_add_smoke";request.seed="101";
+        strict.ledger.begin(request);strict.ledger.beginSegment(true);
+        Diagnostics actualView(root.path(),strict);
+        actualView.begin();
+        actualView.feed("\n"+QString(size,'x')+"\n"
+            "[SVUT_FIELD_V1] CH=ADD FIELD=result_o REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0\n"
+            "[SVUT_FIELDS_END_V1] COUNT=1\n"
+            "[TB_TOP] SIMULATION PASS  | DUT: demo_alu | TIME: 100\n"
+            "[SVA][a_no_xz_result] bad\n");
+        actualView.finish();
+        strict.finishSummary(P::Success,{},1);
+        const auto& outcome=strict.ledger.summary().judgment;
+        CHECK(outcome && outcome->audit==(size==65536?"FAIL":"INVALID") && !outcome->formal_pass());
+        CHECK(!outcome->sources.empty() && outcome->sources.front().source=="SVA" && outcome->sources.front().line==6);
+    }
+
 }

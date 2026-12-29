@@ -8,7 +8,10 @@ class QWidget;
 namespace svut::desktop {
 struct RunRecord;
 struct HistoryIntent;
+struct HistoryGroupIntent;
 void stageHistoryRun(QWidget* page,const HistoryIntent& intent);
+QString launchHotHistoryRun(QWidget* page,const HistoryIntent& intent);
+void stageHistoryGroup(QWidget* page,const HistoryGroupIntent& intent);
 QString runSurfaceStyle(bool dark);
 struct Jump {
     enum Target { None, Case, Timing, Preview, RunHistory, CaseList, TrialRun } target=None;
@@ -24,6 +27,7 @@ QWidget* createRunPage(QWidget* owner,const QString& root,std::shared_ptr<RunRec
 QString showDraftTrial(QWidget* owner,const QString& root,const QJsonObject& document,
                        const RunRecord* previous);
 void refreshRunPage(QWidget* page,const RunSnapshot& snapshot);
+void setRunResponsive(QWidget* page,bool compact);
 void selectRunFailures(QWidget* page,bool failedOnly);
 void dispatchRunPage(QWidget* page,const QStringList& names,bool regression,bool launch=true);
 Jump simulate(QWidget* owner,const QString& root,const QJsonObject& document,bool dirty,

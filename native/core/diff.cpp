@@ -83,6 +83,17 @@ std::string range(size_t start, size_t end) {
 }
 } // namespace
 
+std::vector<DiffRange> diff_ranges(string_view old_text,string_view new_text){
+    if(old_text==new_text)return {};
+    const auto a=lines(old_text), b=lines(new_text);
+    std::vector<DiffRange> changes;
+    size_t i=0,j=0;
+    for(const auto& block:matching_blocks(a,b)){
+        if(i!=block.a||j!=block.b)changes.push_back({i,block.a,j,block.b});
+        i=block.a+block.count;j=block.b+block.count;
+    }
+    return changes;
+}
 void unified_diff(std::ostream& out, string_view old_text, string_view new_text,
                   const std::string& old_name, const std::string& new_name) {
     if (old_text == new_text) return;

@@ -270,12 +270,49 @@ void Window::updateConfigSurface() {
 
     if (stim) {
         auto* split=static_cast<WorkspaceSplit*>(configColumns);
+        const bool compactWide=horizontal && height()<850;
+        // The global HUD takes real vertical space. Retain the two-card
+        // wide layout at medium height with slightly tighter padding, so
+        // the table's own scrollbar reaches its last row inside the viewport.
+        auto* editorLayout=stimulusPanel->layout();
+        editorLayout->setContentsMargins(18,compactWide?9:18,18,compactWide?9:18);
+        editorLayout->setSpacing(compactWide?7:12);
         split->setMinimumHeight(horizontal?0:940);
+        stimulusPanel->setMinimumHeight(horizontal?(compactWide?500:570):590);
+        const bool axisChanged=split->orientation()!=(horizontal?Qt::Horizontal:Qt::Vertical);
         split->configure("stimulus/cards",
                          horizontal?Qt::Horizontal:Qt::Vertical,width()<1050,
-                         horizontal?4200:3300);
-        stimulusPanel->setMinimumHeight(horizontal?570:590);
+                         horizontal?4200:height()<610?2600:3300);
         configSurface->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+        // Recalculate the real scroll content when switching axis rather
+        // than retaining the previous horizontal card geometry.
+        if(axisChanged && !horizontal && configSurface->widget()){
+            if(auto* layout=configSurface->widget()->layout())layout->activate();
+            configSurface->widget()->adjustSize();
+            // The viewport is shorter than the mandatory editor min height.
+            // After rotating a wide split Qt initially clamps the editor to
+            // its minimum (590) and strands the grip below the viewport.
+            // Establish the real vertical layout using the selected narrow
+            // ratio immediately, not only after the queued restore.
+            split->restoreNow();
+            auto revealGrip=[this,split]{
+                if(currentPage()!=Stimulus||split->orientation()!=Qt::Vertical)return;
+                auto* grip=split->handle(1);
+                if(!grip||!grip->isVisible())return;
+                const auto center=grip->rect().center();
+                const auto viewportCenter=grip->mapTo(configSurface->viewport(),center);
+                const auto viewport=configSurface->viewport()->rect();
+                if(!grip->visibleRegion().contains(center)||
+                   !viewport.adjusted(0,60,0,-60).contains(viewportCenter))
+                    configSurface->ensureWidgetVisible(grip,0,68);
+            };
+            revealGrip();
+            // A queued splitter/layout restore may finish after the parent
+            // resize. Recheck once, never poll or scroll during a divider drag.
+            QTimer::singleShot(0,this,[revealGrip]{
+                if(QApplication::mouseButtons()==Qt::NoButton)revealGrip();
+            });
+        }
     } else {
         const bool compactScreen=width()<1050 || height()<610;
         const int visibleRows=qBound(1,rows->rowCount(),3);

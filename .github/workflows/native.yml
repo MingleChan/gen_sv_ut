@@ -22,7 +22,7 @@ jobs:
         if: runner.os == 'Linux'
       - name: Install Qt development libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y qt6-base-dev qt6-qpa-plugins
+        run: sudo apt-get update && sudo apt-get install -y qt6-base-dev qt6-qpa-plugins iverilog
       - name: Install Windows Qt and audit tools
         if: runner.os == 'Windows'
         shell: pwsh
@@ -34,7 +34,16 @@ jobs:
           "$qt\bin" >> $env:GITHUB_PATH
       - run: cmake --preset ${{ matrix.preset }} -DSVUT_GUI=ON
       - run: cmake --build .work/${{ matrix.preset }} --config Release
-      - run: ctest --test-dir .work/${{ matrix.preset }} -C Release --output-on-failure
+      - name: Report test registration and unavailable checks
+        run: cat .work/${{ matrix.preset }}/svut-test-inventory.txt
+      - name: Native product tests
+        run: ctest --test-dir .work/${{ matrix.preset }} -C Release -L "^native$" --no-tests=error --output-on-failure
+      - name: Studio integration tests
+        run: ctest --test-dir .work/${{ matrix.preset }} -C Release -L "^studio$" --no-tests=error --output-on-failure
+      - name: SystemVerilog component tests
+        run: ctest --test-dir .work/${{ matrix.preset }} -C Release -L "^sv_component$" --no-tests=error --output-on-failure
+      - name: Frozen Python and old project compatibility
+        run: ctest --test-dir .work/${{ matrix.preset }} -C Release -L "^legacy_compat$" --no-tests=error --output-on-failure
       - run: cmake --install .work/${{ matrix.preset }} --config Release --prefix .work/install
       - name: Audit and smoke-test the extracted MSVC preview
         if: runner.os == 'Windows'
@@ -61,7 +70,9 @@ jobs:
               export PATH=/src/.work/tools/cmake/data/bin:/src/.work/tools/bin:/opt/rh/devtoolset-10/root/usr/bin:/opt/python/cp312-cp312/bin:$PATH
               cmake --preset el7 -B /build
               cmake --build /build
-              ctest --test-dir /build --output-on-failure
+              cat /build/svut-test-inventory.txt
+              ctest --test-dir /build -LE "^legacy_compat$" --no-tests=error --output-on-failure
+              ctest --test-dir /build -L "^legacy_compat$" --no-tests=error --output-on-failure
               bash tools/check-el7-abi.sh /build/svut /build/model_probe /build/parser_probe
             '
       - name: Launch on a clean CentOS 7 runtime

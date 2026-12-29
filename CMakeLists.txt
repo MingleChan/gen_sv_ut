@@ -11,9 +11,25 @@ endif()
 
 include(cmake/embed.cmake)
 add_library(svut_core STATIC
-    native/sim/inputs.cpp
-    native/sim/audit.cpp
+    native/core/filelist.cpp
+    native/core/project_ir.cpp
+    native/core/project_ir_editor.cpp
+    native/core/project_ir_patch.cpp
+    native/core/project_ir_sources.cpp
     native/core/scenario.cpp
+    native/core/generic_scenario.cpp
+    native/core/scenario_events.cpp
+    native/core/scenario_wave.cpp
+    native/core/scenario_shrink.cpp
+    native/core/output_beats.cpp
+    native/core/golden_binding.cpp
+    native/core/golden_codegen.cpp
+    native/core/fixed_point.cpp
+    native/core/sva_rules.cpp
+    native/core/scenario_codegen.cpp
+    native/core/scenario_coverage.cpp
+    native/core/coverage_gap.cpp
+    native/core/coverage_generator.cpp
     native/core/vectors.cpp
     native/core/bind.cpp
     native/core/impact.cpp
@@ -22,6 +38,15 @@ add_library(svut_core STATIC
     native/core/sv_text.cpp
     native/core/preprocessor.cpp
     native/core/declarations.cpp
+    native/core/elastic_protocol.cpp
+    native/core/elastic_generator.cpp
+    native/core/csr_protocol.cpp
+    native/core/multiclock.cpp
+    native/core/dpi_model.cpp
+    native/core/burst_protocol.cpp
+    native/core/burst_generator.cpp
+    native/core/csr_generator.cpp
+    native/core/peripheral_responder.cpp
     native/core/parser.cpp
     native/core/generator.cpp
     native/core/template.cpp
@@ -52,10 +77,40 @@ if(SVUT_PORTABLE_SHA)
     target_compile_definitions(svut_core PRIVATE SVUT_PORTABLE_SHA)
 endif()
 find_package(Threads REQUIRED)
-add_executable(svut native/cli/main.cpp native/sim/process.cpp native/sim/cache.cpp
-    native/sim/regress.cpp native/sim/report.cpp native/sim/manifest.cpp native/sim/triage.cpp)
+add_library(svut_sim STATIC
+    native/sim/inputs.cpp native/sim/trust_identity.cpp native/sim/audit.cpp native/sim/judge.cpp native/sim/events.cpp
+    native/sim/event_timeline.cpp
+    native/sim/id_order_evidence.cpp
+    native/sim/csr_behavior_evidence.cpp
+    native/sim/multiclock.cpp
+    native/sim/dpi_model_evidence.cpp
+    native/sim/burst_evidence.cpp
+    native/sim/ai_transport.cpp native/sim/ai_privacy.cpp
+    native/sim/ai_diagnosis.cpp native/sim/coverage_suggestions.cpp native/sim/ai_draft.cpp
+    native/sim/mini_wave.cpp native/sim/mini_wave_vcd.cpp native/sim/wave_jump.cpp
+    native/sim/process.cpp native/sim/cache.cpp native/sim/regress.cpp
+    native/sim/scenario_run.cpp native/sim/sequence_shrink.cpp native/sim/parameter_sweep.cpp
+    native/sim/evidence_bundle.cpp native/sim/evidence_archive.cpp
+    native/sim/code_coverage.cpp
+    native/sim/coverage_capture.cpp
+    native/sim/coverage_merge.cpp
+    native/sim/coverage_gap.cpp
+    native/sim/scenario_event_receipt.cpp
+    native/sim/golden_vectors.cpp
+    native/sim/golden_process.cpp
+    native/sim/script_process.cpp
+    native/sim/script_golden.cpp
+    native/sim/fixed_point_cli.cpp
+    native/sim/event_values.cpp native/sim/backend.cpp native/sim/blueprint.cpp native/sim/blueprint_profiles.cpp
+    native/sim/bitfield.cpp
+    native/sim/report.cpp native/sim/manifest.cpp native/sim/triage.cpp)
+target_link_libraries(svut_sim PUBLIC svut_core Threads::Threads ${CMAKE_DL_LIBS})
+if(WIN32)
+    target_link_libraries(svut_sim PUBLIC ws2_32)
+endif()
+add_executable(svut native/cli/main.cpp)
 target_compile_definitions(svut PRIVATE SVUT_VERSION="${PROJECT_VERSION}-dev")
-target_link_libraries(svut PRIVATE svut_core Threads::Threads)
+target_link_libraries(svut PRIVATE svut_sim)
 if(MINGW)
     target_link_options(svut PRIVATE -municode)
 endif()
@@ -71,15 +126,59 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(auxiliary_scope_persistence_test native/tests/auxiliary_scope_persistence.cpp)
+    target_link_libraries(auxiliary_scope_persistence_test PRIVATE svut_sim)
+    add_test(NAME auxiliary_scope_persistence COMMAND auxiliary_scope_persistence_test "${CMAKE_CURRENT_BINARY_DIR}/aux-scope-fixtures")
+    add_executable(auxiliary_judgment_test native/tests/auxiliary_judgment.cpp)
+    target_link_libraries(auxiliary_judgment_test PRIVATE svut_sim)
+    add_test(NAME auxiliary_judgment COMMAND auxiliary_judgment_test)
+    add_executable(auxiliary_ownership_test native/tests/auxiliary_ownership.cpp)
+    target_link_libraries(auxiliary_ownership_test PRIVATE svut_core)
+    add_test(NAME auxiliary_ownership COMMAND auxiliary_ownership_test)
+    add_executable(events_contract_test native/tests/events_contract.cpp)
+    target_link_libraries(events_contract_test PRIVATE svut_sim)
+    add_test(NAME events_contract COMMAND events_contract_test "${CMAKE_CURRENT_BINARY_DIR}/e03-events-test")
+    set_tests_properties(events_contract PROPERTIES TIMEOUT 240)
+    add_executable(event_values_test native/tests/event_values.cpp)
+    target_link_libraries(event_values_test PRIVATE svut_sim)
+    add_test(NAME event_values_contract COMMAND event_values_test
+        "${PROJECT_SOURCE_DIR}/native/tests/fixtures/event_v2/tagged_replay.txt")
+    set_tests_properties(event_values_contract PROPERTIES TIMEOUT 30)
+    add_executable(coverage_raw_scan_contract_test native/tests/coverage_raw_scan_contract.cpp)
+    target_link_libraries(coverage_raw_scan_contract_test PRIVATE svut_sim)
+    add_test(NAME coverage_raw_scan_contract COMMAND coverage_raw_scan_contract_test)
+    set_tests_properties(coverage_raw_scan_contract PROPERTIES TIMEOUT 30)
+    add_executable(bitfield_test native/tests/bitfield.cpp)
+    target_link_libraries(bitfield_test PRIVATE svut_sim)
+    add_test(NAME bitfield_contract COMMAND bitfield_test
+        "${PROJECT_SOURCE_DIR}/native/tests/fixtures/event_v2/tagged_replay.txt")
+    set_tests_properties(bitfield_contract PROPERTIES TIMEOUT 30)
+    add_executable(event_timeline_contract_test native/tests/event_timeline_contract.cpp)
+    target_link_libraries(event_timeline_contract_test PRIVATE svut_sim)
+    add_test(NAME event_timeline_contract COMMAND event_timeline_contract_test "${CMAKE_CURRENT_BINARY_DIR}/d04-timeline-test")
+    set_tests_properties(event_timeline_contract PROPERTIES TIMEOUT 120)
+    add_executable(mini_wave_contract_test native/tests/mini_wave_contract.cpp)
+    target_link_libraries(mini_wave_contract_test PRIVATE svut_sim)
+    add_test(NAME mini_wave_contract COMMAND mini_wave_contract_test "${CMAKE_CURRENT_BINARY_DIR}/d10-wave-test")
+    set_tests_properties(mini_wave_contract PROPERTIES TIMEOUT 180)
+    add_executable(wave_jump_contract_test native/tests/wave_jump_contract.cpp)
+    target_link_libraries(wave_jump_contract_test PRIVATE svut_sim)
+    add_test(NAME wave_jump_contract COMMAND wave_jump_contract_test "${CMAKE_CURRENT_BINARY_DIR}/d05-jump-test")
+    set_tests_properties(wave_jump_contract PROPERTIES TIMEOUT 120)
+
+
     add_test(NAME cli_help COMMAND svut --help)
     add_test(NAME cli_version COMMAND svut --version)
     add_test(NAME cli_reject COMMAND svut -f nonexistent.sv)
     set_tests_properties(cli_reject PROPERTIES WILL_FAIL TRUE)
     add_executable(trial_test native/tests/trial.cpp)
-    target_link_libraries(trial_test PRIVATE svut_core)
+    target_link_libraries(trial_test PRIVATE svut_sim)
     add_dependencies(trial_test svut)
     add_test(NAME draft_trial COMMAND trial_test $<TARGET_FILE:svut> "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv")
     set_tests_properties(draft_trial PROPERTIES TIMEOUT 45)
+    add_executable(project_ir_rollback_test native/tests/project_ir_rollback.cpp)
+    target_link_libraries(project_ir_rollback_test PRIVATE svut_core)
+    add_test(NAME project_ir_rollback COMMAND project_ir_rollback_test "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv")
     add_executable(transaction_test native/tests/transactions.cpp)
     target_link_libraries(transaction_test PRIVATE svut_core)
     add_test(NAME transactions COMMAND transaction_test)
@@ -93,23 +192,151 @@ if(BUILD_TESTING)
         target_link_options(parser_probe PRIVATE -municode)
         target_link_options(group_graph_probe PRIVATE -municode)
     endif()
+    list(APPEND SVUT_OPTIONAL_PYTHON_TESTS triage_history mini_wave_actual_vcd backend_quick_contract backend_quick_studio_parity)
+    list(APPEND SVUT_OPTIONAL_UNIX_TESTS triage_history triage_studio_sparse triage_studio_large)
+    list(APPEND SVUT_OPTIONAL_GUI_TESTS triage_studio_sparse triage_studio_large trust_hud)
+    list(APPEND SVUT_OPTIONAL_UNIX_TESTS trust_hud)
+    list(APPEND SVUT_OPTIONAL_PYTHON_TESTS project_ir_contract project_ir_studio project_ir_formal project_ir_formal_ui)
+    list(APPEND SVUT_OPTIONAL_PYTHON_TESTS generic_scenario_contract generic_scenario_formal generic_scenario_editor generic_scenario_build_proof generic_scenario_elastic_boundaries generic_scenario_tagged_replay)
+    list(APPEND SVUT_OPTIONAL_GUI_TESTS generic_scenario_editor)
+    list(APPEND SVUT_OPTIONAL_GUI_TESTS project_ir_studio project_ir_formal_ui project_tools_canonical)
+    list(APPEND SVUT_OPTIONAL_PYTHON_TESTS e01_contract e01_entry_parity delivery_status_contract native_regress_defaults events_identity)
+    list(APPEND SVUT_OPTIONAL_UNIX_TESTS e01_contract e01_entry_parity events_identity)
+    list(APPEND SVUT_OPTIONAL_GUI_TESTS e01_entry_parity)
+    add_executable(e01_stream_probe native/tests/e01/stream_probe.cpp)
+    target_link_libraries(e01_stream_probe PRIVATE svut_sim)
     find_package(Python3 3.12 COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            add_test(NAME script_golden_process COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/script_golden_process.py" $<TARGET_FILE:svut>)
+            set_tests_properties(script_golden_process PROPERTIES TIMEOUT 240)
+        endif()
+        add_test(NAME timing_drag_contract COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/timing_drag.py" $<TARGET_FILE:svut>)
+        set_tests_properties(timing_drag_contract PROPERTIES TIMEOUT 120)
+        add_test(NAME scenario_event_audit COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/scenario_event_audit.py" $<TARGET_FILE:svut>)
+        set_tests_properties(scenario_event_audit PROPERTIES TIMEOUT 60)
+        add_test(NAME auxiliary_protection COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/native/tests/auxiliary_protection.py" $<TARGET_FILE:svut>)
+        set_tests_properties(auxiliary_protection PROPERTIES TIMEOUT 90)
+        add_test(NAME auxiliary_ir_integration COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/native/tests/auxiliary_ir_integration.py" $<TARGET_FILE:svut>)
+        set_tests_properties(auxiliary_ir_integration PROPERTIES TIMEOUT 90)
+        add_test(NAME auxiliary_audit COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/native/tests/auxiliary_audit.py" $<TARGET_FILE:svut>)
+        set_tests_properties(auxiliary_audit PROPERTIES TIMEOUT 60)
+        if(UNIX)
+            add_test(NAME cache_explain_contract COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/native/tests/cache_explain.py" $<TARGET_FILE:svut>)
+            set_tests_properties(cache_explain_contract PROPERTIES TIMEOUT 180)
+        endif()
+        find_program(SVUT_TCLSH tclsh)
+        if(SVUT_TCLSH)
+            add_test(NAME wave_jump_tcl COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/native/tests/wave_jump_tcl.py" $<TARGET_FILE:wave_jump_contract_test> "${SVUT_TCLSH}")
+            set_tests_properties(wave_jump_tcl PROPERTIES TIMEOUT 60)
+        endif()
+        add_test(NAME project_ir_contract COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/project_ir.py" $<TARGET_FILE:svut>
+            "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv" --group-probe $<TARGET_FILE:group_graph_probe>)
+        set_tests_properties(project_ir_contract PROPERTIES TIMEOUT 60)
+        add_executable(parameter_variant_probe native/tests/parameter_variant_probe.cpp)
+        target_link_libraries(parameter_variant_probe PRIVATE svut_core)
+        add_dependencies(parameter_variant_probe svut)
+        add_test(NAME parameter_variant_contract COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/parameter_variant_contract.py" $<TARGET_FILE:svut> $<TARGET_FILE:parameter_variant_probe>)
+        set_tests_properties(parameter_variant_contract PROPERTIES TIMEOUT 120)
+
         option(SVUT_CLASS_BENCH "Run the generated class bench with a class-capable Verilator" OFF)
         if(SVUT_CLASS_BENCH)
             find_program(SVUT_VERILATOR verilator REQUIRED)
+            find_program(SVUT_VERILATOR_COVERAGE verilator_coverage)
+            if(SVUT_VERILATOR_COVERAGE)
+                add_test(NAME code_coverage_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/code_coverage_contract.py" $<TARGET_FILE:svut>
+                    "${SVUT_VERILATOR}" "${SVUT_VERILATOR_COVERAGE}")
+                set_tests_properties(code_coverage_actual PROPERTIES TIMEOUT 360)
+                add_test(NAME coverage_gap_code_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/coverage_gap_code_actual.py" $<TARGET_FILE:svut>
+                    "${SVUT_VERILATOR}" "${SVUT_VERILATOR_COVERAGE}" --evidence "${CMAKE_CURRENT_BINARY_DIR}/w43-code-gap-evidence")
+                set_tests_properties(coverage_gap_code_actual PROPERTIES TIMEOUT 1200)
+
+            endif()
+
             add_test(NAME field_class COMMAND "${Python3_EXECUTABLE}" -B
                 "${PROJECT_SOURCE_DIR}/native/tests/field_class_build.py" $<TARGET_FILE:svut> "${SVUT_VERILATOR}")
             set_tests_properties(field_class PROPERTIES TIMEOUT 300)
+            add_test(NAME p08_class COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/p08_class.py" $<TARGET_FILE:svut> "${SVUT_VERILATOR}"
+                --evidence "${CMAKE_CURRENT_BINARY_DIR}/p08-class-evidence")
+            set_tests_properties(p08_class PROPERTIES TIMEOUT 900)
+
+        endif()
+        execute_process(COMMAND "${Python3_EXECUTABLE}" -B -c "import pyslang"
+            RESULT_VARIABLE SVUT_PROJECT_IR_SLANG_RESULT OUTPUT_QUIET ERROR_QUIET)
+        if(SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0)
+            set(project_ir_formal_args)
+            if(SVUT_CLASS_BENCH)
+                list(APPEND project_ir_formal_args --verilator "${SVUT_VERILATOR}")
+            endif()
+            add_test(NAME project_ir_formal COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/project_ir_formal.py" $<TARGET_FILE:svut>
+                ${project_ir_formal_args} --evidence "${CMAKE_CURRENT_BINARY_DIR}/e06-formal.json")
+            set_tests_properties(project_ir_formal PROPERTIES TIMEOUT 540)
+        endif()
+        add_test(NAME generic_scenario_contract COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/generic_scenario_test.py" $<TARGET_FILE:svut> "${PROJECT_SOURCE_DIR}")
+        set_tests_properties(generic_scenario_contract PROPERTIES TIMEOUT 120)
+        if(UNIX)
+            add_test(NAME generic_scenario_build_proof COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/generic_scenario_build_proof.py" $<TARGET_FILE:svut>)
+            set_tests_properties(generic_scenario_build_proof PROPERTIES TIMEOUT 180)
+        endif()
+        if(SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0)
+            set(generic_scenario_args --static)
+            if(SVUT_CLASS_BENCH)
+                list(APPEND generic_scenario_args --verilator "${SVUT_VERILATOR}")
+            endif()
+            add_test(NAME generic_scenario_formal COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/generic_scenario_test.py" $<TARGET_FILE:svut> "${PROJECT_SOURCE_DIR}"
+                ${generic_scenario_args} --evidence "${CMAKE_CURRENT_BINARY_DIR}/s13-formal.json")
+            set_tests_properties(generic_scenario_formal PROPERTIES TIMEOUT 1800)
+            if(SVUT_CLASS_BENCH AND EXISTS "${PROJECT_SOURCE_DIR}/native/core/elastic_protocol.cpp")
+                add_test(NAME generic_scenario_elastic_boundaries COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/generic_scenario_test.py" $<TARGET_FILE:svut> "${PROJECT_SOURCE_DIR}"
+                    --elastic-boundaries-only --verilator "${SVUT_VERILATOR}" --evidence "${CMAKE_CURRENT_BINARY_DIR}/s13-elastic-boundaries.json")
+                set_tests_properties(generic_scenario_elastic_boundaries PROPERTIES TIMEOUT 540)
+                add_test(NAME generic_scenario_tagged_replay COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/generic_scenario_tagged.py" $<TARGET_FILE:svut> "${PROJECT_SOURCE_DIR}" "${SVUT_VERILATOR}"
+                    --evidence "${CMAKE_CURRENT_BINARY_DIR}/s13-tagged-replay")
+                set_tests_properties(generic_scenario_tagged_replay PROPERTIES TIMEOUT 540)
+            endif()
         endif()
         add_test(NAME delivery_index COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/docs/delivery/status.py" --check)
+        add_test(NAME delivery_status_contract COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/roadmap_contract/status_contract.py")
+        add_test(NAME p08_contract COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/p08_protocol.py" $<TARGET_FILE:svut>)
+        set_tests_properties(p08_contract PROPERTIES TIMEOUT 120)
+        add_test(NAME native_regress_defaults COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/native_regress_defaults.py" $<TARGET_FILE:svut>)
         add_test(NAME audit_contract COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/native/tests/audit_contract.py" $<TARGET_FILE:svut>)
+        if(UNIX)
+            add_test(NAME events_identity COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/events_identity.py" $<TARGET_FILE:svut>)
+            set_tests_properties(events_identity PROPERTIES TIMEOUT 90)
+            add_test(NAME e01_contract COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/e01/contract.py" $<TARGET_FILE:svut> $<TARGET_FILE:e01_stream_probe>)
+            set_tests_properties(e01_contract PROPERTIES TIMEOUT 180)
+        endif()
         add_test(NAME manifest_contract COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/manifest_contract.py" $<TARGET_FILE:svut>)
         add_test(NAME triage_contract COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/triage_contract.py" $<TARGET_FILE:svut>)
+        if(UNIX)
+            add_test(NAME triage_history COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/triage_history.py" $<TARGET_FILE:svut>)
+            set_tests_properties(triage_history PROPERTIES TIMEOUT 120)
+        endif()
         add_test(NAME field_contract COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/field_regression.py" $<TARGET_FILE:svut> --audit)
         add_test(NAME impact_contract COMMAND "${Python3_EXECUTABLE}" -B
@@ -122,9 +349,201 @@ if(BUILD_TESTING)
             "${PROJECT_SOURCE_DIR}/native/tests/vectors_test.py" $<TARGET_FILE:svut>)
         add_test(NAME scenario_vectors COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/scenario_test.py" $<TARGET_FILE:svut> S01 S02 S03)
+        add_test(NAME golden_vectors_contract COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/golden_vectors_contract.py" $<TARGET_FILE:svut>)
+        set_tests_properties(golden_vectors_contract PROPERTIES TIMEOUT 120)
+        add_test(NAME sva_receipt_audit COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/sva_receipt_audit.py" $<TARGET_FILE:svut>)
+        set_tests_properties(sva_receipt_audit PROPERTIES TIMEOUT 120)
         find_program(SVUT_IVERILOG iverilog)
         find_program(SVUT_VVP vvp)
+        set(SVUT_E07_IVERILOG_NATIVE "" CACHE FILEPATH "Physical Icarus compiler, not wrapper (optional E07 tests)")
+        set(SVUT_E07_IVL_BASE "" CACHE PATH "Explicit Icarus compiler component directory (optional E07 tests)")
+        set(SVUT_E07_VVP_NATIVE "" CACHE FILEPATH "Physical Icarus runtime, not wrapper (optional E07 tests)")
+        if(SVUT_E07_IVERILOG_NATIVE AND SVUT_E07_IVL_BASE AND SVUT_E07_VVP_NATIVE)
+            add_test(NAME icarus_cache_contract COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/icarus_cache_contract.py" $<TARGET_FILE:svut>
+                "${SVUT_E07_IVERILOG_NATIVE}" "${SVUT_E07_IVL_BASE}" "${SVUT_E07_VVP_NATIVE}")
+            set_tests_properties(icarus_cache_contract PROPERTIES TIMEOUT 120)
+            add_test(NAME parameter_sweep_contract COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/parameter_sweep_contract.py" $<TARGET_FILE:svut>
+                "${SVUT_E07_IVERILOG_NATIVE}" "${SVUT_E07_VVP_NATIVE}" "${SVUT_E07_IVL_BASE}")
+            set_tests_properties(parameter_sweep_contract PROPERTIES TIMEOUT 600)
+        endif()
+
         if(SVUT_IVERILOG AND SVUT_VVP)
+            add_test(NAME csr_control_pure_actual COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/csr_control_contract.py" $<TARGET_FILE:svut> "${SVUT_IVERILOG}" "${SVUT_VVP}")
+            set_tests_properties(csr_control_pure_actual PROPERTIES TIMEOUT 240)
+            add_executable(csr_behavior_evidence_actual_test native/tests/csr_behavior_evidence_actual.cpp)
+            target_link_libraries(csr_behavior_evidence_actual_test PRIVATE svut_sim)
+            add_test(NAME csr_behavior_pure_actual COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/csr_behavior_actual.py" $<TARGET_FILE:svut>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}" --evidence "${CMAKE_CURRENT_BINARY_DIR}/w51-s11-pure"
+                --proof-tool $<TARGET_FILE:csr_behavior_evidence_actual_test>)
+            set_tests_properties(csr_behavior_pure_actual PROPERTIES TIMEOUT 600)
+
+            if(SVUT_CLASS_BENCH AND SVUT_VERILATOR AND SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0)
+                add_test(NAME p06_id_order_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/p06_actual.py" $<TARGET_FILE:svut> "${SVUT_VERILATOR}"
+                    --iverilog "${SVUT_IVERILOG}" --vvp "${SVUT_VVP}" --evidence "${CMAKE_CURRENT_BINARY_DIR}/w51-p06")
+                set_tests_properties(p06_id_order_actual PROPERTIES TIMEOUT 1800)
+                add_test(NAME s12_burst_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/s12_actual.py" $<TARGET_FILE:svut> "${SVUT_VERILATOR}"
+                    --evidence "${CMAKE_CURRENT_BINARY_DIR}/w51-s12")
+                set_tests_properties(s12_burst_actual PROPERTIES TIMEOUT 1800)
+                add_test(NAME p07_multiclock_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/p07_multiclock_contract.py" $<TARGET_FILE:svut>
+                    --verilator "${SVUT_VERILATOR}" --iverilog "${SVUT_IVERILOG}" --vvp "${SVUT_VVP}"
+                    --work "${CMAKE_CURRENT_BINARY_DIR}/w51-p07-actual")
+                set_tests_properties(p07_multiclock_actual PROPERTIES TIMEOUT 1800 FIXTURES_SETUP W51P07Actual)
+                add_test(NAME csr_behavior_classes_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/csr_behavior_actual.py" $<TARGET_FILE:svut>
+                    "${SVUT_IVERILOG}" "${SVUT_VVP}" --verilator "${SVUT_VERILATOR}" --classes-only
+                    --evidence "${CMAKE_CURRENT_BINARY_DIR}/w51-s11-class")
+                set_tests_properties(csr_behavior_classes_actual PROPERTIES TIMEOUT 1800)
+                if(UNIX AND NOT APPLE)
+                    add_test(NAME dpi_model_actual COMMAND "${Python3_EXECUTABLE}" -B
+                        "${PROJECT_SOURCE_DIR}/native/tests/dpi_model_actual.py" $<TARGET_FILE:svut>
+                        "${PROJECT_SOURCE_DIR}" "${SVUT_VERILATOR}" --evidence "${CMAKE_CURRENT_BINARY_DIR}/w51-f09" --ui-fixture "${CMAKE_CURRENT_BINARY_DIR}/f09-ui-fixture.json")
+                    set_tests_properties(dpi_model_actual PROPERTIES TIMEOUT 1800 FIXTURES_SETUP W51F09Actual)
+                    add_executable(dpi_model_proof_test native/tests/dpi_model_proof.cpp)
+                    target_link_libraries(dpi_model_proof_test PRIVATE svut_sim)
+                    add_test(NAME dpi_model_proof COMMAND dpi_model_proof_test "${CMAKE_CURRENT_BINARY_DIR}/f09-ui-fixture.json")
+                    set_tests_properties(dpi_model_proof PROPERTIES TIMEOUT 120 FIXTURES_REQUIRED W51F09Actual)
+                endif()
+                add_test(NAME scenario_events_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/scenario_events_test.py" $<TARGET_FILE:svut> "${SVUT_VERILATOR}"
+                    --evidence "${CMAKE_CURRENT_BINARY_DIR}/s05-actual-evidence" --ui-fixture "${CMAKE_CURRENT_BINARY_DIR}/s05-ui-fixture.json")
+                set_tests_properties(scenario_events_actual PROPERTIES TIMEOUT 1200 FIXTURES_SETUP W33S05Actual)
+                add_test(NAME coverage_funnel_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/coverage_funnel_actual.py" $<TARGET_FILE:svut> "${PROJECT_SOURCE_DIR}" "${SVUT_VERILATOR}"
+                    --evidence "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-evidence" --ui-fixture "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-ui-fixture.json")
+                set_tests_properties(coverage_funnel_actual PROPERTIES TIMEOUT 1200 FIXTURES_SETUP W42CoverageActual)
+                add_test(NAME coverage_funnel_extensions_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/coverage_funnel_extensions_actual.py" $<TARGET_FILE:svut>
+                    "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-ui-fixture.json" --evidence "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-extension-evidence")
+                set_tests_properties(coverage_funnel_extensions_actual PROPERTIES TIMEOUT 180 FIXTURES_REQUIRED W42CoverageActual)
+                add_test(NAME coverage_gap_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/coverage_gap_actual.py" $<TARGET_FILE:svut>
+                    "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-ui-fixture.json" --evidence "${CMAKE_CURRENT_BINARY_DIR}/w43-gap-evidence"
+                    --fixture-index "${CMAKE_CURRENT_BINARY_DIR}/w43-gap-fixture.json")
+                set_tests_properties(coverage_gap_actual PROPERTIES TIMEOUT 1200 FIXTURES_REQUIRED W42CoverageActual FIXTURES_SETUP W43GapActual)
+                add_test(NAME ai_diagnosis_actual COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/native/tests/ai_diagnosis_actual.py" $<TARGET_FILE:svut>
+                    "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-ui-fixture.json" --evidence "${CMAKE_CURRENT_BINARY_DIR}/w52-m02")
+                set_tests_properties(ai_diagnosis_actual PROPERTIES TIMEOUT 300 FIXTURES_REQUIRED W42CoverageActual)
+                if(SVUT_VERILATOR_COVERAGE)
+                    add_test(NAME ai_coverage_suggestions_actual COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/native/tests/ai_coverage_suggestions_actual.py" $<TARGET_FILE:svut>
+                        --functional-index "${CMAKE_CURRENT_BINARY_DIR}/w43-gap-fixture.json" --work "${CMAKE_CURRENT_BINARY_DIR}/w52-m04"
+                        --verilator "${SVUT_VERILATOR}" --coverage-tool "${SVUT_VERILATOR_COVERAGE}" --ui-fixture "${CMAKE_CURRENT_BINARY_DIR}/w52-m04-ui-fixture.json")
+                    set_tests_properties(ai_coverage_suggestions_actual PROPERTIES TIMEOUT 1800 FIXTURES_REQUIRED W43GapActual FIXTURES_SETUP W52M04Actual)
+                endif()
+                add_test(NAME coverage_merge_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/coverage_merge_actual.py" $<TARGET_FILE:svut>
+                    "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-ui-fixture.json" --evidence "${CMAKE_CURRENT_BINARY_DIR}/w43-merge-evidence"
+                    --full --verilator "${SVUT_VERILATOR}" --ui-fixture "${CMAKE_CURRENT_BINARY_DIR}/w43-merge-ui-fixture.json")
+                set_tests_properties(coverage_merge_actual PROPERTIES TIMEOUT 1200 FIXTURES_REQUIRED W42CoverageActual FIXTURES_SETUP W43MergeActual)
+                if(SVUT_E07_IVERILOG_NATIVE AND SVUT_E07_IVL_BASE AND SVUT_E07_VVP_NATIVE)
+                    add_test(NAME coverage_merge_adapters COMMAND "${Python3_EXECUTABLE}" -B
+                        "${PROJECT_SOURCE_DIR}/native/tests/coverage_merge_adapters.py" $<TARGET_FILE:svut>
+                        "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-ui-fixture.json" "${SVUT_E07_IVERILOG_NATIVE}"
+                        "${SVUT_E07_VVP_NATIVE}" "${SVUT_E07_IVL_BASE}" --evidence "${CMAKE_CURRENT_BINARY_DIR}/w43-merge-adapters"
+                        --fixed-evidence-root "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-fixed-evidence")
+                    set_tests_properties(coverage_merge_adapters PROPERTIES TIMEOUT 1200 FIXTURES_REQUIRED "W42CoverageActual;W42FixedCoverageActual")
+                endif()
+
+
+
+                add_test(NAME coverage_funnel_fixed_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/coverage_funnel_fixed_actual.py" $<TARGET_FILE:svut> "${PROJECT_SOURCE_DIR}" "${SVUT_VERILATOR}"
+                    --evidence "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-fixed-evidence")
+                set_tests_properties(coverage_funnel_fixed_actual PROPERTIES TIMEOUT 1200 FIXTURES_SETUP W42FixedCoverageActual)
+
+                add_test(NAME evidence_bundle_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/evidence_bundle_actual.py" $<TARGET_FILE:svut> "${SVUT_VERILATOR}"
+                    --evidence "${CMAKE_CURRENT_BINARY_DIR}/e05-actual-evidence")
+                set_tests_properties(evidence_bundle_actual PROPERTIES TIMEOUT 1200)
+                add_test(NAME scenario_shrink_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/scenario_shrink_actual.py" $<TARGET_FILE:svut> "${SVUT_VERILATOR}"
+                    --evidence "${CMAKE_CURRENT_BINARY_DIR}/r04-actual-evidence")
+                set_tests_properties(scenario_shrink_actual PROPERTIES TIMEOUT 1200 FIXTURES_SETUP W41R04Actual)
+                add_test(NAME scenario_parallel_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/scenario_parallel_test.py" $<TARGET_FILE:svut> "${SVUT_VERILATOR}"
+                    --evidence "${CMAKE_CURRENT_BINARY_DIR}/s07-actual-evidence")
+                set_tests_properties(scenario_parallel_actual PROPERTIES TIMEOUT 1200)
+                add_test(NAME timing_drag_runtime COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/timing_drag_runtime.py" $<TARGET_FILE:svut> "${SVUT_VERILATOR}"
+                    --evidence "${CMAKE_CURRENT_BINARY_DIR}/p02-runtime-evidence")
+                set_tests_properties(timing_drag_runtime PROPERTIES TIMEOUT 500)
+                add_test(NAME script_golden_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/script_golden_actual.py" $<TARGET_FILE:svut>
+                    "${PROJECT_SOURCE_DIR}" "${SVUT_VERILATOR}" --evidence "${CMAKE_CURRENT_BINARY_DIR}/f11-actual-evidence"
+                    --retain-fixture "${CMAKE_CURRENT_BINARY_DIR}/f11-ui-fixture.json")
+                set_tests_properties(script_golden_actual PROPERTIES TIMEOUT 1200 FIXTURES_SETUP W32F11Actual)
+                add_test(NAME csr_control_classes_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/csr_control_classes.py" $<TARGET_FILE:svut> "${SVUT_VERILATOR}"
+                    --evidence "${CMAKE_CURRENT_BINARY_DIR}/p09-classes-evidence")
+                set_tests_properties(csr_control_classes_actual PROPERTIES TIMEOUT 1000)
+                add_test(NAME peripheral_responders_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/p10_responders.py" $<TARGET_FILE:svut>
+                    --iverilog "${SVUT_IVERILOG}" --vvp "${SVUT_VVP}" --verilator "${SVUT_VERILATOR}"
+                    --evidence "${CMAKE_CURRENT_BINARY_DIR}/p10-actual.json")
+                set_tests_properties(peripheral_responders_actual PROPERTIES TIMEOUT 1000)
+            else()
+                add_test(NAME peripheral_responders_pure COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/p10_responders.py" $<TARGET_FILE:svut>
+                    --iverilog "${SVUT_IVERILOG}" --vvp "${SVUT_VVP}")
+                set_tests_properties(peripheral_responders_pure PROPERTIES TIMEOUT 240)
+            endif()
+            add_test(NAME mini_wave_actual_vcd COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/mini_wave_actual_vcd.py" $<TARGET_FILE:mini_wave_contract_test>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}" "${CMAKE_CURRENT_BINARY_DIR}/d10-actual-vcd")
+            set_tests_properties(mini_wave_actual_vcd PROPERTIES TIMEOUT 180)
+            add_test(NAME backend_quick_contract COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/backend_quick.py" $<TARGET_FILE:svut> "${SVUT_IVERILOG}" "${SVUT_VVP}")
+            set_tests_properties(backend_quick_contract PROPERTIES TIMEOUT 180)
+            add_test(NAME blueprint_early_contract COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/blueprint_contract.py" $<TARGET_FILE:svut>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}")
+            set_tests_properties(blueprint_early_contract PROPERTIES TIMEOUT 240)
+            if(SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0)
+                add_test(NAME blueprint_full_contract COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/blueprint_full_contract.py" $<TARGET_FILE:svut>
+                    "${SVUT_IVERILOG}" "${SVUT_VVP}")
+                set_tests_properties(blueprint_full_contract PROPERTIES TIMEOUT 300)
+            endif()
+            add_test(NAME fixed_point_contract COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/fixed_point_contract.py" $<TARGET_FILE:svut>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}")
+            set_tests_properties(fixed_point_contract PROPERTIES TIMEOUT 300)
+            add_test(NAME fixed_point_golden_binding COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/fixed_point_golden_binding.py" $<TARGET_FILE:svut>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}")
+            set_tests_properties(fixed_point_golden_binding PROPERTIES TIMEOUT 180)
+            if(SVUT_CLASS_BENCH AND SVUT_VERILATOR AND SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0)
+                add_test(NAME sva_rules_contract COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/sva_rules_contract.py" $<TARGET_FILE:svut>
+                    --verilator "${SVUT_VERILATOR}" --iverilog "${SVUT_IVERILOG}" --vvp "${SVUT_VVP}"
+                    --evidence "${CMAKE_CURRENT_BINARY_DIR}/f10-sva-contract.json")
+                set_tests_properties(sva_rules_contract PROPERTIES TIMEOUT 600)
+                add_test(NAME golden_vectors_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/golden_vectors_actual.py" $<TARGET_FILE:svut>
+                    "${PROJECT_SOURCE_DIR}" "${SVUT_VERILATOR}" --evidence "${CMAKE_CURRENT_BINARY_DIR}/f08-actual-evidence"
+                    --key-drift-probe --retain-fixture "${CMAKE_CURRENT_BINARY_DIR}/f08-ui-fixture.json")
+                set_tests_properties(golden_vectors_actual PROPERTIES TIMEOUT 1000 FIXTURES_SETUP W31F08Actual)
+                add_test(NAME golden_vectors_fixed_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/golden_vectors_fixed_actual.py" $<TARGET_FILE:svut>
+                    "${PROJECT_SOURCE_DIR}" "${SVUT_VERILATOR}" --evidence "${CMAKE_CURRENT_BINARY_DIR}/f08-fixed-evidence")
+                set_tests_properties(golden_vectors_fixed_actual PROPERTIES TIMEOUT 600)
+                add_test(NAME golden_vectors_multibeat_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/golden_vectors_multibeat_actual.py" $<TARGET_FILE:svut>
+                    "${PROJECT_SOURCE_DIR}" "${SVUT_VERILATOR}" --evidence "${CMAKE_CURRENT_BINARY_DIR}/f08-multi-evidence")
+                set_tests_properties(golden_vectors_multibeat_actual PROPERTIES TIMEOUT 600)
+            endif()
+
+            add_test(NAME p08_fourstate COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/p08_fourstate.py" $<TARGET_FILE:svut>)
+            set_tests_properties(p08_fourstate PROPERTIES TIMEOUT 120)
             set(obligation_args)
             if(SVUT_CLASS_BENCH)
                 list(APPEND obligation_args --verilator "${SVUT_VERILATOR}")
@@ -173,6 +592,10 @@ if(SVUT_GUI)
         native/gui/projects.cpp
         native/gui/group_review.cpp
         native/gui/workspace.cpp
+        native/gui/task_workspace.cpp
+        native/gui/hot_reverify.cpp
+        native/gui/blueprint_panel.cpp
+        native/gui/validation_tools_panel.cpp
         native/gui/pages/conditions.cpp
         native/gui/pages/stimulus.cpp
         native/gui/studio.cpp
@@ -183,21 +606,66 @@ if(SVUT_GUI)
         native/gui/project_io.cpp
         native/gui/review.cpp
         native/gui/diagnostics.cpp
+        native/gui/event_evidence.cpp
+        native/gui/evidence_bundle_panel.cpp
+        native/gui/scenario_coverage_panel.cpp
+        native/gui/coverage_gap_panel.cpp
+        native/gui/coverage_merge_panel.cpp
+        native/gui/multiclock_panel.cpp
+        native/gui/dpi_model_panel.cpp
+        native/gui/ai_assist_panel.cpp
+        native/gui/ai_diagnosis_panel.cpp native/gui/coverage_suggestions_panel.cpp native/gui/ai_draft_panel.cpp
+        native/gui/code_coverage_panel.cpp
+        native/gui/event_values.cpp
+        native/gui/bitfield.cpp
+        native/gui/event_timeline.cpp
+        native/gui/mini_wave.cpp native/gui/wave_jump.cpp
         native/gui/run_summary.cpp
         native/gui/run_history.cpp
+        native/gui/trust_hud.cpp
+        native/gui/wave_context.cpp
+        native/gui/backend_quick.cpp
         native/gui/reproduction.cpp
         native/gui/scenario_editor.cpp
+        native/gui/scenario_wave.cpp native/gui/parameter_sweep.cpp native/gui/sequence_shrink.cpp
+        native/gui/bulk_table.cpp
         native/gui/draft_trial_dialog.cpp
         native/gui/simulation.cpp)
     qt_add_resources(svut_desktop studio_icons
         PREFIX "/studio" BASE native/gui FILES native/gui/chevron.xpm native/gui/check.xpm)
-    target_link_libraries(svut_desktop PUBLIC svut_core Qt6::Widgets PRIVATE Qt6::Concurrent)
+    target_link_libraries(svut_desktop PUBLIC svut_sim Qt6::Widgets PRIVATE Qt6::Concurrent)
     qt_add_executable(svut_studio WIN32 native/gui/main.cpp)
     set_target_properties(svut_studio PROPERTIES OUTPUT_NAME "svut-studio")
     target_link_libraries(svut_studio PRIVATE svut_desktop)
     install(TARGETS svut_studio RUNTIME DESTINATION bin)
     if(BUILD_TESTING)
         find_package(Qt6 REQUIRED COMPONENTS Test)
+        add_executable(event_timeline_ui_test native/tests/event_timeline_ui.cpp)
+        target_link_libraries(event_timeline_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_test(NAME event_timeline_ui COMMAND event_timeline_ui_test)
+        set_tests_properties(event_timeline_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+        add_executable(event_timeline_paths_test native/tests/event_timeline_paths.cpp)
+        target_link_libraries(event_timeline_paths_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(event_timeline_paths_test svut)
+        add_test(NAME event_timeline_paths COMMAND event_timeline_paths_test $<TARGET_FILE:svut>
+            "${PROJECT_SOURCE_DIR}/examples/increment.sv")
+        set_tests_properties(event_timeline_paths PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
+        add_executable(wave_jump_ui_test native/tests/wave_jump_ui.cpp)
+        target_link_libraries(wave_jump_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_test(NAME wave_jump_ui COMMAND wave_jump_ui_test)
+        set_tests_properties(wave_jump_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
+        add_executable(w22_paths_test native/tests/w22_paths.cpp)
+        target_link_libraries(w22_paths_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(w22_paths_test svut)
+        add_test(NAME w22_paths COMMAND w22_paths_test $<TARGET_FILE:svut> "${PROJECT_SOURCE_DIR}/examples/increment.sv")
+        set_tests_properties(w22_paths PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+        add_executable(mini_wave_ui_test native/tests/mini_wave_ui.cpp)
+        target_link_libraries(mini_wave_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_test(NAME mini_wave_ui COMMAND mini_wave_ui_test)
+        set_tests_properties(mini_wave_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
+
+
+
         add_executable(case_form_test native/tests/case_form.cpp)
         target_link_libraries(case_form_test PRIVATE svut_desktop Qt6::Test)
         add_dependencies(case_form_test svut)
@@ -275,6 +743,171 @@ if(SVUT_GUI)
         add_dependencies(project_tools_test svut)
         add_test(NAME project_tools COMMAND project_tools_test "${PROJECT_SOURCE_DIR}/examples/increment.sv")
         set_tests_properties(project_tools PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
+        add_executable(project_tools_canonical_test native/tests/project_tools_canonical.cpp)
+        target_link_libraries(project_tools_canonical_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(project_tools_canonical_test svut)
+        add_test(NAME project_tools_canonical COMMAND project_tools_canonical_test)
+        set_tests_properties(project_tools_canonical PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
+        if(Python3_Interpreter_FOUND)
+            if(SVUT_E07_IVERILOG_NATIVE AND SVUT_E07_IVL_BASE AND SVUT_E07_VVP_NATIVE)
+                add_executable(parameter_sweep_ui_test native/tests/parameter_sweep_ui.cpp)
+                target_link_libraries(parameter_sweep_ui_test PRIVATE svut_desktop Qt6::Test)
+                add_dependencies(parameter_sweep_ui_test svut)
+                add_test(NAME parameter_sweep_ui COMMAND parameter_sweep_ui_test
+                    "${SVUT_E07_IVERILOG_NATIVE}" "${SVUT_E07_VVP_NATIVE}" "${SVUT_E07_IVL_BASE}")
+                set_tests_properties(parameter_sweep_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 240)
+            endif()
+            if(SVUT_CLASS_BENCH AND SVUT_VERILATOR AND SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0)
+                add_executable(sequence_shrink_ui_test native/tests/sequence_shrink_ui.cpp)
+                target_link_libraries(sequence_shrink_ui_test PRIVATE svut_desktop Qt6::Test)
+                add_dependencies(sequence_shrink_ui_test svut)
+                add_test(NAME sequence_shrink_ui COMMAND sequence_shrink_ui_test $<TARGET_FILE:svut>
+                    "${CMAKE_CURRENT_BINARY_DIR}/r04-actual-evidence/current.json")
+                set_tests_properties(sequence_shrink_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 240 FIXTURES_REQUIRED W41R04Actual)
+            endif()
+            add_executable(scenario_wave_ui_test native/tests/scenario_wave_ui.cpp)
+            target_link_libraries(scenario_wave_ui_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(scenario_wave_ui_test svut)
+            add_test(NAME scenario_wave_ui COMMAND scenario_wave_ui_test $<TARGET_FILE:svut>)
+            set_tests_properties(scenario_wave_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SVUT_S14_SHOTS=${CMAKE_CURRENT_BINARY_DIR}/s14-shots" TIMEOUT 180)
+            add_executable(scenario_wave_contract_test native/tests/scenario_wave_contract.cpp)
+            target_link_libraries(scenario_wave_contract_test PRIVATE svut_core)
+            if(SVUT_CLASS_BENCH AND SVUT_VERILATOR AND SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0)
+                add_test(NAME scenario_wave_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/scenario_wave_actual.py" $<TARGET_FILE:svut>
+                    $<TARGET_FILE:scenario_wave_contract_test> $<TARGET_FILE:scenario_wave_ui_test> "${SVUT_VERILATOR}"
+                    --evidence "${CMAKE_CURRENT_BINARY_DIR}/s14-actual-evidence")
+                set_tests_properties(scenario_wave_actual PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 600)
+            endif()
+            add_executable(bulk_table_ui_test native/tests/bulk_table_ui.cpp)
+            target_link_libraries(bulk_table_ui_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(bulk_table_ui_test svut)
+            add_test(NAME bulk_table_ui COMMAND bulk_table_ui_test $<TARGET_FILE:svut> "${CMAKE_CURRENT_BINARY_DIR}/u03-shots")
+            set_tests_properties(bulk_table_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+            add_executable(scenario_events_ui_test native/tests/scenario_events_ui.cpp)
+            target_link_libraries(scenario_events_ui_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(scenario_events_ui_test svut)
+            add_test(NAME scenario_events_ui COMMAND scenario_events_ui_test $<TARGET_FILE:svut>)
+            set_tests_properties(scenario_events_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
+            add_executable(timing_drag_ui_test native/tests/timing_drag_ui.cpp)
+            target_link_libraries(timing_drag_ui_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(timing_drag_ui_test svut)
+            add_test(NAME timing_drag_ui COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/timing_drag.py" $<TARGET_FILE:svut>
+                --ui $<TARGET_FILE:timing_drag_ui_test> --shots "${CMAKE_CURRENT_BINARY_DIR}/p02-shots")
+            set_tests_properties(timing_drag_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+            add_executable(script_golden_ui_test native/tests/script_golden_ui.cpp)
+            target_link_libraries(script_golden_ui_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(script_golden_ui_test svut)
+            add_test(NAME script_golden_ui COMMAND script_golden_ui_test $<TARGET_FILE:svut> "${Python3_EXECUTABLE}")
+            set_tests_properties(script_golden_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 240)
+            if(SVUT_CLASS_BENCH AND SVUT_VERILATOR AND SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0 AND SVUT_IVERILOG AND SVUT_VVP)
+                add_test(NAME script_golden_ui_actual COMMAND script_golden_ui_test $<TARGET_FILE:svut> "${Python3_EXECUTABLE}"
+                    --f11-fixture "${CMAKE_CURRENT_BINARY_DIR}/f11-ui-fixture.json")
+                set_tests_properties(script_golden_ui_actual PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 240 FIXTURES_REQUIRED W32F11Actual)
+            endif()
+        endif()
+        add_executable(auxiliary_ledger_test native/tests/auxiliary_ledger.cpp)
+        target_link_libraries(auxiliary_ledger_test PRIVATE svut_desktop Qt6::Test)
+        add_test(NAME auxiliary_ledger COMMAND auxiliary_ledger_test)
+        set_tests_properties(auxiliary_ledger PROPERTIES TIMEOUT 60)
+        add_executable(auxiliary_studio_test native/tests/auxiliary_studio.cpp)
+        target_link_libraries(auxiliary_studio_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(auxiliary_studio_test svut)
+        if(Python3_Interpreter_FOUND)
+            add_test(NAME auxiliary_studio COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/native/tests/auxiliary_ir_integration.py" $<TARGET_FILE:svut> $<TARGET_FILE:auxiliary_studio_test> "${CMAKE_CURRENT_BINARY_DIR}/auxiliary-studio-evidence")
+            set_tests_properties(auxiliary_studio PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
+        endif()
+        add_executable(auxiliary_form_ui_test native/tests/auxiliary_form_ui.cpp)
+        target_include_directories(auxiliary_form_ui_test PRIVATE native)
+        target_link_libraries(auxiliary_form_ui_test PRIVATE Qt6::Widgets Qt6::Test)
+        add_test(NAME auxiliary_form_ui COMMAND auxiliary_form_ui_test)
+        add_executable(burst_form_ui_test native/tests/burst_form_ui.cpp)
+        target_include_directories(burst_form_ui_test PRIVATE native)
+        target_link_libraries(burst_form_ui_test PRIVATE Qt6::Widgets Qt6::Test)
+        add_test(NAME burst_form_ui COMMAND burst_form_ui_test)
+        set_tests_properties(burst_form_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
+        add_executable(s12_studio_ui_test native/tests/s12_studio_ui.cpp)
+        target_link_libraries(s12_studio_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(s12_studio_ui_test svut)
+        add_test(NAME s12_studio_ui COMMAND s12_studio_ui_test)
+        set_tests_properties(s12_studio_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+        set_tests_properties(auxiliary_form_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+        add_executable(multiclock_ui_test native/tests/multiclock_ui.cpp)
+        target_link_libraries(multiclock_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(multiclock_ui_test svut)
+        add_executable(ai_privacy_ui_test native/tests/ai_privacy_ui.cpp)
+        target_link_libraries(ai_privacy_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(ai_privacy_ui_test svut)
+        if(Python3_Interpreter_FOUND)
+            add_test(NAME ai_privacy_actual COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/native/tests/ai_privacy_actual.py" $<TARGET_FILE:svut>
+                --evidence "${CMAKE_CURRENT_BINARY_DIR}/w52-m01" --ui-test $<TARGET_FILE:ai_privacy_ui_test>)
+            set_tests_properties(ai_privacy_actual PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 300)
+            if(UNIX AND NOT APPLE)
+                include(CheckCXXSourceCompiles)
+                check_cxx_source_compiles("#include <curl/curl.h>
+#if LIBCURL_VERSION_NUM < 0x075500
+#error legacy libcurl
+#endif
+int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
+                find_program(SVUT_OPENSSL_TOOL openssl)
+                if(SVUT_HAVE_MODERN_CURL_HEADERS AND SVUT_OPENSSL_TOOL)
+                    add_test(NAME ai_privacy_tls_actual COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/native/tests/ai_privacy_tls_actual.py" $<TARGET_FILE:svut>
+                        --evidence "${CMAKE_CURRENT_BINARY_DIR}/w52-m01-tls")
+                    set_tests_properties(ai_privacy_tls_actual PROPERTIES TIMEOUT 300)
+                endif()
+            endif()
+        endif()
+        add_executable(dpi_model_panel_ui_test native/tests/dpi_model_panel_ui.cpp)
+        target_link_libraries(dpi_model_panel_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(dpi_model_panel_ui_test svut)
+        if(SVUT_CLASS_BENCH AND SVUT_VERILATOR AND SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0 AND SVUT_IVERILOG AND SVUT_VVP)
+            add_test(NAME multiclock_ui COMMAND multiclock_ui_test "${CMAKE_CURRENT_BINARY_DIR}/w51-p07-actual")
+            set_tests_properties(multiclock_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180 FIXTURES_REQUIRED W51P07Actual)
+            if(UNIX AND NOT APPLE)
+                add_test(NAME dpi_model_panel_ui COMMAND dpi_model_panel_ui_test $<TARGET_FILE:svut> "${CMAKE_CURRENT_BINARY_DIR}/f09-ui-fixture.json")
+                set_tests_properties(dpi_model_panel_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180 FIXTURES_REQUIRED W51F09Actual)
+            endif()
+        endif()
+        add_executable(p06_form_ui_test native/tests/p06_form_ui.cpp)
+        target_link_libraries(p06_form_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(p06_form_ui_test svut)
+        add_test(NAME p06_form_ui COMMAND p06_form_ui_test $<TARGET_FILE:svut>)
+        set_tests_properties(p06_form_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
+        add_executable(p08_studio_test native/tests/p08_studio.cpp)
+        target_link_libraries(p08_studio_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(p08_studio_test svut)
+        add_test(NAME p08_studio_untagged COMMAND p08_studio_test ordered_untagged)
+        add_test(NAME p08_studio_tagged COMMAND p08_studio_test ordered_tagged)
+        set_tests_properties(p08_studio_untagged p08_studio_tagged PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
+        add_executable(event_values_ui_test native/tests/event_values_ui.cpp)
+        target_link_libraries(event_values_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_test(NAME event_values_ui COMMAND event_values_ui_test
+            "${PROJECT_SOURCE_DIR}/native/tests/fixtures/event_v2/tagged_replay.txt")
+        set_tests_properties(event_values_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+        add_executable(task_workspace_ui_test native/tests/task_workspace_ui.cpp)
+        target_link_libraries(task_workspace_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(task_workspace_ui_test svut)
+        add_test(NAME task_workspace_ui COMMAND task_workspace_ui_test "$<TARGET_FILE:svut>"
+            "${PROJECT_SOURCE_DIR}/examples/increment.sv")
+        set_tests_properties(task_workspace_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 80)
+        add_executable(bitfield_ui_test native/tests/bitfield_ui.cpp)
+        target_link_libraries(bitfield_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(bitfield_ui_test svut)
+        add_test(NAME bitfield_ui COMMAND bitfield_ui_test "$<TARGET_FILE:svut>"
+            "${PROJECT_SOURCE_DIR}/native/tests/fixtures/event_v2/tagged_replay.txt")
+        set_tests_properties(bitfield_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
+        if(UNIX AND Python3_Interpreter_FOUND)
+            add_executable(e01_ledger_probe native/tests/e01/ledger_probe.cpp)
+            target_compile_definitions(e01_ledger_probe PRIVATE SVUT_QA_RESULT=1)
+            target_link_libraries(e01_ledger_probe PRIVATE svut_desktop)
+            add_executable(e01_contradiction_probe native/tests/e01/contradiction_probe.cpp)
+            target_link_libraries(e01_contradiction_probe PRIVATE svut_desktop)
+            add_test(NAME e01_entry_parity COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/e01/entry.py" $<TARGET_FILE:svut>
+                $<TARGET_FILE:e01_ledger_probe> $<TARGET_FILE:e01_contradiction_probe>)
+            set_tests_properties(e01_entry_parity PROPERTIES TIMEOUT 180)
+        endif()
         add_executable(run_summary_test native/tests/run_summary.cpp)
         target_link_libraries(run_summary_test PRIVATE svut_desktop)
         add_test(NAME run_summary COMMAND run_summary_test)
@@ -294,16 +927,175 @@ if(SVUT_GUI)
         add_dependencies(scenario_editor_test svut)
         add_test(NAME scenario_editor COMMAND scenario_editor_test $<TARGET_FILE:svut> "${PROJECT_SOURCE_DIR}")
         set_tests_properties(scenario_editor PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
+        add_executable(generic_scenario_editor_test native/tests/generic_scenario_editor.cpp)
+        target_link_libraries(generic_scenario_editor_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(generic_scenario_editor_test svut)
+        add_test(NAME generic_scenario_editor COMMAND generic_scenario_editor_test $<TARGET_FILE:svut>)
+        set_tests_properties(generic_scenario_editor PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+        if(UNIX AND SVUT_IVERILOG AND SVUT_VVP)
+            add_executable(hot_reverify_test native/tests/hot_reverify.cpp)
+            target_link_libraries(hot_reverify_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(hot_reverify_test svut)
+            add_test(NAME hot_reverify COMMAND hot_reverify_test $<TARGET_FILE:svut>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}")
+            set_tests_properties(hot_reverify PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+        endif()
+        if(SVUT_IVERILOG AND SVUT_VVP)
+            add_executable(blueprint_early_ui_test native/tests/blueprint_ui.cpp)
+            target_link_libraries(blueprint_early_ui_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(blueprint_early_ui_test svut)
+            add_test(NAME blueprint_early_ui COMMAND blueprint_early_ui_test "${SVUT_IVERILOG}" "${SVUT_VVP}")
+            set_tests_properties(blueprint_early_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 240)
+            add_executable(validation_tools_ui_test native/tests/validation_tools_ui.cpp)
+            target_link_libraries(validation_tools_ui_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(validation_tools_ui_test svut)
+            add_test(NAME validation_tools_ui COMMAND validation_tools_ui_test $<TARGET_FILE:svut>)
+            set_tests_properties(validation_tools_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+            if(SVUT_CLASS_BENCH AND SVUT_VERILATOR AND SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0)
+                add_test(NAME validation_tools_ui_actual_s05 COMMAND validation_tools_ui_test $<TARGET_FILE:svut>
+                    --s05-fixture "${CMAKE_CURRENT_BINARY_DIR}/s05-ui-fixture.json")
+                set_tests_properties(validation_tools_ui_actual_s05 PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+                    TIMEOUT 120 FIXTURES_REQUIRED W33S05Actual)
+                add_test(NAME validation_tools_ui_actual_f08 COMMAND validation_tools_ui_test $<TARGET_FILE:svut>
+                    --f08-fixture "${CMAKE_CURRENT_BINARY_DIR}/f08-ui-fixture.json")
+                set_tests_properties(validation_tools_ui_actual_f08 PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+                    TIMEOUT 120 FIXTURES_REQUIRED W31F08Actual)
+            endif()
+        endif()
         if(Python3_Interpreter_FOUND AND SVUT_IVERILOG AND SVUT_VVP)
+            add_executable(backend_quick_ui_test native/tests/backend_quick_ui.cpp)
+            target_link_libraries(backend_quick_ui_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(backend_quick_ui_test svut)
+            add_test(NAME backend_quick_ui COMMAND backend_quick_ui_test $<TARGET_FILE:svut>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv")
+            set_tests_properties(backend_quick_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180)
+            add_test(NAME backend_quick_studio_parity COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/backend_quick.py" $<TARGET_FILE:svut>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}" $<TARGET_FILE:svut_studio>)
+            set_tests_properties(backend_quick_studio_parity PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180)
             add_test(NAME editor_replay COMMAND "${Python3_EXECUTABLE}" -B
                 "${PROJECT_SOURCE_DIR}/native/tests/editor_replay.py" $<TARGET_FILE:scenario_editor_test>
                 $<TARGET_FILE:svut> "${SVUT_IVERILOG}" "${SVUT_VVP}")
             set_tests_properties(editor_replay PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
         endif()
+        if(Python3_Interpreter_FOUND)
+            add_test(NAME project_ir_studio COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/project_ir.py" $<TARGET_FILE:svut>
+                "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv" --studio $<TARGET_FILE:svut_studio>
+                --group-probe $<TARGET_FILE:group_graph_probe>)
+            set_tests_properties(project_ir_studio PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+        endif()
+        add_executable(project_ir_timing_ui_test native/tests/project_ir_timing_ui.cpp)
+        target_link_libraries(project_ir_timing_ui_test PRIVATE svut_desktop Qt6::Test)
+        if(Python3_Interpreter_FOUND AND SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0)
+            add_test(NAME project_ir_formal_ui COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/project_ir_formal.py" $<TARGET_FILE:svut>
+                --studio $<TARGET_FILE:svut_studio> --timing-probe $<TARGET_FILE:project_ir_timing_ui_test>
+                --evidence "${CMAKE_CURRENT_BINARY_DIR}/e06-formal-ui.json"
+                --screenshot "${CMAKE_CURRENT_BINARY_DIR}/e06-timing.png")
+            set_tests_properties(project_ir_formal_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+        endif()
         add_executable(timing_preview_test native/tests/timing_preview.cpp)
         target_link_libraries(timing_preview_test PRIVATE svut_desktop Qt6::Test)
         add_test(NAME timing_preview COMMAND timing_preview_test)
         set_tests_properties(timing_preview PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 20)
+        if(UNIX)
+            add_executable(triage_studio_test native/tests/triage_ui.cpp)
+            target_link_libraries(triage_studio_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(triage_studio_test svut)
+            foreach(scene sparse large)
+                add_test(NAME triage_studio_${scene} COMMAND triage_studio_test $<TARGET_FILE:svut>
+                    "${PROJECT_SOURCE_DIR}/examples/increment.sv" ${scene})
+                set_tests_properties(triage_studio_${scene} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 1000)
+            endforeach()
+        endif()
+        if(UNIX AND Python3_Interpreter_FOUND)
+            add_executable(evidence_bundle_panel_test native/tests/evidence_bundle_panel.cpp)
+            target_link_libraries(evidence_bundle_panel_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(evidence_bundle_panel_test svut)
+            add_test(NAME evidence_bundle_panel COMMAND evidence_bundle_panel_test $<TARGET_FILE:svut> "${Python3_EXECUTABLE}")
+            set_tests_properties(evidence_bundle_panel PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+        endif()
+        add_executable(code_coverage_ui_test native/tests/code_coverage_ui.cpp)
+        target_link_libraries(code_coverage_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(code_coverage_ui_test svut)
+        add_test(NAME code_coverage_ui COMMAND code_coverage_ui_test)
+        set_tests_properties(code_coverage_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+        add_executable(u02_screen_probe native/tests/u02_screen_probe.cpp)
+        target_link_libraries(u02_screen_probe PRIVATE Qt6::Widgets Qt6::Test)
+        add_executable(u02_responsive_actual_test native/tests/u02_responsive_actual.cpp)
+        target_link_libraries(u02_responsive_actual_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(u02_responsive_actual_test svut)
+        if(UNIX AND SVUT_CLASS_BENCH AND SVUT_VERILATOR AND SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0 AND SVUT_IVERILOG AND SVUT_VVP)
+            add_test(NAME u02_matrix_actual COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/u02_matrix.py" --probe $<TARGET_FILE:u02_screen_probe>
+                --studio-test $<TARGET_FILE:u02_responsive_actual_test> --cli $<TARGET_FILE:svut>
+                --fixture "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-ui-fixture.json"
+                --evidence "${CMAKE_CURRENT_BINARY_DIR}/u02-matrix-evidence")
+            set_tests_properties(u02_matrix_actual PROPERTIES TIMEOUT 1800 FIXTURES_REQUIRED W42CoverageActual)
+        endif()
+
+        add_executable(scenario_coverage_panel_test native/tests/scenario_coverage_panel.cpp)
+        target_link_libraries(scenario_coverage_panel_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(scenario_coverage_panel_test svut)
+        add_executable(ai_draft_panel_test native/tests/ai_draft_panel.cpp)
+        target_link_libraries(ai_draft_panel_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(ai_draft_panel_test svut)
+        set(SVUT_TEST_PYSLANG_DIR "" CACHE PATH "Explicit trusted host pyslang package root for M03 tests")
+        if(Python3_Interpreter_FOUND AND SVUT_IVERILOG AND SVUT_VVP AND EXISTS "${SVUT_TEST_PYSLANG_DIR}/pyslang")
+            add_test(NAME ai_draft_actual COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/native/tests/ai_draft_actual.py" $<TARGET_FILE:svut>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}" --python "${Python3_EXECUTABLE}" --pyslang-dir "${SVUT_TEST_PYSLANG_DIR}"
+                --evidence "${CMAKE_CURRENT_BINARY_DIR}/w52-m03" --ui-fixture "${CMAKE_CURRENT_BINARY_DIR}/w52-m03-ui-fixture.json")
+            set_tests_properties(ai_draft_actual PROPERTIES TIMEOUT 600 FIXTURES_SETUP W52M03Actual)
+            add_test(NAME ai_draft_panel COMMAND ai_draft_panel_test $<TARGET_FILE:svut> "${CMAKE_CURRENT_BINARY_DIR}/w52-m03-ui-fixture.json")
+            set_tests_properties(ai_draft_panel PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 300 FIXTURES_REQUIRED W52M03Actual)
+        endif()
+        add_executable(ai_diagnosis_panel_test native/tests/ai_diagnosis_panel.cpp)
+        target_link_libraries(ai_diagnosis_panel_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(ai_diagnosis_panel_test svut)
+        add_executable(ai_coverage_suggestions_ui_test native/tests/ai_coverage_suggestions_ui.cpp)
+        target_link_libraries(ai_coverage_suggestions_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(ai_coverage_suggestions_ui_test svut)
+        if(SVUT_CLASS_BENCH AND SVUT_VERILATOR AND SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0 AND SVUT_IVERILOG AND SVUT_VVP)
+            add_test(NAME ai_diagnosis_panel COMMAND ai_diagnosis_panel_test $<TARGET_FILE:svut> "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-ui-fixture.json")
+            set_tests_properties(ai_diagnosis_panel PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180 FIXTURES_REQUIRED W42CoverageActual)
+            if(SVUT_VERILATOR_COVERAGE)
+                add_test(NAME ai_coverage_suggestions_ui COMMAND ai_coverage_suggestions_ui_test "${CMAKE_CURRENT_BINARY_DIR}/w52-m04-ui-fixture.json")
+                set_tests_properties(ai_coverage_suggestions_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180 FIXTURES_REQUIRED W52M04Actual)
+            endif()
+        endif()
+        add_executable(coverage_gap_panel_test native/tests/coverage_gap_panel_ui.cpp)
+        target_link_libraries(coverage_gap_panel_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(coverage_gap_panel_test svut)
+        add_executable(coverage_merge_ui_test native/tests/coverage_merge_ui.cpp)
+        target_link_libraries(coverage_merge_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(coverage_merge_ui_test svut)
+
+        if(SVUT_CLASS_BENCH AND SVUT_VERILATOR AND SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0 AND SVUT_IVERILOG AND SVUT_VVP)
+            add_test(NAME coverage_gap_panel COMMAND coverage_gap_panel_test $<TARGET_FILE:svut>
+                "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-ui-fixture.json")
+            set_tests_properties(coverage_gap_panel PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180 FIXTURES_REQUIRED W42CoverageActual)
+            add_test(NAME coverage_merge_ui COMMAND coverage_merge_ui_test $<TARGET_FILE:svut>
+                "${CMAKE_CURRENT_BINARY_DIR}/w43-merge-ui-fixture.json")
+            set_tests_properties(coverage_merge_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180 FIXTURES_REQUIRED W43MergeActual)
+
+        endif()
+
+        if(SVUT_CLASS_BENCH AND SVUT_VERILATOR AND SVUT_PROJECT_IR_SLANG_RESULT EQUAL 0 AND SVUT_IVERILOG AND SVUT_VVP)
+            add_test(NAME scenario_coverage_panel COMMAND scenario_coverage_panel_test $<TARGET_FILE:svut>
+                "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-ui-fixture.json")
+            set_tests_properties(scenario_coverage_panel PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180 FIXTURES_REQUIRED W42CoverageActual)
+            if(UNIX)
+                add_executable(coverage_workspace_navigation_test native/tests/coverage_workspace_navigation.cpp)
+                target_link_libraries(coverage_workspace_navigation_test PRIVATE svut_desktop Qt6::Test)
+                add_dependencies(coverage_workspace_navigation_test svut)
+                add_test(NAME coverage_workspace_navigation COMMAND coverage_workspace_navigation_test $<TARGET_FILE:svut>
+                    "${CMAKE_CURRENT_BINARY_DIR}/w42-coverage-ui-fixture.json")
+                set_tests_properties(coverage_workspace_navigation PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180 FIXTURES_REQUIRED W42CoverageActual)
+            endif()
+
+        endif()
+
         add_executable(run_history_ui_test native/tests/run_history_ui.cpp)
         target_link_libraries(run_history_ui_test PRIVATE svut_desktop Qt6::Test)
         add_dependencies(run_history_ui_test svut)
@@ -336,6 +1128,11 @@ if(SVUT_GUI)
         add_test(NAME desktop COMMAND desktop_test $<TARGET_FILE:svut>
             "${PROJECT_SOURCE_DIR}/examples/increment.sv")
         if(UNIX)
+            add_executable(trust_hud_test native/tests/trust_hud.cpp)
+            target_link_libraries(trust_hud_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(trust_hud_test svut)
+            add_test(NAME trust_hud COMMAND trust_hud_test $<TARGET_FILE:svut> "${PROJECT_SOURCE_DIR}/examples/increment.sv")
+            set_tests_properties(trust_hud PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180)
             add_executable(simulation_gui_test native/tests/simulation_gui.cpp)
             target_link_libraries(simulation_gui_test PRIVATE svut_desktop Qt6::Test)
             add_dependencies(simulation_gui_test svut)
@@ -363,4 +1160,8 @@ if(SVUT_GUI)
             "${PROJECT_SOURCE_DIR}/examples/increment.sv" --rm-identity)
         set_tests_properties(desktop rm_identity PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
     endif()
+endif()
+
+if(BUILD_TESTING)
+    include(cmake/TestLayers.cmake)
 endif()

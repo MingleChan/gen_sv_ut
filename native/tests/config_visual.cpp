@@ -136,6 +136,12 @@ int main(int argc,char** argv) {
         CHECK(QTest::qWaitFor([&]{return split->orientation()==Qt::Vertical && split->handle(1)->isVisible();},1000));
         auto* handle=split->handle(1);
         const auto anchor=handle->rect().center();
+        if(!handle->visibleRegion().contains(anchor)) {
+            qInfo()<<"S5 clipped narrow divider"<<window.size()<<"split"<<split->size()<<split->sizes()
+                   <<"handle"<<handle->geometry()<<handle->mapTo(&window,QPoint())<<handle->visibleRegion()
+                   <<"anchor"<<anchor;
+            window.grab().save(QDir(output).filePath(QString("S5-stimulus-%1-narrow-clipped.png").arg(stressRows)));
+        }
         CHECK(handle->visibleRegion().contains(anchor));
         const auto before=split->sizes();
         const auto at=handle->mapToGlobal(anchor);

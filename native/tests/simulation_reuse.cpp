@@ -61,7 +61,7 @@ void exercise(QDialog* panel, const QString& project,const QString& rtl) {
     run("sim",true);
     panel->findChild<QLineEdit*>("seed")->setText("47");
     run("sim",false);
-    require(output->toPlainText().contains("$ make sim MODE=normal TC=tc_sanity SEED=47"),"runtime options");
+    require(output->toPlainText().contains("SEED=47") && output->toPlainText().contains("[SVUT_CACHE_V1]"),"runtime options and actual native verdict");
     run("all",false);
     replace(rtl,"din +","din -");
     run("sim",true);
@@ -173,12 +173,21 @@ void exerciseStrictPage(const QString& project) {
         require(actual==expectedBuilds,QString("%1: builds=%2 expected=%3\n%4")
             .arg(label).arg(actual).arg(expectedBuilds).arg(output->toPlainText()));
     };
+    auto actualHit=[&]{
+        require(output->toPlainText().contains("[SVUT_CACHE_V1]")&&output->toPlainText().contains("\"decision\":\"HIT\""),"actual native HIT required");
+        auto* label=page->findChild<QLabel*>("cacheReceiptSummary");
+        auto* copy=page->findChild<QPushButton*>("cacheReceiptCopy");
+        require(label&&copy&&label->text().contains("HIT")&&copy->isEnabled(),"actual receipt must appear in Run UI");
+        copy->click();auto j=QJsonDocument::fromJson(QApplication::clipboard()->text().toUtf8()).object();
+        require(j.value("schema")=="svut.cache.decision.v1"&&j.value("decision")=="HIT"&&
+            j.value("inspection_only")==false&&j.value("differences").toArray().isEmpty(),"actual immutable full cache diff receipt");
+    };
     int builds=lines("builds");
     // 1. Fresh Makefile.tpl: consecutive normal/debug/coverage single simulations & regressions must NEVER recompile.
     runStrict("all","normal",builds,"normal-1");
-    require(output->toPlainText().contains("$ make sim "),"normal-1 must skip comp and run make sim:\n"+output->toPlainText());
+    actualHit();
     runStrict("all","normal",builds,"normal-2");
-    require(output->toPlainText().contains("$ make sim "),"normal-2 must skip comp and run make sim");
+    actualHit();
     // Even after a simulation failure, next normal simulation must not recompile.
     write(sim+"sim_fail","1");
     runStrict("all","normal",builds,"normal-after-fail-1");
@@ -188,7 +197,7 @@ void exerciseStrictPage(const QString& project) {
     ++builds;
     runStrict("all","debug",builds,"debug-1");
     runStrict("all","debug",builds,"debug-2");
-    require(output->toPlainText().contains("$ make sim "),"debug-2 must skip comp and run make sim");
+    actualHit();
     {
         const auto hist=svut::desktop::readRunHistory(project,4);
         require(hist.entries.size()>=2,"expected history records for debug-1 and debug-2");
@@ -204,12 +213,12 @@ void exerciseStrictPage(const QString& project) {
     ++builds;
     runStrict("all","coverage",builds,"cov-1");
     runStrict("all","coverage",builds,"cov-2");
-    require(output->toPlainText().contains("$ make sim "),"cov-2 must skip comp and run make sim");
+    actualHit();
     // Consecutive regressions (default COV=1, WAVE=0): reuses coverage build (0 compile!) and passes SKIP_COMP=1!
     runStrict("regress","normal",builds,"regress-1");
-    require(output->toPlainText().contains("SKIP_COMP=1"),"regress-1 must pass SKIP_COMP=1");
+    actualHit();
     runStrict("regress","normal",builds,"regress-2");
-    require(output->toPlainText().contains("SKIP_COMP=1"),"regress-2 must pass SKIP_COMP=1");
+    actualHit();
 
     // 2. Simulate GUI restart (brand new RunRecord & createRunPage with empty in-memory proof): 0 recompiles!
     {
@@ -237,12 +246,12 @@ void exerciseStrictPage(const QString& project) {
         fMode->setCurrentText("coverage");
         fStart->click();
         require(QTest::qWaitFor([&]{ return fStart->isEnabled(); },10000),"fresh restart sim timeout");
-        require(lines("builds")==builds && fOut->toPlainText().contains("$ make sim "),
+        require(lines("builds")==builds && fOut->toPlainText().contains("\"decision\":\"HIT\""),
                 "GUI restart single sim must reuse .uvs-key with 0 recompiles");
         fTarget->setCurrentText("regress");
         fStart->click();
         require(QTest::qWaitFor([&]{ return fStart->isEnabled(); },10000),"fresh restart regress timeout");
-        require(lines("builds")==builds && fOut->toPlainText().contains("SKIP_COMP=1"),
+        require(lines("builds")==builds && fOut->toPlainText().contains("\"decision\":\"HIT\""),
                 "GUI restart regress must reuse .uvs-key with 0 recompiles");
     }
 
@@ -268,11 +277,11 @@ void exerciseStrictPage(const QString& project) {
     ++builds;
     runStrict("all","normal",builds,"custom-rtl-normal-1");
     runStrict("all","normal",builds,"custom-rtl-normal-2");
-    require(output->toPlainText().contains("$ make sim "),"custom-rtl-normal-2 must skip comp");
+    actualHit();
     ++builds; // switch from COV=0 to REGRESS_COV=1
     runStrict("regress","normal",builds,"custom-rtl-regress-1");
     runStrict("regress","normal",builds,"custom-rtl-regress-2");
-    require(output->toPlainText().contains("SKIP_COMP=1"),"custom-rtl-regress-2 must skip comp");
+    actualHit();
     // Modifying DPI C source or -y library file MUST trigger 1 recompile, then 0 on next run.
     write(project+"/tb/dpi_ref.c","int dpi_ref(void) { return 1; }\n");
     ++builds;
@@ -285,7 +294,8 @@ void exerciseStrictPage(const QString& project) {
     write(project+"/rtl/rtl.f",origRtlf);
 
     // 4. Legacy pre-380fbd8 Makefile (has fast00 branch that deletes .uvs-key and invokes $(UVS) directly, NO SKIP_COMP):
-    //    Consecutive single sims AND consecutive regressions MUST STILL NOT recompile on the 2nd run!
+    //    Direct legacy compiler cannot prove E02's native build manifest. Preserve
+    //    the full top-level path and rebuild instead of issuing a synthetic hit.
     auto legacyMf=origMf;
     // Remove SKIP_COMP guards and restore pre-380fbd8 comp rule (fast00 vs else rm -f .uvs-key; $(UVS) $(COMP_OPTS)).
     const auto allIdx=legacyMf.indexOf("ifeq ($(SKIP_COMP), 1)");
@@ -316,20 +326,25 @@ void exerciseStrictPage(const QString& project) {
         "endif\n";
     legacyMf.replace(compStart,runAlias-compStart,oldComp);
     require(!legacyMf.contains("SKIP_COMP") && legacyMf.contains("fast00"),"legacy Makefile constructed");
+    // An arbitrary legacy top-level regression hook cannot be bypassed by
+    // a GUI cache shortcut. It must execute even when the inputs repeat.
+    legacyMf.replace("regress:\n","regress:\n\t@echo top-level >> legacy-hooks\n");
     write(sim+"Makefile",legacyMf);
     QFile::remove(sim+".uvs-key");
     ++builds;
     runStrict("all","normal",builds,"legacy-normal-1");
+    ++builds;
     runStrict("all","normal",builds,"legacy-normal-2");
-    require(output->toPlainText().contains("$ make sim "),"legacy-normal-2 must skip comp");
     ++builds;
     runStrict("all","debug",builds,"legacy-debug-1");
+    ++builds;
     runStrict("all","debug",builds,"legacy-debug-2");
-    require(output->toPlainText().contains("$ make sim "),"legacy-debug-2 must skip comp");
     ++builds;
     runStrict("regress","normal",builds,"legacy-regress-1");
+    ++builds;
     runStrict("regress","normal",builds,"legacy-regress-2");
-    require(!output->toPlainText().contains("make comp"),"legacy-regress-2 must skip comp");
+    require(!output->toPlainText().contains("\"decision\":\"HIT\""),"legacy raw compiler must not fabricate native hit");
+    require(lines("legacy-hooks")==2,"E02 legacy custom top-level hook must run on BOTH cold and warm regression");
     // Restore original Makefile.
     write(sim+"Makefile",origMf);
 }
@@ -387,8 +402,8 @@ if [ -f sim_fail ]; then
     [ -n "\$log" ] && echo '[TB_TOP] SIMULATION FAIL' > "\$log"
     exit 1
 fi
-[ -n "\$log" ] && echo '[TB_TOP] SIMULATION PASS  | DUT: increment' > "\$log"
-echo '[TB_TOP] SIMULATION PASS  | DUT: increment'
+[ -n "\$log" ] && printf '%s\n' '[SVUT_FIELD_V1] CH=default FIELD=y REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0' '[SVUT_FIELDS_END_V1] COUNT=1' '[TB_TOP] SIMULATION PASS  | DUT: increment | TIME: 100' > "\$log"
+printf '%s\n' '[SVUT_FIELD_V1] CH=default FIELD=y REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0' '[SVUT_FIELDS_END_V1] COUNT=1' '[TB_TOP] SIMULATION PASS  | DUT: increment | TIME: 100'
 SIM
 chmod +x uvsim
 )sh",true);

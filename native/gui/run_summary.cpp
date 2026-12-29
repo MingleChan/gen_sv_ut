@@ -27,12 +27,21 @@ TaskCounter counter(TaskState state) {
     return {&RunCounts::unknown,false};
 }
 
+judge::Execution executionFor(ProcessDisposition d) {
+    switch(d) {
+    case ProcessDisposition::Pending:return judge::Execution::Running;
+    case ProcessDisposition::Success:return judge::Execution::Success;
+    case ProcessDisposition::Nonzero:return judge::Execution::Failed;
+    case ProcessDisposition::Stopped:return judge::Execution::Cancelled;
+    default:return judge::Execution::ToolError;
+    }
+}
 TaskState readVerdict(QStringView text) {
     if (text==u"PASS") return TaskState::Passed;
     if (text==u"FAIL") return TaskState::Failed;
     if (text==u"ERROR") return TaskState::Error;
     if (text==u"TIMEOUT") return TaskState::Timeout;
-    if (text==u"UNCHECKED") return TaskState::Unchecked;
+    if (text==u"UNCHECKED" || text==u"SMOKE_PASS") return TaskState::Unchecked;
     return TaskState::Unknown;
 }
 }
@@ -101,13 +110,18 @@ void RunLedger::begin(RunRequest request) {
         if (frozen.kind!=RunKind::Tool && !frozen.testcase.isEmpty() && frozen.testcase!="all")
             frozen.pairs.append({frozen.testcase,frozen.seed});
     }
+    if ((frozen.kind==RunKind::Single || frozen.kind==RunKind::Replay) &&
+        !frozen.runId.isEmpty() && !frozen.testcase.isEmpty()) {
+        frozen.auditContext.expected_event_run=frozen.runId.toStdString();
+        frozen.auditContext.expected_event_task=(frozen.testcase+"_"+(frozen.seed.isEmpty()?QString("rand"):frozen.seed)).toStdString();
+    }
     const auto pairs=std::exchange(frozen.pairs,{});
     for (const auto& pair:pairs) {
         if (index.contains(pair)) continue;
         const int i=int(value.tasks.size());
         frozen.pairs.append(pair);
         index.insert(pair,i);
-        value.tasks.append({pair});
+        value.tasks.append({pair,TaskState::Queued,false,0,{}});
     }
     value.counts.tasks=value.counts.queued=int(value.tasks.size());
     value.counts.collected=frozen.kind==RunKind::Regression && value.counts.tasks>0;
@@ -126,6 +140,7 @@ void RunLedger::beginSegment(bool collectsSimulation,bool combinedCompile) {
     }
     // The standard compile subprocess is always a separate false segment.
     // A new actual simulation segment supersedes any earlier partial attempt.
+    reader={};
     passMarkers=0;
     singleError=singleFailed=singleTimeout=singleUnchecked=false;
 }
@@ -148,10 +163,14 @@ void RunLedger::terminal(int id,TaskState state,quint8 source) {
     auto& evidence=terminals[id];
     evidence|=bit;
     task.evidenceSources|=source;
-    change(id,evidence==bit?state:TaskState::Conflict);
+    // Transport PASS is provisional in production until the individual
+    // raw audit + stored execution context has been checked.
+    const auto visible=value.request.requireAudit && value.request.kind==RunKind::Regression &&
+        state==TaskState::Passed ? TaskState::Unchecked:state;
+    change(id,evidence==bit?visible:TaskState::Conflict);
 }
 
-void RunLedger::observeLine(QStringView line) {
+void RunLedger::observeLine(QStringView line,QStringView rawAudit) {
     auto reMatchView=[](const QRegularExpression& re,QStringView view){
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
         return re.matchView(view);
@@ -159,12 +178,17 @@ void RunLedger::observeLine(QStringView line) {
         return re.match(view);
 #endif
     };
-    if (!active() || !collects || finished || line.isEmpty()) return;
+    if (!active() || !collects || finished) return;
+    if (line.isEmpty()) {
+        if(value.request.requireAudit && (value.request.kind==RunKind::Single || value.request.kind==RunKind::Replay))
+            reader.line(rawAudit.toString().toUtf8().toStdString());
+        return;
+    }
     if (line.back()==u'\r') line.chop(1); // Windows line endings, not interior whitespace
     constexpr auto eventPrefix=u"[SVUT_RUN_V1] ";
     if (value.request.kind==RunKind::Regression) {
-        static const QRegularExpression event(R"(\A\[SVUT_RUN_V1\] ([0-9a-f-]{36}) (START|END) ([A-Za-z_][A-Za-z0-9_]*) ([0-9]+)(?: (PASS|FAIL|ERROR|TIMEOUT|UNCHECKED))?\z)");
-        static const QRegularExpression result(R"(\A\s*([A-Za-z_][A-Za-z0-9_]*)\s+SEED=(\d+)\s*:\s*(PASS|FAIL|ERROR|TIMEOUT|UNCHECKED)\s*\z)");
+        static const QRegularExpression event(R"(\A\[SVUT_RUN_V1\] ([0-9a-f-]{36}) (START|END) ([A-Za-z_][A-Za-z0-9_]*) ([0-9]+)(?: (PASS|FAIL|ERROR|TIMEOUT|UNCHECKED|SMOKE_PASS))?\z)");
+        static const QRegularExpression result(R"(\A\s*([A-Za-z_][A-Za-z0-9_]*)\s+SEED=(\d+)\s*:\s*(PASS|FAIL|ERROR|TIMEOUT|UNCHECKED|SMOKE_PASS)\s*\z)");
         if (line.startsWith(eventPrefix)) {
             if (line.mid(14,36)!=value.request.runId) return;
             const auto match=reMatchView(event,line);
@@ -195,6 +219,7 @@ void RunLedger::observeLine(QStringView line) {
         return;
     }
     if (value.request.kind==RunKind::Tool) return;
+    if (value.request.requireAudit) reader.line((rawAudit.isEmpty()?line:rawAudit).toString().toUtf8().toStdString());
 
     static const QRegularExpression pass(R"(\A\s*\[TB_TOP\] SIMULATION PASS +\|)");
     constexpr QStringView passToken=u"[TB_TOP] SIMULATION PASS";
@@ -236,12 +261,25 @@ void RunLedger::observeLine(QStringView line) {
 }
 
 bool RunLedger::singleConfirmedPass() const {
+    if(value.request.requireAudit) {
+        auto copy=reader;
+        auto ctx=value.request.auditContext;
+        ctx.execution=judge::Execution::Success;
+        const auto out=judge::evaluate(copy.finish(),ctx);
+        return value.request.testcase!="all" && !protocolDefect && !earlyPhaseError && !singleError &&
+               !singleFailed && !singleTimeout && (out.formal_pass() || out.smoke_pass());
+    }
     return (value.request.kind==RunKind::Single || value.request.kind==RunKind::Replay) &&
         passMarkers==1 && !singleError && !earlyPhaseError && !singleFailed && !singleTimeout && !singleUnchecked;
 }
 
 bool RunLedger::hasTerminalFailure() const {
-    return value.counts.unpassed>0 || value.counts.unknown>0 ||
+    if(value.request.requireAudit && value.request.kind!=RunKind::Regression) {
+        auto copy=reader;
+        auto out=copy.finish();
+        if(out.verdict=="FAIL" || out.verdict=="INVALID") return true;
+    }
+    return (value.request.requireAudit && value.request.kind==RunKind::Regression?false:value.counts.unpassed>0) || value.counts.unknown>0 ||
         singleError || singleFailed || singleTimeout || singleUnchecked;
 }
 
@@ -269,6 +307,23 @@ void RunLedger::finish(ProcessDisposition disposition,QString reason,qint64 elap
         }
         return;
     }
+    if (value.request.requireAudit) {
+        auto ctx=value.request.auditContext;
+        ctx.execution=executionFor(disposition);
+        if(protocolDefect) reader.defect();
+        auto evidence=reader.finish();
+        if(value.request.testcase=="all" && evidence.verdict=="COMPLETE") {
+            evidence.verdict="UNVERIFIED";evidence.reason="unattributed multi-testcase evidence";
+        }
+        if (disposition==ProcessDisposition::CompileFailed || disposition==ProcessDisposition::LaunchFailed ||
+            earlyPhaseError) ctx.execution=judge::Execution::ToolError;
+        else if (singleError && evidence.verdict!="FAIL" && evidence.verdict!="INVALID")
+            ctx.execution=judge::Execution::ToolError;
+        auto out=judge::evaluate(evidence,ctx);
+        value.judgment=out;
+        if(value.tasks.size()==1) setJudgment(0,std::move(out));
+        return;
+    }
     if (value.tasks.size()!=1) return;
     auto result=TaskState::Unknown;
     if (disposition==ProcessDisposition::Stopped)
@@ -293,6 +348,59 @@ void RunLedger::finish(ProcessDisposition disposition,QString reason,qint64 elap
         if (!value.reason.isEmpty()) value.reason+=" · ";
         value.reason+=note;
     }
+}
+
+void RunLedger::setJudgment(int id,judge::Outcome out) {
+    auto& task=value.tasks[id];
+    auto state=readVerdict(QString::fromStdString(out.status()));
+    if(out.context.execution==judge::Execution::Cancelled)
+        state=task.started?TaskState::Stopped:TaskState::Unknown;
+    else if(value.process==ProcessDisposition::CompileFailed || value.process==ProcessDisposition::LaunchFailed)
+        state=TaskState::Unknown;
+    task.judgment=std::move(out);
+    change(id,state);
+    changed.insert(id);
+    value.counts.collected=state!=TaskState::Unknown;
+}
+void RunLedger::applySingleAudit(const audit::Result& raw,bool stale) {
+    if(!value.request.requireAudit || !value.judgment || value.request.kind==RunKind::Regression) return;
+    auto previous=*value.judgment;
+    auto out=judge::evaluate(raw,previous.context);
+    // Same-task contradictory evidence must never turn negative into a PASS.
+    if(previous.audit=="INVALID" || previous.audit=="FAIL" ||
+       previous.context.execution!=judge::Execution::Success) {
+        if(out.audit!="INVALID" || previous.audit=="INVALID") out=previous;
+    } else if(raw.verdict=="UNVERIFIED" && raw.reason=="cannot read simulation log") {
+        out=previous; // The complete observed stream is also primary evidence.
+    } else if(previous.audit=="INCOMPLETE" && out.audit=="COMPLETE") out=previous;
+    if(stale) out.context.reasons.push_back("inputs changed during execution");
+    value.judgment=out;
+    if(value.tasks.size()==1) setJudgment(0,std::move(out));
+}
+void RunLedger::applyTaskAudit(const RunPair& pair,judge::Outcome out,bool stale) {
+    if(!value.request.requireAudit || value.request.kind!=RunKind::Regression) return;
+    const auto at=index.constFind(pair);if(at==index.cend()) return;
+    auto& task=value.tasks[*at];
+    const auto incoming=terminals.value(*at);
+    const auto passBit=quint8(1u<<(static_cast<int>(TaskState::Passed)-static_cast<int>(TaskState::Passed)));
+    if(out.formal_pass() && (protocolDefect || task.state==TaskState::Conflict || (incoming && incoming!=passBit) ||
+        task.state==TaskState::Stopped || task.state==TaskState::Cancelled)) {
+        out.audit="INVALID";out.reason="conflicting task transport and raw evidence";
+    }
+    const auto& frozen=value.request.auditContext;
+    if(!judge::same_auxiliary_scope(frozen,out.context)){
+        out.audit="INVALID";out.reason="regression worker auxiliary scope differs from frozen Studio request";
+        out.sources.push_back({"AUX","AUX_SCOPE_MISMATCH",0,1});
+        out.context.expected_auxiliaries=frozen.expected_auxiliaries;
+        out.context.expected_csr_counts=frozen.expected_csr_counts;
+        out.context.expected_extension_evidence=frozen.expected_extension_evidence;
+    }
+    if(stale) out.context.reasons.push_back("inputs changed during execution");
+    if((task.state==TaskState::Cancelled || task.state==TaskState::Stopped || task.state==TaskState::Unknown) &&
+        out.context.execution==judge::Execution::NotStarted) {
+        task.judgment=std::move(out);changed.insert(*at);return;
+    }
+    setJudgment(*at,std::move(out));
 }
 
 QList<int> RunLedger::takeChangedTasks() {

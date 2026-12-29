@@ -4,6 +4,12 @@
 void Window::updateOverview() {
     if (!overview || currentPage()!=Overview) return;
     const auto dut=document["dut"].toObject(), gui=document["gui"].toObject();
+    const auto elastic=document["elastic_protocol"].toObject();
+    const bool p08=!elastic.isEmpty();
+    const auto auxiliary=document["auxiliary_config"].toObject();
+    const auto control=auxiliary["control_plane"].toObject();
+    const auto responders=auxiliary["p10_responders"].toObject()["responders"].toArray();
+    const auto phases=control["phases"].toArray().size();
     OverviewPane::Data d;
     d.loaded=!root.isEmpty();
     const auto totalPorts=dut["ports"].toArray().size();
@@ -27,6 +33,15 @@ void Window::updateOverview() {
     d.title="可以运行验证";
     d.note="运行前会核对磁盘上的 SV 版本。";
     d.action="运行与结果";
+    if(!auxiliary.isEmpty()){
+        if(phases){
+            d.title="声明式验证已配置";
+            d.note=QString("已生成 %1 个 CSR 阶段与 %2 个外设响应器，尚未运行。终判必须有各自的实际执行证明。").arg(phases).arg(responders.size());
+        }else{
+            d.title="外设响应器已配置";
+            d.note="独立外设已生成；请在受保护的源文件流程中配置业务激励和参考模型。";
+        }
+    }
     overviewTarget=Regression;
     if (stale) {
         d.title="先核对磁盘内容";
@@ -48,11 +63,11 @@ void Window::updateOverview() {
             result->request.kind==RunKind::Regression && !lastRun->regression.retries.isEmpty();
         d.action=canOpenLive?"定位失败":"查看历史";
         overviewTarget=canOpenLive?-4:History;
-    } else if (!instructions || !cases) {
+    } else if (auxiliary.isEmpty() && ((!p08&&!instructions) || !cases)) {
         d.title="先完成验证配置";
-        d.note=!instructions?"添加指令并设置首拍条件。":"添加至少一条业务用例以覆盖指定指令。";
-        d.action=!instructions?"配置指令":"查看用例";
-        overviewTarget=!instructions?Instructions:Cases;
+        d.note=!p08&&!instructions?"添加指令并设置首拍条件。":"添加至少一条业务用例。";
+        d.action=!p08&&!instructions?"配置指令":"查看用例";
+        overviewTarget=!p08&&!instructions?Instructions:Cases;
     }
     QStringList instrNames;
     for (QJsonValue i:gui["instrs"].toArray()) instrNames<<i["name"].toString();
@@ -72,8 +87,30 @@ void Window::updateOverview() {
     d.badges={totalPorts?QString("✓ 已解析"):QString("待解析"),instructions?QString("✓ 已配置"):QString("待配置"),
         stimulus?QString("✓ 已配置"):QString("待配置"),cases?QString("✓ 已配置"):QString("待配置")};
     d.projectWarning=actionableProjectWarnings(warnings);
+    if(p08) {
+        d.states[1]=QString("%1 · %2/%3 → %4/%5").arg(elastic["mode"].toString(),
+            elastic["request_valid"].toString(),elastic["request_ready"].toString(),
+            elastic["response_valid"].toString(),elastic["response_ready"].toString());
+        d.badges[1]="✓ 真实握手";
+        d.countDetails[1]="弹性验证 · ACCEPT 建立独立应检";
+        if(elastic["mode"].toString()=="id_ordered"){
+            d.countDetails[1]="按物理 ID 独立保序 · 跨 ID 可乱序 · ACCEPT 建立应检";
+            if(!d.projectWarning.isEmpty())d.projectWarning+="\n";
+            d.projectWarning+=elastic.contains("request_seq")?"ID 与物理四线见证已声明；实际回归核验独立 ID 队列。":"仅 ID：同 ID 相同载荷的越序不可观测；不能冒称完整物理见证。";
+        }
+        if(elastic["mode"].toString()=="ordered_untagged"){
+            if(!d.projectWarning.isEmpty())d.projectWarning+="\n";
+            d.projectWarning+="无标签有序：相同载荷不能证明事务身份；不签核 GAP/REPLAY/STALE。";
+        }
+    }
+    if(!auxiliary.isEmpty()){
+        d.countDetails[2]=phases?QString("生成 tc_sanity · %1 阶段").arg(phases):QString("外设响应器 · %1 个").arg(responders.size());
+        if(phases){d.states[3]=QString("%1 个声明阶段 · tc_sanity").arg(phases);d.badges[3]="✓ 已生成";}
+        if(!d.projectWarning.isEmpty())d.projectWarning+="\n";
+        d.projectWarning+="独立适配器由统一 IR 管理；普通表格回写受保护，禁止遗漏执行证明后判 PASS。";
+    }
     d.project={dut["module"].toString(),QDir::toNativeSeparators(rtlDisplay),
-        QString("工程文件（v4）"),QString("UVS / UVD")};
+        !auxiliary.isEmpty()?QString("统一 IR · 独立适配器"):p08?QString("统一 IR · 弹性握手"):QString("工程文件（v4）"),QString("UVS / UVD")};
     d.projectFile="▤  "+projectName+"/sim/Makefile";
     overview->updateSession(d);
 }
@@ -90,7 +127,7 @@ void Window::refreshPortDetails() {
     auto source=dut["dut_file"].toString();
     source=QDir(root).relativeFilePath(source);
     if (source.startsWith("../") || QDir::isAbsolutePath(source)) source=QFileInfo(source).fileName();
-    portDetails->setPort(name,values,index.data(Qt::UserRole).toString(),source,width()<1050,
+    portDetails->setPort(name,values,index.data(Qt::UserRole).toString(),source,width()<1050&&!narrowPortDetailsOpen,
         !busy && !name.isEmpty() && !bound);
 }
 

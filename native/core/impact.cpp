@@ -83,8 +83,8 @@ struct Snapshot {
     string module;
     Items ports, params;
     Names controls;
-    explicit Snapshot(ProjectTree& tree) {
-        auto state = document(required(tree,state_file));
+    explicit Snapshot(ProjectTree& tree) : Snapshot(document(required(tree,state_file))) {}
+    explicit Snapshot(J state) {
         const auto& d = state.at("dut");
         module = d.at("module").get<string>();
         if (module.empty() || !d.at("params").is_array() || !d.at("ports").is_array()
@@ -433,6 +433,31 @@ J missing(const J& diff,const Snapshot& now) {
 }
 } // namespace
 
+nlohmann::json impact_current(const std::filesystem::path& root,const DutInfo& observed) {
+    ProjectTree tree(root);
+    const auto original=document(required(tree,state_file));
+    const auto prospective=document(state_json(observed,"",{}));
+    Snapshot before(original),after(prospective);
+    auto changes=differences(before,after);
+    bool interfaceChanged=before.module!=after.module || before.controls!=after.controls ||
+            original.at("dut").at("ports")!=prospective.at("dut").at("ports") ||
+            original.at("dut").at("params")!=prospective.at("dut").at("params") ||
+            original.at("dut").at("clk_name")!=prospective.at("dut").at("clk_name") ||
+            original.at("dut").at("rst_name")!=prospective.at("dut").at("rst_name") ||
+            !changes.empty();
+    // Index the existing configuration exactly as it stands, not a
+    // fabricated copy of an updated project. A removed or narrowed port can
+    // still be referenced in a user RM, constraint, instruction or assertion.
+    if(!changes.empty()) {
+        collect(tree,changes,"old");
+        collect(tree,changes,"new");
+    }
+    auto gaps=missing(changes,after);
+    tree.verify();
+    return J{{"schema","svut.impact.v1"},{"scope","current_project_read_only"},
+             {"old_module",before.module},{"new_module",after.module},
+             {"interface_changed",interfaceChanged},{"changes",std::move(changes)},{"unconfigured",std::move(gaps)}};
+}
 int impact_cli(const std::vector<std::string>& args) {
     if (args.size()!=3 || args.front()!="impact") {
         std::cout << J{{"error","usage: svut impact OLD NEW"}}.dump() << '\n';

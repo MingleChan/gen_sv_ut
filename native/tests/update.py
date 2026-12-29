@@ -52,12 +52,12 @@ def normalized(text, root):
 
 def updates(tmp, rtl):
     out, ref = tmp / "工程 space", tmp / "ref"
-    args = ["-f", str(rtl), "-o"]
+    args = [*native_reference(tmp), "-f", str(rtl), "-o"]
     initial = tmp / "absent" / "project"
     assert "Preview: 22" in run(tmp, *args, initial, "--dry-run").stdout
     assert not initial.parent.exists()
     with contextlib.redirect_stdout(io.StringIO()):
-        assert generate([*native_reference(tmp), *args, str(ref)]) == 0
+        assert generate([*args, str(ref)]) == 0
     cfg = config.load(ref)
     cfg["gui"]["in_cond"] = "保留手工设置"
     config.save(ref, cfg)
@@ -75,7 +75,7 @@ def updates(tmp, rtl):
         backups = set(out.glob(".ut-backup-*"))
         stdout, stderr = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-            code = generate([*native_reference(tmp), *args, str(ref), *opts])
+            code = generate([*args, str(ref), *opts])
         native = run(tmp, *args, out, *opts, success=not fail)
         assert code == native.returncode
         if not fail:
@@ -123,7 +123,7 @@ def updates(tmp, rtl):
 
 def migrations(tmp, rtl):
     target, ref, old = (tmp / name for name in ("new", "mref", "legacy"))
-    run(tmp, "-f", rtl, "-o", target)
+    run(tmp, "-f", rtl, "-o", target, *native_reference(tmp))
     for folder in [old, ref]:
         shutil.copytree(target, folder)
     (old/STATE).unlink()

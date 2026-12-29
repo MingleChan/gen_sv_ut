@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 
-from generation import ROOT, run
+from generation import ROOT, run, native_reference
 from gui import config, patcher, sync
 
 sys.path.insert(0, str(ROOT/"tests"))
@@ -51,7 +51,7 @@ def put(tmp, doc):
 
 def create(tmp, name):
     out = tmp/name
-    run(tmp, "-f", ROOT/"examples/increment.sv", "-o", out)
+    run(tmp, "-f", ROOT/"examples/increment.sv", "-o", out, *native_reference(tmp))
     return out
 
 
@@ -217,7 +217,7 @@ def managed_rebuild_ownership(tmp):
 
     def setup(mode):
         out = tmp/("managed-rebuild-"+mode)
-        run(tmp, "-f", alu, "-o", out)
+        run(tmp, "-f", alu, "-o", out, *native_reference(tmp))
         data = export(out)
         data["gui"].update(in_cond="valid_i", instrs=[
             dict(name="ADD", beats="1", lat="2", cond="valid_i && !opcode_i"),
@@ -399,7 +399,7 @@ endfunction"""
     patch(out, doc, shared=True)
     rtl = tmp/"new_output.sv"
     rtl.write_text((ROOT/"examples/increment.sv").read_text().replace("] dout", "] extra, dout"))
-    run(tmp, "-f", rtl, "-o", out, "--update")
+    run(tmp, "-f", rtl, "-o", out, *native_reference(tmp), "--update")
     model = (out/"tb/env/dut_rm.sv").read_text(encoding="utf8")
     assert "din + 2;" in model and "exp_txn.extra" in model
     print("Local binding, incompatible kind, builtin RM region preserved across RTL update")

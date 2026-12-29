@@ -160,6 +160,26 @@ int main(int argc,char** argv) {
           !btn("runHistoryWave")->isEnabled());
     CHECK(!evidence->toPlainText().contains("wrong newer"));
     CHECK(!btn("runHistoryStageExact")->isEnabled() && btn("runHistoryStageExact")->toolTip().contains("指纹"));
+    // The real History route opens a local, unapproved reviewer for exactly
+    // the selected raw seed. A different selected task invalidates it.
+    auto* bundle=board->findChild<QWidget*>("runHistoryEvidenceBundle");
+    auto* bundleButton=btn("runHistoryExportEvidence");
+    CHECK(bundle && !bundle->isVisible() && bundleButton && bundleButton->isEnabled());
+    CHECK(click(bundleButton));
+    CHECK(QTest::qWaitFor([&]{return bundle->isVisible();},1200));
+    auto* bundleGrade=bundle->findChild<QComboBox*>("evidenceGrade");
+    auto* bundleWrite=bundle->findChild<QPushButton*>("evidenceExport");
+    CHECK(bundleGrade && bundleGrade->currentData()=="diagnostic" && bundleWrite && !bundleWrite->isEnabled());
+    if(const auto shot=qEnvironmentVariable("SVUT_HISTORY_UI_SHOTS");!shot.isEmpty()) CHECK(w.grab().save(shot+"/run-history-evidence-bundle.png"));
+    auto* evidenceTabs=board->findChild<QTabWidget*>("runHistoryTabs");
+    CHECK(evidenceTabs && evidenceTabs->currentIndex()==4);
+    QTest::mouseClick(evidenceTabs->tabBar(),Qt::LeftButton,Qt::NoModifier,evidenceTabs->tabBar()->tabRect(0).center());
+    QTest::qWait(60);
+    if(auto* sc=board->findChild<QScrollArea*>("runHistoryTaskScroll")) sc->ensureWidgetVisible(tasks,2,2);
+    CHECK(pick(tasks,0) && !bundle->isVisible() && !bundleWrite->isEnabled());
+    QTest::qWait(80); // the hidden reviewer releases the split layout asynchronously
+    if(auto* sc=board->findChild<QScrollArea*>("runHistoryTaskScroll")) sc->ensureWidgetVisible(tasks,2,2);
+    CHECK(pick(tasks,2000));
 
     const auto screenshots=qEnvironmentVariable("SVUT_HISTORY_UI_SHOTS");
     if (!screenshots.isEmpty()) CHECK(w.grab().save(screenshots+"/run-history-sample-37.png"));

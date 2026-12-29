@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-from generation import ROOT, run
+from generation import ROOT, native_reference, run
 from gui import config, sync
 from core import output
 
@@ -35,7 +35,7 @@ def dump(path, obj):
 
 def create(tmp, rtl):
     dest = tmp/"v4"
-    run(tmp,"-f",rtl,"-o",dest)
+    run(tmp,"-f",rtl,"-o",dest,*native_reference(tmp))
     draft = json.loads(run(tmp,"sync",dest).stdout)
     draft["gui"]["instrs"]=[dict(name=name, beats="1", lat="2", cond=cond) for name,cond in (
         ("ADD", "valid_i && !opcode_i"), ("XOR", "valid_i && opcode_i"))]

@@ -1,11 +1,16 @@
 #include "gui/window.hpp"
 #include "gui/overview_pane.hpp"
 #include "gui/group_review.hpp"
+#include "gui/elastic_form.hpp"
+#include "gui/auxiliary_form.hpp"
 #include "gui/review.hpp"
 #include "core/sv_text.hpp"
+#include "core/project_ir.hpp"
 #include "gui/studio.hpp"
 #include <QtWidgets>
 #include <QtConcurrentRun>
+#include <QTemporaryFile>
+#include <QJsonDocument>
 #include <atomic>
 #include <QStringDecoder>
 #include <memory>
@@ -240,18 +245,52 @@ void searchSource(QWidget* parent,const QString& root,const QString& rtl) {
 }
 
 QString generate(QWidget* parent) {
-    const auto rtl=QFileDialog::getOpenFileName(parent,"选择 DUT",{},"Verilog / SystemVerilog (*.v *.sv);;全部文件 (*)");
+    const auto rtl=QFileDialog::getOpenFileName(parent,"选择 DUT",{},"RTL / Filelist (*.v *.sv *.f);;全部文件 (*)");
     if (rtl.isEmpty()) return {};
     QDialog setup(parent);
     setup.setWindowTitle("从 DUT 生成工程");
-    auto layout=new QFormLayout(&setup);
+    setup.setObjectName("newProjectSetup");
+    auto* shell=new QVBoxLayout(&setup);
+    auto* scroll=new QScrollArea;scroll->setObjectName("newProjectSetupScroll");scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    auto* body=new QWidget;auto* layout=new QFormLayout(body);
+    layout->setContentsMargins(0,0,0,0);scroll->setWidget(body);shell->addWidget(scroll,1);
+    sizeForScreen(setup,660,740);
+    // Re-layout on expand must not collapse to the scroll widget's tiny
+    // default size hint or hide the chooser on ordinary desktop screens.
+    if(auto* screen=setup.screen()){
+        const auto available=screen->availableGeometry().size();
+        setup.setMinimumSize(qMin(620,qMax(320,available.width()-24)),
+                             qMin(650,qMax(260,available.height()-48)));
+    }
     auto source=new QLineEdit(rtl); source->setReadOnly(true);
+    source->setObjectName("newProjectSource");
     layout->addRow("RTL",source);
     auto module=new QLineEdit;
+    module->setObjectName("newProjectModule");
     module->setPlaceholderText("留空自动识别");
     layout->addRow("顶层模块",module);
+    auto canonical=new QCheckBox("统一工程 IR（推荐）");
+    canonical->setObjectName("newProjectCanonical");
+    canonical->setChecked(true);
+    layout->addRow("工程格式",canonical);
+    auto clock=new QLineEdit;clock->setObjectName("newProjectClock");clock->setPlaceholderText("留空自动识别");
+    auto edge=new QComboBox;edge->setObjectName("newProjectEdge");edge->addItems({"posedge","negedge"});
+    auto reset=new QLineEdit;reset->setObjectName("newProjectReset");reset->setPlaceholderText("留空自动识别");
+    auto polarity=new QComboBox;polarity->setObjectName("newProjectPolarity");polarity->addItems({"自动","low","high"});
+    layout->addRow("时钟",clock);layout->addRow("采样沿",edge);
+    layout->addRow("复位",reset);layout->addRow("复位有效电平",polarity);
+    auto* elastic=new ElasticForm;layout->addRow("验证协议",elastic);
+    auto* auxiliary=new AuxiliaryForm;layout->addRow(auxiliary);
     QFileInfo input(rtl);
+    const bool filelist=input.suffix().compare("f",Qt::CaseInsensitive)==0;
+    if(filelist){canonical->setChecked(true);canonical->setEnabled(false);module->setPlaceholderText("必须指定顶层模块");}
+    QObject::connect(canonical,&QCheckBox::toggled,&setup,[=](bool enabled){
+        clock->setEnabled(enabled);edge->setEnabled(enabled);reset->setEnabled(enabled);polarity->setEnabled(enabled);
+        elastic->canonical(enabled);auxiliary->canonical(enabled);
+    });
     auto path=new QLineEdit(input.absolutePath()+"/ut_"+input.completeBaseName());
+    path->setObjectName("newProjectPath");
     path->setMinimumWidth(390);
     layout->addRow("新工程目录",path);
     auto browse=new QPushButton("选择父目录");
@@ -261,11 +300,12 @@ QString generate(QWidget* parent) {
         if (!dir.isEmpty()) path->setText(QDir(dir).filePath(QFileInfo(path->text()).fileName()));
     });
     auto status=new QLabel("只创建新目录，不覆盖已有工程。");
+    status->setObjectName("newProjectStatus");
     status->setTextFormat(Qt::PlainText);
     status->setWordWrap(true);
-    layout->addRow(status);
+    shell->addWidget(status);
     auto buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
-    layout->addRow(buttons);
+    shell->addWidget(buttons);
     QObject::connect(buttons,&QDialogButtonBox::rejected,&setup,&QDialog::reject);
     QObject::connect(buttons,&QDialogButtonBox::accepted,&setup,[&]{
         const auto out=path->text().trimmed();
@@ -273,11 +313,40 @@ QString generate(QWidget* parent) {
             status->setText("请指定尚不存在的绝对路径。");
             return;
         }
+        if(filelist&&module->text().trimmed().isEmpty()) {
+            status->setText("多文件工程需要明确的顶层模块。");return;
+        }
+        if(auto problem=elastic->problem();!problem.isEmpty()){status->setText(problem);return;}
+        if(auto problem=auxiliary->problem(elastic->enabled(),elastic->isIdOrdered(),elastic->usesWitness());!problem.isEmpty()){status->setText(problem);return;}
         setup.accept();
     });
     if (!setup.exec()) return {};
     const auto out=path->text().trimmed();
-    QStringList args{"-f",rtl,"-o",out};
+    QStringList args;
+    QTemporaryFile elasticConfig,csrConfig,respondersConfig,burstConfig;
+    if(canonical->isChecked()) {
+        if(elastic->enabled()){
+            const auto bytes=QJsonDocument(elastic->declaration()).toJson(QJsonDocument::Compact);
+            if(!elasticConfig.open()||elasticConfig.write(bytes)!=bytes.size()){
+                QMessageBox::warning(parent,"生成失败","无法暂存弹性握手配置。");return {};
+            }
+            elasticConfig.close();
+            args<<"project-ir"<<"create"<<rtl<<out<<"--edge"<<edge->currentText()<<"--elastic"<<elasticConfig.fileName();
+        }else args<<"project-ir"<<"create"<<rtl<<out<<"--edge"<<edge->currentText();
+        auto attachConfig=[&](QTemporaryFile& file,const QByteArray& bytes,const QString& option){
+            if(bytes.isEmpty())return true;
+            if(!file.open()||file.write(bytes)!=bytes.size()||!file.flush())return false;
+            file.close();args<<option<<file.fileName();return true;
+        };
+        if(!attachConfig(csrConfig,auxiliary->csrBytes(),"--csr")||
+           !attachConfig(respondersConfig,auxiliary->respondersBytes(),"--responders")||
+           !attachConfig(burstConfig,auxiliary->burstBytes(),"--burst")){
+            QMessageBox::warning(parent,"生成失败","无法暂存已审阅的验证配置。");return {};
+        }
+        if(!clock->text().trimmed().isEmpty())args<<"--clk"<<clock->text().trimmed();
+        if(!reset->text().trimmed().isEmpty())args<<"--rst"<<reset->text().trimmed();
+        if(polarity->currentIndex())args<<"--rst_pol"<<polarity->currentText();
+    }else args<<"-f"<<rtl<<"-o"<<out;
     if (!module->text().trimmed().isEmpty()) args<<"-m"<<module->text().trimmed();
     QProgressDialog progress("正在生成工程…",QString(),0,0,parent);
     progress.setWindowModality(Qt::WindowModal);
@@ -330,6 +399,7 @@ void Window::initProjectMenu(QMenu* fileMenu,QMenu* menu,QMenu* editMenu) {
         if (busy) return report("当前任务仍在运行；请停止并等它结束后新建工程。");
         launch(generate(this));
     });
+    create->setObjectName("newProjectAction");
     create->setShortcut(QKeySequence::New);
     connect(overview->createButton,&QPushButton::clicked,create,&QAction::trigger);
     auto projects=menu->addMenu("最近工程");
@@ -340,6 +410,32 @@ void Window::initProjectMenu(QMenu* fileMenu,QMenu* menu,QMenu* editMenu) {
             projects->addAction(QString(dir).replace("&","&&"),[launch,dir]{launch(dir);});
     });
     auto active=menu->addSection("当前工程");
+    menu->addAction("迁移到统一工程 IR…",this,[this]{
+        if(root.isEmpty()||busy)return report("请先打开闲置工程。");
+        if(!history->isClean()||autoDraftDirty||autoDraftInFlight||pendingCaseInput()||configPanelEditing())
+            return report("请先保存或取消当前未提交的编辑，迁移不会自动写回草稿。");
+        try {
+            svut::ProjectTree tree(svut::sv::path_from_utf8(root.toStdString()));
+            if(tree.bytes(svut::ir::filename)){report("工程已具有统一 IR，无需二次迁移。");return;}
+            auto review=svut::ir::plan_migration(tree);
+            QDialog dialog(this);dialog.setWindowTitle("统一工程 IR：迁移预览");
+            auto box=new QVBoxLayout(&dialog);
+            box->addWidget(new QLabel("仅增加 svut.project.json。原 SV、模型、草稿和历史不修改。"));
+            auto json=new QPlainTextEdit(QString::fromStdString(review.document.dump(2)));
+            json->setReadOnly(true);box->addWidget(json);
+            auto buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
+            box->addWidget(buttons);
+            connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);
+            connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
+            dialog.resize(850,620);
+            if(dialog.exec()!=QDialog::Accepted)return;
+            // Re-check the snapshot immediately before transactional publication.
+            svut::ir::check_editor_sources(tree,review.document,false);
+            tree.verify();tree.commit();
+            report("工程 IR 已迁移；原用户文件保持不变。");
+            perform(Operation::Open,root);
+        }catch(const std::exception& e){report(QString::fromUtf8(e.what()));}
+    });
     auto rtl=[this]{return document.value("dut")["dut_file"].toString();};
     auto restore=menu->addAction("审阅并恢复上次回写…",this,[this]{
         if (!history->isClean()) return report("恢复前请先复制未保存的编辑，再重新加载工程。");

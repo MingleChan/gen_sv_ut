@@ -1,6 +1,6 @@
 #include "core/trial.hpp"
 #include "core/workbench/detail.hpp"
-#include "sim/sim.hpp"
+#include "core/filelist.hpp"
 
 #include <sstream>
 
@@ -115,7 +115,7 @@ void check_lists(const fs::path& root, const Images& files) {
         std::istringstream input(required(files, key));
         bool source = false;
         for (string line; std::getline(input, line);) {
-            const auto tokens = sim::filelist_line(line);
+            const auto tokens = svut::filelist_line(line);
             for (size_t i = 0; i < tokens.size(); ++i) {
                 const auto& option = tokens[i];
                 if (option == "-D" || option == "-define") {

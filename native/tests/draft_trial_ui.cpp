@@ -35,7 +35,7 @@ case " $* " in *" -n "*) exit 1;; esac
 grep 'return .*mon_cb.valid_i' ../tb/env/dut_protocol.sv || exit 85
 printf '%s' "$*" > trial-only
 case " $* " in
-    *" SEED=808 "*) echo '[TB_TOP] SIMULATION PASS  |  DUT: demo_alu  |  TIME: 103'; exit 0;;
+    *" SEED=808 "*) printf '%s\n' '[SVUT_FIELD_V1] CH=default FIELD=y REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0' '[SVUT_FIELDS_END_V1] COUNT=1' '[TB_TOP] SIMULATION PASS  |  DUT: demo_alu  |  TIME: 103'; exit 0;;
 esac
 echo '[TB_TOP] SIMULATION FAIL  |  DUT: demo_alu  |  TIME: 100'
 exit 1

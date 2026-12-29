@@ -1,5 +1,6 @@
 """O01..O04. Generate with current templates, lint full projects, run extracted SV."""
 import argparse
+import importlib.util
 import json
 from pathlib import Path
 import shutil
@@ -25,8 +26,9 @@ def run(args, cwd, rc=0):
     return result.stdout + result.stderr
 
 
-def generate(tool, out, rtl=ALU, templates=TEMPLATES, update=False):
-    run([*tool, "-f", rtl, "-o", out, "-t", templates] + (["--update"] if update else []), out.parent)
+def generate(tool, out, rtl=ALU, templates=None, update=False):
+    extra = ["-t", templates] if templates is not None else []
+    run([*tool, "-f", rtl, "-o", out, *extra] + (["--update"] if update else []), out.parent)
 
 
 def edit(path, before, after):
@@ -60,7 +62,7 @@ def update_test(tmp, native, python):
         project = tmp / f"update{i}"
         generate(tool, project, templates=old)
         edit(project / PROTO, MARK, MARK + "\n        txn.valid_i = 1'b1;")
-        generate(tool, project, update=True)
+        generate(tool, project, templates=TEMPLATES, update=True)
         assert "txn.valid_i = 1'b1;" in (project / PROTO).read_text(encoding="utf8")
         bind(project, "valid_o")
         # Change the pristine render too, so this exercises region merging.
@@ -71,7 +73,8 @@ def update_test(tmp, native, python):
         assert "simulated upgrade" in merged and MARK + "\n        " + BIND + "valid_o\n" in merged
         assert "txn.valid_i = 1'b1;" in merged
         path.write_text(text, encoding="utf8")
-        lint(project)
+        if importlib.util.find_spec("pyslang"):
+            lint(project)
     print("O01 native and Python upgrade preserved protocol0 and binding")
 
 
@@ -160,6 +163,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("svut", type=Path)
     parser.add_argument("--audit", action="store_true", help="check ISSUE lines with the audit CLI too")
+    parser.add_argument("--legacy-parity", action="store_true", help="compare both engines using the frozen legacy templates")
     args = parser.parse_args()
     native = [args.svut.resolve()]
     python = [sys.executable, "-B", ROOT / "gen_sv_ut.py"]
@@ -167,12 +171,16 @@ def main():
     with tempfile.TemporaryDirectory(prefix="observer-") as folder:
         tmp = Path(folder)
         demo, ref, plain = tmp / "demo", tmp / "ref", tmp / "plain"
+        if args.legacy_parity:
+            generate(native, demo, templates=TEMPLATES)
+            generate(python, ref)
+            for name in ("dut_env.sv", "dut_monitor.sv", "dut_protocol.sv"):
+                key = PROTO.parent / name
+                assert (demo / key).read_bytes() == (ref / key).read_bytes(), name
+            print("O01 frozen legacy Python/native template parity PASS")
+            update_test(tmp, native, python)
+            return
         generate(native, demo)
-        generate(python, ref)
-        for name in ("dut_env.sv", "dut_monitor.sv", "dut_protocol.sv"):
-            key = PROTO.parent / name
-            assert (demo / key).read_bytes() == (ref / key).read_bytes(), name
-        print("O01 Python/native template parity PASS")
         generate(native, plain, ROOT / "examples/increment.sv")
         lint(plain)
         lint(demo)
@@ -198,7 +206,6 @@ def main():
         bind(alias, "done_o")
         lint(alias)
         exercise(tmp, alias, "done_o", audit)
-        update_test(tmp, native, python)
 
 
 if __name__ == "__main__":

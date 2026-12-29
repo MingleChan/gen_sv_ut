@@ -1,0 +1,116 @@
+#include "gui/blueprint_panel.hpp"
+#include "gui/window.hpp"
+#include <QApplication>
+#include <QAbstractItemView>
+#include <QAbstractItemModel>
+#include <QComboBox>
+#include <QClipboard>
+#include <QFileInfo>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QTemporaryDir>
+#include <QFile>
+#include <QScrollArea>
+#include <QScreen>
+#include <QTest>
+#include <QDebug>
+#include <QElapsedTimer>
+#define CHECK(x) do{if(!(x))qFatal("U05 UI line %d: %s",__LINE__,#x);}while(false)
+int main(int argc,char** argv){
+    QTemporaryDir tmp;CHECK(tmp.isValid()&&argc==3);
+#ifdef Q_OS_UNIX
+    qputenv("XDG_CONFIG_HOME",QFile::encodeName(tmp.filePath("config")));
+    qputenv("XDG_DATA_HOME",QFile::encodeName(tmp.filePath("data")));
+#endif
+    QApplication app(argc,argv);app.setApplicationName("svut-studio");
+    svut::desktop::Window window;
+    window.setGeometry(QGuiApplication::primaryScreen()->availableGeometry());window.show();
+    CHECK(QTest::qWaitFor([&]{return !window.loading()&&window.project().isEmpty();},5000));
+    auto* panel=static_cast<svut::desktop::BlueprintPanel*>(window.findChild<QWidget*>("blueprintPanel"));
+    CHECK(panel&&panel->isVisible());panel->setTools(argv[1],argv[2]);
+    auto choice=panel->findChild<QComboBox*>("blueprintChoice"),variant=panel->findChild<QComboBox*>("blueprintVariant");
+    auto dest=panel->findChild<QLineEdit*>("blueprintDestination");auto evidence=panel->findChild<QPlainTextEdit*>("blueprintResult");
+    CHECK(choice&&variant&&dest&&evidence);
+    auto mouse=[&](QWidget* w){
+        CHECK(w&&w->isVisible()&&w->isEnabled());
+        for(auto p=w->parentWidget();p;p=p->parentWidget())
+            if(auto scroll=qobject_cast<QScrollArea*>(p))scroll->ensureWidgetVisible(w,12,12);
+        QTest::qWait(35);
+        auto point=w->rect().center(),global=w->mapToGlobal(point);auto* actual=QApplication::widgetAt(global);
+        if(!w->visibleRegion().contains(point)||!QGuiApplication::primaryScreen()->geometry().contains(global)||
+            (actual!=w&&!w->isAncestorOf(actual))){
+            qCritical()<<"U05 inaccessible control"<<w->objectName()<<w->geometry()<<w->visibleRegion()<<global
+                <<(actual?actual->objectName():QString("<none>"))<<"popup"<<QApplication::activePopupWidget();
+            for(auto* hit=actual;hit;hit=hit->parentWidget())qCritical()<<"actual hit ancestor"<<hit->metaObject()->className()<<hit->objectName()<<hit->geometry();
+            auto diagnostic=qEnvironmentVariable("SVUT_BLUEPRINT_UI_DIAGNOSTIC");if(diagnostic.isEmpty())diagnostic=tmp.filePath("inaccessible.png");
+            qCritical()<<"U05 diagnostic screenshot"<<diagnostic<<window.grab().save(diagnostic);
+        }
+        CHECK(w->visibleRegion().contains(point)&&QGuiApplication::primaryScreen()->geometry().contains(global)&&
+            (actual==w||w->isAncestorOf(actual)));
+        QTest::mouseClick(w,Qt::LeftButton,Qt::NoModifier,point);
+    };
+    auto choose=[&](QComboBox* box,int pos){
+        // A real popup is a separate window. Sending Home/End/Enter to the
+        // hidden combo under it can leave that popup covering the next step.
+        // Use the actual item's visible viewport geometry and mouse click.
+        CHECK(!QApplication::activePopupWidget());
+        mouse(box);auto* view=box->view();CHECK(view);
+        CHECK(QTest::qWaitFor([&]{return view->isVisible()&&view->viewport()->isVisible();},3000));
+        auto item=box->model()->index(pos,box->modelColumn(),box->rootModelIndex());CHECK(item.isValid());
+        view->scrollTo(item,QAbstractItemView::EnsureVisible);
+        // Qt QComboBox blocks the release from the opening click for the
+        // platform double-click interval. Simulate a user's distinct second
+        // click after that actual popup-open guard, not an artificial direct
+        // selection or a hidePopup workaround.
+        QTest::qWait(QApplication::doubleClickInterval()+50);
+        const auto local=view->visualRect(item).center(),global=view->viewport()->mapToGlobal(local);
+        auto* actual=QApplication::widgetAt(global);
+        qInfo()<<"U05 real popup item"<<box->objectName()<<pos<<view->visualRect(item)<<global<<(actual?actual->metaObject()->className():"<none>");
+        CHECK(view->viewport()->visibleRegion().contains(local)&&QGuiApplication::primaryScreen()->geometry().contains(global)&&
+            (actual==view->viewport()||view->viewport()->isAncestorOf(actual)));
+        QTest::mouseMove(view->viewport(),local);
+        QTest::mouseClick(view->viewport(),Qt::LeftButton,Qt::NoModifier,local);
+        const bool committed=QTest::qWaitFor([&]{return !view->isVisible()&&!QApplication::activePopupWidget()&&box->currentIndex()==pos;},3000);
+        if(!committed){
+            qCritical()<<"U05 real popup selection not committed"<<box->objectName()<<"selected"<<box->currentIndex()<<"wanted"<<pos
+                <<"view visible"<<view->isVisible()<<"popup"<<QApplication::activePopupWidget()<<"viewport position"<<local;
+            auto diagnostic=qEnvironmentVariable("SVUT_BLUEPRINT_UI_DIAGNOSTIC");if(diagnostic.isEmpty())diagnostic=tmp.filePath("popup-unclosed.png");
+            if(auto* popup=QApplication::activePopupWidget())qCritical()<<"U05 popup screenshot"<<diagnostic<<popup->grab().save(diagnostic);
+            else qCritical()<<"U05 window screenshot"<<diagnostic<<window.grab().save(diagnostic);
+        }
+        CHECK(committed);
+    };
+    auto click=[&](const char* name){mouse(panel->findChild<QPushButton*>(name));};
+    auto wait=[&](const char* state){CHECK(QTest::qWaitFor([&]{return panel->property("blueprintState").toString()==state;},100000));};
+    const QStringList ids={"alu-pipeline","rv-fifo","csr-datapath","round-robin-arbiter","external-sram"};
+    CHECK(choice->count()==ids.size()&&variant->count()==2);
+    const auto shot=qEnvironmentVariable("SVUT_BLUEPRINT_UI_SHOT");
+    QString lastRoot;
+    for(int i=0;i<ids.size();++i)for(int fault=0;fault<2;++fault){
+        // Real mounted Overview, actual item click; both variants for each
+        // of the five physical Icarus profiles, no handler invocation.
+        choose(choice,i);choose(variant,fault);
+        CHECK(choice->currentData().toString()==ids[i]);
+        const auto root=tmp.filePath(ids[i]+(fault?" fault 中文":" normal 中文"));lastRoot=root;
+        mouse(dest);QTest::keyClick(dest,Qt::Key_A,Qt::ControlModifier);QApplication::clipboard()->setText(root);QTest::keyClick(dest,Qt::Key_V,Qt::ControlModifier);
+        CHECK(QTest::qWaitFor([&]{return dest->text()==root&&!QApplication::activePopupWidget();},3000));
+        QElapsedTimer clock;clock.start();
+        click("blueprintGenerate");wait("generated");CHECK(QFileInfo(root+"/project/svut.project.json").isFile());
+        click("blueprintPreview");wait("previewed");CHECK(evidence->toPlainText().contains("layout_sha256")&&evidence->toPlainText().contains("L1"));
+        click("blueprintRun");wait(fault?"fault_reproduced":"smoke_pass");
+        CHECK(evidence->toPlainText().contains(fault?"fault_reproduced":"smoke_pass"));
+        CHECK(evidence->toPlainText().contains("\"formal_signoff\": false"));
+        CHECK(clock.elapsed()<=180000&&window.project().isEmpty()); // no forced project switch mid-wizard
+        CHECK(evidence->toPlainText().contains(ids[i]));
+        if(i==2||i==4)CHECK(evidence->toPlainText().contains("auxiliary_receipts")&&evidence->toPlainText().contains("event_identity"));
+        if(!shot.isEmpty())CHECK(window.grab().save(QFileInfo(shot).absolutePath()+"/u05-"+ids[i]+(fault?"-fault.png":"-normal.png")));
+        qInfo()<<"U05 actual mounted Overview three mouse actions"<<ids[i]<<(fault?"fault":"normal")<<"ms"<<clock.elapsed();
+    }
+    if(!shot.isEmpty())CHECK(window.grab().save(shot));
+    // The optional action opens only the actual generated project after the
+    // final evidence is available; this is deliberately outside three steps.
+    const auto project=lastRoot+"/project";
+    click("blueprintOpen");
+    CHECK(QTest::qWaitFor([&]{return !window.loading()&&QFileInfo(window.project()).canonicalFilePath()==QFileInfo(project).canonicalFilePath();},15000));
+}

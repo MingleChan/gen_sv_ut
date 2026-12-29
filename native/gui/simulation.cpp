@@ -1,10 +1,15 @@
+#include "gui/hot_reverify.hpp"
 #include "gui/run_history.hpp"
+#include "sim/wave_jump.hpp"
+#include "gui/trust_hud.hpp"
 #include "gui/case_identity.hpp"
 #include "gui/workspace_split.hpp"
 #include "gui/diagnostics.hpp"
 #include "gui/studio.hpp"
 #include "gui/table_widths.hpp"
 #include "sim/sim.hpp"
+#include "sim/cache_explain.hpp"
+#include "sim/triage.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
 #include "core/workbench.hpp"
@@ -81,7 +86,7 @@ QString buildNotice(const QString& target,const QString& mode) {
         return "运行时判定  ·  由 make regress 先执行 comp，源码、编译选项与产物均未变化时自动复用编译结果，否则重新编译。";
     if (target!="sim" && target!="all") return {};
     if (mode=="normal")
-        return "运行时判定  ·  默认工程在本次会话或缓存校验的编译输入和产物均匹配时复用，否则先编译。自定义规则或无法核验时交给 make all。";
+        return "运行时判定  ·  默认工程由原生编译规则核对完整编译依赖和执行产物；匹配则复用。自定义规则保持原始执行流程。";
     return "运行时判定  ·  由 make all 的编译规则决定。默认工程在输入、调试/覆盖率选项与数据库均未变化时复用，否则重新编译。";
 }
 
@@ -93,6 +98,7 @@ struct Build {
     bool supportsSkipComp=false;
     QString mode;
     QString regressTop, regressFailPattern;
+    QString cachePreview;
     std::string key() const {
         return inputs.empty() || binary.empty() ? std::string{} : inputs+binary;
     }
@@ -253,7 +259,9 @@ Build inspectMakeBuild(const QString& root,const QProcessEnvironment& env,
     if (uvsArgs.empty()) return {};
     const auto cwd=sv::path_from_utf8(simDir.toStdString());
     const auto key=fingerprint(cwd,uvsArgs,extraEnv);
-    if (key.empty()) return {};
+    // Read-only preflight is explanatory only. The real native compiler
+    // rechecks under its lock; a GUI prediction never grants SKIP_COMP.
+    const auto decision=cache_decision(cwd,uvsArgs,extraEnv);
     const auto binary=executable_id(cwd/"uvsim");
     const bool ready=requiredBuildArtifactsExist(simDir,wantWave,wantCov);
     Build out;
@@ -262,7 +270,10 @@ Build inspectMakeBuild(const QString& root,const QProcessEnvironment& env,
     out.wantWave=wantWave;
     out.wantCov=wantCov;
     out.artifactsReady=ready;
-    out.stampValid=!binary.empty() && ready && stamp_matches(cwd,key,binary);
+    out.stampValid=!binary.empty() && ready && decision.value("decision",std::string{})=="HIT";
+    const auto first=decision.value("first_change",nlohmann::json{});
+    out.cachePreview=QString("编译预检（非实际判定）：%1").arg(QString::fromStdString(decision.value("reason",std::string{})));
+    if(first.is_object())out.cachePreview+=" · "+QString::fromStdString(first.value("field",std::string{}));
     out.supportsSkipComp=makeText.contains("SKIP_COMP");
     out.mode=mode;
     out.regressTop=topName;
@@ -282,7 +293,11 @@ public:
     std::function<void(const RunSnapshot&)> refresh;
     std::function<void(const QStringList&,bool,bool)> dispatch;
     std::function<void(const HistoryIntent&)> stage;
+    std::function<void(const HistoryGroupIntent&)> stageGroup;
     HistoryIntent intent;
+    QString hotKey;
+    std::function<QString(const HistoryIntent&)> hotLaunch;
+    HistoryGroupIntent groupIntent;
     std::function<void(bool)> configure;
     std::function<void(bool)> failures;
     QStringDecoder decoder{QStringDecoder::Utf8};
@@ -291,6 +306,7 @@ public:
     QStringList afterCompile;
     struct ReplayQueue {
         QList<RunPair> pairs;
+        std::optional<HistoryGroupIntent> group;
         int started=0, problems=0, skipped=0;
     } replay;
     Diagnostics* diagnostics=nullptr;
@@ -312,7 +328,7 @@ public:
         return !checking && process.state()==QProcess::NotRunning && !stopping && !inFlight;
     }
     QProcess process;
-    QFutureWatcher<Build>* checking=nullptr;
+    QObject* checking=nullptr;
     bool stopping=false;
     bool reusedBuild=false;
     QString reuseProbeTail;
@@ -393,30 +409,7 @@ QString cliCheckError(const QString& cli) {
     return {};
 }
 
-QProcessEnvironment environment() {
-    auto env=QProcessEnvironment::systemEnvironment();
-    const auto bin=QCoreApplication::applicationDirPath();
-    const auto cli=bundledCli();
-    env.insert("SVUT",cli);
-    if (QFileInfo(cli).isFile()) {
-        const auto sep=QDir::listSeparator();
-        auto paths=env.value("PATH").split(sep,Qt::SkipEmptyParts);
-        paths.removeAll(bin);
-        paths.prepend(bin);
-        env.insert("PATH",paths.join(sep));
-    }
-    // Only strip the workbench's own private Qt paths. Keep the user's EDA
-    // search paths and license variables, even when launched from a terminal.
-    for (auto key : {"LD_LIBRARY_PATH","QT_PLUGIN_PATH","QT_QPA_PLATFORM_PLUGIN_PATH"}) {
-        if (!env.contains(key)) continue;
-        auto paths=env.value(key).split(QDir::listSeparator());
-        for (const auto& own : {bin,bin+"/../lib",bin+"/../plugins",bin+"/platforms"})
-            paths.removeAll(QDir::cleanPath(own));
-        if (paths.empty()) env.remove(key);
-        else env.insert(key,paths.join(QDir::listSeparator()));
-    }
-    return env;
-}
+QProcessEnvironment environment() {return studioRunEnvironment();}
 }
 
 namespace {
@@ -468,19 +461,21 @@ MakeChoice selectMake(const QString& root,const QString& /*module*/) {
 struct DiskInputs {
     QSet<QString> registered;
     QJsonValue revision;
-    bool standard=false;
+    bool standard=false,hasDraft=false;
     QString makeIdentity, error;
     MakeChoice recipe;
     QString sampledCondition;
     QJsonArray diskStimulus;
 };
-DiskInputs readDiskInputs(const QString& root) try {
+DiskInputs readDiskInputs(const QString& root,const std::map<std::string,std::string>& hotSources={}) try {
     EditRequest req;
     req.include_case_identities=true;
+    req.hot_source_observations=hotSources;
     auto result=edit_project(sv::path_from_utf8(root.toStdString()),req);
     const auto data=QJsonDocument::fromJson(QByteArray::fromStdString(result.document)).object();
     DiskInputs inputs;
     inputs.revision=data["_revision"];
+    inputs.hasDraft=data["gui"]["draft"].toBool();
     const auto protocol=data["sync_meta"];
     inputs.diskStimulus=protocol["stim_snapshot"].toArray();
     const auto condition=protocol["proto_snapshot"]["in_cond"];
@@ -498,7 +493,7 @@ DiskInputs readDiskInputs(const QString& root) try {
     if (!data.contains("_revision")) inputs.error="无法读取磁盘工程版本";
     return inputs;
 } catch (const std::exception& e) {
-    return {{},{},false,{},QString::fromUtf8(e.what()),{},{},{}};
+    DiskInputs failed;failed.error=QString::fromUtf8(e.what());return failed;
 }
 
 QString replayBlock(const QString& /*root*/,const DiskInputs& disk,const RegressionRecord& /*original*/) {
@@ -560,6 +555,90 @@ QHash<QString,QByteArray> computeWaveProofs(const QString& root,const QString& d
     return out;
 }
 
+// Strict full-content VCD proof is separate from sampled .usdb fingerprints.
+QHash<QString,QByteArray> computeFullVcdProofs(const QString& root,const QString& directory,
+                                               const QList<RunPair>& pairs,int existingCount) {
+    QHash<QString,QByteArray> out;
+    qint64 budget=32*1024*1024;
+    for(const auto& pair:pairs) {
+        if(budget<=0 || existingCount+out.size()>=5000) break;
+        const auto path=scopedVcdPath(root,directory,pair);
+        if(path.isEmpty()) continue;
+        const auto before=QFileInfo(path).size();
+        if(before<=0 || before>qMin<qint64>(budget,16*1024*1024)) continue;
+        const auto digest=captureFullVcdDigest(root,directory,pair,before);
+        budget-=before;
+        if(digest.size()==32) out.insert(scopedVcdRelative(directory,pair),digest);
+    }
+    return out;
+}
+
+// Only called by the completed producer worker, after obtaining the exact
+// original log digest. For commercial databases no precision or hierarchy is
+// inferred from the simulation options. Total full-content work stays bounded.
+QHash<QString,nlohmann::json> captureWaveJumpSources(const QString& root,const QString& directory,
+        const QString& run,const QList<RunPair>& pairs,const QHash<QString,QByteArray>& logs,
+        const QHash<QString,QByteArray>& vcds,int existingCount) {
+    using namespace wave_jump;
+    QHash<QString,nlohmann::json> out;
+    const auto canonical=QFileInfo(root).canonicalFilePath();
+    const auto sim=canonical+"/sim";
+    if(canonical.isEmpty()||QFileInfo(sim).canonicalFilePath()!=sim)return out;
+    std::optional<Artifact> db;
+    std::uint64_t remaining=wave_budget.bytes;
+    unsigned entries=wave_budget.entries;
+    bool checkedDb=false;
+    for(const auto& pair:pairs) {
+        if(existingCount+out.size()>=5000)break;
+        const auto vcdKey=scopedVcdRelative(directory,pair);
+        if(vcdKey.isEmpty())continue;
+        const auto task=pair.first+"_"+pair.second;
+        const auto logKey=directory+"/sim_"+task+".log";
+        const auto digest=logs.value(logKey);
+        if(digest.size()!=32)continue;
+        try {
+            const auto base=sim+"/wave/"+directory+"/wave_"+task;
+            QStringList proprietary;
+            for(const auto& extension:{"usdb","fsdb","fst"}) {
+                const auto path=base+"."+extension;const QFileInfo fi(path);
+                if(fi.exists()&&!fi.isSymLink()&&fi.canonicalFilePath()==path)proprietary<<path;
+            }
+            std::optional<Artifact> wave;
+            if(proprietary.size()==1&&remaining&&entries) {
+                try {
+                    if(proprietary.first().endsWith(".usdb")&&!checkedDb) {
+                        checkedDb=true;
+                        const auto candidates=QDir(sim).entryInfoList({"*.db","*.ddb"},
+                            QDir::Files|QDir::Dirs|QDir::NoDotAndDotDot|QDir::Hidden|QDir::System);
+                        if(candidates.size()==1 && !candidates.first().isSymLink() &&
+                           candidates.first().canonicalPath()==sim)
+                            db=capture_artifact(candidates.first().absoluteFilePath().toUtf8().toStdString(),database_budget);
+                    }
+                    if(db || !proprietary.first().endsWith(".usdb"))
+                        wave=capture_artifact(proprietary.first().toUtf8().toStdString(),{remaining,entries});
+                    if(wave){
+                        remaining-=qMin<std::uint64_t>(remaining,wave->bytes);
+                        entries-=qMin<unsigned>(entries,wave->entries);
+                    }
+                } catch(const std::exception&) {wave.reset();remaining=0;}
+            }
+            // D10 recorded the VCD hash at this same completion; do not
+            // create fresh proof by reading a historical/current file later.
+            if(!wave&&vcds.value(vcdKey).size()==32) {
+                const auto path=scopedVcdPath(root,directory,pair);
+                if(!path.isEmpty())wave=Artifact{path.toUtf8().toStdString(),
+                    vcds.value(vcdKey).toHex().toStdString(),ArtifactKind::file,0,0};
+            }
+            if(!wave)continue;
+            Source source{run.toStdString(),task.toStdString(),directory.toStdString(),
+                digest.toHex().toStdString(),*wave,{}};
+            if(QString::fromStdString(wave->path).endsWith(".usdb"))source.database=db;
+            out.insert(logKey,encode_source(canonical.toUtf8().toStdString(),source));
+        } catch(const std::exception&) { /* never manufacture a partial proof */ }
+    }
+    return out;
+}
+
 QList<RunPair> collectLogPairs(const RunRecord& record) {
     QList<RunPair> pairs;
     if (record.replayDir.isEmpty() && record.regression.requested) {
@@ -604,11 +683,15 @@ QHash<QString,QByteArray> computeLogDigests(const QString& root,const QString& s
 }
 
 struct FinishWorkResult {
-    bool invalidateReplayProof=false;
-    QString dbProof;
+    bool invalidateReplayProof=false,cacheProofInvalid=false;
+    QString dbProof,cacheReceiptSummary,cacheReceiptJson;
     QHash<QString,QByteArray> newWaveProofs;
-    QHash<QString,QByteArray> newLogDigests;
+    QHash<QString,QByteArray> newLogDigests, newFullVcds;
+    QHash<QString,nlohmann::json> newWaveJumpSources;
     QString nextReplayBlock;
+    std::optional<audit::Result> singleAudit;
+    QHash<RunPair,judge::Outcome> taskAudits;
+    nlohmann::json trustIdentity;
 };
 
 QString argument(const QStringList& args,const QString& key) {
@@ -630,6 +713,7 @@ bool storeCurrentRun(const QString& root,const RunRecord& record,const QString& 
     entry.revision=record.revision;
     entry.evidenceRevision=record.evidenceRevision;
     entry.source=record.source;
+    entry.trustIdentity=record.trustIdentity;
     entry.retryMode=record.retryMode;
     entry.retryDifference=record.retryDifference;
     // A tool may use a previous run's artifacts, but its own record must not
@@ -642,6 +726,10 @@ bool storeCurrentRun(const QString& root,const RunRecord& record,const QString& 
             const auto prefix=entry.proof.directory+"/";
             for (auto it=record.logDigests.cbegin();it!=record.logDigests.cend();++it)
                 if (it.key().startsWith(prefix)) entry.proof.logs.insert(it.key(),it.value());
+            for(auto it=record.fullVcdDigests.cbegin();it!=record.fullVcdDigests.cend();++it)
+                if(it.key().startsWith(prefix)) entry.proof.fullVcds.insert(it.key(),it.value());
+            for(auto it=record.waveJumpSources.cbegin();it!=record.waveJumpSources.cend();++it)
+                if(it.key().startsWith(prefix)) entry.proof.waveJumpSources.insert(it.key(),it.value());
             for (auto it=waveProofs.cbegin();it!=waveProofs.cend();++it)
                 if (it.key().startsWith(prefix)) entry.proof.waves.insert(it.key(),it.value());
         }
@@ -1041,7 +1129,15 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         outerSplit->setStretchFactor(0,67);
         outerSplit->setStretchFactor(1,33);
         outerSplit->configure("run/upper-console",Qt::Vertical,false,6700);
-        layout->addWidget(outerSplit,1);
+        // The fixed header/identity and console used to consume the entire
+        // short window. Keep the existing upper/console split scrollable as
+        // a unit, allowing its controls and results their real minimum
+        // working height instead of compressing the run cards to a few px.
+        auto* bodyScroll=new QScrollArea;
+        bodyScroll->setObjectName("runBodyScroll");bodyScroll->setFrameShape(QFrame::NoFrame);
+        bodyScroll->setWidgetResizable(true);bodyScroll->setMinimumSize(0,0);
+        bodyScroll->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);
+        bodyScroll->setWidget(outerSplit);layout->addWidget(bodyScroll,1);
     } else {
         auto notice=new QHBoxLayout;
         auto messages=new QVBoxLayout;
@@ -1304,6 +1400,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     auto rm=button("用例与 RM","runCase",bar), timing=button("查看配置时序","runTiming",bar);
     timing->setToolTip("打开配置中的理论时序");
     auto waveform=button("查看波形","waveform",bar);
+    waveform->setToolTip("兼容入口：打开当前波形文件，不核验原始事件或跳时。原始证据定位请使用事件的波形跳时。");
     if (strict) {
         waveform->setProperty("runPrimary",true);
         bar->setContentsMargins(0,0,0,0);
@@ -1330,6 +1427,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     if (strict) layout->insertWidget(qMax(0,layout->count()-1),retryBanner);
     const auto resetRetry=[=,&dialog]{
         dialog.intent={};
+        dialog.groupIntent={};
         retryBanner->hide();
         retryText->clear();
     };
@@ -1461,10 +1559,22 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         singleActions->addWidget(launchSingle);
         regActions->addWidget(launchBatch);
         guardActions->insertStretch(0);
-        const auto moveStart=[=](QHBoxLayout* slot){
-            if (slot->indexOf(start)>=0) return;
-            for (auto row:{singleActions,regActions,guardActions}) row->removeWidget(start);
+        const auto moveStart=[=,&dialog](QHBoxLayout* slot){
+            if (slot->indexOf(start)>=0) {
+                // The page can have just become visible after a layout
+                // transfer. Reassert the single primary control's visibility.
+                start->show();
+                return;
+            }
+            for (auto row:{singleActions,regActions,guardActions,header}) row->removeWidget(start);
             slot->insertWidget(slot==guardActions?1:slot->count(),start);
+            // Reparenting between a card and the page header hides a QWidget
+            // until a queued show. The same gated action must be available
+            // immediately after switching pages/targets, not after another
+            // user event. Ancestor visibility still controls hidden pages.
+            start->show();
+            slot->invalidate();
+            if(dialog.layout())dialog.layout()->activate();
         };
         auto inspectResults=std::make_shared<bool>(false);
         auto stagedSettings=std::make_shared<bool>(false);
@@ -1514,7 +1624,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 selectedTarget=="gui"?QString("▷  查看波形"):
                 selectedTarget=="cov_gui"?QString("▷  打开覆盖率"):
                 batch?QString("▷  启动回归"):QString("▷  启动仿真");
-            moveStart(guardVisible?guardActions:batch?regActions:singleActions);
+            // The identical, gated primary action moves to the persistent
+            // header on short/narrow viewports; no duplicate launch path.
+            moveStart(dialog.property("runResponsiveCompact").toBool()?header:guardVisible?guardActions:batch?regActions:singleActions);
             quickCompile->setVisible(!guardVisible && selectedTarget!="comp");
             launchSingle->setVisible(guardVisible || !standardSingle);
             launchBatch->setVisible(guardVisible || !batch);
@@ -1769,6 +1881,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     auto finish=[=,&dialog,&last,&compiling,&afterCompile,&replay,&runNext](QString text,bool completed=false){
         if (!dialog.inFlight || dialog.finalizing) return; // A process error and its completion can both signal.
         const auto requestedKind=last.ledger.summary().request.kind;
+        const bool explicitCompile=dialog.requestTarget=="comp"&&text.startsWith("执行完成");
         const auto disposition=text=="已停止"?ProcessDisposition::Stopped:
             text.startsWith("进程异常")?ProcessDisposition::Crashed:
             text.startsWith("无法启动") || text.startsWith("Makefile 在实际启动前")?ProcessDisposition::LaunchFailed:
@@ -1776,7 +1889,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 ?ProcessDisposition::CompileFailed:
             dialog.exitCode>0?ProcessDisposition::Nonzero:
             dialog.exitCode==0?ProcessDisposition::Success:ProcessDisposition::LaunchFailed;
-        if (strict && last.ledger.active()) {
+        if (strict && last.ledger.active() && !explicitCompile) {
             const auto elapsed=dialog.clock.isValid()?dialog.clock.elapsed():0;
             last.finishSummary(disposition,text,elapsed);
             output->refreshSummary();
@@ -1809,11 +1922,50 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
 
         auto completeFinish=[=,&dialog,&last,&replay,&runNext](FinishWorkResult work) mutable {
             dialog.finalizing=false;
+            last.cacheReceiptSummary=std::move(work.cacheReceiptSummary);
+            last.cacheReceiptJson=std::move(work.cacheReceiptJson);
+            output->showCacheReceipt();
+            // The explicit compiler-only action may not imply success when
+            // the real native compiler's receipt now references a replaced
+            // executable or invalid manifest. Do not synthesize a stamp.
+            if(explicitCompile) {
+                if(work.cacheProofInvalid) {
+                    text="编译核验失败";
+                    last.failed=true;
+                } else if(last.cacheDecisionId.isEmpty()) {
+                    text+=" · 未取得原生编译凭据";
+                }
+                if(strict&&last.ledger.active())
+                    last.finishSummary(work.cacheProofInvalid?ProcessDisposition::CompileFailed:disposition,text,
+                        dialog.clock.isValid()?dialog.clock.elapsed():0);
+            }
+            if(!work.trustIdentity.is_null())last.trustIdentity=std::move(work.trustIdentity);
+            if(last.trustByRun.size()<5000&&trust::valid_run(last.trustIdentity,last.runId.toStdString()))
+                last.trustByRun.insert(last.runId,last.trustIdentity);
             auto& regRef=last.regression;
             if (work.invalidateReplayProof) {
                 regRef.sourceInputs.clear();
                 last.source.problem="运行期间输入变化，不能原样复现";
                 last.source.inputs.clear();
+            }
+            if(strict && last.ledger.active()) {
+                if(work.singleAudit) last.ledger.applySingleAudit(*work.singleAudit,work.invalidateReplayProof);
+                for(auto i=work.taskAudits.cbegin();i!=work.taskAudits.cend();++i)
+                    last.ledger.applyTaskAudit(i.key(),i.value(),work.invalidateReplayProof);
+                last.syncSummary();
+                const auto& summary=last.ledger.summary();
+                if(summary.request.kind!=RunKind::Tool && text.startsWith("执行完成")) {
+                    if(summary.request.kind==RunKind::Regression && summary.counts.passed!=summary.counts.tasks)
+                        text="执行完成    回归证据未全部通过";
+                    else if(summary.judgment && summary.judgment->audit=="FAIL")
+                        text="执行完成    日志含未通过项";
+                    else if(summary.judgment && !summary.judgment->formal_pass() && !summary.judgment->smoke_pass())
+                        text="执行完成    未确认仿真通过";
+                    else if(summary.counts.passed==summary.counts.tasks && summary.counts.tasks>0 && !last.failed)
+                        text="执行完成";
+                }
+                if(summary.judgment && (summary.judgment->audit=="FAIL" || summary.judgment->audit=="INVALID"))last.failed=true;
+                output->refreshSummary();
             }
             if (isRegressFinish) refreshQueue();
             if (!work.dbProof.isEmpty())
@@ -1822,6 +1974,11 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 dialog.waveProofs.insert(it.key(),it.value());
             for (auto it=work.newLogDigests.cbegin();it!=work.newLogDigests.cend();++it)
                 last.logDigests.insert(it.key(),it.value());
+            for(auto it=work.newFullVcds.cbegin();it!=work.newFullVcds.cend();++it)
+                last.fullVcdDigests.insert(it.key(),it.value());
+            for(auto it=work.newWaveJumpSources.cbegin();it!=work.newWaveJumpSources.cend();++it)
+                last.waveJumpSources.insert(it.key(),it.value());
+            if (strict && requestedKind!=RunKind::Tool) output->indexCompletedRun();
             if (strict && !isolated && last.ledger.active() &&
                 !storeCurrentRun(projectRoot,last,text,dialog.exitCode,dialog.designProofs,dialog.waveProofs))
                 text+=" · 历史仅保留在本次会话";
@@ -1836,11 +1993,20 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                         (strict && last.ledger.summary().counts.passed!=1)) ++replay.problems;
                     if (replay.started<replay.pairs.size()) {
                         const auto block=strict?work.nextReplayBlock:QString();
-                        if (block.isEmpty()) return runNext();
+                        if (block.isEmpty()) {
+                            if(replay.group && replay.started%2000==0) {
+                                state->setText(QString("第 %1 批完成，准备下一批 · %2 / %3")
+                                    .arg(replay.started/2000).arg(replay.started).arg(replay.pairs.size()));
+                                QTimer::singleShot(0,&dialog,[&runNext]{runNext();});
+                                return;
+                            }
+                            return runNext();
+                        }
                         text=block;
                         last.failed=true;
                     } else {
-                        text=QString("调试 %1 项    异常 %2    跳过 %3")
+                        text=(replay.group?QStringLiteral("分组重跑 %1 项    异常 %2    跳过 %3"):
+                                            QStringLiteral("调试 %1 项    异常 %2    跳过 %3"))
                             .arg(replay.started).arg(replay.problems).arg(replay.skipped);
                         last.failed=replay.problems>0 || replay.skipped>0;
                     }
@@ -1865,7 +2031,12 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         };
 
         const auto frozenSource=last.source;
-        if (!isRegressFinish && !needWaveProof && !needLogSnapshot && !needNextReplayCheck && !frozenSource.usable()) {
+        const auto hotKey=last.retryMode=="热复测"?dialog.hotKey:QString{};
+        const auto trustRequest=last.trustRequest;
+        const auto trustOrigin=last.trustOrigin;
+        const auto cacheId=last.cacheDecisionId;
+        const bool cacheAmbiguous=last.cacheMarkerAmbiguous;
+        if (!isRegressFinish && !needWaveProof && !needLogSnapshot && !needNextReplayCheck && !frozenSource.usable() && !trustRequest && cacheId.isEmpty() && !cacheAmbiguous) {
             completeFinish({});
             return;
         }
@@ -1873,8 +2044,12 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         cancel->setEnabled(false);
         const auto wavePairs=needWaveProof?collectWavePairs(last):QList<RunPair>{};
         const auto logPairs=needLogSnapshot?collectLogPairs(last):QList<RunPair>{};
+        const auto requestedPairs=last.ledger.summary().request.pairs;
+        const auto expectedRun=last.ledger.summary().request.runId.toStdString();
+        const bool exactGroup=replay.group.has_value();
+        const auto nextPair=needNextReplayCheck?replay.pairs.at(replay.started):RunPair{};
         const int existingWaves=dialog.waveProofs.size();
-        const int existingLogs=last.logDigests.size();
+        const int existingLogs=last.logDigests.size(), existingVcds=last.fullVcdDigests.size(), existingJumps=last.waveJumpSources.size();
         const RegressionRecord regCopy=(isRegressFinish || needNextReplayCheck)?reg:RegressionRecord{};
         auto* watch=new QFutureWatcher<FinishWorkResult>(&dialog);
         QObject::connect(watch,&QFutureWatcher<FinishWorkResult>::finished,&dialog,[watch,completeFinish=std::move(completeFinish)]() mutable {
@@ -1884,22 +2059,125 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         });
         watch->setFuture(QtConcurrent::run([projectRoot,subdir,isRegressFinish,needWaveProof,
                                             needLogSnapshot,needNextReplayCheck,wavePairs,logPairs,
-                                            existingWaves,existingLogs,regCopy,frozenSource]() {
+                                            existingWaves,existingLogs,existingVcds,existingJumps,regCopy,frozenSource,requestedPairs,requestedKind,expectedRun,exactGroup,nextPair,trustRequest,trustOrigin,cacheId,cacheAmbiguous,explicitCompile,hotKey]() {
             FinishWorkResult result;
+            auto boundTrust=trustRequest;
+            bool hotCacheVerified=false;
+            if(cacheAmbiguous) {
+                result.cacheReceiptSummary="编译缓存：多个或不合法的实际判定标记，拒绝关联凭据";
+                result.cacheProofInvalid=explicitCompile;
+            }
+            else if(!cacheId.isEmpty())try {
+                const auto receipt=svut::sim::cache_explanation(sv::path_from_utf8((projectRoot+"/sim").toUtf8().toStdString()),cacheId.toStdString());
+                result.cacheReceiptSummary=QString("编译缓存实际判定：%1 · %2").arg(
+                    QString::fromStdString(receipt.at("decision").get<std::string>()),
+                    QString::fromStdString(receipt.at("reason").get<std::string>()));
+                if(receipt.at("first_change").is_object())result.cacheReceiptSummary+=" · 首因 "+QString::fromStdString(receipt.at("first_change").at("field").get<std::string>());
+                result.cacheReceiptJson=QString::fromStdString(receipt.dump(2));
+                // Bind the exact original compiler receipt to the actual run.
+                // Never use a preview/ambient Make environment or the newest
+                // receipt from another process as provenance.
+                if(boundTrust)trust::bind_compile_receipt(*boundTrust,receipt);
+                if(!hotKey.isEmpty()){
+                    const auto cwd=svut::sv::path_from_utf8((projectRoot+"/sim").toUtf8().toStdString());
+                    const auto decision=receipt.at("decision").get<std::string>();
+                    if(decision=="HIT"||decision=="REBUILT"){
+                        const auto binary=receipt.at(decision=="HIT"?"current_binary_id":"published_binary_id").get<std::string>();
+                        const auto key=receipt.at("current").at("key").get<std::string>();
+                        hotCacheVerified=!binary.empty()&&binary==svut::sim::executable_id(cwd/"uvsim")&&
+                            svut::sim::native_cache_matches(cwd,key,binary);
+                    }
+                }
+                if(explicitCompile) {
+                    const auto cwd=svut::sv::path_from_utf8((projectRoot+"/sim").toUtf8().toStdString());
+                    const auto decision=receipt.at("decision").get<std::string>();
+                    const auto binary=receipt.at(decision=="HIT"?"current_binary_id":"published_binary_id").get<std::string>();
+                    const auto actual=svut::sim::executable_id(cwd/"uvsim");
+                    const auto key=receipt.at("current").at("key").get<std::string>();
+                    result.cacheProofInvalid=binary.empty()||binary!=actual||
+                        (decision!="REBUILT_UNPROVEN"&&
+                            !svut::sim::native_cache_matches(cwd,key,binary));
+                    if(result.cacheProofInvalid)
+                        result.cacheReceiptSummary+=" · 实际产物或原始编译凭据已变化，拒绝核验";
+                }
+            } catch(const std::exception&) {
+                result.cacheReceiptSummary="编译缓存：本次判定原始凭据缺失、过期或损坏，未核验";
+                result.cacheProofInvalid=explicitCompile;
+            }
+            if(boundTrust && trust::valid(trustOrigin)) {
+                if(trust::verified(trustOrigin)){
+                    const auto after=trust::capture(*boundTrust);
+                    result.trustIdentity=trust::run_proof(expectedRun,trustOrigin,after.identity,after.build);
+                }else result.trustIdentity=trust::run_proof(expectedRun,trustOrigin,trustOrigin);
+            }
             if (frozenSource.usable() && !frozenSource.difference(captureSource(projectRoot,frozenSource.profile)).isEmpty())
                 result.invalidateReplayProof=true;
+            if(!hotKey.isEmpty()){
+                auto current=captureHotInputs(projectRoot,frozenSource.profile);
+                if(!hotCacheVerified){
+                    result.cacheReceiptSummary+=" · 热复测实际原生编译产物未核验";
+                    result.invalidateReplayProof=true;
+                }
+                if(!current.ready()||current.key!=hotKey||!frozenSource.difference(current.source).isEmpty())
+                    result.invalidateReplayProof=true;
+            }
             DiskInputs disk;
             if (isRegressFinish || needNextReplayCheck) disk=readDiskInputs(projectRoot);
             if (isRegressFinish && !replayBlock(projectRoot,disk,regCopy).isEmpty())
                 result.invalidateReplayProof=true;
-            if (needNextReplayCheck)
+            if (needNextReplayCheck) {
                 result.nextReplayBlock=replayBlock(projectRoot,disk,regCopy);
+                if(exactGroup && (result.invalidateReplayProof || !disk.registered.contains(nextPair.first) ||
+                    result.nextReplayBlock.size()))
+                    result.nextReplayBlock="分组原样重跑已阻止：输入或用例注册已变化，剩余任务未运行";
+            }
             if (needWaveProof) {
                 result.dbProof=databaseIdentity(projectRoot);
                 result.newWaveProofs=computeWaveProofs(projectRoot,subdir,wavePairs,existingWaves);
+                result.newFullVcds=computeFullVcdProofs(projectRoot,subdir,wavePairs,existingVcds);
             }
-            if (needLogSnapshot)
+            if (needLogSnapshot) {
                 result.newLogDigests=computeLogDigests(projectRoot,subdir,logPairs,existingLogs);
+                // Audit actual scoped logs and their per-task execution proof
+                // independently of display and historical digest limits.
+                const auto base=projectDirectory(projectRoot,"sim/log");
+                const auto folder=base+"/"+subdir;
+                const bool safe=!base.isEmpty() && !subdir.isEmpty() &&
+                                QFileInfo(folder).isDir() && QFileInfo(folder).canonicalFilePath()==folder;
+                const auto path=sv::path_from_utf8(folder.toStdString());
+                for(const auto& pair:requestedPairs) {
+                    const auto tc=pair.first.toStdString(),seed=pair.second.toStdString();
+                    if(requestedKind==RunKind::Regression) {
+                        if(safe) {
+                            std::string digest;
+                            result.taskAudits.insert(pair,judge::read_task(path,tc,seed,expectedRun,&digest));
+                            const auto key=subdir+"/sim_"+pair.first+"_"+pair.second+".log";
+                            if (!digest.empty() && (result.newLogDigests.contains(key) ||
+                                existingLogs+result.newLogDigests.size()<5000))
+                                result.newLogDigests.insert(key,QByteArray::fromHex(QByteArray::fromStdString(digest)));
+                        }
+                        else {
+                            audit::Result missing;missing.verdict="UNVERIFIED";missing.reason="cannot read simulation log";
+                            judge::Context context;context.execution=judge::Execution::NotStarted;
+                            result.taskAudits.insert(pair,judge::evaluate(missing,context));
+                        }
+                    } else if(safe) {
+                        auto snapshot=judge::read_log(path/("sim_"+tc+"_"+seed+".log"));
+                        result.singleAudit=std::move(snapshot.audit);
+                        const auto key=subdir+"/sim_"+pair.first+"_"+pair.second+".log";
+                        if (!snapshot.digest.empty() && (result.newLogDigests.contains(key) ||
+                            existingLogs+result.newLogDigests.size()<5000))
+                            result.newLogDigests.insert(key,QByteArray::fromHex(QByteArray::fromStdString(snapshot.digest)));
+                    }
+                    else {
+                        audit::Result missing;missing.verdict="UNVERIFIED";missing.reason="cannot read simulation log";
+                        result.singleAudit=missing;
+                    }
+                }
+            }
+            if(needWaveProof && needLogSnapshot && !result.invalidateReplayProof)
+                result.newWaveJumpSources=captureWaveJumpSources(projectRoot,subdir,QString::fromStdString(expectedRun),
+                    wavePairs,result.newLogDigests,result.newFullVcds,existingJumps);
             return result;
         }));
     };
@@ -1931,7 +2209,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         });
         watch->setFuture(QtConcurrent::run(inspectMakeBuild,projectRoot,env,modeName,wantWave,wantCov));
     };
-    auto launch=[=,&dialog,&last,&decoder,&replay,&proc](const QStringList& args,QString note=QString(),
+    auto launchProcess=[=,&dialog,&last,&decoder,&replay,&proc](const QStringList& args,QString note=QString(),
                                                          QString program=QStringLiteral("make"),
                                                          QString stageOverride=QString()){
         // The displayed command must match the actual target, including
@@ -1957,7 +2235,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         decoder.resetState();
         const QString stage=stageOverride.isEmpty()?args.first():stageOverride;
         state->setText(replay.pairs.empty() ? "运行中    make "+stage :
-                       QString("正在调试    %1 / %2").arg(replay.started).arg(replay.pairs.size()));
+            replay.group ? QString("正在分组重跑    %1 / %2    ·    第 %3 批")
+                .arg(replay.started).arg(replay.pairs.size()).arg((replay.started-1)/2000+1):
+            QString("正在调试    %1 / %2").arg(replay.started).arg(replay.pairs.size()));
         dialog.executionStage=stage;
         updateExecution();
 #ifdef Q_OS_UNIX
@@ -1969,7 +2249,95 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
 #endif
         proc.start(resolveProgramFromEnv(program,proc.processEnvironment()),args);
     };
+    // Same sequential native process queue as existing replay. Exact group
+    // tasks additionally freeze the original source/profile/parent. A
+    // pre-launch drift never creates a fabricated result for the next pair.
+    auto abortGroup=[=,&last,&replay,&dialog](const QString& why) {
+        const auto left=replay.pairs.size()-replay.started;
+        replay={};
+        last.failed=true;last.state=why+QString(" · 剩余 %1 项未运行").arg(left);
+        highlightStatus(true);state->setText(last.state);state->setToolTip(last.state.toHtmlEscaped());
+        dialog.inFlight=false;dialog.finalizing=false;executionTimer->stop();
+        if(setup)setup->setEnabled(true);
+        if(dialog.updatePrimary)dialog.updatePrimary();
+        if(onBusy)onBusy(false);
+        if(strict)ack->setChecked(false);
+        links(true);updateStart();cancel->setEnabled(false);
+    };
+    auto qualificationReady=[]{
+        try {
+            const auto ctx=judge::environment();
+            return ctx.qualification=="FULL" && ctx.reasons.empty() && !ctx.smoke;
+        }catch(const std::exception&) {return false;}
+    };
+    const auto originalStillSafe=[=,&last,&replay,&dialog] {
+        if(!replay.group && last.retryMode!="原样复现" && last.retryMode!="热复测")return true;
+        if(last.retryMode=="热复测"){
+            const auto hot=captureHotInputs(projectRoot,last.source.profile);
+            if(!hot.ready()||hot.key!=dialog.hotKey||!last.source.difference(hot.source).isEmpty())return false;
+        }
+        const auto profile=last.source.profile;
+        if(!last.source.usable() || !last.source.difference(captureSource(projectRoot,profile)).isEmpty())return false;
+        if(replay.group && !qualificationReady())return false;
+        try {
+            const auto now=judge::environment();
+            const auto original=last.ledger.summary().request.auditContext;
+            return now.qualification==original.qualification && now.smoke==original.smoke && now.reasons==original.reasons;
+        }catch(...){return false;}
+    };
+    const auto rejectOriginal=[=,&dialog,&last,&replay] {
+        if(replay.group) {
+            // The just-assigned child has not started at all. Include it in
+            // the remaining count, and create no fabricated child history.
+            if(replay.started>0)--replay.started;
+            abortGroup("分组原样重跑已阻止：启动前输入或审计资格已变化");
+        }else finish(last.retryMode=="热复测"?"无法启动：热复测输入或审计资格已变化":"无法启动：原样复现的输入或审计资格已变化");
+    };
+    auto launch=[=,&dialog,&last,&proc](const QStringList& args,QString note=QString(),
+                                       QString program=QStringLiteral("make"),QString stageOverride=QString()) {
+        // First actual child process of a verification request, including
+        // replay. Capture the real launch environment without GUI blocking.
+        // Subsequent compile/sim segments retain this immutable observation.
+        if(!strict || !last.ledger.active() || last.ledger.summary().request.kind==RunKind::Tool)
+            return launchProcess(args,note,program,stageOverride);
+        if(last.trustRequest) {
+            // A separate compile/sim segment still obeys the existing exact
+            // replay gate immediately before its real subprocess launch.
+            if(!originalStillSafe())return rejectOriginal();
+            return launchProcess(args,note,program,stageOverride);
+        }
+        auto profile=last.source.profile;
+        if(profile.isEmpty()) {
+            auto selected=argument(args,"MODE");if(selected.isEmpty())selected="normal";
+            profile=runProfile(selected,argument(args,"WAVE")=="1",argument(args,"COV")=="1");
+        }
+        last.trustRequest=trustRunRequest(projectRoot,profile,last.ledger.summary().request,proc.processEnvironment());
+        const auto run=last.ledger.summary().request.runId;
+        auto* watch=new QFutureWatcher<trust::Capture>(&dialog);
+        dialog.checking=watch;
+        state->setText("正在读取本次验证输入身份…");cancel->setEnabled(true);
+        QObject::connect(watch,&QFutureWatcher<trust::Capture>::finished,&dialog,
+            [=,&dialog,&last]{
+                watch->deleteLater();
+                if(dialog.checking!=watch || !dialog.inFlight || last.ledger.summary().request.runId!=run)return;
+                dialog.checking=nullptr;cancel->setEnabled(false);
+                last.trustOrigin=watch->result().identity;
+                // The background U04 scan introduces an event-loop interval
+                // after R03/D08's previous exact-input gate. Recheck the
+                // frozen source and qualification at the actual launch edge;
+                // a stale exact/group replay must never launch the worker.
+                if(!originalStillSafe())return rejectOriginal();
+                launchProcess(args,note,program,stageOverride);
+            });
+        auto pre=*last.trustRequest;pre.observeBuild=false;
+        watch->setFuture(QtConcurrent::run(trust::capture,pre));
+    };
     runNext=[=,&last,&replay,&dialog]{
+        if(replay.group && (!qualificationReady() || !replay.group->original.difference(
+            captureSource(projectRoot,replay.group->original.profile)).isEmpty())) {
+            abortGroup("分组原样重跑已阻止：输入或审计资格已变化");
+            return;
+        }
         dialog.clock.restart();
         dialog.startedAt=QDateTime::currentDateTime();
         dialog.exitCode=-1;
@@ -1979,21 +2347,34 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         const auto evidenceDir=last.evidenceDir;
         const auto revision=original.sourceRevision;
         auto originalDigests=std::move(last.logDigests);
+        auto originalVcds=std::move(last.fullVcdDigests);
+        auto originalJumps=std::move(last.waveJumpSources);
+        auto originalTrust=std::move(last.trustByRun);
         last={};
         last.history=std::move(history);
         last.regression=std::move(original);
         last.evidenceDir=evidenceDir;
         last.revision=revision;
         last.evidenceRevision=revision;
-        last.parentEvidenceRun=last.regression.runId;
+        last.parentEvidenceRun=replay.group?replay.group->parent:last.regression.runId;
+        if(replay.group) {
+            last.source=replay.group->original;
+            last.retryMode="原样分组重跑";last.retryDifference="输入已核对";
+        }
         last.logDigests=std::move(originalDigests);
+        last.fullVcdDigests=std::move(originalVcds);
+        last.waveJumpSources=std::move(originalJumps);
+        last.trustByRun=std::move(originalTrust);
         last.runId=QUuid::createUuid().toString(QUuid::WithoutBraces);
         last.testcase=pair.first;
         last.seed=pair.second;
         last.replayDir="replay-"+QUuid::createUuid().toString(QUuid::WithoutBraces);
         last.regression.debugDirs.insert(pair,last.replayDir);
+        last.regression.debugRunIds.insert(pair,last.runId);
         if (strict) {
             RunRequest request;
+            try {request.auditContext=judge::environment();judge::bind_project(request.auditContext,sv::path_from_utf8(projectRoot.toStdString()));}
+            catch(const std::exception&) {request.auditContext.qualification="UNSUPPORTED";}
             request.runId=last.runId;
             request.parentRun=last.parentEvidenceRun;
             request.kind=RunKind::Replay;
@@ -2005,17 +2386,26 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             request.pairs={pair};
             last.ledger.begin(std::move(request));
         }
+        const auto profile=replay.group?replay.group->original.profile:QStringLiteral("debug/1/0");
         target->setCurrentText("all");
-        mode->setCurrentText("debug");
+        mode->setCurrentText(profile.section('/',0,0));
         tc->setCurrentText(pair.first);
         seed->setText(pair.second);
         count->setText(last.regression.transactions);
-        QStringList args{"all","MODE=debug","TC="+pair.first,"SEED="+pair.second,
-                         "WAVE=1","COV=0","LOG_DIR=log/"+last.replayDir,"WAVE_DIR=wave/"+last.replayDir};
+        QStringList args{"all","MODE="+profile.section('/',0,0),"TC="+pair.first,"SEED="+pair.second,
+                         "WAVE="+profile.section('/',1,1),"COV="+profile.section('/',2,2),
+                         "LOG_DIR=log/"+last.replayDir,"WAVE_DIR=wave/"+last.replayDir};
         if (!last.regression.transactions.isEmpty()) args<<"TXN_NUM="+last.regression.transactions;
         cancel->setEnabled(false);
-        if (strict) dialog.process.setProcessEnvironment(environment());
-        launch(args,QString("调试 %1 / %2    %3    SEED=%4")
+        if (strict) {
+            auto replayEnv=environment();
+            replayEnv.remove("SVUT_RUN_EVENTS");
+            replayEnv.remove("SVUT_WAVE_DIR");
+            replayEnv.insert("SVUT_EVENT_RUN",last.runId);
+            dialog.process.setProcessEnvironment(replayEnv);
+        }
+        launch(args,(replay.group?QStringLiteral("分组重跑 %1 / %2    %3    SEED=%4"):
+                                  QStringLiteral("调试 %1 / %2    %3    SEED=%4"))
                .arg(replay.started).arg(replay.pairs.size()).arg(pair.first,pair.second));
     };
     auto enqueue=[=,&dialog,&last,&availableCases,&replay,&runNext](bool selected){
@@ -2083,51 +2473,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     QObject::connect(&proc,&QProcess::finished,&dialog,[=,&dialog,&last,&compiling,&afterCompile,&proc](int rc,QProcess::ExitStatus how){
         drain();
         if (!dialog.stopping) dialog.exitCode=how==QProcess::NormalExit?rc:-1;
-        if (!dialog.stopping && how==QProcess::NormalExit && !rc && !compiling.inputs.empty()) {
-            dialog.group=0;
-#ifdef Q_OS_WIN
-            dialog.release(false);
-#endif
-            output->feed("\n");
-            if (!last.failed) {
-                auto verifyDone=[=,&dialog,&last,&compiling,&afterCompile](const Build& built) {
-                    if (built.inputs!=compiling.inputs || built.binary.empty() ||
-                        (built.binary==compiling.binary && !dialog.reusedBuild)) {
-                        output->feed("编译期间输入发生变化，或未生成新的可执行文件。请核对后重新编译。\n");
-                        output->finish();
-                        return finish("编译核验失败");
-                    }
-                    if (strict && !built.stampValid && built.artifactsReady) {
-                        const auto cwd=sv::path_from_utf8((projectRoot+"/sim").toStdString());
-                        svut::sim::write_stamp(cwd,built.inputs,built.binary);
-                    }
-                    compiling={};
-                    last.normalBuild=built.key();
-                    if (!afterCompile.isEmpty()) return launch(afterCompile);
-                    output->finish();
-                    finish("执行完成");
-                };
-                if (strict) {
-                    checkStrict(proc.processEnvironment(),compiling.mode,compiling.wantWave,compiling.wantCov,verifyDone);
-                } else {
-                    check(verifyDone);
-                }
-                return;
-            }
-        }
-        if (strict && !dialog.stopping && how==QProcess::NormalExit && !dialog.pendingStamp.inputs.empty()) {
-            const auto expected=std::move(dialog.pendingStamp);
-            dialog.pendingStamp={};
-            const auto built=inspectMakeBuild(projectRoot,proc.processEnvironment(),expected.mode,
-                                              expected.wantWave,expected.wantCov);
-            if (built.inputs==expected.inputs && !built.binary.empty() && built.artifactsReady &&
-                !built.stampValid && (built.binary!=expected.binary || rc==0 || last.regression.completed>0)) {
-                const auto cwd=sv::path_from_utf8((projectRoot+"/sim").toStdString());
-                svut::sim::write_stamp(cwd,built.inputs,built.binary);
-            }
-        } else {
-            dialog.pendingStamp={};
-        }
+        // The actual top-level native/legacy recipe completed. Do not
+        // manufacture proof from an observed executable or a success exit.
+        dialog.pendingStamp={};
         output->finish();
         if (dialog.stopping) return;
         if (how==QProcess::CrashExit) {
@@ -2190,7 +2538,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             else QObject::connect(&proc,&QProcess::finished,&dialog,[=,&dialog,&last,&compiling,&afterCompile]{finish("已停止");},Qt::SingleShotConnection);
         });
     });
-    QObject::connect(start,&QPushButton::clicked,&dialog,[=,&dialog,&last,&proc,&compiling,&afterCompile]{
+    QObject::connect(start,&QPushButton::clicked,&dialog,[=,&dialog,&last,&proc,&compiling,&afterCompile,&replay,&runNext]{
         if (!dialog.canLeave()) return;
         const auto displayedRevision=dialog.view.document.value("_revision");
         if (strict && snapshot) dialog.refresh(snapshot());
@@ -2202,11 +2550,22 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             state->setText(error);
             state->setToolTip(error.toHtmlEscaped());
         };
+        HotInputs hotInputs;
+        const bool hotRequested=strict&&!dialog.intent.hotKey.isEmpty();
+        if(hotRequested){
+            hotInputs=captureHotInputs(projectRoot,dialog.intent.original.profile);
+            if(!hotInputs.ready()||hotInputs.key!=dialog.intent.hotKey||
+               !dialog.intent.hotExpected.difference(hotInputs.source).isEmpty())
+                return invalid("热复测观察已失效，等待稳定保存");
+            if(dialog.view.dirty||dialog.view.document.value("gui")["draft"].toBool())
+                return invalid("热复测不可使用草稿或未应用配置");
+        }
         if (strict) {
-            disk=readDiskInputs(projectRoot);
+            disk=readDiskInputs(projectRoot,hotInputs.observedDrift);
             *recipe=disk.recipe;
             if (!disk.error.isEmpty()) return invalid("无法核对磁盘工程    "+disk.error);
-            if (disk.revision!=dialog.view.document["_revision"] || disk.revision!=displayedRevision) {
+            if(hotRequested&&disk.hasDraft)return invalid("磁盘存在未应用草稿，请先审阅，未启动热复测");
+            if (!hotRequested && (disk.revision!=dialog.view.document["_revision"] || disk.revision!=displayedRevision)) {
                 ack->setChecked(false);
                 return invalid("磁盘版本已变化，请重新加载后重试");
             }
@@ -2215,13 +2574,76 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 if (const auto err=cliCheckError(bundledCli()); !err.isEmpty()) return invalid(err);
             }
         }
+        if(strict && !dialog.groupIntent.parent.isEmpty()) {
+            const auto group=dialog.groupIntent;
+            if(t!="all" || group.pairs.isEmpty() || group.pairs.size()>10000 ||
+               mode->currentText()!=group.original.profile.section('/',0,0) ||
+               tc->currentText()!=group.pairs.first().first || seed->text()!=group.pairs.first().second ||
+               count->text()!=group.transactions || !group.original.usable() || !qualificationReady() ||
+               !group.original.difference(captureSource(projectRoot,group.original.profile)).isEmpty())
+                return invalid("原样分组参数、输入或审计资格已变化；请退出后重新选择分组");
+            try {
+                const auto index=triage::inspect_history(sv::path_from_utf8(projectRoot.toStdString()),group.manifest);
+                const auto checked=triage::summarize(index).json;
+                const auto& groups=checked.at("groups");
+                auto found=std::find(groups.begin(),groups.end(),group.selectedGroup);
+                if(found==groups.end() || index.run!=group.parent.toStdString() ||
+                   index.transactions!=group.transactions.toStdString() ||
+                   index.profile!=group.original.profile.toStdString() ||
+                   index.parameters!=group.original.state.toStdString() ||
+                   index.context.at("build_inputs")!=group.original.inputs.toStdString() ||
+                   index.context.at("rules_and_make")!=group.original.make.toStdString() ||
+                   index.context.at("model_and_options")!=group.original.options.toStdString())
+                    return invalid("分组原始证据或身份已变化，请刷新历史后再试");
+                const auto& members=found->at("members");
+                if(members.size()!=static_cast<size_t>(group.pairs.size()))
+                    return invalid("分组任务数量不一致");
+                QSet<RunPair> unique;
+                for(int i=0;i<group.pairs.size();++i) {
+                    const auto& pair=group.pairs.at(i);
+                    const auto& member=members.at(i);
+                    if(!member.value("retryable",false) ||
+                       member.at("case")!=pair.first.toStdString() || member.at("seed")!=pair.second.toStdString() ||
+                       !disk.registered.contains(pair.first) || unique.contains(pair))
+                        return invalid("分组含未核验、失效或重复的任务；未启动");
+                    unique.insert(pair);
+                }
+            }catch(const std::exception&) {return invalid("无法重新核对分组历史清单及原始日志；未启动");}
+            auto history=std::move(last.history);
+            last={};last.history=std::move(history);
+            last.regression.runId=group.parent;
+            last.regression.transactions=group.transactions;
+            last.regression.sourceRevision=disk.revision.toString();
+            last.regression.sourceMake=group.original.make;
+            last.regression.sourceInputs=group.original.inputs;
+            last.evidenceDir="run-"+group.parent;
+            last.evidenceRevision=disk.revision.toString();
+            replay={};replay.pairs=group.pairs;replay.group=group;
+            resetRetry();
+            links(false);
+            if(setup) setup->setEnabled(false);
+            start->setEnabled(false);highlightStatus(false);
+            dialog.launchedRecipe=disk.recipe.identity;
+            dialog.inFlight=true;dialog.requestTarget="replay";dialog.executionStage.clear();
+            dialog.executionStart=QDateTime::currentDateTime();
+            dialog.executionClock.restart();dialog.executionDuration=-1;
+            executionTimer->start();dialog.exitCode=-1;dialog.clock.restart();
+            if(dialog.updatePrimary)dialog.updatePrimary();
+            if(onBusy)onBusy(true);
+            runNext();
+            return;
+        }
         const auto intent=dialog.intent;
         const bool fromHistory=strict && !intent.parent.isEmpty() && (t=="sim" || t=="all");
         const bool exact=fromHistory && intent.exact;
+        const bool hot=fromHistory && !intent.hotKey.isEmpty();
+        if(!intent.hotKey.isEmpty()&&!hot)return invalid("热复测只允许使用原始单任务配对");
+        if(hot && (dialog.view.dirty||dialog.view.document.value("gui")["draft"].toBool()))
+            return invalid("热复测不可使用草稿或未应用配置");
         const auto selectedMode=mode->currentText();
         bool requestWave=t=="regress"?wave->isChecked():selectedMode=="debug";
         bool requestCov=t=="regress"?cov->isChecked():selectedMode=="coverage";
-        if (exact) {
+        if (exact || hot) {
             if (!intent.original.usable() || intent.original.profile.section('/',0,0)!=selectedMode ||
                 tc->currentText()!=intent.pair.first || seed->text()!=intent.pair.second ||
                 count->text()!=intent.transactions)
@@ -2241,7 +2663,24 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 difference+=(difference.isEmpty()?"":"、")+QStringLiteral("用例、种子或事务数");
         }
         QStringList args{t,"MODE="+selectedMode};
-        if (exact) args<<"WAVE="+QString::number(requestWave)<<"COV="+QString::number(requestCov);
+        if(hot) {
+            if(!qualificationReady())return invalid("热复测资格变化，原失败任务未启动");
+            const auto checked=captureHotInputs(projectRoot,intent.original.profile);
+            if(!checked.ready()||checked.key!=intent.hotKey||!intent.hotExpected.difference(checked.source).isEmpty()||
+               !intent.hotExpected.difference(source).isEmpty())
+                return invalid("热复测输入或接口在确认前已变化，等待稳定保存");
+            bool parentVerified=false;
+            for(const auto& parent:readRunHistory(projectRoot).entries)
+                if(parent.summary.request.runId==intent.parent &&
+                   parent.summary.request.transactions==intent.transactions &&
+                   parent.source.difference(intent.original).isEmpty()&&compatibleHotFailure(parent,checked)){
+                    auto proof=inspectHotEvidence(projectRoot,parent,intent.pair);
+                    parentVerified=proof.valid&&proof.failed;
+                    break;
+                }
+            if(!parentVerified)return invalid("热复测原失败任务的归档证据不再可核验");
+        }
+        if (exact || hot) args<<"WAVE="+QString::number(requestWave)<<"COV="+QString::number(requestCov);
         auto append=[&](QString key,QString value,const QRegularExpression& re,bool optional=false){
             value=value.simplified();
             if (optional && value.isEmpty()) return true;
@@ -2317,8 +2756,23 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         }
         if (fromHistory) parentEvidenceRun=intent.parent;
         auto env=strict?environment():proc.processEnvironment();
+        // The event stream must carry the same run UUID as the RunRequest.
+        // Historical replay creates a new UUID while retaining parentRun in
+        // the ledger, rather than masquerading as original evidence.
+        if (strict && (t=="all" || t=="sim" || t=="regress"))
+            env.insert("SVUT_EVENT_RUN",runId);
+        else env.remove("SVUT_EVENT_RUN");
+        env.remove("SVUT_TRIAGE_CONTEXT");
         if (strict && t=="regress") {
             env.insert("SVUT_RUN_EVENTS",runId);
+            if(source.usable()) {
+                const auto txn=argument(args,"TXN_NUM").isEmpty()?env.value("TXN_NUM","100"):argument(args,"TXN_NUM");
+                nlohmann::json context={{"project",projectKey.toStdString()},{"run_id",runId.toStdString()},
+                    {"revision",source.state.toStdString()},{"build_inputs",source.inputs.toStdString()},
+                    {"rules_and_make",source.make.toStdString()},{"model_and_options",source.options.toStdString()},
+                    {"profile",source.profile.toStdString()},{"transactions",txn.toStdString()}};
+                env.insert("SVUT_TRIAGE_CONTEXT",QString::fromStdString(context.dump()));
+            }
             if (!evidenceDir.isEmpty()) env.insert("SVUT_WAVE_DIR","wave/"+evidenceDir);
         } else {
             env.remove("SVUT_RUN_EVENTS");
@@ -2326,10 +2780,14 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         }
         proc.setProcessEnvironment(env);
         QString waveDir;
-        QHash<QString,QByteArray> savedDigests;
+        QHash<QString,QByteArray> savedDigests,savedVcds;
+        QHash<QString,nlohmann::json> savedTrust,savedJumps;
         if ((t=="gui" || (strict && (t=="report" || t=="cov_gui"))) && last.regression.requested) {
             original=std::move(last.regression);
             savedDigests=std::move(last.logDigests);
+            savedVcds=std::move(last.fullVcdDigests);
+            savedJumps=std::move(last.waveJumpSources);
+            savedTrust=std::move(last.trustByRun);
             if (!strict) waveDir=original.debugDirs.value({tc->currentText().simplified(),seed->text().simplified()});
         }
         if (strict) waveDir=explicitWave;
@@ -2343,11 +2801,15 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         last.sampledCondition=disk.sampledCondition;
         last.diskStimulus=disk.diskStimulus;
         if (fromHistory) {
-            last.retryMode=exact?"原样复现":"当前工程重跑";
+            last.retryMode=hot?"热复测":exact?"原样复现":"当前工程重跑";
             last.retryDifference=difference.isEmpty()?"输入已核对":difference;
         }
+        dialog.hotKey=hot?intent.hotKey:QString{};
         if (fromHistory || t=="regress") resetRetry();
         last.logDigests=std::move(savedDigests);
+        last.fullVcdDigests=std::move(savedVcds);
+        last.waveJumpSources=std::move(savedJumps);
+        last.trustByRun=std::move(savedTrust);
         last.revision=disk.revision.toString();
         queueRows->clear();
         queue->clear();
@@ -2415,6 +2877,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         }
         if (strict) {
             RunRequest request;
+            try {request.auditContext=judge::environment();judge::bind_project(request.auditContext,sv::path_from_utf8(projectRoot.toStdString()));}
+            catch(const std::exception&) {request.auditContext.qualification="UNSUPPORTED";}
             request.runId=runId;
             request.target=t;
             request.parentRun=parentEvidenceRun;
@@ -2454,104 +2918,25 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             return launch(args);
         }
 
-        if (strict) {
-            const bool wantWave=requestWave;
-            const bool wantCov=requestCov;
-            if (t=="regress") {
-                checkStrict(env,selectedMode,wantWave,wantCov,[=,&dialog,&last,&proc](const Build& current) {
-                    if (current.inputs.empty()) return launch(args);
-                    if (current.stampValid) {
-                        if (current.supportsSkipComp) {
-                            auto next=args;
-                            next<<"SKIP_COMP=1";
-                            return launch(next,"已核对编译输入与产物未变化，跳过编译直接回归。");
-                        }
-                        if (!current.regressTop.isEmpty()) {
-                            auto runEnv=env;
-                            runEnv.insert("SVUT_WAVE_DIR","wave/"+evidenceDir);
-                            proc.setProcessEnvironment(runEnv);
-                            QDir().mkpath(projectRoot+"/sim/log/"+evidenceDir);
-                            const auto txn=argument(args,"TXN_NUM").isEmpty()?QStringLiteral("100"):argument(args,"TXN_NUM");
-                            const QStringList directArgs{
-                                "uvs","regress","make","log/"+evidenceDir,current.regressTop,
-                                argument(args,"REGRESS_JOBS"),argument(args,"REGRESS_TCS"),
-                                argument(args,"REGRESS_SEEDS"),QString::number(wantWave),
-                                QString::number(wantCov),txn,current.regressFailPattern
-                            };
-                            return launch(directArgs,"已核对编译输入与产物未变化，跳过编译直接回归。",
-                                          bundledCli(),QStringLiteral("regress"));
-                        }
-                    }
-                    dialog.pendingStamp=current;
-                    launch(args);
-                });
-                return;
-            }
-            const auto fallback=[=]{
-                auto command=args;
-                if (t=="sim") command[0]="all";
-                launch(command,t=="sim" ? "先由 make all 核对编译产物。" : "");
-            };
-            checkStrict(env,selectedMode,wantWave,wantCov,
-                [=,&dialog,&last,&afterCompile,&compiling,proof=std::move(proof)](const Build& current) {
-                if (current.inputs.empty()) return fallback();
-                auto next=args;
-                if (t!="comp") {
-                    next[0]="sim";
-                    const bool reusable=current.stampValid ||
-                        (!proof.empty() && proof==current.key() && current.artifactsReady);
-                    if (reusable) {
-                        last.normalBuild=current.key();
-                        return launch(next,"已核对编译输入与产物未变化，跳过编译直接仿真。");
-                    }
-                    afterCompile=next;
-                } else if (current.stampValid && !current.supportsSkipComp) {
-                    // Legacy Makefile comp would wipe .uvs-key and recompile unconditionally; reuse directly.
-                    last.normalBuild=current.key();
-                    output->begin();
-                    output->feed("UVS inputs unchanged, reusing uvsim\n");
-                    output->finish();
-                    return finish("执行完成",true);
-                }
-                compiling=current;
-                dialog.reusedBuild=false;
-                dialog.reuseProbeTail.clear();
-                next[0]="comp";
-                launch(next,t=="sim" ? "未找到匹配的编译产物，先编译再仿真。" : "");
-            });
-            return;
-        }
-
-        if (t=="regress") return launch(args);
-
-        // Normal mode goes through the native compiler cache. Wave and
-        // coverage builds also require databases we cannot certify here.
-        const auto fallback=[=]{
+        // Always execute the user's real top-level recipe. Stock comp
+        // delegates to native cache under its own lock, yielding a verified
+        // HIT without a real compiler invocation. A customized/legacy
+        // recipe may compile conservatively; never bypass its side effects
+        // or synthesize a cache manifest in Studio.
+        const auto runRecipe=[=](const Build& preview) {
             auto command=args;
-            if (t=="sim") command[0]="all";
-            launch(command,t=="sim" ? "先由 make all 核对编译产物。" : "");
+            if(t=="sim")command[0]="all";
+            QString note=preview.cachePreview;
+            if(t=="sim")note+=(note.isEmpty()?"":"\n")+QString("由 make all 执行原始编译规则并核对可执行产物。");
+            launch(command,note);
         };
-        if (mode->currentText()!="normal") return fallback();
-        for (auto var : {"MAKEFLAGS","MFLAGS","GNUMAKEFLAGS","MAKEFILES","WAVE","COV","DEFINES"})
-            if (!env.value(var).isEmpty()) return fallback();
-
-        check([=,&dialog,&last,&afterCompile,&compiling,proof=std::move(proof)](const Build& current) {
-            if (current.inputs.empty()) return fallback();
-            auto next=args;
-            if (t!="comp") {
-                next[0]="sim";
-                if (!proof.empty() && proof==current.key()) {
-                    last.normalBuild=proof;
-                    return launch(next,"已核对本次会话的编译输入和可执行文件，直接仿真。");
-                }
-                afterCompile=next;
-            }
-            compiling=current;
-            dialog.reusedBuild=false;
-            dialog.reuseProbeTail.clear();
-            next[0]="comp";
-            launch(next,t=="sim" ? "未找到匹配的编译产物，先编译再仿真。" : "");
-        });
+        if(strict) {
+            checkStrict(env,selectedMode,requestWave,requestCov,runRecipe);
+        } else if(t=="regress" || mode->currentText()!="normal") {
+            runRecipe({});
+        } else {
+            check(runRecipe);
+        }
     });
     dialog.refresh=[=,&dialog,&availableCases](const RunSnapshot& current) {
         if (!dialog.canLeave()) return;
@@ -2626,16 +3011,47 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     };
     dialog.stage=[=,&dialog](const HistoryIntent& intent) {
         if (!strict || !dialog.canLeave() || intent.parent.isEmpty()) return;
+        dialog.groupIntent={};
         dialog.intent=intent;
         seed->setText(intent.pair.second);
         if (!intent.transactions.isEmpty()) count->setText(intent.transactions);
-        if (intent.exact) mode->setCurrentText(intent.original.profile.section('/',0,0));
-        const auto profile=intent.exact?intent.original.profile:
+        if (intent.exact||!intent.hotKey.isEmpty()) mode->setCurrentText(intent.original.profile.section('/',0,0));
+        const auto profile=(intent.exact||!intent.hotKey.isEmpty())?intent.original.profile:
             runProfile(mode->currentText(),mode->currentText()=="debug",mode->currentText()=="coverage");
         const auto diff=intent.original.difference(captureSource(projectRoot,profile));
-        retryText->setText((intent.exact?QStringLiteral("原样复现"):QStringLiteral("当前工程重跑"))+
+        retryText->setText((!intent.hotKey.isEmpty()?QStringLiteral("热复测"):intent.exact?QStringLiteral("原样复现"):QStringLiteral("当前工程重跑"))+
             "  ·  父运行 "+intent.parent+"  ·  "+(diff.isEmpty()?"输入已核对":diff));
         retryBanner->show();
+    };
+    dialog.hotLaunch=[=,&dialog,&last](const HistoryIntent& intent)->QString {
+        if(!strict||!dialog.canLeave()||intent.hotKey.isEmpty()||intent.parent.isEmpty())return {};
+        if(snapshot)dialog.refresh(snapshot());
+        if(dialog.view.dirty||dialog.view.document.value("gui")["draft"].toBool())return {};
+        if(dialog.dispatch)dialog.dispatch({intent.pair.first},false,false);
+        if(dialog.stage)dialog.stage(intent);
+        if(dialog.intent.hotKey!=intent.hotKey||tc->currentText()!=intent.pair.first)return {};
+        // The explicit E08 action consents to exactly the stable current
+        // disk snapshot. It never accepts GUI draft, stale reviewed edits,
+        // unregistered tasks, or skips readDiskInputs/revision validation.
+        if(isPending())ack->setChecked(true);
+        const auto previous=last.runId;
+        if(!start->isEnabled())return {};
+        start->click();
+        return dialog.inFlight&&last.runId!=previous?last.runId:QString{};
+    };
+    dialog.stageGroup=[=,&dialog](const HistoryGroupIntent& group) {
+        if(!strict || !dialog.canLeave() || group.parent.isEmpty() || group.pairs.isEmpty() || !group.original.usable()) return;
+        dialog.intent={};dialog.groupIntent=group;
+        target->setCurrentText("all");
+        mode->setCurrentText(group.original.profile.section('/',0,0));
+        tc->setCurrentText(group.pairs.first().first);
+        seed->setText(group.pairs.first().second);
+        count->setText(group.transactions);
+        retryText->setText(QString("原样分组重跑（%1 项 · %2 批） · 父运行 %3 · 保留原始配对及参数")
+            .arg(group.pairs.size()).arg((group.pairs.size()+1999)/2000).arg(group.parent));
+        retryBanner->show();
+        if(dialog.configure)dialog.configure(true);
+        updateStart();
     };
     dialog.failures=[=](bool only){output->restoreSelection(only);};
     output->restoreSelection(false);
@@ -2728,11 +3144,26 @@ QWidget* createRunPage(QWidget* owner,const QString& root,std::shared_ptr<RunRec
 void refreshRunPage(QWidget* page,const RunSnapshot& snapshot) {
     if (auto p=dynamic_cast<Session*>(page)) p->refresh(snapshot);
 }
+void setRunResponsive(QWidget* page,bool compact){
+    if(auto* p=dynamic_cast<Session*>(page)){
+        if(auto* split=p->findChild<QSplitter*>("runUpperConsoleSplit"))split->setMinimumHeight(compact?640:0);
+        const bool changed=p->property("runResponsiveCompact").toBool()!=compact;
+        p->setProperty("runResponsiveCompact",compact);
+        if(changed&&p->updatePrimary)p->updatePrimary();
+    }
+}
 void selectRunFailures(QWidget* page,bool failedOnly) {
     if (auto p=dynamic_cast<Session*>(page); p && p->canLeave()) p->failures(failedOnly);
 }
 void stageHistoryRun(QWidget* page,const HistoryIntent& intent) {
     if (auto p=dynamic_cast<Session*>(page); p && p->stage) p->stage(intent);
+}
+QString launchHotHistoryRun(QWidget* page,const HistoryIntent& intent) {
+    if(auto p=dynamic_cast<Session*>(page);p&&p->hotLaunch)return p->hotLaunch(intent);
+    return {};
+}
+void stageHistoryGroup(QWidget* page,const HistoryGroupIntent& intent) {
+    if(auto p=dynamic_cast<Session*>(page);p && p->stageGroup) p->stageGroup(intent);
 }
 void dispatchRunPage(QWidget* page,const QStringList& names,bool regression,bool launch) {
     if (auto p=dynamic_cast<Session*>(page)) p->dispatch(names,regression,launch);

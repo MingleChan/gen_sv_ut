@@ -12,12 +12,18 @@ namespace svut::desktop {
 struct RunEvidenceProof {
     QString directory, database;
     QHash<QString,QByteArray> logs, waves;
+    // D10 full VCD SHA-256, keyed by exact run-relative filename.
+    // Never reuse a legacy/sampled .usdb fingerprint as a full hash.
+    QHash<QString,QByteArray> fullVcds;
+    // D05 full original run/task-scoped artifact receipts, never minted on selection.
+    QHash<QString,nlohmann::json> waveJumpSources;
 };
 
 struct RunHistoryEntry {
     RunSummary summary;
     QString at,state,command,tail,revision,evidenceRevision;
     SourceSnapshot source;
+    nlohmann::json trustIdentity; // optional versioned U04 launch/finish evidence
     QString retryMode,retryDifference;
     int exitCode=-1;
     RunEvidenceProof proof;
@@ -37,9 +43,20 @@ struct HistoryEvidence {
 };
 
 bool persistRunHistory(const QString& root, RunHistoryEntry entry);
+nlohmann::json triageHistoryManifest(const RunHistoryEntry& entry);
 RunHistoryPage readRunHistory(const QString& root,int limit=32);
+// Exact persisted history record only; no session fallback or ambiguous path.
+QString historyRecordPath(const QString& root,const QString& runId);
 QString computeSimDatabaseFingerprint(const QString& simDir);
 QByteArray computeWaveFingerprint(const QString& wavePath);
+QString scopedVcdRelative(const QString& directory,const RunPair&);
+QString scopedVcdPath(const QString& root,const QString& directory,const RunPair&);
+QByteArray captureFullVcdDigest(const QString& root,const QString& directory,const RunPair&,qint64 byteLimit);
+// Returns only a path candidate with an original full digest and original log
+// digest. D10 worker must rehash the bytes before publishing the waveform.
+QString historyVcdPath(const QString& root,const RunHistoryEntry&,const RunPair&);
+// Safe canonical task log path, independently of the bounded text preview.
+QString historyEventLogPath(const QString& root,const RunHistoryEntry&,const RunPair&);
 HistoryEvidence verifyHistoryEvidence(const QString& root,const RunHistoryEntry&,
                                       const RunPair&,bool includeWave=false);
 }

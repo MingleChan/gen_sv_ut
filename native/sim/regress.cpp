@@ -1,8 +1,12 @@
 #include "sim/sim.hpp"
+#include "sim/judge.hpp"
+#include "sim/triage.hpp"
 #include "core/sv_text.hpp"
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
+#include <random>
 #include <fstream>
 #include <cstdlib>
 #include <limits>
@@ -55,7 +59,6 @@ std::optional<std::vector<string>> parseLiteralAlternation(std::string_view raw)
     }
     if (cur.empty()) return std::nullopt;
     out.push_back(std::move(cur));
-    out.emplace_back("SIMULATION FAIL");
     return out;
 }
 
@@ -72,45 +75,27 @@ Args uniqueWords(const string& raw,bool numeric) {
     return items;
 }
 
-string verdict(const fs::path& log,int rc,const string& pattern,
-               const std::optional<std::vector<string>>& failLiterals) {
-    std::ifstream input;
-    std::array<char,64*1024> ioBuf;
-    input.rdbuf()->pubsetbuf(ioBuf.data(),ioBuf.size());
-    input.open(log,std::ios::binary);
-    if (!input) return "ERROR";
-    int passed=0;
-    bool unchecked=false;
-    bool matchedFail=false;
-    constexpr std::string_view pass="[TB_TOP] SIMULATION PASS ";
-    for (string line;std::getline(input,line);) {
-        if (line.find("WATCHDOG TIMEOUT")!=string::npos || line.find("DRAIN TIMEOUT")!=string::npos)
-            return "TIMEOUT";
-        if (line.find("BYPASS_SCB UNCHECKED")!=string::npos) unchecked=true;
-        auto i=line.find(pass);
-        if (i!=string::npos) {
-            const auto bar=line.find('|',i+pass.size());
-            if (bar!=string::npos && line.find_first_not_of(' ',i+pass.size())==bar) ++passed;
-        }
-        if (failLiterals && !matchedFail) {
-            for (const auto& tok:*failLiterals) {
-                if (line.find(tok)!=string::npos) { matchedFail=true; break; }
-            }
-        }
-    }
-    if (input.bad()) return "ERROR";
+judge::Context context_for(const fs::path& log,int rc,const string& pattern,
+               const std::optional<std::vector<string>>& failLiterals,judge::Context ctx,string& digest) {
+    ctx.execution=rc?judge::Execution::Failed:judge::Execution::Success;
+    // Built-in failures come solely from the shared auditor. A user-defined
+    // pattern may add a failure, but cannot manufacture a PASS.
+    auto raw=judge::read_log(log);
+    digest=raw.digest;
+    if (raw.audit.verdict=="FAIL" || raw.audit.verdict=="INVALID" || raw.digest.empty()) return ctx;
     if (failLiterals) {
-        if (matchedFail) return "FAIL";
-        if (rc) return "ERROR";
-        if (unchecked) return "UNCHECKED";
-        return passed==1?"PASS":"ERROR";
+        std::ifstream input(log,std::ios::binary);
+        for (string line;std::getline(input,line);) {
+            if (std::any_of(failLiterals->begin(),failLiterals->end(),[&](const auto& token){
+                return line.find(token)!=string::npos;})) {ctx.custom_failure=true;break;}
+        }
+        if(input.bad()) ctx.execution=judge::Execution::ToolError;
+    } else {
+        const int failed=execute({"grep","-Eq","--",pattern,sv::utf8(log)});
+        if(failed==0)ctx.custom_failure=true;
+        else if(failed!=1)ctx.execution=judge::Execution::ToolError;
     }
-    // FAIL_PATTERN is an extended grep expression, including POSIX classes.
-    const int failed=execute({"grep","-Eq","--",pattern+"|SIMULATION FAIL",sv::utf8(log)});
-    if (failed==0) return "FAIL";
-    if (failed!=1 || rc) return "ERROR";
-    if (unchecked) return "UNCHECKED";
-    return passed==1?"PASS":"ERROR";
+    return ctx;
 }
 }
 
@@ -122,6 +107,8 @@ int regress(const Args& a) {
     if (!number(a[9])) throw std::invalid_argument("Invalid TXN_NUM");
     const auto cases=uniqueWords(a[5],false), seeds=uniqueWords(a[6],true);
     const auto failLiterals=parseLiteralAlternation(a[10]);
+    auto requestContext=judge::environment();
+    if(fs::current_path().filename()=="sim")judge::bind_project(requestContext,fs::current_path().parent_path());
     const auto jobs=std::stoul(a[4]);
     if (cases.size()>std::numeric_limits<size_t>::max()/seeds.size())
         throw std::invalid_argument("Too many regression tasks");
@@ -131,7 +118,31 @@ int regress(const Args& a) {
     const bool events=runId.size()==36 && std::all_of(runId.begin(),runId.end(),[](char c){
         return (c>='0' && c<='9') || (c>='a' && c<='f') || c=='-';
     });
+    // One actual parent run, independent of the number of child tasks or
+    // scheduling order. The existing V1 live transport ID remains authoritative
+    // when supplied by Studio. A standalone CLI run creates its own identity.
+    const auto supplied=std::getenv("SVUT_EVENT_RUN");
+    const string requestedEventRun=supplied?supplied:"";
+    auto identityToken=[](const string& id) {
+        return !id.empty() && id.size()<=128 && std::all_of(id.begin(),id.end(),[](char c) {
+            return (c>='0' && c<='9') || (c>='a' && c<='z') ||
+                   (c>='A' && c<='Z') || c=='-' || c=='_' || c=='.';
+        });
+    };
+    if (!requestedEventRun.empty() && !identityToken(requestedEventRun))
+        throw std::invalid_argument("Invalid SVUT_EVENT_RUN identity");
+    if (events && !requestedEventRun.empty() && requestedEventRun!=runId)
+        throw std::invalid_argument("Conflicting regression run identities");
+    string eventRunId=events?runId:requestedEventRun;
+    if (eventRunId.empty()) {
+        std::random_device entropy;
+        std::ostringstream id;
+        id<<"run-"<<std::chrono::system_clock::now().time_since_epoch().count()
+          <<'-'<<std::hex<<entropy()<<entropy();
+        eventRunId=id.str();
+    }
     fs::create_directories(dir);
+    const auto binding=svut::triage::prepare_binding(dir,eventRunId,a[1],a[9],a[7],a[8],a[4],cases,seeds);
     const auto path=dir/"regress_summary.log", temp=dir/"regress_summary.tmp";
     const string header="  DUT: "+a[3]+" | UVS 回归开始 (WAVE="+a[7]+", COV="+a[8]+
                         ", JOBS="+a[4]+", TASKS="+std::to_string(total)+")\n";
@@ -163,13 +174,21 @@ int regress(const Args& a) {
             try {
                 const auto log=dir/("sim_"+tag+".log");
                 fs::remove(log);
+                fs::remove(dir/("judgment_"+tag+".json"));
                 fs::remove(dir/("regress_"+tag+".bins"));
                 Args simCmd{a[1],"--no-print-directory","sim","TC="+tc,"SEED="+seed,
-                    "REGRESS_BINS=1","TXN_NUM="+a[9],"WAVE="+a[7],"COV="+a[8],"LOG_DIR="+a[2]};
+                    "REGRESS_BINS=1","TXN_NUM="+a[9],"WAVE="+a[7],"COV="+a[8],"LOG_DIR="+a[2],
+                    "E03_RUN_ID="+eventRunId};
+                if(binding) simCmd.push_back("MODE="+binding->mode);
                 if (const char* waveDir=std::getenv("SVUT_WAVE_DIR"); waveDir && *waveDir)
                     simCmd.push_back(string("WAVE_DIR=")+waveDir);
                 int rc=execute(simCmd,jobs>1?&tail:nullptr);
-                results[i]=verdict(log,rc,a[10],failLiterals);
+                string reviewedDigest;
+                auto context=context_for(log,rc,a[10],failLiterals,requestContext,reviewedDigest);
+                context.expected_event_run=eventRunId;
+                context.expected_event_task=tag;
+                if(binding) context.run_manifest_digest=binding->digest;
+                results[i]=judge::capture_task(dir,tc,seed,std::move(context),reviewedDigest).status();
             } catch (const std::exception& e) {
                 results[i]="ERROR";
                 tail=e.what();
@@ -192,6 +211,13 @@ int regress(const Args& a) {
     }
     worker();
     for (auto& thread : pool) thread.join();
+    if(binding) {
+        const auto finalBinding=svut::triage::prepare_binding(dir,eventRunId,a[1],a[9],a[7],a[8],a[4],cases,seeds,true);
+        if(finalBinding && finalBinding->digest==binding->digest) {
+            try {svut::triage::install_binding(*binding);}
+            catch(const std::exception&) {std::cerr<<"[SVUT_TRIAGE] production context could not be installed; historical comparison unverified\n";}
+        } else std::cerr<<"[SVUT_TRIAGE] source identity changed; historical comparison unverified\n";
+    }
     progress.close();
     const size_t passed=std::count(results.begin(),results.end(),"PASS");
     const string footer="  回归汇总: Total="+std::to_string(total)+", PASS="+std::to_string(passed)+
@@ -206,6 +232,7 @@ int regress(const Args& a) {
     if (!final) throw std::runtime_error("Failed writing ordered summary");
     fs::rename(temp,path);
     std::cout<<footer<<"  报告路径: "<<sv::utf8(path)<<'\n';
-    return passed==total?0:1;
+    const auto smokepassed=std::count(results.begin(),results.end(),"SMOKE_PASS");
+    return passed+smokepassed==total?0:1;
 }
 } // namespace svut::sim

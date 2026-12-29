@@ -30,14 +30,73 @@ void Window::appearance() {
     updateVersion();
     updateLayout();
 }
+void Window::showEvent(QShowEvent* e) {
+    QMainWindow::showEvent(e);
+    if(!responsiveScreenBound&&windowHandle()){
+        responsiveScreenBound=true;responsiveScreen=screen();responsiveDpr=devicePixelRatioF();responsiveLogicalSize=size();
+        connect(windowHandle(),&QWindow::screenChanged,this,&Window::bindResponsiveScreen);
+        bindResponsiveScreen(screen());
+        refreshStudioGlyphs(this,nav,darkTheme(theme));
+    }
+}
+void Window::bindResponsiveScreen(QScreen* target){
+    if(responsiveDpiChange)disconnect(responsiveDpiChange);
+    if(responsiveGeometryChange)disconnect(responsiveGeometryChange);
+    if(target){
+        responsiveDpiChange=connect(target,&QScreen::logicalDotsPerInchChanged,this,[this]{queueResponsiveScreen();});
+        responsiveGeometryChange=connect(target,&QScreen::availableGeometryChanged,this,[this]{queueResponsiveScreen();});
+    }
+    if(target!=responsiveScreen)queueResponsiveScreen();
+}
+bool Window::event(QEvent* e){
+    const auto type=e->type();const bool handled=QMainWindow::event(e);
+    // Qt 6.2 fallback is QWindow::screenChanged plus QScreen DPI/geometry.
+#if QT_VERSION >= QT_VERSION_CHECK(6,6,0)
+    if(type==QEvent::DevicePixelRatioChange&&responsiveScreenBound)queueResponsiveScreen();
+#else
+    (void)type;
+#endif
+    return handled;
+}
+void Window::queueResponsiveScreen(){
+    if(!responsiveScreenBound||responsiveScreenQueued)return;
+    responsiveScreenQueued=true;
+    QTimer::singleShot(0,this,[this]{
+        responsiveScreenQueued=false;auto* target=screen();if(!target)return;
+        const auto scale=devicePixelRatioF();const bool changed=responsiveScreen!=target||qAbs(scale-responsiveDpr)>0.001;
+        // Preserve the useful logical viewport across mixed-DPI moves instead
+        // of silently inheriting the old physical pixel size as a tiny client.
+        // Clamp only on a real screen/DPI change or changed available area,
+        // never fight a user's ordinary resize or programmatic test viewport.
+        const auto avail=target->availableGeometry();
+        if(!isMaximized()&&!isFullScreen()&&!isMinimized()&&(changed||!avail.contains(frameGeometry()))){
+            const auto extra=frameGeometry().size()-size();const auto cap=avail.size()-extra;
+            if(cap.width()>=minimumWidth()&&cap.height()>=minimumHeight()){
+                auto wanted=(changed&&responsiveLogicalSize.isValid()?responsiveLogicalSize:size()).expandedTo(minimumSize()).boundedTo(cap);
+                // Temporarily retain prior screen identity until Qt settles.
+                if(wanted!=size())resize(wanted);
+                const auto frame=frameGeometry();
+                const QPoint at(qBound(avail.left(),frame.left(),qMax(avail.left(),avail.right()-frame.width()+1)),
+                                qBound(avail.top(),frame.top(),qMax(avail.top(),avail.bottom()-frame.height()+1)));
+                if(at!=frame.topLeft())move(pos()+at-frame.topLeft());
+            }
+        }
+        responsiveScreen=target;responsiveDpr=scale;responsiveLogicalSize=size();
+        if(changed)refreshStudioGlyphs(this,nav,darkTheme(theme));
+        updateLayout();updateViewLayout();
+    });
+}
 void Window::resizeEvent(QResizeEvent* e) {
     QMainWindow::resizeEvent(e);
+    if(responsiveScreenBound&&!responsiveScreenQueued&&screen()==responsiveScreen&&qAbs(devicePixelRatioF()-responsiveDpr)<0.001&&!isMaximized()&&!isFullScreen()&&!isMinimized())responsiveLogicalSize=size();
     updateLayout();
     updateViewLayout();
 }
 void Window::updateLayout() {
     if (!contentSplit || !inspector) return;
     const bool small=width()<1050;
+    const bool medium=!small&&width()<1500;
+    setProperty("responsiveTier",small?"compact":medium?"medium":"wide");
     const bool shortScreen=height()<610;
     const int page=currentPage();
     const bool landing=page==Overview;
@@ -104,12 +163,18 @@ void Window::updateLayout() {
     }
     timing->setMinimumHeight(shortScreen?135:185);
     if (auto* rail=dynamic_cast<WorkspaceSplit*>(sidebar->parentWidget())) {
-        sidebar->setMinimumWidth(small?192:160);
-        sidebar->setMaximumWidth(small?192:360);
+        // On the narrow breakpoint navigation is a temporary full-height
+        // page, not 192 pixels stolen from an already constrained main pane.
+        const bool keyboardRail=small&&narrowNavOpen&&narrowKeyboardRail;
+        sidebar->setMinimumWidth(small?(keyboardRail?192:0):160);
+        sidebar->setMaximumWidth(small?(keyboardRail?192:QWIDGETSIZE_MAX):360);
         sidebar->setVisible(small?narrowNavOpen:!collapsed);
+        if(auto* main=findChild<QWidget*>("workspacePane")){
+            main->setMinimumWidth(small?0:590);main->setVisible(!small||!narrowNavOpen||keyboardRail);
+        }
         rail->configure("shell/navigation",Qt::Horizontal,small,192,true);
     }
-    if (foldNav) foldNav->setVisible(small || collapsed);
+    if (foldNav) foldNav->setVisible(small || medium || collapsed);
     if (shortcutsBtn) shortcutsBtn->setVisible(!small);
     if (quickFilesDock) quickFilesDock->setVisible(!root.isEmpty());
     if (editRtlfBtn) editRtlfBtn->setEnabled(!root.isEmpty() && !busy);
@@ -124,16 +189,15 @@ void Window::updateLayout() {
     if (auto b=findChild<QPushButton*>("portStimulus")) b->setVisible(ports);
     if (auto b=findChild<QPushButton*>("toggleInfo")) {
         b->setVisible(ports);
-        b->setText(hideInfo?"显示详情":"收起详情");
+        b->setText(small?(narrowPortDetailsOpen?"返回端口列表":"查看端口详情"):(medium?(hideInfo?"打开详情抽屉":"关闭详情抽屉"):(hideInfo?"显示详情":"收起详情")));
     }
     module->setTextFormat(Qt::PlainText);
     const QString projectName=QFileInfo(root).fileName();
     const auto dut=document["dut"].toObject();
-    railProject->setText(root.isEmpty()?"验证工作台":"▱  "+projectName);
-    railProject->setToolTip(projectName);
-    module->setText(root.isEmpty()?QString("未打开工程"):dut["module"].toString());
+    railProject->setProperty("responsiveFullText",root.isEmpty()?"验证工作台":"▱  "+projectName);
+    module->setProperty("responsiveFullText",root.isEmpty()?QString("未打开工程"):dut["module"].toString());
     overviewCrumb->setVisible((landing || parameters) && !root.isEmpty());
-    overviewCrumb->setText(parameters?dut["module"].toString():projectName+"   /   "+dut["module"].toString());
+    overviewCrumb->setProperty("responsiveFullText",parameters?dut["module"].toString():projectName+"   /   "+dut["module"].toString());
     if (overview) overview->compact(small);
     auto source=dut["dut_file"].toString();
     if (!source.isEmpty() && !root.isEmpty()) {
@@ -141,7 +205,7 @@ void Window::updateLayout() {
         if (source.startsWith("../") || QDir::isAbsolutePath(source)) source=QFileInfo(source).fileName();
     }
     if (footerPath) {
-        footerPath->setText(root.isEmpty()?QString{}:page==Overview?projectName+" / ut_gui_config.json"
+        footerPath->setProperty("responsiveFullText",root.isEmpty()?QString{}:page==Overview?projectName+" / ut_gui_config.json"
             :runSurface?QString("sim/Makefile")
             :page==Instructions?QString("tb/env/dut_protocol.sv")
             :page==Stimulus?QString("tb/env/dut_txn.sv"):source);
@@ -149,13 +213,15 @@ void Window::updateLayout() {
     }
     if (footerNote) footerNote->setVisible(!small);
     const bool stacked=small && ports;
-    const bool useInspector=!landing && !runSurface && !noSharedDetails && !hideInfo;
+    const bool useInspector=!landing && !runSurface && !noSharedDetails && (stacked?narrowPortDetailsOpen:!hideInfo);
+    if(auto* list=findChild<QWidget*>("workspaceTablePane"))list->setVisible(!stacked||!narrowPortDetailsOpen);
+    if(ports)if(auto* search=findChild<QWidget*>("sharedSearch"))search->setVisible(!stacked||!narrowPortDetailsOpen);
     const auto direction=stacked?Qt::Vertical:Qt::Horizontal;
     if (contentSplit->orientation()!=direction) contentSplit->setOrientation(direction);
     contentSplit->setHandleWidth(small?12:16);
-    inspector->setMinimumWidth(stacked?50:250);
-    inspector->setMaximumWidth(stacked?QWIDGETSIZE_MAX:430);
-    inspector->setMinimumHeight(ports && stacked?196:0);
+    inspector->setMinimumWidth(stacked?50:medium?220:250);
+    inspector->setMaximumWidth(stacked?QWIDGETSIZE_MAX:medium?340:430);
+    inspector->setMinimumHeight(0);
     table->setMinimumHeight(stacked?80:92);
     table->verticalHeader()->setDefaultSectionSize(qMax(fontMetrics().height()+6,compact?32:stacked?40:45));
     auto margins=inspector->layout();
@@ -165,6 +231,7 @@ void Window::updateLayout() {
     for(auto* w:{static_cast<QWidget*>(context),static_cast<QWidget*>(details),static_cast<QWidget*>(objectNameLabel),
                  static_cast<QWidget*>(info),static_cast<QWidget*>(follow)}) w->setVisible(!ports);
     if (portDetails) portDetails->setVisible(ports);
+    if(auto* scroll=findChild<QScrollArea*>("portDetailsScroll"))scroll->setVisible(ports);
     inspector->setVisible(useInspector);
     if (auto* split=dynamic_cast<WorkspaceSplit*>(contentSplit))
         split->configure(ports?"ports/inspector":"workspace/inspector",direction,small,
@@ -175,6 +242,7 @@ void Window::updateLayout() {
     if(caseStack) fitCasePane();
     updateConfigSurface();
     if (runPage && page==Regression) {
+        setRunResponsive(runPage,small||height()<800);
         if (auto* leftCol=runPage->findChild<QWidget*>("runLeftColumn"))
             if (auto* box=qobject_cast<QBoxLayout*>(leftCol->layout()))
                 box->setDirection(small?QBoxLayout::LeftToRight:QBoxLayout::TopToBottom);
@@ -241,6 +309,7 @@ void Window::updateLayout() {
 
 }
 void Window::updateVersion() {
+    refreshTrustHUD();
     if (runPage && runPage->isVisible() && runRoot==root) refreshRunPage(runPage,{document,!history->isClean() || configPanelEditing() || pendingCaseInput(),stale});
     const bool dark=darkTheme(theme);
     const bool dirty=!history->isClean() || document.value("gui")["draft"].toBool();

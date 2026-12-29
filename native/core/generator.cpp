@@ -1,19 +1,51 @@
 #include "core/generator.hpp"
+#include "core/sva_rules.hpp"
+#include "core/elastic_generator.hpp"
+#include "core/scenario_codegen.hpp"
+#include "core/golden_codegen.hpp"
+#include "core/csr_generator.hpp"
+#include "core/peripheral_responder.hpp"
+#include "core/coverage_generator.hpp"
+#include "core/multiclock.hpp"
+#include "core/dpi_model.hpp"
+#include "core/burst_generator.hpp"
 
 #include <unordered_map>
+#include <algorithm>
 
 namespace svut {
+void validate_auxiliary_ownership(const DutInfo& dut) {
+    for(const auto& [name,owner]:dut.auxiliary_owner){
+        const auto it=std::find_if(dut.ports.begin(),dut.ports.end(),
+            [&](const PortInfo& port){return port.name==name;});
+        const auto bad=[&](const char* reason){throw std::invalid_argument("auxiliary port "+name+": "+reason);};
+        if(owner.empty()||it==dut.ports.end())bad("missing physical port or owner");
+        if(control(dut,*it)||it->direction=="inout"||it->has_unpacked()||it->is_custom_type()||
+           (it->direction!="input"&&it->direction!="output"))bad("invalid physical auxiliary port");
+        for(const auto& [role,p]:dut.elastic.ports){(void)role;if(name==p)bad("overlaps primary elastic control");}
+        for(const auto* group:{&dut.elastic.request_payload,&dut.elastic.response_payload})
+            if(std::find(group->begin(),group->end(),name)!=group->end())bad("overlaps primary elastic payload");
+        for(const auto& rule:dut.sva_rules)if(rule.enabled&&rule.port==name)bad("overlaps primary assertion");
+    }
+}
+void claim_auxiliary(DutInfo& dut,const std::string& name,const std::string& owner){
+    if(!dut.auxiliary_owner.emplace(name,owner).second)
+        throw std::invalid_argument("auxiliary port "+name+": multiple owners");
+    try{validate_auxiliary_ownership(dut);}
+    catch(...){dut.auxiliary_owner.erase(name);throw;}
+}
 namespace {
 using std::string;
 using std::to_string;
 using Ports = std::vector<const PortInfo*>;
 
 struct Signals {
-    Ports all, inputs, outputs, ios;
+    Ports all, inputs, outputs, ios, auxiliary_pins;
     explicit Signals(const DutInfo& d) {
         for (const auto& p : d.ports) {
             if (control(d, p)) continue;
             all.push_back(&p);
+            if (auxiliary(d,p)) { auxiliary_pins.push_back(&p); continue; }
             if (p.direction == "input") inputs.push_back(&p);
             else if (p.direction == "output") outputs.push_back(&p);
             else ios.push_back(&p);
@@ -48,10 +80,21 @@ void metadata(Context& c, const DutInfo& d) {
     auto& upper = c["TOP_MODULE_UPPER"] = d.module_name;
     for (char& ch : upper) if (ch >= 'a' && ch <= 'z') ch = char(ch - 'a' + 'A');
     const auto path = posix_path(d.dut_file);
-    c["DUT_FILE_PATH"] = path.find_first_of(" #") == string::npos ? path : '"' + path + '"';
+    auto quote=[](const string& p) { return p.find_first_of(" #") == string::npos ? p : '"' + p + '"'; };
+    if(d.source_files.empty()) c["DUT_FILE_PATH"]=quote(path);
+    else for(const auto& file:d.source_files) add(c["DUT_FILE_PATH"],quote(posix_path(file)));
+    if(d.clk_edge!="posedge"&&d.clk_edge!="negedge") throw std::invalid_argument("Invalid clock sampling edge");
+    c["CLK_EDGE"]=d.clk_edge;
+    c["CLK_OPPOSITE_EDGE"]=d.clk_edge=="posedge"?"negedge":"posedge";
     for (const auto& imp : d.pkg_imports) add(c["PKG_IMPORTS"], "    " + imp);
     fallback(c["PKG_IMPORTS"], "    // No external package imports detected in DUT");
-    for (const auto& dir : d.include_dirs) add(c["RTL_EXTRA_LINES"], "+incdir+" + posix_path(dir));
+    // Keep the frozen legacy/Python filelist byte contract. Only formal IR
+    // elaboration supplies ordered source_files and owns the safe quoting
+    // of a newly generated multi-source compilation declaration.
+    for (const auto& dir : d.include_dirs) {
+        const auto include=posix_path(dir);
+        add(c["RTL_EXTRA_LINES"], "+incdir+" + (d.source_files.empty()?include:quote(include)));
+    }
     for (const auto& def : d.defines) add(c["RTL_EXTRA_LINES"], "+define+" + def);
     fallback(c["RTL_EXTRA_LINES"], "// (No -I / -D options specified)");
     c["CLK_NAME"] = d.clk_name;
@@ -142,6 +185,7 @@ void interface_signals(Context& c, const Signals& s) {
             }
         }
     }
+    for(auto p:s.auxiliary_pins)add(decl,"    "+p->sv_var_type()+" "+p->name+unpacked(*p)+";");
     fallback(decl, "    // No data ports in DUT");
     fallback(zero, "        // No unpacked-array zero constants required");
     fallback(driver, "        // No synchronous signals");
@@ -182,19 +226,35 @@ void connections(Context& c, const DutInfo& d, const Signals& s) {
         add(binds, connection(p->name, it == members.end() ? p->name : it->second), ",\n");
     }
     auto& checks = c["SVA_AUTO_CHECKS"];
-    const auto event = "@(posedge " + d.clk_name + ") disable iff (" + c.at("SVA_DISABLE_EXPR") + ")";
+    const auto event = "@("+d.clk_edge+" " + d.clk_name + ") disable iff (" + c.at("SVA_DISABLE_EXPR") + ")";
+    const auto has_rule=[&](std::string_view kind){return std::any_of(d.sva_rules.begin(),d.sva_rules.end(),
+        [&](const SvaRule& rule){return rule.enabled&&(kind.empty()||rule.kind==kind);});};
+    const bool f10=has_rule("")&&d.elastic.enabled();
     for (auto p : s.outputs) {
         const auto& n = p->name;
+        bool response_data=false,handshake=false;
+        if(f10){
+            const auto& e=d.elastic;
+            response_data=std::find(e.response_payload.begin(),e.response_payload.end(),n)!=e.response_payload.end();
+            if(e.tagged())response_data=response_data||n==e.ports.at("response_epoch")||n==e.ports.at("response_seq");
+            handshake=n==e.ports.at("request_ready")||n==e.ports.at("response_valid");
+        }
+        const auto predicate=response_data?"("+d.elastic.ports.at("response_valid")+" !== 1'b1) || ":string{};
+        const auto duplicate=response_data&&has_rule("DATA_KNOWN")?"DATA_KNOWN":
+                             handshake&&has_rule("CTRL_KNOWN")?"CTRL_KNOWN":"";
         const auto error = "else if (!dut_scb::masked_sample(\"" + n + "\")) report_sva_error(\"a_no_xz_" +
                            n + "\", $sformatf(\"Output ";
         const string finish = " contains X/Z at time %0t\", $time));";
         if (!p->has_unpacked()) {
+            const auto action=string(duplicate).empty()?error+"'"+n+"'"+finish:
+                "else if (!dut_scb::masked_sample(\""+n+"\")) svut_f10_report_once(\""+duplicate+"\", \""+
+                (response_data?"response":"handshake")+"\");";
             add(checks, "    property p_no_xz_" + n + ";\n        " + event +
-                "\n        !$isunknown(" + n + ");\n    endproperty\n    a_no_xz_" + n +
-                ": assert property (p_no_xz_" + n + ")\n        " + error + "'" + n + "'" + finish, "\n\n");
+                "\n        "+predicate+"!$isunknown(" + n + ");\n    endproperty\n    a_no_xz_" + n +
+                ": assert property (p_no_xz_" + n + ")\n        " + action, "\n\n");
         } else {
             add(checks, generate_loop(*p, false, [&](const string& pad, const string& sub) {
-                return pad + "a_no_xz_" + n + ": assert property (" + event + " !$isunknown(" +
+                return pad + "a_no_xz_" + n + ": assert property (" + event + " " + predicate + "!$isunknown(" +
                        n + sub + "))\n" + pad + "    " + error + "array '" + n + "' element" + finish;
             }), "\n\n");
         }
@@ -244,6 +304,7 @@ void transactions(Context& c, const Signals& s) {
     auto& diff = c["SCB_DIFF_BODY"];
     auto& field_names = c["SCB_FIELD_NAMES"];
     auto& audit = c["SCB_AUDIT_BODY"];
+    auto& event_fields = c["SCB_EVENT_BODY"];
     auto& widths = c["SCB_OUTPUT_WIDTHS"];
     auto& rules = c["SCB_OUTPUT_RULES"];
     auto copy = [](const string& n) { return "        this." + n + " = rhs." + n + ";"; };
@@ -284,6 +345,27 @@ void transactions(Context& c, const Signals& s) {
             add(compare, "        end");
             const auto label = e.indices.empty() ? "\"" + n + "\""
                 : "$sformatf(\"" + n + e.label + "\", " + e.indices + ")";
+            // Witness original values before F06 modifies its private copies.
+            add(event_fields, "        begin");
+            add(event_fields, "            typedef " + p->sv_var_type() + " element_t;");
+            add(event_fields, "            typedef logic [$bits(element_t)-1:0] event_bits_t;");
+            add(event_fields, "            event_bits_t event_mask = '1;");
+            add(event_fields, "            bit event_required = ch.required_fields.exists(\"" + n + "\");");
+            add(event_fields, "            if (slot != null) foreach (slot.active_rules[i]) begin");
+            add(event_fields, "                if (slot.active_rules[i].field_name == \"" + n + "\") begin");
+            add(event_fields, "                    event_mask = event_bits_t'(slot.active_rules[i].mask);");
+            add(event_fields, "                    event_required = 1;");
+            add(event_fields, "                end");
+            add(event_fields, "            end");
+            add(event_fields, "            if (event_required || exp.check_" + n + ") begin");
+            add(event_fields, e.loop("exp." + n, {
+                "compare_event(ch_name, exp, act, " + label + ", $bits(event_bits_t),",
+                "    $sformatf(\"%b\", event_bits_t'(exp." + f + ")),",
+                "    $sformatf(\"%b\", event_bits_t'(act." + f + ")),",
+                "    $sformatf(\"%b\", event_mask), exp.check_" + n + ", event_required);"
+            }, 16));
+            add(event_fields, "            end");
+            add(event_fields, "        end");
             add(widths, "        if (field_name == \"" + n + "\") return $bits(" + p->sv_var_type() + ");");
             add(rules, "        if (rule.field_name == \"" + n + "\") begin");
             add(rules, "            typedef " + p->sv_var_type() + " element_t;");
@@ -340,6 +422,7 @@ void transactions(Context& c, const Signals& s) {
             add(diff, "        end");
         }
     }
+    fallback(event_fields, "        // No comparable output ports");
     fallback(inputs, "    // No input payload signals");
     fallback(outputs, "    // No output signals");
     fallback(constraints, "        // Add default soft constraints here");
@@ -415,7 +498,7 @@ void stimulus(Context& c, const Ports& inputs) {
 }
 
 // Emit coverpoints and the parallel hit masks used by regression reports together.
-void coverage(Context& c, const Ports& ports, const string& direction, std::size_t& count) {
+void signal_coverage(Context& c, const Ports& ports, const string& direction, std::size_t& count) {
     const string txn = direction == "IN" ? "sample_in_txn" : "sample_out_txn";
     auto& hits = c["COV_" + direction + "_HITS"];
     auto& group = c["COV_" + direction + "_COVERPOINTS_BODY"];
@@ -514,6 +597,7 @@ void coverage(Context& c, const Ports& ports, const string& direction, std::size
 } // namespace
 
 Context build_context(const DutInfo& dut, const std::string& timestamp) {
+    validate_auxiliary_ownership(dut);
     Context c;
     c["GEN_TIMESTAMP"] = timestamp;
     const Signals signals(dut);
@@ -524,10 +608,20 @@ Context build_context(const DutInfo& dut, const std::string& timestamp) {
     driver_monitor(c, signals);
     stimulus(c, signals.inputs);
     std::size_t count = 0;
-    coverage(c, signals.inputs, "IN", count);
-    coverage(c, signals.outputs, "OUT", count);
+    signal_coverage(c, signals.inputs, "IN", count);
+    signal_coverage(c, signals.outputs, "OUT", count);
     c["COV_POINT_COUNT"] = std::to_string(count);
     fallback(c["COV_HELPERS_BODY"], "    // No unpacked array helper classifiers needed");
+    elastic::context(c,dut);
+    sva::context(c,dut);
+    scenarios::replay_context(c,dut);
+    golden::capture_context(c,dut);
+    csr::context(c,dut);
+    responders::context(c,dut);
+    coverage::context(c,dut);
+    multiclock::context(c,dut);
+    dpi_model::context(c,dut);
+    burst::context(c,dut);
     return c;
 }
 } // namespace svut

@@ -1,0 +1,136 @@
+#include "gui/blueprint_panel.hpp"
+#include "gui/trust_hud.hpp"
+#include "sim/blueprint.hpp"
+#include <QCoreApplication>
+#include <QComboBox>
+#include <QDir>
+#include <QFileInfo>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QProcess>
+#include <QPushButton>
+#include <QDateTime>
+#include <QVBoxLayout>
+namespace svut::desktop {
+namespace {
+QString qtext(const std::string& s){return QString::fromUtf8(s.data(),qsizetype(s.size()));}
+}
+BlueprintPanel::BlueprintPanel(QWidget* parent,std::function<void(const QString&)> callback):QWidget(parent),openProject(std::move(callback)){
+    setObjectName("blueprintPanel");
+    auto outer=new QVBoxLayout(this);outer->setContentsMargins(22,16,22,18);outer->setSpacing(8);
+    auto title=new QLabel("从经典模块开始 · Blueprint");title->setObjectName("cardTitle");outer->addWidget(title);
+    auto subtitle=new QLabel("五个自包含示例：流水 ALU、RV FIFO、CSR + Datapath、Round Robin 仲裁、外部 SRAM。三步完成实际首跑，正常与故障均有独立黄金和义务。L1 开源冒烟，不作正式签核。");
+    subtitle->setWordWrap(true);subtitle->setTextFormat(Qt::PlainText);outer->addWidget(subtitle);
+    auto inputs=new QHBoxLayout;
+    choice=new QComboBox;choice->setObjectName("blueprintChoice");
+    const auto catalog=blueprint::catalog();
+    for(const auto& entry:catalog.at("blueprints"))
+        choice->addItem(qtext(entry.at("title").get<std::string>()),qtext(entry.at("id").get<std::string>()));
+    variant=new QComboBox;variant->setObjectName("blueprintVariant");
+    variant->addItem("正常 RTL",QStringLiteral("normal"));variant->addItem("内置故障 RTL",QStringLiteral("fault"));
+    destination=new QLineEdit;destination->setObjectName("blueprintDestination");
+    destination->setPlaceholderText("选择已有父目录下尚未创建的新示例目录");
+    destination->setText(QDir::homePath()+"/svut-blueprint-"+QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss"));
+    inputs->addWidget(choice,2);inputs->addWidget(variant,1);outer->addLayout(inputs);
+    // Long UTF-8 build paths remain editable at the narrow landing width;
+    // don't compress the destination into the two choice controls.
+    auto pathRow=new QHBoxLayout;
+    auto pathLabel=new QLabel("新目录");pathLabel->setBuddy(destination);
+    pathRow->addWidget(pathLabel);pathRow->addWidget(destination,1);outer->addLayout(pathRow);
+    auto steps=new QHBoxLayout;
+    auto button=[&](const char* id,const QString& label){auto b=new QPushButton(label);b->setObjectName(id);b->setAutoDefault(false);steps->addWidget(b);return b;};
+    generate=button("blueprintGenerate","1 生成");
+    preview=button("blueprintPreview","2 预览核对");
+    run=button("blueprintRun","3 实际首跑");
+    open=button("blueprintOpen","打开生成的 UT 工程");
+    steps->addStretch();outer->addLayout(steps);
+    status=new QLabel("选择示例、正常/故障版本及新目录，然后生成。");status->setObjectName("blueprintStatus");
+    status->setWordWrap(true);status->setTextFormat(Qt::PlainText);outer->addWidget(status);
+    result=new QPlainTextEdit;result->setReadOnly(true);result->setObjectName("blueprintResult");
+    result->setMinimumHeight(95);result->setMaximumHeight(225);
+    result->setPlaceholderText("生成后的 IR、场景、真实独立黄金、验收结果和报告路径将显示于此。");outer->addWidget(result);
+    process=new QProcess(this);process->setProcessChannelMode(QProcess::SeparateChannels);
+    connect(choice,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int){resetSelection();});
+    connect(variant,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int){resetSelection();});
+    connect(destination,&QLineEdit::textChanged,this,[this](const QString&){resetSelection();});
+    connect(generate,&QPushButton::clicked,this,[this]{start("generate");});
+    connect(preview,&QPushButton::clicked,this,[this]{start("preview");});
+    connect(run,&QPushButton::clicked,this,[this]{start("run");});
+    connect(open,&QPushButton::clicked,this,[this]{if(openProject)openProject(boundDestination+"/project");});
+    connect(process,&QProcess::errorOccurred,this,[this](QProcess::ProcessError error){
+        if(error==QProcess::FailedToStart){if(action=="generate"){boundDestination.clear();boundId.clear();boundVariant.clear();}phase="error";status->setText("原生工具启动失败："+process->errorString());sync();}
+    });
+    connect(process,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[this](int code,QProcess::ExitStatus exit){finish(code,exit==QProcess::NormalExit);});
+    sync();
+}
+BlueprintPanel::~BlueprintPanel()=default;
+void BlueprintPanel::setTools(const QString& cc,const QString& vvp){if(!cc.isEmpty())compiler=cc;if(!vvp.isEmpty())runtime=vvp;}
+void BlueprintPanel::resetSelection(){
+    if(changing||process->state()!=QProcess::NotRunning)return;
+    boundDestination.clear();boundId.clear();boundVariant.clear();phase="idle";result->clear();
+    status->setText("新示例 / 新目录 · 尚未生成。");sync();
+}
+void BlueprintPanel::sync(){
+    const bool busy=phase=="working";
+    const bool bound=!boundDestination.isEmpty()&&boundDestination==QDir::cleanPath(QFileInfo(destination->text()).absoluteFilePath())&&
+        boundId==choice->currentData().toString()&&boundVariant==variant->currentData().toString();
+    choice->setEnabled(!busy);variant->setEnabled(!busy);destination->setEnabled(!busy);
+    generate->setEnabled(!busy&&!destination->text().trimmed().isEmpty()&&!bound);
+    preview->setEnabled(!busy&&bound&&(phase=="generated"||phase=="previewed"||phase=="smoke_pass"||phase=="fault_reproduced"||phase=="error"));
+    run->setEnabled(!busy&&bound&&(phase=="previewed"||phase=="smoke_pass"||phase=="fault_reproduced"));
+    open->setEnabled(!busy&&bound&&bool(openProject)&&(phase=="smoke_pass"||phase=="fault_reproduced"));
+    setProperty("blueprintState",phase);setProperty("blueprintRoot",boundDestination);
+}
+void BlueprintPanel::start(const QString& op){
+    if(process->state()!=QProcess::NotRunning)return;
+    QString executable=QCoreApplication::applicationDirPath()+"/svut"
+#ifdef Q_OS_WIN
+        ".exe"
+#endif
+    ;
+    if(!QFileInfo(executable).isExecutable()){phase="error";status->setText("找不到同目录 svut，未运行。");sync();return;}
+    const auto dir=QDir::cleanPath(QFileInfo(destination->text().trimmed()).absoluteFilePath());
+    if(op=="generate"){
+        if(QFileInfo::exists(dir)){phase="error";status->setText("示例目录必须尚未创建；不会覆盖现有项目。");sync();return;}
+        boundDestination=dir;boundId=choice->currentData().toString();boundVariant=variant->currentData().toString();
+        changing=true;destination->setText(dir);changing=false;
+    }else if(boundDestination!=dir||boundId!=choice->currentData().toString()||boundVariant!=variant->currentData().toString()){
+        phase="error";status->setText("请先生成当前选中的独立示例。");sync();return;
+    }
+    QStringList args={"blueprint",op};
+    if(op=="generate")args<<boundId<<boundDestination<<"--variant"<<boundVariant;
+    else {args<<boundDestination;if(op=="run")args<<"--iverilog"<<compiler<<"--vvp"<<runtime;}
+    action=op;phase="working";status->setText(op=="generate"?"正在生成独立 IR/场景/黄金…":op=="preview"?"正在实际核对原 IR、已审场景、辅助声明及黄金…":"正在用真实 Icarus 12 执行 L1…");
+    result->clear();sync();process->setProcessEnvironment(studioRunEnvironment());process->start(executable,args);
+}
+void BlueprintPanel::finish(int code,bool normal){
+    const auto bytes=process->readAllStandardOutput();const auto err=process->readAllStandardError();
+    result->setPlainText(QString::fromUtf8(bytes+err));
+    try{
+        if(!normal||bytes.size()>16*1024*1024)throw std::runtime_error("进程异常或证据超限");
+        const auto doc=blueprint::Json::parse(bytes.constBegin(),bytes.constEnd());
+        if(doc.at("id").get<std::string>()!=boundId.toStdString()||doc.at("variant").get<std::string>()!=boundVariant.toStdString()||
+           doc.at("formal_signoff")!=false)throw std::runtime_error("证据身份或资格不匹配");
+        if(action=="generate"&&code==0&&doc.at("schema")=="svut.blueprint.v1"){
+            phase="generated";status->setText("已生成独立示例（包含已审场景、真实独立黄金和移交说明）。下一步预览核对。");
+        }else if(action=="preview"&&code==0&&doc.at("schema")=="svut.blueprint.preview.v1"){
+            phase="previewed";status->setText("预览已精确核对。可首跑 L1；未执行正式 SVA / 商业仿真。");
+        }else if(action=="run"&&doc.at("schema")=="svut.blueprint.run.v1"){
+            const auto label=doc.at("status").get<std::string>();
+            const auto pass=doc.at("verification_pass").get<bool>();
+            const auto& judgment=doc.at("backend_result").at("judgment");if(judgment.at("formal_pass")!=false)throw std::runtime_error("轻跑结果不得标为正式签核");
+            if(label=="smoke_pass"&&code==0&&pass&&judgment.at("smoke_pass")==true&&boundVariant=="normal"){
+                phase="smoke_pass";status->setText("实际 L1 冒烟通过（非正式签核）。报告："+qtext(doc.at("report").get<std::string>()));
+            }else if(label=="fault_reproduced"&&code!=0&&!pass&&judgment.at("smoke_pass")==false&&judgment.at("audit")=="FAIL"&&boundVariant=="fault"){
+                phase="fault_reproduced";status->setText("已复现内置 RTL 故障：真实验证失败，不算通过。报告："+qtext(doc.at("report").get<std::string>()));
+            }else throw std::runtime_error("未满足实际首跑验收，保留原始结果");
+        }else throw std::runtime_error("示例操作未完成，核对原始输出");
+    }catch(const std::exception& e){
+        if(action=="generate"){boundDestination.clear();boundId.clear();boundVariant.clear();}
+        phase="error";status->setText(QString("未达到本阶段验收：")+QString::fromUtf8(e.what()));
+    }
+    sync();
+}
+}

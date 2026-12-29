@@ -250,13 +250,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("svut", type=Path)
     parser.add_argument("--verilator", type=Path)
+    parser.add_argument("--legacy-parity", action="store_true", help="compare both engines using the frozen legacy templates")
     args = parser.parse_args()
     svut = args.svut.resolve()
     with tempfile.TemporaryDirectory(prefix="svut-f06-") as folder:
         tmp = Path(folder)
         rtl = tmp / "obligation_dut.sv"
         project, reference = tmp / "native", tmp / "python"
-        for target, cmd in [(project, [svut]), (reference, [sys.executable, "-B", ROOT / "gen_sv_ut.py"])]:
+        configs = [(project, [svut])]
+        if args.legacy_parity:
+            configs = [(project, [svut, "-t", ROOT / "templates"]),
+                       (reference, [sys.executable, "-B", ROOT / "gen_sv_ut.py"])]
+        for target, cmd in configs:
             rtl.write_text(RTL, encoding="utf8")
             generate = [*cmd, "-f", rtl, "-o", target]
             run(generate, tmp)
@@ -266,9 +271,13 @@ def main():
             for path, body in [(SCB, RULES), (MON, CONDITIONS), (RM, CALC)]:
                 assert body in (target / path).read_text(encoding="utf8"), path
             assert "Written: 0" in run([*generate, "--update"], tmp)
-        for file in (project / "tb").rglob("*.sv"):
-            assert file.read_bytes() == (reference / file.relative_to(project)).read_bytes(), file
-        print("F06 native/Python generation and protected update PASS")
+        if args.legacy_parity:
+            actual = {p.relative_to(project): p.read_bytes() for p in (project / "tb").rglob("*.sv")}
+            expected = {p.relative_to(reference): p.read_bytes() for p in (reference / "tb").rglob("*.sv")}
+            assert actual == expected, sorted(k for k in actual.keys() | expected.keys() if actual.get(k) != expected.get(k))
+            print("F06 frozen legacy native/Python generation and protected update PASS")
+            return
+        print("F06 native generation and protected update PASS")
         protocol(project)
         assert "mon.connect_obligations(scb);" in (project / ENV / "dut_env.sv").read_text(encoding="utf8")
         assert 'dut_scb::masked_sample("result_o")' in (project / "tb/sva/dut_sva.sv").read_text(encoding="utf8")

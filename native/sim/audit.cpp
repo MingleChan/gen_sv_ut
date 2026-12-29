@@ -1,6 +1,8 @@
 #include "sim/audit.hpp"
+#include "sim/judge.hpp"
 #include "core/sv_text.hpp"
 #include "third_party/json.hpp"
+#include "third_party/picosha2.h"
 
 #include <algorithm>
 #include <array>
@@ -109,12 +111,76 @@ struct Tokens {
     }
 };
 
+// F10 summary rows are strict, bounded and only restrict qualification.
+// No receipt, even EXERCISED, is a substitute for the independent fields.
+constexpr auto sva_tag="[SVUT_SVA_V1] "sv;
+bool sva_port_kind(string_view kind) {
+    return kind=="RESET_CONTROL" || kind=="RESET_RELEASE" || kind=="FIFO_LEVEL_RANGE";
+}
+bool sva_check(string_view kind,string_view check,string_view state) {
+    const bool two_side=kind=="RV_VALID_HOLD"||kind=="DATA_STABLE"||kind=="DATA_KNOWN";
+    const bool port=sva_port_kind(kind);
+    const bool known=two_side||port||kind=="CTRL_KNOWN"||kind=="RESPONSE_BOUND"||kind=="NO_SPURIOUS_RESPONSE";
+    if(!known) return false;
+    if(state=="DISABLED") return check.empty()||(port&&identifier(check));
+    if(state!="EXERCISED"&&state!="NOT_EXECUTED"&&state!="UNREACHED")return false;
+    if(port)return identifier(check);
+    if(two_side)return check=="request"||check=="response";
+    if(kind=="CTRL_KNOWN")return check=="reset"||check=="handshake";
+    if(kind=="RESPONSE_BOUND")return check=="accept_to_first_available";
+    return check=="physical_response";
+}
+std::optional<SvaReceipt> parse_sva_receipt(string_view line) {
+    if(!line.starts_with(sva_tag)||line.ends_with(' '))return {};
+    Tokens t{line.substr(sva_tag.size())};
+    const auto kind=t.take("KIND=");
+    auto check=string_view{};
+    const bool has_check=t.rest.starts_with("CHECK=");
+    if(has_check){check=t.take("CHECK=");if(check.empty())return {};}
+    const auto state=t.take("STATE=");
+    if(!t.rest.empty()||!sva_check(kind,check,state))return {};
+    return SvaReceipt{string(kind),string(check),string(state),0};
+}
+// Exact generated legacy sibling format. Any nonmatching old SVA diagnostic
+// still uses the historical error parser and can never promote a raw PASS.
+std::optional<SvaReceipt> parse_sva_sibling(string_view line) {
+    string_view state;
+    constexpr auto missing="[SVA][F10_NOT_EXECUTED] "sv;
+    constexpr auto unreached="[SVA][F10_UNREACHED] "sv;
+    if(line.starts_with(missing)){state="NOT_EXECUTED";line.remove_prefix(missing.size());}
+    else if(line.starts_with(unreached)){state="UNREACHED";line.remove_prefix(unreached.size());}
+    else return {};
+    const auto split=line.find(' ');
+    if(split==line.npos)return {};
+    const auto kind=line.substr(0,split), check=line.substr(split+1);
+    if(!sva_check(kind,check,state))return {};
+    return SvaReceipt{string(kind),string(check),string(state),0};
+}
+
 bool counts(Tokens& t,Field& f) {
     if (!number(t.take("REQUIRED="),f.required) || !number(t.take("CHECKED="),f.checked)
         || !number(t.take("MISSED="),f.missed) || !number(t.take("UNKNOWN="),f.unknown)
         || !number(t.take("DIFF="),f.diff) || f.checked>f.required
         || f.required-f.checked!=f.missed || f.unknown>f.checked || f.diff>f.checked) return false;
     return true;
+}
+
+std::optional<ElasticSummary> parse_elastic(string_view line) {
+    constexpr auto tag="[P08_SUMMARY] "sv;
+    if(!line.starts_with(tag)||line.ends_with(' '))return {};
+    Tokens t{line.substr(tag.size())};ElasticSummary f;
+    f.mode=t.take("MODE=");
+    if((f.mode!="ordered_untagged"&&f.mode!="ordered_tagged"&&f.mode!="id_ordered")||
+       !number(t.take("OFFERED="),f.offered)||!number(t.take("ACCEPTED="),f.accepted)||
+       !number(t.take("AVAILABLE="),f.available)||!number(t.take("COMPLETE="),f.completed)||
+       !number(t.take("CANCELLED="),f.cancelled)||!number(t.take("PENDING="),f.pending)||
+       !number(t.take("WAIT_READY="),f.wait_ready)||!number(t.take("WAIT_AVAILABLE="),f.wait_available)||
+       !number(t.take("WAIT_CONSUME="),f.wait_consume)||!number(t.take("ERRORS="),f.errors)||
+       !t.rest.empty()||f.offered<f.accepted||f.available>f.accepted||f.completed>f.available||
+       f.cancelled>f.accepted-f.completed||f.pending!=f.accepted-f.completed-f.cancelled||
+       f.wait_ready>f.errors||f.wait_available>f.errors-f.wait_ready||
+       f.wait_consume>f.errors-f.wait_ready-f.wait_available)return {};
+    return f;
 }
 
 std::optional<Obligation> parse_rule(string_view line) {
@@ -161,7 +227,7 @@ std::optional<Field> parse_field(string_view line) {
     return f;
 }
 
-nlohmann::json as_json(const Result& r) {
+nlohmann::json legacy_json(const Result& r) {
     auto fields=nlohmann::json::array();
     for (const auto& f:r.fields)
         fields.push_back({{"channel",f.channel},{"field",f.name},{"required",f.required},
@@ -177,7 +243,43 @@ nlohmann::json as_json(const Result& r) {
         first={{"kind",i.kind},{"channel",i.channel},{"field",i.field},{"txn",i.txn},
                {"cycle",i.cycle},{"expected",i.expected},{"actual",i.actual}};
     }
-    return {{"schema",1},{"verdict",r.verdict},{"reason",r.reason},{"fields",fields},{"obligations",obligations},{"first_issue",first}};
+    nlohmann::json out={{"schema",1},{"verdict",r.verdict},{"reason",r.reason},{"fields",fields},{"obligations",obligations},{"first_issue",first},{"event_evidence",nlohmann::json::parse(events::json(r.events))}};
+    if(r.lightweight_backend) out["backend_scope"]="L1_LIGHTWEIGHT";
+    if(r.offline_pending){out["offline_pending"]=true;out["offline_capture_complete"]=r.offline_capture_complete;}
+    if(!r.sva_receipts.empty()){
+        auto receipts=nlohmann::json::array();
+        for(auto& row:r.sva_receipts)receipts.push_back({{"kind",row.kind},
+            {"check",row.check.empty()?nlohmann::json(nullptr):nlohmann::json(row.check)},
+            {"state",row.state},{"line",row.line}});
+        out["sva_receipts"]=std::move(receipts);
+    }
+    if(r.scenario_event){
+        const auto& e=*r.scenario_event;
+        out["scenario_event"]={{"layout",e.layout},{"program",e.program},{"state",e.state},{"reason",e.reason},
+           {"ticks",e.ticks},{"drive",e.drive},{"accepted",e.accepted},{"completed",e.completed},{"cancelled",e.cancelled},
+           {"line",e.line},{"column",e.column},{"closed",e.closed}};
+    }
+    if(!r.auxiliary_receipts.empty()){
+        auto rows=nlohmann::json::array();
+        for(const auto& a:r.auxiliary_receipts)rows.push_back({{"id",a.id},{"kind",a.kind},{"ticks",a.ticks},
+            {"started",a.started},{"completed",a.completed},{"cancelled",a.cancelled},{"pending",a.pending},
+            {"errors",a.errors},{"data",a.data},{"line",a.line}});
+        out["auxiliary_receipts"]=std::move(rows);
+    }
+    if(!r.p06.is_null()&&r.p06.value("present",false))out["p06"]=r.p06;
+    if(r.s11.seen)out["s11"]=csr_behavior::json(r.s11);
+    if(r.p07){auto p=r.p07->verify(nlohmann::json::object());if(p.value("available",false))out["p07"]=std::move(p);}
+    if(r.f09.seen)out["f09"]=dpi_model::as_json(r.f09);
+    if(r.s12.is_object()&&r.s12.value("present",false))out["s12"]=r.s12;
+    if(r.elastic){
+        const auto& e=*r.elastic;
+        out["elastic"]={{"mode",e.mode},{"offered",e.offered},{"accepted",e.accepted},
+            {"available",e.available},{"completed",e.completed},{"cancelled",e.cancelled},
+            {"pending",e.pending},{"wait_ready",e.wait_ready},{"wait_available",e.wait_available},
+            {"wait_consume",e.wait_consume},{"errors",e.errors},
+            {"wire_identity",e.mode=="ordered_tagged"?"tagged":e.mode=="id_ordered"&&r.p06.is_object()&&r.p06.value("valid",false)&&r.p06.at("scope").value("witness",false)?"id_ordered_with_physical_witness":"not_observable_for_equal_payload"}};
+    }
+    return out;
 }
 
 string describe(const Result& r) {
@@ -208,58 +310,131 @@ std::optional<Issue> parse_issue(string_view line) {
     return Issue{string(kind),string(ch),string(txn),string(cycle),string(field),string(exp),string(act)};
 }
 
-Result read(std::istream& stream) {
-    Result r;
-    std::set<std::pair<string,string>> seen;
-    bool closed=false, failed=false, incomplete=false, empty=false, bad=false, bypass=false;
-    std::set<std::tuple<string,std::uint64_t,string>> rules;
-    bool rules_closed=false, exercised=false;
-    bool terminal=false;
-    std::array<char,max_line+2> buf; // space for CR and the terminating NUL
-    while (stream.getline(buf.data(),buf.size())) {
-        string_view line(buf.data(),static_cast<size_t>(stream.gcount())-(stream.eof()?0:1));
+void Reader::line(string_view line) {
+    ++line_number;
         if (line.ends_with('\r')) line.remove_suffix(1);
         if (line.size()>max_line || line.find_first_of("\0\r",0,2)!=line.npos) {
             bad=true;
-            continue;
+            return;
+        }
+        if(line.starts_with("[SVUT_P06_"))p06Seen=true;
+        if(p06Seen)p06Collector.feed_line(line);
+        p07Collector.line(line);
+        f09Collector.line(line);
+        s12Collector.line(line);
+        if(auto first=line.find_first_not_of(" \t");first!=line.npos&&line.substr(first).starts_with("[SVUT_S12")){
+            if(!s12Seen&&compareBeforeS12){bad=true;cause("S12","COMPARE_BEFORE_BURST_BEGIN");}
+            s12Seen=true;
+        }
+        if(r.s11.feed(line)){
+            if(r.s11.invalid||terminal)bad=true;
+            return;
+        }
+        if (line.find("[SVUT_BACKEND")!=line.npos) {
+            if (line!="[SVUT_BACKEND_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1" ||
+                r.lightweight_backend || terminal || closed || rules_closed ||
+                !r.obligations.empty() || !r.fields.empty() || eventReader.summary().began) bad=true;
+            else r.lightweight_backend=true;
+            return;
+        }
+        if(line.find("[SVUT_S05")!=line.npos){scenario_event_line(line);return;}
+        if(line.find("[SVUT_P09")!=line.npos || line.find("[SVUT_P10")!=line.npos){
+            auxiliary_line(line,line.find("[SVUT_P09")!=line.npos);
+            return;
+        }
+        if(line.find("[SVUT_SVA")!=line.npos){
+            auto receipt=parse_sva_receipt(line);
+            if(terminal||!receipt){bad=true;cause("SVA","F10_RECEIPT_MALFORMED");}
+            else sva_witness(std::move(*receipt),true);
+            return;
+        }
+        if (events::is_protocol(line)) {
+            if (terminal) bad=true;
+            if (auto negative=eventReader.line(line)) {
+                const auto& [source,kind]=*negative;
+                ++eventNegativeCounts[{source,kind}];
+                // SKIP is incomplete rather than a failed comparison in E01.
+                if (kind=="SKIP") incomplete=true;
+                else {
+                    failed=true;
+                    if (kind=="TIMEOUT") r.timeout=true;
+                    auto& sources=r.sources;
+                    if (std::none_of(sources.begin(),sources.end(),[&](const auto& entry){
+                            return entry.source==source && entry.kind==kind;}))
+                        sources.push_back({source,kind,line_number,0});
+                }
+            }
+            if (eventReader.summary().invalid) bad=true;
+            else if(p06Seen||s12Seen||(!compareBeforeS12&&line.find("COMPARE")!=line.npos))if(auto event=events::parse(line)){
+                if(p06Seen)p06Collector.observe_event(*event);
+                if(s12Seen)s12Collector.event(*event);else if(event->kind=="COMPARE")compareBeforeS12=true;
+            }
+            return;
+        }
+        // Restriction-only F08 framing; the production external matcher
+        // additionally verifies every six-key row and exact identities.
+        if (line.find("[SVUT_F08_")!=line.npos) {
+            constexpr auto begin="[SVUT_F08_BEGIN_V1] "sv;
+            constexpr auto row="[SVUT_F08_ROW_V1] "sv;
+            constexpr auto end="[SVUT_F08_END_V1] COUNT="sv;
+            if(terminal){bad=true;return;}
+            if(line.starts_with(begin)){
+                if(r.offline_pending||offline_ended||!line.substr(begin.size()).starts_with('{')||!line.ends_with('}'))bad=true;
+                r.offline_pending=true;
+            }else if(line.starts_with(row)){
+                if(!r.offline_pending||offline_ended||!line.substr(row.size()).starts_with('{')||!line.ends_with('}')||
+                   offline_records>=786432)bad=true;
+                else ++offline_records;
+            }else if(line.starts_with(end)){
+                std::uint64_t n=0;
+                if(!r.offline_pending||offline_ended||!number(line.substr(end.size()),n)||n!=offline_records)bad=true;
+                offline_ended=true;
+            }else bad=true;
+            return;
+        }
+        if (sv::trim(line)=="[TB_TOP] OFFLINE_CAPTURE_COMPLETE") {
+            if(terminal||!r.offline_pending||!offline_ended||!rules_closed||rules.empty())bad=true;
+            else r.offline_capture_complete=true;
+            terminal=true;r.saw_terminal=true;
+            return;
         }
         // Do not let a log prefix hide an issue, or whitespace repair a corrupt token.
         if (line.find("[SVUT_OBL")!=line.npos) {
-            if (terminal || closed || rules_closed) { bad=true; continue; }
+            if (terminal || closed || rules_closed) { bad=true; return; }
             if (line.starts_with(rule_end)) {
                 std::uint64_t count=0;
                 if (!number(line.substr(rule_end.size()),count) || !count || count!=rules.size()) bad=true;
                 rules_closed=true;
             } else if (auto o=parse_rule(line)) {
                 if (rules.size()>=65536 || !rules.emplace(o->channel,o->beat,o->name).second) {
-                    bad=true; continue;
+                    bad=true; return;
                 }
                 empty |= !o->required && !o->waived;
                 exercised |= o->required!=0;
                 incomplete |= o->missed!=0;
-                failed |= o->diff!=0 || o->unknown!=0;
+                if (o->diff || o->unknown) cause("SCB",o->diff?"DIFF":"UNKNOWN");
                 r.obligations.push_back(*o);
             } else bad=true;
-            continue;
+            return;
         }
-        if (line.find("[SVUT_F")!=line.npos || line.find("[SVUT_I")!=line.npos) {
-            if (terminal || closed) { bad=true; continue; }
+        if ((line.find("[SVUT_F")!=line.npos && line.find("[SVUT_FAIL_V1] ")==line.npos) || line.find("[SVUT_I")!=line.npos) {
+            if (terminal || closed) { bad=true; return; }
             if (line.starts_with(end_tag)) {
                 std::uint64_t count=0;
                 if (!number(line.substr(end_tag.size()),count) || count!=r.fields.size()) bad=true;
                 closed=true;
             } else if (auto f=parse_field(line)) {
-                if (r.fields.size()>=65536 || !seen.emplace(f->channel,f->name).second) { bad=true; continue; }
+                if (r.fields.size()>=65536 || !seen.emplace(f->channel,f->name).second) { bad=true; return; }
                 empty |= !f->required;
                 incomplete |= f->missed!=0;
-                failed |= f->diff!=0 || f->unknown!=0;
+                if (f->diff || f->unknown) cause("SCB",f->diff?"DIFF":"UNKNOWN");
                 r.fields.push_back(*f);
             } else if (auto i=parse_issue(line)) {
                 if (i->kind=="SKIP") incomplete=true;
-                else failed=true;
+                else cause(i->kind=="EXTRA" || i->kind=="MISSING" || i->kind=="VALID_X"?"OBS":"SCB",i->kind);
                 if (!r.first) r.first=*i;
             } else bad=true;
-            continue;
+            return;
         }
         line=sv::trim(line);
         if (line.starts_with("[TB_TOP]") && !line.starts_with(terminal_tag)) {
@@ -270,72 +445,401 @@ Result read(std::istream& stream) {
         if (line.find(terminal_tag)!=line.npos) {
             if (terminal || !line.starts_with(terminal_tag) || line.find(terminal_tag,1)!=line.npos) {
                 bad=true;
-                continue;
+                return;
             }
-            terminal=true;
+            terminal=true; r.saw_terminal=true;
             line.remove_prefix(terminal_tag.size());
             if (!line.starts_with(' ')) bad=true;
             line=sv::trim(line);
-            if (line=="FAIL" || line.starts_with("FAIL ")) failed=true;
+            if (line=="FAIL" || line.starts_with("FAIL ")) cause("SCB","SIMULATION_FAIL");
             else if (line.starts_with("PASS (BYPASS_SCB UNCHECKED)")) bypass=true;
-            else if (!pass_line(line)) bad=true;
+            else if (!pass_line(line) || r.offline_pending) bad=true;
         }
+        if (line.starts_with("[SCB MISMATCH]") || line.starts_with("[SVUT_FAIL_V1] "))
+            cause("SCB","MISMATCH");
+        if (line.starts_with("[P08_MODE] ")) {
+            constexpr auto tag="[P08_MODE] "sv;
+            auto mode=line.substr(tag.size(),line.find(';',tag.size())-tag.size());
+            if(!elastic_mode.empty()||terminal||(mode!="ordered_untagged"&&mode!="ordered_tagged"&&mode!="id_ordered"))bad=true;
+            else elastic_mode=mode;
+        }
+        if (line.starts_with("[P08_SUMMARY] ")) {
+            auto phase=parse_elastic(line);
+            if(!phase||r.elastic||terminal||elastic_mode!=phase->mode||phase->errors!=flow_issues)bad=true;
+            else {
+                r.elastic=phase;
+                if(phase->errors)cause("FLOW","ELASTIC_ERROR");
+                if(phase->pending)cause("FLOW","PENDING");
+                if(phase->completed==0)incomplete=true;
+                r.timeout |= phase->wait_ready||phase->wait_available||phase->wait_consume;
+            }
+            return;
+        }
+        if (line.starts_with("[FLOW_ISSUE] ")) {
+            auto kind=Tokens{line.substr(13)}.take("KIND=");
+            ++flow_issues;
+            if(!identifier(kind)){bad=true;cause("FLOW","MALFORMED");}
+            else {
+                r.timeout |= kind=="WAIT_READY"||kind=="WAIT_AVAILABLE"||kind=="WAIT_CONSUME";
+                cause("FLOW",string(kind));
+            }
+        }
+        if (line.starts_with("[OBS_ISSUE]") || line.starts_with("[OBS_ERROR]") ||
+            line.starts_with("[OBS MISMATCH]")) cause("OBS","FAIL");
+        if (line.starts_with("[SVA]") ||
+            ((line.starts_with("ERROR:") || line.starts_with("Error:") || line.starts_with("%Error") ||
+              line.starts_with("[ERROR]")) && line.find("[SVA][")!=line.npos))
+            {
+                auto at=line.find("[SVA][");
+                auto stop=at==line.npos?line.npos:line.find(']',at+6);
+                auto kind=stop==line.npos?string_view{}:line.substr(at+6,stop-at-6);
+                if(stop!=line.npos && !identifier(kind)) {bad=true;cause("SVA","MALFORMED");}
+                else if(auto receipt=parse_sva_sibling(line))sva_witness(std::move(*receipt),false);
+                else cause("SVA",kind.empty()?"FAIL":string(kind));
+            }
+        if (line=="SIMULATION FAIL") cause("SCB","SIMULATION_FAIL");
+        if(line.starts_with("UVM_ERROR @") || line.starts_with("UVM_FATAL @") ||
+           line.starts_with("ERROR:") || line.starts_with("Error:") || line.starts_with("FATAL:") ||
+           line.starts_with("Error-[") || line.starts_with("ERROR-[") ||
+           line.starts_with("%Error") || line.starts_with("%Fatal") ||
+           line.starts_with("\"ERROR\"") || line.starts_with("\"FATAL\"") ||
+           (line.starts_with('"') && (line.find(".sv\",")!=line.npos || line.find(".svh\",")!=line.npos) &&
+            (line.find("Error-[")!=line.npos || line.find("ERROR:")!=line.npos || line.find("FATAL:")!=line.npos)))
+            cause("TOOL","ERROR");
+        if (line.starts_with("[TEST_MGR]") &&
+            (line.find("Running ALL ")!=line.npos || line.find("+TC=all")!=line.npos))
+            all=true;
         // Logger verbosity may suppress individual errors. Read the surviving
         // summary and bypass signals even when another line advertises PASS.
+        r.timeout |= line.find("WATCHDOG TIMEOUT")!=line.npos || line.find("DRAIN TIMEOUT")!=line.npos || line.starts_with("[TIMEOUT]");
+        bool line_failed=false;
         if (line.find("[SCOREBOARD SUMMARY]")!=line.npos) {
             bypass |= line.find("BYPASS MODE")!=line.npos;
-            failed |= bad_summary_count(line,"MISMATCH:") || bad_summary_count(line,"MISSING:") ||
+            line_failed |= bad_summary_count(line,"MISMATCH:") || bad_summary_count(line,"MISSING:") ||
                       bad_summary_count(line,"UNEXPECTED:") || bad_summary_count(line,"| MATCH:",false) ||
                       bad_summary_count(line,"| FIELDS:",false);
         }
-        if (line.find("[LOGGER SUMMARY]")!=line.npos) failed |= bad_summary_count(line,"ERROR:");
+        if (line.find("[LOGGER SUMMARY]")!=line.npos) line_failed |= bad_summary_count(line,"ERROR:");
         if (line.find("[TEST_MGR]")!=line.npos) {
-            failed |= bad_summary_count(line,"| FAIL=");
+            line_failed |= bad_summary_count(line,"| FAIL=");
             bypass |= line.find(" +BYPASS_SCB")!=line.npos;
         }
         bypass |= line.find("+BYPASS_SCB active")!=line.npos || line.find("BYPASS_SCB UNCHECKED")!=line.npos;
-        failed |= line.find("[SCB MISMATCH]")!=line.npos || line.find("[FATAL]")!=line.npos ||
+        line_failed |= line.find("[FATAL]")!=line.npos ||
                   line.find("[ERROR]")!=line.npos || line.find("WATCHDOG TIMEOUT")!=line.npos ||
                   line.find("DRAIN TIMEOUT")!=line.npos || line.find("[FAIL]")!=line.npos ||
                   line.find("[TIMEOUT]")!=line.npos || line.find("(Result=FAIL)")!=line.npos;
+        if (line_failed) cause("SCB","FAIL");
+}
+void Reader::scenario_event_line(string_view line){
+    constexpr auto begin="[SVUT_S05_BEGIN_V1] "sv,stop="[SVUT_S05_STOP_V1] "sv;
+    auto invalid=[&]{bad=true;cause("S05","SCENE_RECEIPT_MALFORMED");};
+    auto hash=[](string_view h){return h.size()==64&&h.find_first_not_of("0123456789abcdef")==h.npos;};
+    auto token=[](string_view t){return !t.empty()&&t.size()<=64&&t.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")==t.npos;};
+    if(terminal||line.ends_with(' ')){invalid();return;}
+    if(line.starts_with(begin)){
+        Tokens t{line.substr(begin.size())};auto layout=t.take("LAYOUT="),program=t.take("PROGRAM=");
+        if(r.scenario_event||!hash(layout)||!hash(program)||!t.rest.empty()){invalid();return;}
+        ScenarioEventReceipt e;e.layout=layout;e.program=program;r.scenario_event=std::move(e);return;
     }
-    if (stream.bad()) throw std::runtime_error("Cannot read simulation log");
-    if (!stream.eof()) bad=true; // overlong line, never accept the prefix as a complete log
+    if(!line.starts_with(stop)||!r.scenario_event||r.scenario_event->closed){invalid();return;}
+    Tokens t{line.substr(stop.size())};auto layout=t.take("LAYOUT="),program=t.take("PROGRAM="),
+        state=t.take("STATE="),reason=t.take("REASON=");
+    auto e=*r.scenario_event;
+    if(layout!=e.layout||program!=e.program||(state!="COMPLETE"&&state!="FAIL")||
+       !token(reason)||((state=="COMPLETE")!=(reason=="OK"))||
+       !number(t.take("TICKS="),e.ticks)||!number(t.take("DRIVE="),e.drive)||
+       !number(t.take("ACCEPT="),e.accepted)||!number(t.take("COMPLETE="),e.completed)||
+       !number(t.take("CANCEL="),e.cancelled)||!number(t.take("LINE="),e.line)||
+       !number(t.take("COL="),e.column)||!t.rest.empty()||
+       e.accepted>e.drive||e.completed>e.accepted||e.cancelled>e.accepted-e.completed||
+       (state=="COMPLETE"&&e.cancelled!=e.accepted-e.completed)){
+        invalid();return;
+    }
+    e.state=state;e.reason=reason;e.closed=true;r.scenario_event=std::move(e);
+    if(state=="FAIL")cause("S05",string(reason));
+}
+void Reader::auxiliary_line(string_view line,bool p09){
+    const string source=p09?"P09":"P10";
+    auto invalid=[&]{bad=true;cause(source,"AUX_RECEIPT_MALFORMED");};
+    const string stem="[SVUT_"+source+"_";
+    const auto begin=stem+"BEGIN_V1] ", summary=stem+"SUMMARY_V1] ", issue=stem+"ISSUE_V1] ", trace=stem+"TXN_V1] ";
+    auto valid_kind=[&](string_view k){return p09?(k=="APB4"||k=="AXI4_LITE"):(k=="SRAM"||k=="REQ_ACK"||k=="SINK");};
+    auto token=[](string_view k){return !k.empty()&&k.size()<=64&&k.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")==k.npos;};
+    auto id_ok=[&](string_view id){return id.size()==28&&id.starts_with(p09?"p09_":"p10_")&&id.substr(4).find_first_not_of("0123456789abcdef")==id.npos;};
+    auto bits=[](string_view value){return value=="-"||(!value.empty()&&value.size()<=4096&&value.find_first_not_of("01xXzZ")==value.npos);};
+    if(terminal||line.ends_with(' ')){invalid();return;}
+    if(line.starts_with(begin)){
+        Tokens t{line.substr(begin.size())};auto id=t.take("ID="),kind=t.take("KIND=");
+        if(!id_ok(id)||!valid_kind(kind)||!t.rest.empty()||auxiliary_witnesses.size()>=1024||
+           !auxiliary_witnesses.emplace(string(id),AuxiliaryWitness{string(kind)}).second)invalid();
+        return;
+    }
+    const bool is_summary=line.starts_with(summary),is_issue=line.starts_with(issue),is_trace=!p09&&line.starts_with(trace);
+    if(!is_summary&&!is_issue&&!is_trace){invalid();return;}
+    Tokens t{line.substr(is_summary?summary.size():is_issue?issue.size():trace.size())};
+    auto id=t.take("ID=");auto it=auxiliary_witnesses.find(string(id));
+    if(!id_ok(id)||it==auxiliary_witnesses.end()||it->second.closed){invalid();return;}
+    auto& w=it->second;
+    if(is_issue){
+        auto kind=t.take("KIND=");auto port=p09?string_view{}:t.take("PORT=");std::uint64_t tick=0;
+        if(!token(kind)||(!p09&&port!="A"&&port!="B"&&port!="LINK")||!number(t.take("TICK="),tick)||
+           !t.rest.empty()||w.issues==UINT64_MAX){invalid();return;}
+        ++w.issues;w.max_tick=std::max(w.max_tick,tick);
+        cause(source,string(kind));return;
+    }
+    if(is_trace){
+        std::uint64_t tick=0;const bool valid_tick=number(t.take("TICK="),tick);
+        const auto op=t.take("OP="),port=t.take("PORT="),addr=t.take("ADDR="),mask=t.take("MASK="),
+            data=t.take("DATA="),status=t.take("STATUS=");
+        if(!valid_tick||!token(op)||(port!="A"&&port!="B"&&port!="LINK")||!bits(addr)||!bits(mask)||!bits(data)||
+           !token(status)||!t.rest.empty()||w.traces>=1000000){invalid();return;}
+        ++w.traces;w.max_tick=std::max(w.max_tick,tick);return;
+    }
+    auto kind=t.take("KIND=");AuxiliaryReceipt a;a.id=id;a.kind=kind;a.line=line_number;
+    if(kind!=w.kind||!number(t.take("TICKS="),a.ticks)||!number(t.take("STARTED="),a.started)||
+       !number(t.take("COMPLETED="),a.completed)||!number(t.take("CANCELLED="),a.cancelled)||
+       !number(t.take("PENDING="),a.pending)||!number(t.take("ERRORS="),a.errors)||
+       (p09&&!number(t.take("DATA="),a.data))||!t.rest.empty()||
+       a.completed>a.started||a.cancelled>a.started-a.completed||
+       a.pending!=a.started-a.completed-a.cancelled||a.errors!=w.issues||a.ticks<w.max_tick){
+        invalid();return;
+    }
+    w.closed=true;
+    r.auxiliary_receipts.push_back(a);
+    if(!a.ticks||!a.completed||a.pending||(p09&&!a.data))cause(source,"AUX_UNEXERCISED_OR_PENDING");
+}
+bool Reader::sva_witness(SvaReceipt receipt,bool typed) {
+    auto invalid=[&]{bad=true;cause("SVA","F10_RECEIPT_MALFORMED");return false;};
+    const auto key=std::make_pair(receipt.kind,receipt.check);
+    const auto flag=typed?1u:2u;
+    auto it=sva_witnesses.find(key);
+    if(it!=sva_witnesses.end()){
+        if(it->second.state!=receipt.state||(it->second.encodings&flag))return invalid();
+        // Same failure, alternate old/raw encoding. Do not increment the
+        // source count or reorder its first line.
+        it->second.encodings|=flag;
+    }else{
+        if(sva_witnesses.size()>=1024)return invalid();
+        const auto begin=sva_witnesses.lower_bound({receipt.kind,{}});
+        if(begin!=sva_witnesses.end()&&begin->first.first==receipt.kind&&
+           (receipt.check.empty()||begin->first.second.empty()))return invalid();
+        sva_witnesses.emplace(key,SvaWitness{receipt.state,flag});
+        if(receipt.state=="NOT_EXECUTED"||receipt.state=="UNREACHED")
+            cause("SVA","F10_"+receipt.state);
+    }
+    if(typed){receipt.line=line_number;r.sva_receipts.push_back(std::move(receipt));}
+    return true;
+}
+void Reader::cause(string source,string kind) {
+    failed=true;
+    auto previous=std::find_if(r.sources.begin(),r.sources.end(),[&](const Cause& c){return c.source==source && c.kind==kind;});
+    if (previous!=r.sources.end()) ++previous->count;
+    else if (r.sources.size()<65536) r.sources.push_back({std::move(source),std::move(kind),line_number,1});
+    else bad=true;
+}
+void Reader::feed(string_view bytes) {
+    if (ended) return;
+    for (char c:bytes) {
+        if (c=='\n') {
+            if (overflow) { bad=true; ++line_number; }
+            else line(buffer);
+            buffer.clear(); overflow=false;
+        } else if (!overflow) {
+            if (buffer.size()>=max_line+1) {overflow=true; bad=true;buffer.clear();}
+            else buffer+=c;
+        }
+    }
+}
+Result Reader::finish() {
+    if (ended) return r;
+    ended=true;
+    if (overflow) bad=true;
+    else if (!buffer.empty()) line(buffer);
+    buffer.clear();
+    r.events=eventReader.summary();
+    p07Collector.seal(r.events);r.p07=std::make_shared<const multiclock::EvidenceCollector>(std::move(p07Collector));
+    r.f09=f09Collector.finish();
+    if(r.f09.invalid||(r.f09.seen&&!r.f09.complete&&!r.f09.tool_error)){bad=true;cause("F09","DPI_RECEIPT_MALFORMED_OR_INCOMPLETE");}
+    if(r.f09.tool_error){cause("F09","DPI_TOOL_ERROR");}
+    if (r.events.invalid || (r.events.began && !r.events.ended)) bad=true;
+    if(p06Seen||elastic_mode=="id_ordered"){
+        r.p06=p06Collector.finish();bool ok=r.p06.value("present",false)&&r.p06.value("valid",false)&&r.p06.value("closed",false)&&
+            r.events.complete()&&r.p06.value("run_id",string{})==r.events.run&&r.p06.value("task_id",string{})==r.events.task&&
+            r.elastic&&r.elastic->mode=="id_ordered";
+        if(ok){
+            const auto& e=*r.elastic;const auto& s=r.p06.at("summary");
+            ok=s.at("accepted")==e.accepted&&s.at("available")==e.available&&s.at("completed")==e.completed&&
+               s.at("cancelled")==e.cancelled&&s.at("pending")==e.pending&&s.at("errors")==e.errors;
+        }
+        if(!ok){bad=true;cause("P06","ID_LEDGER_PROOF_MISMATCH");}
+    }
+    r.s12=s12Collector.finish();
+    if(r.s12.is_object()&&r.s12.value("present",false)){
+        bool ok=r.s12.value("valid",false)&&r.s12.value("closed",false)&&r.events.complete()&&
+            r.s12.value("run_id",string{})==r.events.run&&r.s12.value("task_id",string{})==r.events.task&&
+            r.p06.is_object()&&r.p06.value("valid",false)&&r.p06.value("closed",false)&&r.elastic&&r.elastic->mode=="id_ordered";
+        if(ok){const auto& s=r.s12.at("summary");const auto& e=*r.elastic;
+            ok=s.at("aw")==e.accepted&&s.at("b")==e.completed&&s.at("cancelled")==e.cancelled&&s.at("pending")==0&&s.at("errors")==0;}
+        if(!ok){bad=true;cause("S12","BURST_PHYSICAL_PROOF_MISMATCH");}
+    }
+    if(r.s11.invalid){bad=true;cause("S11","CSR_BEHAVIOR_MALFORMED");}
+
+    // Alternate V1 and V2 encodings often witness the same event. Preserve
+    // physical encounter order and max multiplicity of each kind, not their sum.
+    for (auto& source:r.sources)
+        if (auto i=eventNegativeCounts.find({source.source,source.kind});i!=eventNegativeCounts.end())
+            source.count=std::max(source.count,i->second);
+    for(const auto& [id,w]:auxiliary_witnesses)if(!w.closed){bad=true;cause(id.starts_with("p09_")?"P09":"P10","AUX_SUMMARY_MISSING");}
+    if(r.elastic)for(const auto& a:r.auxiliary_receipts)
+        if(a.id.starts_with("p09_")&&a.data!=r.elastic->accepted){bad=true;cause("P09","DATA_ACCEPT_COUNT_MISMATCH");}
+    if(r.scenario_event){
+        const auto& e=*r.scenario_event;
+        if(!e.closed){bad=true;cause("S05","SCENE_STOP_MISSING");}
+        if(e.state=="COMPLETE"&&(!r.elastic||!r.events.complete()||
+            e.drive!=r.elastic->offered||e.accepted!=r.elastic->accepted||
+            e.completed!=r.elastic->completed||e.cancelled!=r.elastic->cancelled||
+            r.elastic->pending||!e.ticks)){
+            bad=true;cause("S05","SCENE_PHYSICAL_RECEIPT_MISMATCH");
+        }
+    }
+    if(!elastic_mode.empty()&&terminal&&!r.elastic)bad=true;
+    if(r.offline_pending&&(!offline_ended||!r.events.complete()))bad=true;
+    if(r.elastic) {
+        const auto& e=*r.elastic;
+        const auto expected=e.accepted-e.cancelled;
+        for(const auto& o:r.obligations) {
+            // Every declared elastic output rule is registered on ACCEPT;
+            // cancelled work is removed from all denominators. An RM can't
+            // reduce obligations by omitting predictions.
+            if(o.beat!=0||o.channel!="default"||o.required>expected||
+               o.unreached>expected-o.required||o.waived!=expected-o.required-o.unreached||
+               o.checked>e.completed)bad=true;
+        }
+        if(r.events.began&&r.events.ended) {
+            auto cnt=[&](const char* key){auto it=r.events.by_kind.find(key);return it==r.events.by_kind.end()?0:it->second;};
+            // CANCEL may also describe an OFFER aborted by reset, for which
+            // no ACCEPT obligation or fabricated source identity exists.
+            if(cnt("OFFER")!=e.offered||cnt("ACCEPT")!=e.accepted||cnt("AVAILABLE")!=e.available||
+               cnt("COMPLETE")!=e.completed||cnt("CANCEL")<e.cancelled)bad=true;
+        }
+        if(r.obligations.empty())incomplete=true;
+    }
     for (const auto& o:r.obligations)
         if (seen.contains({o.channel,o.name})) bad=true;
     if (bad) { r.verdict="INVALID"; r.reason="invalid, duplicate or contradictory evidence"; }
     else if (failed) { r.verdict="FAIL"; r.reason=incomplete?"failure and missing checks":"simulation or check failure"; }
     else if ((!rules.empty() && !rules_closed) || (!r.fields.empty() && !closed)) {
         r.verdict="UNVERIFIED"; r.reason=!rules.empty() && !rules_closed?"missing obligation trailer":"missing field trailer";
-    } else if (bypass || !terminal || (r.fields.empty() && rules.empty())) {
+    } else if (all || bypass || !terminal || (r.fields.empty() && rules.empty())) {
         r.verdict="UNVERIFIED";
-        r.reason=bypass?"scoreboard bypassed":!terminal?"missing terminal result":
+        r.reason=all?"unattributed multi-testcase evidence":bypass?"scoreboard bypassed":!terminal?"missing terminal result":
                  !closed?"missing field trailer":"no required fields";
+    } else if (r.offline_pending) {
+        r.verdict="INCOMPLETE"; r.reason="offline golden comparison pending";
     } else if (incomplete || empty || (r.fields.empty() && !exercised)) {
         r.verdict="INCOMPLETE"; r.reason=incomplete?"missing checks":"required field not exercised";
     } else { r.verdict="COMPLETE"; r.reason="declared field checks complete"; }
     return r;
 }
 
+Result read(std::istream& stream,std::string* exact_digest) {
+    Reader reader;
+    std::array<char,65536> chunk;
+    picosha2::hash256_one_by_one digest;
+    while (stream.read(chunk.data(),chunk.size()) || stream.gcount()) {
+        if (exact_digest) digest.process(chunk.data(),chunk.data()+stream.gcount());
+        reader.feed(string_view(chunk.data(),static_cast<std::size_t>(stream.gcount())));
+    }
+    if (stream.bad() || !stream.eof()) throw std::runtime_error("Cannot read simulation log");
+    if (exact_digest) {
+        digest.finish();
+        *exact_digest=picosha2::get_hash_hex_string(digest);
+    }
+    return reader.finish();
+}
+Result read_file(const string& utf8Path) {
+    auto path=sv::path_from_utf8(utf8Path);
+    if (!std::filesystem::is_regular_file(path)) throw std::runtime_error("Not a log file");
+    std::ifstream file(path,std::ios::binary);
+    if (!file) throw std::runtime_error("Cannot open simulation log");
+    return read(file);
+}
+nlohmann::json as_json(const Result& r) {
+    return legacy_json(r);
+}
+
 int run(const std::vector<string>& args) {
-    if (args.size()<2 || args.size()>3 || args[1].empty() || args[1].starts_with("--") ||
-        (args.size()==3 && args[2]!="--json" && args[2]!="--junit"))
+    if (args.size()<2 || args[1].empty() || args[1].starts_with("--"))
         throw std::invalid_argument("usage: svut audit LOG [--json|--junit]");
+    string mode;
+    judge::Context ctx;
+    bool smoke=false,exec=false,qual=false,stale=false,eventWindow=false,deepSeen=false,projectBound=false;
+    std::uint64_t deepBytes=0;
+    for (size_t i=2;i<args.size();++i) {
+        const auto& opt=args[i];
+        if ((opt=="--json" || opt=="--junit") && mode.empty()) mode=opt;
+        else if (opt=="--execution" && !exec && i+1<args.size()) {ctx.execution=judge::execution_from(args[++i]);exec=true;}
+        else if (opt=="--qualification" && !qual && i+1<args.size()) {ctx.qualification=args[++i];qual=true;}
+        else if (opt=="--stale" && !stale && i+1<args.size() && !args[i+1].empty()) {ctx.reasons.push_back(args[++i]);stale=true;}
+        else if (opt=="--smoke" && !smoke) {ctx.smoke=true;smoke=true;}
+        else if(opt=="--project"&&!projectBound&&i+1<args.size()){judge::bind_project(ctx,sv::path_from_utf8(args[++i]));projectBound=true;}
+        else if (opt=="--event-window" && !eventWindow) eventWindow=true;
+        else if (opt=="--deep-events" && !deepSeen && i+1<args.size()) {
+            deepSeen=true;
+            if (!number(args[++i],deepBytes) || !deepBytes || deepBytes>events::deep_limit)
+                throw std::invalid_argument("Invalid deep event budget");
+        }
+        else throw std::invalid_argument("Invalid or duplicate audit option");
+    }
+    judge::validate(ctx);
+    eventWindow |= deepSeen;
+    if (eventWindow && mode!="--json") throw std::invalid_argument("Event index requires --json");
     Result r;
+    std::optional<events::SourceStamp> source;
     try {
         const auto path=sv::path_from_utf8(args[1]);
         if (!std::filesystem::is_regular_file(path)) throw std::runtime_error("Not a log file");
+        if (eventWindow) source=events::SourceStamp{events::file_identity(args[1]),{}};
         std::ifstream file(path,std::ios::binary);
         if (!file) throw std::runtime_error("Cannot open simulation log");
-        r=read(file);
+        r=read(file,source?&source->digest:nullptr);
+        if (source && source->identity!=events::file_identity(args[1]))
+            throw std::runtime_error("event log replaced during audit");
+        if (sv::utf8(path.filename()).starts_with("sim_all_") && r.verdict=="COMPLETE") {
+            r.verdict="UNVERIFIED";r.reason="unattributed multi-testcase evidence";
+        }
     } catch (const std::runtime_error&) {
-        if (args.size()!=3) throw;
+        source.reset();
+        if (mode.empty()) throw;
         r.verdict="UNVERIFIED";
         r.reason="cannot read simulation log";
     }
+    if(projectBound){
+        auto bound=judge::evaluate(r,ctx);
+        if(bound.audit!=r.verdict){r.verdict=bound.audit;r.reason=bound.reason;r.sources=std::move(bound.sources);}
+    }
     const bool ok=r.verdict=="COMPLETE";
-    if (args.size()==3 && args[2]=="--json") std::cout<<as_json(r).dump()<<'\n';
-    else if (args.size()==3) {
+    if (mode=="--json") {
+        auto data=as_json(r);
+        data["judgment"]=nlohmann::json::parse(judge::evaluate(r,ctx).json());
+        if (eventWindow) {
+            try {
+                if (!source) throw std::runtime_error("no stable audited event source");
+                const auto index=events::index_file(args[1],static_cast<std::size_t>(deepBytes),{},source);
+                if (!(index.summary==r.events)) throw std::runtime_error("event log changed after audit");
+                data["event_index"]=nlohmann::json::parse(events::json(index));
+            } catch (const std::runtime_error& e) {
+                r.verdict="INVALID"; r.reason="cannot bind event index to audited evidence";
+                data=as_json(r);
+                data["judgment"]=nlohmann::json::parse(judge::evaluate(r,ctx).json());
+                data["event_index"]={{"available",false},{"reason",e.what()}};
+                std::cout<<data.dump()<<'\n';
+                return 1;
+            }
+        }
+        std::cout<<data.dump()<<'\n';
+    } else if (mode=="--junit") {
         // Only the verdict, fixed reasons and validated protocol tokens enter XML.
         std::cout<<"<testsuite name=\"svut.audit\" tests=\"1\" failures=\""<<!ok
                  <<"\"><testcase name=\"required_fields\">";

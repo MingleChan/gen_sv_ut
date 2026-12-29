@@ -1,5 +1,7 @@
 #include "gui/reproduction.hpp"
 #include "core/generator.hpp"
+#include "core/dpi_model.hpp"
+#include "core/project_ir.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
 #include "sim/sim.hpp"
@@ -50,7 +52,12 @@ SourceSnapshot captureSource(const QString& root,const QString& profile) {
         const auto name=QJsonDocument::fromJson(meta)["dut"]["module"].toString().toStdString();
         out.state=QString::fromStdString(sha256(meta.toStdString()));
         out.make=QString::fromStdString(sha256(recipe.toStdString()));
-        if (name.empty() || recipe.toStdString()!=builtin_makefile(name) ||
+        const auto projectPath=sv::path_from_utf8(root.toStdString());
+        const auto canonical=std::filesystem::is_regular_file(projectPath/ir::filename)?ir::load(projectPath):ir::Json::object();
+        const bool f09=canonical.contains("extensions")&&dpi_model::enabled(canonical);
+        std::string modelInput;
+        if(f09){dpi_model::verify_files(canonical);modelInput=dpi_model::identity(canonical).dump();}
+        if (name.empty() || recipe.toStdString()!=builtin_makefile(name,f09) ||
             QFileInfo::exists(root+"/sim/GNUmakefile")
 #ifndef Q_OS_WIN
             || QFileInfo::exists(root+"/sim/makefile")
@@ -60,7 +67,7 @@ SourceSnapshot captureSource(const QString& root,const QString& profile) {
             return out;
         }
         const auto env=QProcessEnvironment::systemEnvironment();
-        for (const auto* key:{"MAKEFLAGS","GNUMAKEFLAGS","MFLAGS","MAKEFILES","SKIP_COMP"}) {
+        for (const auto* key:{"MAKEFLAGS","GNUMAKEFLAGS","MFLAGS","MAKEFILES","SKIP_COMP","F09_DPI_LINK_FLAGS"}) {
             if (!env.value(key).isEmpty()) {
                 out.problem="存在外部构建覆盖项 "+QString::fromLatin1(key);
                 return out;
@@ -71,13 +78,14 @@ SourceSnapshot captureSource(const QString& root,const QString& profile) {
             if (env.contains(key)) options.insert(key,env.value(key));
         const auto makePath=QStandardPaths::findExecutable("make");
         const auto makeTool=sim::executable_id(sv::path_from_utf8(makePath.toStdString()));
-        const auto inputs=sim::fingerprint(sv::path_from_utf8((root+"/sim").toStdString()),
-                                          {"uvs","-filelist","../rtl/rtl.f","-filelist","../tb/tb.f"});
+        sim::Args inputsArgs={"uvs","-filelist","../rtl/rtl.f","-filelist","../tb/tb.f"};
+        if(f09)inputsArgs.push_back("svut_dpi_bridge.cpp");
+        const auto inputs=sim::reproduction_fingerprint(sv::path_from_utf8((root+"/sim").toStdString()),inputsArgs);
         if (inputs.empty() || makeTool.empty()) {
             out.problem="仿真工具或源码依赖无法核验";
             return out;
         }
-        out.inputs=QString::fromStdString(sha256(inputs+makeTool));
+        out.inputs=QString::fromStdString(sha256(inputs+makeTool+modelInput));
         out.options=QString::fromStdString(sha256(QJsonDocument(options).toJson(QJsonDocument::Compact).toStdString()));
     } catch (const std::exception&) {
         out.problem="读取复现输入失败";

@@ -1,18 +1,19 @@
-name: generator
+name: legacy Python compatibility
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  test:
+  frozen-generator:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -B tools/check_legacy_freeze.py
       - run: python -m pip install pyslang
       - run: sudo apt-get update && sudo apt-get install -y iverilog
-      - run: python -m unittest discover -s tests
+      - run: python -m unittest discover -s tests -v
       - run: bash tests/regress.sh
       - run: python benchmarks/fixed.py -n 10000
       - run: python benchmarks/generate.py --sizes 10 100 1000 --runs 3

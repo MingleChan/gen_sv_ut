@@ -1,4 +1,5 @@
 #include "core/workbench/graph.hpp"
+#include "core/project_ir.hpp"
 #include "core/regions.hpp"
 #include "core/workbench/detail.hpp"
 
@@ -510,6 +511,33 @@ InstructionGraph read_instruction_graph(const std::filesystem::path& root) {
     auto result=wb::schema(source.cfg)==5
         ? wb::read_v5(source.cfg,source.raw_files,source.files,signals,index)
         : wb::project_v4(source,index,signals).graph;
+    // Persisted IR identities supersede path-derived v4 projection IDs. Never
+    // invent replacements for an unreviewed disk binding change.
+    if(auto raw=tree.bytes(ir::filename)) {
+        auto doc=ir::parse(*raw,ir::filename);
+        ir::validate(doc,ir::filename);
+        ir::check_editor_sources(tree,doc,false);
+        std::map<std::string,std::string> instructions,cases;
+        for(const auto& item:doc.at("instructions"))
+            instructions.emplace(item.at("name").get<std::string>(),item.at("id").get<std::string>());
+        for(const auto& item:doc.at("scenarios"))
+            cases.emplace(item.at("registration").get<std::string>(),item.at("id").get<std::string>());
+        std::map<std::string,std::string> translated;
+        for(auto& item:result.instructions) {
+            const auto it=instructions.find(item.name);
+            if(it==instructions.end())throw std::runtime_error("IR instruction identity missing: "+item.name);
+            translated[item.id]=it->second;item.id=it->second;
+        }
+        for(auto& item:result.cases) {
+            const auto it=cases.find(item.registration);
+            if(it==cases.end())throw std::runtime_error("IR scenario identity missing: "+item.registration);
+            translated[item.id]=it->second;item.id=it->second;
+        }
+        for(auto& item:result.instructions)
+            for(auto& member:item.members)member=translated.at(member);
+        for(auto& item:result.cases)
+            if(!item.instruction_id.empty())item.instruction_id=translated.at(item.instruction_id);
+    }
     tree.verify();
     return result;
 }
