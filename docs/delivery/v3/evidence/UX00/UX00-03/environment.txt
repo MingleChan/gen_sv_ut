@@ -1,0 +1,22 @@
+source=c76e597534d13a00383d32b4988d3e9a53d9a8e6
+toolchain
+c++ (Debian 14.2.0-19) 14.2.0
+cmake version 4.5.1
+1.13.2.git.kitware.jobserver-pipe-1
+Python 3.12.16
+pyslang 12.2.0
+#define QT_VERSION_STR "6.8.2"
+Icarus Verilog version 12.0 (stable) ()
+Icarus Verilog runtime version 12.0 (stable) ()
+8.6.16
+Linux 6.18.64 x86_64
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+processors=9
+c09af01665741d6b826f0e5190d6a397a3a95fd8
+c09af01665741d6b826f0e5190d6a397a3a95fd8
+GUI binary SHA-256
+2d731bff59851a5fe0e950a0d4e6b34514152fe1c405f80ae769d119f0c754a4  svut
+7ad8faa03310c60f641790a004df9651ab80b4e477fcee99e5378dca4281ac56  svut-studio
+c76e597534d13a00383d32b4988d3e9a53d9a8e6
+6829b29d9043eb5a93ee09a52a5ada866eb6e990
+docs(ON02): record F2 results, Studio screenshots and integration handoff

@@ -1,0 +1,29 @@
+Independent QA: 81d062a + 9a4df95. Old ZIP and actual executable confirmed against prior delivered package and recorded hash; separate new product hash confirmed.
+Old package f47ae672025e44b73c8b6187dae7487f91d3a7a49d6ae3f17b3dda6cbb1aee01
+Old executable ac9e3f6c1cd7b0914a510e1205dffd018d18fce59070ee8635a9975156dbb682
+c76e597 executable 7ad8faa03310c60f641790a004df9651ab80b4e477fcee99e5378dca4281ac56
+$ python3 tools/v3_qa/check_ux00_paths.py <evidence> --raw-zip <local-actual-diagnostic-zip>
+new/J2-fault: 10/0; 1849ms; driver_error
+new/J2-normal: 10/0; 2094ms; driver_error
+new/J2-retest-fault: 13/0; 2652ms; completed
+new/J2-retest-normal: 13/0; 2542ms; completed
+old/F4-prepare: 6/0; 2919ms; observed
+old/J1-fault: 6/0; 1089ms; completed
+old/J1-normal: 4/0; 347ms; completed
+old/J2: 8/0; 1888ms; interrupted
+old/J3: 1/0; 539ms; interrupted
+old/J3-F4: 4/0; 1449ms; observed
+old/J4: 1/0; 539ms; interrupted
+old/J4-F4: 4/0; 9464ms; interrupted
+old/J5-receiver: 2/2; 395ms; interrupted
+old/J5-sender: 1/0; 560ms; interrupted
+old/J5-sender-F4: 7/0; 2414ms; completed
+old/J6-assert: 3/0; 596ms; completed
+old/J6-audit: 2/2; 406ms; interrupted
+old/J6-sweep: 2/0; 443ms; completed
+One unreferenced J6-assert driver-stop debug frame retained; excluded from scored traces.
+F5 raw ZIP matches receipt; three attachments integrity verified independently. Receiver GUI still interrupted.
+18 valid traces, 54 fully decoded captured images, no false formal qualification.
+Only old baseline capture requirements verified, not ON02, ON05, GP01, GP03, VA01 or VA02.
+exit=0
+Visual QA: old J2 genuinely lacks independent table; new J2-retest-fault first-error detail partly clipped; old J3-F4 selected history shows original seed and LIMITED FAIL; J4-F4 hot-retest button disabled with NO_FAILURE confirmation. Preserve limits; no human/onsite credit.

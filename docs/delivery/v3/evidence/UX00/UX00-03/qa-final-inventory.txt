@@ -1,0 +1,17 @@
+Independent review of completed UX00-03 full results for c76e597534d13a00383d32b4988d3e9a53d9a8e6.
+Invoked tools/v3_qa/reconcile_ctest.py separately for CLI and GUI with their final real inventory, discovery and JUnit. rc=0 in both and complete output equality with build agent's reconciled JSON.
+CLI 81 registered PASS / 0 fail / 0 skip / 0 registered unrun; JUnit tests=81 failures=0 disabled=0 skipped=0.
+GUI 155 registered PASS / 0 fail / 0 skip / 0 registered unrun; JUnit tests=155 failures=0 disabled=0 skipped=0.
+Test/build/reconcile exit files for both contain 0.
+Distinct registered+omitted catalog: 201 in both; every omission reason has requirement ID.
+CLI omitted=120: SVUT_GUI=OFF 88; SVUT_CLASS_BENCH=OFF 32.
+GUI omitted=46: SVUT_CLASS_BENCH=OFF 46.
+triage_studio_large JUnit time=144.313 status=run; summary actual time=144.31 sec.
+Separate configuration test depth:
+project_ir_formal/generic_scenario_formal static only; obligation_contract four-state only; field_contract audit + four-state; installed_native CLI / CLI+Studio.
+Manual-only visual_fixture v21_workflows; onsite-only V01/V02; GUI offscreen, Xvfb local filesystem and abstract UNIX socket bind EPERM, no native display acceptance.
+Actual CLI and GUI CLI executable SHA-256=2d731bff59851a5fe0e950a0d4e6b34514152fe1c405f80ae769d119f0c754a4.
+Actual Qt executable SHA-256=7ad8faa03310c60f641790a004df9651ab80b4e477fcee99e5378dca4281ac56.
+Baseline only: UX00-03 closure is justified. No GP03 or formal-signoff credit; no extrapolation to omitted/manual/onsite capabilities.
+test_inventory_contract: 81 registered, 120 omitted with reasons, 5 coverage-mode entries; 0 unexplained gaps across 195 CMake tests
+test_inventory_contract: 155 registered, 46 omitted with reasons, 5 coverage-mode entries; 0 unexplained gaps across 195 CMake tests

@@ -1,0 +1,7 @@
+M	CMakeLists.txt
+M	cmake/TestLayers.cmake
+A	native/tests/fixtures/on02/rtl/inputs.f
+A	native/tests/fixtures/on02/rtl/sat_add13.sv
+A	native/tests/fixtures/on02/top.f
+A	native/tests/table_check.py
+A	native/tests/table_check_ui.cpp

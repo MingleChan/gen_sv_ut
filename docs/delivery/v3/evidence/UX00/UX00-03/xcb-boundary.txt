@@ -1,0 +1,5 @@
+Local Xvfb transport prerequisite: UNIX socket bind/listen, no TCP
+filesystem blocked PermissionError errno=1 Operation not permitted
+abstract blocked PermissionError errno=1 Operation not permitted
+Xvfb (TCP disabled) separately returned RC 1, failed to open local and unix listeners.
+QtTest offscreen and CLI runs continue; no X11 pass is inferred.

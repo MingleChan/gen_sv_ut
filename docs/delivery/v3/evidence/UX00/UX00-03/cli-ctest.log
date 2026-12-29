@@ -1,0 +1,172 @@
+Test project {WORKSPACE}/v3-qa-build-cli
+      Start  1: auxiliary_scope_persistence
+      Start  2: auxiliary_judgment
+      Start  3: auxiliary_ownership
+ 1/81 Test  #2: auxiliary_judgment ...............   Passed    0.00 sec
+      Start  4: events_contract
+ 2/81 Test  #1: auxiliary_scope_persistence ......   Passed    0.00 sec
+ 3/81 Test  #3: auxiliary_ownership ..............   Passed    0.00 sec
+      Start  5: event_values_contract
+      Start  6: coverage_raw_scan_contract
+ 4/81 Test  #6: coverage_raw_scan_contract .......   Passed    0.00 sec
+      Start  7: bitfield_contract
+ 5/81 Test  #7: bitfield_contract ................   Passed    0.00 sec
+      Start  8: event_timeline_contract
+ 6/81 Test  #5: event_values_contract ............   Passed    0.02 sec
+      Start  9: mini_wave_contract
+ 7/81 Test  #9: mini_wave_contract ...............   Passed    0.19 sec
+      Start 10: wave_jump_contract
+ 8/81 Test #10: wave_jump_contract ...............   Passed    0.02 sec
+      Start 11: cli_help
+ 9/81 Test #11: cli_help .........................   Passed    0.00 sec
+      Start 12: cli_version
+10/81 Test #12: cli_version ......................   Passed    0.00 sec
+      Start 13: cli_reject
+11/81 Test #13: cli_reject .......................   Passed    0.00 sec
+      Start 14: draft_trial
+12/81 Test  #8: event_timeline_contract ..........   Passed    0.27 sec
+      Start 15: project_ir_rollback
+13/81 Test #15: project_ir_rollback ..............   Passed    0.02 sec
+      Start 16: transactions
+14/81 Test #16: transactions .....................   Passed    0.01 sec
+      Start 17: script_golden_process
+15/81 Test #14: draft_trial ......................   Passed    0.22 sec
+      Start 18: timing_drag_contract
+16/81 Test #18: timing_drag_contract .............   Passed    0.25 sec
+      Start 19: scenario_event_audit
+17/81 Test #19: scenario_event_audit .............   Passed    0.12 sec
+      Start 20: auxiliary_protection
+18/81 Test #20: auxiliary_protection .............   Passed    0.15 sec
+      Start 21: auxiliary_ir_integration
+19/81 Test #21: auxiliary_ir_integration .........   Passed    0.09 sec
+      Start 22: auxiliary_audit
+20/81 Test #22: auxiliary_audit ..................   Passed    0.13 sec
+      Start 23: cache_explain_contract
+21/81 Test #23: cache_explain_contract ...........   Passed    2.08 sec
+      Start 24: wave_jump_tcl
+22/81 Test #24: wave_jump_tcl ....................   Passed    0.10 sec
+      Start 25: project_ir_contract
+23/81 Test #25: project_ir_contract ..............   Passed    0.37 sec
+      Start 26: parameter_variant_contract
+24/81 Test #26: parameter_variant_contract .......   Passed    0.09 sec
+      Start 27: project_ir_formal
+25/81 Test #27: project_ir_formal ................   Passed    0.23 sec
+      Start 28: generic_scenario_contract
+26/81 Test #28: generic_scenario_contract ........   Passed    0.29 sec
+      Start 29: generic_scenario_build_proof
+27/81 Test #29: generic_scenario_build_proof .....   Passed    2.09 sec
+      Start 30: generic_scenario_formal
+28/81 Test #30: generic_scenario_formal ..........   Passed    0.49 sec
+      Start 31: delivery_index
+29/81 Test #31: delivery_index ...................   Passed    0.05 sec
+      Start 32: delivery_status_contract
+30/81 Test #32: delivery_status_contract .........   Passed    0.14 sec
+      Start 33: p08_contract
+31/81 Test #33: p08_contract .....................   Passed    0.53 sec
+      Start 34: native_regress_defaults
+32/81 Test #34: native_regress_defaults ..........   Passed    0.15 sec
+      Start 35: audit_contract
+33/81 Test #35: audit_contract ...................   Passed    1.00 sec
+      Start 36: events_identity
+34/81 Test #36: events_identity ..................   Passed    0.49 sec
+      Start 37: e01_contract
+35/81 Test  #4: events_contract ..................   Passed   13.01 sec
+      Start 38: manifest_contract
+36/81 Test #37: e01_contract .....................   Passed    3.77 sec
+      Start 39: triage_contract
+37/81 Test #39: triage_contract ..................   Passed    0.09 sec
+      Start 40: triage_history
+38/81 Test #38: manifest_contract ................   Passed    0.25 sec
+      Start 41: field_contract
+39/81 Test #40: triage_history ...................   Passed    0.41 sec
+      Start 42: impact_contract
+40/81 Test #17: script_golden_process ............   Passed   13.28 sec
+      Start 43: import_integration
+41/81 Test #43: import_integration ...............   Passed    0.07 sec
+      Start 44: bind_contract
+42/81 Test #42: impact_contract ..................   Passed    0.09 sec
+      Start 45: vectors_contract
+43/81 Test #44: bind_contract ....................   Passed    0.31 sec
+      Start 46: scenario_vectors
+44/81 Test #41: field_contract ...................   Passed    0.88 sec
+      Start 47: golden_vectors_contract
+45/81 Test #47: golden_vectors_contract ..........   Passed    0.13 sec
+      Start 48: sva_receipt_audit
+46/81 Test #48: sva_receipt_audit ................   Passed    0.13 sec
+      Start 49: icarus_cache_contract
+47/81 Test #49: icarus_cache_contract ............   Passed    0.28 sec
+      Start 50: parameter_sweep_contract
+48/81 Test #46: scenario_vectors .................   Passed    1.40 sec
+      Start 51: csr_control_pure_actual
+49/81 Test #51: csr_control_pure_actual ..........   Passed    0.62 sec
+      Start 52: csr_behavior_pure_actual
+50/81 Test #45: vectors_contract .................   Passed    2.60 sec
+      Start 53: peripheral_responders_pure
+51/81 Test #52: csr_behavior_pure_actual .........   Passed    0.91 sec
+      Start 54: mini_wave_actual_vcd
+52/81 Test #54: mini_wave_actual_vcd .............   Passed    0.09 sec
+      Start 55: table_check_contract
+53/81 Test #53: peripheral_responders_pure .......   Passed    0.84 sec
+      Start 56: backend_quick_contract
+54/81 Test #55: table_check_contract .............   Passed    1.39 sec
+      Start 57: blueprint_early_contract
+55/81 Test #56: backend_quick_contract ...........   Passed    1.30 sec
+      Start 58: blueprint_full_contract
+56/81 Test #57: blueprint_early_contract .........   Passed    0.64 sec
+      Start 59: fixed_point_contract
+57/81 Test #58: blueprint_full_contract ..........   Passed    2.00 sec
+      Start 60: fixed_point_golden_binding
+58/81 Test #60: fixed_point_golden_binding .......   Passed    0.18 sec
+      Start 61: p08_fourstate
+59/81 Test #61: p08_fourstate ....................   Passed    0.08 sec
+      Start 62: obligation_contract
+60/81 Test #62: obligation_contract ..............   Passed    0.25 sec
+      Start 63: observer_contract
+61/81 Test #50: parameter_sweep_contract .........   Passed    6.54 sec
+      Start 64: flow_contract
+62/81 Test #59: fixed_point_contract .............   Passed    2.31 sec
+      Start 65: scenario_replay
+63/81 Test #65: scenario_replay ..................   Passed    0.39 sec
+      Start 66: fault_lab
+64/81 Test #63: observer_contract ................   Passed    0.82 sec
+      Start 67: grouped_workbench
+65/81 Test #67: grouped_workbench ................   Passed    0.52 sec
+      Start 68: simulation_parity
+66/81 Test #64: flow_contract ....................   Passed    2.25 sec
+      Start 69: workbench_parity
+67/81 Test #66: fault_lab ........................   Passed    2.07 sec
+      Start 70: update_parity
+68/81 Test #70: update_parity ....................   Passed    0.48 sec
+      Start 71: cutover
+69/81 Test #71: cutover ..........................   Passed    0.33 sec
+      Start 72: generation_parity
+70/81 Test #69: workbench_parity .................   Passed    1.52 sec
+      Start 73: parser_edges
+71/81 Test #73: parser_edges .....................   Passed    0.06 sec
+      Start 74: parser_parity
+72/81 Test #74: parser_parity ....................   Passed    1.31 sec
+      Start 75: model_parity
+73/81 Test #75: model_parity .....................   Passed    0.08 sec
+      Start 76: installed_native
+74/81 Test #76: installed_native .................   Passed    0.07 sec
+      Start 77: legacy_freeze
+75/81 Test #77: legacy_freeze ....................   Passed    0.03 sec
+      Start 78: test_inventory_contract
+76/81 Test #78: test_inventory_contract ..........   Passed    0.03 sec
+      Start 79: legacy_field_parity
+77/81 Test #72: generation_parity ................   Passed    2.21 sec
+      Start 80: legacy_observer_parity
+78/81 Test #68: simulation_parity ................   Passed    4.57 sec
+      Start 81: legacy_obligation_parity
+79/81 Test #81: legacy_obligation_parity .........   Passed    0.26 sec
+80/81 Test #80: legacy_observer_parity ...........   Passed    0.51 sec
+81/81 Test #79: legacy_field_parity ..............   Passed    0.84 sec
+
+100% tests passed out of 81
+
+Label Time Summary:
+legacy_compat    =  12.66 sec*proc (12 tests)
+native           =  62.41 sec*proc (62 tests)
+sv_component     =   6.74 sec*proc (7 tests)
+
+Total Test time (real) =  27.43 sec

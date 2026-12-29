@@ -1,0 +1,2206 @@
+Start testing: Dec 30 01:13 +08
+----------------------------------------------------------
+2/81 Testing: auxiliary_judgment
+2/81 Test: auxiliary_judgment
+Command: "{WORKSPACE}/v3-qa-build-cli/auxiliary_judgment_test"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"auxiliary_judgment" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+auxiliary context PASS
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"auxiliary_judgment" end time: Dec 30 01:13 +08
+"auxiliary_judgment" time elapsed: 00:00:00
+----------------------------------------------------------
+
+1/81 Testing: auxiliary_scope_persistence
+1/81 Test: auxiliary_scope_persistence
+Command: "{WORKSPACE}/v3-qa-build-cli/auxiliary_scope_persistence_test" "{WORKSPACE}/v3-qa-build-cli/aux-scope-fixtures"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"auxiliary_scope_persistence" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+frozen scope persistence PASS
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"auxiliary_scope_persistence" end time: Dec 30 01:13 +08
+"auxiliary_scope_persistence" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/81 Testing: auxiliary_ownership
+3/81 Test: auxiliary_ownership
+Command: "{WORKSPACE}/v3-qa-build-cli/auxiliary_ownership_test"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"auxiliary_ownership" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+auxiliary ownership PASS
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"auxiliary_ownership" end time: Dec 30 01:13 +08
+"auxiliary_ownership" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/81 Testing: coverage_raw_scan_contract
+6/81 Test: coverage_raw_scan_contract
+Command: "{WORKSPACE}/v3-qa-build-cli/coverage_raw_scan_contract_test"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"coverage_raw_scan_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+C01/C02 consumed-byte SHA: CRLF boundary, mutated same-size data and trailer, streamed byte/line cap PASS
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"coverage_raw_scan_contract" end time: Dec 30 01:13 +08
+"coverage_raw_scan_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/81 Testing: bitfield_contract
+7/81 Test: bitfield_contract
+Command: "{WORKSPACE}/v3-qa-build-cli/bitfield_test" "{SOURCE}/native/tests/fixtures/event_v2/tagged_replay.txt"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"bitfield_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+D09 native descriptors manual/SV, strict import, actual E03 fixture, 64/128 nested CRC/cross-byte four-state PASS
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"bitfield_contract" end time: Dec 30 01:13 +08
+"bitfield_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/81 Testing: event_values_contract
+5/81 Test: event_values_contract
+Command: "{WORKSPACE}/v3-qa-build-cli/event_values_test" "{SOURCE}/native/tests/fixtures/event_v2/tagged_replay.txt"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"event_values_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+D03 width/format/mask/bit-position and genuine V2 receipt evidence PASS
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"event_values_contract" end time: Dec 30 01:13 +08
+"event_values_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/81 Testing: mini_wave_contract
+9/81 Test: mini_wave_contract
+Command: "{WORKSPACE}/v3-qa-build-cli/mini_wave_contract_test" "{WORKSPACE}/v3-qa-build-cli/d10-wave-test"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"mini_wave_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+D10 cold bytes=124841 elapsed_ms=4.31023
+D10 hot indexed 16 signals actual=16 spans=897464 points=1500 checksum=36462595215252 P95_ms=0.002033
+D10 hot indexed 64 signals actual=64 spans=3580856 points=1500 checksum=140183310541556 P95_ms=0.007911
+D10 hot indexed 128 signals actual=128 spans=7158712 points=1500 checksum=278477597667128 P95_ms=0.026169
+D10 cold bytes=2674841 elapsed_ms=34.0863
+D10 hot indexed 16 signals actual=16 spans=897464 points=1500 checksum=36462595215252 P95_ms=0.003605
+D10 hot indexed 64 signals actual=64 spans=3580856 points=1500 checksum=140183310541556 P95_ms=0.011908
+D10 hot indexed 128 signals actual=128 spans=7158712 points=1500 checksum=278477597667128 P95_ms=0.023646
+D10 exact real VCD source/scope, sample fallback, trail/no invented levels, bounds, cursor, 16/64/128 hot P95 PASS
+<end of output>
+Test time =   0.19 sec
+----------------------------------------------------------
+Test Passed.
+"mini_wave_contract" end time: Dec 30 01:13 +08
+"mini_wave_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/81 Testing: wave_jump_contract
+10/81 Test: wave_jump_contract
+Command: "{WORKSPACE}/v3-qa-build-cli/wave_jump_contract_test" "{WORKSPACE}/v3-qa-build-cli/d05-jump-test"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"wave_jump_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+D05 full-file/tree provenance, scope, decimal conversion, actual VCD metadata, stale negatives and controlled viewer argv PASS
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"wave_jump_contract" end time: Dec 30 01:13 +08
+"wave_jump_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+11/81 Testing: cli_help
+11/81 Test: cli_help
+Command: "{WORKSPACE}/v3-qa-build-cli/svut" "--help"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"cli_help" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+Usage: svut -f FILE [options]
+       svut --gui [-o PROJECT] [--check-gui]
+       svut migrate SOURCE TARGET [--apply]
+       svut uvs {compile COMMAND ... | regress MAKE LOG TOP JOBS CASES SEEDS WAVE COV COUNT PATTERN | report LOG}
+       svut triage INDEX.json [--baseline OLD.json]
+       svut triage --history PROJECT ENTRY.json [--baseline OLD_ENTRY.json]
+       svut manifest ROOT RUN.json [--check MANIFEST.json]
+       svut cache explain SIM_DIRECTORY [--decision ID]
+       svut fixed-point evaluate DECL INPUTS | compare DECL EXPECTED ACTUAL | sv DECL | golden PROJECT SCENE_BUNDLE DECL INPUT_MAPPING
+       svut golden binding PROJECT SCENE_BUNDLE | validate PROJECT SCENE_BUNDLE VECTORS
+       svut script-golden plan-input PROJECT --session NEW --python ABS --script ABS --args JSON_ARRAY --seed RAW
+       svut script-golden generate SESSION --approve SHA | capture SESSION [--case TC] [--sim EXE]
+       svut script-golden plan-compare SESSION --python ABS --script ABS --args JSON_ARRAY
+       svut script-golden compare SESSION --approve SHA | verify SESSION [PROJECT]
+       svut blueprint list | generate ID NEW_DIR [--variant normal|fault] | preview DIR | run DIR
+       svut backend matrix
+       svut backend declare NAME --version VERSION [--flag FLAG] [--require L0|L1|L2|L3]
+       svut backend table-layout PROJECT
+       svut backend quick PROJECT --profile table --table FILE [--evidence EMPTY_DIR]
+       svut backend quick PROJECT --profile alu|rv-echo [--iverilog FILE --vvp FILE] [--require L1]
+       svut audit LOG [--json|--junit] [--execution STATE] [--qualification LEVEL] [--stale REASON] [--smoke]
+       svut scenario INPUT -o MEMH [--width W] [--seed N]
+       svut scenario shrink PROJECT BUNDLE --plan PLAN.json --output NEW_DIR --attempts N --seconds N [--case TC] [--sim EXE]
+       svut parameter-sweep plan PROJECT SPEC.json --session NEW_DIR | run SESSION --approve SHA | cancel SESSION | resume SESSION --approve SHA | status SESSION
+       svut evidence plan|export PROJECT --receipt FILE [--scene DIR] --grade diagnostic|reproduction|full [--include ID...] [--approve SHA --out ZIP]
+       svut evidence verify EXTRACTED_DIRECTORY
+       svut coverage-merge capture PROJECT --receipt RECEIPT --out DIR | summarize CAPSULE ...
+       svut coverage gap preview|code-preview|apply|verify PROJECT ...
+       svut coverage analyze PROJECT LOG --run RUN --task TASK [--log-sha256 SHA]
+       svut code-coverage snapshot|import|inspect|source|capabilities|verilator-plan|verilator-run ...
+       svut impact OLD NEW
+       svut bind PROJECT [--bindings OVERRIDES.json]
+       svut vectors import FILE | arithmetic [--help]
+       svut sync DIR [--save] [--accept-disk]
+       svut draft DIR DOCUMENT.json
+       svut patch DIR [DOCUMENT.json] [--apply] [--allow-shared-rm]
+Generate or update a pure SystemVerilog module-level UT project.
+
+  -f, --dut_file FILE       DUT Verilog/SystemVerilog source
+  -m, --top_module NAME     Override top module selection
+  -o, --out_dir DIR         Output directory (default: ut_<module>)
+  -t, --template_dir DIR    Use an external .tpl tree instead of embedded templates
+  -I DIR                    Include directory (repeatable)
+  -D NAME[=VALUE]           Preprocessor definition (repeatable)
+      --clk NAME            Clock signal
+      --rst NAME            Reset signal
+      --rst_pol low|high    Reset active polarity
+      --update              Preserve edits and reject regeneration conflicts
+      --force               Replace generated files, backing up originals
+      --gui                 Open the bundled workbench after generation
+      --check-gui           With --gui, verify window startup then exit
+      --dry-run             Print port changes and unified diffs without writing
+  -h, --help                Show help
+      --version             Show version
+
+Migration previews protocol and RM hooks by default. --apply writes to TARGET.
+sync exports an editable JSON document. draft saves only the configuration.
+patch previews SV changes by default. --apply writes the project and config.
+The desktop executable must be beside this executable.
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"cli_help" end time: Dec 30 01:13 +08
+"cli_help" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/81 Testing: cli_version
+12/81 Test: cli_version
+Command: "{WORKSPACE}/v3-qa-build-cli/svut" "--version"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"cli_version" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+svut 0.1.0-dev
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"cli_version" end time: Dec 30 01:13 +08
+"cli_version" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/81 Testing: cli_reject
+13/81 Test: cli_reject
+Command: "{WORKSPACE}/v3-qa-build-cli/svut" "-f" "nonexistent.sv"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"cli_reject" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+[ERROR] DUT file does not exist: 'nonexistent.sv'
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"cli_reject" end time: Dec 30 01:13 +08
+"cli_reject" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/81 Testing: event_timeline_contract
+8/81 Test: event_timeline_contract
+Command: "{WORKSPACE}/v3-qa-build-cli/event_timeline_contract_test" "{WORKSPACE}/v3-qa-build-cli/d04-timeline-test"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"event_timeline_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+D04 parsed V2 timeline identities, plan/sample, missing, stable order, source reference and bounded window/deep PASS
+<end of output>
+Test time =   0.27 sec
+----------------------------------------------------------
+Test Passed.
+"event_timeline_contract" end time: Dec 30 01:13 +08
+"event_timeline_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+15/81 Testing: project_ir_rollback
+15/81 Test: project_ir_rollback
+Command: "{WORKSPACE}/v3-qa-build-cli/project_ir_rollback_test" "{SOURCE}/examples/demo_alu.sv"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"project_ir_rollback" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+Injected after actual IR replacement: whole project bytes and mtimes restored
+Committed actual IR+SV, full original backup, CRLF preserved
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"project_ir_rollback" end time: Dec 30 01:13 +08
+"project_ir_rollback" time elapsed: 00:00:00
+----------------------------------------------------------
+
+16/81 Testing: transactions
+16/81 Test: transactions
+Command: "{WORKSPACE}/v3-qa-build-cli/transaction_test"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"transactions" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+28 injected errors restored original bytes and file timestamps
+8 abrupt exits retained originals and blocked a subsequent writer
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"transactions" end time: Dec 30 01:13 +08
+"transactions" time elapsed: 00:00:00
+----------------------------------------------------------
+
+14/81 Testing: draft_trial
+14/81 Test: draft_trial
+Command: "{WORKSPACE}/v3-qa-build-cli/trial_test" "{WORKSPACE}/v3-qa-build-cli/svut" "{SOURCE}/examples/demo_alu.sv"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"draft_trial" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+[INFO] Written: 23 files
+========================================================================
+[INFO] Successfully generated pure-SV UT environment for 'demo_alu'
+[INFO] Output directory : {TMP}/svut-trial-1379970736/source/project
+[INFO] Clock signal     : clk (in_dut=True)
+[INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+[INFO] Parsed summary   : 1 param(s), 9 port(s), 22 file(s) generated.
+------------------------------------------------------------------------
+[MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+  - tb/env/dut_protocol.sv:27 -> [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+  - tb/env/dut_protocol.sv:44 -> [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+  - tb/env/dut_protocol.sv:67 -> [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
+  - tb/env/dut_rm.sv:95 -> [必改] 填入 demo_alu 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+  - tb/env/dut_rm.sv:241 -> [必改-多拍] 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
+------------------------------------------------------------------------
+[OPTIONAL 可选项 (20)] 按需扩展的高级钩子:
+  - rtl/rtl.f:5 -> [可选] 若 DUT 依赖外部 package 或子模块 RTL，请按编译依赖顺序在此文件前部补充路径
+  - sim/Makefile:61 -> [可选] 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
+  - tb/env/dut_cov.sv:73 -> [可选] 请根据验证计划在此补充输入模式与数据边界的 cross 交叉覆盖
+  - tb/env/dut_driver.sv:93 -> [可选] 空闲拍默认将所有输入置零；若有低有效空闲控制信号请在此覆盖
+  - tb/env/dut_if.sv:104 -> [可选] 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
+  - tb/env/dut_monitor.sv:315 -> [可选] 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
+  - tb/env/dut_pkg.sv:32 -> [可选] 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
+  - tb/env/dut_pkg.sv:56 -> [可选] 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+  - tb/env/dut_protocol.sv:59 -> [可选] 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+  - tb/env/dut_protocol.sv:73 -> [可选] 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
+  - tb/env/dut_stim_lib.sv:104 -> [可选] 可在此处覆盖定向测试向量表或特定寄存器配置序列
+  - tb/env/dut_txn.sv:51 -> [可选] 请在此补充 demo_alu 输入信号的业务范围或对齐约束
+  - tb/env/dut_txn.sv:66 -> [可选] 可在此处根据上下文动态开关约束模式 (constraint_mode)
+  - tb/env/dut_txn.sv:71 -> [可选] 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+  - tb/env/dut_txn.sv:124 -> [可选] check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
+  - tb/sva/dut_sva.sv:25 -> [可选] 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
+  - tb/sva/dut_sva.sv:49 -> [可选] 请根据 demo_alu 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
+  - tb/sva/dut_sva_bind.sv:22 -> [可选] 若需观测 demo_alu 内部寄存器/FSM 状态，可在此扩展白盒断言绑定
+  - tb/tb_top.sv:50 -> [可选] 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+  - tb/tests/tc_sanity.sv:20 -> [可选] 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
+========================================================================
+I06 compact/full sync revisions match, disk=11 draft=22 history=33, handwritten=7, case +/- and isolated cleanup passed
+I06 staged write failure (RLIMIT_FSIZE) rolled back
+I06 link rejection passed for roots, ancestors, dangling links, TB, RTL and external source
+I06 protected stimulus, invalid name, destination, traversal, lock, size and stale guards passed
+I06 unconfirmed shared RM change rejected
+<end of output>
+Test time =   0.22 sec
+----------------------------------------------------------
+Test Passed.
+"draft_trial" end time: Dec 30 01:13 +08
+"draft_trial" time elapsed: 00:00:00
+----------------------------------------------------------
+
+18/81 Testing: timing_drag_contract
+18/81 Test: timing_drag_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/timing_drag.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"timing_drag_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/p02-timing-pmpb1ild/packet.sv {TMP}/p02-timing-pmpb1ild/project rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/p02-timing-pmpb1ild/project rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut patch {TMP}/p02-timing-pmpb1ild/project {TMP}/p02-timing-pmpb1ild/request.json --apply rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir patch {TMP}/p02-timing-pmpb1ild/project {TMP}/p02-timing-pmpb1ild/request.json rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir patch {TMP}/p02-timing-pmpb1ild/project {TMP}/p02-timing-pmpb1ild/request.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir patch {TMP}/p02-timing-pmpb1ild/project {TMP}/p02-timing-pmpb1ild/request.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir patch {TMP}/p02-timing-pmpb1ild/project {TMP}/p02-timing-pmpb1ild/request.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir patch {TMP}/p02-timing-pmpb1ild/project {TMP}/p02-timing-pmpb1ild/request.json --accept f8ca40be787b3bf3ff02cfc805e7c8769f4fc6d330bf50ddf3e3e1872e17b574 rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir inspect {TMP}/p02-timing-pmpb1ild/project rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/p02-timing-pmpb1ild/project rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut -f {TMP}/p02-timing-pmpb1ild/packet.sv -o {TMP}/p02-timing-pmpb1ild/legacy rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/p02-timing-pmpb1ild/legacy rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut patch {TMP}/p02-timing-pmpb1ild/legacy {TMP}/p02-timing-pmpb1ild/request.json --apply rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/p02-timing-pmpb1ild/legacy rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir preview {TMP}/p02-timing-pmpb1ild/legacy rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir migrate {TMP}/p02-timing-pmpb1ild/legacy --accept 5989ae23676fc7a636578885c0fbcda2:03abccde9234dd8a1b3d86311c58118b061c8d60bb125f045a59d1fbc86bd75f rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/p02-timing-pmpb1ild/legacy rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/p02-timing-pmpb1ild/elastic.sv {TMP}/p02-timing-pmpb1ild/elastic --elastic {TMP}/p02-timing-pmpb1ild/elastic.json rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/p02-timing-pmpb1ild/elastic rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {SOURCE}/native/tests/p10_full_dut.sv {TMP}/p02-timing-pmpb1ild/auxiliary --responders {TMP}/p02-timing-pmpb1ild/aux.json rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/p02-timing-pmpb1ild/auxiliary rc 0
+P02 real source/IR review, identities, legacy/opaque/elastic/aux read-only passed
+<end of output>
+Test time =   0.25 sec
+----------------------------------------------------------
+Test Passed.
+"timing_drag_contract" end time: Dec 30 01:13 +08
+"timing_drag_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+19/81 Testing: scenario_event_audit
+19/81 Test: scenario_event_audit
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/scenario_event_audit.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"scenario_event_audit" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+17 S05 raw receipt restrictions passed
+<end of output>
+Test time =   0.12 sec
+----------------------------------------------------------
+Test Passed.
+"scenario_event_audit" end time: Dec 30 01:13 +08
+"scenario_event_audit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+20/81 Testing: auxiliary_protection
+20/81 Test: auxiliary_protection
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/auxiliary_protection.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"auxiliary_protection" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+P10 CLI typed responders, exclusive ownership, regeneration, default and invalid inputs: PASS
+auxiliary structural ownership preserved, reviewed user region retained: PASS
+<end of output>
+Test time =   0.15 sec
+----------------------------------------------------------
+Test Passed.
+"auxiliary_protection" end time: Dec 30 01:13 +08
+"auxiliary_protection" time elapsed: 00:00:00
+----------------------------------------------------------
+
+21/81 Testing: auxiliary_ir_integration
+21/81 Test: auxiliary_ir_integration
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/auxiliary_ir_integration.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"auxiliary_ir_integration" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+canonical mixed adapters, regenerated source identity, shared role conflict and rejection of missing physical evidence: PASS
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"auxiliary_ir_integration" end time: Dec 30 01:13 +08
+"auxiliary_ir_integration" time elapsed: 00:00:00
+----------------------------------------------------------
+
+22/81 Testing: auxiliary_audit
+22/81 Test: auxiliary_audit
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/auxiliary_audit.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"auxiliary_audit" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+22 auxiliary receipt cases passed
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"auxiliary_audit" end time: Dec 30 01:13 +08
+"auxiliary_audit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+23/81 Testing: cache_explain_contract
+23/81 Test: cache_explain_contract
+Command: "{RUNTIME}/python/bin/python3.12" "{SOURCE}/native/tests/cache_explain.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"cache_explain_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+E02 actual compiler/DPI, runtime vector, stable diff, tool/binary/manifest/unknown/concurrency tests passed
+<end of output>
+Test time =   2.08 sec
+----------------------------------------------------------
+Test Passed.
+"cache_explain_contract" end time: Dec 30 01:13 +08
+"cache_explain_contract" time elapsed: 00:00:02
+----------------------------------------------------------
+
+24/81 Testing: wave_jump_tcl
+24/81 Test: wave_jump_tcl
+Command: "{RUNTIME}/python/bin/python3.12" "{SOURCE}/native/tests/wave_jump_tcl.py" "{WORKSPACE}/v3-qa-build-cli/wave_jump_contract_test" "{WORKSPACE}/v3-qa-runtime/bin/tclsh"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"wave_jump_tcl" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+D05 full-file/tree provenance, scope, decimal conversion, actual VCD metadata, stale negatives and controlled viewer argv PASS
+exact EXACT 405000000 405 n 2
+precision MANUAL time not exactly representable in GTKWave units
+origin MANUAL unknown GTKWave time dimension/origin
+range MANUAL time outside actual wave range
+group MANUAL some exact hierarchical signals unavailable
+marker MANUAL marker readback differs from requested actual time
+capability MANUAL missing qualified GTKWave Tcl capability: getMarker
+<end of output>
+Test time =   0.10 sec
+----------------------------------------------------------
+Test Passed.
+"wave_jump_tcl" end time: Dec 30 01:13 +08
+"wave_jump_tcl" time elapsed: 00:00:00
+----------------------------------------------------------
+
+25/81 Testing: project_ir_contract
+25/81 Test: project_ir_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/project_ir.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{SOURCE}/examples/demo_alu.sv" "--group-probe" "{WORKSPACE}/v3-qa-build-cli/group_graph_probe"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"project_ir_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+> {WORKSPACE}/v3-qa-build-cli/svut -f {SOURCE}/examples/demo_alu.sv -o {TMP}/e06-工程 pn5h1d4w/legacy v4 rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir preview {TMP}/e06-工程 pn5h1d4w/legacy v4 rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir migrate {TMP}/e06-工程 pn5h1d4w/legacy v4 --accept b43484fd3befba5e4d6a8e75b7485e84:9dd80a6b8bb424ab4dbd5a411fddd14098c7546dbacb63d281fcca9827c34ecc rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/legacy v4/svut.project.json rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir inspect {TMP}/e06-工程 pn5h1d4w/搬迁 工程 rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir preview {TMP}/e06-工程 pn5h1d4w/搬迁 工程 rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir migrate {TMP}/e06-工程 pn5h1d4w/搬迁 工程 --accept b43484fd3befba5e4d6a8e75b7485e84:9dd80a6b8bb424ab4dbd5a411fddd14098c7546dbacb63d281fcca9827c34ecc rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/bad.json rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut -f {SOURCE}/examples/demo_alu.sv -o {TMP}/e06-工程 pn5h1d4w/IR patch project rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir preview {TMP}/e06-工程 pn5h1d4w/IR patch project rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir migrate {TMP}/e06-工程 pn5h1d4w/IR patch project --accept f20242ed0157f612e3a5a63319f80a55:d78f5795da107728648da751d39a9faa259bc6f0e6cdf87a441f80cdcf882fd2 rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/e06-工程 pn5h1d4w/IR patch project rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut draft {TMP}/e06-工程 pn5h1d4w/IR patch project {TMP}/e06-工程 pn5h1d4w/patch.json rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/e06-工程 pn5h1d4w/IR patch project rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut patch {TMP}/e06-工程 pn5h1d4w/IR patch project {TMP}/e06-工程 pn5h1d4w/patch.json rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut patch {TMP}/e06-工程 pn5h1d4w/IR patch project {TMP}/e06-工程 pn5h1d4w/patch.json --apply rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut patch {TMP}/e06-工程 pn5h1d4w/IR patch project {TMP}/e06-工程 pn5h1d4w/patch.json --apply rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/e06-工程 pn5h1d4w/IR patch project rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir patch {TMP}/e06-工程 pn5h1d4w/IR patch project {TMP}/e06-工程 pn5h1d4w/desired-ir.json rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir patch {TMP}/e06-工程 pn5h1d4w/IR patch project {TMP}/e06-工程 pn5h1d4w/desired-ir.json --accept invalid rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir patch {TMP}/e06-工程 pn5h1d4w/IR patch project {TMP}/e06-工程 pn5h1d4w/desired-ir.json --accept ee96621eeb03c34dbd163cef32e5acc10fb3177c2ea1b8df55af2d6349ebb5bd rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut -f {SOURCE}/examples/demo_alu.sv -o {TMP}/e06-工程 pn5h1d4w/group v4 rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/e06-工程 pn5h1d4w/group v4 rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut patch {TMP}/e06-工程 pn5h1d4w/group v4 {TMP}/e06-工程 pn5h1d4w/group-edit.json --apply rc 0
+> {WORKSPACE}/v3-qa-build-cli/group_graph_probe trial {TMP}/e06-工程 pn5h1d4w/group v4 {TMP}/e06-工程 pn5h1d4w/group v5 rc 0
+> {WORKSPACE}/v3-qa-build-cli/group_graph_probe graph {TMP}/e06-工程 pn5h1d4w/group v5 rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir preview {TMP}/e06-工程 pn5h1d4w/group v5 rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir migrate {TMP}/e06-工程 pn5h1d4w/group v5 --accept e87822875b255523da7c96e6e24bec35:fb63e19525b5df54c4b82683331df89818ad59de5325a040e0224c90160292f2 rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir inspect {TMP}/e06-工程 pn5h1d4w/group v5 rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/e06-工程 pn5h1d4w/IR patch project rc 1
+E06 migration, schema, identity and joint writeback negatives passed
+<end of output>
+Test time =   0.37 sec
+----------------------------------------------------------
+Test Passed.
+"project_ir_contract" end time: Dec 30 01:13 +08
+"project_ir_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+26/81 Testing: parameter_variant_contract
+26/81 Test: parameter_variant_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/parameter_variant_contract.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{WORKSPACE}/v3-qa-build-cli/parameter_variant_probe"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"parameter_variant_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+E07 actual independent parameter variant W8/W33, DEPTH1/PIPE0, IDs and protected base PASS
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"parameter_variant_contract" end time: Dec 30 01:13 +08
+"parameter_variant_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+27/81 Testing: project_ir_formal
+27/81 Test: project_ir_formal
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/project_ir_formal.py" "{WORKSPACE}/v3-qa-build-cli/svut" "--evidence" "{WORKSPACE}/v3-qa-build-cli/e06-formal.json"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"project_ir_formal" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e06-中文 space pt_ztzt_/root list.f {TMP}/e06-中文 space pt_ztzt_/generated project -m edge_dut --clk clk_b --edge negedge --rst rst_n --rst_pol low -P W=13
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir generate {TMP}/e06-中文 space pt_ztzt_/generated project/svut.project.json {TMP}/e06-中文 space pt_ztzt_/regenerate
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e06-中文 space pt_ztzt_/root list.f {TMP}/e06-中文 space pt_ztzt_/invalid destination -m edge_dut --clk result
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e06-中文 space pt_ztzt_/cycle.f {TMP}/e06-中文 space pt_ztzt_/invalid destination -m edge_dut
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e06-中文 space pt_ztzt_/root list.f {TMP}/e06-中文 space pt_ztzt_/invalid destination -m absent
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir generate {TMP}/e06-中文 space pt_ztzt_/generated project/parameter15.json {TMP}/e06-中文 space pt_ztzt_/parameter15
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir generate {TMP}/e06-中文 space pt_ztzt_/generated project/svut.project.json {TMP}/e06-中文 space pt_ztzt_/invalid destination
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e06-中文 space pt_ztzt_/macro list.f {TMP}/e06-中文 space pt_ztzt_/macro project -m macro_dut --clk clk_b --edge negedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir generate {TMP}/e06-中文 space pt_ztzt_/macro project/svut.project.json {TMP}/e06-中文 space pt_ztzt_/macro regenerated
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir generate {TMP}/e06-中文 space pt_ztzt_/macro project/svut.project.json {TMP}/e06-中文 space pt_ztzt_/invalid destination
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e06-中文 space pt_ztzt_/macro list.f {TMP}/e06-中文 space pt_ztzt_/invalid destination -m macro_dut --clk clk_b --edge negedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e06-中文 space pt_ztzt_/macro list.f {TMP}/e06-中文 space pt_ztzt_/invalid destination -m macro_dut --clk clk_b --edge negedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e06-中文 space pt_ztzt_/macro list.f {TMP}/e06-中文 space pt_ztzt_/invalid destination -m macro_dut --clk clk_b --edge negedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e06-中文 space pt_ztzt_/explicit root.f {TMP}/e06-中文 space pt_ztzt_/explicit canonical -m explicit_dut --clk clk_b --edge negedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut -f {TMP}/e06-中文 space pt_ztzt_/explicit RTL source/top.sv -I {TMP}/e06-中文 space pt_ztzt_/分离 头文件中文 -m explicit_dut -o {TMP}/e06-中文 space pt_ztzt_/legacy include contract
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir generate {TMP}/e06-中文 space pt_ztzt_/generated project/svut.project.json {TMP}/e06-中文 space pt_ztzt_/invalid destination
+E06 nested-filelist IR formal generation tests passed
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+<end of output>
+Test time =   0.23 sec
+----------------------------------------------------------
+Test Passed.
+"project_ir_formal" end time: Dec 30 01:13 +08
+"project_ir_formal" time elapsed: 00:00:00
+----------------------------------------------------------
+
+28/81 Testing: generic_scenario_contract
+28/81 Test: generic_scenario_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/generic_scenario_test.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{SOURCE}"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"generic_scenario_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5nk7hk3f/alu.sv {TMP}/S13 工程 real 5nk7hk3f/alu project -m demo_alu --clk clk --edge posedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/alu.stim --project {TMP}/S13 工程 real 5nk7hk3f/alu project --seed 00042 -o {TMP}/S13 工程 real 5nk7hk3f/alu bundle
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/alu.stim --project {TMP}/S13 工程 real 5nk7hk3f/alu project --seed 00042 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5nk7hk3f/alu project {TMP}/S13 工程 real 5nk7hk3f/alu bundle
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5nk7hk3f/unequal.sv {TMP}/S13 工程 real 5nk7hk3f/unequal project -m unequal --clk clk --edge posedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/unequal.stim --project {TMP}/S13 工程 real 5nk7hk3f/unequal project --seed 00042 -o {TMP}/S13 工程 real 5nk7hk3f/unequal bundle
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/unequal.stim --project {TMP}/S13 工程 real 5nk7hk3f/unequal project --seed 00042 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5nk7hk3f/unequal project {TMP}/S13 工程 real 5nk7hk3f/unequal bundle
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5nk7hk3f/wide.sv {TMP}/S13 工程 real 5nk7hk3f/wide project -m wide --clk clk --edge posedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/wide.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project --seed 00042 -o {TMP}/S13 工程 real 5nk7hk3f/wide bundle
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/wide.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project --seed 00042 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5nk7hk3f/wide project {TMP}/S13 工程 real 5nk7hk3f/wide bundle
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5nk7hk3f/fifo.sv {TMP}/S13 工程 real 5nk7hk3f/fifo project -m fifo_nop --clk clk --edge posedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/fifo.stim --project {TMP}/S13 工程 real 5nk7hk3f/fifo project --seed 00042 -o {TMP}/S13 工程 real 5nk7hk3f/fifo bundle
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/fifo.stim --project {TMP}/S13 工程 real 5nk7hk3f/fifo project --seed 00042 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5nk7hk3f/fifo project {TMP}/S13 工程 real 5nk7hk3f/fifo bundle
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5nk7hk3f/ready.sv {TMP}/S13 工程 real 5nk7hk3f/ready project -m ready_pin --clk clk --edge posedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/ready.stim --project {TMP}/S13 工程 real 5nk7hk3f/ready project --seed 00042 -o {TMP}/S13 工程 real 5nk7hk3f/ready bundle
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/ready.stim --project {TMP}/S13 工程 real 5nk7hk3f/ready project --seed 00042 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5nk7hk3f/ready project {TMP}/S13 工程 real 5nk7hk3f/ready bundle
+> {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5nk7hk3f/unequal project {TMP}/S13 工程 real 5nk7hk3f/wide bundle
+> {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5nk7hk3f/wide project {TMP}/S13 工程 real 5nk7hk3f/corrupt
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/overflow.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project -o {TMP}/S13 工程 real 5nk7hk3f/overflow target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/output.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project -o {TMP}/S13 工程 real 5nk7hk3f/output target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/duplicate.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project -o {TMP}/S13 工程 real 5nk7hk3f/duplicate target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/unknown.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project -o {TMP}/S13 工程 real 5nk7hk3f/unknown target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/reset_conflict.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project -o {TMP}/S13 工程 real 5nk7hk3f/reset_conflict target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/recovery.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project -o {TMP}/S13 工程 real 5nk7hk3f/recovery target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/wait_fixed.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project -o {TMP}/S13 工程 real 5nk7hk3f/wait_fixed target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/row_limit.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project -o {TMP}/S13 工程 real 5nk7hk3f/row_limit target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/random.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project --seed 18446744073709551615 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/random.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project --seed 18446744073709551615 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/random.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project --seed 1 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/random.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project --seed 2 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/random.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project --seed 18446744073709551616 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut vectors import {TMP}/S13 工程 real 5nk7hk3f/wide.csv --project {TMP}/S13 工程 real 5nk7hk3f/wide project --format csv --map clock=tick,en=enable,lhs=operand,rhs=wide -o {TMP}/S13 工程 real 5nk7hk3f/import bundle
+> {WORKSPACE}/v3-qa-build-cli/svut vectors import {TMP}/S13 工程 real 5nk7hk3f/wide.csv --project {TMP}/S13 工程 real 5nk7hk3f/wide project --format csv --map clock=tick,en=enable,lhs=operand,rhs=wide --preview
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5nk7hk3f/names.sv {TMP}/S13 工程 real 5nk7hk3f/names_project --clk clk --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/names.stim --project {TMP}/S13 工程 real 5nk7hk3f/names_project --preview
+> {WORKSPACE}/v3-qa-build-cli/svut vectors import {TMP}/S13 工程 real 5nk7hk3f/wide.csv --project {TMP}/S13 工程 real 5nk7hk3f/names_project --preview
+> {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/S13 工程 real 5nk7hk3f/wide project
+> {WORKSPACE}/v3-qa-build-cli/svut patch {TMP}/S13 工程 real 5nk7hk3f/wide project {TMP}/S13 工程 real 5nk7hk3f/stim.json --apply
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/random.stim --project {TMP}/S13 工程 real 5nk7hk3f/wide project -o {TMP}/S13 工程 real 5nk7hk3f/conflict
+S13 five actual DUTs generic binding, vector and immutable replay tests PASS static untested dynamic untested
+<end of output>
+Test time =   0.29 sec
+----------------------------------------------------------
+Test Passed.
+"generic_scenario_contract" end time: Dec 30 01:13 +08
+"generic_scenario_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+29/81 Testing: generic_scenario_build_proof
+29/81 Test: generic_scenario_build_proof
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/generic_scenario_build_proof.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"generic_scenario_build_proof" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+S13 canonical build identity mock-gate proof: fresh/cache/rebuild/header/RM/define/binary/ambiguous include/legacy/DPI and explicit qualification PASS (not real simulator proof)
+<end of output>
+Test time =   2.09 sec
+----------------------------------------------------------
+Test Passed.
+"generic_scenario_build_proof" end time: Dec 30 01:13 +08
+"generic_scenario_build_proof" time elapsed: 00:00:02
+----------------------------------------------------------
+
+30/81 Testing: generic_scenario_formal
+30/81 Test: generic_scenario_formal
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/generic_scenario_test.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{SOURCE}" "--static" "--evidence" "{WORKSPACE}/v3-qa-build-cli/s13-formal.json"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"generic_scenario_formal" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5zd2tbbs/alu.sv {TMP}/S13 工程 real 5zd2tbbs/alu project -m demo_alu --clk clk --edge posedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/alu.stim --project {TMP}/S13 工程 real 5zd2tbbs/alu project --seed 00042 -o {TMP}/S13 工程 real 5zd2tbbs/alu bundle
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/alu.stim --project {TMP}/S13 工程 real 5zd2tbbs/alu project --seed 00042 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5zd2tbbs/alu project {TMP}/S13 工程 real 5zd2tbbs/alu bundle
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5zd2tbbs/unequal.sv {TMP}/S13 工程 real 5zd2tbbs/unequal project -m unequal --clk clk --edge posedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/unequal.stim --project {TMP}/S13 工程 real 5zd2tbbs/unequal project --seed 00042 -o {TMP}/S13 工程 real 5zd2tbbs/unequal bundle
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/unequal.stim --project {TMP}/S13 工程 real 5zd2tbbs/unequal project --seed 00042 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5zd2tbbs/unequal project {TMP}/S13 工程 real 5zd2tbbs/unequal bundle
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5zd2tbbs/wide.sv {TMP}/S13 工程 real 5zd2tbbs/wide project -m wide --clk clk --edge posedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/wide.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project --seed 00042 -o {TMP}/S13 工程 real 5zd2tbbs/wide bundle
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/wide.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project --seed 00042 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5zd2tbbs/wide project {TMP}/S13 工程 real 5zd2tbbs/wide bundle
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5zd2tbbs/fifo.sv {TMP}/S13 工程 real 5zd2tbbs/fifo project -m fifo_nop --clk clk --edge posedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/fifo.stim --project {TMP}/S13 工程 real 5zd2tbbs/fifo project --seed 00042 -o {TMP}/S13 工程 real 5zd2tbbs/fifo bundle
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/fifo.stim --project {TMP}/S13 工程 real 5zd2tbbs/fifo project --seed 00042 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5zd2tbbs/fifo project {TMP}/S13 工程 real 5zd2tbbs/fifo bundle
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5zd2tbbs/ready.sv {TMP}/S13 工程 real 5zd2tbbs/ready project -m ready_pin --clk clk --edge posedge --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/ready.stim --project {TMP}/S13 工程 real 5zd2tbbs/ready project --seed 00042 -o {TMP}/S13 工程 real 5zd2tbbs/ready bundle
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/ready.stim --project {TMP}/S13 工程 real 5zd2tbbs/ready project --seed 00042 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5zd2tbbs/ready project {TMP}/S13 工程 real 5zd2tbbs/ready bundle
+> {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5zd2tbbs/unequal project {TMP}/S13 工程 real 5zd2tbbs/wide bundle
+> {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5zd2tbbs/wide project {TMP}/S13 工程 real 5zd2tbbs/corrupt
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/overflow.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project -o {TMP}/S13 工程 real 5zd2tbbs/overflow target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/output.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project -o {TMP}/S13 工程 real 5zd2tbbs/output target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/duplicate.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project -o {TMP}/S13 工程 real 5zd2tbbs/duplicate target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/unknown.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project -o {TMP}/S13 工程 real 5zd2tbbs/unknown target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/reset_conflict.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project -o {TMP}/S13 工程 real 5zd2tbbs/reset_conflict target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/recovery.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project -o {TMP}/S13 工程 real 5zd2tbbs/recovery target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/wait_fixed.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project -o {TMP}/S13 工程 real 5zd2tbbs/wait_fixed target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/row_limit.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project -o {TMP}/S13 工程 real 5zd2tbbs/row_limit target
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/random.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project --seed 18446744073709551615 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/random.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project --seed 18446744073709551615 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/random.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project --seed 1 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/random.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project --seed 2 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/random.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project --seed 18446744073709551616 --preview
+> {WORKSPACE}/v3-qa-build-cli/svut vectors import {TMP}/S13 工程 real 5zd2tbbs/wide.csv --project {TMP}/S13 工程 real 5zd2tbbs/wide project --format csv --map clock=tick,en=enable,lhs=operand,rhs=wide -o {TMP}/S13 工程 real 5zd2tbbs/import bundle
+> {WORKSPACE}/v3-qa-build-cli/svut vectors import {TMP}/S13 工程 real 5zd2tbbs/wide.csv --project {TMP}/S13 工程 real 5zd2tbbs/wide project --format csv --map clock=tick,en=enable,lhs=operand,rhs=wide --preview
+> {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5zd2tbbs/names.sv {TMP}/S13 工程 real 5zd2tbbs/names_project --clk clk --rst rst_n --rst_pol low
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/names.stim --project {TMP}/S13 工程 real 5zd2tbbs/names_project --preview
+> {WORKSPACE}/v3-qa-build-cli/svut vectors import {TMP}/S13 工程 real 5zd2tbbs/wide.csv --project {TMP}/S13 工程 real 5zd2tbbs/names_project --preview
+> {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/S13 工程 real 5zd2tbbs/wide project
+> {WORKSPACE}/v3-qa-build-cli/svut patch {TMP}/S13 工程 real 5zd2tbbs/wide project {TMP}/S13 工程 real 5zd2tbbs/stim.json --apply
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/random.stim --project {TMP}/S13 工程 real 5zd2tbbs/wide project -o {TMP}/S13 工程 real 5zd2tbbs/conflict
+S13 five actual DUTs generic binding, vector and immutable replay tests PASS static L0 dynamic untested
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+<end of output>
+Test time =   0.49 sec
+----------------------------------------------------------
+Test Passed.
+"generic_scenario_formal" end time: Dec 30 01:13 +08
+"generic_scenario_formal" time elapsed: 00:00:00
+----------------------------------------------------------
+
+31/81 Testing: delivery_index
+31/81 Test: delivery_index
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/docs/delivery/status.py" "--check"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"delivery_index" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+共 76 项，主审通过 43 项，实施中 0 项，待现场 2 项，待实施 31 项。
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"delivery_index" end time: Dec 30 01:13 +08
+"delivery_index" time elapsed: 00:00:00
+----------------------------------------------------------
+
+32/81 Testing: delivery_status_contract
+32/81 Test: delivery_status_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/roadmap_contract/status_contract.py"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"delivery_status_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+PASS modified frozen v1 baseline: frozen v1 baseline differs from 1c9f668
+PASS bad header: {TMP}/tmp0i9ut77o/spec.psv: invalid seven-column header
+PASS duplicate ID: {TMP}/tmpounsrf0n/spec.psv:94: duplicate ID B02
+PASS changed accepted spec: B01: accepted v1 specification changed
+PASS unknown dependency: B02: unknown dependency {'Z99'}
+PASS duplicate dependency: B02: malformed or repeated dependency
+PASS cycle: dependency cycle at B02
+PASS later dependency: B02: later prerequisite U02
+PASS missing batch: delivery matrix must cover exactly 49 outstanding IDs
+PASS 9 invalid inputs rejected; original check intact
+<end of output>
+Test time =   0.14 sec
+----------------------------------------------------------
+Test Passed.
+"delivery_status_contract" end time: Dec 30 01:13 +08
+"delivery_status_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+33/81 Testing: p08_contract
+33/81 Test: p08_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/p08_protocol.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"p08_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+P08 native generation, stable roles, bad-binding refusal, independent denominator and audit checks passed
+<end of output>
+Test time =   0.53 sec
+----------------------------------------------------------
+Test Passed.
+"p08_contract" end time: Dec 30 01:13 +08
+"p08_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+34/81 Testing: native_regress_defaults
+34/81 Test: native_regress_defaults
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/native_regress_defaults.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"native_regress_defaults" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+native tc_sanity and explicit frozen legacy all preserved
+<end of output>
+Test time =   0.15 sec
+----------------------------------------------------------
+Test Passed.
+"native_regress_defaults" end time: Dec 30 01:13 +08
+"native_regress_defaults" time elapsed: 00:00:00
+----------------------------------------------------------
+
+35/81 Testing: audit_contract
+35/81 Test: audit_contract
+Command: "{RUNTIME}/python/bin/python3.12" "{SOURCE}/native/tests/audit_contract.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"audit_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+117 audit fixtures, text/JSON/JUnit; 9 CLI errors passed
+<end of output>
+Test time =   1.00 sec
+----------------------------------------------------------
+Test Passed.
+"audit_contract" end time: Dec 30 01:13 +08
+"audit_contract" time elapsed: 00:00:01
+----------------------------------------------------------
+
+36/81 Testing: events_identity
+36/81 Test: events_identity
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/events_identity.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"events_identity" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+single/replay preserve task spelling, new run UUID, untouched original
+regression run run-1798564408220143058-2cfb624ffec3b081 all four task identities ['tc_a_0007', 'tc_a_7', 'tc_b_0007', 'tc_b_7']
+regression run run-1798564408300272258-f7bcf65b373d25cd all four task identities ['tc_a_0007', 'tc_a_7', 'tc_b_0007', 'tc_b_7']
+regression run 11111111-1111-4111-8111-111111111111 all four task identities ['tc_a_0007', 'tc_a_7', 'tc_b_0007', 'tc_b_7']
+invalid/mismatching launch identities rejected
+complete foreign run evidence rejected for all four tasks
+complete foreign task evidence rejected for all four tasks
+<end of output>
+Test time =   0.49 sec
+----------------------------------------------------------
+Test Passed.
+"events_identity" end time: Dec 30 01:13 +08
+"events_identity" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/81 Testing: events_contract
+4/81 Test: events_contract
+Command: "{WORKSPACE}/v3-qa-build-cli/events_contract_test" "{WORKSPACE}/v3-qa-build-cli/e03-events-test"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"events_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+rows=1000000 bytes=364555742 first_seq=6 failures=2 window_ticks=38 load_ms=12090 rss_baseline_kib=4248 rss_increment_kib=12 peak_increment_kib=0 hot_4000_p95_ms=3.1e-05
+capped rows=20000 count=20000 failures=2 window_bytes=16775251 deep_bytes=8101
+<end of output>
+Test time =  13.01 sec
+----------------------------------------------------------
+Test Passed.
+"events_contract" end time: Dec 30 01:13 +08
+"events_contract" time elapsed: 00:00:13
+----------------------------------------------------------
+
+37/81 Testing: e01_contract
+37/81 Test: e01_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/e01/contract.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{WORKSPACE}/v3-qa-build-cli/e01_stream_probe"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"e01_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+control COMPLETE PASS OK
+bare UNVERIFIED UNCHECKED OK
+missing-trailer UNVERIFIED UNCHECKED OK
+missed INCOMPLETE UNCHECKED OK
+unknown FAIL FAIL OK
+flow FAIL FAIL OK
+late-sva FAIL FAIL OK
+batch-unattributed UNVERIFIED UNCHECKED OK
+late-fail FAIL FAIL OK
+nonzero COMPLETE ERROR OK
+bad-terminal INVALID ERROR OK
+truncated UNVERIFIED ERROR OK
+empty UNVERIFIED ERROR OK
+bypass UNVERIFIED UNCHECKED OK
+multi-source FAIL FAIL OK
+stale-summary None None OK
+16/16 case groups passed
+{"count": 10, "failures": 0, "records": [{"case": "full", "native_regress_rc": 0, "audit": "COMPLETE", "errors": []}, {"case": "limited", "native_regress_rc": 1, "audit": "COMPLETE", "errors": []}, {"case": "two_state_smoke", "native_regress_rc": 0, "audit": "COMPLETE", "errors": []}, {"case": "unsupported_smoke", "native_regress_rc": 1, "audit": "COMPLETE", "errors": []}, {"case": "stale", "native_regress_rc": 1, "audit": "COMPLETE", "errors": []}, {"case": "stale_smoke", "native_regress_rc": 1, "audit": "COMPLETE", "errors": []}, {"case": "tool_return_failed", "native_regress_rc": 1, "audit": "COMPLETE", "errors": []}, {"case": "obs_and_flow_sva", "native_regress_rc": 1, "audit": "FAIL", "errors": []}, {"case": "quoted_sva", "native_regress_rc": 0, "audit": "COMPLETE", "errors": []}, {"case": "quoted_flow", "native_regress_rc": 0, "audit": "COMPLETE", "errors": []}]}
+metadata_execution_only_edit True
+duplicate_task_identity True
+missing_process_proof True
+symlink_raw_log True
+symlink_process_proof True
+changed_raw_retains_original True
+self_contradictory_original True
+temporary_proof_no_symlink_overwrite True
+qualification provenance, truncated marker, regress accounting, and JUnit metadata: PASS
+{'cases': 274, 'errors': 0, 'examples': []}
+<end of output>
+Test time =   3.77 sec
+----------------------------------------------------------
+Test Passed.
+"e01_contract" end time: Dec 30 01:13 +08
+"e01_contract" time elapsed: 00:00:03
+----------------------------------------------------------
+
+39/81 Testing: triage_contract
+39/81 Test: triage_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/triage_contract.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"triage_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+D06: 2011 pairs, 6 failure groups, all 2010 retry keys preserved
+D07: comparable, changed, missing, unverified, incompatible and rejected inputs passed
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"triage_contract" end time: Dec 30 01:13 +08
+"triage_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+38/81 Testing: manifest_contract
+38/81 Test: manifest_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/manifest_contract.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"manifest_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+I01 R01 R02 + Contract F v2: ordered nested lists, literal paths, alias rejection, stable export, relocation, drift, v2 nine-dim identity and lossless seed passed
+<end of output>
+Test time =   0.25 sec
+----------------------------------------------------------
+Test Passed.
+"manifest_contract" end time: Dec 30 01:13 +08
+"manifest_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+40/81 Testing: triage_history
+40/81 Test: triage_history
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/triage_history.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"triage_history" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+D08 actual native tasks: validated E01/E03 and run manifest, raw seed identity/beat grouping, not_run, stale/symlink/duplicate/foreign identity fail closed; canonical GNU make cold/warm eligible, three actual recipe overrides and external skip unverified
+<end of output>
+Test time =   0.41 sec
+----------------------------------------------------------
+Test Passed.
+"triage_history" end time: Dec 30 01:13 +08
+"triage_history" time elapsed: 00:00:00
+----------------------------------------------------------
+
+17/81 Testing: script_golden_process
+17/81 Test: script_golden_process
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/script_golden_process.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"script_golden_process" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+Actual approved Python ordinary child success; setsid/setpgid/new-session denied; orphan, timeout and SIGTERM cancel kill owned descendants before delayed writes
+<end of output>
+Test time =  13.28 sec
+----------------------------------------------------------
+Test Passed.
+"script_golden_process" end time: Dec 30 01:13 +08
+"script_golden_process" time elapsed: 00:00:13
+----------------------------------------------------------
+
+43/81 Testing: import_integration
+43/81 Test: import_integration
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/import_integration.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"import_integration" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+I02/I03: two clock candidates, negedge override, two independent streams, 65/17-bit widths
+I04: 65->17, two live RM references, comment ignored, unconfigured ack_o, unchanged sources
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"import_integration" end time: Dec 30 01:13 +08
+"import_integration" time elapsed: 00:00:00
+----------------------------------------------------------
+
+42/81 Testing: impact_contract
+42/81 Test: impact_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/impact_test.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"impact_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+I04 passed: 16 changes, 4 exact tag_i references, configuration, read-only and failure cases
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"impact_contract" end time: Dec 30 01:13 +08
+"impact_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+44/81 Testing: bind_contract
+44/81 Test: bind_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/bind_test.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"bind_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+test_bad_args_or_state (__main__.BindTests.test_bad_args_or_state) ... ok
+test_i02_multiple_clocks (__main__.BindTests.test_i02_multiple_clocks) ... ok
+test_i02_reject (__main__.BindTests.test_i02_reject) ... ok
+test_i02_save_restore (__main__.BindTests.test_i02_save_restore) ... ok
+test_i02_timing_sources (__main__.BindTests.test_i02_timing_sources) ... ok
+test_i03_grouping (__main__.BindTests.test_i03_grouping) ... ok
+test_i03_names_and_ranges (__main__.BindTests.test_i03_names_and_ranges) ... ok
+test_i03_override (__main__.BindTests.test_i03_override) ... ok
+test_i03_reject (__main__.BindTests.test_i03_reject) ... ok
+test_i03_stream_directions (__main__.BindTests.test_i03_stream_directions) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.257s
+
+OK
+<end of output>
+Test time =   0.31 sec
+----------------------------------------------------------
+Test Passed.
+"bind_contract" end time: Dec 30 01:13 +08
+"bind_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+41/81 Testing: field_contract
+41/81 Test: field_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/field_regression.py" "{WORKSPACE}/v3-qa-build-cli/svut" "--audit"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"field_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+F01-F05 static contract PASS
+field_scoreboard.sv static elaboration PASS (not simulated)
+F01 optional vvp isolated PASS
+F02 known vvp isolated PASS
+[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0
+[SVUT_FIELDS_END_V1] COUNT=1
+F03 mixed vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=SKIP CH=ADD TXN=17 CYCLE=42 FIELD=carry_o EXP=1 ACT=0
+[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=10 CHECKED=9 MISSED=1 UNKNOWN=0 DIFF=0
+[SVUT_FIELDS_END_V1] COUNT=1
+F04 same_x vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=UNKNOWN CH=ADD TXN=17 CYCLE=42 FIELD=carry_o EXP=x ACT=x
+[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=1 DIFF=0
+[SVUT_FIELDS_END_V1] COUNT=1
+F04 same_z vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=UNKNOWN CH=ADD TXN=17 CYCLE=42 FIELD=carry_o EXP=z ACT=z
+[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=1 DIFF=0
+[SVUT_FIELDS_END_V1] COUNT=1
+F04 exp_z vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=UNKNOWN CH=ADD TXN=17 CYCLE=42 FIELD=carry_o EXP=z ACT=0
+[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=1 DIFF=1
+[SVUT_FIELDS_END_V1] COUNT=1
+F04 act_x vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=UNKNOWN CH=ADD TXN=17 CYCLE=42 FIELD=carry_o EXP=1 ACT=x
+[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=1 DIFF=1
+[SVUT_FIELDS_END_V1] COUNT=1
+F04 exp_x vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=UNKNOWN CH=ADD TXN=17 CYCLE=42 FIELD=carry_o EXP=x ACT=1
+[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=1 DIFF=1
+[SVUT_FIELDS_END_V1] COUNT=1
+F04 act_z vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=UNKNOWN CH=ADD TXN=17 CYCLE=42 FIELD=carry_o EXP=0 ACT=z
+[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=1 DIFF=1
+[SVUT_FIELDS_END_V1] COUNT=1
+F04 array vvp isolated PASS
+[SVUT_FIELD_V1] CH=ADD FIELD=lanes REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0
+[SVUT_FIELDS_END_V1] COUNT=1
+F04 array_x vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=UNKNOWN CH=ADD TXN=17 CYCLE=42 FIELD=lanes EXP=z ACT=z
+[SVUT_FIELD_V1] CH=ADD FIELD=lanes REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=1 DIFF=1
+[SVUT_FIELDS_END_V1] COUNT=1
+F05 diff vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=DIFF CH=ADD TXN=17 CYCLE=42 FIELD=carry_o EXP=1 ACT=0
+[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=2 CHECKED=2 MISSED=0 UNKNOWN=1 DIFF=2
+[SVUT_FIELDS_END_V1] COUNT=1
+F05 legacy_diff vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=DIFF CH=ADD TXN=17 CYCLE=42 FIELD=result_o EXP=ab ACT=cd
+F05 no_cycle vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=DIFF CH=ADD TXN=17 CYCLE=- FIELD=carry_o EXP=1 ACT=0
+[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=1
+[SVUT_FIELDS_END_V1] COUNT=1
+F05 missing vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=MISSING CH=ADD TXN=17 CYCLE=- FIELD=- EXP=- ACT=-
+[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=1 CHECKED=0 MISSED=1 UNKNOWN=0 DIFF=0
+[SVUT_FIELDS_END_V1] COUNT=1
+F05 extra vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=EXTRA CH=ADD TXN=- CYCLE=42 FIELD=- EXP=- ACT=-
+[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=0 CHECKED=0 MISSED=0 UNKNOWN=0 DIFF=0
+[SVUT_FIELDS_END_V1] COUNT=1
+F01 protected fields, txn regions, preview, conflict PASS {WORKSPACE}/v3-qa-build-cli/svut
+Top level design units:
+    field_scoreboard
+
+
+Build succeeded: 0 errors, 0 warnings
+<end of output>
+Test time =   0.88 sec
+----------------------------------------------------------
+Test Passed.
+"field_contract" end time: Dec 30 01:13 +08
+"field_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+47/81 Testing: golden_vectors_contract
+47/81 Test: golden_vectors_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/golden_vectors_contract.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"golden_vectors_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+F08 controlled matcher arbitrary order/epoch/129-bit mask/waiver/cancel and duplicate/missing/unconsumed/wrong identity negatives PASS
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"golden_vectors_contract" end time: Dec 30 01:13 +08
+"golden_vectors_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+48/81 Testing: sva_receipt_audit
+48/81 Test: sva_receipt_audit
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/sva_receipt_audit.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"sva_receipt_audit" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+F10 typed receipt audit restrictions, dedup, malformed and F08 properRaw boundary: 34 PASS
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"sva_receipt_audit" end time: Dec 30 01:13 +08
+"sva_receipt_audit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+49/81 Testing: icarus_cache_contract
+49/81 Test: icarus_cache_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/icarus_cache_contract.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{WORKSPACE}/v3-qa-runtime/toolroot/usr/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/toolroot/usr/lib/x86_64-linux-gnu/ivl" "{WORKSPACE}/v3-qa-runtime/toolroot/usr/bin/vvp"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"icarus_cache_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+E07 physical Icarus compile cold/warm/source/ivl asset/unknown flag actual cache PASS
+<end of output>
+Test time =   0.28 sec
+----------------------------------------------------------
+Test Passed.
+"icarus_cache_contract" end time: Dec 30 01:13 +08
+"icarus_cache_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+46/81 Testing: scenario_vectors
+46/81 Test: scenario_vectors
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/scenario_test.py" "{WORKSPACE}/v3-qa-build-cli/svut" "S01" "S02" "S03"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"scenario_vectors" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+test_all_widths (__main__.S01.test_all_widths) ... ok
+test_invalid_patterns_widths (__main__.S01.test_invalid_patterns_widths) ... ok
+test_arguments (__main__.S02.test_arguments) ... ok
+test_bad_fields (__main__.S02.test_bad_fields) ... ok
+test_cycle_budget (__main__.S02.test_cycle_budget) ... ok
+test_input_budget (__main__.S02.test_input_budget) ... ok
+test_random (__main__.S02.test_random) ... ok
+test_timing (__main__.S02.test_timing) ... ok
+test_example (__main__.S03.test_example) ... ok
+test_file_failures (__main__.S03.test_file_failures) ... ok
+test_literal_boundaries (__main__.S03.test_literal_boundaries) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.337s
+
+OK
+<end of output>
+Test time =   1.40 sec
+----------------------------------------------------------
+Test Passed.
+"scenario_vectors" end time: Dec 30 01:13 +08
+"scenario_vectors" time elapsed: 00:00:01
+----------------------------------------------------------
+
+51/81 Testing: csr_control_pure_actual
+51/81 Test: csr_control_pure_actual
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/csr_control_contract.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"csr_control_pure_actual" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+P09 physical apb4 normal and actual faults PASS
+P09 physical axi4_lite normal and actual faults PASS
+<end of output>
+Test time =   0.62 sec
+----------------------------------------------------------
+Test Passed.
+"csr_control_pure_actual" end time: Dec 30 01:13 +08
+"csr_control_pure_actual" time elapsed: 00:00:00
+----------------------------------------------------------
+
+45/81 Testing: vectors_contract
+45/81 Test: vectors_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/vectors_test.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"vectors_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+test_bad_records (__main__.S06.test_bad_records) ... ok
+test_dense_limit (__main__.S06.test_dense_limit) ... ok
+test_examples (__main__.S06.test_examples) ... ok
+test_limits_and_output (__main__.S06.test_limits_and_output) ... ok
+test_options (__main__.S06.test_options) ... ok
+test_preview_and_clock (__main__.S06.test_preview_and_clock) ... ok
+test_publish_race (__main__.S06.test_publish_race) ... ok
+test_ranges (__main__.S06.test_ranges) ... ok
+test_signed_all_widths (__main__.S06.test_signed_all_widths) ... ok
+test_txt_mapping (__main__.S06.test_txt_mapping) ... ok
+test_all_widths (__main__.S09.test_all_widths) ... ok
+test_groups_and_preview (__main__.S09.test_groups_and_preview) ... ok
+test_reject (__main__.S09.test_reject) ... ok
+test_shift_field (__main__.S09.test_shift_field) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 2.535s
+
+OK
+<end of output>
+Test time =   2.60 sec
+----------------------------------------------------------
+Test Passed.
+"vectors_contract" end time: Dec 30 01:13 +08
+"vectors_contract" time elapsed: 00:00:02
+----------------------------------------------------------
+
+52/81 Testing: csr_behavior_pure_actual
+52/81 Test: csr_behavior_pure_actual
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/csr_behavior_actual.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp" "--evidence" "{WORKSPACE}/v3-qa-build-cli/w51-s11-pure" "--proof-tool" "{WORKSPACE}/v3-qa-build-cli/csr_behavior_evidence_actual_test"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"csr_behavior_pure_actual" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+S11 actual generated physical apb4 16 PASS
+S11 actual generated physical axi4_lite 17 PASS
+S11 actual evidence {WORKSPACE}/v3-qa-build-cli/w51-s11-pure/s11-actual-2w1wa3nq
+<end of output>
+Test time =   0.91 sec
+----------------------------------------------------------
+Test Passed.
+"csr_behavior_pure_actual" end time: Dec 30 01:13 +08
+"csr_behavior_pure_actual" time elapsed: 00:00:00
+----------------------------------------------------------
+
+54/81 Testing: mini_wave_actual_vcd
+54/81 Test: mini_wave_actual_vcd
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/mini_wave_actual_vcd.py" "{WORKSPACE}/v3-qa-build-cli/mini_wave_contract_test" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp" "{WORKSPACE}/v3-qa-build-cli/d10-actual-vcd"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"mini_wave_actual_vcd" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+D10 hot indexed 16 signals actual=16 spans=524160 points=1500 checksum=36232713184648 P95_ms=0.002434
+D10 hot indexed 64 signals actual=64 spans=1916928 points=1500 checksum=133648042974664 P95_ms=0.0064
+D10 hot indexed 128 signals actual=128 spans=3773952 points=1500 checksum=263535149361352 P95_ms=0.015763
+
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"mini_wave_actual_vcd" end time: Dec 30 01:13 +08
+"mini_wave_actual_vcd" time elapsed: 00:00:00
+----------------------------------------------------------
+
+53/81 Testing: peripheral_responders_pure
+53/81 Test: peripheral_responders_pure
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/p10_responders.py" "{WORKSPACE}/v3-qa-build-cli/svut" "--iverilog" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "--vvp" "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"peripheral_responders_pure" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+P10 CLI typed responders, exclusive ownership, regeneration, default and invalid inputs: PASS
+P10 actual Icarus independent peripheral cases: 36 PASS
+P10 L0 + actual generated class acceptance NOT RUN: Verilator missing
+<end of output>
+Test time =   0.84 sec
+----------------------------------------------------------
+Test Passed.
+"peripheral_responders_pure" end time: Dec 30 01:13 +08
+"peripheral_responders_pure" time elapsed: 00:00:00
+----------------------------------------------------------
+
+55/81 Testing: table_check_contract
+55/81 Test: table_check_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/table_check.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"table_check_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+F2 normal {'beat': 0, 'channel': 'quick', 'checked': 4, 'diff': 0, 'field': 'result', 'mask': '1fff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 4, 'unknown': 0, 'unreached': 0, 'waived': 0} wrap {'actual': '1000', 'channel': 'quick', 'cycle': '3', 'expected': '0fff', 'field': 'result', 'kind': 'DIFF', 'txn': '2'}
+F2 negative cases, bubble, unknowns, masks, interface identity OK
+<end of output>
+Test time =   1.39 sec
+----------------------------------------------------------
+Test Passed.
+"table_check_contract" end time: Dec 30 01:13 +08
+"table_check_contract" time elapsed: 00:00:01
+----------------------------------------------------------
+
+56/81 Testing: backend_quick_contract
+56/81 Test: backend_quick_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/backend_quick.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"backend_quick_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+E04 actual generated ALU/RV Icarus normal + fault/qualification/identity matrix passed
+<end of output>
+Test time =   1.30 sec
+----------------------------------------------------------
+Test Passed.
+"backend_quick_contract" end time: Dec 30 01:13 +08
+"backend_quick_contract" time elapsed: 00:00:01
+----------------------------------------------------------
+
+57/81 Testing: blueprint_early_contract
+57/81 Test: blueprint_early_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/blueprint_contract.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"blueprint_early_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+alu-pipeline normal smoke_pass rows 27 elapsed 0.135
+alu-pipeline fault fault_reproduced rows 27 elapsed 0.15
+rv-fifo normal smoke_pass rows 18 elapsed 0.148
+rv-fifo fault fault_reproduced rows 18 elapsed 0.139
+early Blueprint no-overwrite and actual scenario tamper negative PASS
+<end of output>
+Test time =   0.64 sec
+----------------------------------------------------------
+Test Passed.
+"blueprint_early_contract" end time: Dec 30 01:13 +08
+"blueprint_early_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+58/81 Testing: blueprint_full_contract
+58/81 Test: blueprint_full_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/blueprint_full_contract.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"blueprint_full_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint list rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint generate csr-datapath {TMP}/u05-full-中文 tahyriah/csr-datapath normal --variant normal rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint preview {TMP}/u05-full-中文 tahyriah/csr-datapath normal rc 0
+> {RUNTIME}/python/bin/python3.12 -B {SOURCE}/benchmarks/lint.py rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint run {TMP}/u05-full-中文 tahyriah/csr-datapath normal --iverilog {WORKSPACE}/v3-qa-runtime/bin/iverilog --vvp {WORKSPACE}/v3-qa-runtime/bin/vvp rc 0
+csr-datapath normal smoke_pass actual obligations [{'beat': 0, 'channel': 'default', 'checked': 3, 'diff': 0, 'field': 'rsp_data', 'mask': 'ff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 3, 'unknown': 0, 'unreached': 0, 'waived': 0}]
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint generate csr-datapath {TMP}/u05-full-中文 tahyriah/csr-datapath fault --variant fault rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint preview {TMP}/u05-full-中文 tahyriah/csr-datapath fault rc 0
+> {RUNTIME}/python/bin/python3.12 -B {SOURCE}/benchmarks/lint.py rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint run {TMP}/u05-full-中文 tahyriah/csr-datapath fault --iverilog {WORKSPACE}/v3-qa-runtime/bin/iverilog --vvp {WORKSPACE}/v3-qa-runtime/bin/vvp rc 1
+csr-datapath fault fault_reproduced actual obligations [{'beat': 0, 'channel': 'default', 'checked': 3, 'diff': 3, 'field': 'rsp_data', 'mask': 'ff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 3, 'unknown': 0, 'unreached': 0, 'waived': 0}]
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint run {TMP}/u05-full-中文 tahyriah/csr-datapath normal --iverilog {WORKSPACE}/v3-qa-runtime/bin/iverilog --vvp {WORKSPACE}/v3-qa-runtime/bin/vvp rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint preview {TMP}/u05-full-中文 tahyriah/csr-datapath normal rc 2
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint run {TMP}/u05-full-中文 tahyriah/csr-datapath normal --iverilog {WORKSPACE}/v3-qa-runtime/bin/iverilog --vvp {WORKSPACE}/v3-qa-runtime/bin/vvp rc 2
+csr-datapath independent oracle tampering blocked
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint generate round-robin-arbiter {TMP}/u05-full-中文 tahyriah/round-robin-arbiter normal --variant normal rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint preview {TMP}/u05-full-中文 tahyriah/round-robin-arbiter normal rc 0
+> {RUNTIME}/python/bin/python3.12 -B {SOURCE}/benchmarks/lint.py rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint run {TMP}/u05-full-中文 tahyriah/round-robin-arbiter normal --iverilog {WORKSPACE}/v3-qa-runtime/bin/iverilog --vvp {WORKSPACE}/v3-qa-runtime/bin/vvp rc 0
+round-robin-arbiter normal smoke_pass actual obligations [{'beat': 0, 'channel': 'quick', 'checked': 16, 'diff': 0, 'field': 'grant', 'mask': '3', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 16, 'unknown': 0, 'unreached': 0, 'waived': 0}, {'beat': 0, 'channel': 'quick', 'checked': 13, 'diff': 0, 'field': 'data_o', 'mask': 'ff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 13, 'unknown': 0, 'unreached': 0, 'waived': 0}]
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint generate round-robin-arbiter {TMP}/u05-full-中文 tahyriah/round-robin-arbiter fault --variant fault rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint preview {TMP}/u05-full-中文 tahyriah/round-robin-arbiter fault rc 0
+> {RUNTIME}/python/bin/python3.12 -B {SOURCE}/benchmarks/lint.py rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint run {TMP}/u05-full-中文 tahyriah/round-robin-arbiter fault --iverilog {WORKSPACE}/v3-qa-runtime/bin/iverilog --vvp {WORKSPACE}/v3-qa-runtime/bin/vvp rc 1
+round-robin-arbiter fault fault_reproduced actual obligations [{'beat': 0, 'channel': 'quick', 'checked': 16, 'diff': 4, 'field': 'grant', 'mask': '3', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 16, 'unknown': 0, 'unreached': 0, 'waived': 0}, {'beat': 0, 'channel': 'quick', 'checked': 13, 'diff': 4, 'field': 'data_o', 'mask': 'ff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 13, 'unknown': 0, 'unreached': 0, 'waived': 0}]
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint preview {TMP}/u05-full-中文 tahyriah/round-robin-arbiter normal rc 2
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint run {TMP}/u05-full-中文 tahyriah/round-robin-arbiter normal --iverilog {WORKSPACE}/v3-qa-runtime/bin/iverilog --vvp {WORKSPACE}/v3-qa-runtime/bin/vvp rc 2
+round-robin-arbiter independent oracle tampering blocked
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint generate external-sram {TMP}/u05-full-中文 tahyriah/external-sram normal --variant normal rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint preview {TMP}/u05-full-中文 tahyriah/external-sram normal rc 0
+> {RUNTIME}/python/bin/python3.12 -B {SOURCE}/benchmarks/lint.py rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint run {TMP}/u05-full-中文 tahyriah/external-sram normal --iverilog {WORKSPACE}/v3-qa-runtime/bin/iverilog --vvp {WORKSPACE}/v3-qa-runtime/bin/vvp rc 0
+external-sram normal smoke_pass actual obligations [{'beat': 0, 'channel': 'default', 'checked': 5, 'diff': 0, 'field': 'rsp_data', 'mask': 'ffff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 5, 'unknown': 0, 'unreached': 0, 'waived': 0}]
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint generate external-sram {TMP}/u05-full-中文 tahyriah/external-sram fault --variant fault rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint preview {TMP}/u05-full-中文 tahyriah/external-sram fault rc 0
+> {RUNTIME}/python/bin/python3.12 -B {SOURCE}/benchmarks/lint.py rc 0
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint run {TMP}/u05-full-中文 tahyriah/external-sram fault --iverilog {WORKSPACE}/v3-qa-runtime/bin/iverilog --vvp {WORKSPACE}/v3-qa-runtime/bin/vvp rc 1
+external-sram fault fault_reproduced actual obligations [{'beat': 0, 'channel': 'default', 'checked': 5, 'diff': 4, 'field': 'rsp_data', 'mask': 'ffff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 5, 'unknown': 0, 'unreached': 0, 'waived': 0}]
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint preview {TMP}/u05-full-中文 tahyriah/external-sram normal rc 2
+> {WORKSPACE}/v3-qa-build-cli/svut blueprint run {TMP}/u05-full-中文 tahyriah/external-sram normal --iverilog {WORKSPACE}/v3-qa-runtime/bin/iverilog --vvp {WORKSPACE}/v3-qa-runtime/bin/vvp rc 2
+external-sram independent oracle tampering blocked
+> {WORKSPACE}/v3-qa-build-cli/svut backend quick {TMP}/u05-full-中文 tahyriah/csr-datapath fault/project --profile alu --iverilog {WORKSPACE}/v3-qa-runtime/bin/iverilog --vvp {WORKSPACE}/v3-qa-runtime/bin/vvp rc 1
+> {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/u05-full-中文 tahyriah/foreign.stim --project {TMP}/u05-full-中文 tahyriah/csr-datapath fault/project --seed 1 --preview rc 2
+U05 five-catalog, actual normal/fault auxiliary and arbitration, static formal L0, negative provenance gates passed
+Top level design units:
+    blueprint_csr_assertions
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    blueprint_csr_assertions
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    blueprint_arbiter_assertions
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    blueprint_arbiter_assertions
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    blueprint_sram_assertions
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    blueprint_sram_assertions
+
+
+Build succeeded: 0 errors, 0 warnings
+<end of output>
+Test time =   2.00 sec
+----------------------------------------------------------
+Test Passed.
+"blueprint_full_contract" end time: Dec 30 01:13 +08
+"blueprint_full_contract" time elapsed: 00:00:01
+----------------------------------------------------------
+
+60/81 Testing: fixed_point_golden_binding
+60/81 Test: fixed_point_golden_binding
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/fixed_point_golden_binding.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"fixed_point_golden_binding" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+F07 canonical signed scene golden export + diagnostic F08 real matcher PASS
+<end of output>
+Test time =   0.18 sec
+----------------------------------------------------------
+Test Passed.
+"fixed_point_golden_binding" end time: Dec 30 01:13 +08
+"fixed_point_golden_binding" time elapsed: 00:00:00
+----------------------------------------------------------
+
+61/81 Testing: p08_fourstate
+61/81 Test: p08_fourstate
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/p08_fourstate.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"p08_fourstate" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+P08 exact generated predicates: 16 true wire combinations, 1 accept/consume, 12 unknown control
+{TMP}/svut-p08-xz-e6u612ao/predicates.sv:19: $finish called at 0 (1s)
+L1 isolated four-state signal predicates only; full physical class TB and SVA require commercial backend.
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"p08_fourstate" end time: Dec 30 01:13 +08
+"p08_fourstate" time elapsed: 00:00:00
+----------------------------------------------------------
+
+62/81 Testing: obligation_contract
+62/81 Test: obligation_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/obligation_regression.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"obligation_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+F06 native generation and protected update PASS
+F06 configured project + SVA elaboration PASS
+F06 four-state outside PASS COMPLETE
+F06 four-state inside PASS FAIL
+F06 four-state same PASS FAIL
+F06 four-state z PASS FAIL
+F06 four-state xz PASS FAIL
+F06 four-state silent PASS FAIL
+F06 four-state never PASS INCOMPLETE
+F06 four-state waive PASS INCOMPLETE
+SKIP class simulation (use --verilator PATH)
+<end of output>
+Test time =   0.25 sec
+----------------------------------------------------------
+Test Passed.
+"obligation_contract" end time: Dec 30 01:13 +08
+"obligation_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+50/81 Testing: parameter_sweep_contract
+50/81 Test: parameter_sweep_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/parameter_sweep_contract.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{WORKSPACE}/v3-qa-runtime/toolroot/usr/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/toolroot/usr/bin/vvp" "{WORKSPACE}/v3-qa-runtime/toolroot/usr/lib/x86_64-linux-gnu/ivl"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"parameter_sweep_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+E07 {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e07-matrix-中文-et1umy9s/sweep.sv {TMP}/e07-matrix-中文-et1umy9s/base --clk clk --rst rst_n --rst_pol low rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep plan {TMP}/e07-matrix-中文-et1umy9s/base {TMP}/e07-matrix-中文-et1umy9s/spec.json --session {TMP}/e07-matrix-中文-et1umy9s/session rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep run {TMP}/e07-matrix-中文-et1umy9s/session --approve 0000000000000000000000000000000000000000000000000000000000000000 rc 1
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep run {TMP}/e07-matrix-中文-et1umy9s/session --approve 30522632621cddee76b2909329bd81a62fbb5a040c06c1c79df70e56cf1899f2 rc 1
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep status {TMP}/e07-matrix-中文-et1umy9s/session rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep resume {TMP}/e07-matrix-中文-et1umy9s/session --approve 30522632621cddee76b2909329bd81a62fbb5a040c06c1c79df70e56cf1899f2 rc 1
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep status {TMP}/e07-matrix-中文-et1umy9s/session rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep plan {TMP}/e07-matrix-中文-et1umy9s/base {TMP}/e07-matrix-中文-et1umy9s/spec.json --session {TMP}/e07-matrix-中文-et1umy9s/wrong rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep run {TMP}/e07-matrix-中文-et1umy9s/wrong --approve 011187c5535062565691f029a3595a2406686bf5ce786f6d2888ff38000c0ae4 rc 1
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep status {TMP}/e07-matrix-中文-et1umy9s/wrong rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep plan {TMP}/e07-matrix-中文-et1umy9s/base {TMP}/e07-matrix-中文-et1umy9s/spec.json --session {TMP}/e07-matrix-中文-et1umy9s/blocked rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep run {TMP}/e07-matrix-中文-et1umy9s/blocked --approve effa01ebde9a0ea772b1844077c8c984e7594ba06ecaf033a4e1050684ebeaec rc 1
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep status {TMP}/e07-matrix-中文-et1umy9s/blocked rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep plan {TMP}/e07-matrix-中文-et1umy9s/base {TMP}/e07-matrix-中文-et1umy9s/spec.json --session {TMP}/e07-matrix-中文-et1umy9s/stale rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep run {TMP}/e07-matrix-中文-et1umy9s/stale --approve 1495a1fcdfebe9534c042f936fb80b6b016f4a46f87352199dc26a2417aa96a0 rc 1
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep plan {TMP}/e07-matrix-中文-et1umy9s/base {TMP}/e07-matrix-中文-et1umy9s/spec.json --session {TMP}/e07-matrix-中文-et1umy9s/live rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep cancel {TMP}/e07-matrix-中文-et1umy9s/live rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep status {TMP}/e07-matrix-中文-et1umy9s/live rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep resume {TMP}/e07-matrix-中文-et1umy9s/live --approve e8671be42fbce3be79cf8cbe7393daf06b413fc8c6daf5b4274c92aa19d1e353 rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep status {TMP}/e07-matrix-中文-et1umy9s/live rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep plan {TMP}/e07-matrix-中文-et1umy9s/base {TMP}/e07-matrix-中文-et1umy9s/spec.json --session {TMP}/e07-matrix-中文-et1umy9s/concurrent rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep run {TMP}/e07-matrix-中文-et1umy9s/concurrent --approve 6a07e7ca781b9b453ee104cb9a1459fda7c5de631de8235e5d4bd71e1a5839d9 rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep status {TMP}/e07-matrix-中文-et1umy9s/concurrent rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep resume {TMP}/e07-matrix-中文-et1umy9s/concurrent --approve 6a07e7ca781b9b453ee104cb9a1459fda7c5de631de8235e5d4bd71e1a5839d9 rc 1
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep status {TMP}/e07-matrix-中文-et1umy9s/concurrent rc 0
+E07 actual 3x2x2, group failure isolation, real W8/33 mask, two overlapping physical groups, budgets, live cancellation, resume and tamper guard
+<end of output>
+Test time =   6.54 sec
+----------------------------------------------------------
+Test Passed.
+"parameter_sweep_contract" end time: Dec 30 01:13 +08
+"parameter_sweep_contract" time elapsed: 00:00:06
+----------------------------------------------------------
+
+59/81 Testing: fixed_point_contract
+59/81 Test: fixed_point_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/fixed_point_contract.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"fixed_point_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+F07 independent Fraction and generated real SV comparison contract PASS
+<end of output>
+Test time =   2.31 sec
+----------------------------------------------------------
+Test Passed.
+"fixed_point_contract" end time: Dec 30 01:13 +08
+"fixed_point_contract" time elapsed: 00:00:02
+----------------------------------------------------------
+
+65/81 Testing: scenario_replay
+65/81 Test: scenario_replay
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/scenario_test.py" "{WORKSPACE}/v3-qa-build-cli/svut" "S04"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"scenario_replay" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+test_bad_memh (__main__.S04.test_bad_memh) ... ok
+test_empty_pipeline_and_drain (__main__.S04.test_empty_pipeline_and_drain) ... ok
+test_fault_detection (__main__.S04.test_fault_detection) ... Detected reset mismatch beat=1
+Detected valid mismatch beat=3 got=1 expected=0
+Detected valid mismatch beat=6 got=1 expected=0
+Detected data mismatch beat=4 got=00000 expected=10000
+Detected data mismatch beat=25 got=05bff expected=059bf
+ok
+test_real_alu (__main__.S04.test_real_alu) ... PASS W=1 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+PASS W=3 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+PASS W=16 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+PASS W=65 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+PASS W=256 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.327s
+
+OK
+<end of output>
+Test time =   0.39 sec
+----------------------------------------------------------
+Test Passed.
+"scenario_replay" end time: Dec 30 01:13 +08
+"scenario_replay" time elapsed: 00:00:00
+----------------------------------------------------------
+
+63/81 Testing: observer_contract
+63/81 Test: observer_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/observer_regression.py" "{WORKSPACE}/v3-qa-build-cli/svut" "--audit"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"observer_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+O01 pyslang plain PASS
+O01 pyslang demo PASS
+O01 unbound legacy PASS RESULT ok=1 ticks=44 samples=0 errors=0 delivered=1 last=42 pending=0
+O01 unbound filtered PASS RESULT ok=1 ticks=44 samples=0 errors=0 delivered=0 last=0 pending=0
+O04 unbound drain PASS RESULT ok=1 ticks=54 samples=0 errors=0 delivered=1 last=42 pending=0
+O01 pyslang demo PASS
+O01 valid_o normal PASS RESULT ok=1 ticks=44 samples=44 errors=0 delivered=1 last=42 pending=0
+O01 valid_o filtered PASS RESULT ok=1 ticks=44 samples=44 errors=0 delivered=0 last=0 pending=0
+O02 valid_o filtered_missing PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=0 last=0 pending=0
+[SVUT_ISSUE_V1] KIND=MISSING CH=ADD TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=0
+O02 valid_o extra PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=43 FIELD=valid_o EXP=0 ACT=1
+O02 valid_o missing PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=MISSING CH=ADD TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=0
+O02 valid_o late PASS RESULT ok=0 ticks=44 samples=44 errors=2 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=MISSING CH=ADD TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=0
+O02 valid_o burst PASS RESULT ok=1 ticks=45 samples=45 errors=0 delivered=2 last=43 pending=0
+O02 valid_o shared PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=2 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=MISSING CH=- TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=0
+O02 valid_o unsafe PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=MISSING CH=- TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=0
+O02 valid_o comb PASS RESULT ok=1 ticks=2 samples=2 errors=0 delivered=1 last=0 pending=0
+O03 valid_o x_due PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=VALID_X CH=ADD TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=x
+O03 valid_o x_idle PASS RESULT ok=0 ticks=1 samples=1 errors=1 delivered=0 last=0 pending=0
+[SVUT_ISSUE_V1] KIND=VALID_X CH=- TXN=- CYCLE=0 FIELD=valid_o EXP=0 ACT=x
+O03 valid_o z_due PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=VALID_X CH=ADD TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=z
+O03 valid_o z_idle PASS RESULT ok=0 ticks=1 samples=1 errors=1 delivered=0 last=0 pending=0
+[SVUT_ISSUE_V1] KIND=VALID_X CH=- TXN=- CYCLE=0 FIELD=valid_o EXP=0 ACT=z
+O03 valid_o disabled PASS RESULT ok=1 ticks=1 samples=1 errors=0 delivered=0 last=0 pending=0
+O03 valid_o cancel PASS RESULT ok=1 ticks=44 samples=85 errors=0 delivered=0 last=0 pending=0
+O03 valid_o after_reset PASS RESULT ok=0 ticks=1 samples=42 errors=1 delivered=0 last=0 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=0 FIELD=valid_o EXP=0 ACT=1
+O03 valid_o reset_tail PASS RESULT ok=1 ticks=1 samples=44 errors=0 delivered=1 last=42 pending=0
+O03 valid_o sticky PASS RESULT ok=0 ticks=1 samples=2 errors=2 delivered=0 last=0 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=0 FIELD=valid_o EXP=0 ACT=1
+O04 valid_o stop_early PASS RESULT ok=0 ticks=43 samples=43 errors=0 delivered=1 last=42 pending=1
+O04 valid_o drain PASS RESULT ok=1 ticks=55 samples=55 errors=0 delivered=1 last=42 pending=0
+O04 valid_o drain_extra PASS RESULT ok=0 ticks=55 samples=55 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=43 FIELD=valid_o EXP=0 ACT=1
+O04 valid_o drain_last PASS RESULT ok=0 ticks=55 samples=55 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=54 FIELD=valid_o EXP=0 ACT=1
+O04 valid_o bypass PASS RESULT ok=0 ticks=55 samples=55 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=43 FIELD=valid_o EXP=0 ACT=1
+O04 valid_o timeout PASS RESULT ok=0 ticks=46 samples=46 errors=0 delivered=1 last=42 pending=0
+O04 valid_o scb_fail PASS RESULT ok=0 ticks=44 samples=44 errors=0 delivered=1 last=42 pending=0
+O01 pyslang demo bad pin rejected
+O01 multi-bit binding rejected
+O01 pyslang alias PASS
+O01 done_o extra PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=43 FIELD=done_o EXP=0 ACT=1
+<end of output>
+Test time =   0.82 sec
+----------------------------------------------------------
+Test Passed.
+"observer_contract" end time: Dec 30 01:13 +08
+"observer_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+67/81 Testing: grouped_workbench
+67/81 Test: grouped_workbench
+Command: "{RUNTIME}/python/bin/python3.12" "{SOURCE}/native/tests/grouped_workbench.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{WORKSPACE}/v3-qa-build-cli/group_graph_probe"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"grouped_workbench" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Independent slang parse and elaboration passed (not UVS/UVD)
+v4 projection, v5 ownership/readback, 3 TC/2 RM, isolated copy, unsafe legacy writes and conflicts guarded
+<end of output>
+Test time =   0.52 sec
+----------------------------------------------------------
+Test Passed.
+"grouped_workbench" end time: Dec 30 01:13 +08
+"grouped_workbench" time elapsed: 00:00:00
+----------------------------------------------------------
+
+64/81 Testing: flow_contract
+64/81 Test: flow_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/flow_regression.py"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"flow_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+P03 stall0 OK clean (1, 1, 0, 0) [(1, 0, 0, 1, 1)]
+P03 stall1 OK clean (1, 1, 0, 0) [(1, 0, 1, 2, 2)]
+P03 stall8 OK clean (1, 1, 0, 0) [(1, 0, 8, 9, 9)]
+P03 ready_x OK clean (1, 1, 0, 0) [(1, 0, 2, 3, 3)]
+P03 ready_z OK clean (1, 1, 0, 0) [(1, 0, 2, 3, 3)]
+P03 change OK ('REQ_UNSTABLE', 1, 1, 0) (1, 1, 0, 0) [(1, 0, 1, 2, 2)]
+P03 mid_change OK ('REQ_UNSTABLE', 1, 1, 0) (1, 1, 0, 0) [(1, 0, 3, 4, 4)]
+P03 withdraw OK ('REQ_UNSTABLE', 1, 1, 0) (1, 1, 0, 0) [(1, 0, 2, 3, 3)]
+P03 abort OK clean (1, 1, 0, 0) [(2, 0, 1, 2, 2)]
+P04 comb OK clean (1, 1, 0, 0) [(1, 0, 0, 0, 0)]
+P04 bounded OK clean (1, 1, 0, 0) [(1, 0, 0, 4, 4)]
+P04 held OK clean (1, 1, 0, 0) [(1, 0, 0, 1, 9)]
+P04 rsp_change OK ('RSP_UNSTABLE', 2, 1, 0) (1, 1, 0, 0) [(1, 0, 0, 1, 2)]
+P04 drop OK ('GAP', 2, 1, 0) (2, 0, 0, 2) []
+P04 replay OK ('REPLAY', 2, 1, 0) (1, 1, 0, 0) [(1, 0, 0, 1, 1)]
+P04 late OK ('LATE', 5, 1, 0) (1, 1, 0, 0) [(1, 0, 0, 5, 5)]
+P04 timeout OK ('TIMEOUT', 5, 1, 0) (1, 0, 0, 1) []
+P04 missing OK ('MISSING', 1, 1, 0) (1, 0, 0, 1) []
+P04 extra OK ('EXTRA', 0, 1, 0) (0, 0, 0, 0) []
+P04 data OK ('DATA', 1, 1, 0) (1, 1, 0, 0) [(1, 0, 0, 1, 1)]
+P04 unknown OK ('UNKNOWN_DATA', 1, 1, 0) (1, 1, 0, 0) [(1, 0, 0, 1, 1)]
+P04 tag_x OK ('UNKNOWN_TAG', 1, 1, 'x') (1, 0, 0, 1) []
+P05 reset OK clean (3, 1, 2, 0) [(2, 0, 2, 3, 3)]
+P05 stale OK ('STALE', 3, 2, 0) (3, 1, 2, 0) [(2, 0, 2, 4, 4)]
+P05 flush OK clean (3, 1, 2, 0) [(1, 2, 2, 3, 3)]
+P05 kill OK clean (3, 2, 1, 0) [(1, 0, 0, 4, 4), (1, 2, 2, 5, 5)]
+P05 kill_miss OK clean (1, 1, 0, 0) [(1, 0, 0, 3, 3)]
+P05 kill_held OK clean (2, 1, 1, 0) [(1, 1, 3, 4, 4)]
+P05 kill_x OK ('UNKNOWN_KILL', 1, 1, 'x') (1, 1, 0, 0) [(1, 0, 0, 2, 2)]
+P05 reset_only OK ('UNCHECKED', 2, 2, 0) (2, 0, 2, 0) []
+P05 sticky OK ('DATA', 1, 1, 0) (2, 2, 0, 0) [(1, 0, 0, 1, 1), (2, 0, 2, 3, 3)]
+P05 only_cancel OK ('UNCHECKED', 3, 1, 2) (2, 0, 2, 0) []
+P05 cancel_replay OK ('REPLAY', 3, 1, 0) (2, 1, 1, 0) [(1, 1, 2, 4, 4)]
+P04 echo OK 1 0 1 last 200 max_hold 7
+P04 echo OK 1 0 42 last 184 max_hold 5
+P04 echo OK 1 0 102 last 192 max_hold 4
+S10 FIFO OK 0 1 {'DEPTH': 1, 'BYPASS': 0, 'WRITES': 4, 'READS': 4, 'BOTH': 0, 'BLOCKED': 4, 'EMPTY_READS': 3, 'LEVELS': '3'}
+S10 caught 1 0 FULL 0
+S10 caught 1 0 DATA 4
+S10 caught 1 0 HIGH 1
+S10 caught 1 0 READY 3
+P04 echo OK 1 1 1 last 142 max_hold 8
+P04 echo OK 1 1 42 last 129 max_hold 4
+P04 echo OK 1 1 102 last 116 max_hold 5
+S10 FIFO OK 0 1 {'DEPTH': 1, 'BYPASS': 1, 'WRITES': 4, 'READS': 4, 'BOTH': 3, 'BLOCKED': 1, 'EMPTY_READS': 3, 'LEVELS': '3'}
+S10 caught 1 1 FULL 0
+S10 caught 1 1 DATA 3
+S10 caught 1 1 HIGH 1
+S10 caught 1 1 READY 3
+P04 echo OK 3 0 1 last 142 max_hold 8
+P04 echo OK 3 0 42 last 129 max_hold 4
+P04 echo OK 3 0 102 last 116 max_hold 5
+S10 FIFO OK 1 2 {'DEPTH': 3, 'BYPASS': 0, 'WRITES': 11, 'READS': 11, 'BOTH': 1, 'BLOCKED': 8, 'EMPTY_READS': 3, 'LEVELS': 'f'}
+S10 caught 3 0 FULL 3
+S10 caught 3 0 DATA 8
+S10 caught 3 0 HIGH 3
+S10 caught 3 0 READY 6
+P04 echo OK 3 1 1 last 142 max_hold 8
+P04 echo OK 3 1 42 last 129 max_hold 4
+P04 echo OK 3 1 102 last 116 max_hold 5
+S10 FIFO OK 1 2 {'DEPTH': 3, 'BYPASS': 1, 'WRITES': 11, 'READS': 11, 'BOTH': 8, 'BLOCKED': 1, 'EMPTY_READS': 3, 'LEVELS': 'f'}
+S10 caught 3 1 FULL 3
+S10 caught 3 1 DATA 7
+S10 caught 3 1 HIGH 3
+S10 caught 3 1 READY 6
+P04 echo OK 16 0 1 last 142 max_hold 8
+P04 echo OK 16 0 42 last 129 max_hold 4
+P04 echo OK 16 0 102 last 116 max_hold 5
+S10 FIFO OK 1 15 {'DEPTH': 16, 'BYPASS': 0, 'WRITES': 50, 'READS': 50, 'BOTH': 1, 'BLOCKED': 34, 'EMPTY_READS': 3, 'LEVELS': '1ffff'}
+S10 caught 16 0 FULL 16
+S10 caught 16 0 DATA 47
+S10 caught 16 0 HIGH 16
+S10 caught 16 0 READY 19
+P04 echo OK 16 1 1 last 142 max_hold 8
+P04 echo OK 16 1 42 last 129 max_hold 4
+P04 echo OK 16 1 102 last 116 max_hold 5
+S10 FIFO OK 1 15 {'DEPTH': 16, 'BYPASS': 1, 'WRITES': 50, 'READS': 50, 'BOTH': 34, 'BLOCKED': 1, 'EMPTY_READS': 3, 'LEVELS': '1ffff'}
+S10 caught 16 1 FULL 16
+S10 caught 16 1 DATA 33
+S10 caught 16 1 HIGH 16
+S10 caught 16 1 READY 19
+S10 FIFO OK 3 12 {'DEPTH': 16, 'BYPASS': 1, 'WRITES': 50, 'READS': 50, 'BOTH': 34, 'BLOCKED': 1, 'EMPTY_READS': 3, 'LEVELS': '1ffff'}
+P03 P04 P05 S10 independent SV regression PASS
+<end of output>
+Test time =   2.25 sec
+----------------------------------------------------------
+Test Passed.
+"flow_contract" end time: Dec 30 01:13 +08
+"flow_contract" time elapsed: 00:00:02
+----------------------------------------------------------
+
+66/81 Testing: fault_lab
+66/81 Test: fault_lab
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/fault_tests.py" "-v"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"fault_lab" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+test_t01_direct_vvp (__main__.FaultTests.test_t01_direct_vvp) ... ok
+test_t02_isolation_and_anchors (__main__.FaultTests.test_t02_isolation_and_anchors) ... ok
+test_t02_matrix_and_snapshots (__main__.FaultTests.test_t02_matrix_and_snapshots) ... ok
+test_t03_bad_transcript (__main__.FaultTests.test_t03_bad_transcript) ... ok
+test_t03_miss_wrong_reason_and_false_alarm (__main__.FaultTests.test_t03_miss_wrong_reason_and_false_alarm) ... ok
+test_t03_missing_tools_and_compile_error (__main__.FaultTests.test_t03_missing_tools_and_compile_error) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.939s
+
+OK
+<end of output>
+Test time =   2.07 sec
+----------------------------------------------------------
+Test Passed.
+"fault_lab" end time: Dec 30 01:13 +08
+"fault_lab" time elapsed: 00:00:02
+----------------------------------------------------------
+
+70/81 Testing: update_parity
+70/81 Test: update_parity
+Command: "{RUNTIME}/python/bin/python3.12" "{SOURCE}/native/tests/update.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"update_parity" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+Python/native update, baseline hashes, previews, conflicts, backups and no-op timestamps matched
+Migration previews and writes matched, source intact, ambiguous hooks and custom initialization refused
+Invalid metadata, malformed regions, missing baseline, reserved paths, directories and links refused
+30 unified diffs matched difflib
+<end of output>
+Test time =   0.48 sec
+----------------------------------------------------------
+Test Passed.
+"update_parity" end time: Dec 30 01:13 +08
+"update_parity" time elapsed: 00:00:00
+----------------------------------------------------------
+
+71/81 Testing: cutover
+71/81 Test: cutover
+Command: "{RUNTIME}/python/bin/python3.12" "{SOURCE}/native/tests/cutover.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"cutover" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+Current native template upgrade preserved hand edits, configuration, custom files and logs.
+Upgrade changed only Makefile and state. Originals backed up, legacy script, model, draft and logs intact.
+An edited legacy Makefile blocked preview and upgrade without writes.
+Separate snapshot restored bytes and mtimes, Python update wrote zero files, candidate untouched.
+<end of output>
+Test time =   0.33 sec
+----------------------------------------------------------
+Test Passed.
+"cutover" end time: Dec 30 01:13 +08
+"cutover" time elapsed: 00:00:00
+----------------------------------------------------------
+
+69/81 Testing: workbench_parity
+69/81 Test: workbench_parity
+Command: "{RUNTIME}/python/bin/python3.12" "{SOURCE}/native/tests/workbench.py" "{WORKSPACE}/v3-qa-build-cli/svut" "{WORKSPACE}/v3-qa-build-cli/group_graph_probe"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"workbench_parity" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Managed cases: comb/pipe/multiple outputs/multicycle, 4 stimulus types, drafts, no-op, deletion
+Case order, unrelated edits, literal marker protection
+Managed v4 same-name rebuild, raw byte ownership, duplicate include and class protection
+External cases: inherited assignments, factory, super order, .svh, shared and ambiguous RM, deletion
+Local binding, incompatible kind, builtin RM region preserved across RTL update
+Stale versions, protected names, invalid edits, explicit draft conflict resolution, builtin removal
+Config-only legacy edit, disjoint draft merge, nonrepresentable protocol protection
+Named push_back, if/else, manual constraints and nonrepresentable logic
+<end of output>
+Test time =   1.52 sec
+----------------------------------------------------------
+Test Passed.
+"workbench_parity" end time: Dec 30 01:13 +08
+"workbench_parity" time elapsed: 00:00:01
+----------------------------------------------------------
+
+73/81 Testing: parser_edges
+73/81 Test: parser_edges
+Command: "{RUNTIME}/python/bin/python3.12" "{SOURCE}/native/tests/parser_edges.py" "{WORKSPACE}/v3-qa-build-cli/parser_probe"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"parser_edges" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"parser_edges" end time: Dec 30 01:13 +08
+"parser_edges" time elapsed: 00:00:00
+----------------------------------------------------------
+
+74/81 Testing: parser_parity
+74/81 Test: parser_parity
+Command: "{RUNTIME}/python/bin/python3.12" "{SOURCE}/native/tests/parser_parity.py" "{WORKSPACE}/v3-qa-build-cli/parser_probe"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"parser_parity" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+59 cases, 21 expected errors, 118 comparisons, 0 mismatches
+<end of output>
+Test time =   1.31 sec
+----------------------------------------------------------
+Test Passed.
+"parser_parity" end time: Dec 30 01:13 +08
+"parser_parity" time elapsed: 00:00:01
+----------------------------------------------------------
+
+75/81 Testing: model_parity
+75/81 Test: model_parity
+Command: "{RUNTIME}/python/bin/python3.12" "{SOURCE}/native/tests/parity.py" "{WORKSPACE}/v3-qa-build-cli/model_probe"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"model_parity" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+Matched 3 parameters, 128 ports, 876 lines
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"model_parity" end time: Dec 30 01:13 +08
+"model_parity" time elapsed: 00:00:00
+----------------------------------------------------------
+
+76/81 Testing: installed_native
+76/81 Test: installed_native
+Command: "{WORKSPACE}/v2-tools/cmake/data/bin/cmake" "-DBUILD_DIR={WORKSPACE}/v3-qa-build-cli" "-DCONFIG=Release" "-DRTL={SOURCE}/examples/increment.sv" "-DCLI=svut" "-DWITH_STUDIO=OFF" "-DQT_BIN=" "-P" "{SOURCE}/cmake/InstalledNative.cmake"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"installed_native" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+-- Installed native command line and project round trip passed; Studio=OFF
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"installed_native" end time: Dec 30 01:13 +08
+"installed_native" time elapsed: 00:00:00
+----------------------------------------------------------
+
+77/81 Testing: legacy_freeze
+77/81 Test: legacy_freeze
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/tools/check_legacy_freeze.py"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"legacy_freeze" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+Frozen Python generator and template snapshot: 54 sources match
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_freeze" end time: Dec 30 01:13 +08
+"legacy_freeze" time elapsed: 00:00:00
+----------------------------------------------------------
+
+78/81 Testing: test_inventory_contract
+78/81 Test: test_inventory_contract
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/test_inventory_contract.py" "{SOURCE}" "{WORKSPACE}/v3-qa-build-cli/svut-test-inventory.txt"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"test_inventory_contract" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+test_inventory_contract: 81 registered, 120 omitted with reasons, 5 coverage-mode entries; 0 unexplained gaps across 195 CMake tests
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Passed.
+"test_inventory_contract" end time: Dec 30 01:13 +08
+"test_inventory_contract" time elapsed: 00:00:00
+----------------------------------------------------------
+
+72/81 Testing: generation_parity
+72/81 Test: generation_parity
+Command: "{RUNTIME}/python/bin/python3.12" "{SOURCE}/native/tests/generation.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"generation_parity" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+bus 22 files matched
+demo_alu 22 files matched
+increment 22 files matched
+pipe 22 files matched
+signed 22 files matched
+array 22 files matched
+tristate 22 files matched
+typedefs 22 files matched
+macro 22 files matched
+comb 22 files matched
+legacy 22 files matched
+no_data 22 files matched
+empty 22 files matched
+mixed 22 files matched
+参数 22 files matched
+external 23 files matched
+nested 15 files matched
+Matched 368 files, including state and SHA-256. Lint enabled: True
+<end of output>
+Test time =   2.21 sec
+----------------------------------------------------------
+Test Passed.
+"generation_parity" end time: Dec 30 01:13 +08
+"generation_parity" time elapsed: 00:00:02
+----------------------------------------------------------
+
+68/81 Testing: simulation_parity
+68/81 Test: simulation_parity
+Command: "{RUNTIME}/python/bin/python3.12" "{SOURCE}/native/tests/simulation.py" "{WORKSPACE}/v3-qa-build-cli/svut"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"simulation_parity" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+HTML and coverage matched for multiple collectors, missing, malformed and incompatible bins
+Cache validation: local revision
+Same-stat executable/tool changes, Makefile, damaged stamp, no-op compiler and raw make sim passed
+Cache hit, LOG_DIR stability, env-var filelist, command change, nested headers, replacement, failure and unresolved include passed
+S9 native scheduler: 3 cases × 2 seeds, peak=2, PASS=5 FAIL=1, exact sample marker=37
+Verdicts, return codes, ordering, concurrency, waves, isolation and invalid options passed
+Interrupted sweep preserved progress and rejected partial coverage
+<end of output>
+Test time =   4.57 sec
+----------------------------------------------------------
+Test Passed.
+"simulation_parity" end time: Dec 30 01:13 +08
+"simulation_parity" time elapsed: 00:00:04
+----------------------------------------------------------
+
+81/81 Testing: legacy_obligation_parity
+81/81 Test: legacy_obligation_parity
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/obligation_regression.py" "{WORKSPACE}/v3-qa-build-cli/svut" "--legacy-parity"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"legacy_obligation_parity" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+F06 frozen legacy native/Python generation and protected update PASS
+<end of output>
+Test time =   0.26 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_obligation_parity" end time: Dec 30 01:13 +08
+"legacy_obligation_parity" time elapsed: 00:00:00
+----------------------------------------------------------
+
+80/81 Testing: legacy_observer_parity
+80/81 Test: legacy_observer_parity
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/observer_regression.py" "{WORKSPACE}/v3-qa-build-cli/svut" "--legacy-parity"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"legacy_observer_parity" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+O01 frozen legacy Python/native template parity PASS
+O01 pyslang update0 PASS
+O01 pyslang update1 PASS
+O01 native and Python upgrade preserved protocol0 and binding
+<end of output>
+Test time =   0.51 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_observer_parity" end time: Dec 30 01:13 +08
+"legacy_observer_parity" time elapsed: 00:00:00
+----------------------------------------------------------
+
+79/81 Testing: legacy_field_parity
+79/81 Test: legacy_field_parity
+Command: "{RUNTIME}/python/bin/python3.12" "-B" "{SOURCE}/native/tests/field_regression.py" "{WORKSPACE}/v3-qa-build-cli/svut" "--legacy-parity"
+Directory: {WORKSPACE}/v3-qa-build-cli
+"legacy_field_parity" start time: Dec 30 01:13 +08
+Output:
+----------------------------------------------------------
+Frozen legacy Python/native parity PASS field_dut.sv
+Frozen legacy Python/native parity PASS scalar.sv
+Frozen legacy Python/native parity PASS empty.sv
+Frozen legacy Python/native parity PASS packed_types.sv
+Frozen legacy Python/native parity PASS unpacked_types.sv
+Frozen legacy Python/native parity PASS demo_alu.sv
+F01-F05 static contract PASS
+F01 protected fields, txn regions, preview, conflict PASS {WORKSPACE}/v3-qa-build-cli/svut
+F01 protected fields, txn regions, preview, conflict PASS {RUNTIME}/python/bin/python3.12
+<end of output>
+Test time =   0.84 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_field_parity" end time: Dec 30 01:13 +08
+"legacy_field_parity" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 30 01:13 +08
+
+legacy_compat =  12.66 sec*proc
+
+native =  62.41 sec*proc
+
+sv_component =   6.74 sec*proc

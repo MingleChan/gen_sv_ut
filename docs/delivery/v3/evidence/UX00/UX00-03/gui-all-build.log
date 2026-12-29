@@ -1,0 +1,305 @@
+[0/2] Re-checking globbed directories...
+[1/181] Building CXX object CMakeFiles/auxiliary_ownership_test.dir/native/tests/auxiliary_ownership.cpp.o
+[2/181] Building CXX object CMakeFiles/auxiliary_judgment_test.dir/native/tests/auxiliary_judgment.cpp.o
+[3/181] Building CXX object CMakeFiles/coverage_raw_scan_contract_test.dir/native/tests/coverage_raw_scan_contract.cpp.o
+[4/181] Building CXX object CMakeFiles/event_values_test.dir/native/tests/event_values.cpp.o
+[5/181] Building CXX object CMakeFiles/events_contract_test.dir/native/tests/events_contract.cpp.o
+[6/181] Building CXX object CMakeFiles/bitfield_test.dir/native/tests/bitfield.cpp.o
+[7/181] Building CXX object CMakeFiles/event_timeline_contract_test.dir/native/tests/event_timeline_contract.cpp.o
+[8/181] Building CXX object CMakeFiles/mini_wave_contract_test.dir/native/tests/mini_wave_contract.cpp.o
+[9/181] Building CXX object CMakeFiles/auxiliary_scope_persistence_test.dir/native/tests/auxiliary_scope_persistence.cpp.o
+[10/181] Building CXX object CMakeFiles/wave_jump_contract_test.dir/native/tests/wave_jump_contract.cpp.o
+{SOURCE}/native/tests/wave_jump_contract.cpp: In function ‘int main(int, char**)’:
+{SOURCE}/native/tests/wave_jump_contract.cpp:26:51: warning: missing initializer for member ‘svut::wave_jump::Source::precision_fs’ [-Wmissing-field-initializers]
+   26 |     Source source{run,task,dir,sha256(raw),full,{}};
+      |                                                   ^
+{SOURCE}/native/tests/wave_jump_contract.cpp:35:102: warning: missing initializer for member ‘svut::wave_jump::Context::original_event_sha256’ [-Wmissing-field-initializers]
+   35 |     wave_jump::Context ctx{decoded,{{"clk","top.clk","clk",true},{"bus","top.bus","actual",false}},{}};
+      |                                                                                                      ^
+{SOURCE}/native/tests/wave_jump_contract.cpp:84:19: warning: missing initializer for member ‘svut::wave_jump::Context::original_event_sha256’ [-Wmissing-field-initializers]
+   84 |     auto u=inspect(index,first,sv::utf8(log),{commercial,ctx.hints,{}});
+      |            ~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+{SOURCE}/native/tests/wave_jump_contract.cpp:87:25: warning: missing initializer for member ‘svut::wave_jump::Context::original_event_sha256’ [-Wmissing-field-initializers]
+   87 |     auto unknown=inspect(index,first,sv::utf8(log),{noPrecision,ctx.hints,{}});
+      |                  ~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+{SOURCE}/native/tests/wave_jump_contract.cpp:95:19: warning: missing initializer for member ‘svut::wave_jump::Context::original_event_sha256’ [-Wmissing-field-initializers]
+   95 |     auto v=inspect(index,first,sv::utf8(log),{commercial,ctx.hints,{}});
+      |            ~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[11/181] Building CXX object CMakeFiles/transaction_test.dir/native/tests/transactions.cpp.o
+[12/181] Building CXX object CMakeFiles/model_probe.dir/native/tests/model_probe.cpp.o
+[13/181] Building CXX object CMakeFiles/parser_probe.dir/native/tests/parser_probe.cpp.o
+[14/181] Building CXX object CMakeFiles/project_ir_rollback_test.dir/native/tests/project_ir_rollback.cpp.o
+[15/181] Building CXX object CMakeFiles/parameter_variant_probe.dir/native/tests/parameter_variant_probe.cpp.o
+[16/181] Building CXX object CMakeFiles/trial_test.dir/native/tests/trial.cpp.o
+[17/181] Building CXX object CMakeFiles/e01_stream_probe.dir/native/tests/e01/stream_probe.cpp.o
+[18/181] Building CXX object CMakeFiles/csr_behavior_evidence_actual_test.dir/native/tests/csr_behavior_evidence_actual.cpp.o
+[19/181] Building CXX object CMakeFiles/group_graph_probe.dir/native/tests/group_graph_probe.cpp.o
+[20/181] Building CXX object CMakeFiles/event_timeline_ui_test.dir/native/tests/event_timeline_ui.cpp.o
+[21/181] Building CXX object CMakeFiles/wave_jump_ui_test.dir/native/tests/wave_jump_ui.cpp.o
+{SOURCE}/native/tests/wave_jump_ui.cpp: In function ‘int main(int, char**)’:
+{SOURCE}/native/tests/wave_jump_ui.cpp:37:110: warning: missing initializer for member ‘svut::wave_jump::Context::original_event_sha256’ [-Wmissing-field-initializers]
+   37 |     svut::wave_jump::Context context{source,{{"clk","top.clk","时钟",true},{"bus","top.bus","字段",false}},{}};
+      |                                                                                                              ^
+[22/181] Building CXX object CMakeFiles/mini_wave_ui_test.dir/native/tests/mini_wave_ui.cpp.o
+[23/181] Building CXX object CMakeFiles/event_timeline_paths_test.dir/native/tests/event_timeline_paths.cpp.o
+{SOURCE}/native/tests/event_timeline_paths.cpp: In function ‘void {anonymous}::history(const QString&, int, const QString&)’:
+{SOURCE}/native/tests/event_timeline_paths.cpp:33:100: warning: missing initializer for member ‘svut::desktop::RunTask::judgment’ [-Wmissing-field-initializers]
+   33 |     req.pairs={{req.testcase,seed}};e.summary.tasks={{{req.testcase,seed},TaskState::Failed,true,4}};
+      |                                                                                                    ^
+[24/181] Building CXX object CMakeFiles/rm_completion_test.dir/native/tests/rm_completion.cpp.o
+[25/181] Building CXX object CMakeFiles/w22_paths_test.dir/native/tests/w22_paths.cpp.o
+{SOURCE}/native/tests/w22_paths.cpp: In function ‘svut::desktop::RunHistoryEntry {anonymous}::archive(const QString&, int, const QString&, const nlohmann::json_abi_v3_12_0::json&, bool)’:
+{SOURCE}/native/tests/w22_paths.cpp:41:68: warning: missing initializer for member ‘svut::desktop::RunTask::judgment’ [-Wmissing-field-initializers]
+   41 |     e.summary.tasks={{{req.testcase,seed},TaskState::Failed,true,4}};
+      |                                                                    ^
+[26/181] Building CXX object CMakeFiles/case_form_test.dir/native/tests/case_form.cpp.o
+[27/181] Building CXX object CMakeFiles/stimulus_draft_test.dir/native/tests/stimulus_draft.cpp.o
+[28/181] Building CXX object CMakeFiles/condition_isolation_test.dir/native/tests/condition_isolation.cpp.o
+[29/181] Building CXX object CMakeFiles/quick_config_test.dir/native/tests/quick_config.cpp.o
+[30/181] Building CXX object CMakeFiles/config_visual_test.dir/native/tests/config_visual.cpp.o
+[31/181] Building CXX object CMakeFiles/layout_test.dir/native/tests/layout.cpp.o
+[32/181] Building CXX object CMakeFiles/view_state_test.dir/native/tests/view_state.cpp.o
+[33/181] Building CXX object CMakeFiles/project_tools_test.dir/native/tests/project_tools.cpp.o
+[34/181] Building CXX object CMakeFiles/layout_responsive_test.dir/native/tests/layout_responsive.cpp.o
+[35/181] Building CXX object CMakeFiles/scenario_wave_contract_test.dir/native/tests/scenario_wave_contract.cpp.o
+[36/181] Building CXX object CMakeFiles/project_tools_canonical_test.dir/native/tests/project_tools_canonical.cpp.o
+[37/181] Building CXX object CMakeFiles/scenario_wave_ui_test.dir/native/tests/scenario_wave_ui.cpp.o
+[38/181] Building CXX object CMakeFiles/parameter_sweep_ui_test.dir/native/tests/parameter_sweep_ui.cpp.o
+[39/181] Building CXX object CMakeFiles/bulk_table_ui_test.dir/native/tests/bulk_table_ui.cpp.o
+[40/181] Building CXX object CMakeFiles/timing_drag_ui_test.dir/native/tests/timing_drag_ui.cpp.o
+[41/181] Building CXX object CMakeFiles/scenario_events_ui_test.dir/native/tests/scenario_events_ui.cpp.o
+[42/181] Building CXX object CMakeFiles/auxiliary_ledger_test.dir/native/tests/auxiliary_ledger.cpp.o
+[43/181] Building CXX object CMakeFiles/auxiliary_studio_test.dir/native/tests/auxiliary_studio.cpp.o
+[44/181] Building CXX object CMakeFiles/burst_form_ui_test.dir/native/tests/burst_form_ui.cpp.o
+[45/181] Building CXX object CMakeFiles/script_golden_ui_test.dir/native/tests/script_golden_ui.cpp.o
+[46/181] Building CXX object CMakeFiles/auxiliary_form_ui_test.dir/native/tests/auxiliary_form_ui.cpp.o
+[47/181] Building CXX object CMakeFiles/s12_studio_ui_test.dir/native/tests/s12_studio_ui.cpp.o
+[48/181] Building CXX object CMakeFiles/ai_privacy_ui_test.dir/native/tests/ai_privacy_ui.cpp.o
+{SOURCE}/native/tests/ai_privacy_ui.cpp: In function ‘int main(int, char**)’:
+{SOURCE}/native/tests/ai_privacy_ui.cpp:28:2: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   28 |  if(auto shot=qEnvironmentVariable("SVUT_AI_UI_SHOT");!shot.isEmpty())CHECK(window.grab().save(shot));qInfo()<<"M01 mounted Qt actual recorder, zero preapproval/cancel, one reviewed POST PASS";return 0;}
+      |  ^~
+In file included from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtCore/qglobal.h:49,
+                 from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtGui/qtguiglobal.h:7,
+                 from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/qtwidgetsglobal.h:7,
+                 from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/qmainwindow.h:7,
+                 from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/QMainWindow:1,
+                 from {SOURCE}/native/gui/window.hpp:2,
+                 from {SOURCE}/native/tests/ai_privacy_ui.cpp:1:
+{SOURCE}/native/tests/ai_privacy_ui.cpp:28:103: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   28 |  if(auto shot=qEnvironmentVariable("SVUT_AI_UI_SHOT");!shot.isEmpty())CHECK(window.grab().save(shot));qInfo()<<"M01 mounted Qt actual recorder, zero preapproval/cancel, one reviewed POST PASS";return 0;}
+      |                                                                                                       ^~~~~
+[49/181] Building CXX object CMakeFiles/multiclock_ui_test.dir/native/tests/multiclock_ui.cpp.o
+[50/181] Building CXX object CMakeFiles/dpi_model_panel_ui_test.dir/native/tests/dpi_model_panel_ui.cpp.o
+[51/181] Building CXX object CMakeFiles/p06_form_ui_test.dir/native/tests/p06_form_ui.cpp.o
+[52/181] Building CXX object CMakeFiles/p08_studio_test.dir/native/tests/p08_studio.cpp.o
+[53/181] Building CXX object CMakeFiles/event_values_ui_test.dir/native/tests/event_values_ui.cpp.o
+[54/181] Building CXX object CMakeFiles/e01_ledger_probe.dir/native/tests/e01/ledger_probe.cpp.o
+[55/181] Building CXX object CMakeFiles/e01_contradiction_probe.dir/native/tests/e01/contradiction_probe.cpp.o
+[56/181] Building CXX object CMakeFiles/bitfield_ui_test.dir/native/tests/bitfield_ui.cpp.o
+{SOURCE}/native/tests/bitfield_ui.cpp: In function ‘int {anonymous}::rowNamed(QTableWidget*, const QString&)’:
+{SOURCE}/native/tests/bitfield_ui.cpp:22:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+   22 |     for(int i=0;i<table->rowCount();++i)if(table->item(i,0)->text()==path)return i;return -1;
+      |     ^~~
+{SOURCE}/native/tests/bitfield_ui.cpp:22:84: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   22 |     for(int i=0;i<table->rowCount();++i)if(table->item(i,0)->text()==path)return i;return -1;
+      |                                                                                    ^~~~~~
+{SOURCE}/native/tests/bitfield_ui.cpp: In function ‘bool {anonymous}::fieldClick(QScrollArea&, QTableWidget*, int)’:
+{SOURCE}/native/tests/bitfield_ui.cpp:28:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   28 |     if(rect.isEmpty())return false;QTest::mouseClick(table->viewport(),Qt::LeftButton,Qt::NoModifier,rect.center());return true;
+      |     ^~
+{SOURCE}/native/tests/bitfield_ui.cpp:28:36: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   28 |     if(rect.isEmpty())return false;QTest::mouseClick(table->viewport(),Qt::LeftButton,Qt::NoModifier,rect.center());return true;
+      |                                    ^~~~~
+{SOURCE}/native/tests/bitfield_ui.cpp: In function ‘int main(int, char**)’:
+{SOURCE}/native/tests/bitfield_ui.cpp:149:20: warning: loop variable ‘n’ creates a copy from type ‘const QString’ [-Wrange-loop-construct]
+  149 |     for(const auto n:{QString("svut.project.json"),QString(".ut-state.json")})
+      |                    ^
+{SOURCE}/native/tests/bitfield_ui.cpp:149:20: note: use reference type to prevent copying
+  149 |     for(const auto n:{QString("svut.project.json"),QString(".ut-state.json")})
+      |                    ^
+      |                    &
+[57/181] Building CXX object CMakeFiles/run_summary_test.dir/native/tests/run_summary.cpp.o
+[58/181] Building CXX object CMakeFiles/run_history_test.dir/native/tests/run_history.cpp.o
+{SOURCE}/native/tests/run_history.cpp: In function ‘svut::desktop::RunHistoryEntry {anonymous}::single(int, svut::desktop::TaskState, svut::desktop::ProcessDisposition)’:
+{SOURCE}/native/tests/run_history.cpp:55:82: warning: missing initializer for member ‘svut::desktop::RunTask::judgment’ [-Wmissing-field-initializers]
+   55 |     s.tasks={{r.pairs.first(),result,true,quint8(result==TaskState::Unknown?0:1)}};
+      |                                                                                  ^
+{SOURCE}/native/tests/run_history.cpp: In function ‘int main(int, char**)’:
+{SOURCE}/native/tests/run_history.cpp:132:25: warning: missing initializer for member ‘svut::desktop::RunTask::judgment’ [-Wmissing-field-initializers]
+  132 |         all.tasks.append({key,n==2001?TaskState::Failed:TaskState::Passed,true,3});
+      |         ~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[59/181] Building CXX object CMakeFiles/generic_scenario_editor_test.dir/native/tests/generic_scenario_editor.cpp.o
+[60/181] Building CXX object CMakeFiles/scenario_editor_test.dir/native/tests/scenario_editor.cpp.o
+[61/181] Building CXX object CMakeFiles/task_workspace_ui_test.dir/native/tests/task_workspace_ui.cpp.o
+{SOURCE}/native/tests/task_workspace_ui.cpp: In function ‘void {anonymous}::history(const QString&, int, const QString&)’:
+{SOURCE}/native/tests/task_workspace_ui.cpp:52:116: warning: missing initializer for member ‘svut::desktop::RunTask::judgment’ [-Wmissing-field-initializers]
+   52 |     request.pairs={{request.testcase,seed}};entry.summary.tasks={{{request.testcase,seed},TaskState::Failed,true,4}};
+      |                                                                                                                    ^
+[62/181] Building CXX object CMakeFiles/draft_trial_ui_test.dir/native/tests/draft_trial_ui.cpp.o
+[63/181] Building CXX object CMakeFiles/blueprint_early_ui_test.dir/native/tests/blueprint_ui.cpp.o
+[64/181] Building CXX object CMakeFiles/table_check_ui_test.dir/native/tests/table_check_ui.cpp.o
+[65/181] Building CXX object CMakeFiles/hot_reverify_test.dir/native/tests/hot_reverify.cpp.o
+[66/181] Building CXX object CMakeFiles/backend_quick_ui_test.dir/native/tests/backend_quick_ui.cpp.o
+[67/181] Building CXX object CMakeFiles/timing_preview_test.dir/native/tests/timing_preview.cpp.o
+[68/181] Building CXX object CMakeFiles/validation_tools_ui_test.dir/native/tests/validation_tools_ui.cpp.o
+{SOURCE}/native/tests/validation_tools_ui.cpp: In lambda function:
+{SOURCE}/native/tests/validation_tools_ui.cpp:150:24: warning: ignoring return value of ‘bool QTest::qWaitFor(Functor, int) [with Functor = {anonymous}::chooseExport(svut::desktop::Window&, QWidget&, const QString&)::<lambda()>::<lambda()>]’, declared with attribute ‘nodiscard’ [-Wunused-result]
+  150 |         QTest::qWaitFor([&]{return !QApplication::activePopupWidget()&&!completionVisible();},1000);
+      |         ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/qtestsystem.h:9,
+                 from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/qtest.h:282,
+                 from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtTest/QtTest:11,
+                 from {SOURCE}/native/tests/validation_tools_ui.cpp:4:
+{WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtCore/qtestsupport_core.h:55:20: note: declared here
+   55 | [[nodiscard]] bool qWaitFor(Functor predicate, int timeout)
+      |                    ^~~~~~~~
+[69/181] Building CXX object CMakeFiles/project_ir_timing_ui_test.dir/native/tests/project_ir_timing_ui.cpp.o
+[70/181] Building CXX object CMakeFiles/u02_screen_probe.dir/native/tests/u02_screen_probe.cpp.o
+[71/181] Building CXX object CMakeFiles/triage_studio_test.dir/native/tests/triage_ui.cpp.o
+[72/181] Building CXX object CMakeFiles/code_coverage_ui_test.dir/native/tests/code_coverage_ui.cpp.o
+[73/181] Building CXX object CMakeFiles/evidence_bundle_panel_test.dir/native/tests/evidence_bundle_panel.cpp.o
+{SOURCE}/native/tests/evidence_bundle_panel.cpp:21:9: warning: ‘QString {anonymous}::q(std::string_view)’ defined but not used [-Wunused-function]
+   21 | QString q(std::string_view s){return QString::fromUtf8(s.data(),qsizetype(s.size()));}
+      |         ^
+[74/181] Building CXX object CMakeFiles/ai_draft_panel_test.dir/native/tests/ai_draft_panel.cpp.o
+[75/181] Building CXX object CMakeFiles/scenario_coverage_panel_test.dir/native/tests/scenario_coverage_panel.cpp.o
+{SOURCE}/native/tests/scenario_coverage_panel.cpp: In function ‘int main(int, char**)’:
+{SOURCE}/native/tests/scenario_coverage_panel.cpp:82:2: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   82 |  if(tabs.currentIndex()!=0)tab(tabs,0);auto wrong=f;wrong["log_sha256"]=std::string(64,'a');set(wrong);
+      |  ^~
+{SOURCE}/native/tests/scenario_coverage_panel.cpp:82:40: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   82 |  if(tabs.currentIndex()!=0)tab(tabs,0);auto wrong=f;wrong["log_sha256"]=std::string(64,'a');set(wrong);
+      |                                        ^~~~
+[76/181] Building CXX object CMakeFiles/u02_responsive_actual_test.dir/native/tests/u02_responsive_actual.cpp.o
+{SOURCE}/native/tests/u02_responsive_actual.cpp: In function ‘int main(int, char**)’:
+{SOURCE}/native/tests/u02_responsive_actual.cpp:213:8: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  213 |        for(auto* candidate:merge->findChildren<QGroupBox*>())if(candidate->title().startsWith("从原始运行冻结"))box=candidate;CHECK(box&&capture&&mode);
+      |        ^~~
+{SOURCE}/native/tests/u02_responsive_actual.cpp:18:18: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   18 | #define CHECK(x) do{if(!(x))qFatal("U02 actual line %d: %s",__LINE__,#x);}while(false)
+      |                  ^~
+{SOURCE}/native/tests/u02_responsive_actual.cpp:213:127: note: in expansion of macro ‘CHECK’
+  213 |        for(auto* candidate:merge->findChildren<QGroupBox*>())if(candidate->title().startsWith("从原始运行冻结"))box=candidate;CHECK(box&&capture&&mode);
+      |                                                                                                                               ^~~~~
+{SOURCE}/native/tests/u02_responsive_actual.cpp:215:8: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  215 |        if(!box->isChecked())fold(box);reachable(mode);reachable(capture);if(box->isChecked())fold(box);
+      |        ^~
+{SOURCE}/native/tests/u02_responsive_actual.cpp:215:39: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  215 |        if(!box->isChecked())fold(box);reachable(mode);reachable(capture);if(box->isChecked())fold(box);
+      |                                       ^~~~~~~~~
+[77/181] Building CXX object CMakeFiles/ai_diagnosis_panel_test.dir/native/tests/ai_diagnosis_panel.cpp.o
+[78/181] Building CXX object CMakeFiles/coverage_gap_panel_test.dir/native/tests/coverage_gap_panel_ui.cpp.o
+[79/181] Building CXX object CMakeFiles/ai_coverage_suggestions_ui_test.dir/native/tests/ai_coverage_suggestions_ui.cpp.o
+[80/181] Building CXX object CMakeFiles/coverage_merge_ui_test.dir/native/tests/coverage_merge_ui.cpp.o
+[81/181] Building CXX object CMakeFiles/review_test.dir/native/tests/review.cpp.o
+[82/181] Building CXX object CMakeFiles/run_history_ui_test.dir/native/tests/run_history_ui.cpp.o
+{SOURCE}/native/tests/run_history_ui.cpp: In function ‘svut::desktop::RunHistoryEntry {anonymous}::record(int, const QString&, bool, bool)’:
+{SOURCE}/native/tests/run_history_ui.cpp:41:35: warning: missing initializer for member ‘svut::desktop::RunTask::judgment’ [-Wmissing-field-initializers]
+   41 |             e.summary.tasks.append({pair,failed && i==2000?TaskState::Failed:TaskState::Passed,true,1});
+      |             ~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+{SOURCE}/native/tests/run_history_ui.cpp: In function ‘int main(int, char**)’:
+{SOURCE}/native/tests/run_history_ui.cpp:231:82: warning: missing initializer for member ‘svut::desktop::RunTask::judgment’ [-Wmissing-field-initializers]
+  231 |         debugRun.summary.tasks={{{"tc_add_smoke","777"},TaskState::Failed,true,4}};
+      |                                                                                  ^
+{SOURCE}/native/tests/run_history_ui.cpp:283:76: warning: missing initializer for member ‘svut::desktop::RunTask::judgment’ [-Wmissing-field-initializers]
+  283 |     failure.summary.tasks={{request.pairs.first(),TaskState::Failed,true,4}};
+      |                                                                            ^
+[83/181] Building CXX object CMakeFiles/run_output_test.dir/native/tests/run_output.cpp.o
+[84/181] Building CXX object CMakeFiles/desktop_test.dir/native/tests/desktop.cpp.o
+[85/181] Building CXX object CMakeFiles/qt_warnings_test.dir/native/tests/qt_warnings.cpp.o
+[86/181] Building CXX object CMakeFiles/trust_hud_test.dir/native/tests/trust_hud.cpp.o
+[87/181] Building CXX object CMakeFiles/simulation_launch_test.dir/native/tests/simulation_launch.cpp.o
+[88/181] Linking CXX executable auxiliary_scope_persistence_test
+[89/181] Linking CXX executable auxiliary_judgment_test
+[90/181] Linking CXX executable auxiliary_ownership_test
+[91/181] Linking CXX executable events_contract_test
+[92/181] Linking CXX executable event_values_test
+[93/181] Linking CXX executable coverage_raw_scan_contract_test
+[94/181] Linking CXX executable bitfield_test
+[95/181] Linking CXX executable event_timeline_contract_test
+[96/181] Linking CXX executable mini_wave_contract_test
+[97/181] Linking CXX executable wave_jump_contract_test
+[98/181] Linking CXX executable trial_test
+[99/181] Linking CXX executable project_ir_rollback_test
+[100/181] Linking CXX executable transaction_test
+[101/181] Linking CXX executable model_probe
+[102/181] Linking CXX executable group_graph_probe
+[103/181] Linking CXX executable parser_probe
+[104/181] Linking CXX executable e01_stream_probe
+[105/181] Linking CXX executable parameter_variant_probe
+[106/181] Linking CXX executable csr_behavior_evidence_actual_test
+[107/181] Linking CXX executable event_timeline_ui_test
+[108/181] Linking CXX executable event_timeline_paths_test
+[109/181] Building CXX object CMakeFiles/simulation_gui_test.dir/native/tests/simulation_gui.cpp.o
+[110/181] Building CXX object CMakeFiles/simulation_replay_test.dir/native/tests/simulation_replay.cpp.o
+[111/181] Linking CXX executable wave_jump_ui_test
+[112/181] Linking CXX executable mini_wave_ui_test
+[113/181] Linking CXX executable w22_paths_test
+[114/181] Linking CXX executable case_form_test
+[115/181] Linking CXX executable rm_completion_test
+[116/181] Linking CXX executable condition_isolation_test
+[117/181] Linking CXX executable quick_config_test
+[118/181] Linking CXX executable stimulus_draft_test
+[119/181] Linking CXX executable config_visual_test
+[120/181] Linking CXX executable layout_test
+[121/181] Linking CXX executable layout_responsive_test
+[122/181] Linking CXX executable view_state_test
+[123/181] Linking CXX executable project_tools_test
+[124/181] Linking CXX executable project_tools_canonical_test
+[125/181] Linking CXX executable scenario_wave_contract_test
+[126/181] Linking CXX executable parameter_sweep_ui_test
+[127/181] Linking CXX executable scenario_wave_ui_test
+[128/181] Linking CXX executable bulk_table_ui_test
+[129/181] Linking CXX executable scenario_events_ui_test
+[130/181] Linking CXX executable timing_drag_ui_test
+[131/181] Linking CXX executable auxiliary_ledger_test
+[132/181] Linking CXX executable script_golden_ui_test
+[133/181] Linking CXX executable auxiliary_form_ui_test
+[134/181] Linking CXX executable auxiliary_studio_test
+[135/181] Linking CXX executable burst_form_ui_test
+[136/181] Linking CXX executable s12_studio_ui_test
+[137/181] Building CXX object CMakeFiles/simulation_reuse_test.dir/native/tests/simulation_reuse.cpp.o
+[138/181] Linking CXX executable multiclock_ui_test
+[139/181] Linking CXX executable ai_privacy_ui_test
+[140/181] Linking CXX executable p06_form_ui_test
+[141/181] Linking CXX executable dpi_model_panel_ui_test
+[142/181] Linking CXX executable event_values_ui_test
+[143/181] Linking CXX executable p08_studio_test
+[144/181] Linking CXX executable e01_ledger_probe
+[145/181] Linking CXX executable task_workspace_ui_test
+[146/181] Linking CXX executable e01_contradiction_probe
+[147/181] Linking CXX executable bitfield_ui_test
+[148/181] Linking CXX executable run_history_test
+[149/181] Linking CXX executable run_summary_test
+[150/181] Linking CXX executable scenario_editor_test
+[151/181] Linking CXX executable draft_trial_ui_test
+[152/181] Linking CXX executable generic_scenario_editor_test
+[153/181] Linking CXX executable hot_reverify_test
+[154/181] Linking CXX executable blueprint_early_ui_test
+[155/181] Linking CXX executable table_check_ui_test
+[156/181] Linking CXX executable validation_tools_ui_test
+[157/181] Linking CXX executable backend_quick_ui_test
+[158/181] Linking CXX executable timing_preview_test
+[159/181] Linking CXX executable project_ir_timing_ui_test
+[160/181] Linking CXX executable triage_studio_test
+[161/181] Linking CXX executable u02_screen_probe
+[162/181] Linking CXX executable evidence_bundle_panel_test
+[163/181] Linking CXX executable code_coverage_ui_test
+[164/181] Linking CXX executable scenario_coverage_panel_test
+[165/181] Linking CXX executable ai_draft_panel_test
+[166/181] Linking CXX executable u02_responsive_actual_test
+[167/181] Linking CXX executable ai_diagnosis_panel_test
+[168/181] Linking CXX executable coverage_gap_panel_test
+[169/181] Linking CXX executable coverage_merge_ui_test
+[170/181] Linking CXX executable ai_coverage_suggestions_ui_test
+[171/181] Linking CXX executable run_history_ui_test
+[172/181] Linking CXX executable run_output_test
+[173/181] Linking CXX executable review_test
+[174/181] Linking CXX executable desktop_test
+[175/181] Linking CXX executable qt_warnings_test
+[176/181] Linking CXX executable trust_hud_test
+[177/181] Linking CXX executable simulation_gui_test
+[178/181] Linking CXX executable simulation_launch_test
+[179/181] Linking CXX executable simulation_replay_test
+[180/181] Linking CXX executable simulation_reuse_test

@@ -1,0 +1,985 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Linux-c++"
+	tests="81"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="{HOST}"
+	time="27"
+	timestamp="2026-12-30T01:13:19"
+	>
+	<testcase name="auxiliary_scope_persistence" classname="auxiliary_scope_persistence" time="0.00484792" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>frozen scope persistence PASS
+</system-out>
+	</testcase>
+	<testcase name="auxiliary_judgment" classname="auxiliary_judgment" time="0.00199176" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>auxiliary context PASS
+</system-out>
+	</testcase>
+	<testcase name="auxiliary_ownership" classname="auxiliary_ownership" time="0.00381743" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>auxiliary ownership PASS
+</system-out>
+	</testcase>
+	<testcase name="events_contract" classname="events_contract" time="13.0141" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>rows=1000000 bytes=364555742 first_seq=6 failures=2 window_ticks=38 load_ms=12090 rss_baseline_kib=4248 rss_increment_kib=12 peak_increment_kib=0 hot_4000_p95_ms=3.1e-05
+capped rows=20000 count=20000 failures=2 window_bytes=16775251 deep_bytes=8101
+</system-out>
+	</testcase>
+	<testcase name="event_values_contract" classname="event_values_contract" time="0.0175999" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>D03 width/format/mask/bit-position and genuine V2 receipt evidence PASS
+</system-out>
+	</testcase>
+	<testcase name="coverage_raw_scan_contract" classname="coverage_raw_scan_contract" time="0.00374446" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>C01/C02 consumed-byte SHA: CRLF boundary, mutated same-size data and trailer, streamed byte/line cap PASS
+</system-out>
+	</testcase>
+	<testcase name="bitfield_contract" classname="bitfield_contract" time="0.00370512" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>D09 native descriptors manual/SV, strict import, actual E03 fixture, 64/128 nested CRC/cross-byte four-state PASS
+</system-out>
+	</testcase>
+	<testcase name="event_timeline_contract" classname="event_timeline_contract" time="0.267998" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>D04 parsed V2 timeline identities, plan/sample, missing, stable order, source reference and bounded window/deep PASS
+</system-out>
+	</testcase>
+	<testcase name="mini_wave_contract" classname="mini_wave_contract" time="0.190624" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>D10 cold bytes=124841 elapsed_ms=4.31023
+D10 hot indexed 16 signals actual=16 spans=897464 points=1500 checksum=36462595215252 P95_ms=0.002033
+D10 hot indexed 64 signals actual=64 spans=3580856 points=1500 checksum=140183310541556 P95_ms=0.007911
+D10 hot indexed 128 signals actual=128 spans=7158712 points=1500 checksum=278477597667128 P95_ms=0.026169
+D10 cold bytes=2674841 elapsed_ms=34.0863
+D10 hot indexed 16 signals actual=16 spans=897464 points=1500 checksum=36462595215252 P95_ms=0.003605
+D10 hot indexed 64 signals actual=64 spans=3580856 points=1500 checksum=140183310541556 P95_ms=0.011908
+D10 hot indexed 128 signals actual=128 spans=7158712 points=1500 checksum=278477597667128 P95_ms=0.023646
+D10 exact real VCD source/scope, sample fallback, trail/no invented levels, bounds, cursor, 16/64/128 hot P95 PASS
+</system-out>
+	</testcase>
+	<testcase name="wave_jump_contract" classname="wave_jump_contract" time="0.0171311" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>D05 full-file/tree provenance, scope, decimal conversion, actual VCD metadata, stale negatives and controlled viewer argv PASS
+</system-out>
+	</testcase>
+	<testcase name="cli_help" classname="cli_help" time="0.00270037" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>Usage: svut -f FILE [options]
+       svut --gui [-o PROJECT] [--check-gui]
+       svut migrate SOURCE TARGET [--apply]
+       svut uvs {compile COMMAND ... | regress MAKE LOG TOP JOBS CASES SEEDS WAVE COV COUNT PATTERN | report LOG}
+       svut triage INDEX.json [--baseline OLD.json]
+       svut triage --history PROJECT ENTRY.json [--baseline OLD_ENTRY.json]
+       svut manifest ROOT RUN.json [--check MANIFEST.json]
+       svut cache explain SIM_DIRECTORY [--decision ID]
+       svut fixed-point evaluate DECL INPUTS | compare DECL EXPECTED ACTUAL | sv DECL | golden PROJECT SCENE_BUNDLE DECL INPUT_MAPPING
+       svut golden binding PROJECT SCENE_BUNDLE | validate PROJECT SCENE_BUNDLE VECTORS
+       svut script-golden plan-input PROJECT --session NEW --python ABS --script ABS --args JSON_ARRAY --seed RAW
+       svut script-golden generate SESSION --approve SHA | capture SESSION [--case TC] [--sim EXE]
+       svut script-golden plan-compare SESSION --python ABS --script ABS --args JSON_ARRAY
+       svut script-go...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="cli_version" classname="cli_version" time="0.00227052" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>svut 0.1.0-dev
+</system-out>
+	</testcase>
+	<testcase name="cli_reject" classname="cli_reject" time="0.00209713" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>[ERROR] DUT file does not exist: 'nonexistent.sv'
+</system-out>
+	</testcase>
+	<testcase name="draft_trial" classname="draft_trial" time="0.215375" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>[INFO] Written: 23 files
+========================================================================
+[INFO] Successfully generated pure-SV UT environment for 'demo_alu'
+[INFO] Output directory : {TMP}/svut-trial-1379970736/source/project
+[INFO] Clock signal     : clk (in_dut=True)
+[INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+[INFO] Parsed summary   : 1 param(s), 9 port(s), 22 file(s) generated.
+------------------------------------------------------------------------
+[MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+  - tb/env/dut_protocol.sv:27 -&gt; [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+  - tb/env/dut_protocol.sv:44 -&gt; [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+  - tb/env/dut_protocol.sv:67 -&gt; [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 &amp;&amp; 追加（如 &amp;&amp; (vif.mon_cb.valid_i =...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="project_ir_rollback" classname="project_ir_rollback" time="0.0215222" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>Injected after actual IR replacement: whole project bytes and mtimes restored
+Committed actual IR+SV, full original backup, CRLF preserved
+</system-out>
+	</testcase>
+	<testcase name="transactions" classname="transactions" time="0.0115982" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>28 injected errors restored original bytes and file timestamps
+8 abrupt exits retained originals and blocked a subsequent writer
+</system-out>
+	</testcase>
+	<testcase name="script_golden_process" classname="script_golden_process" time="13.2751" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>Actual approved Python ordinary child success; setsid/setpgid/new-session denied; orphan, timeout and SIGTERM cancel kill owned descendants before delayed writes
+</system-out>
+	</testcase>
+	<testcase name="timing_drag_contract" classname="timing_drag_contract" time="0.25302" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/p02-timing-pmpb1ild/packet.sv {TMP}/p02-timing-pmpb1ild/project rc 0
+&gt; {WORKSPACE}/v3-qa-build-cli/svut sync {TMP}/p02-timing-pmpb1ild/project rc 0
+&gt; {WORKSPACE}/v3-qa-build-cli/svut patch {TMP}/p02-timing-pmpb1ild/project {TMP}/p02-timing-pmpb1ild/request.json --apply rc 0
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir patch {TMP}/p02-timing-pmpb1ild/project {TMP}/p02-timing-pmpb1ild/request.json rc 0
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir patch {TMP}/p02-timing-pmpb1ild/project {TMP}/p02-timing-pmpb1ild/request.json rc 1
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir patch {TMP}/p02-timing-pmpb1ild/project {TMP}/p02-timing-pmpb1ild/request.json rc 1
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir patch {TMP}/p02-timing-pmpb1ild/project {TMP}/p02-timing-pmpb1ild/request.json rc 1
+&gt; {WORKSPACE}/v3-qa-bui...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="scenario_event_audit" classname="scenario_event_audit" time="0.116465" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>17 S05 raw receipt restrictions passed
+</system-out>
+	</testcase>
+	<testcase name="auxiliary_protection" classname="auxiliary_protection" time="0.146211" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>P10 CLI typed responders, exclusive ownership, regeneration, default and invalid inputs: PASS
+auxiliary structural ownership preserved, reviewed user region retained: PASS
+</system-out>
+	</testcase>
+	<testcase name="auxiliary_ir_integration" classname="auxiliary_ir_integration" time="0.0873426" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>canonical mixed adapters, regenerated source identity, shared role conflict and rejection of missing physical evidence: PASS
+</system-out>
+	</testcase>
+	<testcase name="auxiliary_audit" classname="auxiliary_audit" time="0.130385" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>22 auxiliary receipt cases passed
+</system-out>
+	</testcase>
+	<testcase name="cache_explain_contract" classname="cache_explain_contract" time="2.08113" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>E02 actual compiler/DPI, runtime vector, stable diff, tool/binary/manifest/unknown/concurrency tests passed
+</system-out>
+	</testcase>
+	<testcase name="wave_jump_tcl" classname="wave_jump_tcl" time="0.102045" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>D05 full-file/tree provenance, scope, decimal conversion, actual VCD metadata, stale negatives and controlled viewer argv PASS
+exact EXACT 405000000 405 n 2
+precision MANUAL time not exactly representable in GTKWave units
+origin MANUAL unknown GTKWave time dimension/origin
+range MANUAL time outside actual wave range
+group MANUAL some exact hierarchical signals unavailable
+marker MANUAL marker readback differs from requested actual time
+capability MANUAL missing qualified GTKWave Tcl capability: getMarker
+</system-out>
+	</testcase>
+	<testcase name="project_ir_contract" classname="project_ir_contract" time="0.365217" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>&gt; {WORKSPACE}/v3-qa-build-cli/svut -f {SOURCE}/examples/demo_alu.sv -o {TMP}/e06-工程 pn5h1d4w/legacy v4 rc 0
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir preview {TMP}/e06-工程 pn5h1d4w/legacy v4 rc 0
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir migrate {TMP}/e06-工程 pn5h1d4w/legacy v4 --accept b43484fd3befba5e4d6a8e75b7485e84:9dd80a6b8bb424ab4dbd5a411fddd14098c7546dbacb63d281fcca9827c34ecc rc 0
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir validate {TMP}/e06-工程 pn5h1d4w/legacy v4/svut.project.json rc 0
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir inspect {TMP}/e06-工程 pn5h1d4w/搬迁 工程 rc 0
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir preview {TMP}/e06-工程 pn5h1d4w/搬迁 工程 rc 0
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir migrate {TMP}/e06-工程 pn5h1d4w/搬迁 工程 --accept b43484fd3befba5e4d6a8e75b7485e...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="parameter_variant_contract" classname="parameter_variant_contract" time="0.0873957" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>E07 actual independent parameter variant W8/W33, DEPTH1/PIPE0, IDs and protected base PASS
+</system-out>
+	</testcase>
+	<testcase name="project_ir_formal" classname="project_ir_formal" time="0.232482" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e06-中文 space pt_ztzt_/root list.f {TMP}/e06-中文 space pt_ztzt_/generated project -m edge_dut --clk clk_b --edge negedge --rst rst_n --rst_pol low -P W=13
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir generate {TMP}/e06-中文 space pt_ztzt_/generated project/svut.project.json {TMP}/e06-中文 space pt_ztzt_/regenerate
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e06-中文 space pt_ztzt_/root list.f {TMP}/e06-中文 space pt_ztzt_/invalid destination -m edge_dut --clk result
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e06-中文 space pt_ztzt_/cycle.f {TMP}/e06-中文 space pt_ztzt_/invalid destination -m edge_dut
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e06-中文 space pt_ztzt_/root list.f {TMP}/e06-中文 space pt_ztzt_/invalid destination -m absent
+&gt; {WORKSPACE}/v3-qa-build-cli/svut pro...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="generic_scenario_contract" classname="generic_scenario_contract" time="0.294378" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5nk7hk3f/alu.sv {TMP}/S13 工程 real 5nk7hk3f/alu project -m demo_alu --clk clk --edge posedge --rst rst_n --rst_pol low
+&gt; {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/alu.stim --project {TMP}/S13 工程 real 5nk7hk3f/alu project --seed 00042 -o {TMP}/S13 工程 real 5nk7hk3f/alu bundle
+&gt; {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5nk7hk3f/alu.stim --project {TMP}/S13 工程 real 5nk7hk3f/alu project --seed 00042 --preview
+&gt; {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5nk7hk3f/alu project {TMP}/S13 工程 real 5nk7hk3f/alu bundle
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5nk7hk3f/unequal.sv {TMP}/S13 工程 real 5nk7hk3f/unequal project -m unequal --clk clk --edge posedge --rst rst_n --rst_pol low
+&gt; {WORKSPACE}/v3-qa-bui...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="generic_scenario_build_proof" classname="generic_scenario_build_proof" time="2.09491" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>S13 canonical build identity mock-gate proof: fresh/cache/rebuild/header/RM/define/binary/ambiguous include/legacy/DPI and explicit qualification PASS (not real simulator proof)
+</system-out>
+	</testcase>
+	<testcase name="generic_scenario_formal" classname="generic_scenario_formal" time="0.494391" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5zd2tbbs/alu.sv {TMP}/S13 工程 real 5zd2tbbs/alu project -m demo_alu --clk clk --edge posedge --rst rst_n --rst_pol low
+&gt; {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/alu.stim --project {TMP}/S13 工程 real 5zd2tbbs/alu project --seed 00042 -o {TMP}/S13 工程 real 5zd2tbbs/alu bundle
+&gt; {WORKSPACE}/v3-qa-build-cli/svut scenario {TMP}/S13 工程 real 5zd2tbbs/alu.stim --project {TMP}/S13 工程 real 5zd2tbbs/alu project --seed 00042 --preview
+&gt; {WORKSPACE}/v3-qa-build-cli/svut scenario verify {TMP}/S13 工程 real 5zd2tbbs/alu project {TMP}/S13 工程 real 5zd2tbbs/alu bundle
+&gt; {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/S13 工程 real 5zd2tbbs/unequal.sv {TMP}/S13 工程 real 5zd2tbbs/unequal project -m unequal --clk clk --edge posedge --rst rst_n --rst_pol low
+&gt; {WORKSPACE}/v3-qa-bui...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="delivery_index" classname="delivery_index" time="0.0477157" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>共 76 项，主审通过 43 项，实施中 0 项，待现场 2 项，待实施 31 项。
+</system-out>
+	</testcase>
+	<testcase name="delivery_status_contract" classname="delivery_status_contract" time="0.137397" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>PASS modified frozen v1 baseline: frozen v1 baseline differs from 1c9f668
+PASS bad header: {TMP}/tmp0i9ut77o/spec.psv: invalid seven-column header
+PASS duplicate ID: {TMP}/tmpounsrf0n/spec.psv:94: duplicate ID B02
+PASS changed accepted spec: B01: accepted v1 specification changed
+PASS unknown dependency: B02: unknown dependency {'Z99'}
+PASS duplicate dependency: B02: malformed or repeated dependency
+PASS cycle: dependency cycle at B02
+PASS later dependency: B02: later prerequisite U02
+PASS missing batch: delivery matrix must cover exactly 49 outstanding IDs
+PASS 9 invalid inputs rejected; original check intact
+</system-out>
+	</testcase>
+	<testcase name="p08_contract" classname="p08_contract" time="0.533792" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>P08 native generation, stable roles, bad-binding refusal, independent denominator and audit checks passed
+</system-out>
+	</testcase>
+	<testcase name="native_regress_defaults" classname="native_regress_defaults" time="0.14987" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>native tc_sanity and explicit frozen legacy all preserved
+</system-out>
+	</testcase>
+	<testcase name="audit_contract" classname="audit_contract" time="1.0001" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>117 audit fixtures, text/JSON/JUnit; 9 CLI errors passed
+</system-out>
+	</testcase>
+	<testcase name="events_identity" classname="events_identity" time="0.487867" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>single/replay preserve task spelling, new run UUID, untouched original
+regression run run-1798564408220143058-2cfb624ffec3b081 all four task identities ['tc_a_0007', 'tc_a_7', 'tc_b_0007', 'tc_b_7']
+regression run run-1798564408300272258-f7bcf65b373d25cd all four task identities ['tc_a_0007', 'tc_a_7', 'tc_b_0007', 'tc_b_7']
+regression run 11111111-1111-4111-8111-111111111111 all four task identities ['tc_a_0007', 'tc_a_7', 'tc_b_0007', 'tc_b_7']
+invalid/mismatching launch identities rejected
+complete foreign run evidence rejected for all four tasks
+complete foreign task evidence rejected for all four tasks
+</system-out>
+	</testcase>
+	<testcase name="e01_contract" classname="e01_contract" time="3.76947" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>control COMPLETE PASS OK
+bare UNVERIFIED UNCHECKED OK
+missing-trailer UNVERIFIED UNCHECKED OK
+missed INCOMPLETE UNCHECKED OK
+unknown FAIL FAIL OK
+flow FAIL FAIL OK
+late-sva FAIL FAIL OK
+batch-unattributed UNVERIFIED UNCHECKED OK
+late-fail FAIL FAIL OK
+nonzero COMPLETE ERROR OK
+bad-terminal INVALID ERROR OK
+truncated UNVERIFIED ERROR OK
+empty UNVERIFIED ERROR OK
+bypass UNVERIFIED UNCHECKED OK
+multi-source FAIL FAIL OK
+stale-summary None None OK
+16/16 case groups passed
+{"count": 10, "failures": 0, "records": [{"case": "full", "native_regress_rc": 0, "audit": "COMPLETE", "errors": []}, {"case": "limited", "native_regress_rc": 1, "audit": "COMPLETE", "errors": []}, {"case": "two_state_smoke", "native_regress_rc": 0, "audit": "COMPLETE", "errors": []}, {"case": "unsupported_smoke", "native_regress_rc": 1, "audit": "COMPLETE", "errors": []}, {"case": "stale", "native_regress_rc": 1, "audit": "COMPLETE", "errors": []}, {"case": "stale_smoke", "native_regress_rc": 1, "audit": "COMPLETE", "errors": []}, {"case": "too...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="manifest_contract" classname="manifest_contract" time="0.24989" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>I01 R01 R02 + Contract F v2: ordered nested lists, literal paths, alias rejection, stable export, relocation, drift, v2 nine-dim identity and lossless seed passed
+</system-out>
+	</testcase>
+	<testcase name="triage_contract" classname="triage_contract" time="0.0915172" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>D06: 2011 pairs, 6 failure groups, all 2010 retry keys preserved
+D07: comparable, changed, missing, unverified, incompatible and rejected inputs passed
+</system-out>
+	</testcase>
+	<testcase name="triage_history" classname="triage_history" time="0.406596" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>D08 actual native tasks: validated E01/E03 and run manifest, raw seed identity/beat grouping, not_run, stale/symlink/duplicate/foreign identity fail closed; canonical GNU make cold/warm eligible, three actual recipe overrides and external skip unverified
+</system-out>
+	</testcase>
+	<testcase name="field_contract" classname="field_contract" time="0.880886" status="run">
+		<properties>
+			<property name="cmake_labels" value="sv_component"/>
+		</properties>
+		<system-out>Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+F01-F05 static contract PASS
+field_scoreboard.sv static elaboration PASS (not simulated)
+F01 optional vvp isolated PASS
+F02 known vvp isolated PASS
+[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0
+[SVUT_FIELDS_END_V1] COUNT=1
+F03 mixed vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=SKIP CH=ADD TXN=17 CYCLE=42 FIELD=carry_o EXP=1 ACT=0
+[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=10 CHECKED=9 MISSED=1 UNKNOWN=0 DIFF=0
+[SVUT_FIELDS_END_V1] COUNT=1
+F04 same_x vvp isolated PASS
+[SVUT_ISSUE_V1] KIND=UNKNOWN CH=ADD TXN=17 CYCLE=42 FIELD=carry_o E...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="impact_contract" classname="impact_contract" time="0.0878539" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>I04 passed: 16 changes, 4 exact tag_i references, configuration, read-only and failure cases
+</system-out>
+	</testcase>
+	<testcase name="import_integration" classname="import_integration" time="0.0683714" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>I02/I03: two clock candidates, negedge override, two independent streams, 65/17-bit widths
+I04: 65-&gt;17, two live RM references, comment ignored, unconfigured ack_o, unchanged sources
+</system-out>
+	</testcase>
+	<testcase name="bind_contract" classname="bind_contract" time="0.313214" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>test_bad_args_or_state (__main__.BindTests.test_bad_args_or_state) ... ok
+test_i02_multiple_clocks (__main__.BindTests.test_i02_multiple_clocks) ... ok
+test_i02_reject (__main__.BindTests.test_i02_reject) ... ok
+test_i02_save_restore (__main__.BindTests.test_i02_save_restore) ... ok
+test_i02_timing_sources (__main__.BindTests.test_i02_timing_sources) ... ok
+test_i03_grouping (__main__.BindTests.test_i03_grouping) ... ok
+test_i03_names_and_ranges (__main__.BindTests.test_i03_names_and_ranges) ... ok
+test_i03_override (__main__.BindTests.test_i03_override) ... ok
+test_i03_reject (__main__.BindTests.test_i03_reject) ... ok
+test_i03_stream_directions (__main__.BindTests.test_i03_stream_directions) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.257s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="vectors_contract" classname="vectors_contract" time="2.60383" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>test_bad_records (__main__.S06.test_bad_records) ... ok
+test_dense_limit (__main__.S06.test_dense_limit) ... ok
+test_examples (__main__.S06.test_examples) ... ok
+test_limits_and_output (__main__.S06.test_limits_and_output) ... ok
+test_options (__main__.S06.test_options) ... ok
+test_preview_and_clock (__main__.S06.test_preview_and_clock) ... ok
+test_publish_race (__main__.S06.test_publish_race) ... ok
+test_ranges (__main__.S06.test_ranges) ... ok
+test_signed_all_widths (__main__.S06.test_signed_all_widths) ... ok
+test_txt_mapping (__main__.S06.test_txt_mapping) ... ok
+test_all_widths (__main__.S09.test_all_widths) ... ok
+test_groups_and_preview (__main__.S09.test_groups_and_preview) ... ok
+test_reject (__main__.S09.test_reject) ... ok
+test_shift_field (__main__.S09.test_shift_field) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 2.535s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="scenario_vectors" classname="scenario_vectors" time="1.39847" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>test_all_widths (__main__.S01.test_all_widths) ... ok
+test_invalid_patterns_widths (__main__.S01.test_invalid_patterns_widths) ... ok
+test_arguments (__main__.S02.test_arguments) ... ok
+test_bad_fields (__main__.S02.test_bad_fields) ... ok
+test_cycle_budget (__main__.S02.test_cycle_budget) ... ok
+test_input_budget (__main__.S02.test_input_budget) ... ok
+test_random (__main__.S02.test_random) ... ok
+test_timing (__main__.S02.test_timing) ... ok
+test_example (__main__.S03.test_example) ... ok
+test_file_failures (__main__.S03.test_file_failures) ... ok
+test_literal_boundaries (__main__.S03.test_literal_boundaries) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.337s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="golden_vectors_contract" classname="golden_vectors_contract" time="0.133621" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>F08 controlled matcher arbitrary order/epoch/129-bit mask/waiver/cancel and duplicate/missing/unconsumed/wrong identity negatives PASS
+</system-out>
+	</testcase>
+	<testcase name="sva_receipt_audit" classname="sva_receipt_audit" time="0.133632" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>F10 typed receipt audit restrictions, dedup, malformed and F08 properRaw boundary: 34 PASS
+</system-out>
+	</testcase>
+	<testcase name="icarus_cache_contract" classname="icarus_cache_contract" time="0.280584" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>E07 physical Icarus compile cold/warm/source/ivl asset/unknown flag actual cache PASS
+</system-out>
+	</testcase>
+	<testcase name="parameter_sweep_contract" classname="parameter_sweep_contract" time="6.54279" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>E07 {WORKSPACE}/v3-qa-build-cli/svut project-ir create {TMP}/e07-matrix-中文-et1umy9s/sweep.sv {TMP}/e07-matrix-中文-et1umy9s/base --clk clk --rst rst_n --rst_pol low rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep plan {TMP}/e07-matrix-中文-et1umy9s/base {TMP}/e07-matrix-中文-et1umy9s/spec.json --session {TMP}/e07-matrix-中文-et1umy9s/session rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep run {TMP}/e07-matrix-中文-et1umy9s/session --approve 0000000000000000000000000000000000000000000000000000000000000000 rc 1
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep run {TMP}/e07-matrix-中文-et1umy9s/session --approve 30522632621cddee76b2909329bd81a62fbb5a040c06c1c79df70e56cf1899f2 rc 1
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep status {TMP}/e07-matrix-中文-et1umy9s/session rc 0
+E07 {WORKSPACE}/v3-qa-build-cli/svut parameter-sweep resume {TMP}/e07-matrix-中...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="csr_control_pure_actual" classname="csr_control_pure_actual" time="0.615111" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>P09 physical apb4 normal and actual faults PASS
+P09 physical axi4_lite normal and actual faults PASS
+</system-out>
+	</testcase>
+	<testcase name="csr_behavior_pure_actual" classname="csr_behavior_pure_actual" time="0.907409" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>S11 actual generated physical apb4 16 PASS
+S11 actual generated physical axi4_lite 17 PASS
+S11 actual evidence {WORKSPACE}/v3-qa-build-cli/w51-s11-pure/s11-actual-2w1wa3nq
+</system-out>
+	</testcase>
+	<testcase name="peripheral_responders_pure" classname="peripheral_responders_pure" time="0.837624" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>P10 CLI typed responders, exclusive ownership, regeneration, default and invalid inputs: PASS
+P10 actual Icarus independent peripheral cases: 36 PASS
+P10 L0 + actual generated class acceptance NOT RUN: Verilator missing
+</system-out>
+	</testcase>
+	<testcase name="mini_wave_actual_vcd" classname="mini_wave_actual_vcd" time="0.0895288" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>D10 hot indexed 16 signals actual=16 spans=524160 points=1500 checksum=36232713184648 P95_ms=0.002434
+D10 hot indexed 64 signals actual=64 spans=1916928 points=1500 checksum=133648042974664 P95_ms=0.0064
+D10 hot indexed 128 signals actual=128 spans=3773952 points=1500 checksum=263535149361352 P95_ms=0.015763
+
+</system-out>
+	</testcase>
+	<testcase name="table_check_contract" classname="table_check_contract" time="1.39197" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>F2 normal {'beat': 0, 'channel': 'quick', 'checked': 4, 'diff': 0, 'field': 'result', 'mask': '1fff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 4, 'unknown': 0, 'unreached': 0, 'waived': 0} wrap {'actual': '1000', 'channel': 'quick', 'cycle': '3', 'expected': '0fff', 'field': 'result', 'kind': 'DIFF', 'txn': '2'}
+F2 negative cases, bubble, unknowns, masks, interface identity OK
+</system-out>
+	</testcase>
+	<testcase name="backend_quick_contract" classname="backend_quick_contract" time="1.29957" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>E04 actual generated ALU/RV Icarus normal + fault/qualification/identity matrix passed
+</system-out>
+	</testcase>
+	<testcase name="blueprint_early_contract" classname="blueprint_early_contract" time="0.643978" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>alu-pipeline normal smoke_pass rows 27 elapsed 0.135
+alu-pipeline fault fault_reproduced rows 27 elapsed 0.15
+rv-fifo normal smoke_pass rows 18 elapsed 0.148
+rv-fifo fault fault_reproduced rows 18 elapsed 0.139
+early Blueprint no-overwrite and actual scenario tamper negative PASS
+</system-out>
+	</testcase>
+	<testcase name="blueprint_full_contract" classname="blueprint_full_contract" time="1.99654" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>&gt; {WORKSPACE}/v3-qa-build-cli/svut blueprint list rc 0
+&gt; {WORKSPACE}/v3-qa-build-cli/svut blueprint generate csr-datapath {TMP}/u05-full-中文 tahyriah/csr-datapath normal --variant normal rc 0
+&gt; {WORKSPACE}/v3-qa-build-cli/svut blueprint preview {TMP}/u05-full-中文 tahyriah/csr-datapath normal rc 0
+&gt; {RUNTIME}/python/bin/python3.12 -B {SOURCE}/benchmarks/lint.py rc 0
+&gt; {WORKSPACE}/v3-qa-build-cli/svut blueprint run {TMP}/u05-full-中文 tahyriah/csr-datapath normal --iverilog {WORKSPACE}/v3-qa-runtime/bin/iverilog --vvp {WORKSPACE}/v3-qa-runtime/bin/vvp rc 0
+csr-datapath normal smoke_pass actual obligations [{'beat': 0, 'channel': 'default', 'checked': 3, 'diff': 0, 'field': 'rsp_data', 'mask': 'ff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 3, 'unknown': 0, 'unreached': 0, 'waived': 0}]
+&gt; /wor...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="fixed_point_contract" classname="fixed_point_contract" time="2.31454" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>F07 independent Fraction and generated real SV comparison contract PASS
+</system-out>
+	</testcase>
+	<testcase name="fixed_point_golden_binding" classname="fixed_point_golden_binding" time="0.184369" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>F07 canonical signed scene golden export + diagnostic F08 real matcher PASS
+</system-out>
+	</testcase>
+	<testcase name="p08_fourstate" classname="p08_fourstate" time="0.0836333" status="run">
+		<properties>
+			<property name="cmake_labels" value="sv_component"/>
+		</properties>
+		<system-out>P08 exact generated predicates: 16 true wire combinations, 1 accept/consume, 12 unknown control
+{TMP}/svut-p08-xz-e6u612ao/predicates.sv:19: $finish called at 0 (1s)
+L1 isolated four-state signal predicates only; full physical class TB and SVA require commercial backend.
+</system-out>
+	</testcase>
+	<testcase name="obligation_contract" classname="obligation_contract" time="0.251621" status="run">
+		<properties>
+			<property name="cmake_labels" value="sv_component"/>
+		</properties>
+		<system-out>F06 native generation and protected update PASS
+F06 configured project + SVA elaboration PASS
+F06 four-state outside PASS COMPLETE
+F06 four-state inside PASS FAIL
+F06 four-state same PASS FAIL
+F06 four-state z PASS FAIL
+F06 four-state xz PASS FAIL
+F06 four-state silent PASS FAIL
+F06 four-state never PASS INCOMPLETE
+F06 four-state waive PASS INCOMPLETE
+SKIP class simulation (use --verilator PATH)
+</system-out>
+	</testcase>
+	<testcase name="observer_contract" classname="observer_contract" time="0.819393" status="run">
+		<properties>
+			<property name="cmake_labels" value="sv_component"/>
+		</properties>
+		<system-out>O01 pyslang plain PASS
+O01 pyslang demo PASS
+O01 unbound legacy PASS RESULT ok=1 ticks=44 samples=0 errors=0 delivered=1 last=42 pending=0
+O01 unbound filtered PASS RESULT ok=1 ticks=44 samples=0 errors=0 delivered=0 last=0 pending=0
+O04 unbound drain PASS RESULT ok=1 ticks=54 samples=0 errors=0 delivered=1 last=42 pending=0
+O01 pyslang demo PASS
+O01 valid_o normal PASS RESULT ok=1 ticks=44 samples=44 errors=0 delivered=1 last=42 pending=0
+O01 valid_o filtered PASS RESULT ok=1 ticks=44 samples=44 errors=0 delivered=0 last=0 pending=0
+O02 valid_o filtered_missing PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=0 last=0 pending=0
+[SVUT_ISSUE_V1] KIND=MISSING CH=ADD TXN=- CYCLE=42 FIELD=valid_o EXP=1 ACT=0
+O02 valid_o extra PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=EXTRA CH=- TXN=- CYCLE=43 FIELD=valid_o EXP=0 ACT=1
+O02 valid_o missing PASS RESULT ok=0 ticks=44 samples=44 errors=1 delivered=1 last=42 pending=0
+[SVUT_ISSUE_V1] KIND=MISSING CH=ADD TXN=...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="flow_contract" classname="flow_contract" time="2.24671" status="run">
+		<properties>
+			<property name="cmake_labels" value="sv_component"/>
+		</properties>
+		<system-out>P03 stall0 OK clean (1, 1, 0, 0) [(1, 0, 0, 1, 1)]
+P03 stall1 OK clean (1, 1, 0, 0) [(1, 0, 1, 2, 2)]
+P03 stall8 OK clean (1, 1, 0, 0) [(1, 0, 8, 9, 9)]
+P03 ready_x OK clean (1, 1, 0, 0) [(1, 0, 2, 3, 3)]
+P03 ready_z OK clean (1, 1, 0, 0) [(1, 0, 2, 3, 3)]
+P03 change OK ('REQ_UNSTABLE', 1, 1, 0) (1, 1, 0, 0) [(1, 0, 1, 2, 2)]
+P03 mid_change OK ('REQ_UNSTABLE', 1, 1, 0) (1, 1, 0, 0) [(1, 0, 3, 4, 4)]
+P03 withdraw OK ('REQ_UNSTABLE', 1, 1, 0) (1, 1, 0, 0) [(1, 0, 2, 3, 3)]
+P03 abort OK clean (1, 1, 0, 0) [(2, 0, 1, 2, 2)]
+P04 comb OK clean (1, 1, 0, 0) [(1, 0, 0, 0, 0)]
+P04 bounded OK clean (1, 1, 0, 0) [(1, 0, 0, 4, 4)]
+P04 held OK clean (1, 1, 0, 0) [(1, 0, 0, 1, 9)]
+P04 rsp_change OK ('RSP_UNSTABLE', 2, 1, 0) (1, 1, 0, 0) [(1, 0, 0, 1, 2)]
+P04 drop OK ('GAP', 2, 1, 0) (2, 0, 0, 2) []
+P04 replay OK ('REPLAY', 2, 1, 0) (1, 1, 0, 0) [(1, 0, 0, 1, 1)]
+P04 late OK ('LATE', 5, 1, 0) (1, 1, 0, 0) [(1, 0, 0, 5, 5)]
+P04 timeout OK ('TIMEOUT', 5, 1, 0) (1, 0, 0, 1) []
+P04 missing OK ('MISSING', 1, 1, 0) (1, 0, 0, 1) [...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="scenario_replay" classname="scenario_replay" time="0.39261" status="run">
+		<properties>
+			<property name="cmake_labels" value="sv_component"/>
+		</properties>
+		<system-out>test_bad_memh (__main__.S04.test_bad_memh) ... ok
+test_empty_pipeline_and_drain (__main__.S04.test_empty_pipeline_and_drain) ... ok
+test_fault_detection (__main__.S04.test_fault_detection) ... Detected reset mismatch beat=1
+Detected valid mismatch beat=3 got=1 expected=0
+Detected valid mismatch beat=6 got=1 expected=0
+Detected data mismatch beat=4 got=00000 expected=10000
+Detected data mismatch beat=25 got=05bff expected=059bf
+ok
+test_real_alu (__main__.S04.test_real_alu) ... PASS W=1 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+PASS W=3 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+PASS W=16 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+PASS W=65 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+PASS W=256 cycles=25 reset=3 valid=14 bubble=8 flushed=1 checked=13
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.327s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="fault_lab" classname="fault_lab" time="2.06814" status="run">
+		<properties>
+			<property name="cmake_labels" value="sv_component"/>
+		</properties>
+		<system-out>test_t01_direct_vvp (__main__.FaultTests.test_t01_direct_vvp) ... ok
+test_t02_isolation_and_anchors (__main__.FaultTests.test_t02_isolation_and_anchors) ... ok
+test_t02_matrix_and_snapshots (__main__.FaultTests.test_t02_matrix_and_snapshots) ... ok
+test_t03_bad_transcript (__main__.FaultTests.test_t03_bad_transcript) ... ok
+test_t03_miss_wrong_reason_and_false_alarm (__main__.FaultTests.test_t03_miss_wrong_reason_and_false_alarm) ... ok
+test_t03_missing_tools_and_compile_error (__main__.FaultTests.test_t03_missing_tools_and_compile_error) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.939s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="grouped_workbench" classname="grouped_workbench" time="0.517894" status="run">
+		<properties>
+			<property name="cmake_labels" value="legacy_compat"/>
+		</properties>
+		<system-out>Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Independent slang parse and elaboration passed (not UVS/UVD)
+v4 projection, v5 ownership/readback, 3 TC/2 RM, isolated copy, unsafe legacy writes and conflicts guarded
+</system-out>
+	</testcase>
+	<testcase name="simulation_parity" classname="simulation_parity" time="4.56845" status="run">
+		<properties>
+			<property name="cmake_labels" value="legacy_compat"/>
+		</properties>
+		<system-out>HTML and coverage matched for multiple collectors, missing, malformed and incompatible bins
+Cache validation: local revision
+Same-stat executable/tool changes, Makefile, damaged stamp, no-op compiler and raw make sim passed
+Cache hit, LOG_DIR stability, env-var filelist, command change, nested headers, replacement, failure and unresolved include passed
+S9 native scheduler: 3 cases × 2 seeds, peak=2, PASS=5 FAIL=1, exact sample marker=37
+Verdicts, return codes, ordering, concurrency, waves, isolation and invalid options passed
+Interrupted sweep preserved progress and rejected partial coverage
+</system-out>
+	</testcase>
+	<testcase name="workbench_parity" classname="workbench_parity" time="1.51683" status="run">
+		<properties>
+			<property name="cmake_labels" value="legacy_compat"/>
+		</properties>
+		<system-out>Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Managed cases: comb/pipe/multiple outputs/multicycle, 4 stimulus types, drafts, no-op, deletion
+Case order, unrelated edits, literal marker protection
+Managed v4 same-name rebuild, raw byte ownership, duplicate include and class protection
+External cases: inherited assignments, factory, super order, .svh, shared and ambiguous RM, deletion
+Local binding, incompatible kind, builtin RM region preserved across RTL update
+Stale versions, protected names, invalid edits, explicit draft conflict resolution, builtin removal
+Config-only legacy edit, disjoint draft merge, nonrepresentable protocol protection
+Named push_back, if/else, manual constraints and nonrepresentable logic
+</system-out>
+	</testcase>
+	<testcase name="update_parity" classname="update_parity" time="0.478749" status="run">
+		<properties>
+			<property name="cmake_labels" value="legacy_compat"/>
+		</properties>
+		<system-out>Python/native update, baseline hashes, previews, conflicts, backups and no-op timestamps matched
+Migration previews and writes matched, source intact, ambiguous hooks and custom initialization refused
+Invalid metadata, malformed regions, missing baseline, reserved paths, directories and links refused
+30 unified diffs matched difflib
+</system-out>
+	</testcase>
+	<testcase name="cutover" classname="cutover" time="0.333015" status="run">
+		<properties>
+			<property name="cmake_labels" value="legacy_compat"/>
+		</properties>
+		<system-out>Current native template upgrade preserved hand edits, configuration, custom files and logs.
+Upgrade changed only Makefile and state. Originals backed up, legacy script, model, draft and logs intact.
+An edited legacy Makefile blocked preview and upgrade without writes.
+Separate snapshot restored bytes and mtimes, Python update wrote zero files, candidate untouched.
+</system-out>
+	</testcase>
+	<testcase name="generation_parity" classname="generation_parity" time="2.21356" status="run">
+		<properties>
+			<property name="cmake_labels" value="legacy_compat"/>
+		</properties>
+		<system-out>Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+Top level design units:
+    tb_top
+
+
+Build succeeded: 0 errors, 0 warnings
+bus 22 files matched
+demo_alu 22 files matched
+increment 22 files matched
+pipe 22 files matched
+signed 22 files matched
+array 22 files matched
+tristate 22 files matched
+typedefs 22 files matched
+macro 22 files matched
+comb 22 files matched
+legacy 22 files matched
+no_data 22...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="parser_edges" classname="parser_edges" time="0.0577311" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="parser_parity" classname="parser_parity" time="1.31375" status="run">
+		<properties>
+			<property name="cmake_labels" value="legacy_compat"/>
+		</properties>
+		<system-out>59 cases, 21 expected errors, 118 comparisons, 0 mismatches
+</system-out>
+	</testcase>
+	<testcase name="model_parity" classname="model_parity" time="0.0755023" status="run">
+		<properties>
+			<property name="cmake_labels" value="legacy_compat"/>
+		</properties>
+		<system-out>Matched 3 parameters, 128 ports, 876 lines
+</system-out>
+	</testcase>
+	<testcase name="installed_native" classname="installed_native" time="0.068905" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>-- Installed native command line and project round trip passed; Studio=OFF
+</system-out>
+	</testcase>
+	<testcase name="legacy_freeze" classname="legacy_freeze" time="0.0327891" status="run">
+		<properties>
+			<property name="cmake_labels" value="legacy_compat"/>
+		</properties>
+		<system-out>Frozen Python generator and template snapshot: 54 sources match
+</system-out>
+	</testcase>
+	<testcase name="test_inventory_contract" classname="test_inventory_contract" time="0.0276042" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>test_inventory_contract: 81 registered, 120 omitted with reasons, 5 coverage-mode entries; 0 unexplained gaps across 195 CMake tests
+</system-out>
+	</testcase>
+	<testcase name="legacy_field_parity" classname="legacy_field_parity" time="0.842569" status="run">
+		<properties>
+			<property name="cmake_labels" value="legacy_compat"/>
+		</properties>
+		<system-out>Frozen legacy Python/native parity PASS field_dut.sv
+Frozen legacy Python/native parity PASS scalar.sv
+Frozen legacy Python/native parity PASS empty.sv
+Frozen legacy Python/native parity PASS packed_types.sv
+Frozen legacy Python/native parity PASS unpacked_types.sv
+Frozen legacy Python/native parity PASS demo_alu.sv
+F01-F05 static contract PASS
+F01 protected fields, txn regions, preview, conflict PASS {WORKSPACE}/v3-qa-build-cli/svut
+F01 protected fields, txn regions, preview, conflict PASS {RUNTIME}/python/bin/python3.12
+</system-out>
+	</testcase>
+	<testcase name="legacy_observer_parity" classname="legacy_observer_parity" time="0.513435" status="run">
+		<properties>
+			<property name="cmake_labels" value="legacy_compat"/>
+		</properties>
+		<system-out>O01 frozen legacy Python/native template parity PASS
+O01 pyslang update0 PASS
+O01 pyslang update1 PASS
+O01 native and Python upgrade preserved protocol0 and binding
+</system-out>
+	</testcase>
+	<testcase name="legacy_obligation_parity" classname="legacy_obligation_parity" time="0.256557" status="run">
+		<properties>
+			<property name="cmake_labels" value="legacy_compat"/>
+		</properties>
+		<system-out>F06 frozen legacy native/Python generation and protected update PASS
+</system-out>
+	</testcase>
+</testsuite>

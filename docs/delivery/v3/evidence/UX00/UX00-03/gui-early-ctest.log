@@ -1,0 +1,20 @@
+Test project {WORKSPACE}/v3-qa-build-gui
+    Start  31: delivery_index
+1/6 Test  #31: delivery_index ...................   Passed    0.10 sec
+    Start  55: table_check_contract
+2/6 Test  #55: table_check_contract .............   Passed    2.63 sec
+    Start  56: backend_quick_contract
+3/6 Test  #56: backend_quick_contract ...........   Passed    2.44 sec
+    Start  57: blueprint_early_contract
+4/6 Test  #57: blueprint_early_contract .........   Passed    1.31 sec
+    Start  58: blueprint_full_contract
+5/6 Test  #58: blueprint_full_contract ..........   Passed    4.21 sec
+    Start 152: test_inventory_contract
+6/6 Test #152: test_inventory_contract ..........   Passed    0.05 sec
+
+100% tests passed out of 6
+
+Label Time Summary:
+native    =  10.75 sec*proc (6 tests)
+
+Total Test time (real) =  10.76 sec

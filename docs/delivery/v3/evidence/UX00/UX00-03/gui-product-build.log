@@ -1,0 +1,1513 @@
+[0/2] Re-checking globbed directories...
+[1/160] Building CXX object CMakeFiles/svut_core.dir/native/core/filelist.cpp.o
+[2/160] Building CXX object CMakeFiles/svut_core.dir/native/core/scenario.cpp.o
+[3/160] Building CXX object CMakeFiles/svut_core.dir/native/core/project_ir_sources.cpp.o
+[4/160] Building CXX object CMakeFiles/svut_core.dir/native/core/scenario_wave.cpp.o
+{SOURCE}/native/core/scenario_wave.cpp: In function ‘bool svut::scenarios::wave::{anonymous}::bit(svut::scenarios::wave::V, unsigned int)’:
+{SOURCE}/native/core/scenario_wave.cpp:16:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   16 |     if(n==V::npos)bad("invalid compiled hex");return (n>>(offset%4))&1u;
+      |     ^~
+{SOURCE}/native/core/scenario_wave.cpp:16:47: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   16 |     if(n==V::npos)bad("invalid compiled hex");return (n>>(offset%4))&1u;
+      |                                               ^~~~~~
+{SOURCE}/native/core/scenario_wave.cpp: In function ‘void svut::scenarios::wave::{anonymous}::annotate_segments(svut::scenarios::wave::View&)’:
+{SOURCE}/native/core/scenario_wave.cpp:129:17: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  129 |                 if(writer&&*writer!=pos)bad("compiled concurrent ready owners");writer=pos;
+      |                 ^~
+{SOURCE}/native/core/scenario_wave.cpp:129:81: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  129 |                 if(writer&&*writer!=pos)bad("compiled concurrent ready owners");writer=pos;
+      |                                                                                 ^~~~~~
+{SOURCE}/native/core/scenario_wave.cpp: In member function ‘unsigned int svut::scenarios::wave::View::wait(unsigned int) const’:
+{SOURCE}/native/core/scenario_wave.cpp:149:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  149 |     if(dynamic)return 0;unsigned n=0;auto r=row(*this,slot);
+      |     ^~
+{SOURCE}/native/core/scenario_wave.cpp:149:25: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  149 |     if(dynamic)return 0;unsigned n=0;auto r=row(*this,slot);
+      |                         ^~~~~~~~
+{SOURCE}/native/core/scenario_wave.cpp:150:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  150 |     for(unsigned i=0;i<16;++i)if(bit(r,wait_offset+i))n|=1u<<i;return n;
+      |     ^~~
+{SOURCE}/native/core/scenario_wave.cpp:150:64: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  150 |     for(unsigned i=0;i<16;++i)if(bit(r,wait_offset+i))n|=1u<<i;return n;
+      |                                                                ^~~~~~
+{SOURCE}/native/core/scenario_wave.cpp: In function ‘svut::scenarios::wave::View svut::scenarios::wave::project(std::shared_ptr<const svut::scenarios::Bundle>)’:
+{SOURCE}/native/core/scenario_wave.cpp:193:33: warning: missing initializer for member ‘svut::scenarios::wave::Segment::ready’ [-Wmissing-field-initializers]
+  193 |             v.segments.push_back({i});
+      |             ~~~~~~~~~~~~~~~~~~~~^~~~~
+[5/160] Building CXX object CMakeFiles/svut_core.dir/native/core/scenario_events.cpp.o
+{SOURCE}/native/core/scenario_events.cpp: In function ‘unsigned int svut::scenarios::event_plan::{anonymous}::num(const Token&, unsigned int, unsigned int)’:
+{SOURCE}/native/core/scenario_events.cpp:33:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   33 |     if(t.value.empty()||r.ec!=std::errc{}||r.ptr!=t.value.data()+t.value.size()||n>max)
+      |     ^~
+{SOURCE}/native/core/scenario_events.cpp:34:90: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   34 |         bad(line,t.column,"expected decimal "+string(t.name)+" <= "+std::to_string(max));return n;
+      |                                                                                          ^~~~~~
+{SOURCE}/native/core/scenario_events.cpp: In function ‘unsigned int svut::scenarios::event_plan::{anonymous}::read(svut::scenarios::event_plan::V)’:
+{SOURCE}/native/core/scenario_events.cpp:44:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   44 |     if(r.ec!=std::errc{}||r.ptr!=raw.data()+raw.size()||
+      |     ^~
+{SOURCE}/native/core/scenario_events.cpp:46:67: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   46 |         throw std::invalid_argument("invalid event program word");return v;
+      |                                                                   ^~~~~~
+{SOURCE}/native/core/scenario_events.cpp: In function ‘svut::scenarios::event_plan::Plan svut::scenarios::event_plan::parse(V, const svut::scenarios::Binding&)’:
+{SOURCE}/native/core/scenario_events.cpp:220:17: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  220 |                 if(timeout)bad(line,k.column,"duplicate timeout");timeout=true;
+      |                 ^~
+{SOURCE}/native/core/scenario_events.cpp:220:67: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  220 |                 if(timeout)bad(line,k.column,"duplicate timeout");timeout=true;
+      |                                                                   ^~~~~~~
+{SOURCE}/native/core/scenario_events.cpp:224:17: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  224 |                 if(ticks)bad(line,k.column,"duplicate ticks");ticks=true;i.bound=num(k,line,65535);
+      |                 ^~
+{SOURCE}/native/core/scenario_events.cpp:224:63: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  224 |                 if(ticks)bad(line,k.column,"duplicate ticks");ticks=true;i.bound=num(k,line,65535);
+      |                                                               ^~~~~
+{SOURCE}/native/core/scenario_events.cpp:225:17: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  225 |                 if(!i.bound)bad(line,k.column,"positive delay required");continue;
+      |                 ^~
+{SOURCE}/native/core/scenario_events.cpp:225:74: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  225 |                 if(!i.bound)bad(line,k.column,"positive delay required");continue;
+      |                                                                          ^~~~~~~~
+[6/160] Building CXX object CMakeFiles/svut_core.dir/native/core/project_ir_patch.cpp.o
+[7/160] Building CXX object CMakeFiles/svut_core.dir/native/core/golden_codegen.cpp.o
+[8/160] Building CXX object CMakeFiles/svut_core.dir/native/core/scenario_shrink.cpp.o
+{SOURCE}/native/core/scenario_shrink.cpp: In function ‘std::string svut::shrink::{anonymous}::field_hex(svut::shrink::V, unsigned int, unsigned int)’:
+{SOURCE}/native/core/scenario_shrink.cpp:18:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   18 |         if(4*(n-1)+b<width&&bit(row,offset+4*(n-1)+b))x|=1u<<b;out+=hex[x];}return out;
+      |         ^~
+{SOURCE}/native/core/scenario_shrink.cpp:18:64: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   18 |         if(4*(n-1)+b<width&&bit(row,offset+4*(n-1)+b))x|=1u<<b;out+=hex[x];}return out;
+      |                                                                ^~~
+{SOURCE}/native/core/scenario_shrink.cpp:17:69: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+   17 |     string out("0x");for(unsigned n=(width+3)/4;n;--n){unsigned x=0;for(unsigned b=0;b<4;++b)
+      |                                                                     ^~~
+{SOURCE}/native/core/scenario_shrink.cpp:18:64: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   18 |         if(4*(n-1)+b<width&&bit(row,offset+4*(n-1)+b))x|=1u<<b;out+=hex[x];}return out;
+      |                                                                ^~~
+{SOURCE}/native/core/scenario_shrink.cpp: In function ‘unsigned int svut::shrink::{anonymous}::number(const svut::shrink::J&, svut::shrink::V, unsigned int)’:
+{SOURCE}/native/core/scenario_shrink.cpp:88:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   88 |     if(!n.is_number_unsigned()||n.get<uint64_t>()>max)bad("invalid shrink range "+string(key));return n.get<unsigned>();
+      |     ^~
+{SOURCE}/native/core/scenario_shrink.cpp:88:96: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   88 |     if(!n.is_number_unsigned()||n.get<uint64_t>()>max)bad("invalid shrink range "+string(key));return n.get<unsigned>();
+      |                                                                                                ^~~~~~
+[9/160] Building CXX object CMakeFiles/svut_core.dir/native/core/project_ir_editor.cpp.o
+[10/160] Building CXX object CMakeFiles/svut_core.dir/native/core/output_beats.cpp.o
+[11/160] Building CXX object CMakeFiles/svut_core.dir/native/core/generic_scenario.cpp.o
+{SOURCE}/native/core/generic_scenario.cpp: In function ‘bool svut::scenarios::{anonymous}::signed_decl(svut::scenarios::V)’:
+{SOURCE}/native/core/generic_scenario.cpp:69:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   69 |     if(token("unsigned"))return false;if(token("signed"))return true;
+      |     ^~
+{SOURCE}/native/core/generic_scenario.cpp:69:39: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   69 |     if(token("unsigned"))return false;if(token("signed"))return true;
+      |                                       ^~
+{SOURCE}/native/core/generic_scenario.cpp: In function ‘const svut::scenarios::Field* svut::scenarios::{anonymous}::find_field(const svut::scenarios::Binding&, svut::scenarios::V)’:
+{SOURCE}/native/core/generic_scenario.cpp:83:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+   83 |     for(const auto& f:binding.inputs)if(f.name==name)return &f;return nullptr;
+      |     ^~~
+{SOURCE}/native/core/generic_scenario.cpp:83:64: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   83 |     for(const auto& f:binding.inputs)if(f.name==name)return &f;return nullptr;
+      |                                                                ^~~~~~
+{SOURCE}/native/core/generic_scenario.cpp: In function ‘svut::scenarios::Binding svut::scenarios::binding(const std::filesystem::__cxx11::path&)’:
+{SOURCE}/native/core/generic_scenario.cpp:152:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  152 |         if(!protocol.empty())bad("multiple elastic channels not supported by scenario v1");protocol=channel.at("protocol");
+      |         ^~
+{SOURCE}/native/core/generic_scenario.cpp:152:92: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  152 |         if(!protocol.empty())bad("multiple elastic channels not supported by scenario v1");protocol=channel.at("protocol");
+      |                                                                                            ^~~~~~~~
+{SOURCE}/native/core/generic_scenario.cpp: In function ‘svut::scenarios::Bundle svut::scenarios::compile(const std::filesystem::__cxx11::path&, V, V)’:
+{SOURCE}/native/core/generic_scenario.cpp:245:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  245 |             if(line.size()>4096)bad("statement exceeds 4096 bytes");auto p=parse_statement(line,b);
+      |             ^~
+{SOURCE}/native/core/generic_scenario.cpp:245:69: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  245 |             if(line.size()>4096)bad("statement exceeds 4096 bytes");auto p=parse_statement(line,b);
+      |                                                                     ^~~~
+{SOURCE}/native/core/generic_scenario.cpp:271:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  271 |     if(!cycles)bad("empty scenario");result.layout=std::move(b.layout);
+      |     ^~
+{SOURCE}/native/core/generic_scenario.cpp:271:38: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  271 |     if(!cycles)bad("empty scenario");result.layout=std::move(b.layout);
+      |                                      ^~~~~~
+{SOURCE}/native/core/generic_scenario.cpp: In function ‘svut::scenarios::Bundle svut::scenarios::import_table(const std::filesystem::__cxx11::path&, V, bool, V, V)’:
+{SOURCE}/native/core/generic_scenario.cpp:289:17: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  289 |                 if(!seen.insert(name).second)bad("line "+std::to_string(row)+", column "+std::to_string(i+1)+": duplicate mapping");columns.push_back(name);}
+      |                 ^~
+{SOURCE}/native/core/generic_scenario.cpp:289:133: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  289 |                 if(!seen.insert(name).second)bad("line "+std::to_string(row)+", column "+std::to_string(i+1)+": duplicate mapping");columns.push_back(name);}
+      |                                                                                                                                     ^~~~~~~
+{SOURCE}/native/core/generic_scenario.cpp:291:13: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  291 |             for(const auto& f:b.inputs)if(!seen.contains(field_key(f.name)))bad("line "+std::to_string(row)+": missing input column "+f.name);continue;
+      |             ^~~
+{SOURCE}/native/core/generic_scenario.cpp:291:143: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  291 |             for(const auto& f:b.inputs)if(!seen.contains(field_key(f.name)))bad("line "+std::to_string(row)+": missing input column "+f.name);continue;
+      |                                                                                                                                               ^~~~~~~~
+{SOURCE}/native/core/generic_scenario.cpp:298:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  298 |         if(any&&tick<last)bad("line "+std::to_string(row)+": clock must strictly increase");if(tick>last)normalized+="idle="+std::to_string(tick-last)+'\n';
+      |         ^~
+{SOURCE}/native/core/generic_scenario.cpp:298:93: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  298 |         if(any&&tick<last)bad("line "+std::to_string(row)+": clock must strictly increase");if(tick>last)normalized+="idle="+std::to_string(tick-last)+'\n';
+      |                                                                                             ^~
+{SOURCE}/native/core/generic_scenario.cpp:301:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  301 |     if(!any)bad("empty vector table");return compile(project,normalized,seed);
+      |     ^~
+{SOURCE}/native/core/generic_scenario.cpp:301:39: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  301 |     if(!any)bad("empty vector table");return compile(project,normalized,seed);
+      |                                       ^~~~~~
+{SOURCE}/native/core/generic_scenario.cpp: In function ‘void svut::scenarios::publish(const std::filesystem::__cxx11::path&, const Bundle&)’:
+{SOURCE}/native/core/generic_scenario.cpp:304:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  304 |     if(fs::exists(dir))bad("new bundle directory required (no overwrite)");ProjectTree tree(dir);
+      |     ^~
+{SOURCE}/native/core/generic_scenario.cpp:304:76: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  304 |     if(fs::exists(dir))bad("new bundle directory required (no overwrite)");ProjectTree tree(dir);
+      |                                                                            ^~~~~~~~~~~
+[12/160] Building CXX object CMakeFiles/svut_core.dir/native/core/golden_binding.cpp.o
+{SOURCE}/native/core/golden_binding.cpp: In function ‘bool svut::golden::{anonymous}::signed_decl(V)’:
+{SOURCE}/native/core/golden_binding.cpp:19:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   19 |     if(token(d,"unsigned"))return false;if(token(d,"signed"))return true;
+      |     ^~
+{SOURCE}/native/core/golden_binding.cpp:19:41: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   19 |     if(token(d,"unsigned"))return false;if(token(d,"signed"))return true;
+      |                                         ^~
+{SOURCE}/native/core/golden_binding.cpp: In function ‘nlohmann::json_abi_v3_12_0::json svut::golden::binding(const std::filesystem::__cxx11::path&, const std::filesystem::__cxx11::path&)’:
+{SOURCE}/native/core/golden_binding.cpp:40:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   40 |         if(!parameter.is_null())throw std::invalid_argument("duplicate active parameter group");parameter=set;
+      |         ^~
+{SOURCE}/native/core/golden_binding.cpp:40:97: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   40 |         if(!parameter.is_null())throw std::invalid_argument("duplicate active parameter group");parameter=set;
+      |                                                                                                 ^~~~~~~~~
+[13/160] Building CXX object CMakeFiles/svut_core.dir/native/core/scenario_codegen.cpp.o
+[14/160] Building CXX object CMakeFiles/svut_core.dir/native/core/fixed_point.cpp.o
+[15/160] Building CXX object CMakeFiles/svut_core.dir/native/core/coverage_generator.cpp.o
+[16/160] Building CXX object CMakeFiles/svut_core.dir/native/core/scenario_coverage.cpp.o
+{SOURCE}/native/core/scenario_coverage.cpp: In function ‘void svut::coverage::{anonymous}::keys(const J&, std::initializer_list<std::basic_string_view<char> >, std::initializer_list<std::basic_string_view<char> >)’:
+{SOURCE}/native/core/scenario_coverage.cpp:19:2: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   19 |  if(!j.is_object())bad("expected object");std::set<string> valid;
+      |  ^~
+{SOURCE}/native/core/scenario_coverage.cpp:19:43: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   19 |  if(!j.is_object())bad("expected object");std::set<string> valid;
+      |                                           ^~~
+{SOURCE}/native/core/scenario_coverage.cpp: In function ‘const svut::coverage::{anonymous}::J& svut::coverage::{anonymous}::port(const J&, V, bool)’:
+{SOURCE}/native/core/scenario_coverage.cpp:29:2: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   29 |  if(p.at(canonical?"id":"name")==string(id))return p;bad("unknown physical port "+string(id));}
+      |  ^~
+{SOURCE}/native/core/scenario_coverage.cpp:29:54: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   29 |  if(p.at(canonical?"id":"name")==string(id))return p;bad("unknown physical port "+string(id));}
+      |                                                      ^~~
+{SOURCE}/native/core/scenario_coverage.cpp:28:49: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+   28 | const J& port(const J& doc,V id,bool canonical){for(auto& p:doc.at("ports"))
+      |                                                 ^~~
+{SOURCE}/native/core/scenario_coverage.cpp:29:54: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   29 |  if(p.at(canonical?"id":"name")==string(id))return p;bad("unknown physical port "+string(id));}
+      |                                                      ^~~
+[17/160] Building CXX object CMakeFiles/svut_core.dir/native/core/vectors.cpp.o
+[18/160] Building CXX object CMakeFiles/svut_core.dir/native/core/sva_rules.cpp.o
+{SOURCE}/native/core/sva_rules.cpp: In function ‘void svut::sva::bind(svut::DutInfo&, const {anonymous}::J&)’:
+{SOURCE}/native/core/sva_rules.cpp:168:19: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+  168 |             auto& p=pin(doc,row.at("port_id").get<string>(),"id","svut.project.json",r.kind);
+      |                   ^
+{SOURCE}/native/core/sva_rules.cpp:168:24: note: the temporary was destroyed at the end of the full expression ‘svut::sva::{anonymous}::pin((* & doc), nlohmann::json_abi_v3_12_0::basic_json<ObjectType, ArrayType, StringType, BooleanType, NumberIntegerType, NumberUnsignedType, NumberFloatType, AllocatorType, JSONSerializer, BinaryType, CustomBaseClass>::get() const [with ValueTypeCV = std::__cxx11::basic_string<char>; ValueType = std::__cxx11::basic_string<char>; ObjectType = std::map; ArrayType = std::vector; StringType = std::__cxx11::basic_string<char>; BooleanType = bool; NumberIntegerType = long int; NumberUnsignedType = long unsigned int; NumberFloatType = double; AllocatorType = std::allocator; JSONSerializer = nlohmann::json_abi_v3_12_0::adl_serializer; BinaryType = std::vector<unsigned char>; CustomBaseClass = void; decltype (declval<const basic_json_t&>().get_impl<ValueType>(nlohmann::json_abi_v3_12_0::detail::priority_tag<4>{})) = std::__cxx11::basic_string<char>; basic_json_t = nlohmann::json_abi_v3_12_0::basic_json<>](), ((const char*)"id"), std::basic_string_view<char>(((const char*)"svut.project.json")), r.svut::SvaRule::kind.std::__cxx11::basic_string<char>::operator __sv_type())’
+  168 |             auto& p=pin(doc,row.at("port_id").get<string>(),"id","svut.project.json",r.kind);
+      |                     ~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[19/160] Building CXX object CMakeFiles/svut_core.dir/native/core/coverage_gap.cpp.o
+{SOURCE}/native/core/coverage_gap.cpp: In member function ‘const svut::scenarios::Field& svut::coverage_gap::{anonymous}::Solver::field(svut::coverage_gap::{anonymous}::V) const’:
+{SOURCE}/native/core/coverage_gap.cpp:33:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   33 |         if(it==binding.inputs.end())block("input not exclusively controllable: "+S(name));return *it;
+      |         ^~
+{SOURCE}/native/core/coverage_gap.cpp:33:91: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   33 |         if(it==binding.inputs.end())block("input not exclusively controllable: "+S(name));return *it;
+      |                                                                                           ^~~~~~
+{SOURCE}/native/core/coverage_gap.cpp: In function ‘svut::coverage_gap::{anonymous}::S svut::coverage_gap::{anonymous}::companion(const J&, const svut::scenarios::Bundle&, V, V)’:
+{SOURCE}/native/core/coverage_gap.cpp:132:89: warning: suggest parentheses around ‘&&’ within ‘||’ [-Wparentheses]
+  132 |         if(!id(name)||(direction!="input"&&direction!="output")||decl.find('[')!=S::npos&&
+      |                                                                  ~~~~~~~~~~~~~~~~~~~~~~~^~
+  133 |            !sv::trim(V(decl).substr(decl.rfind(name)+name.size())).empty())block("nonpacked/unsupported code companion port");
+      |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+{SOURCE}/native/core/coverage_gap.cpp:150:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  150 |         if(word.empty())continue;if(++rows>128)block("code companion exceeds bounded 128-row scope");
+      |         ^~
+{SOURCE}/native/core/coverage_gap.cpp:150:34: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  150 |         if(word.empty())continue;if(++rows>128)block("code companion exceeds bounded 128-row scope");
+      |                                  ^~
+{SOURCE}/native/core/coverage_gap.cpp: At global scope:
+{SOURCE}/native/core/coverage_gap.cpp:96:3: warning: ‘svut::coverage_gap::{anonymous}::S svut::coverage_gap::{anonymous}::bit(const J&, V)’ defined but not used [-Wunused-function]
+   96 | S bit(const J& obj,V key){return obj.at(S(key)).get<S>();}
+      |   ^~~
+[20/160] Building CXX object CMakeFiles/svut_core.dir/native/core/model.cpp.o
+[21/160] Building CXX object CMakeFiles/svut_core.dir/native/core/sv_text.cpp.o
+[22/160] Building CXX object CMakeFiles/svut_core.dir/native/core/trial.cpp.o
+[23/160] Building CXX object CMakeFiles/svut_core.dir/native/core/elastic_generator.cpp.o
+[24/160] Building CXX object CMakeFiles/svut_core.dir/native/core/preprocessor.cpp.o
+[25/160] Building CXX object CMakeFiles/svut_core.dir/native/core/declarations.cpp.o
+[26/160] Building CXX object CMakeFiles/svut_core.dir/native/core/impact.cpp.o
+[27/160] Building CXX object CMakeFiles/svut_core.dir/native/core/bind.cpp.o
+[28/160] Building CXX object CMakeFiles/svut_core.dir/native/core/elastic_protocol.cpp.o
+[29/160] Building CXX object CMakeFiles/svut_core.dir/native/core/burst_generator.cpp.o
+[30/160] Building CXX object CMakeFiles/svut_core.dir/native/core/dpi_model.cpp.o
+{SOURCE}/native/core/dpi_model.cpp: In lambda function:
+{SOURCE}/native/core/dpi_model.cpp:21:119: warning: suggest parentheses around ‘&&’ within ‘||’ [-Wparentheses]
+   21 | bool identifier(V s){return !s.empty()&&s.size()<=128&&std::all_of(s.begin(),s.end(),[](unsigned char c){return c>='a'&&c<='z'||c>='A'&&c<='Z'||c>='0'&&c<='9'||c=='_'||c=='.'||c=='-';});}
+      |                                                                                                                 ~~~~~~^~~~~~~~
+{SOURCE}/native/core/dpi_model.cpp:21:151: warning: suggest parentheses around ‘&&’ within ‘||’ [-Wparentheses]
+   21 | bool identifier(V s){return !s.empty()&&s.size()<=128&&std::all_of(s.begin(),s.end(),[](unsigned char c){return c>='a'&&c<='z'||c>='A'&&c<='Z'||c>='0'&&c<='9'||c=='_'||c=='.'||c=='-';});}
+      |                                                                                                                                                 ~~~~~~^~~~~~~~
+{SOURCE}/native/core/dpi_model.cpp: In function ‘const svut::dpi_model::J& svut::dpi_model::{anonymous}::port(const svut::dpi_model::J&, svut::dpi_model::V, bool, svut::dpi_model::V)’:
+{SOURCE}/native/core/dpi_model.cpp:47:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   47 |     if(p==rows.end())bad(path,"unknown port "+S(name));return *p;
+      |     ^~
+{SOURCE}/native/core/dpi_model.cpp:47:56: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   47 |     if(p==rows.end())bad(path,"unknown port "+S(name));return *p;
+      |                                                        ^~~~~~
+{SOURCE}/native/core/dpi_model.cpp: In function ‘svut::dpi_model::J svut::dpi_model::{anonymous}::fields(const svut::dpi_model::J&, const svut::dpi_model::J&, svut::dpi_model::V, svut::dpi_model::V, bool, svut::dpi_model::V)’:
+{SOURCE}/native/core/dpi_model.cpp:82:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   82 |     if(seen!=allowed)bad(path,"every and only declared channel payload port must be mapped");return out;
+      |     ^~
+{SOURCE}/native/core/dpi_model.cpp:82:94: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   82 |     if(seen!=allowed)bad(path,"every and only declared channel payload port must be mapped");return out;
+      |                                                                                              ^~~~~~
+{SOURCE}/native/core/dpi_model.cpp: In function ‘svut::dpi_model::J svut::dpi_model::{anonymous}::normalized(const svut::dpi_model::J&, const svut::dpi_model::J&, bool, bool)’:
+{SOURCE}/native/core/dpi_model.cpp:105:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  105 |     if(canonical&&next!=c)bad("/binding_sha256","canonical model binding differs from declaration");return next;
+      |     ^~
+{SOURCE}/native/core/dpi_model.cpp:105:101: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  105 |     if(canonical&&next!=c)bad("/binding_sha256","canonical model binding differs from declaration");return next;
+      |                                                                                                     ^~~~~~
+[31/160] Building CXX object CMakeFiles/svut_core.dir/native/core/csr_protocol.cpp.o
+{SOURCE}/native/core/csr_protocol.cpp: In function ‘std::string svut::csr::{anonymous}::value(const J&, const char*)’:
+{SOURCE}/native/core/csr_protocol.cpp:37:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   37 |     if(!row.at(key).is_string())bad("expected string: "+string(key));return row.at(key).get<string>();
+      |     ^~
+{SOURCE}/native/core/csr_protocol.cpp:37:70: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   37 |     if(!row.at(key).is_string())bad("expected string: "+string(key));return row.at(key).get<string>();
+      |                                                                      ^~~~~~
+[32/160] Building CXX object CMakeFiles/svut_core.dir/native/core/csr_generator.cpp.o
+[33/160] Building CXX object CMakeFiles/svut_core.dir/native/core/burst_protocol.cpp.o
+{SOURCE}/native/core/burst_protocol.cpp: In function ‘svut::burst::{anonymous}::S svut::burst::{anonymous}::raw_bits(const J&, unsigned int)’:
+{SOURCE}/native/core/burst_protocol.cpp:46:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   46 |     if(!v.is_string())bad("exact binary bit text required");auto t=v.get<S>();
+      |     ^~
+{SOURCE}/native/core/burst_protocol.cpp:46:61: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   46 |     if(!v.is_string())bad("exact binary bit text required");auto t=v.get<S>();
+      |                                                             ^~~~
+{SOURCE}/native/core/burst_protocol.cpp: In function ‘svut::burst::{anonymous}::U svut::burst::{anonymous}::address(V, unsigned int)’:
+{SOURCE}/native/core/burst_protocol.cpp:55:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   55 |     if(r.ec!=std::errc{}||r.ptr!=text.data()+text.size()||n>addr_mask(width))bad("address exceeds physical width");return n;
+      |     ^~
+{SOURCE}/native/core/burst_protocol.cpp:55:116: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   55 |     if(r.ec!=std::errc{}||r.ptr!=text.data()+text.size()||n>addr_mask(width))bad("address exceeds physical width");return n;
+      |                                                                                                                    ^~~~~~
+{SOURCE}/native/core/burst_protocol.cpp: In function ‘svut::burst::BurstPlan svut::burst::{anonymous}::parse(const J&, const J&)’:
+{SOURCE}/native/core/burst_protocol.cpp:124:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  124 |         if(addr%bytes)bad("unaligned start address");if(n-1>addr_mask(out.address_width)||addr>addr_mask(out.address_width)-(n-1))bad("burst address overflow");
+      |         ^~
+{SOURCE}/native/core/burst_protocol.cpp:124:54: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  124 |         if(addr%bytes)bad("unaligned start address");if(n-1>addr_mask(out.address_width)||addr>addr_mask(out.address_width)-(n-1))bad("burst address overflow");
+      |                                                      ^~
+{SOURCE}/native/core/burst_protocol.cpp: In function ‘svut::burst::{anonymous}::J svut::burst::identity(const {anonymous}::J&)’:
+{SOURCE}/native/core/burst_protocol.cpp:162:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  162 |     if(!enabled(doc))return nullptr;auto b=doc.at("extensions").at(S(extension));b.erase("source_id");return b;
+      |     ^~
+{SOURCE}/native/core/burst_protocol.cpp:162:37: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  162 |     if(!enabled(doc))return nullptr;auto b=doc.at("extensions").at(S(extension));b.erase("source_id");return b;
+      |                                     ^~~~
+{SOURCE}/native/core/burst_protocol.cpp: In function ‘svut::burst::{anonymous}::J svut::burst::expected_scope(const {anonymous}::J&)’:
+{SOURCE}/native/core/burst_protocol.cpp:171:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  171 |     if(!enabled(doc))return nullptr;auto b=parse(doc,doc.at("extensions").at(S(extension)));
+      |     ^~
+{SOURCE}/native/core/burst_protocol.cpp:171:37: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  171 |     if(!enabled(doc))return nullptr;auto b=parse(doc,doc.at("extensions").at(S(extension)));
+      |                                     ^~~~
+[34/160] Building CXX object CMakeFiles/svut_core.dir/native/core/parser.cpp.o
+[35/160] Building CXX object CMakeFiles/svut_core.dir/native/core/multiclock.cpp.o
+[36/160] Building CXX object CMakeFiles/svut_core.dir/native/core/project_ir.cpp.o
+{SOURCE}/native/core/project_ir.cpp: In function ‘svut::ir::Json svut::ir::rebuild_variant(const std::filesystem::__cxx11::path&, const std::filesystem::__cxx11::path&, const std::map<std::__cxx11::basic_string<char>, std::__cxx11::basic_string<char> >&, const std::string&)’:
+{SOURCE}/native/core/project_ir.cpp:1166:30: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+ 1166 |         if(!sva::managed(r)){if(!r.value("derived",false)||r.value("opaque",true))
+      |                              ^~
+{SOURCE}/native/core/project_ir.cpp:1167:99: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+ 1167 |             fail(filename,"/assertions","opaque or custom assertion requires reviewed migration");continue;}
+      |                                                                                                   ^~~~~~~~
+[37/160] Building CXX object CMakeFiles/svut_core.dir/native/core/diff.cpp.o
+[38/160] Building CXX object CMakeFiles/svut_core.dir/native/core/project.cpp.o
+[39/160] Building CXX object CMakeFiles/svut_core.dir/native/core/migrate.cpp.o
+[40/160] Building CXX object CMakeFiles/svut_core.dir/native/core/transaction.cpp.o
+[41/160] Building CXX object CMakeFiles/svut_core.dir/native/core/generator.cpp.o
+[42/160] Building CXX object CMakeFiles/svut_core.dir/native/core/digest.cpp.o
+[43/160] Building CXX object CMakeFiles/svut_core.dir/native/core/template.cpp.o
+[44/160] Building CXX object CMakeFiles/svut_core.dir/native/core/peripheral_responder.cpp.o
+{SOURCE}/native/core/peripheral_responder.cpp: In function ‘bool svut::responders::{anonymous}::boolean(const J&, const char*, bool, V)’:
+{SOURCE}/native/core/peripheral_responder.cpp:35:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   35 |     if(!row.contains(field))return d;if(!row.at(field).is_boolean())bad(src,field,"expected boolean");
+      |     ^~
+{SOURCE}/native/core/peripheral_responder.cpp:35:38: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   35 |     if(!row.contains(field))return d;if(!row.at(field).is_boolean())bad(src,field,"expected boolean");
+      |                                      ^~
+[45/160] Building CXX object CMakeFiles/svut_core.dir/native/core/workbench/code.cpp.o
+[46/160] Building CXX object CMakeFiles/svut_core.dir/native/core/update.cpp.o
+[47/160] Building CXX object CMakeFiles/svut_core.dir/native/core/workbench/defaults.cpp.o
+[48/160] Building CXX object CMakeFiles/svut_core.dir/native/core/workbench/stim.cpp.o
+[49/160] Building CXX object CMakeFiles/svut_core.dir/native/core/workbench/protocol.cpp.o
+[50/160] Building CXX object CMakeFiles/svut_core.dir/native/core/workbench/resolve.cpp.o
+[51/160] Building CXX object CMakeFiles/svut_core.dir/native/core/workbench/schema.cpp.o
+[52/160] Building CXX object CMakeFiles/svut_core.dir/native/core/workbench/patch.cpp.o
+[53/160] Building CXX object CMakeFiles/svut_core.dir/native/core/workbench/layout_migration.cpp.o
+[54/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/event_timeline.cpp.o
+{SOURCE}/native/sim/event_timeline.cpp: In member function ‘std::optional<long unsigned int> svut::timeline::Model::find(uint64_t) const’:
+{SOURCE}/native/sim/event_timeline.cpp:70:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   70 |     if(p==locator.end()||p->first!=seq)return {};return p->second;
+      |     ^~
+{SOURCE}/native/sim/event_timeline.cpp:70:50: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   70 |     if(p==locator.end()||p->first!=seq)return {};return p->second;
+      |                                                  ^~~~~~
+[55/160] Building CXX object CMakeFiles/svut_core.dir/native/core/workbench/sync.cpp.o
+[56/160] Building CXX object CMakeFiles/svut_core.dir/native/core/workbench/graph.cpp.o
+[57/160] Linking CXX static library libsvut_core.a
+[58/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/trust_identity.cpp.o
+[59/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/id_order_evidence.cpp.o
+{SOURCE}/native/sim/id_order_evidence.cpp: In member function ‘void svut::id_order_evidence::Collector::op(const J&)’:
+{SOURCE}/native/sim/id_order_evidence.cpp:139:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  139 |         if(phase<edge_phase)bad("P06 cancel/accept/response order violated");edge_phase=phase;
+      |         ^~
+{SOURCE}/native/sim/id_order_evidence.cpp:139:78: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  139 |         if(phase<edge_phase)bad("P06 cancel/accept/response order violated");edge_phase=phase;
+      |                                                                              ^~~~~~~~~~
+{SOURCE}/native/sim/id_order_evidence.cpp:151:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  151 |         if(outstanding>=4097)bad("P06 active receipt capacity exceeded");inc(outstanding);
+      |         ^~
+{SOURCE}/native/sim/id_order_evidence.cpp:151:74: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  151 |         if(outstanding>=4097)bad("P06 active receipt capacity exceeded");inc(outstanding);
+      |                                                                          ^~~
+[60/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/csr_behavior_evidence.cpp.o
+[61/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/inputs.cpp.o
+[62/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/events.cpp.o
+[63/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/dpi_model_evidence.cpp.o
+{SOURCE}/native/sim/dpi_model_evidence.cpp: In function ‘uint64_t svut::dpi_model::{anonymous}::num(const J&)’:
+{SOURCE}/native/sim/dpi_model_evidence.cpp:13:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   13 |     if(s.empty()||s.size()>20||(s.size()>1&&s.front()=='0'))reject("noncanonical receipt integer");auto r=std::from_chars(s.data(),s.data()+s.size(),n);if(r.ec!=std::errc{}||r.ptr!=s.data()+s.size())reject("invalid receipt integer");return n;}
+      |     ^~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:13:100: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   13 |     if(s.empty()||s.size()>20||(s.size()>1&&s.front()=='0'))reject("noncanonical receipt integer");auto r=std::from_chars(s.data(),s.data()+s.size(),n);if(r.ec!=std::errc{}||r.ptr!=s.data()+s.size())reject("invalid receipt integer");return n;}
+      |                                                                                                    ^~~~
+{SOURCE}/native/sim/dpi_model_evidence.cpp: In member function ‘void svut::dpi_model::EvidenceReader::line(svut::dpi_model::{anonymous}::V)’:
+{SOURCE}/native/sim/dpi_model_evidence.cpp:24:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   24 |         if(result.reason.empty())result.reason="reference model tool error";return;
+      |         ^~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:24:77: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   24 |         if(result.reason.empty())result.reason="reference model tool error";return;
+      |                                                                             ^~~~~~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:32:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   32 |             if(e->kind=="ACCEPT"&&result.seen)bad("missing physical ACCEPT identity for configured DPI model");return;
+      |             ^~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:32:112: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   32 |             if(e->kind=="ACCEPT"&&result.seen)bad("missing physical ACCEPT identity for configured DPI model");return;
+      |                                                                                                                ^~~~~~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:49:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   49 |         if(line.size()>4096)reject("oversized receipt");auto j=ir::parse(line.substr(tag.size()),"DPI bridge receipt");
+      |         ^~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:49:57: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   49 |         if(line.size()>4096)reject("oversized receipt");auto j=ir::parse(line.substr(tag.size()),"DPI bridge receipt");
+      |                                                         ^~~~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:52:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   52 |         if(!hash(binding))reject("invalid receipt model binding");if(result.binding.empty())result.binding=binding;else if(result.binding!=binding)reject("receipt model binding changed");
+      |         ^~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:52:67: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   52 |         if(!hash(binding))reject("invalid receipt model binding");if(result.binding.empty())result.binding=binding;else if(result.binding!=binding)reject("receipt model binding changed");
+      |                                                                   ^~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:58:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   58 |             if(!no_key||steps||instances.size()>=1024||!instances.emplace(id,Instance{}).second)reject("duplicate/invalid model BEGIN");++result.created;return;
+      |             ^~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:58:137: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   58 |             if(!no_key||steps||instances.size()>=1024||!instances.emplace(id,Instance{}).second)reject("duplicate/invalid model BEGIN");++result.created;return;
+      |                                                                                                                                         ^~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:62:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   62 |             if(!no_key||steps!=instance.steps)reject("invalid RESET receipt");instance.initialized=true;instance.recent_reset=true;++result.resets;
+      |             ^~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:62:79: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   62 |             if(!no_key||steps!=instance.steps)reject("invalid RESET receipt");instance.initialized=true;instance.recent_reset=true;++result.resets;
+      |                                                                               ^~~~~~~~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:64:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   64 |             if(no_key||!instance.initialized||steps!=instance.steps+1||!steps)reject("invalid STEP lifecycle");auto k=key();auto accepted=work.find(k);
+      |             ^~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:64:112: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   64 |             if(no_key||!instance.initialized||steps!=instance.steps+1||!steps)reject("invalid STEP lifecycle");auto k=key();auto accepted=work.find(k);
+      |                                                                                                                ^~~~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:70:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   70 |             if(!no_key||steps!=instance.steps||!instance.initialized)reject("invalid END receipt");instance.ended=true;++result.closed;
+      |             ^~
+{SOURCE}/native/sim/dpi_model_evidence.cpp:70:100: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   70 |             if(!no_key||steps!=instance.steps||!instance.initialized)reject("invalid END receipt");instance.ended=true;++result.closed;
+      |                                                                                                    ^~~~~~~~
+[64/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/ai_transport.cpp.o
+{SOURCE}/native/sim/ai_transport.cpp: In function ‘void svut::ai_transport::{anonymous}::wait(Socket, bool, std::chrono::_V2::steady_clock::time_point, const svut::ai_transport::Cancel&, const svut::ai_transport::Result&)’:
+{SOURCE}/native/sim/ai_transport.cpp:98:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   98 |         if(rc>0)return;if(rc<0&&!again(socket_error()))fail("TRANSPORT_ERROR","socket readiness failed");
+      |         ^~
+{SOURCE}/native/sim/ai_transport.cpp:98:24: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   98 |         if(rc>0)return;if(rc<0&&!again(socket_error()))fail("TRANSPORT_ERROR","socket readiness failed");
+      |                        ^~
+{SOURCE}/native/sim/ai_transport.cpp: In member function ‘void svut::ai_transport::{anonymous}::Response::headers(svut::ai_transport::{anonymous}::V, svut::ai_transport::Result&)’:
+{SOURCE}/native/sim/ai_transport.cpp:127:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  127 |             if(nl==V::npos)break;h.remove_prefix(nl+2);
+      |             ^~
+{SOURCE}/native/sim/ai_transport.cpp:127:34: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  127 |             if(nl==V::npos)break;h.remove_prefix(nl+2);
+      |                                  ^
+{SOURCE}/native/sim/ai_transport.cpp:130:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  130 |         if(!has_type||has_length==has_transfer)fail("RESPONSE_INVALID","exact response framing required");if(has_length&&length>cap)fail("RESPONSE_TOO_LARGE","response body exceeds configured cap");
+      |         ^~
+{SOURCE}/native/sim/ai_transport.cpp:130:107: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  130 |         if(!has_type||has_length==has_transfer)fail("RESPONSE_INVALID","exact response framing required");if(has_length&&length>cap)fail("RESPONSE_TOO_LARGE","response body exceeds configured cap");
+      |                                                                                                           ^~
+{SOURCE}/native/sim/ai_transport.cpp: In member function ‘void svut::ai_transport::{anonymous}::Response::feed(svut::ai_transport::{anonymous}::V, svut::ai_transport::Result&)’:
+{SOURCE}/native/sim/ai_transport.cpp:133:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  133 |         if(data.size()>size_t(cap)+header_limit+65536||next.size()>size_t(cap)+header_limit+65536-data.size())fail("RESPONSE_TOO_LARGE","bounded HTTP framing exceeded");data.append(next);
+      |         ^~
+{SOURCE}/native/sim/ai_transport.cpp:133:170: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  133 |         if(data.size()>size_t(cap)+header_limit+65536||next.size()>size_t(cap)+header_limit+65536-data.size())fail("RESPONSE_TOO_LARGE","bounded HTTP framing exceeded");data.append(next);
+      |                                                                                                                                                                          ^~~~
+{SOURCE}/native/sim/ai_transport.cpp:135:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  135 |             if(end>header_limit)fail("RESPONSE_TOO_LARGE","HTTP headers exceed limit");headers(V(data).substr(0,end),r);data.erase(0,end+4);header=true;}
+      |             ^~
+{SOURCE}/native/sim/ai_transport.cpp:135:88: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  135 |             if(end>header_limit)fail("RESPONSE_TOO_LARGE","HTTP headers exceed limit");headers(V(data).substr(0,end),r);data.erase(0,end+4);header=true;}
+      |                                                                                        ^~~~~~~
+{SOURCE}/native/sim/ai_transport.cpp:139:17: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  139 |                 if(!i||i>16||++chunks>16384)fail("RESPONSE_INVALID","invalid or excessive chunks");auto v=V(data).substr(0,i);auto q=std::from_chars(v.data(),v.data()+v.size(),chunk,16);if(q.ec!=std::errc()||q.ptr!=v.data()+v.size())fail("RESPONSE_INVALID","malformed chunk size");data.erase(0,i+2);if(chunk>cap-body.size())fail("RESPONSE_TOO_LARGE","chunked body exceeds configured cap");chunk_state=chunk?ChunkData:ChunkEnd;
+      |                 ^~
+{SOURCE}/native/sim/ai_transport.cpp:139:100: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  139 |                 if(!i||i>16||++chunks>16384)fail("RESPONSE_INVALID","invalid or excessive chunks");auto v=V(data).substr(0,i);auto q=std::from_chars(v.data(),v.data()+v.size(),chunk,16);if(q.ec!=std::errc()||q.ptr!=v.data()+v.size())fail("RESPONSE_INVALID","malformed chunk size");data.erase(0,i+2);if(chunk>cap-body.size())fail("RESPONSE_TOO_LARGE","chunked body exceeds configured cap");chunk_state=chunk?ChunkData:ChunkEnd;
+      |                                                                                                    ^~~~
+{SOURCE}/native/sim/ai_transport.cpp: In constructor ‘svut::ai_transport::{anonymous}::Curl::Curl()’:
+{SOURCE}/native/sim/ai_transport.cpp:195:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  195 |         if(init(CURL_GLOBAL_DEFAULT)!=CURLE_OK)fail("REMOTE_TRANSPORT_UNAVAILABLE","cannot initialize HTTPS transport");initialized=true;
+      |         ^~
+{SOURCE}/native/sim/ai_transport.cpp:195:121: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  195 |         if(init(CURL_GLOBAL_DEFAULT)!=CURLE_OK)fail("REMOTE_TRANSPORT_UNAVAILABLE","cannot initialize HTTPS transport");initialized=true;
+      |                                                                                                                         ^~~~~~~~~~~
+{SOURCE}/native/sim/ai_transport.cpp: In function ‘void svut::ai_transport::{anonymous}::https(const svut::ai_transport::Request&, std::chrono::_V2::steady_clock::time_point, const svut::ai_transport::Cancel&, svut::ai_transport::Result&)’:
+{SOURCE}/native/sim/ai_transport.cpp:253:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  253 |     if(code!=200)fail("HTTP_ERROR","HTTPS model endpoint did not return HTTP 200");char* content=nullptr;char* actual=nullptr;
+      |     ^~
+{SOURCE}/native/sim/ai_transport.cpp:253:84: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  253 |     if(code!=200)fail("HTTP_ERROR","HTTPS model endpoint did not return HTTP 200");char* content=nullptr;char* actual=nullptr;
+      |                                                                                    ^~~~
+{SOURCE}/native/sim/ai_transport.cpp: In function ‘svut::ai_transport::Endpoint svut::ai_transport::endpoint({anonymous}::V, {anonymous}::V)’:
+{SOURCE}/native/sim/ai_transport.cpp:267:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  267 |     if(e.ipv6&&(host!="::1"))invalid("only explicit loopback IPv6 literal supported");if(mode=="loopback"&&(host!="127.0.0.1"&&host!="::1"))invalid("local model must be literal loopback");
+      |     ^~
+{SOURCE}/native/sim/ai_transport.cpp:267:87: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  267 |     if(e.ipv6&&(host!="::1"))invalid("only explicit loopback IPv6 literal supported");if(mode=="loopback"&&(host!="127.0.0.1"&&host!="::1"))invalid("local model must be literal loopback");
+      |                                                                                       ^~
+[65/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/judge.cpp.o
+{SOURCE}/native/sim/judge.cpp: In function ‘svut::judge::Outcome svut::judge::{anonymous}::invalid(std::string)’:
+{SOURCE}/native/sim/judge.cpp:273:105: warning: missing initializer for member ‘svut::judge::Context::expected_event_run’ [-Wmissing-field-initializers]
+  273 |     return {Context{Execution::NotStarted,"FULL",{"invalid or conflicting judgment context"},false,false},"INVALID",std::move(reason),{}};
+      |                                                                                                         ^
+{SOURCE}/native/sim/judge.cpp:273:105: warning: missing initializer for member ‘svut::judge::Context::expected_event_task’ [-Wmissing-field-initializers]
+{SOURCE}/native/sim/judge.cpp:273:105: warning: missing initializer for member ‘svut::judge::Context::run_manifest_digest’ [-Wmissing-field-initializers]
+{SOURCE}/native/sim/judge.cpp:273:105: warning: missing initializer for member ‘svut::judge::Context::expected_auxiliaries’ [-Wmissing-field-initializers]
+{SOURCE}/native/sim/judge.cpp:273:105: warning: missing initializer for member ‘svut::judge::Context::expected_csr_counts’ [-Wmissing-field-initializers]
+[66/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/audit.cpp.o
+[67/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/burst_evidence.cpp.o
+[68/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/mini_wave.cpp.o
+{SOURCE}/native/sim/mini_wave.cpp: In function ‘std::shared_ptr<svut::mini_wave::Model> svut::mini_wave::build(std::shared_ptr<const svut::events::Index>, uint64_t, const Context&, const svut::events::Cancel&)’:
+{SOURCE}/native/sim/mini_wave.cpp:186:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  186 |         if(!lo)lo=s.time_fs;if(hi&&*s.time_fs<*hi)monotonic=false;hi=s.time_fs;
+      |         ^~
+{SOURCE}/native/sim/mini_wave.cpp:186:29: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  186 |         if(!lo)lo=s.time_fs;if(hi&&*s.time_fs<*hi)monotonic=false;hi=s.time_fs;
+      |                             ^~
+[69/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/multiclock.cpp.o
+[70/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/mini_wave_vcd.cpp.o
+{SOURCE}/native/sim/mini_wave_vcd.cpp: In function ‘svut::mini_wave::detail::Capture svut::mini_wave::detail::vcd(const svut::mini_wave::WaveSource&, const std::vector<svut::mini_wave::SignalHint>&, uint64_t, uint64_t, const svut::events::Cancel&)’:
+{SOURCE}/native/sim/mini_wave_vcd.cpp:98:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   98 |             if(unit)bad("duplicate VCD timescale");unit=scale(args);
+      |             ^~
+{SOURCE}/native/sim/mini_wave_vcd.cpp:98:52: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   98 |             if(unit)bad("duplicate VCD timescale");unit=scale(args);
+      |                                                    ^~~~
+{SOURCE}/native/sim/mini_wave_vcd.cpp:103:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  103 |             if(!args.empty()||scopes.empty())bad("unbalanced VCD scope");scopes.pop_back();
+      |             ^~
+{SOURCE}/native/sim/mini_wave_vcd.cpp:103:74: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  103 |             if(!args.empty()||scopes.empty())bad("unbalanced VCD scope");scopes.pop_back();
+      |                                                                          ^~~~~~
+{SOURCE}/native/sim/mini_wave_vcd.cpp:115:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  115 |             if(!args.empty()||!scopes.empty()||!unit)bad("incomplete VCD header");break;
+      |             ^~
+{SOURCE}/native/sim/mini_wave_vcd.cpp:115:83: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  115 |             if(!args.empty()||!scopes.empty()||!unit)bad("incomplete VCD header");break;
+      |                                                                                   ^~~~~
+[71/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/process.cpp.o
+[72/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/ai_diagnosis.cpp.o
+[73/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/regress.cpp.o
+[74/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/ai_privacy.cpp.o
+{SOURCE}/native/sim/ai_privacy.cpp: In function ‘void svut::ai_privacy::{anonymous}::keys(const svut::ai_privacy::J&, std::initializer_list<std::basic_string_view<char> >, std::initializer_list<std::basic_string_view<char> >)’:
+{SOURCE}/native/sim/ai_privacy.cpp:43:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   43 |     if(!j.is_object())bad("expected strict object");for(auto k:req)if(!j.contains(S(k)))bad("required declaration member missing: "+S(k));
+      |     ^~
+{SOURCE}/native/sim/ai_privacy.cpp:43:53: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   43 |     if(!j.is_object())bad("expected strict object");for(auto k:req)if(!j.contains(S(k)))bad("required declaration member missing: "+S(k));
+      |                                                     ^~~
+{SOURCE}/native/sim/ai_privacy.cpp: In function ‘void svut::ai_privacy::{anonymous}::safe(svut::ai_privacy::V)’:
+{SOURCE}/native/sim/ai_privacy.cpp:57:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   57 |     if(value.size()>256*1024||value.find('\0')!=V::npos)bad("unsafe or oversized outgoing text");sv::check_utf8(value,"outgoing AI text");
+      |     ^~
+{SOURCE}/native/sim/ai_privacy.cpp:57:98: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   57 |     if(value.size()>256*1024||value.find('\0')!=V::npos)bad("unsafe or oversized outgoing text");sv::check_utf8(value,"outgoing AI text");
+      |                                                                                                  ^~
+{SOURCE}/native/sim/ai_privacy.cpp: In function ‘svut::ai_privacy::S svut::ai_privacy::{anonymous}::slice(svut::ai_privacy::V, unsigned int, unsigned int)’:
+{SOURCE}/native/sim/ai_privacy.cpp:96:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   96 |     if(n==V::npos)break;p=n+1;++line;
+      |     ^~
+{SOURCE}/native/sim/ai_privacy.cpp:96:25: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   96 |     if(n==V::npos)break;p=n+1;++line;
+      |                         ^
+{SOURCE}/native/sim/ai_privacy.cpp: In function ‘void svut::ai_privacy::{anonymous}::diagnostic(const svut::ai_privacy::J&)’:
+{SOURCE}/native/sim/ai_privacy.cpp:105:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  105 |         if(!decimal(text(f.at("event_seq"),20))||f.at("event_seq")=="0")bad("invalid event sequence alias");for(auto k:{"epoch","tick","sim_time_fs","input_seq","beat","width"})nullable_decimal(f.at(k));alias(f.at("domain_alias"),'D');alias(f.at("channel_alias"),'C');alias(f.at("field_alias"),'F');unsigned width=0;if(!f.at("width").is_null()){auto w=text(f.at("width"),20);uint64_t n=0;std::from_chars(w.data(),w.data()+w.size(),n);if(n<1||n>16384)bad("diagnostic width outside bounds");width=unsigned(n);}
+      |         ^~
+{SOURCE}/native/sim/ai_privacy.cpp:105:109: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  105 |         if(!decimal(text(f.at("event_seq"),20))||f.at("event_seq")=="0")bad("invalid event sequence alias");for(auto k:{"epoch","tick","sim_time_fs","input_seq","beat","width"})nullable_decimal(f.at(k));alias(f.at("domain_alias"),'D');alias(f.at("channel_alias"),'C');alias(f.at("field_alias"),'F');unsigned width=0;if(!f.at("width").is_null()){auto w=text(f.at("width"),20);uint64_t n=0;std::from_chars(w.data(),w.data()+w.size(),n);if(n<1||n>16384)bad("diagnostic width outside bounds");width=unsigned(n);}
+      |                                                                                                             ^~~
+{SOURCE}/native/sim/ai_privacy.cpp: In function ‘svut::ai_privacy::{anonymous}::Prepared svut::ai_privacy::{anonymous}::prepare(const std::filesystem::__cxx11::path&, const std::filesystem::__cxx11::path&, const std::filesystem::__cxx11::path&)’:
+{SOURCE}/native/sim/ai_privacy.cpp:125:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  125 |     if(endpoints.empty()||models.empty()||scopes.empty())bad("empty explicit project allowlist");for(auto& e:endpoints)(void)ai_transport::endpoint(mode,e);
+      |     ^~
+{SOURCE}/native/sim/ai_privacy.cpp:125:98: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  125 |     if(endpoints.empty()||models.empty()||scopes.empty())bad("empty explicit project allowlist");for(auto& e:endpoints)(void)ai_transport::endpoint(mode,e);
+      |                                                                                                  ^~~
+{SOURCE}/native/sim/ai_privacy.cpp:127:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  127 |     for(auto& s:scopes)if(s!="note"&&s!="source"&&s!="diagnostic"&&s!="spec"&&s!="coverage")bad("unknown privacy scope");for(auto& id:source_ids)(void)source_row(doc,id);
+      |     ^~~
+{SOURCE}/native/sim/ai_privacy.cpp:127:122: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  127 |     for(auto& s:scopes)if(s!="note"&&s!="source"&&s!="diagnostic"&&s!="spec"&&s!="coverage")bad("unknown privacy scope");for(auto& id:source_ids)(void)source_row(doc,id);
+      |                                                                                                                          ^~~
+{SOURCE}/native/sim/ai_privacy.cpp: In function ‘svut::ai_privacy::J svut::ai_privacy::cancel(const std::filesystem::__cxx11::path&)’:
+{SOURCE}/native/sim/ai_privacy.cpp:233:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  233 |     if(!write_new(s.root/cancel_file,"cancel requested\n"))return error("cancellation already requested");return {{"status","CANCEL_REQUESTED"},{"network_attempted",nullptr},{"model_verified",false},{"notice","Already-sent bytes cannot be recalled; final local audit records actual state."}};
+      |     ^~
+{SOURCE}/native/sim/ai_privacy.cpp:233:107: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  233 |     if(!write_new(s.root/cancel_file,"cancel requested\n"))return error("cancellation already requested");return {{"status","CANCEL_REQUESTED"},{"network_attempted",nullptr},{"model_verified",false},{"notice","Already-sent bytes cannot be recalled; final local audit records actual state."}};
+      |                                                                                                           ^~~~~~
+{SOURCE}/native/sim/ai_privacy.cpp: In function ‘svut::ai_privacy::J svut::ai_privacy::verify(const std::filesystem::__cxx11::path&)’:
+{SOURCE}/native/sim/ai_privacy.cpp:236:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  236 |     if(!has_file(s.root/decision_file))return out;auto d=read_decision(s);if(!has_file(s.root/audit_file)){out["session_state"]=d.at("action")=="SEND"?"SENDING_OR_INTERRUPTED":"CANCELLED_UNRECORDED";out["network_attempted"]=nullptr;return out;}
+      |     ^~
+{SOURCE}/native/sim/ai_privacy.cpp:236:51: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  236 |     if(!has_file(s.root/decision_file))return out;auto d=read_decision(s);if(!has_file(s.root/audit_file)){out["session_state"]=d.at("action")=="SEND"?"SENDING_OR_INTERRUPTED":"CANCELLED_UNRECORDED";out["network_attempted"]=nullptr;return out;}
+      |                                                   ^~~~
+{SOURCE}/native/sim/ai_privacy.cpp: At global scope:
+{SOURCE}/native/sim/ai_privacy.cpp:53:3: warning: ‘svut::ai_privacy::S svut::ai_privacy::{anonymous}::lower(svut::ai_privacy::V)’ defined but not used [-Wunused-function]
+   53 | S lower(V s){S out(s);for(char& c:out)if(c>='A'&&c<='Z')c+=32;return out;}
+      |   ^~~~~
+[75/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/wave_jump.cpp.o
+{SOURCE}/native/sim/wave_jump.cpp: In function ‘bool svut::wave_jump::{anonymous}::unit(uint64_t)’:
+{SOURCE}/native/sim/wave_jump.cpp:47:5: warning: this ‘while’ clause does not guard... [-Wmisleading-indentation]
+   47 |     while(n>1&&n%10==0)n/=10;return n==1;
+      |     ^~~~~
+{SOURCE}/native/sim/wave_jump.cpp:47:30: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘while’
+   47 |     while(n>1&&n%10==0)n/=10;return n==1;
+      |                              ^~~~~~
+{SOURCE}/native/sim/wave_jump.cpp: In function ‘svut::wave_jump::{anonymous}::VcdHeader svut::wave_jump::{anonymous}::vcd_header(const std::filesystem::__cxx11::path&, const svut::events::Cancel&)’:
+{SOURCE}/native/sim/wave_jump.cpp:146:13: warning: this ‘while’ clause does not guard... [-Wmisleading-indentation]
+  146 |             while(t.token()!="$end")stop(cancel);continue;
+      |             ^~~~~
+{SOURCE}/native/sim/wave_jump.cpp:146:50: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘while’
+  146 |             while(t.token()!="$end")stop(cancel);continue;
+      |                                                  ^~~~~~~~
+{SOURCE}/native/sim/wave_jump.cpp:159:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  159 |             if(args.size()!=2||scopes.size()>=64)bad("VCD 层级不合法");scopes.push_back(args[1]);
+      |             ^~
+{SOURCE}/native/sim/wave_jump.cpp:159:72: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  159 |             if(args.size()!=2||scopes.size()>=64)bad("VCD 层级不合法");scopes.push_back(args[1]);
+      |                                                                        ^~~~~~
+{SOURCE}/native/sim/wave_jump.cpp:161:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  161 |             if(!args.empty()||scopes.empty())bad("VCD 层级不平衡");scopes.pop_back();
+      |             ^~
+{SOURCE}/native/sim/wave_jump.cpp:161:68: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  161 |             if(!args.empty()||scopes.empty())bad("VCD 层级不平衡");scopes.pop_back();
+      |                                                                    ^~~~~~
+{SOURCE}/native/sim/wave_jump.cpp:173:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  173 |             if(!args.empty()||!scopes.empty()||!result.precision||result.vars.empty())bad("VCD 声明不完整");return result;
+      |             ^~
+{SOURCE}/native/sim/wave_jump.cpp:173:109: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  173 |             if(!args.empty()||!scopes.empty()||!result.precision||result.vars.empty())bad("VCD 声明不完整");return result;
+      |                                                                                                             ^~~~~~
+{SOURCE}/native/sim/wave_jump.cpp: In function ‘std::string svut::wave_jump::{anonymous}::gtkwave_script(const svut::wave_jump::Location&, const std::string&)’:
+{SOURCE}/native/sim/wave_jump.cpp:222:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  222 |     for(const auto& signal:loc.hierarchy)s+=" "+tcl_utf8(signal);s+="]\n";
+      |     ^~~
+{SOURCE}/native/sim/wave_jump.cpp:222:66: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  222 |     for(const auto& signal:loc.hierarchy)s+=" "+tcl_utf8(signal);s+="]\n";
+      |                                                                  ^
+{SOURCE}/native/sim/wave_jump.cpp: In function ‘std::optional<long unsigned int> svut::wave_jump::exact_ticks(uint64_t, uint64_t, uint64_t)’:
+{SOURCE}/native/sim/wave_jump.cpp:309:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  309 |     if(!factor||fs%factor||fs/factor>max)return {};return fs/factor;
+      |     ^~
+{SOURCE}/native/sim/wave_jump.cpp:309:52: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  309 |     if(!factor||fs%factor||fs/factor>max)return {};return fs/factor;
+      |                                                    ^~~~~~
+[76/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/coverage_suggestions.cpp.o
+{SOURCE}/native/sim/coverage_suggestions.cpp: In member function ‘svut::ai_coverage::{anonymous}::J svut::ai_coverage::{anonymous}::Engine::native_view(const std::filesystem::__cxx11::path&, const std::filesystem::__cxx11::path&)’:
+{SOURCE}/native/sim/coverage_suggestions.cpp:152:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  152 |             if(w.view_sha!=hash)bad("original native source/proof changed during analysis");found=true;break;
+      |             ^~
+{SOURCE}/native/sim/coverage_suggestions.cpp:152:93: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  152 |             if(w.view_sha!=hash)bad("original native source/proof changed during analysis");found=true;break;
+      |                                                                                             ^~~~~
+[77/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/evidence_archive.cpp.o
+{SOURCE}/native/sim/evidence_archive.cpp: In function ‘bool svut::evidence_bundle::safe_name(V)’:
+{SOURCE}/native/sim/evidence_archive.cpp:50:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   50 |         if(n==V::npos)break;path.remove_prefix(n+1);
+      |         ^~
+{SOURCE}/native/sim/evidence_archive.cpp:50:29: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   50 |         if(n==V::npos)break;path.remove_prefix(n+1);
+      |                             ^~~~
+{SOURCE}/native/sim/evidence_archive.cpp: In function ‘void svut::evidence_bundle::write_zip(const std::filesystem::__cxx11::path&, const Images&)’:
+{SOURCE}/native/sim/evidence_archive.cpp:113:13: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  113 |             for(int i=0;i<4;++i)little(out,0,2);little(out,0,4);little(out,e.offset,4);out.write(e.name.data(),std::streamsize(e.name.size()));
+      |             ^~~
+{SOURCE}/native/sim/evidence_archive.cpp:113:49: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  113 |             for(int i=0;i<4;++i)little(out,0,2);little(out,0,4);little(out,e.offset,4);out.write(e.name.data(),std::streamsize(e.name.size()));
+      |                                                 ^~~~~~
+[78/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/cache.cpp.o
+[79/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/sequence_shrink.cpp.o
+{SOURCE}/native/sim/sequence_shrink.cpp: In function ‘std::string svut::sim::{anonymous}::read_small(const std::filesystem::__cxx11::path&, std::size_t)’:
+{SOURCE}/native/sim/sequence_shrink.cpp:35:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   35 |     if(s.bad()||result.size()>bound)bad("incomplete shrink input");return result;
+      |     ^~
+{SOURCE}/native/sim/sequence_shrink.cpp:35:68: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   35 |     if(s.bad()||result.size()>bound)bad("incomplete shrink input");return result;
+      |                                                                    ^~~~~~
+[80/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/ai_draft.cpp.o
+{SOURCE}/native/sim/ai_draft.cpp: In function ‘svut::ai_draft::{anonymous}::S svut::ai_draft::{anonymous}::read(const std::filesystem::__cxx11::path&, std::size_t)’:
+{SOURCE}/native/sim/ai_draft.cpp:52:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   52 |     if(f.bad()||!f.eof())bad("draft input read failed");return out;
+      |     ^~
+{SOURCE}/native/sim/ai_draft.cpp:52:57: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   52 |     if(f.bad()||!f.eof())bad("draft input read failed");return out;
+      |                                                         ^~~~~~
+{SOURCE}/native/sim/ai_draft.cpp: In function ‘bool svut::ai_draft::{anonymous}::token(V, V)’:
+{SOURCE}/native/sim/ai_draft.cpp:107:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  107 |         if((i==0||!sv::word(decl[i-1]))&&(e==decl.size()||!sv::word(decl[e])))return true;i=decl.find(t,i+1);
+      |         ^~
+{SOURCE}/native/sim/ai_draft.cpp:107:91: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  107 |         if((i==0||!sv::word(decl[i-1]))&&(e==decl.size()||!sv::word(decl[e])))return true;i=decl.find(t,i+1);
+      |                                                                                           ^
+{SOURCE}/native/sim/ai_draft.cpp: In function ‘const svut::ai_draft::{anonymous}::Pin& svut::ai_draft::{anonymous}::pin(const Context&, const J&)’:
+{SOURCE}/native/sim/ai_draft.cpp:139:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  139 |     if(!id.is_string())bad("stable port ID required");auto i=c.pins.find(id.get<S>());if(i==c.pins.end())bad("unknown stable port ID");return i->second;
+      |     ^~
+{SOURCE}/native/sim/ai_draft.cpp:139:55: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  139 |     if(!id.is_string())bad("stable port ID required");auto i=c.pins.find(id.get<S>());if(i==c.pins.end())bad("unknown stable port ID");return i->second;
+      |                                                       ^~~~
+{SOURCE}/native/sim/ai_draft.cpp: In function ‘svut::ai_draft::{anonymous}::S svut::ai_draft::{anonymous}::bits(const J&, unsigned int, bool)’:
+{SOURCE}/native/sim/ai_draft.cpp:149:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  149 |     if(!j.is_string())bad("exact bit string required");auto s=j.get<S>();
+      |     ^~
+{SOURCE}/native/sim/ai_draft.cpp:149:56: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  149 |     if(!j.is_string())bad("exact bit string required");auto s=j.get<S>();
+      |                                                        ^~~~
+{SOURCE}/native/sim/ai_draft.cpp: In function ‘svut::ai_draft::{anonymous}::Draft svut::ai_draft::{anonymous}::make_draft(const Context&, const J&)’:
+{SOURCE}/native/sim/ai_draft.cpp:179:15: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+  179 |         auto& p=pin(c,id);
+      |               ^
+{SOURCE}/native/sim/ai_draft.cpp:179:20: note: the temporary was destroyed at the end of the full expression ‘svut::ai_draft::{anonymous}::pin((* & c), nlohmann::json_abi_v3_12_0::basic_json<>((* & id)))’
+  179 |         auto& p=pin(c,id);
+      |                 ~~~^~~~~~
+{SOURCE}/native/sim/ai_draft.cpp: In function ‘svut::ai_draft::{anonymous}::S svut::ai_draft::{anonymous}::staged(svut::ProjectTree&, const S&)’:
+{SOURCE}/native/sim/ai_draft.cpp:347:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  347 |     if(!v||v->size()>artifact_limit)bad("missing or oversized reviewed generated candidate");return *v;
+      |     ^~
+{SOURCE}/native/sim/ai_draft.cpp:347:94: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  347 |     if(!v||v->size()>artifact_limit)bad("missing or oversized reviewed generated candidate");return *v;
+      |                                                                                              ^~~~~~
+{SOURCE}/native/sim/ai_draft.cpp: In function ‘svut::ai_draft::{anonymous}::J svut::ai_draft::{anonymous}::prepare(const std::filesystem::__cxx11::path&, const S&, const J&)’:
+{SOURCE}/native/sim/ai_draft.cpp:550:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  550 |     if(tools!=x.plan.at("tools"))bad("local validation tools differ from confirmed plan");verify_tools(tools);
+      |     ^~
+{SOURCE}/native/sim/ai_draft.cpp:550:91: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  550 |     if(tools!=x.plan.at("tools"))bad("local validation tools differ from confirmed plan");verify_tools(tools);
+      |                                                                                           ^~~~~~~~~~~~
+[81/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/scenario_run.cpp.o
+{SOURCE}/native/sim/scenario_run.cpp: In function ‘std::string svut::sim::{anonymous}::read(const std::filesystem::__cxx11::path&, std::size_t)’:
+{SOURCE}/native/sim/scenario_run.cpp:63:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   63 |     if(in.bad()||data.size()>max)bad("invalid audit receipt read");return data;
+      |     ^~
+{SOURCE}/native/sim/scenario_run.cpp:63:68: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   63 |     if(in.bad()||data.size()>max)bad("invalid audit receipt read");return data;
+      |                                                                    ^~~~~~
+{SOURCE}/native/sim/scenario_run.cpp: In function ‘std::string svut::sim::{anonymous}::request_mask(const J&)’:
+{SOURCE}/native/sim/scenario_run.cpp:76:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   76 |         if(bits[4*(n-1)+j])x|=1u<<j;result+="0123456789abcdef"[x];}
+      |         ^~
+{SOURCE}/native/sim/scenario_run.cpp:76:37: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   76 |         if(bits[4*(n-1)+j])x|=1u<<j;result+="0123456789abcdef"[x];}
+      |                                     ^~~~~~
+{SOURCE}/native/sim/scenario_run.cpp:75:66: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+   75 |     string result;for(unsigned n=(width+3)/4;n;n--){unsigned x=0;for(unsigned j=0;j<4&&4*(n-1)+j<width;++j)
+      |                                                                  ^~~
+{SOURCE}/native/sim/scenario_run.cpp:76:37: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   76 |         if(bits[4*(n-1)+j])x|=1u<<j;result+="0123456789abcdef"[x];}
+      |                                     ^~~~~~
+[82/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/scenario_event_receipt.cpp.o
+[83/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/coverage_capture.cpp.o
+{SOURCE}/native/sim/coverage_capture.cpp: In member function ‘void svut::coverage::{anonymous}::Analysis::internal(const svut::coverage::{anonymous}::J&)’:
+{SOURCE}/native/sim/coverage_capture.cpp:218:59: warning: missing initializer for member ‘svut::coverage::{anonymous}::Regulation::mask’ [-Wmissing-field-initializers]
+  218 |           !regs.emplace(Field{b,field},Regulation{state,{}}).second)bad("duplicate or unknown independent field registration");
+      |                                                           ^
+{SOURCE}/native/sim/coverage_capture.cpp: In member function ‘std::optional<svut::coverage::{anonymous}::Aggregate> svut::coverage::{anonymous}::Analysis::obligations(const svut::audit::Result&, std::set<svut::coverage::{anonymous}::Key>&, std::set<svut::coverage::{anonymous}::Key>&)’:
+{SOURCE}/native/sim/coverage_capture.cpp:287:11: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  287 |           if(!r.result.empty())bad("cancelled required field had a comparison");continue;
+      |           ^~
+{SOURCE}/native/sim/coverage_capture.cpp:287:81: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  287 |           if(!r.result.empty())bad("cancelled required field had a comparison");continue;
+      |                                                                                 ^~~~~~~~
+{SOURCE}/native/sim/coverage_capture.cpp:294:8: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  294 |        if(r.result=="UNKNOWN")++a.unknown;if(r.diff)++a.diff;
+      |        ^~
+{SOURCE}/native/sim/coverage_capture.cpp:294:43: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  294 |        if(r.result=="UNKNOWN")++a.unknown;if(r.diff)++a.diff;
+      |                                           ^~
+[84/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/golden_process.cpp.o
+[85/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/script_process.cpp.o
+{SOURCE}/native/sim/script_process.cpp: In member function ‘bool svut::script_golden::{anonymous}::Channel::drain(bool&)’:
+{SOURCE}/native/sim/script_process.cpp:153:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  153 |         if(eof)return false;std::array<char,65536> buffer{};
+      |         ^~
+{SOURCE}/native/sim/script_process.cpp:153:29: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  153 |         if(eof)return false;std::array<char,65536> buffer{};
+      |                             ^~~
+[86/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/coverage_gap.cpp.o
+{SOURCE}/native/sim/coverage_gap.cpp: In function ‘svut::coverage_gap::{anonymous}::U svut::coverage_gap::{anonymous}::decimal(V)’:
+{SOURCE}/native/sim/coverage_gap.cpp:39:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   39 |     if(text.empty()||r.ec!=std::errc{}||r.ptr!=text.data()+text.size())bad("invalid exact unsigned decimal");return n;}
+      |     ^~
+{SOURCE}/native/sim/coverage_gap.cpp:39:110: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   39 |     if(text.empty()||r.ec!=std::errc{}||r.ptr!=text.data()+text.size())bad("invalid exact unsigned decimal");return n;}
+      |                                                                                                              ^~~~~~
+{SOURCE}/native/sim/coverage_gap.cpp: In function ‘const svut::coverage_gap::{anonymous}::J& svut::coverage_gap::{anonymous}::bin(const J&, V)’:
+{SOURCE}/native/sim/coverage_gap.cpp:91:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   91 |     if(!found)bad("unknown original coverage point");return *found;
+      |     ^~
+{SOURCE}/native/sim/coverage_gap.cpp:91:54: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   91 |     if(!found)bad("unknown original coverage point");return *found;
+      |                                                      ^~~~~~
+{SOURCE}/native/sim/coverage_gap.cpp: In function ‘svut::coverage_gap::{anonymous}::J svut::coverage_gap::{anonymous}::functional_preview(const std::filesystem::__cxx11::path&, const J&)’:
+{SOURCE}/native/sim/coverage_gap.cpp:98:50: warning: suggest parentheses around ‘&&’ within ‘||’ [-Wparentheses]
+   98 |     if(!hex(q.expected_digest)||q.receipt.empty()&&q.proof_dir.empty())bad("actual original run proof and log digest required; diagnostic capture cannot authorize a gap draft");
+      |                                 ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~
+{SOURCE}/native/sim/coverage_gap.cpp: In function ‘svut::coverage_gap::{anonymous}::CodePoint svut::coverage_gap::{anonymous}::code_point(const std::filesystem::__cxx11::path&, const std::filesystem::__cxx11::path&, const J&)’:
+{SOURCE}/native/sim/coverage_gap.cpp:147:11: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  147 |           if(!found.is_null())bad("ambiguous code coverage point identity");foundLine=l;found=p;
+      |           ^~
+{SOURCE}/native/sim/coverage_gap.cpp:147:77: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  147 |           if(!found.is_null())bad("ambiguous code coverage point identity");foundLine=l;found=p;
+      |                                                                             ^~~~~~~~~
+[87/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/code_coverage.cpp.o
+{SOURCE}/native/sim/code_coverage.cpp: In function ‘std::string svut::code_coverage::{anonymous}::read(const std::filesystem::__cxx11::path&, uintmax_t)’:
+{SOURCE}/native/sim/code_coverage.cpp:37:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   37 |     if(f.bad()||s.size()>max)bad("incomplete or oversized file");return s;
+      |     ^~
+{SOURCE}/native/sim/code_coverage.cpp:37:66: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   37 |     if(f.bad()||s.size()>max)bad("incomplete or oversized file");return s;
+      |                                                                  ^~~~~~
+{SOURCE}/native/sim/code_coverage.cpp: In function ‘void svut::code_coverage::{anonymous}::keys(const J&, std::initializer_list<const char*>)’:
+{SOURCE}/native/sim/code_coverage.cpp:52:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   52 |     if(!j.is_object())bad("object required");std::set<string> names;for(auto k:allowed)names.insert(k);
+      |     ^~
+{SOURCE}/native/sim/code_coverage.cpp:52:46: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   52 |     if(!j.is_object())bad("object required");std::set<string> names;for(auto k:allowed)names.insert(k);
+      |                                              ^~~
+{SOURCE}/native/sim/code_coverage.cpp: In function ‘unsigned int svut::code_coverage::{anonymous}::lines_of(const std::string&)’:
+{SOURCE}/native/sim/code_coverage.cpp:86:74: warning: comparison of integer expressions of different signedness: ‘const long int’ and ‘const size_t’ {aka ‘const long unsigned int’} [-Wsign-compare]
+   86 |     const auto n=std::count(s.begin(),s.end(),'\n')+(s.back()!='\n');if(n>maxLine)bad("source line count bound");return static_cast<unsigned>(n);
+      |                                                                         ~^~~~~~~~
+{SOURCE}/native/sim/code_coverage.cpp: In function ‘svut::code_coverage::{anonymous}::Current svut::code_coverage::{anonymous}::current(const std::filesystem::__cxx11::path&, bool)’:
+{SOURCE}/native/sim/code_coverage.cpp:104:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  104 |             if(strict)throw;sha=nullptr;lineCount=0; // historical evidence stays visible, no current annotation
+      |             ^~
+{SOURCE}/native/sim/code_coverage.cpp:104:29: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  104 |             if(strict)throw;sha=nullptr;lineCount=0; // historical evidence stays visible, no current annotation
+      |                             ^~~
+{SOURCE}/native/sim/code_coverage.cpp: In function ‘const svut::code_coverage::{anonymous}::J* svut::code_coverage::{anonymous}::by_id(const J&, const std::string&)’:
+{SOURCE}/native/sim/code_coverage.cpp:157:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  157 |     for(const auto& r:manifest.at("sources"))if(r.at("source_id")==J(id))return &r;return nullptr;
+      |     ^~~
+{SOURCE}/native/sim/code_coverage.cpp:157:84: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  157 |     for(const auto& r:manifest.at("sources"))if(r.at("source_id")==J(id))return &r;return nullptr;
+      |                                                                                    ^~~~~~
+{SOURCE}/native/sim/code_coverage.cpp: In function ‘svut::code_coverage::{anonymous}::Parsed svut::code_coverage::{anonymous}::parse_lcov(const std::string&, const J&)’:
+{SOURCE}/native/sim/code_coverage.cpp:231:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  231 |         if(l.ends_with('\r'))l.pop_back();if(l.empty())continue;
+      |         ^~
+{SOURCE}/native/sim/code_coverage.cpp:231:43: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  231 |         if(l.ends_with('\r'))l.pop_back();if(l.empty())continue;
+      |                                           ^~
+{SOURCE}/native/sim/code_coverage.cpp:252:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  252 |             if(fields.size()==3)p["reported_checksum"]=string(fields[2]);p["reported_test_name"]=run;out.add(std::move(p));
+      |             ^~
+{SOURCE}/native/sim/code_coverage.cpp:252:74: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  252 |             if(fields.size()==3)p["reported_checksum"]=string(fields[2]);p["reported_test_name"]=run;out.add(std::move(p));
+      |                                                                          ^
+{SOURCE}/native/sim/code_coverage.cpp: In function ‘std::string svut::code_coverage::{anonymous}::unescape(svut::sv::View)’:
+{SOURCE}/native/sim/code_coverage.cpp:314:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  314 |         if(static_cast<unsigned char>(c)<32||c==127)bad("invalid control byte in native coverage field");s+=c;
+      |         ^~
+{SOURCE}/native/sim/code_coverage.cpp:314:106: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  314 |         if(static_cast<unsigned char>(c)<32||c==127)bad("invalid control byte in native coverage field");s+=c;
+      |                                                                                                          ^
+{SOURCE}/native/sim/code_coverage.cpp:316:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  316 |     if(s.size()>8192)bad("native coverage field limit");sv::check_utf8(s,"Verilator coverage field");return s;
+      |     ^~
+{SOURCE}/native/sim/code_coverage.cpp:316:57: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  316 |     if(s.size()>8192)bad("native coverage field limit");sv::check_utf8(s,"Verilator coverage field");return s;
+      |                                                         ^~
+{SOURCE}/native/sim/code_coverage.cpp: In function ‘svut::code_coverage::{anonymous}::Parsed svut::code_coverage::{anonymous}::parse_native(const std::string&, const J&)’:
+{SOURCE}/native/sim/code_coverage.cpp:322:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  322 |         if(l.ends_with('\r'))l.pop_back();if(l.empty())continue;
+      |         ^~
+{SOURCE}/native/sim/code_coverage.cpp:322:43: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  322 |         if(l.ends_with('\r'))l.pop_back();if(l.empty())continue;
+      |                                           ^~
+{SOURCE}/native/sim/code_coverage.cpp:326:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  326 |         if(body.empty()||body.front()!=1)bad("malformed native coverage fields");body.remove_prefix(1);
+      |         ^~
+{SOURCE}/native/sim/code_coverage.cpp:326:82: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  326 |         if(body.empty()||body.front()!=1)bad("malformed native coverage fields");body.remove_prefix(1);
+      |                                                                                  ^~~~
+{SOURCE}/native/sim/code_coverage.cpp:331:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  331 |             if(fields.contains(key))bad("duplicate native coverage key");fields[key]=value;
+      |             ^~
+{SOURCE}/native/sim/code_coverage.cpp:331:74: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  331 |             if(fields.contains(key))bad("duplicate native coverage key");fields[key]=value;
+      |                                                                          ^~~~~~
+{SOURCE}/native/sim/code_coverage.cpp:374:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  374 |     if(out.points.empty())out.diag("no native code coverage point records");return out;
+      |     ^~
+{SOURCE}/native/sim/code_coverage.cpp:374:77: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  374 |     if(out.points.empty())out.diag("no native code coverage point records");return out;
+      |                                                                             ^~~~~~
+{SOURCE}/native/sim/code_coverage.cpp: In function ‘svut::code_coverage::{anonymous}::J svut::code_coverage::{anonymous}::view(const Current&, const J&)’:
+{SOURCE}/native/sim/code_coverage.cpp:533:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  533 |             if(p.contains("transition"))brief["transition"]=p.at("transition");r["points"].push_back(std::move(brief));
+      |             ^~
+{SOURCE}/native/sim/code_coverage.cpp:533:80: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  533 |             if(p.contains("transition"))brief["transition"]=p.at("transition");r["points"].push_back(std::move(brief));
+      |                                                                                ^
+{SOURCE}/native/sim/code_coverage.cpp: In function ‘svut::code_coverage::{anonymous}::J svut::code_coverage::{anonymous}::tool_environment()’:
+{SOURCE}/native/sim/code_coverage.cpp:584:23: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  584 |     J env=J::object();for(auto key:{"PATH","VERILATOR_ROOT","VERILATOR_BIN","VERILATOR_COVERAGE_BIN","VERILATOR_FLAGS",
+      |                       ^~~
+{SOURCE}/native/sim/code_coverage.cpp:586:49: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  586 |         env[key]=sha256(environment_value(key));return env;
+      |                                                 ^~~~~~
+{SOURCE}/native/sim/code_coverage.cpp: In function ‘std::map<std::__cxx11::basic_string<char>, std::__cxx11::basic_string<char> > svut::code_coverage::{anonymous}::options(const svut::sim::Args&, size_t, std::initializer_list<const char*>, std::initializer_list<const char*>)’:
+{SOURCE}/native/sim/code_coverage.cpp:779:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  779 |     for(auto k:required)if(!opts.contains(k))bad(string("missing option ")+k);return opts;
+      |     ^~~
+{SOURCE}/native/sim/code_coverage.cpp:779:79: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  779 |     for(auto k:required)if(!opts.contains(k))bad(string("missing option ")+k);return opts;
+      |                                                                               ^~~~~~
+[88/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/event_values.cpp.o
+[89/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/parameter_sweep.cpp.o
+{SOURCE}/native/sim/parameter_sweep.cpp: In function ‘std::string svut::sweep::{anonymous}::read(const std::filesystem::__cxx11::path&, uintmax_t)’:
+{SOURCE}/native/sim/parameter_sweep.cpp:53:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   53 |     if(f.bad()||s.size()>cap)bad("incomplete read");return s;
+      |     ^~
+{SOURCE}/native/sim/parameter_sweep.cpp:53:53: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   53 |     if(f.bad()||s.size()>cap)bad("incomplete read");return s;
+      |                                                     ^~~~~~
+{SOURCE}/native/sim/parameter_sweep.cpp: In function ‘void svut::sweep::{anonymous}::keys(const J&, std::initializer_list<const char*>)’:
+{SOURCE}/native/sim/parameter_sweep.cpp:72:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   72 |     if(!j.is_object())bad("object required");std::set<string> names;for(auto k:allowed)names.insert(k);
+      |     ^~
+{SOURCE}/native/sim/parameter_sweep.cpp:72:46: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   72 |     if(!j.is_object())bad("object required");std::set<string> names;for(auto k:allowed)names.insert(k);
+      |                                              ^~~
+{SOURCE}/native/sim/parameter_sweep.cpp: In function ‘bool svut::sweep::{anonymous}::run_active(const std::filesystem::__cxx11::path&)’:
+{SOURCE}/native/sim/parameter_sweep.cpp:199:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  199 |     if(!rc)flock(f,LOCK_UN);close(f);
+      |     ^~
+{SOURCE}/native/sim/parameter_sweep.cpp:199:29: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  199 |     if(!rc)flock(f,LOCK_UN);close(f);
+      |                             ^~~~~
+{SOURCE}/native/sim/parameter_sweep.cpp: In function ‘svut::sweep::{anonymous}::Pins svut::sweep::{anonymous}::pins(const J&)’:
+{SOURCE}/native/sim/parameter_sweep.cpp:295:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  295 |     if(result.data.empty())bad("empty physical pin set");return result;
+      |     ^~
+{SOURCE}/native/sim/parameter_sweep.cpp:295:58: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  295 |     if(result.data.empty())bad("empty physical pin set");return result;
+      |                                                          ^~~~~~
+{SOURCE}/native/sim/parameter_sweep.cpp: In function ‘svut::sweep::{anonymous}::Rows svut::sweep::{anonymous}::rows(const J&, const Pins&, uint64_t, const J&)’:
+{SOURCE}/native/sim/parameter_sweep.cpp:335:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  335 |     if(!out.checks)bad("at least one independently expected physical output required");return out;
+      |     ^~
+{SOURCE}/native/sim/parameter_sweep.cpp:335:88: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  335 |     if(!out.checks)bad("at least one independently expected physical output required");return out;
+      |                                                                                        ^~~~~~
+{SOURCE}/native/sim/parameter_sweep.cpp: In function ‘std::string svut::sweep::{anonymous}::harness(const J&, const Pins&)’:
+{SOURCE}/native/sim/parameter_sweep.cpp:343:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  343 |         if(!a.input)s+="reg ["+std::to_string(a.width-1)+":0] expected_"+a.name+", mask_"+a.name+";\n";++total;}
+      |         ^~
+{SOURCE}/native/sim/parameter_sweep.cpp:343:104: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  343 |         if(!a.input)s+="reg ["+std::to_string(a.width-1)+":0] expected_"+a.name+", mask_"+a.name+";\n";++total;}
+      |                                                                                                        ^~
+{SOURCE}/native/sim/parameter_sweep.cpp:347:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  347 |     for(const auto& a:p.data)s+=" ,."+a.name+"(p_"+a.name+")";s+=");\n";
+      |     ^~~
+{SOURCE}/native/sim/parameter_sweep.cpp:347:63: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  347 |     for(const auto& a:p.data)s+=" ,."+a.name+"(p_"+a.name+")";s+=");\n";
+      |                                                               ^
+{SOURCE}/native/sim/parameter_sweep.cpp: In function ‘svut::sweep::{anonymous}::J svut::sweep::{anonymous}::descriptors(const J&, const J&)’:
+{SOURCE}/native/sim/parameter_sweep.cpp:369:21: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+  369 |         const auto& port=named(doc.at("ports"),b.at("port").get<string>());
+      |                     ^~~~
+{SOURCE}/native/sim/parameter_sweep.cpp:369:31: note: the temporary was destroyed at the end of the full expression ‘svut::sweep::{anonymous}::named((* &(& doc)->nlohmann::json_abi_v3_12_0::basic_json<>::at<const char (&)[6]>("ports")), nlohmann::json_abi_v3_12_0::basic_json<ObjectType, ArrayType, StringType, BooleanType, NumberIntegerType, NumberUnsignedType, NumberFloatType, AllocatorType, JSONSerializer, BinaryType, CustomBaseClass>::get() const [with ValueTypeCV = std::__cxx11::basic_string<char>; ValueType = std::__cxx11::basic_string<char>; ObjectType = std::map; ArrayType = std::vector; StringType = std::__cxx11::basic_string<char>; BooleanType = bool; NumberIntegerType = long int; NumberUnsignedType = long unsigned int; NumberFloatType = double; AllocatorType = std::allocator; JSONSerializer = nlohmann::json_abi_v3_12_0::adl_serializer; BinaryType = std::vector<unsigned char>; CustomBaseClass = void; decltype (declval<const basic_json_t&>().get_impl<ValueType>(nlohmann::json_abi_v3_12_0::detail::priority_tag<4>{})) = std::__cxx11::basic_string<char>; basic_json_t = nlohmann::json_abi_v3_12_0::basic_json<>]())’
+  369 |         const auto& port=named(doc.at("ports"),b.at("port").get<string>());
+      |                          ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+{SOURCE}/native/sim/parameter_sweep.cpp: In function ‘svut::sweep::{anonymous}::J svut::sweep::{anonymous}::expected_checks(const J&, const std::string&, const std::string&, int)’:
+{SOURCE}/native/sim/parameter_sweep.cpp:381:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  381 |             if(begin||end||line!="[SVUT_E07_BEGIN_V1] RUN="+run+" ROWS="+std::to_string(i))bad("invalid or duplicate physical start receipt");begin=true;
+      |             ^~
+{SOURCE}/native/sim/parameter_sweep.cpp:381:143: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  381 |             if(begin||end||line!="[SVUT_E07_BEGIN_V1] RUN="+run+" ROWS="+std::to_string(i))bad("invalid or duplicate physical start receipt");begin=true;
+      |                                                                                                                                               ^~~~~
+{SOURCE}/native/sim/parameter_sweep.cpp:395:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  395 |             if(!begin||end||line!="[SVUT_E07_END_V1] RUN="+run+" ROWS="+std::to_string(i)+" CHECKED="+std::to_string(checked)+" DIFF="+std::to_string(diff))
+      |             ^~
+{SOURCE}/native/sim/parameter_sweep.cpp:396:95: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  396 |                 bad("physical terminal receipt diverges from independently checked evidence");end=true;
+      |                                                                                               ^~~
+{SOURCE}/native/sim/parameter_sweep.cpp: In function ‘svut::sweep::{anonymous}::J svut::sweep::{anonymous}::artifact_inventory(const std::filesystem::__cxx11::path&)’:
+{SOURCE}/native/sim/parameter_sweep.cpp:422:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  422 |         if(e.is_symlink())bad("symbolic link in task evidence");if(!e.is_regular_file())continue;
+      |         ^~
+{SOURCE}/native/sim/parameter_sweep.cpp:422:65: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  422 |         if(e.is_symlink())bad("symbolic link in task evidence");if(!e.is_regular_file())continue;
+      |                                                                 ^~
+{SOURCE}/native/sim/parameter_sweep.cpp: In function ‘svut::sweep::{anonymous}::J svut::sweep::{anonymous}::formal_vectors(const std::filesystem::__cxx11::path&, const std::filesystem::__cxx11::path&, const J&, const std::string&)’:
+{SOURCE}/native/sim/parameter_sweep.cpp:513:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  513 |         if(port.empty())bad("unknown golden field");auto w=port.at("width").get<unsigned>();
+      |         ^~
+{SOURCE}/native/sim/parameter_sweep.cpp:513:53: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  513 |         if(port.empty())bad("unknown golden field");auto w=port.at("width").get<unsigned>();
+      |                                                     ^~~~
+{SOURCE}/native/sim/parameter_sweep.cpp: In member function ‘void svut::sweep::{anonymous}::Execution::run_group(const svut::sweep::{anonymous}::J&)’:
+{SOURCE}/native/sim/parameter_sweep.cpp:650:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  650 |             if(reserved)release(reserved);publish_result(attempt,p,task,std::move(result));
+      |             ^~
+{SOURCE}/native/sim/parameter_sweep.cpp:650:43: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  650 |             if(reserved)release(reserved);publish_result(attempt,p,task,std::move(result));
+      |                                           ^~~~~~~~~~~~~~
+{SOURCE}/native/sim/parameter_sweep.cpp: In function ‘svut::sweep::Json svut::sweep::{anonymous}::status_impl(const std::filesystem::__cxx11::path&, bool)’:
+{SOURCE}/native/sim/parameter_sweep.cpp:740:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  740 |         if(!summary.contains(state))bad("invalid task state");summary[state]=summary[state].get<unsigned>()+1;
+      |         ^~
+{SOURCE}/native/sim/parameter_sweep.cpp:740:63: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  740 |         if(!summary.contains(state))bad("invalid task state");summary[state]=summary[state].get<unsigned>()+1;
+      |                                                               ^~~~~~~
+{SOURCE}/native/sim/parameter_sweep.cpp: In function ‘int svut::sweep::cli(const svut::sim::Args&)’:
+{SOURCE}/native/sim/parameter_sweep.cpp:795:33: warning: missing initializer for member ‘svut::sweep::{anonymous}::Execution::resources’ [-Wmissing-field-initializers]
+  795 |     Execution exec{session,p,run};std::atomic<size_t> next=0;std::mutex failures;std::vector<string> errors;
+      |                                 ^
+{SOURCE}/native/sim/parameter_sweep.cpp:799:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  799 |     for(unsigned i=0;i<jobs;++i)pool.emplace_back(worker);for(auto& t:pool)t.join();
+      |     ^~~
+{SOURCE}/native/sim/parameter_sweep.cpp:799:59: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  799 |     for(unsigned i=0;i<jobs;++i)pool.emplace_back(worker);for(auto& t:pool)t.join();
+      |                                                           ^~~
+[90/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/golden_vectors.cpp.o
+{SOURCE}/native/sim/golden_vectors.cpp: In function ‘const svut::golden::{anonymous}::J& svut::golden::{anonymous}::port_for(const J&, const std::string&)’:
+{SOURCE}/native/sim/golden_vectors.cpp:52:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+   52 |     for(const auto& p:ports)if(p.at("field")==J(name))return p;bad("unknown or unsupported canonical output field "+name);
+      |     ^~~
+{SOURCE}/native/sim/golden_vectors.cpp:52:64: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   52 |     for(const auto& p:ports)if(p.at("field")==J(name))return p;bad("unknown or unsupported canonical output field "+name);
+      |                                                                ^~~
+{SOURCE}/native/sim/golden_vectors.cpp: In function ‘std::string svut::golden::{anonymous}::decode_reason(const std::string&)’:
+{SOURCE}/native/sim/golden_vectors.cpp:75:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   75 |         if(a==string_view::npos||b==string_view::npos)bad("invalid runtime waiver hex");out+=static_cast<char>(a*16+b);
+      |         ^~
+{SOURCE}/native/sim/golden_vectors.cpp:75:89: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   75 |         if(a==string_view::npos||b==string_view::npos)bad("invalid runtime waiver hex");out+=static_cast<char>(a*16+b);
+      |                                                                                         ^~~
+{SOURCE}/native/sim/golden_vectors.cpp: In function ‘svut::golden::CaptureResult svut::golden::compare_capture(const Vectors&, std::istream&, const std::optional<RunIdentity>&, const std::optional<std::__cxx11::basic_string<char> >&, bool, const std::optional<std::__cxx11::basic_string<char> >&)’:
+{SOURCE}/native/sim/golden_vectors.cpp:373:17: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  373 |                 if(!comparison.details.empty())sample["numeric_details"]=comparison.details;report["samples"].push_back(std::move(sample));
+      |                 ^~
+{SOURCE}/native/sim/golden_vectors.cpp:373:93: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  373 |                 if(!comparison.details.empty())sample["numeric_details"]=comparison.details;report["samples"].push_back(std::move(sample));
+      |                                                                                             ^~~~~~
+[91/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/evidence_bundle.cpp.o
+{SOURCE}/native/sim/evidence_bundle.cpp: In function ‘bool svut::evidence_bundle::{anonymous}::macro(svut::evidence_bundle::V)’:
+{SOURCE}/native/sim/evidence_bundle.cpp:85:27: warning: suggest parentheses around ‘&&’ within ‘||’ [-Wparentheses]
+   85 |     return (v.front()>='0'&&v.front()<='9'||v.front()=='-'||v.front()=='+'||v.front()=='\'')&&v.find_first_not_of(allowed)==V::npos;
+      |             ~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~
+{SOURCE}/native/sim/evidence_bundle.cpp: In function ‘std::filesystem::__cxx11::path svut::evidence_bundle::{anonymous}::common_root(const std::vector<std::filesystem::__cxx11::path>&)’:
+{SOURCE}/native/sim/evidence_bundle.cpp:270:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  270 |     if(base==base.root_path())return {};return base;
+      |     ^~
+{SOURCE}/native/sim/evidence_bundle.cpp:270:41: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  270 |     if(base==base.root_path())return {};return base;
+      |                                         ^~~~~~
+{SOURCE}/native/sim/evidence_bundle.cpp: In function ‘std::string svut::evidence_bundle::{anonymous}::rewrite_rtl(const Prepared&, svut::evidence_bundle::V)’:
+{SOURCE}/native/sim/evidence_bundle.cpp:291:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  291 |             if(!macro(V(w).substr(8)))bad("private or unsupported compile macro");out+=w+"\n";
+      |             ^~
+{SOURCE}/native/sim/evidence_bundle.cpp:291:83: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  291 |             if(!macro(V(w).substr(8)))bad("private or unsupported compile macro");out+=w+"\n";
+      |                                                                                   ^~~
+{SOURCE}/native/sim/evidence_bundle.cpp: In function ‘svut::evidence_bundle::Json svut::evidence_bundle::verify(const std::filesystem::__cxx11::path&)’:
+{SOURCE}/native/sim/evidence_bundle.cpp:660:17: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  660 |                 if(it->is_directory())it.disable_recursion_pending();extra.push_back(safe_name(n)?n:"[unsafe path]");
+      |                 ^~
+{SOURCE}/native/sim/evidence_bundle.cpp:660:70: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  660 |                 if(it->is_directory())it.disable_recursion_pending();extra.push_back(safe_name(n)?n:"[unsafe path]");
+      |                                                                      ^~~~~
+[92/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/coverage_merge.cpp.o
+{SOURCE}/native/sim/coverage_merge.cpp: In function ‘svut::coverage_merge::{anonymous}::J svut::coverage_merge::{anonymous}::first_choice(const J&, const J&)’:
+{SOURCE}/native/sim/coverage_merge.cpp:365:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  365 |     if(proposed.is_null())return old;if(old.is_null())return proposed;
+      |     ^~
+{SOURCE}/native/sim/coverage_merge.cpp:365:38: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  365 |     if(proposed.is_null())return old;if(old.is_null())return proposed;
+      |                                      ^~
+{SOURCE}/native/sim/coverage_merge.cpp: In function ‘svut::coverage_merge::{anonymous}::J svut::coverage_merge::{anonymous}::group_summary(const J&, const std::vector<nlohmann::json_abi_v3_12_0::basic_json<>, std::allocator<nlohmann::json_abi_v3_12_0::basic_json<> > >&, bool)’:
+{SOURCE}/native/sim/coverage_merge.cpp:439:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  439 |             if(p.at("stimulated").at("covered")==true)++stim;if(p.at("verified").at("covered")==true)++ver;
+      |             ^~
+{SOURCE}/native/sim/coverage_merge.cpp:439:62: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  439 |             if(p.at("stimulated").at("covered")==true)++stim;if(p.at("verified").at("covered")==true)++ver;
+      |                                                              ^~
+[93/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/fixed_point_cli.cpp.o
+[94/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/table_check.cpp.o
+[95/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/script_golden.cpp.o
+{SOURCE}/native/sim/script_golden.cpp: In function ‘svut::script_golden::{anonymous}::J svut::script_golden::{anonymous}::report(const std::string&, const std::string&)’:
+{SOURCE}/native/sim/script_golden.cpp:89:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   89 |     if(!reason.empty())j["error"]=reason;return j;
+      |     ^~
+{SOURCE}/native/sim/script_golden.cpp:89:42: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   89 |     if(!reason.empty())j["error"]=reason;return j;
+      |                                          ^~~~~~
+{SOURCE}/native/sim/script_golden.cpp: In function ‘svut::script_golden::{anonymous}::J svut::script_golden::{anonymous}::command_generate(const svut::sim::Args&)’:
+{SOURCE}/native/sim/script_golden.cpp:384:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  384 |         if(absent(session.at("input-result.json")))save(session.at("input-result.json"),result);return result;
+      |         ^~
+{SOURCE}/native/sim/script_golden.cpp:384:97: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  384 |         if(absent(session.at("input-result.json")))save(session.at("input-result.json"),result);return result;
+      |                                                                                                 ^~~~~~
+[96/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/report.cpp.o
+[97/160] Building CXX object CMakeFiles/svut_desktop_resources_1.dir/.qt/rcc/qrc_studio_icons_init.cpp.o
+[98/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/bitfield.cpp.o
+{SOURCE}/native/sim/bitfield.cpp: In member function ‘svut::bitfield::{anonymous}::Parser::Num svut::bitfield::{anonymous}::Parser::primary()’:
+{SOURCE}/native/sim/bitfield.cpp:171:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  171 |             if(negative)value.value=bounded(-value.value);return value;
+      |             ^~
+{SOURCE}/native/sim/bitfield.cpp:171:59: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  171 |             if(negative)value.value=bounded(-value.value);return value;
+      |                                                           ^~~~~~
+{SOURCE}/native/sim/bitfield.cpp: In lambda function:
+{SOURCE}/native/sim/bitfield.cpp:410:17: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  410 |                 if(!v)return {};if(v->size()!=d.width)invalid("original evidence width mismatch");
+      |                 ^~
+{SOURCE}/native/sim/bitfield.cpp:410:33: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  410 |                 if(!v)return {};if(v->size()!=d.width)invalid("original evidence width mismatch");
+      |                                 ^~
+[99/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/blueprint.cpp.o
+[100/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/blueprint_profiles.cpp.o
+[101/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/manifest.cpp.o
+[102/160] Building CXX object CMakeFiles/svut.dir/native/cli/main.cpp.o
+[103/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/backend.cpp.o
+[104/160] Building CXX object CMakeFiles/svut_sim.dir/native/sim/triage.cpp.o
+[105/160] Linking CXX static library libsvut_sim.a
+[106/160] Running rcc for resource studio_icons
+[107/160] Linking CXX executable svut
+[108/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/blueprint_panel.cpp.o
+[109/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/task_workspace.cpp.o
+[110/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/workspace.cpp.o
+[111/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/group_review.cpp.o
+[112/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/projects.cpp.o
+[113/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/hot_reverify.cpp.o
+[114/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/pages/conditions.cpp.o
+[115/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/validation_tools_panel.cpp.o
+[116/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/studio.cpp.o
+[117/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/rm_completion.cpp.o
+[118/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/pages/stimulus.cpp.o
+[119/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/editor.cpp.o
+[120/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/project_io.cpp.o
+[121/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/event_evidence.cpp.o
+{SOURCE}/native/gui/event_evidence.cpp: In lambda function:
+{SOURCE}/native/gui/event_evidence.cpp:172:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  172 |             if(request!=generation)return;stop();clearData();updateActions();
+      |             ^~
+{SOURCE}/native/gui/event_evidence.cpp:172:43: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  172 |             if(request!=generation)return;stop();clearData();updateActions();
+      |                                           ^~~~
+[122/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/evidence_bundle_panel.cpp.o
+{SOURCE}/native/gui/evidence_bundle_panel.cpp: In lambda function:
+{SOURCE}/native/gui/evidence_bundle_panel.cpp:131:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  131 |             if(epoch!=generation)return;busy=false;
+      |             ^~
+{SOURCE}/native/gui/evidence_bundle_panel.cpp:131:41: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  131 |             if(epoch!=generation)return;busy=false;
+      |                                         ^~~~
+[123/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/review.cpp.o
+[124/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/case_form.cpp.o
+[125/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/scenario_coverage_panel.cpp.o
+{SOURCE}/native/gui/scenario_coverage_panel.cpp: In member function ‘void svut::desktop::ScenarioCoveragePanel::Impl::setScope(Scope)’:
+{SOURCE}/native/gui/scenario_coverage_panel.cpp:236:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  236 |         if(process&&action==Action::Analysis)cancelRead();scope=std::move(wanted);clearEvidence();
+      |         ^~
+{SOURCE}/native/gui/scenario_coverage_panel.cpp:236:59: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  236 |         if(process&&action==Action::Analysis)cancelRead();scope=std::move(wanted);clearEvidence();
+      |                                                           ^~~~~
+{SOURCE}/native/gui/scenario_coverage_panel.cpp: In member function ‘void svut::desktop::ScenarioCoveragePanel::Impl::startAnalysis()’:
+{SOURCE}/native/gui/scenario_coverage_panel.cpp:258:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  258 |         if(process||!analysisReady())return;clearEvidence();
+      |         ^~
+{SOURCE}/native/gui/scenario_coverage_panel.cpp:258:45: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  258 |         if(process||!analysisReady())return;clearEvidence();
+      |                                             ^~~~~~~~~~~~~
+{SOURCE}/native/gui/scenario_coverage_panel.cpp: In member function ‘svut::desktop::{anonymous}::J svut::desktop::ScenarioCoveragePanel::Impl::currentDoc() const’:
+{SOURCE}/native/gui/scenario_coverage_panel.cpp:295:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  295 |         if(!j.is_object()||!j.at("ports").is_array())throw std::runtime_error("invalid IR");return j;
+      |         ^~
+{SOURCE}/native/gui/scenario_coverage_panel.cpp:295:93: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  295 |         if(!j.is_object()||!j.at("ports").is_array())throw std::runtime_error("invalid IR");return j;
+      |                                                                                             ^~~~~~
+{SOURCE}/native/gui/scenario_coverage_panel.cpp: In member function ‘void svut::desktop::ScenarioCoveragePanel::Impl::loadPlan()’:
+{SOURCE}/native/gui/scenario_coverage_panel.cpp:316:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  316 |         if(!configReady()||process)return;invalidatePlan("读取当前权威定义；旧审阅已失效。");
+      |         ^~
+{SOURCE}/native/gui/scenario_coverage_panel.cpp:316:43: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  316 |         if(!configReady()||process)return;invalidatePlan("读取当前权威定义；旧审阅已失效。");
+      |                                           ^~~~~~~~~~~~~~
+{SOURCE}/native/gui/scenario_coverage_panel.cpp: In member function ‘void svut::desktop::ScenarioCoveragePanel::Impl::startPreview()’:
+{SOURCE}/native/gui/scenario_coverage_panel.cpp:352:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  352 |         if(process||!configReady())return;invalidatePlan("正在计算真实受管源文件差异（只读）…");
+      |         ^~
+{SOURCE}/native/gui/scenario_coverage_panel.cpp:352:43: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  352 |         if(process||!configReady())return;invalidatePlan("正在计算真实受管源文件差异（只读）…");
+      |                                           ^~~~~~~~~~~~~~
+{SOURCE}/native/gui/scenario_coverage_panel.cpp: In lambda function:
+{SOURCE}/native/gui/scenario_coverage_panel.cpp:404:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  404 |             if(applied)clearEvidence();if(wasWriting&&busyHandler)busyHandler(false);if(applied&&reloadHandler)reloadHandler();sync();
+      |             ^~
+{SOURCE}/native/gui/scenario_coverage_panel.cpp:404:40: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  404 |             if(applied)clearEvidence();if(wasWriting&&busyHandler)busyHandler(false);if(applied&&reloadHandler)reloadHandler();sync();
+      |                                        ^~
+{SOURCE}/native/gui/scenario_coverage_panel.cpp: In member function ‘void svut::desktop::ScenarioCoveragePanel::setContext(const QString&, const QString&, const QString&, const QString&, const QString&, const QString&, const QStringList&, const QString&)’:
+{SOURCE}/native/gui/scenario_coverage_panel.cpp:417:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  417 |     if(d->project!=project||d->cli!=cli)d->bindProject(project,cli,false,false,false);d->setScope({log,run,task,sha,seed,proof});
+      |     ^~
+{SOURCE}/native/gui/scenario_coverage_panel.cpp:417:87: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  417 |     if(d->project!=project||d->cli!=cli)d->bindProject(project,cli,false,false,false);d->setScope({log,run,task,sha,seed,proof});
+      |                                                                                       ^
+[126/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/coverage_merge_panel.cpp.o
+{SOURCE}/native/gui/coverage_merge_panel.cpp: In function ‘QString svut::desktop::{anonymous}::statusName(const QString&)’:
+{SOURCE}/native/gui/coverage_merge_panel.cpp:47:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   47 |     if(s=="COMPLETE")return "实际证据完整";if(s=="FAILED"||s=="FAIL")return "失败";
+      |     ^~
+{SOURCE}/native/gui/coverage_merge_panel.cpp:47:44: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   47 |     if(s=="COMPLETE")return "实际证据完整";if(s=="FAILED"||s=="FAIL")return "失败";
+      |                                            ^~
+{SOURCE}/native/gui/coverage_merge_panel.cpp:48:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   48 |     if(s=="SMOKE_PASS")return "冒烟通过";if(s=="COMPILE_ERROR")return "编译失败";
+      |     ^~
+{SOURCE}/native/gui/coverage_merge_panel.cpp:48:42: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   48 |     if(s=="SMOKE_PASS")return "冒烟通过";if(s=="COMPILE_ERROR")return "编译失败";
+      |                                          ^~
+{SOURCE}/native/gui/coverage_merge_panel.cpp:49:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   49 |     if(s=="FILTERED")return "已过滤";if(s=="CANCELLED")return "已取消";
+      |     ^~
+{SOURCE}/native/gui/coverage_merge_panel.cpp:49:38: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   49 |     if(s=="FILTERED")return "已过滤";if(s=="CANCELLED")return "已取消";
+      |                                      ^~
+{SOURCE}/native/gui/coverage_merge_panel.cpp:50:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   50 |     if(s=="PENDING")return "待运行";if(s=="TIMEOUT")return "超时";
+      |     ^~
+{SOURCE}/native/gui/coverage_merge_panel.cpp:50:37: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   50 |     if(s=="PENDING")return "待运行";if(s=="TIMEOUT")return "超时";
+      |                                     ^~
+{SOURCE}/native/gui/coverage_merge_panel.cpp:51:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   51 |     if(s=="INVALID")return "证据无效";if(s=="UNVERIFIED_SESSION_END")return "缺少运行终结";
+      |     ^~
+{SOURCE}/native/gui/coverage_merge_panel.cpp:51:39: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   51 |     if(s=="INVALID")return "证据无效";if(s=="UNVERIFIED_SESSION_END")return "缺少运行终结";
+      |                                       ^~
+{SOURCE}/native/gui/coverage_merge_panel.cpp:52:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   52 |     if(s=="INTERRUPTED_OR_RUNNING")return "中断 / 未完成";return "未核验";
+      |     ^~
+{SOURCE}/native/gui/coverage_merge_panel.cpp:52:59: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   52 |     if(s=="INTERRUPTED_OR_RUNNING")return "中断 / 未完成";return "未核验";
+      |                                                           ^~~~~~
+{SOURCE}/native/gui/coverage_merge_panel.cpp: In member function ‘void svut::desktop::CoverageMergePanel::Impl::pointSelection()’:
+{SOURCE}/native/gui/coverage_merge_panel.cpp:299:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  299 |             if(l.is_null())l=p.at("stimulated").at("first");selectedLocator=l;
+      |             ^~
+{SOURCE}/native/gui/coverage_merge_panel.cpp:299:61: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  299 |             if(l.is_null())l=p.at("stimulated").at("first");selectedLocator=l;
+      |                                                             ^~~~~~~~~~~~~~~
+[127/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/coverage_gap_panel.cpp.o
+{SOURCE}/native/gui/coverage_gap_panel.cpp: In member function ‘void svut::desktop::CoverageGapPanel::Impl::invalidate()’:
+{SOURCE}/native/gui/coverage_gap_panel.cpp:131:8: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  131 |        if(changing)return;++generation;draft=nullptr;bundle.clear();applied->clear();review->clear();
+      |        ^~
+{SOURCE}/native/gui/coverage_gap_panel.cpp:131:27: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  131 |        if(changing)return;++generation;draft=nullptr;bundle.clear();applied->clear();review->clear();
+      |                           ^~
+{SOURCE}/native/gui/coverage_gap_panel.cpp: In member function ‘void svut::desktop::CoverageGapPanel::Impl::showResult(const svut::desktop::{anonymous}::J&)’:
+{SOURCE}/native/gui/coverage_gap_panel.cpp:167:8: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  167 |        if(text.isEmpty())text=qstr(j.dump(2,' ',false));review->setPlainText(text);
+      |        ^~
+{SOURCE}/native/gui/coverage_gap_panel.cpp:167:57: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  167 |        if(text.isEmpty())text=qstr(j.dump(2,' ',false));review->setPlainText(text);
+      |                                                         ^~~~~~
+[128/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/diagnostics.cpp.o
+[129/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/multiclock_panel.cpp.o
+{SOURCE}/native/gui/multiclock_panel.cpp: In member function ‘void svut::desktop::MulticlockPanel::Impl::finish(int, bool)’:
+{SOURCE}/native/gui/multiclock_panel.cpp:217:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  217 |         if(op.isEmpty())return;auto name=op;op.clear();
+      |         ^~
+{SOURCE}/native/gui/multiclock_panel.cpp:217:32: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  217 |         if(op.isEmpty())return;auto name=op;op.clear();
+      |                                ^~~~
+[130/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/dpi_model_panel.cpp.o
+{SOURCE}/native/gui/dpi_model_panel.cpp: In member function ‘void svut::desktop::DpiModelPanel::Impl::bind(QString, QString, bool, bool, bool)’:
+{SOURCE}/native/gui/dpi_model_panel.cpp:84:9: warning: this ‘else’ clause does not guard... [-Wmisleading-indentation]
+   84 |         else if((dirty||stale)&&!ownBusy&&!reviewDigest.isEmpty())invalidate();update();
+      |         ^~~~
+{SOURCE}/native/gui/dpi_model_panel.cpp:84:80: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘else’
+   84 |         else if((dirty||stale)&&!ownBusy&&!reviewDigest.isEmpty())invalidate();update();
+      |                                                                                ^~~~~~
+[131/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/ai_assist_panel.cpp.o
+{SOURCE}/native/gui/ai_assist_panel.cpp: In member function ‘void svut::desktop::AiAssistPanel::Impl::complete(int, QProcess::ExitStatus)’:
+{SOURCE}/native/gui/ai_assist_panel.cpp:73:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   73 |         if(busy)busy(false);update();
+      |         ^~
+{SOURCE}/native/gui/ai_assist_panel.cpp:73:29: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   73 |         if(busy)busy(false);update();
+      |                             ^~~~~~
+[132/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/event_timeline.cpp.o
+{SOURCE}/native/gui/event_timeline.cpp: In constructor ‘svut::desktop::EventTimelinePanel::EventTimelinePanel(QWidget*)’:
+{SOURCE}/native/gui/event_timeline.cpp:121:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  121 |     for(int i=0;i<12;++i)table->setColumnWidth(i,widths[i]);layout->addWidget(table,1);
+      |     ^~~
+{SOURCE}/native/gui/event_timeline.cpp:121:61: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  121 |     for(int i=0;i<12;++i)table->setColumnWidth(i,widths[i]);layout->addWidget(table,1);
+      |                                                             ^~~~~~
+[133/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/coverage_suggestions_panel.cpp.o
+[134/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/ai_draft_panel.cpp.o
+{SOURCE}/native/gui/ai_draft_panel.cpp: In member function ‘void svut::desktop::AiDraftPanel::setProject(QString)’:
+{SOURCE}/native/gui/ai_draft_panel.cpp:104:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  104 |     if(project==p)return;project=std::move(p);projectLabel->setText(project.isEmpty()?"未选择工程":QDir(project).dirName());
+      |     ^~
+{SOURCE}/native/gui/ai_draft_panel.cpp:104:26: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  104 |     if(project==p)return;project=std::move(p);projectLabel->setText(project.isEmpty()?"未选择工程":QDir(project).dirName());
+      |                          ^~~~~~~
+[135/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/ai_diagnosis_panel.cpp.o
+{SOURCE}/native/gui/ai_diagnosis_panel.cpp: In lambda function:
+{SOURCE}/native/gui/ai_diagnosis_panel.cpp:116:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  116 |             if(previous==generation)status->setText("已返回精确原事件。");return;
+      |             ^~
+{SOURCE}/native/gui/ai_diagnosis_panel.cpp:116:75: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  116 |             if(previous==generation)status->setText("已返回精确原事件。");return;
+      |                                                                           ^~~~~~
+{SOURCE}/native/gui/ai_diagnosis_panel.cpp: In member function ‘void svut::desktop::AiDiagnosisPanel::setProject(QString)’:
+{SOURCE}/native/gui/ai_diagnosis_panel.cpp:138:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  138 |     if(project==p)return;project=std::move(p);
+      |     ^~
+{SOURCE}/native/gui/ai_diagnosis_panel.cpp:138:26: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  138 |     if(project==p)return;project=std::move(p);
+      |                          ^~~~~~~
+[136/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/code_coverage_panel.cpp.o
+{SOURCE}/native/gui/code_coverage_panel.cpp: In function ‘QString svut::desktop::{anonymous}::label(const QString&)’:
+{SOURCE}/native/gui/code_coverage_panel.cpp:44:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   44 |     if(s=="COVERED")return "已覆盖";if(s=="UNCOVERED")return "未覆盖";if(s=="PARTIAL")return "部分覆盖";
+      |     ^~
+{SOURCE}/native/gui/code_coverage_panel.cpp:44:37: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   44 |     if(s=="COVERED")return "已覆盖";if(s=="UNCOVERED")return "未覆盖";if(s=="PARTIAL")return "部分覆盖";
+      |                                     ^~
+{SOURCE}/native/gui/code_coverage_panel.cpp:45:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   45 |     if(s=="EXCLUDED")return "已排除";if(s=="STALE")return "源码过期";return "无数据";
+      |     ^~
+{SOURCE}/native/gui/code_coverage_panel.cpp:45:38: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   45 |     if(s=="EXCLUDED")return "已排除";if(s=="STALE")return "源码过期";return "无数据";
+      |                                      ^~
+{SOURCE}/native/gui/code_coverage_panel.cpp: In member function ‘void svut::desktop::CodeCoveragePanel::refreshView()’:
+{SOURCE}/native/gui/code_coverage_panel.cpp:174:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  174 |     if(snapshots.empty()||busy())return;pendingSnapshots=snapshots;clearSelection();
+      |     ^~
+{SOURCE}/native/gui/code_coverage_panel.cpp:174:41: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  174 |     if(snapshots.empty()||busy())return;pendingSnapshots=snapshots;clearSelection();
+      |                                         ^~~~~~~~~~~~~~~~
+{SOURCE}/native/gui/code_coverage_panel.cpp: In member function ‘void svut::desktop::CodeCoveragePanel::finish(int, bool)’:
+{SOURCE}/native/gui/code_coverage_panel.cpp:200:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  200 |             if(!b.isValid())throw std::runtime_error("源行超界");QTextCursor cursor(b);sourceCode->setTextCursor(cursor);sourceCode->centerCursor();
+      |             ^~
+{SOURCE}/native/gui/code_coverage_panel.cpp:200:66: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  200 |             if(!b.isValid())throw std::runtime_error("源行超界");QTextCursor cursor(b);sourceCode->setTextCursor(cursor);sourceCode->centerCursor();
+      |                                                                  ^~~~~~~~~~~
+{SOURCE}/native/gui/code_coverage_panel.cpp: In member function ‘void svut::desktop::CodeCoveragePanel::rebuildFilters()’:
+{SOURCE}/native/gui/code_coverage_panel.cpp:215:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  215 |     for(const auto& file:files)sourceChoice->addItem(QFileInfo(q(file)).fileName(),q(file));updating=false;render();
+      |     ^~~
+{SOURCE}/native/gui/code_coverage_panel.cpp:215:93: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  215 |     for(const auto& file:files)sourceChoice->addItem(QFileInfo(q(file)).fileName(),q(file));updating=false;render();
+      |                                                                                             ^~~~~~~~
+{SOURCE}/native/gui/code_coverage_panel.cpp: In member function ‘void svut::desktop::CodeCoveragePanel::render()’:
+{SOURCE}/native/gui/code_coverage_panel.cpp:239:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  239 |             if(visibleRows.size()<maxRows)visibleRows.push_back(i);++total;
+      |             ^~
+{SOURCE}/native/gui/code_coverage_panel.cpp:239:68: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  239 |             if(visibleRows.size()<maxRows)visibleRows.push_back(i);++total;
+      |                                                                    ^~
+{SOURCE}/native/gui/code_coverage_panel.cpp: In member function ‘void svut::desktop::CodeCoveragePanel::selectLine(int)’:
+{SOURCE}/native/gui/code_coverage_panel.cpp:287:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  287 |         if(st=="STALE")status->setText("源码过期：保留原始数据，不跳转到改变后的源代码。");return;
+      |         ^~
+{SOURCE}/native/gui/code_coverage_panel.cpp:287:92: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  287 |         if(st=="STALE")status->setText("源码过期：保留原始数据，不跳转到改变后的源代码。");return;
+      |                                                                                            ^~~~~~
+[137/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/event_values.cpp.o
+[138/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/mini_wave.cpp.o
+{SOURCE}/native/gui/mini_wave.cpp: In lambda function:
+{SOURCE}/native/gui/mini_wave.cpp:248:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  248 |             if(!t)return;auto x=position(*t);if(!x)return;
+      |             ^~
+{SOURCE}/native/gui/mini_wave.cpp:248:26: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  248 |             if(!t)return;auto x=position(*t);if(!x)return;
+      |                          ^~~~
+{SOURCE}/native/gui/mini_wave.cpp: In member function ‘void svut::desktop::MiniWavePanel::setActive(bool)’:
+{SOURCE}/native/gui/mini_wave.cpp:337:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  337 |     if(active==enabled)return;active=enabled;
+      |     ^~
+{SOURCE}/native/gui/mini_wave.cpp:337:31: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  337 |     if(active==enabled)return;active=enabled;
+      |                               ^~~~~~
+{SOURCE}/native/gui/mini_wave.cpp: In lambda function:
+{SOURCE}/native/gui/mini_wave.cpp:350:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  350 |         if(request!=generation||flag->load(std::memory_order_relaxed))return;token.reset();
+      |         ^~
+{SOURCE}/native/gui/mini_wave.cpp:350:78: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  350 |         if(request!=generation||flag->load(std::memory_order_relaxed))return;token.reset();
+      |                                                                              ^~~~~
+{SOURCE}/native/gui/mini_wave.cpp: In member function ‘void svut::desktop::MiniWavePanel::range(int)’:
+{SOURCE}/native/gui/mini_wave.cpp:407:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  407 |     if(!verifyHot()||view->sampleSlots.empty())return;auto len=hi-lo;
+      |     ^~
+{SOURCE}/native/gui/mini_wave.cpp:407:55: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  407 |     if(!verifyHot()||view->sampleSlots.empty())return;auto len=hi-lo;
+      |                                                       ^~~~
+[139/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/bitfield.cpp.o
+{SOURCE}/native/gui/bitfield.cpp: In function ‘std::optional<long int> svut::desktop::{anonymous}::integer(std::string)’:
+{SOURCE}/native/gui/bitfield.cpp:37:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   37 |     if(last==raw.npos)return {};raw.erase(last+1);
+      |     ^~
+{SOURCE}/native/gui/bitfield.cpp:37:33: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   37 |     if(last==raw.npos)return {};raw.erase(last+1);
+      |                                 ^~~
+{SOURCE}/native/gui/bitfield.cpp: In lambda function:
+{SOURCE}/native/gui/bitfield.cpp:270:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  270 |             if(path.isEmpty())return;QSaveFile f(path);if(!f.open(QIODevice::WriteOnly)||f.write(bytes)!=bytes.size()||!f.commit())throw std::runtime_error("descriptor save failed");
+      |             ^~
+{SOURCE}/native/gui/bitfield.cpp:270:38: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  270 |             if(path.isEmpty())return;QSaveFile f(path);if(!f.open(QIODevice::WriteOnly)||f.write(bytes)!=bytes.size()||!f.commit())throw std::runtime_error("descriptor save failed");
+      |                                      ^~~~~~~~~
+[140/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/wave_jump.cpp.o
+{SOURCE}/native/gui/wave_jump.cpp: In constructor ‘svut::desktop::WaveJumpPanel::WaveJumpPanel(QWidget*)’:
+{SOURCE}/native/gui/wave_jump.cpp:75:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+   75 |     for(auto v:{V::uvd,V::verdi,V::gtkwave})viewer->addItem(name(v),int(v));row->addWidget(viewer);
+      |     ^~~
+{SOURCE}/native/gui/wave_jump.cpp:75:77: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   75 |     for(auto v:{V::uvd,V::verdi,V::gtkwave})viewer->addItem(name(v),int(v));row->addWidget(viewer);
+      |                                                                             ^~~
+{SOURCE}/native/gui/wave_jump.cpp: In member function ‘void svut::desktop::WaveJumpPanel::setActive(bool)’:
+{SOURCE}/native/gui/wave_jump.cpp:122:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  122 |     if(active==enabled)return;active=enabled;
+      |     ^~
+{SOURCE}/native/gui/wave_jump.cpp:122:31: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  122 |     if(active==enabled)return;active=enabled;
+      |                               ^~~~~~
+{SOURCE}/native/gui/wave_jump.cpp: In lambda function:
+{SOURCE}/native/gui/wave_jump.cpp:156:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  156 |         if(request!=generation||flag->load(std::memory_order_relaxed))return;token.reset();
+      |         ^~
+{SOURCE}/native/gui/wave_jump.cpp:156:78: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  156 |         if(request!=generation||flag->load(std::memory_order_relaxed))return;token.reset();
+      |                                                                              ^~~~~
+[141/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/run_summary.cpp.o
+[142/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/wave_context.cpp.o
+{SOURCE}/native/gui/wave_context.cpp: In function ‘svut::wave_jump::Context svut::desktop::waveJumpContext(const QString&, const nlohmann::json_abi_v3_12_0::json&, const QString&, const QString&, const QString&, const QString&, const QByteArray&, const QByteArray&, const nlohmann::json_abi_v3_12_0::json&)’:
+{SOURCE}/native/gui/wave_context.cpp:90:117: warning: missing initializer for member ‘svut::wave_jump::Source::precision_fs’ [-Wmissing-field-initializers]
+   90 |                 {wavePath.toUtf8().toStdString(),fullVcd.toHex().toStdString(),wave_jump::ArtifactKind::file,0,0},{}};
+      |                                                                                                                     ^
+[143/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/window.cpp.o
+{SOURCE}/native/gui/window.cpp: In lambda function:
+{SOURCE}/native/gui/window.cpp:2058:18: warning: missing initializer for member ‘svut::desktop::HistoryIntent::hotExpected’ [-Wmissing-field-initializers]
+ 2058 |             stage({request.runId,request.transactions,selectedPair(),e->source,action==exact});
+      |             ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp:2058:18: warning: missing initializer for member ‘svut::desktop::HistoryIntent::hotKey’ [-Wmissing-field-initializers]
+[144/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/backend_quick.cpp.o
+[145/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/trust_hud.cpp.o
+[146/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/reproduction.cpp.o
+[147/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/scenario_wave.cpp.o
+{SOURCE}/native/gui/scenario_wave.cpp: In member function ‘int svut::desktop::{anonymous}::Canvas::trackAt(int) const’:
+{SOURCE}/native/gui/scenario_wave.cpp:45:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   45 |         if(y<top)return -1;const auto row=unsigned(verticalScrollBar()->value()+(y-top)/rowHeight);
+      |         ^~
+{SOURCE}/native/gui/scenario_wave.cpp:45:28: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   45 |         if(y<top)return -1;const auto row=unsigned(verticalScrollBar()->value()+(y-top)/rowHeight);
+      |                            ^~~~~
+{SOURCE}/native/gui/scenario_wave.cpp: In member function ‘std::optional<unsigned int> svut::desktop::{anonymous}::Canvas::at(int) const’:
+{SOURCE}/native/gui/scenario_wave.cpp:51:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   51 |         if(n>=extent())return std::nullopt;return n;
+      |         ^~
+{SOURCE}/native/gui/scenario_wave.cpp:51:44: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   51 |         if(n>=extent())return std::nullopt;return n;
+      |                                            ^~~~~~
+[148/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/run_history.cpp.o
+[149/160] Building CXX object CMakeFiles/svut_desktop.dir/.qt/rcc/qrc_studio_icons.cpp.o
+[150/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/scenario_editor.cpp.o
+[151/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/table_check.cpp.o
+[152/160] Building CXX object CMakeFiles/svut_studio.dir/native/gui/main.cpp.o
+[153/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/sequence_shrink.cpp.o
+{SOURCE}/native/gui/sequence_shrink.cpp: In lambda function:
+{SOURCE}/native/gui/sequence_shrink.cpp:304:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  304 |             if(!process)return;unsigned written=0;
+      |             ^~
+{SOURCE}/native/gui/sequence_shrink.cpp:304:32: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  304 |             if(!process)return;unsigned written=0;
+      |                                ^~~~~~~~
+[154/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/parameter_sweep.cpp.o
+{SOURCE}/native/gui/parameter_sweep.cpp: In lambda function:
+{SOURCE}/native/gui/parameter_sweep.cpp:125:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  125 |         if(imported.is_null())return;populating=true;int src=groups->currentRow(),row=groups->rowCount();groups->insertRow(row);
+      |         ^~
+{SOURCE}/native/gui/parameter_sweep.cpp:125:38: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  125 |         if(imported.is_null())return;populating=true;int src=groups->currentRow(),row=groups->rowCount();groups->insertRow(row);
+      |                                      ^~~~~~~~~~
+{SOURCE}/native/gui/parameter_sweep.cpp: In member function ‘svut::desktop::ParameterSweepPanel::J svut::desktop::ParameterSweepPanel::makeSpec() const’:
+{SOURCE}/native/gui/parameter_sweep.cpp:233:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  233 |         if(x.contains("group")&&!groupNames.contains(x.at("group").get<std::string>()))continue;filter.push_back(x);
+      |         ^~
+{SOURCE}/native/gui/parameter_sweep.cpp:233:97: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  233 |         if(x.contains("group")&&!groupNames.contains(x.at("group").get<std::string>()))continue;filter.push_back(x);
+      |                                                                                                 ^~~~~~
+{SOURCE}/native/gui/parameter_sweep.cpp: In member function ‘void svut::desktop::ParameterSweepPanel::launch(const QString&)’:
+{SOURCE}/native/gui/parameter_sweep.cpp:242:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  242 |     if(busy())return;QStringList args={"parameter-sweep",op};
+      |     ^~
+{SOURCE}/native/gui/parameter_sweep.cpp:242:22: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  242 |     if(busy())return;QStringList args={"parameter-sweep",op};
+      |                      ^~~~~~~~~~~
+[155/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/bulk_table.cpp.o
+[156/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/draft_trial_dialog.cpp.o
+[157/160] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/simulation.cpp.o
+{SOURCE}/native/gui/simulation.cpp: In function ‘QHash<QString, nlohmann::json_abi_v3_12_0::basic_json<> > svut::desktop::{anonymous}::captureWaveJumpSources(const QString&, const QString&, const QString&, const QList<std::pair<QString, QString> >&, const QHash<QString, QByteArray>&, const QHash<QString, QByteArray>&, int)’:
+{SOURCE}/native/gui/simulation.cpp:634:54: warning: missing initializer for member ‘svut::wave_jump::Source::precision_fs’ [-Wmissing-field-initializers]
+  634 |                 digest.toHex().toStdString(),*wave,{}};
+      |                                                      ^
+[158/160] Linking CXX static library libsvut_desktop.a
+[159/160] Linking CXX executable svut-studio

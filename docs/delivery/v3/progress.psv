@@ -1,7 +1,7 @@
 AC|状态|被测提交|环境与依赖|测试名或现场记录|实测值|证据相对路径|阻塞或偏差
 UX00-01|PASS|c76e597534d13a00383d32b4988d3e9a53d9a8e6|Linux Qt 6.8.2 offscreen; Icarus 12; frozen source specs|check_cli_inventory.py; check_baseline_inventory.py; replay-gui-probe.py|92/92 分类，16 新增单列，28 路由，14/14 旧菜单实际遍历，138 CLI 操作及 87 GUI 子任务已清点|evidence/UX00/UX00-01/gui-baseline.md|仅基线盘点；三项缺口待实施，未宣称功能/现场通过
-UX00-02|RUNNING|-|-|-|-|-|-
-UX00-03|RUNNING|-|-|-|-|-|-
+UX00-02|PASS|c76e597534d13a00383d32b4988d3e9a53d9a8e6|Linux Qt offscreen; v2 036e99d exact package; Icarus 12|J1–J6 real visible operations; verify.py; independent QA|18 traces, 54 PNG, 85 evidence hashes; old J2/J4/J5 receiver/J6 audit gaps recorded; c76e597 ON02 F2 4/4|evidence/UX00/UX00-02/README.md|旧版和提前 ON02 分开；J4中断未计改善；非现场试点
+UX00-03|PASS|c76e597534d13a00383d32b4988d3e9a53d9a8e6|Linux Qt 6.8.2 offscreen; Icarus 12; Class OFF|CLI & GUI independent Release builds; CTest; reconcile_ctest.py|CLI 81/81 GUI 155/155; 0 fail/skip; omitted 120/46 separately; triage_studio_large 144.313s|evidence/UX00/UX00-03/baseline-report.md|46 GUI class tests not registered; native X11 unavailable; not commercial or formal
 UX01-01|TODO|-|-|-|-|-|-
 UX01-02|TODO|-|-|-|-|-|-
 UX02-01|TODO|-|-|-|-|-|-

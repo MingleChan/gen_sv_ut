@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Linux-c++"
+	tests="6"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="{HOST}"
+	time="10"
+	timestamp="2026-12-30T01:10:40"
+	>
+	<testcase name="delivery_index" classname="delivery_index" time="0.0998577" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>共 76 项，主审通过 43 项，实施中 0 项，待现场 2 项，待实施 31 项。
+</system-out>
+	</testcase>
+	<testcase name="table_check_contract" classname="table_check_contract" time="2.63341" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>F2 normal {'beat': 0, 'channel': 'quick', 'checked': 4, 'diff': 0, 'field': 'result', 'mask': '1fff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 4, 'unknown': 0, 'unreached': 0, 'waived': 0} wrap {'actual': '1000', 'channel': 'quick', 'cycle': '3', 'expected': '0fff', 'field': 'result', 'kind': 'DIFF', 'txn': '2'}
+F2 negative cases, bubble, unknowns, masks, interface identity OK
+</system-out>
+	</testcase>
+	<testcase name="backend_quick_contract" classname="backend_quick_contract" time="2.43715" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>E04 actual generated ALU/RV Icarus normal + fault/qualification/identity matrix passed
+</system-out>
+	</testcase>
+	<testcase name="blueprint_early_contract" classname="blueprint_early_contract" time="1.31247" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>alu-pipeline normal smoke_pass rows 27 elapsed 0.309
+alu-pipeline fault fault_reproduced rows 27 elapsed 0.272
+rv-fifo normal smoke_pass rows 18 elapsed 0.294
+rv-fifo fault fault_reproduced rows 18 elapsed 0.292
+early Blueprint no-overwrite and actual scenario tamper negative PASS
+</system-out>
+	</testcase>
+	<testcase name="blueprint_full_contract" classname="blueprint_full_contract" time="4.21446" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>&gt; {WORKSPACE}/v3-qa-build-gui/svut blueprint list rc 0
+&gt; {WORKSPACE}/v3-qa-build-gui/svut blueprint generate csr-datapath {TMP}/u05-full-中文 mt8q_16y/csr-datapath normal --variant normal rc 0
+&gt; {WORKSPACE}/v3-qa-build-gui/svut blueprint preview {TMP}/u05-full-中文 mt8q_16y/csr-datapath normal rc 0
+&gt; {RUNTIME}/python/bin/python3.12 -B {SOURCE}/benchmarks/lint.py rc 0
+&gt; {WORKSPACE}/v3-qa-build-gui/svut blueprint run {TMP}/u05-full-中文 mt8q_16y/csr-datapath normal --iverilog {WORKSPACE}/v3-qa-runtime/bin/iverilog --vvp {WORKSPACE}/v3-qa-runtime/bin/vvp rc 0
+csr-datapath normal smoke_pass actual obligations [{'beat': 0, 'channel': 'default', 'checked': 3, 'diff': 0, 'field': 'rsp_data', 'mask': 'ff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 3, 'unknown': 0, 'unreached': 0, 'waived': 0}]
+&gt; /wor...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_inventory_contract" classname="test_inventory_contract" time="0.0509776" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>test_inventory_contract: 155 registered, 46 omitted with reasons, 5 coverage-mode entries; 0 unexplained gaps across 195 CMake tests
+</system-out>
+	</testcase>
+</testsuite>

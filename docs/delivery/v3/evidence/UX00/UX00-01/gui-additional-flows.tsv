@@ -1,0 +1,81 @@
+task_id	route_family	related_v2	package	old_context_and_intent	objectName	restriction	source	status
+project.import/newProjectModule	project.import	I01 I02 E06	ON01	工程 › 导入 RTL › 指定顶层	newProjectModule	必须选择RTL/列表；已有目录不得覆盖	native/gui/projects.cpp:270	静态映射，尚未逐项运行
+project.import/newProjectClock	project.import	I01 I02 E06	ON01	工程 › 导入 RTL › 指定时钟	newProjectClock	必须选择RTL/列表；已有目录不得覆盖	native/gui/projects.cpp:277	静态映射，尚未逐项运行
+project.import/newProjectEdge	project.import	I01 I02 E06	ON01	工程 › 导入 RTL › 选择采样沿	newProjectEdge	必须选择RTL/列表；已有目录不得覆盖	native/gui/projects.cpp:278	静态映射，尚未逐项运行
+project.import/newProjectReset	project.import	I01 I02 E06	ON01	工程 › 导入 RTL › 指定复位	newProjectReset	必须选择RTL/列表；已有目录不得覆盖	native/gui/projects.cpp:279	静态映射，尚未逐项运行
+project.import/newProjectPolarity	project.import	I01 I02 E06	ON01	工程 › 导入 RTL › 选择有效电平	newProjectPolarity	必须选择RTL/列表；已有目录不得覆盖	native/gui/projects.cpp:280	静态映射，尚未逐项运行
+project.import/newProjectProtocolMode	project.import	P03 P04 P05 P06 P08	ON01	工程 › 导入 RTL › 握手模式 › 选择固定或弹性或多ID	newProjectProtocolMode	必须绑定物理方向等契约；当前仅新建表单	native/gui/elastic_form.hpp:26	静态映射，尚未逐项运行
+project.import/p06_reuse	project.import	P03 P04 P05 P06 P08	ON01	工程 › 导入 RTL › 握手模式 › 配置ID复用	p06_reuse	必须绑定物理方向等契约；当前仅新建表单	native/gui/elastic_form.hpp:47	静态映射，尚未逐项运行
+project.import/p06_same_id_depth	project.import	P03 P04 P05 P06 P08	ON01	工程 › 导入 RTL › 握手模式 › 配置同ID上限	p06_same_id_depth	必须绑定物理方向等契约；当前仅新建表单	native/gui/elastic_form.hpp:50	静态映射，尚未逐项运行
+project.import/p06_witness	project.import	P03 P04 P05 P06 P08	ON01	工程 › 导入 RTL › 握手模式 › 绑定真实代次和序号	p06_witness	必须绑定物理方向等契约；当前仅新建表单	native/gui/elastic_form.hpp:53	静态映射，尚未逐项运行
+project.import/auxiliaryCsrPath	project.import	P09 P10 S11 S12	ON01/EV01	工程 › 导入 RTL › 高级验证配置 › 载入CSR控制面声明	auxiliaryCsrPath	原版选外部JSON，不等于已有工程免手填表单，后续需 EV01	native/gui/auxiliary_form.hpp:97	静态映射，尚未逐项运行
+project.import/auxiliaryRespondersPath	project.import	P09 P10 S11 S12	ON01/EV01	工程 › 导入 RTL › 高级验证配置 › 载入外设响应器声明	auxiliaryRespondersPath	原版选外部JSON，不等于已有工程免手填表单，后续需 EV01	native/gui/auxiliary_form.hpp:97	静态映射，尚未逐项运行
+project.import/auxiliaryBurstPath	project.import	P09 P10 S11 S12	ON01/EV01	工程 › 导入 RTL › 高级验证配置 › 载入写突发计划	auxiliaryBurstPath	原版选外部JSON，不等于已有工程免手填表单，后续需 EV01	native/gui/auxiliary_form.hpp:98	静态映射，尚未逐项运行
+project.import/auxiliaryReview	project.import	P09 P10 S11 S12	ON01/EV01	工程 › 导入 RTL › 高级验证配置 › 重新读取并审阅	auxiliaryReview	原版选外部JSON，不等于已有工程免手填表单，后续需 EV01	native/gui/auxiliary_form.hpp:99	静态映射，尚未逐项运行
+run.source/draftTrial	run.source	I06	ON03	运行与结果 › 草稿试跑 › 隔离试跑草稿	draftTrial	必须区分磁盘和草稿，不在正式工程内写回	native/gui/simulation.cpp:782	静态映射，尚未逐项运行
+result.history/runHistoryBaseline	result.history	D06 D07 D08 R03	ON05/UX02	运行 › 历史 › 失败聚类和对比 › 指定参考历史	runHistoryBaseline	需要可核验的历史与比较组，禁止跨版本误比	native/gui/window.cpp:1874	静态映射，尚未逐项运行
+result.history/runHistoryMoreCompare	result.history	D06 D07 D08 R03	ON05/UX02	运行 › 历史 › 失败聚类和对比 › 展开比较项	runHistoryMoreCompare	需要可核验的历史与比较组，禁止跨版本误比	native/gui/window.cpp:1877	静态映射，尚未逐项运行
+result.history/runHistoryMoreGroups	result.history	D06 D07 D08 R03	ON05/UX02	运行 › 历史 › 失败聚类和对比 › 展开失败分组	runHistoryMoreGroups	需要可核验的历史与比较组，禁止跨版本误比	native/gui/window.cpp:1909	静态映射，尚未逐项运行
+result.history/runHistoryMoreGroupMembers	result.history	D06 D07 D08 R03	ON05/UX02	运行 › 历史 › 失败聚类和对比 › 查看组成员	runHistoryMoreGroupMembers	需要可核验的历史与比较组，禁止跨版本误比	native/gui/window.cpp:1920	静态映射，尚未逐项运行
+result.history/runHistoryStageGroup	result.history	D06 D07 D08 R03	ON05/UX02	运行 › 历史 › 失败聚类和对比 › 原样重跑选中组	runHistoryStageGroup	需要可核验的历史与比较组，禁止跨版本误比	native/gui/window.cpp:1922	静态映射，尚未逐项运行
+result.history/runHistoryOpenLog	result.history	D06 D07 D08 R03	ON05/UX02	运行 › 历史 › 失败聚类和对比 › 查看原日志	runHistoryOpenLog	需要可核验的历史与比较组，禁止跨版本误比	native/gui/window.cpp:1844	静态映射，尚未逐项运行
+result.history/runHistoryLocateCase	result.history	D06 D07 D08 R03	ON05/UX02	运行 › 历史 › 失败聚类和对比 › 定位历史用例	runHistoryLocateCase	需要可核验的历史与比较组，禁止跨版本误比	native/gui/window.cpp:1842	静态映射，尚未逐项运行
+result.first/eventValueCopyRaw	result.first	D03 D09	ON05	结果 › 事件与时间轴 › 字段 › 复制原始事件	eventValueCopyRaw	原始宽度、掩码和四态保留，数据缺失明确显示	native/gui/event_values.cpp:149	静态映射，尚未逐项运行
+result.first/eventValueFormat	result.first	D03 D09	ON05	结果 › 事件与时间轴 › 字段 › 切换格式	eventValueFormat	原始宽度、掩码和四态保留，数据缺失明确显示	native/gui/event_values.cpp:157	静态映射，尚未逐项运行
+result.first/eventValueJump	result.first	D03 D09	ON05	结果 › 事件与时间轴 › 字段 › 定位物理差异位	eventValueJump	原始宽度、掩码和四态保留，数据缺失明确显示	native/gui/event_values.cpp:209	静态映射，尚未逐项运行
+result.first/bitfieldToggle	result.first	D03 D09	ON05	结果 › 事件与时间轴 › 字段 › 展开具名位段	bitfieldToggle	原始宽度、掩码和四态保留，数据缺失明确显示	native/gui/event_values.cpp:190	静态映射，尚未逐项运行
+result.first/bitfieldLoadProjectSource	result.first	D09	ON05	结果 › 字段 › 具名解码 › 读取工程源	bitfieldLoadProjectSource	同源版本，描述符宽度须匹配	native/gui/bitfield.cpp:203	静态映射，尚未逐项运行
+result.first/bitfieldDiscoverTypes	result.first	D09	ON05	结果 › 字段 › 具名解码 › 发现声明类型	bitfieldDiscoverTypes	同源版本，描述符宽度须匹配	native/gui/bitfield.cpp:208	静态映射，尚未逐项运行
+result.first/bitfieldApply	result.first	D09	ON05	结果 › 字段 › 具名解码 › 验证并解码	bitfieldApply	同源版本，描述符宽度须匹配	native/gui/bitfield.cpp:216	静态映射，尚未逐项运行
+result.first/bitfieldLoadDescriptor	result.first	D09	ON05	结果 › 字段 › 具名解码 › 载入描述符	bitfieldLoadDescriptor	同源版本，描述符宽度须匹配	native/gui/bitfield.cpp:218	静态映射，尚未逐项运行
+result.first/bitfieldImport	result.first	D09	ON05	结果 › 字段 › 具名解码 › 校验导入	bitfieldImport	同源版本，描述符宽度须匹配	native/gui/bitfield.cpp:219	静态映射，尚未逐项运行
+result.first/bitfieldSaveDescriptor	result.first	D09	ON05	结果 › 字段 › 具名解码 › 保存描述符	bitfieldSaveDescriptor	同源版本，描述符宽度须匹配	native/gui/bitfield.cpp:220	静态映射，尚未逐项运行
+result.first/miniWaveSignalLimit	result.first	D10	ON05/EV05	结果 › 微波形 › 选择信号数	miniWaveSignalLimit	仅有可核验波形数据；降级显示真实边界	native/gui/mini_wave.cpp:290	静态映射，尚未逐项运行
+result.first/miniWaveZoomIn	result.first	D10	ON05/EV05	结果 › 微波形 › 时间窗放大	miniWaveZoomIn	仅有可核验波形数据；降级显示真实边界	native/gui/mini_wave.cpp:291	静态映射，尚未逐项运行
+result.first/miniWaveZoomOut	result.first	D10	ON05/EV05	结果 › 微波形 › 时间窗缩小	miniWaveZoomOut	仅有可核验波形数据；降级显示真实边界	native/gui/mini_wave.cpp:291	静态映射，尚未逐项运行
+result.first/miniWavePanLeft	result.first	D10	ON05/EV05	结果 › 微波形 › 向左查看	miniWavePanLeft	仅有可核验波形数据；降级显示真实边界	native/gui/mini_wave.cpp:292	静态映射，尚未逐项运行
+result.first/miniWavePanRight	result.first	D10	ON05/EV05	结果 › 微波形 › 向右查看	miniWavePanRight	仅有可核验波形数据；降级显示真实边界	native/gui/mini_wave.cpp:292	静态映射，尚未逐项运行
+result.first/miniWaveCursorA	result.first	D10	ON05/EV05	结果 › 微波形 › 设置游标A	miniWaveCursorA	仅有可核验波形数据；降级显示真实边界	native/gui/mini_wave.cpp:293	静态映射，尚未逐项运行
+result.first/miniWaveCursorB	result.first	D10	ON05/EV05	结果 › 微波形 › 设置游标B	miniWaveCursorB	仅有可核验波形数据；降级显示真实边界	native/gui/mini_wave.cpp:293	静态映射，尚未逐项运行
+result.first/miniWaveCancel	result.first	D10	ON05/EV05	结果 › 微波形 › 取消加载	miniWaveCancel	仅有可核验波形数据；降级显示真实边界	native/gui/mini_wave.cpp:295	静态映射，尚未逐项运行
+result.first/waveJumpViewer	result.first	D05	ON05/EV05	结果 › 跳转波形 › 选择查看器	waveJumpViewer	来源、时标及外部工具均需复核；不启动未经批准的脚本	native/gui/wave_jump.cpp:74	静态映射，尚未逐项运行
+result.first/waveJumpVerify	result.first	D05	ON05/EV05	结果 › 跳转波形 › 重新核对	waveJumpVerify	来源、时标及外部工具均需复核；不启动未经批准的脚本	native/gui/wave_jump.cpp:77	静态映射，尚未逐项运行
+result.first/waveJumpProfile	result.first	D05	ON05/EV05	结果 › 跳转波形 › 查看能力	waveJumpProfile	来源、时标及外部工具均需复核；不启动未经批准的脚本	native/gui/wave_jump.cpp:78	静态映射，尚未逐项运行
+result.first/waveJumpCopy	result.first	D05	ON05/EV05	结果 › 跳转波形 › 复制定位	waveJumpCopy	来源、时标及外部工具均需复核；不启动未经批准的脚本	native/gui/wave_jump.cpp:78	静态映射，尚未逐项运行
+result.first/waveJumpLaunch	result.first	D05	ON05/EV05	结果 › 跳转波形 › 打开指定时间窗	waveJumpLaunch	来源、时标及外部工具均需复核；不启动未经批准的脚本	native/gui/wave_jump.cpp:77	静态映射，尚未逐项运行
+result.rtlcov/codeCoverageLoad	result.rtlcov	C05	UX02	覆盖 › RTL源码 › 打开快照	codeCoverageLoad	文件快照身份可核验；没有采集不是0覆盖	native/gui/code_coverage_panel.cpp:73	静态映射，尚未逐项运行
+result.rtlcov/codeCoverageCompare	result.rtlcov	C05	UX02	覆盖 › RTL源码 › 追加对照	codeCoverageCompare	文件快照身份可核验；没有采集不是0覆盖	native/gui/code_coverage_panel.cpp:73	静态映射，尚未逐项运行
+result.rtlcov/codeCoverageRefresh	result.rtlcov	C05	UX02	覆盖 › RTL源码 › 刷新源码状态	codeCoverageRefresh	文件快照身份可核验；没有采集不是0覆盖	native/gui/code_coverage_panel.cpp:73	静态映射，尚未逐项运行
+result.rtlcov/codeCoverageImport	result.rtlcov	C05	UX02	覆盖 › RTL源码 › 导入真实覆盖报告	codeCoverageImport	文件快照身份可核验；没有采集不是0覆盖	native/gui/code_coverage_panel.cpp:80	静态映射，尚未逐项运行
+result.scenes/coverageAnalyze	result.scenes	C01 C02	UX02	覆盖 › 激励漏斗与场景覆盖 › 分析漏斗	coverageAnalyze	激励命中与已验证分列，覆盖点应用需已审阅差异	native/gui/scenario_coverage_panel.cpp:123	静态映射，尚未逐项运行
+result.scenes/coverageAnalyzePoints	result.scenes	C01 C02	UX02	覆盖 › 激励漏斗与场景覆盖 › 分析场景点	coverageAnalyzePoints	激励命中与已验证分列，覆盖点应用需已审阅差异	native/gui/scenario_coverage_panel.cpp:123	静态映射，尚未逐项运行
+result.scenes/coverageJumpStimulated	result.scenes	C01 C02	UX02	覆盖 › 激励漏斗与场景覆盖 › 定位首次激励	coverageJumpStimulated	激励命中与已验证分列，覆盖点应用需已审阅差异	native/gui/scenario_coverage_panel.cpp:124	静态映射，尚未逐项运行
+result.scenes/coverageJumpVerified	result.scenes	C01 C02	UX02	覆盖 › 激励漏斗与场景覆盖 › 定位首次验证	coverageJumpVerified	激励命中与已验证分列，覆盖点应用需已审阅差异	native/gui/scenario_coverage_panel.cpp:124	静态映射，尚未逐项运行
+result.scenes/coveragePlanImport	result.scenes	C01 C02	UX02	覆盖 › 激励漏斗与场景覆盖 › 导入定义	coveragePlanImport	激励命中与已验证分列，覆盖点应用需已审阅差异	native/gui/scenario_coverage_panel.cpp:125	静态映射，尚未逐项运行
+result.scenes/coveragePlanCurrent	result.scenes	C01 C02	UX02	覆盖 › 激励漏斗与场景覆盖 › 读现有定义	coveragePlanCurrent	激励命中与已验证分列，覆盖点应用需已审阅差异	native/gui/scenario_coverage_panel.cpp:125	静态映射，尚未逐项运行
+result.scenes/coveragePlanAdd	result.scenes	C01 C02	UX02	覆盖 › 激励漏斗与场景覆盖 › 插入覆盖点模板	coveragePlanAdd	激励命中与已验证分列，覆盖点应用需已审阅差异	native/gui/scenario_coverage_panel.cpp:125	静态映射，尚未逐项运行
+result.scenes/coveragePlanPreview	result.scenes	C01 C02	UX02	覆盖 › 激励漏斗与场景覆盖 › 预览差异	coveragePlanPreview	激励命中与已验证分列，覆盖点应用需已审阅差异	native/gui/scenario_coverage_panel.cpp:125	静态映射，尚未逐项运行
+result.scenes/coveragePlanApply	result.scenes	C01 C02	UX02	覆盖 › 激励漏斗与场景覆盖 › 确认写入	coveragePlanApply	激励命中与已验证分列，覆盖点应用需已审阅差异	native/gui/scenario_coverage_panel.cpp:125	静态映射，尚未逐项运行
+result.gap/coverageGapPreview	result.gap	C03	UX02/EV04	覆盖 › 缺口草稿 › 预览草稿	coverageGapPreview	实际运行并核验前不得计入已验证	native/gui/coverage_gap_panel.cpp:84	静态映射，尚未逐项运行
+result.gap/coverageGapApply	result.gap	C03	UX02/EV04	覆盖 › 缺口草稿 › 批准输出到新目录	coverageGapApply	实际运行并核验前不得计入已验证	native/gui/coverage_gap_panel.cpp:88	静态映射，尚未逐项运行
+result.gap/coverageGapRun	result.gap	C03	UX02/EV04	覆盖 › 缺口草稿 › 运行实际定向场景	coverageGapRun	实际运行并核验前不得计入已验证	native/gui/coverage_gap_panel.cpp:92	静态映射，尚未逐项运行
+result.gap/coverageGapVerify	result.gap	C03	UX02/EV04	覆盖 › 缺口草稿 › 核验真实命中	coverageGapVerify	实际运行并核验前不得计入已验证	native/gui/coverage_gap_panel.cpp:94	静态映射，尚未逐项运行
+result.merge/coverageMergeCapture	result.merge	C04	UX02	覆盖 › 回归汇总 › 冻结实际证据	coverageMergeCapture	不合并不兼容的参数身份，记录真实证据	native/gui/coverage_merge_panel.cpp:98	静态映射，尚未逐项运行
+result.merge/coverageMergeAdd	result.merge	C04	UX02	覆盖 › 回归汇总 › 加入已有快照	coverageMergeAdd	不合并不兼容的参数身份，记录真实证据	native/gui/coverage_merge_panel.cpp:105	静态映射，尚未逐项运行
+result.merge/coverageMergeRemove	result.merge	C04	UX02	覆盖 › 回归汇总 › 移除选定快照	coverageMergeRemove	不合并不兼容的参数身份，记录真实证据	native/gui/coverage_merge_panel.cpp:106	静态映射，尚未逐项运行
+result.merge/coverageMergeSummarize	result.merge	C04	UX02	覆盖 › 回归汇总 › 核验并汇总	coverageMergeSummarize	不合并不兼容的参数身份，记录真实证据	native/gui/coverage_merge_panel.cpp:106	静态映射，尚未逐项运行
+result.merge/coverageMergeFirstHit	result.merge	C04	UX02	覆盖 › 回归汇总 › 定位首命中	coverageMergeFirstHit	不合并不兼容的参数身份，记录真实证据	native/gui/coverage_merge_panel.cpp:123	静态映射，尚未逐项运行
+result.clocks/multiclockInspect	result.clocks	P07	UX02	覆盖 › 多时钟观察 › 核验原始日志	multiclockInspect	只证明已观测域的物理关系，不替代CDC审查	native/gui/multiclock_panel.cpp:77	静态映射，尚未逐项运行
+result.clocks/multiclockDomain	result.clocks	P07	UX02	覆盖 › 多时钟观察 › 选择域	multiclockDomain	只证明已观测域的物理关系，不替代CDC审查	native/gui/multiclock_panel.cpp:80	静态映射，尚未逐项运行
+result.clocks/multiclockJump	result.clocks	P07	UX02	覆盖 › 多时钟观察 › 定位源事件	multiclockJump	只证明已观测域的物理关系，不替代CDC审查	native/gui/multiclock_panel.cpp:95	静态映射，尚未逐项运行
+result.clocks/multiclockJumpTarget	result.clocks	P07	UX02	覆盖 › 多时钟观察 › 定位目标事件	multiclockJumpTarget	只证明已观测域的物理关系，不替代CDC审查	native/gui/multiclock_panel.cpp:95	静态映射，尚未逐项运行
+result.clocks/multiclockReadConfig	result.clocks	P07	UX02	覆盖 › 多时钟观察 › 读取域配置	multiclockReadConfig	只证明已观测域的物理关系，不替代CDC审查	native/gui/multiclock_panel.cpp:99	静态映射，尚未逐项运行
+result.clocks/multiclockAddDomain	result.clocks	P07	UX02	覆盖 › 多时钟观察 › 添加域	multiclockAddDomain	只证明已观测域的物理关系，不替代CDC审查	native/gui/multiclock_panel.cpp:101	静态映射，尚未逐项运行
+result.clocks/multiclockRemoveDomain	result.clocks	P07	UX02	覆盖 › 多时钟观察 › 移除域	multiclockRemoveDomain	只证明已观测域的物理关系，不替代CDC审查	native/gui/multiclock_panel.cpp:101	静态映射，尚未逐项运行
+result.clocks/multiclockPreview	result.clocks	P07	UX02	覆盖 › 多时钟观察 › 预览修改	multiclockPreview	只证明已观测域的物理关系，不替代CDC审查	native/gui/multiclock_panel.cpp:109	静态映射，尚未逐项运行
+result.clocks/multiclockApply	result.clocks	P07	UX02	覆盖 › 多时钟观察 › 批准后写入	multiclockApply	只证明已观测域的物理关系，不替代CDC审查	native/gui/multiclock_panel.cpp:109	静态映射，尚未逐项运行
+case.scene/scenarioWaveTrack	case.scene	S14	UX02	场景编辑器 › 波形 › 选择信号轨道	scenarioWaveTrack	拖动只可修改可写轨道；输出只读，物化前允许取消	native/gui/scenario_wave.cpp:212	静态映射，尚未逐项运行
+case.scene/scenarioWaveSegment	case.scene	S14	UX02	场景编辑器 › 波形 › 选择事件片段	scenarioWaveSegment	拖动只可修改可写轨道；输出只读，物化前允许取消	native/gui/scenario_wave.cpp:213	静态映射，尚未逐项运行
+case.scene/scenarioWaveViewport	case.scene	S14	UX02	场景编辑器 › 波形 › 拖动编辑波形	scenarioWaveViewport	拖动只可修改可写轨道；输出只读，物化前允许取消	native/gui/scenario_wave.cpp:176	静态映射，尚未逐项运行
+case.scene/scenarioWaveMaterialize	case.scene	S14	UX02	场景编辑器 › 波形 › 物化已审阅编辑	scenarioWaveMaterialize	拖动只可修改可写轨道；输出只读，物化前允许取消	native/gui/scenario_wave.cpp:220	静态映射，尚未逐项运行
+case.scene/scenarioWaveCancel	case.scene	S14	UX02	场景编辑器 › 波形 › 取消波形编辑	scenarioWaveCancel	拖动只可修改可写轨道；输出只读，物化前允许取消	native/gui/scenario_wave.cpp:220	静态映射，尚未逐项运行

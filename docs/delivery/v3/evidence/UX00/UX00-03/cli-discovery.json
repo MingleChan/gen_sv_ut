@@ -1,0 +1,3047 @@
+{
+  "backtraceGraph" :
+  {
+    "commands" :
+    [
+      "add_test",
+      "include"
+    ],
+    "files" :
+    [
+      "{SOURCE}/CMakeLists.txt",
+      "{SOURCE}/cmake/TestLayers.cmake"
+    ],
+    "nodes" :
+    [
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 131,
+        "parent" : 0
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 134,
+        "parent" : 2
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 137,
+        "parent" : 4
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 140,
+        "parent" : 6
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 144,
+        "parent" : 8
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 149,
+        "parent" : 10
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 153,
+        "parent" : 12
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 158,
+        "parent" : 14
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 162,
+        "parent" : 16
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 166,
+        "parent" : 18
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 170,
+        "parent" : 20
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 171,
+        "parent" : 22
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 172,
+        "parent" : 24
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 177,
+        "parent" : 26
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 181,
+        "parent" : 28
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 184,
+        "parent" : 30
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 211,
+        "parent" : 32
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 215,
+        "parent" : 34
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 218,
+        "parent" : 36
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 221,
+        "parent" : 38
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 223,
+        "parent" : 40
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 225,
+        "parent" : 42
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 228,
+        "parent" : 44
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 233,
+        "parent" : 46
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 236,
+        "parent" : 48
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 243,
+        "parent" : 50
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 279,
+        "parent" : 52
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 284,
+        "parent" : 54
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 288,
+        "parent" : 56
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 297,
+        "parent" : 58
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 312,
+        "parent" : 60
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 314,
+        "parent" : 62
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 316,
+        "parent" : 64
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 319,
+        "parent" : 66
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 321,
+        "parent" : 68
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 324,
+        "parent" : 70
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 327,
+        "parent" : 72
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 331,
+        "parent" : 74
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 333,
+        "parent" : 76
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 336,
+        "parent" : 78
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 340,
+        "parent" : 80
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 342,
+        "parent" : 82
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 344,
+        "parent" : 84
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 346,
+        "parent" : 86
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 348,
+        "parent" : 88
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 350,
+        "parent" : 90
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 352,
+        "parent" : 92
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 355,
+        "parent" : 94
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 364,
+        "parent" : 96
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 368,
+        "parent" : 98
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 375,
+        "parent" : 100
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 380,
+        "parent" : 102
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 493,
+        "parent" : 104
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 498,
+        "parent" : 106
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 502,
+        "parent" : 108
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 505,
+        "parent" : 110
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 508,
+        "parent" : 112
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 513,
+        "parent" : 114
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 518,
+        "parent" : 116
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 522,
+        "parent" : 118
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 547,
+        "parent" : 120
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 554,
+        "parent" : 122
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 560,
+        "parent" : 124
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 563,
+        "parent" : 126
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 565,
+        "parent" : 128
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 567,
+        "parent" : 130
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 570,
+        "parent" : 132
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 572,
+        "parent" : 134
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 574,
+        "parent" : 136
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 576,
+        "parent" : 138
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 578,
+        "parent" : 140
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 580,
+        "parent" : 142
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 582,
+        "parent" : 144
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 584,
+        "parent" : 146
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 586,
+        "parent" : 148
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1176,
+        "parent" : 150
+      },
+      {
+        "file" : 1,
+        "parent" : 151
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 33,
+        "parent" : 152
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1176,
+        "parent" : 154
+      },
+      {
+        "file" : 1,
+        "parent" : 155
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 41,
+        "parent" : 156
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1176,
+        "parent" : 158
+      },
+      {
+        "file" : 1,
+        "parent" : 159
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 43,
+        "parent" : 160
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1176,
+        "parent" : 162
+      },
+      {
+        "file" : 1,
+        "parent" : 163
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 50,
+        "parent" : 164
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1176,
+        "parent" : 166
+      },
+      {
+        "file" : 1,
+        "parent" : 167
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 50,
+        "parent" : 168
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1176,
+        "parent" : 170
+      },
+      {
+        "file" : 1,
+        "parent" : 171
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 50,
+        "parent" : 172
+      }
+    ]
+  },
+  "kind" : "ctestInfo",
+  "tests" :
+  [
+    {
+      "backtrace" : 1,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/auxiliary_scope_persistence_test",
+        "{WORKSPACE}/v3-qa-build-cli/aux-scope-fixtures"
+      ],
+      "name" : "auxiliary_scope_persistence",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 3,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/auxiliary_judgment_test"
+      ],
+      "name" : "auxiliary_judgment",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 5,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/auxiliary_ownership_test"
+      ],
+      "name" : "auxiliary_ownership",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 7,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/events_contract_test",
+        "{WORKSPACE}/v3-qa-build-cli/e03-events-test"
+      ],
+      "name" : "events_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 9,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/event_values_test",
+        "{SOURCE}/native/tests/fixtures/event_v2/tagged_replay.txt"
+      ],
+      "name" : "event_values_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 11,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/coverage_raw_scan_contract_test"
+      ],
+      "name" : "coverage_raw_scan_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 13,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/bitfield_test",
+        "{SOURCE}/native/tests/fixtures/event_v2/tagged_replay.txt"
+      ],
+      "name" : "bitfield_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 15,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/event_timeline_contract_test",
+        "{WORKSPACE}/v3-qa-build-cli/d04-timeline-test"
+      ],
+      "name" : "event_timeline_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 17,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/mini_wave_contract_test",
+        "{WORKSPACE}/v3-qa-build-cli/d10-wave-test"
+      ],
+      "name" : "mini_wave_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 19,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/wave_jump_contract_test",
+        "{WORKSPACE}/v3-qa-build-cli/d05-jump-test"
+      ],
+      "name" : "wave_jump_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 21,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "--help"
+      ],
+      "name" : "cli_help",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 23,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "--version"
+      ],
+      "name" : "cli_version",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 25,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "-f",
+        "nonexistent.sv"
+      ],
+      "name" : "cli_reject",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WILL_FAIL",
+          "value" : true
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 27,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/trial_test",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{SOURCE}/examples/demo_alu.sv"
+      ],
+      "name" : "draft_trial",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 29,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/project_ir_rollback_test",
+        "{SOURCE}/examples/demo_alu.sv"
+      ],
+      "name" : "project_ir_rollback",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 31,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-cli/transaction_test"
+      ],
+      "name" : "transactions",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 33,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/script_golden_process.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "script_golden_process",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 35,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/timing_drag.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "timing_drag_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 37,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/scenario_event_audit.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "scenario_event_audit",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 39,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/auxiliary_protection.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "auxiliary_protection",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 41,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/auxiliary_ir_integration.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "auxiliary_ir_integration",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 43,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/auxiliary_audit.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "auxiliary_audit",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 45,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "{SOURCE}/native/tests/cache_explain.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "cache_explain_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 47,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "{SOURCE}/native/tests/wave_jump_tcl.py",
+        "{WORKSPACE}/v3-qa-build-cli/wave_jump_contract_test",
+        "{WORKSPACE}/v3-qa-runtime/bin/tclsh"
+      ],
+      "name" : "wave_jump_tcl",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 49,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/project_ir.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{SOURCE}/examples/demo_alu.sv",
+        "--group-probe",
+        "{WORKSPACE}/v3-qa-build-cli/group_graph_probe"
+      ],
+      "name" : "project_ir_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 51,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/parameter_variant_contract.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{WORKSPACE}/v3-qa-build-cli/parameter_variant_probe"
+      ],
+      "name" : "parameter_variant_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 53,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/project_ir_formal.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-cli/e06-formal.json"
+      ],
+      "name" : "project_ir_formal",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 540.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 55,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/generic_scenario_test.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{SOURCE}"
+      ],
+      "name" : "generic_scenario_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 57,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/generic_scenario_build_proof.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "generic_scenario_build_proof",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 59,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/generic_scenario_test.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{SOURCE}",
+        "--static",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-cli/s13-formal.json"
+      ],
+      "name" : "generic_scenario_formal",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1800.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 61,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/docs/delivery/status.py",
+        "--check"
+      ],
+      "name" : "delivery_index",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 63,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/roadmap_contract/status_contract.py"
+      ],
+      "name" : "delivery_status_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 65,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/p08_protocol.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "p08_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 67,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/native_regress_defaults.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "native_regress_defaults",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 69,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "{SOURCE}/native/tests/audit_contract.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "audit_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 71,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/events_identity.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "events_identity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 73,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/e01/contract.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{WORKSPACE}/v3-qa-build-cli/e01_stream_probe"
+      ],
+      "name" : "e01_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 75,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/manifest_contract.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "manifest_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 77,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/triage_contract.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "triage_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 79,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/triage_history.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "triage_history",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 81,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/field_regression.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "--audit"
+      ],
+      "name" : "field_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 83,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/impact_test.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "impact_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 85,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/import_integration.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "import_integration",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 87,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/bind_test.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "bind_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 89,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/vectors_test.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "vectors_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 91,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/scenario_test.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "S01",
+        "S02",
+        "S03"
+      ],
+      "name" : "scenario_vectors",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 93,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/golden_vectors_contract.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "golden_vectors_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 95,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/sva_receipt_audit.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "sva_receipt_audit",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 97,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/icarus_cache_contract.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{WORKSPACE}/v3-qa-runtime/toolroot/usr/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/toolroot/usr/lib/x86_64-linux-gnu/ivl",
+        "{WORKSPACE}/v3-qa-runtime/toolroot/usr/bin/vvp"
+      ],
+      "name" : "icarus_cache_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 99,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/parameter_sweep_contract.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{WORKSPACE}/v3-qa-runtime/toolroot/usr/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/toolroot/usr/bin/vvp",
+        "{WORKSPACE}/v3-qa-runtime/toolroot/usr/lib/x86_64-linux-gnu/ivl"
+      ],
+      "name" : "parameter_sweep_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 101,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/csr_control_contract.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+      ],
+      "name" : "csr_control_pure_actual",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 103,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/csr_behavior_actual.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-cli/w51-s11-pure",
+        "--proof-tool",
+        "{WORKSPACE}/v3-qa-build-cli/csr_behavior_evidence_actual_test"
+      ],
+      "name" : "csr_behavior_pure_actual",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 105,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/p10_responders.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "--iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "--vvp",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+      ],
+      "name" : "peripheral_responders_pure",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 107,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/mini_wave_actual_vcd.py",
+        "{WORKSPACE}/v3-qa-build-cli/mini_wave_contract_test",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp",
+        "{WORKSPACE}/v3-qa-build-cli/d10-actual-vcd"
+      ],
+      "name" : "mini_wave_actual_vcd",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 109,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/table_check.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+      ],
+      "name" : "table_check_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 111,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/backend_quick.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+      ],
+      "name" : "backend_quick_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 113,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/blueprint_contract.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+      ],
+      "name" : "blueprint_early_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 115,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/blueprint_full_contract.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+      ],
+      "name" : "blueprint_full_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 117,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/fixed_point_contract.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+      ],
+      "name" : "fixed_point_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 119,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/fixed_point_golden_binding.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+      ],
+      "name" : "fixed_point_golden_binding",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 121,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/p08_fourstate.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "p08_fourstate",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 123,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/obligation_regression.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "obligation_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 125,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/observer_regression.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "--audit"
+      ],
+      "name" : "observer_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 127,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/flow_regression.py"
+      ],
+      "name" : "flow_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 129,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/scenario_test.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "S04"
+      ],
+      "name" : "scenario_replay",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 131,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/fault_tests.py",
+        "-v"
+      ],
+      "name" : "fault_lab",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 133,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "{SOURCE}/native/tests/grouped_workbench.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{WORKSPACE}/v3-qa-build-cli/group_graph_probe"
+      ],
+      "name" : "grouped_workbench",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 135,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "{SOURCE}/native/tests/simulation.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "simulation_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 137,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "{SOURCE}/native/tests/workbench.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "{WORKSPACE}/v3-qa-build-cli/group_graph_probe"
+      ],
+      "name" : "workbench_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 139,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "{SOURCE}/native/tests/update.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "update_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 141,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "{SOURCE}/native/tests/cutover.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "cutover",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 143,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "{SOURCE}/native/tests/generation.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut"
+      ],
+      "name" : "generation_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 145,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "{SOURCE}/native/tests/parser_edges.py",
+        "{WORKSPACE}/v3-qa-build-cli/parser_probe"
+      ],
+      "name" : "parser_edges",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 147,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "{SOURCE}/native/tests/parser_parity.py",
+        "{WORKSPACE}/v3-qa-build-cli/parser_probe"
+      ],
+      "name" : "parser_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 149,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "{SOURCE}/native/tests/parity.py",
+        "{WORKSPACE}/v3-qa-build-cli/model_probe"
+      ],
+      "name" : "model_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 153,
+      "command" :
+      [
+        "{WORKSPACE}/v2-tools/cmake/data/bin/cmake",
+        "-DBUILD_DIR={WORKSPACE}/v3-qa-build-cli",
+        "-DCONFIG=Release",
+        "-DRTL={SOURCE}/examples/increment.sv",
+        "-DCLI=svut",
+        "-DWITH_STUDIO=OFF",
+        "-DQT_BIN=",
+        "-P",
+        "{SOURCE}/cmake/InstalledNative.cmake"
+      ],
+      "name" : "installed_native",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 110.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 157,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/tools/check_legacy_freeze.py"
+      ],
+      "name" : "legacy_freeze",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 161,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/test_inventory_contract.py",
+        "{SOURCE}",
+        "{WORKSPACE}/v3-qa-build-cli/svut-test-inventory.txt"
+      ],
+      "name" : "test_inventory_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 165,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/field_regression.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "--legacy-parity"
+      ],
+      "name" : "legacy_field_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 169,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/observer_regression.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "--legacy-parity"
+      ],
+      "name" : "legacy_observer_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 173,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/obligation_regression.py",
+        "{WORKSPACE}/v3-qa-build-cli/svut",
+        "--legacy-parity"
+      ],
+      "name" : "legacy_obligation_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-cli"
+        }
+      ]
+    }
+  ],
+  "version" :
+  {
+    "major" : 1,
+    "minor" : 0
+  }
+}
