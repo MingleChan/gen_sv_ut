@@ -1,0 +1,8 @@
+PASS S7 opens a real selected review page, no modal window
+PASS S7 normal mouse navigation leaves and returns with same selected file
+PASS S7 prepared plan and selection survive two poll intervals without writes
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+PASS S7 changing the draft invalidates old confirmation without writing
+PASS S7 undo returning to the same bytes does not revive stale acknowledgement
+PASS S7 explicit cancel leaves files untouched

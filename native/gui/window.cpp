@@ -334,16 +334,19 @@ public:
                 line=e;
             }
         }
-        const auto idx=currentIndex();
-        if(!line||!idx.isValid()||!idx.flags().testFlag(Qt::ItemIsEditable))return false;
+        auto* cellDelegate=dynamic_cast<Delegate*>(itemDelegate());
+        if(!line||!cellDelegate)return false;
         const QPointer<QLineEdit> safe(line);
-        // Commit through the actual proxy/model and its existing undo path
-        // while the source page still owns its rows. No file review/apply.
-        if(!model()->setData(idx,line->text(),Qt::EditRole)){
+        // The original persistent editor binding owns the model write;
+        // currentIndex may have changed during a mouse focus transfer.
+        if(!cellDelegate->commitLiveEditor(line)){
             if(safe)safe->setFocus(Qt::OtherFocusReason);
             return false;
         }
-        if(safe&&editing())closeEditor(safe,QAbstractItemDelegate::NoHint);
+        if(safe&&editing()){
+            safe->setProperty("svutLiveClosing",true);
+            closeEditor(safe,QAbstractItemDelegate::NoHint);
+        }
         return true;
     }
 private:
@@ -366,6 +369,9 @@ private:
     }
     void mousePressEvent(QMouseEvent* event) override {
         const auto index=indexAt(event->position().toPoint());
+        if(editing()&&index.isValid()&&index!=currentIndex()&&!finishForRoute()){
+            event->accept();return;
+        }
         if (event->button()==Qt::LeftButton && index.isValid() && index.column()==4) {
             if (property("configTable")=="instruction") {
                 selectionModel()->setCurrentIndex(index,QItemSelectionModel::NoUpdate);
@@ -1599,8 +1605,14 @@ int Window::currentPage() const {
 bool Window::finishPageEditor(){
     auto* grid=dynamic_cast<Grid*>(table);
     if(!grid||!grid->editing())return true;
-    if(delegate->page!=currentPage()||!grid->finishForRoute()){
-        report("有未提交的表格输入；请修正或按 Esc 取消此单元格，再切换任务区。");
+    if(delegate->page!=currentPage()){
+        report("原单元格已变化；请按 Esc 取消此单元格，再切换任务区。");
+        return false;
+    }
+    if(!grid->finishForRoute()){
+        // Keep the field-specific reason issued by the delegate/model.
+        // An invalid editor stays open for correction, not a new widget.
+        if(status->text().isEmpty())report("有未提交的表格输入；请修正或按 Esc 取消，再切换任务区。");
         return false;
     }
     return true;
@@ -4004,6 +4016,7 @@ void Window::initEditing(QVBoxLayout* body) {
         return col==0 && m["origin"]!="external";
     };
     rows->commit=[this](int r,int c,const QString& text){return editCell(r,c,text);};
+    delegate->editProblem=[this](const QString& why){report(why);};
     // isRowSelected consults flags. For view-backed instruction checkboxes
     // determine the flag without calling the check-state callback again.
     rows->selectionCheckboxColumn=[this](int column){return currentPage()==Instructions && column==4;};
@@ -4409,10 +4422,19 @@ bool Window::editCell(int row,int col,const QString& text) {
         auto data=old.toArray();
         if(i<0||i>=data.size())return false;
         auto item=data.at(i).toObject();
+        if (page==Instructions && field=="name") {
+            // An inserted blank row is only a placeholder, not valid input.
+            // Validate before equality/no-op checks; accepting an unchanged
+            // empty name would discard the still-active editor on navigation.
+            static const QRegularExpression legal("^[a-zA-Z_][a-zA-Z0-9_]*$");
+            const auto newName=text.trimmed();
+            if(!legal.match(newName).hasMatch()){
+                report(QString("指令第 %1 行名称无效：需要以字母或下划线开头的标识符。").arg(i+1));return false;
+            }
+        }
         if (page==Instructions && field=="name" && item["name"].toString()!=text) {
             const auto oldName=item["name"].toString();
             const auto newName=text.trimmed();
-            if (newName.isEmpty()) {report("指令名不能为空。");return false;}
             for (int n=0;n<data.size();++n) if (n!=i && data.at(n)["name"].toString().compare(newName,Qt::CaseInsensitive)==0)
                 {report("指令名已使用。");return false;}
             if (pendingCaseInput() || configPanelEditing()) {report("请先应用或取消未完成的编辑。");return false;}

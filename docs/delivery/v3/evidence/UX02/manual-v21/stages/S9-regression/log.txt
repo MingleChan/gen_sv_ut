@@ -1,0 +1,5 @@
+FAIL S9 live run has exactly 6 requested pairs and preserves terminal state
+FAIL S9 frozen results persist as v2 with duplicate/wrong identity ignored and END counted
+FAIL S9 history view displays 3 cases / 6 tasks / 5 passed / 1 not passed
+
+FAIL S9 independent Qt restart reads the same run and leaves project/archive bytes untouched

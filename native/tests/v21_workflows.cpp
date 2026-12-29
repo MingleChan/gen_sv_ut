@@ -146,7 +146,16 @@ int main(int argc,char** argv) {
     QSettings::setPath(QSettings::IniFormat,QSettings::SystemScope,tmp.filePath("system-settings"));
     QSettings::setPath(QSettings::NativeFormat,QSettings::UserScope,tmp.filePath("settings"));
     QDir::setCurrent(tmp.path());
+    // The manual probe deliberately presents a 1320x780 window. Qt stock
+    // offscreen often uses 800x800; a grab outside its screen does not make
+    // any controls physically hittable. Keep actual widgetAt() assertions.
+    if(qgetenv("QT_QPA_PLATFORM")=="offscreen"){
+        const auto screen=tmp.filePath("manual-screen.json");
+        if(!write(screen,R"json({"synchronousWindowSystemEvents":false,"windowFrameMargins":true,"screens":[{"name":"V21-manual","x":0,"y":0,"width":1920,"height":1080,"logicalDpi":96,"logicalBaseDpi":96,"dpr":1}]})json"))return 2;
+        qputenv("QT_QPA_PLATFORM",QByteArray("offscreen:configfile=")+QFile::encodeName(screen));
+    }
     QApplication app(argc,argv);
+    qInfo()<<"V21 actual platform/screen/DPR"<<QGuiApplication::platformName()<<app.primaryScreen()->geometry()<<app.primaryScreen()->devicePixelRatio();
     QCoreApplication::setOrganizationName("SVUT-V21-Test");
     QCoreApplication::setApplicationName("Workflow");
     qputenv("PATH",QFile::encodeName(tmp.path()));
@@ -180,6 +189,7 @@ int main(int argc,char** argv) {
                c=setup("C-external",true,true);
     if (a.isEmpty() || b.isEmpty() || c.isEmpty()) return 2;
     const QJsonObject originals{{"A",inventory(a)},{"B",inventory(b)},{"C",inventory(c)}};
+    const QMap<QString,QByteArray> originalDrafts{{"A",read(a+"/ut_gui_config.json")},{"B",read(b+"/ut_gui_config.json")},{"C",read(c+"/ut_gui_config.json")}};
     if (!write(output+"/inventory.json",QJsonDocument(originals).toJson())) return 2;
     const auto sha=qEnvironmentVariable("SVUT_TEST_SHA","unlabelled");
     Window w;
@@ -1160,8 +1170,20 @@ exit 1
           field("通过")=="未采集" && field("未通过")=="未采集" && read(dir+"/001.json")==legacy);
     if (!shot("S9-history")) return 2;
     check("S10 redundant issues page not in navigation",!pageTitle(w,"同步提示"));
-    check("S0 A/B/C immutable without explicit write",
-          inventory(a)==originals.value("A").toObject() && inventory(b)==originals.value("B").toObject()
-          && inventory(c)==originals.value("C").toObject());
+    bool immutable=true;
+    for(auto [name,root]:{std::pair{QString("A"),a},std::pair{QString("B"),b},std::pair{QString("C"),c}}){
+        const auto before=originals[name].toObject(),after=inventory(root);
+        if(before==after)continue;
+        immutable=false;
+        for(auto it=before.begin();it!=before.end();++it)
+            if(it.value()!=after.value(it.key()))qInfo().noquote()<<"S0 changed or removed"<<name<<it.key()<<it.value().toString()<<after.value(it.key()).toString();
+        for(auto it=after.begin();it!=after.end();++it)if(!before.contains(it.key()))qInfo().noquote()<<"S0 created"<<name<<it.key();
+        if(before["ut_gui_config.json"]!=after["ut_gui_config.json"]){
+            // This directory contains only the controlled public fixture, not a user's project.
+            if(!write(output+"/S0-"+name+"-before-draft.json",originalDrafts[name])||
+               !write(output+"/S0-"+name+"-after-draft.json",read(root+"/ut_gui_config.json")))return 2;
+        }
+    }
+    check("S0 A/B/C immutable without explicit write",immutable);
     return failures?1:0;
 }

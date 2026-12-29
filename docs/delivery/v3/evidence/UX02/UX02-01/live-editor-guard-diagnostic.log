@@ -1,0 +1,65 @@
+{"detail":"工程 | 用例与检查 | 运行 | 结果; 9 pages/10 distinct leaves; no old stage-button objects; run/coverage distinct","phase":"topology"}
+actual invalid shortcut 1 true "" 2 2
+actual invalid mouse nav 1 true "" 2 2
+{"detail":"invalid empty name preserved on Ctrl+3 and actual mouse navigation; Esc cancels without business file/launch/undo changes","phase":"invalid-active-edit"}
+{"detail":"Ctrl+3 while actual F2 editor active: original record preserved, exactly one undo entry","phase":"cell-edit"}
+{"detail":"Ctrl+1 -> page 5 stage 0","phase":"old-shortcut"}
+{"detail":"Ctrl+2 -> page 1 stage 1","phase":"old-shortcut"}
+{"detail":"Ctrl+3 -> page 2 stage 2","phase":"old-shortcut"}
+{"detail":"Ctrl+4 -> page 4 stage 3","phase":"old-shortcut"}
+{"detail":"Ctrl+5 -> page 7 stage 4","phase":"old-shortcut"}
+{"detail":"Ctrl+6 -> page 4 stage 5","phase":"old-shortcut"}
+{"detail":"Ctrl+J -> actual run, Ctrl+Enter -> review only","phase":"old-shortcut"}
+This plugin does not support propagateSizeHints()
+{"detail":"DUT 端口 => DUT 端口    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"指令与采样 => 指令与采样    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"随机激励 => 随机激励    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"测试用例 => 测试用例    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"运行与结果 => 查看运行任务    [运行 › 任务]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"工程概览 => 工程概览    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"参数 => 参数    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"回归历史 => 回归历史    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"回写审阅 => 回写审阅    [页面]","phase":"old-page-search"}
+{"detail":"all 4 zones,9 old pages,6 shortcuts+Ctrl+J/Enter; active-cell change undone once; source/IR/Make/history files unchanged; no product launch","phase":"single-undo"}
+{"detail":"工程 | 用例与检查 | 运行 | 结果; 9 pages/10 distinct leaves; no old stage-button objects; run/coverage distinct","phase":"topology"}
+{"detail":"工程概览","phase":"event-navigation"}
+{"detail":"DUT 端口","phase":"event-navigation"}
+{"detail":"参数","phase":"event-navigation"}
+{"detail":"回写审阅","phase":"event-navigation"}
+{"detail":"指令与采样","phase":"event-navigation"}
+{"detail":"随机激励","phase":"event-navigation"}
+{"detail":"测试用例","phase":"event-navigation"}
+{"detail":"coverage","phase":"event-navigation"}
+{"detail":"history","phase":"event-navigation"}
+{"detail":"all four zones retain existing exact run/seed/transaction/field and zoom window; no run/write","phase":"event-roundtrip"}
+draft-state first editing true pin din owner  revision {"rev":"371b2a2b83e802cb26f00d2fa07814ad07ad88dcedc1389664d3f53be93209d5"} type/value fixed 1 mode 0 preview din == 16'd1; problem  apply enabled true
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"real directory chooser + current-window choice + stay: source, pin, staged value, context, files all unchanged","phase":"cancel-switch"}
+draft-state hidden-on-coverage editing true pin din owner  revision {"rev":"371b2a2b83e802cb26f00d2fa07814ad07ad88dcedc1389664d3f53be93209d5"} type/value fixed 1 mode 0 preview din == 16'd1; problem  apply enabled false
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+draft-state second prompt editing true pin din owner  revision {"rev":"371b2a2b83e802cb26f00d2fa07814ad07ad88dcedc1389664d3f53be93209d5"} type/value fixed 1 mode 0 preview din == 16'd1; problem  apply enabled true
+draft-state coverage restored editing true pin din owner  revision {"rev":"371b2a2b83e802cb26f00d2fa07814ad07ad88dcedc1389664d3f53be93209d5"} type/value fixed 1 mode 0 preview din == 16'd1; problem  apply enabled false
+draft-state returned Stimulus editing true pin din owner  revision {"rev":"371b2a2b83e802cb26f00d2fa07814ad07ad88dcedc1389664d3f53be93209d5"} type/value fixed 1 mode 0 preview din == 16'd1; problem  apply enabled true
+{"detail":"stay returns original coverage stage/tab and exact task context; hidden stimulus draft preserved, no writes or process","phase":"cancel-switch-hidden-draft"}
+{"detail":"actual A event task(s)=2 and actual A poll queued=2 while UI is active","phase":"late-workers-held"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"releasing 4 original A QRunnables only after B loaded","phase":"late-workers-release"}
+{"detail":"actual old poll finished signal delivered after B; old event board destroyed; B selection/stale state/files untouched, no history injected","phase":"late-worker-finished"}
+{"detail":"A test-only source bytes restored AFTER late result while B active","phase":"external-fixture-restored"}
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+{"detail":"A→B→A went through actual directory chooser and current-window choice; original historical evidence selected again by exact seed/event, no B contamination","phase":"A-B-A"}
+{"detail":"actual offscreen Qt UI, controlled historical-event fixture (no simulator claim), actual delayed QtConcurrent work and real product launch observer; not native desktop or designer pilot","phase":"boundary"}

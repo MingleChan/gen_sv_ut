@@ -1,0 +1,224 @@
+{
+  "old_package_commit": "036e99d4c9c92e133cd784620f70bd04abe78dff",
+  "old_package_sha256": "f47ae672025e44b73c8b6187dae7487f91d3a7a49d6ae3f17b3dda6cbb1aee01",
+  "old_studio_sha256": "ac9e3f6c1cd7b0914a510e1205dffd018d18fce59070ee8635a9975156dbb682",
+  "current_commit": "c9fa860f8363d81da5f61e057de86ca8831f6c79",
+  "current_A": {
+    "before_sha256": "5d0144c3da20980c14a72ae8074fcccedcd8b2130a35578d6e322504fa36765c",
+    "after_sha256": "f3428a2bff7791d66c9c528a389d7258d66a52e63859f0bcb61d397380690774",
+    "changed_top_level_keys": [
+      "dut",
+      "file_hashes",
+      "file_stats",
+      "generated_tcs",
+      "gui",
+      "sync_meta",
+      "sync_version"
+    ],
+    "before_top_level_keys": [
+      "gui"
+    ],
+    "after_top_level_keys": [
+      "dut",
+      "file_hashes",
+      "file_stats",
+      "generated_tcs",
+      "gui",
+      "sync_meta",
+      "sync_version"
+    ],
+    "gui_draft_before": true,
+    "gui_draft_after": true,
+    "gui_run_before": null,
+    "gui_run_after": {
+      "case": "",
+      "seed": "",
+      "txn_num": ""
+    },
+    "instructions_stim_cases_sampling_exact": true,
+    "file_hashes_before_count": 0,
+    "file_hashes_after_count": 16,
+    "file_hashes_equal": false,
+    "file_stats_before_count": 0,
+    "file_stats_after_count": 16
+  },
+  "old_A": {
+    "before_sha256": "5d0144c3da20980c14a72ae8074fcccedcd8b2130a35578d6e322504fa36765c",
+    "after_sha256": "9e5d55cf030f45433f2d6a60e89ad4ea02902de3c4a09b4403b77d0e41426be7",
+    "changed_top_level_keys": [
+      "dut",
+      "file_hashes",
+      "file_stats",
+      "generated_tcs",
+      "gui",
+      "sync_meta",
+      "sync_version"
+    ],
+    "before_top_level_keys": [
+      "gui"
+    ],
+    "after_top_level_keys": [
+      "dut",
+      "file_hashes",
+      "file_stats",
+      "generated_tcs",
+      "gui",
+      "sync_meta",
+      "sync_version"
+    ],
+    "gui_draft_before": true,
+    "gui_draft_after": true,
+    "gui_run_before": null,
+    "gui_run_after": {
+      "case": "",
+      "seed": "",
+      "txn_num": ""
+    },
+    "instructions_stim_cases_sampling_exact": true,
+    "file_hashes_before_count": 0,
+    "file_hashes_after_count": 16,
+    "file_hashes_equal": false,
+    "file_stats_before_count": 0,
+    "file_stats_after_count": 16,
+    "all_changed_paths": [
+      "./ut_gui_config.json"
+    ]
+  },
+  "current_B": {
+    "before_sha256": "feb9419a23a1bf6dafd2f0573311f2d25c5d8fa110b185ddb593fe82919f87cc",
+    "after_sha256": "783fb471850840bffd870535f277cb025076090ff315f785c0ccc9e0acb3d9ff",
+    "changed_top_level_keys": [
+      "file_stats",
+      "gui"
+    ],
+    "before_top_level_keys": [
+      "dut",
+      "file_hashes",
+      "file_stats",
+      "generated_tcs",
+      "gui",
+      "sync_meta",
+      "sync_version"
+    ],
+    "after_top_level_keys": [
+      "dut",
+      "file_hashes",
+      "file_stats",
+      "generated_tcs",
+      "gui",
+      "sync_meta",
+      "sync_version"
+    ],
+    "gui_draft_before": null,
+    "gui_draft_after": true,
+    "gui_run_before": {
+      "case": "",
+      "seed": "",
+      "txn_num": ""
+    },
+    "gui_run_after": {
+      "case": "",
+      "seed": "",
+      "txn_num": ""
+    },
+    "instructions_stim_cases_sampling_exact": true,
+    "file_hashes_before_count": 19,
+    "file_hashes_after_count": 19,
+    "file_hashes_equal": true,
+    "file_stats_before_count": 13,
+    "file_stats_after_count": 19
+  },
+  "old_B": {
+    "before_sha256": "1cc410c2dc50ef3e776386e61712f475885093f91a13933120071d5db27436b4",
+    "after_sha256": "52dc78d6d71aa36e72ed1522b7b242daf8574ac6326fd955dda10d2ad9e3332a",
+    "changed_top_level_keys": [
+      "file_stats",
+      "gui"
+    ],
+    "before_top_level_keys": [
+      "dut",
+      "file_hashes",
+      "file_stats",
+      "generated_tcs",
+      "gui",
+      "sync_meta",
+      "sync_version"
+    ],
+    "after_top_level_keys": [
+      "dut",
+      "file_hashes",
+      "file_stats",
+      "generated_tcs",
+      "gui",
+      "sync_meta",
+      "sync_version"
+    ],
+    "gui_draft_before": null,
+    "gui_draft_after": true,
+    "gui_run_before": {
+      "case": "",
+      "seed": "",
+      "txn_num": ""
+    },
+    "gui_run_after": {
+      "case": "",
+      "seed": "",
+      "txn_num": ""
+    },
+    "instructions_stim_cases_sampling_exact": true,
+    "file_hashes_before_count": 19,
+    "file_hashes_after_count": 19,
+    "file_hashes_equal": true,
+    "file_stats_before_count": 13,
+    "file_stats_after_count": 19,
+    "all_changed_paths": [
+      "./ut_gui_config.json"
+    ]
+  },
+  "manual_stage_results": {
+    "S1": {
+      "exit": 2,
+      "original_log_sha256": "ec00818dd3de4369afd6b52684c029df6aac84feae840d377056b850725df733"
+    },
+    "S10": {
+      "exit": 0,
+      "original_log_sha256": "5731a8e525c53457ca08f7e27403eb15c23df46baab7c5780833086820e307c4"
+    },
+    "S2": {
+      "exit": 0,
+      "original_log_sha256": "6b67e6caea40b40cfcf42b60b6c7bd9edbc354337d1aa8f2b21d664c127e710e"
+    },
+    "S3": {
+      "exit": 1,
+      "original_log_sha256": "8feee743b032e0598933e09f3e4d04febf55f7b86431cc61d0a5d3307f7bbca9"
+    },
+    "S6a": {
+      "exit": 0,
+      "original_log_sha256": "a77152778dac0bbf3a181ccafbc86eaaf84c78115b45b4899850fc8c555d5bbf"
+    },
+    "S6b": {
+      "exit": 1,
+      "original_log_sha256": "c201363512061e3fb438a9b0e0218dcca94dc3a4b028b2fe3d5de605dd255ca5"
+    },
+    "S7": {
+      "exit": 2,
+      "original_log_sha256": "469e05e35a435acaf1584a068b83e3344e6d6165d0807bc9086f31f4e252e70c"
+    },
+    "S8": {
+      "exit": 1,
+      "original_log_sha256": "5b82e98840463efe2fc1dc9abe2f84f1fe155bb575f93eb7165023efbca59b0b"
+    },
+    "S9": {
+      "exit": 0,
+      "original_log_sha256": "2a9d75e7e04f7e2e1031d395cd85add39d9a293c0f75c3763e13461b0d2aa8b0"
+    },
+    "S9-regression": {
+      "exit": 1,
+      "original_log_sha256": "220dfa7c01e99b9514e7e8db3b4ded4a08fad69ffd3cfcd587aee8b70b86a39d"
+    },
+    "final-tour": {
+      "exit": 0,
+      "original_log_sha256": "d6c755c7264c8e68269963ada2417548ece1ae3d47df17df6287f58dbbb5c900"
+    }
+  }
+}

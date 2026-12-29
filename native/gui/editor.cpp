@@ -307,6 +307,8 @@ QWidget* Delegate::createEditor(QWidget* parent,const QStyleOptionViewItem&,cons
         return combo;
     }
     auto line=new QLineEdit(parent);
+    line->setProperty("svutLiveIndex",QVariant::fromValue(QPersistentModelIndex(index)));
+    line->setProperty("svutLivePage",page);
     line->setFrame(false);
     if (key=="cond") completeExpression(line,inputs);
     else {
@@ -320,6 +322,101 @@ QWidget* Delegate::createEditor(QWidget* parent,const QStyleOptionViewItem&,cons
         }
     }
     return line;
+}
+
+bool Delegate::commitLiveEditor(QLineEdit* line) {
+    if(!line||committingLiveEditor)return false;
+    QScopedValueRollback<bool> guard(committingLiveEditor,true);
+    const auto index=line->property("svutLiveIndex").value<QPersistentModelIndex>();
+    const auto fail=[&](const QString& reason){
+        line->setToolTip(reason+"；修正后继续，或按 Esc 取消。");
+        if(editProblem)editProblem(line->toolTip());
+        return false;
+    };
+    if(!index.isValid()||line->property("svutLivePage").toInt()!=page||
+       !index.flags().testFlag(Qt::ItemIsEditable))
+        return fail("原单元格或工程已变化，未提交此输入");
+    const auto text=line->text().trimmed(),key=fields(page).value(index.column());
+    // Adding a row opens an empty placeholder automatically. A user who
+    // has not entered or changed anything may leave that placeholder (and
+    // its existing document validation) without an artificial commit.
+    // Once edited, even returning to the same invalid value is not valid.
+    if(!line->isModified()&&text==index.data(Qt::EditRole).toString().trimmed())return true;
+    static const QRegularExpression name("^[a-zA-Z_][a-zA-Z0-9_]*$");
+    static const QRegularExpression number("^[0-9]+$");
+    static const QRegularExpression latency("^[0-9]+([ ,]+[0-9]+)*$");
+    if(page==Instructions){
+        const auto prefix=QString("指令第 %1 行：").arg(index.row()+1);
+        if(key=="name"&&!name.match(text).hasMatch())
+            return fail(prefix+"名称需要以字母或下划线开头的标识符");
+        if(key=="beats"&&!text.isEmpty()&&!number.match(text).hasMatch())
+            return fail(prefix+"拍数应为非负整数");
+        if(key=="lat"&&!text.isEmpty()&&!latency.match(text).hasMatch())
+            return fail(prefix+"延迟应为用空格或逗号分隔的非负整数");
+    }
+    if(page==Regression&&(key=="seed"||key=="txn_num")&&!text.isEmpty()&&!number.match(text).hasMatch())
+        return fail("种子、事务数应为非负整数");
+    // The model still owns protected names, duplicates, shared RM and the
+    // single undo entry. Do not bypass its existing business constraints.
+    auto* model=const_cast<QAbstractItemModel*>(index.model());
+    const QPointer<QLineEdit> alive(line);
+    if(!model->setData(index,text,Qt::EditRole)){
+        if(alive)alive->setToolTip("未提交到原单元格；请核对下方原因、修正或按 Esc 取消。");
+        return false;
+    }
+    if(alive)alive->setToolTip({});
+    return true;
+}
+
+bool Delegate::eventFilter(QObject* watched,QEvent* event) {
+    auto* line=qobject_cast<QLineEdit*>(watched);
+    if(!line||!line->property("svutLiveIndex").isValid())
+        return QStyledItemDelegate::eventFilter(watched,event);
+    if(line->property("svutLiveClosing").toBool()||committingLiveEditor)
+        return false;
+    auto suggestions=line->findChildren<QCompleter*>();
+    if(line->completer()&&!suggestions.contains(line->completer()))suggestions.append(line->completer());
+    const bool completionOpen=std::any_of(suggestions.cbegin(),suggestions.cend(),[](auto* completer){
+        return completer&&completer->popup()&&completer->popup()->isVisible();
+    });
+    const QPointer<QLineEdit> alive(line);
+    if(event->type()==QEvent::FocusOut){
+        const auto* focus=static_cast<QFocusEvent*>(event);
+        // A suggestion popup or other application's window activation is
+        // not an attempt to commit a cell. Keep the real editor in place;
+        // navigation will independently submit its original index.
+        if(completionOpen||focus->reason()==Qt::ActiveWindowFocusReason)return false;
+        if(commitLiveEditor(line)&&alive){
+            alive->setProperty("svutLiveClosing",true);
+            emit closeEditor(alive,QAbstractItemDelegate::NoHint);
+        }
+        // Qt's default FocusOut would unconditionally close the editor
+        // even when setData failed. Suppress that path on rejection.
+        return true;
+    }
+    if(event->type()==QEvent::KeyPress&&!completionOpen){
+        const auto* key=static_cast<QKeyEvent*>(event);
+        const bool plain=!(key->modifiers()&(Qt::ControlModifier|Qt::AltModifier|Qt::MetaModifier));
+        if(!plain)return false; // leave Ctrl+stage/Ctrl+Enter and other application shortcuts alone
+        if(key->key()==Qt::Key_Escape){
+            line->setProperty("svutLiveClosing",true);
+            return QStyledItemDelegate::eventFilter(watched,event);
+        }
+        if(plain&&(key->key()==Qt::Key_Return||key->key()==Qt::Key_Enter||
+                   key->key()==Qt::Key_Tab||key->key()==Qt::Key_Backtab)){
+            const auto hint=key->key()==Qt::Key_Backtab||
+                    (key->key()==Qt::Key_Tab&&key->modifiers().testFlag(Qt::ShiftModifier))
+                ?QAbstractItemDelegate::EditPreviousItem:key->key()==Qt::Key_Tab
+                ?QAbstractItemDelegate::EditNextItem:QAbstractItemDelegate::SubmitModelCache;
+            if(commitLiveEditor(line)&&alive){
+                alive->setProperty("svutLiveClosing",true);
+                emit closeEditor(alive,hint);
+            }
+            return true;
+        }
+    }
+    if(completionOpen&&event->type()==QEvent::KeyPress)return false;
+    return QStyledItemDelegate::eventFilter(watched,event);
 }
 
 QString caseSummary(const QJsonObject& item) {

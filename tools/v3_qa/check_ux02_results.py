@@ -23,6 +23,7 @@ def main():
     groups=collections.defaultdict(list)
     for r in rows:groups[r.get("phase","")].append(r["detail"])
     assert len(groups["topology"])==2 and all("工程 | 用例与检查 | 运行 | 结果" in x and "9 pages/10 distinct leaves" in x for x in groups["topology"])
+    assert len(groups["invalid-active-edit"])==1 and "invalid empty name preserved on Ctrl+3 and actual mouse navigation; Esc cancels without business file/launch/undo changes" in groups["invalid-active-edit"][0]
     assert len(groups["cell-edit"])==1 and "exactly one undo entry" in groups["cell-edit"][0]
     assert len(groups["old-shortcut"])==7 and all(any("Ctrl+"+str(i)+" ->" in x for x in groups["old-shortcut"]) for i in range(1,7))
     assert any("Ctrl+J" in x and "Ctrl+Enter" in x for x in groups["old-shortcut"])

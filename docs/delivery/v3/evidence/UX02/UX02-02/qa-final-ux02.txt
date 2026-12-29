@@ -1,0 +1,67 @@
+UX02 independent QA — exact candidate rerun, superseded by additional negative test
+Postscript: the independent empty-name active-editor test added after this
+rerun reproduced a real c9fa860 navigation bug. Do not use this report as
+formal UX02 closure; see UX02-01/qa-invalid-editor-red.txt and re-run the
+expanded complete test against the fixed product.
+Candidate: c9fa860f8363d81da5f61e057de86ca8831f6c79
+Tree: 7f9baa3c473f36e2c080c93761949c9b4599a921
+
+Independent reader verified build.exit=0, ctest.exit=0, real JUnit with nine
+unique cases (no skips/failures). 9 selected / 160 registered PASS; 151
+NOT_RUN in this subset and 46 configuration omissions. Global reconcile
+exit=1 accurately expresses the remaining NOT_RUN, not an exact-nine failure.
+Elapsed 84.65 s; independent complete UX02 contract 9.04762 s. Actual
+controls are driven via Qt input events in Linux Qt offscreen; tested build
+is not native Windows/X11, commercial EDA, or human designer acceptance.
+
+UX02-01: PASS locally against exact candidate. Four visible zones, nine
+old Page values / ten distinct visible leaves, all six old stages reachable
+using real Ctrl+1…6, Ctrl+J/Ctrl+Enter and nine exact old page aliases.
+The former visible six-stage objects are absent. Coverage and run land on
+different widgets. Actual F2 live cell edit survived a Ctrl+3 transition,
+kept the original record and added exactly one undo entry; undo restored
+original input. Historical run/seed/channel/transaction/field/eventSeq and
+zoom window (24–56) remained across all four zones. Source/IR/Make/history
+and process callsite launch count remained unchanged on navigation.
+
+UX02-02: PASS locally against exact candidate. Real Qt directory chooser
+and current-window/stay flow retained active stimulus edit; hidden draft
+returned to original coverage tab and remained editable (din fixed 1,
+preview din == 16'd1;), no project writes or product process launch. Two
+actual A event tasks plus two actual A watcher/poll tasks were captured
+at their original QtConcurrent QThreadPool dispatch boundary. All four
+original QRunnables were released to the original pool only after B was
+loaded; old poll's actual finished signal observed; old event board was
+destroyed. B's task context, file hashes+mtime, history and stale/selection
+state held; no A contamination. The test intentionally restores its own
+A external-drift fixture only AFTER old result finishes; real directory
+chooser returns to A and reselects exact seed/event evidence. Historical
+fixture simulates stored data intentionally, actual asynchronous workers
+and callbacks are not stubbed. Process observer covers product-linked
+QProcess and POSIX launch callsites; not an OS-wide process audit.
+
+Actual screenshot evidence: decoded 7 unique PNG frames, 1500x900. Visually
+inspected all 7: four-zone hierarchy and one nav genuinely visible; run vs
+coverage separate; edited instruction visible; project A selected seed
+00042/field bus/txn 7/window 24–56; B history empty and selection line free
+of A; restored A shows same original identity; staged input retained after
+cancel. Existing overview action density is UX03 work. History raw excerpt
+and timeline viewport may need readability review under UX04; no claim
+that all surfaces satisfy UX04. Screens do not prove simulator behavior.
+
+Raw evidence checksums and paths below are supplied to enable independently
+recompute checks. Exact-nine report does not replace the broad regression
+or full 92-item re-acceptance; final gate pending separate broad suite.
+Actual Qt screenshot frames decoded: 7
+UX02-01: unique four zones, 9 old pages/10 leaves, all 6 shortcuts and legacy aliases, actual live edit + exact one undo, historical run/seed/field/time-window retained.
+UX02-02: actual current-window Cancel and hidden coverage Stay preserved, real old A task/poll QRunnables held = 4 , released only after B, real finished observed, no B contamination, A original exact history reopened.
+Actual CTest ux02_navigation_contract duration 9.04762 sec; controlled local UI fixtures and actual delayed workers, not real EDA/native/human approval.
+184ae8ea531eaa3753198e5dc69e41f2c3199fbbea4d528fb3b1cd69dee8c9c2  raw-c9fa860/ctest.xml
+e809fe2dca3a3b34be241fa02c0776be552a1a4a81497781ce02c0e93ad690c5  raw-c9fa860/ctest.log
+2332a6439531d4722a315b217fea73ccf23e2e6821d39348a074b8fae74d22c9  raw-c9fa860/ux02-shots/UX02-A-history-wave.png
+173d1edaed265d35eddb918c40359bc11246df1be23b59a45126221998073eec  raw-c9fa860/ux02-shots/UX02-A-returned-exact-history.png
+7161c16050b796c5c205c5eca548762911bcd49ca06bcf52396825b7e8f3932d  raw-c9fa860/ux02-shots/UX02-B-after-old-worker.png
+28f45f6d2370d4ece48f817a78477514f6ac539b7349680f249942f804fc3a1f  raw-c9fa860/ux02-shots/UX02-F1-coverage.png
+fe7e939a07819e40ca3dd73be0927a083110a08e2bc91155a4acdbd816eab94b  raw-c9fa860/ux02-shots/UX02-F1-four-zones.png
+b1e4e1782e0b46a0e0d2a5940aee6ded614adb82cfaef209ac7ea891bed3ceb6  raw-c9fa860/ux02-shots/UX02-F1-retained-cell.png
+ceedc4ac7e988d43c9b0da5461c7ab22fd65e3a600996a4f09b93ad8b2c2b006  raw-c9fa860/ux02-shots/UX02-F4-hidden-draft-preserved.png

@@ -1,0 +1,6 @@
+PASS S10 no redundant sync page or normal-state counter
+PASS S10 selectable Overview to Review to Run to History navigation
+PASS S10 invalid project still explains real read error without switching away
+PASS S10 legacy issues route returns to Overview without changing old preference bytes
+PASS S10 missing sanity include is visible in project context without counting it
+PASS S10 Review still explains the actionable include warning without a write

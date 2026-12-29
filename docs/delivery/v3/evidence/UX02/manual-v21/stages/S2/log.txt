@@ -1,0 +1,15 @@
+"workspaceNavigationSplit" QList(192, 1121) QList(268, 1045)
+PASS S1 navigation 192 → 268 via visible drag, conserved total
+portDirectionFilter required 56 available 61
+portPurposeFilter required 56 available 61
+PASS S2 DUT current labels fit actual style text rectangle
+manual section width 184 → 312
+PASS S2 actual header drag to 312
+PASS S2 312 retained over 10 reloads and page switch
+viewport/search 1320 681
+PASS S2 full filter labels at 1320
+viewport/search 1024 660
+PASS S2 full filter labels at 1024
+viewport/search 800 452
+PASS S2 full filter labels at 800
+PASS S2 wide manual width not overwritten by narrow layout

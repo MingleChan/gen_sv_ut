@@ -1,0 +1,16 @@
+"workspaceNavigationSplit" QList(192, 1121) QList(268, 1045)
+PASS S1 navigation 192 → 268 via visible drag, conserved total
+"overviewLower" QList(631, 340) QList(691, 280)
+PASS S1 actual resize: overviewLower
+"workspaceContentSplit" QList(667, 314) QList(641, 340)
+FAIL S1 actual resize: workspaceContentSplit
+Splitter missing or hidden "configSurfaceBody"
+FAIL S1 actual resize: configSurfaceBody
+"configSurfaceBody" QList(412, 569) QList(352, 629)
+PASS S1 actual resize: configSurfaceBody
+"studioMainSplit" QList(304, 677) QList(364, 617)
+PASS S1 actual resize: studioMainSplit
+"historyCards" QList(194, 324) QList(194, 324)
+FAIL S1 actual resize: historyCards
+"reviewFilesDiff" QList(367, 586) QList(427, 526)
+PASS S1 review files and diff draggable

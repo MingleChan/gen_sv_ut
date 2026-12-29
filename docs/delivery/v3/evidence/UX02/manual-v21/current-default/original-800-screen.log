@@ -1,0 +1,11 @@
+"workspaceNavigationSplit" QList(192, 1121) QList(268, 1045)
+PASS S1 navigation 192 → 268 via visible drag, conserved total
+FAIL S2 DUT current labels fit actual style text rectangle
+PASS S3 instructions delete is visible with expected protection
+FAIL S3 stimulus delete is visible with expected protection
+FAIL S3 testcases delete is visible with expected protection
+PASS S4 instruction page is named 指令与采样
+PASS S5 configured stimulus rows cannot be edited inline
+FAIL S5 clicking the signal text opens its menu
+S6a A draft rows before/after 4 3
+FAIL S6a A draft remove via keyboard then reopen form

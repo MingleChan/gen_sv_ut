@@ -1,0 +1,17 @@
+Independent UX02 affected-regression audit (prior candidate c9fa860, NOT a final gate)
+c9fa860f8363d81da5f61e057de86ca8831f6c79
+7f9baa3c473f36e2c080c93761949c9b4599a921
+test(v3): preserve scenario cancellation from its task zone and remaining menu route contracts
+Actual JUnit 64 unique selected tests PASS, exact selected set, 0 failure, 0 skip; 140.80 s.
+All selected cases: action_routes, ai_draft_actual, ai_draft_panel, ai_privacy_actual, ai_privacy_tls_actual, auxiliary_form_ui, auxiliary_studio, backend_quick_studio_parity, backend_quick_ui, blueprint_early_ui, burst_form_ui, case_form, code_coverage_ui, condition_isolation, desktop, direct_file_conflict_ui, event_timeline_paths, evidence_bundle_panel, failure_diagnosis, generic_scenario_editor, hot_reverify, layout_responsive, mini_wave_ui, p08_studio_tagged, p08_studio_untagged, parameter_sweep_ui, project_ir_formal_ui, project_ir_studio, project_tools, project_tools_canonical, qt_warnings_acceptance, quick_config, review, rm_identity, run_history, run_history_ui, run_output, run_summary, s12_studio_ui, scenario_editor, scenario_events_ui, scenario_wave_ui, script_golden_ui, simulation_gui, simulation_launch, simulation_replay, stimulus_draft, studio_layout, table_check_ui, task_workspace_ui, task_workspace_zones, test_inventory_contract, timing_drag_ui, timing_focus, timing_preview, triage_studio_large, triage_studio_sparse, trust_hud, ux01_action_contract, ux02_navigation_contract, validation_tools_ui, view_state, w22_paths, wave_jump_ui
+Independent manual v21 workflow was not in CTest. Actual exit2; failed assertions retained:
+FAIL S2 DUT current labels fit actual style text rectangle
+FAIL S3 stimulus delete is visible with expected protection
+FAIL S3 testcases delete is visible with expected protection
+FAIL S5 clicking the signal text opens its menu
+S6a A draft rows before/after 4 3
+FAIL S6a A draft remove via keyboard then reopen form
+New actual changed invalid editor failure was independently found outside original 64; this broad run does not clear it. Require fix and targeted retest. Do not count manual as passed.
+06925d8f929a739559dbf383a5442a2f203c0f8d56d1958c58eec5a01d1f7e45  raw-c9fa860-regression/ctest.xml
+e1691e3d54afd6d77e08c297f683fd1159b4cf9d4a2ca9538284f926c6f410a1  raw-c9fa860-regression/ctest.log
+120d1ccd8c60fdc7da2ba44e6c33bc115221df9d75c722a36f3fad46e2ed1333  raw-c9fa860-regression/v21-manual.log

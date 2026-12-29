@@ -1,0 +1,59 @@
+{
+    "gui": {
+        "cases": [
+            {
+                "custom": [
+                ],
+                "kind": "ADD",
+                "name": "add_smoke",
+                "rm_code": "virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);\n    exp_txn.check_result_o = 1'b1;\nendfunction\n"
+            },
+            {
+                "custom": [
+                    {
+                        "sig": "data_a_i",
+                        "val": "16'hffff"
+                    }
+                ],
+                "kind": "ADD",
+                "name": "add_carry",
+                "rm_code": "virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);\n    exp_txn.check_result_o = 1'b1;\nendfunction\n"
+            },
+            {
+                "custom": [
+                ],
+                "kind": "XOR",
+                "name": "xor_mask",
+                "rm_code": "virtual function void calc_expected(dut_txn in_txn, ref dut_txn exp_txn);\n    exp_txn.check_result_o = 1'b1;\nendfunction\n"
+            }
+        ],
+        "draft": true,
+        "in_cond": "valid_i",
+        "instrs": [
+            {
+                "beats": "1",
+                "cond": "valid_i && !opcode_i",
+                "lat": "2",
+                "name": "ADD"
+            },
+            {
+                "beats": "1",
+                "cond": "valid_i && opcode_i",
+                "lat": "2",
+                "name": "XOR"
+            }
+        ],
+        "stim": [
+            {
+                "sig": "data_a_i",
+                "typ": "inside",
+                "val": "[0:127]"
+            },
+            {
+                "sig": "valid_i",
+                "typ": "dist",
+                "val": "0:90, 1:10"
+            }
+        ]
+    }
+}

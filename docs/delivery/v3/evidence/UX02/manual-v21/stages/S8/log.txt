@@ -1,0 +1,7 @@
+FAIL S8 configuration hides empty results and diagnostics
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+PASS S8 configured mouse launch reaches the actual process with the original seed
+PASS S8 before first stdout only one live output and usable controls
+PASS S8 active summary shows the frozen testcase, original seed and actual target
+PASS S8 finished single command keeps original failure evidence and does not show a stop affordance

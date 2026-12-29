@@ -1,0 +1,5 @@
+{"detail":"工程 | 用例与检查 | 运行 | 结果; 9 pages/10 distinct leaves; no old stage-button objects; run/coverage distinct","phase":"topology"}
+original row name "" before editing initial empty? true
+actual invalid shortcut 1 true "" 1 1
+actual invalid mouse nav 2 false "destroyed" 1 1
+UX02 independent line 252: w.currentPage()==Instructions&&still&&still->isVisible()&&still->text().isEmpty()&&undo->index()==oldIndex

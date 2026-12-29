@@ -1,0 +1,4 @@
+PASS S9 v1 single displays one actual testcase and one request with exact 00102
+PASS S9 legacy unverified score is explicitly not collected and disk bytes unchanged
+PASS S9 first record explicitly has no comparable regression
+PASS S9 different project does not inherit old run records

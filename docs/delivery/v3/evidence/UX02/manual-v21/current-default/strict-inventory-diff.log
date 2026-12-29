@@ -1,0 +1,25 @@
+"workspaceNavigationSplit" QList(192, 1121) QList(268, 1045)
+PASS S1 navigation 192 → 268 via visible drag, conserved total
+portDirectionFilter required 56 available 61
+portPurposeFilter required 56 available 61
+PASS S2 DUT current labels fit actual style text rectangle
+PASS S3 instructions delete is visible with expected protection
+PASS S3 stimulus delete is visible with expected protection
+PASS S3 testcases delete is visible with expected protection
+PASS S4 instruction page is named 指令与采样
+PASS S5 configured stimulus rows cannot be edited inline
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+PASS S5 clicking the signal text opens its menu
+PASS S6a A draft keeps ADD and any restored override
+PASS S6a A draft delete and add same registration exactly once
+PASS S6b disk-backed reuse waits for an explicit choice
+PASS S6b B managed keeps ADD and any restored override
+PASS S6b B managed delete and add same registration exactly once
+PASS S7 review is visible and allows a real navigation click without modal
+PASS S8 no duplicate output excerpt
+PASS S9 single run keeps testcase count and original seed; source unchanged
+PASS S10 redundant issues page not in navigation
+S0 changed or removed A ut_gui_config.json 5d0144c3da20980c14a72ae8074fcccedcd8b2130a35578d6e322504fa36765c f3428a2bff7791d66c9c528a389d7258d66a52e63859f0bcb61d397380690774
+S0 changed or removed B ut_gui_config.json feb9419a23a1bf6dafd2f0573311f2d25c5d8fa110b185ddb593fe82919f87cc 783fb471850840bffd870535f277cb025076090ff315f785c0ccc9e0acb3d9ff
+FAIL S0 A/B/C immutable without explicit write

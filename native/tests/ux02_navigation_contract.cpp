@@ -237,10 +237,43 @@ void editAndNavigate(const QString& a) {
     const auto disk=files(a,true);auto launch=launches.load();
     nav(w,Instructions);auto t=w.findChild<QTableView*>("workingTable");auto undo=w.findChild<QUndoStack*>();auto add=w.findChild<QPushButton*>("configAddAction");
     CHECK(t&&undo&&add&&add->isEnabled());mouse(add);CHECK(t->model()->rowCount()>0);const auto rows=t->model()->rowCount();
-    cell(t,0,0);auto idx=t->currentIndex();CHECK(idx.flags().testFlag(Qt::ItemIsEditable));const auto initial=idx.data().toString();const int oldIndex=undo->index();
+    cell(t,0,0);auto idx=t->currentIndex();CHECK(idx.flags().testFlag(Qt::ItemIsEditable));auto initial=idx.data().toString();int oldIndex=undo->index();
     QTest::keyClick(focus(w),Qt::Key_F2);QTest::qWait(25);auto* editor=qobject_cast<QLineEdit*>(QApplication::focusWidget());CHECK(editor&&t->isAncestorOf(editor));
+    // First really commit a nonempty name. Clearing an initially empty
+    // placeholder does not prove a user's changed draft was lost.
+    QTest::keyClick(editor,Qt::Key_A,Qt::ControlModifier);QTest::keyClicks(editor,"UX02_BASE");
+    QTest::keyClick(editor,Qt::Key_Return);QTest::qWait(40);
+    CHECK(t->model()->index(0,0).data().toString()=="UX02_BASE"&&undo->index()==oldIndex+1);
+    initial="UX02_BASE";oldIndex=undo->index();
+    cell(t,0,0);QTest::keyClick(focus(w),Qt::Key_F2);QTest::qWait(25);editor=qobject_cast<QLineEdit*>(QApplication::focusWidget());
+    CHECK(editor&&t->isAncestorOf(editor));
+    // An invalid unsubmitted name must not disappear on a keyboard OR
+    // pointer route. The real editor stays alive with its exact draft until
+    // the user corrects it or explicitly presses Esc. c9fa860 retained the
+    // actual changed value on keyboard route but destroyed it on mouse nav.
+    QTest::keyClick(editor,Qt::Key_A,Qt::ControlModifier);QTest::keyClick(editor,Qt::Key_Backspace);
+    CHECK(editor->text().isEmpty());
+    QPointer<QLineEdit> still=editor;
+    QTest::keyClick(editor,Qt::Key_3,Qt::ControlModifier);QTest::qWait(50);
+    qInfo()<<"actual invalid shortcut"<<w.currentPage()<<bool(still)<< (still?still->text():QString("destroyed"))<<undo->index()<<oldIndex;
+    CHECK(w.currentPage()==Instructions&&still&&still->isVisible()&&still->text().isEmpty()&&undo->index()==oldIndex);
+    CHECK(t->model()->index(0,0).data().toString()==initial);
+    auto* n=navigation(w);QListWidgetItem* target=nullptr;
+    for(int i=0;i<n->count();++i)if(n->item(i)->data(Qt::UserRole).toInt()==Stimulus)target=n->item(i);
+    CHECK(target&&n->visualItemRect(target).isValid());
+    QTest::mouseClick(n->viewport(),Qt::LeftButton,Qt::NoModifier,n->visualItemRect(target).center());QTest::qWait(50);
+    qInfo()<<"actual invalid mouse nav"<<w.currentPage()<<bool(still)<< (still?still->text():QString("destroyed"))<<undo->index()<<oldIndex;
+    CHECK(w.currentPage()==Instructions&&still&&still->isVisible()&&still->text().isEmpty()&&undo->index()==oldIndex);
+    CHECK(t->model()->index(0,0).data().toString()==initial);
+    QTest::keyClick(still,Qt::Key_Escape);QTest::qWait(40);
+    CHECK(w.currentPage()==Instructions&&undo->index()==oldIndex&&t->model()->index(0,0).data().toString()==initial);
+    unchanged(a,disk,true);CHECK(launches.load()==launch);
+    info("invalid-active-edit","invalid empty name preserved on Ctrl+3 and actual mouse navigation; Esc cancels without business file/launch/undo changes");
+    // Start a fresh real edit and finish the positive route/undo below.
+    cell(t,0,0);QTest::keyClick(focus(w),Qt::Key_F2);QTest::qWait(25);
+    editor=qobject_cast<QLineEdit*>(QApplication::focusWidget());CHECK(editor&&t->isAncestorOf(editor));
     QTest::keyClick(editor,Qt::Key_A,Qt::ControlModifier);QTest::keyClicks(editor,"UX02_EDIT");
-    CHECK(editor->text()=="UX02_EDIT"&&idx.data().toString()==initial&&undo->index()==oldIndex);
+    CHECK(editor->text()=="UX02_EDIT"&&t->model()->index(0,0).data().toString()==initial&&undo->index()==oldIndex);
     // Reproduced on c0243b56: this real shortcut silently lost the active cell.
     QTest::keyClick(editor,Qt::Key_3,Qt::ControlModifier);QTest::qWait(40);CHECK(w.currentPage()==Stimulus);
     nav(w,Instructions);CHECK(t->model()->rowCount()==rows&&t->model()->index(0,0).data().toString()=="UX02_EDIT"&&undo->index()==oldIndex+1);

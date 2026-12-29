@@ -1,0 +1,2 @@
+PASS final starts a visible Qt program window
+PASS final all 9 pages reached with mouse, no modal and all project bytes intact
