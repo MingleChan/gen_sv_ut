@@ -1,0 +1,72 @@
+UX02-01 / UX02-02 independent final acceptance — PASS for the named local ACs
+Product source: cb24132708bc2d9aea05fea26fab26db20266bfe
+Retest driver: 2ad72acb2ac3f2ff70d3a5500885f228476c7021
+The diff cb24132..2ad72ac changes only tests (U02 hit-point timing and
+independent v21 probe adaptation), zero product/CMake changes. The U02
+driver re-measures actual tabRect after Qt compact drawer reflow, retains
+actual widgetAt + visible-region assertions and adds actual tabAt and
+available-geometry matching; still executes a real QTest mouse click.
+No direct tab setter or coordinate workaround. Original physical red is
+retained in qa-affected-cb24132-physical-red.txt, never overwritten.
+
+Independent exact9 PASS, class basic affected64 PASS (includes exact9;
+do not double count) at cb24132. Physical affected selected20 at cb24132
+19 PASS/1 FAIL, U02 unresolved then. The only failed U02 test was rerun
+at test-only 2ad72ac against unchanged product; now exact1 PASS,
+17/17 measured Qt screen configurations and real Studio workflows.
+No fixture regenerated for this retest; 218 original W42 artifact bytes
+and SHA checked unchanged by runner. Therefore affected unique 84 cases
+are accounted for: 64 basic + 19 original physical + one test-only
+retest, with the earlier red trial retained. Not all 205 registered
+class-enabled tests or all 92 existing feature gates.
+
+UX02-01 named AC: PASS. Real unique four zones, 9 historical Page values
+and 10 visible leaves, all six Ctrl shortcuts plus Ctrl+J/Ctrl+Enter
+and nine old page aliases; distinct Run/Coverage landing, actual
+valid F2 edit preserved with exactly one undo. New negative actual
+nonempty committed UX02_BASE -> invalid cleared live editor:
+Ctrl+3 and real pointer to another task retained same QLineEdit,
+model value and undo, Esc explicit cancellation; zero business file
+mutation and product launch. Historical run/seed/txn/field/time-window
+retained across navigation. Source/IR/Make/history hashes+mtime and
+actual launch attempts unchanged. Seven actual captures per complete
+run decoded and original Qt widget screenshots inspected. Repaired
+U02 compact physical-style simulated screen matrix also passes all
+its real pointer paths without weakening hit assertions.
+
+UX02-02 named AC: PASS. Actual directory chooser and current-window
+Stay preserved active and hidden stimulus drafts/identity/values.
+Two real original A event tasks plus two A poll QRunnables delayed
+until B loaded, released to original pool, old poll actual finished;
+B no stale/selection/history/draft/run injection, file hashes+mtime
+unchanged, zero launch. After fixture-only A drift restoration, real
+chooser reopened A with original exact seed/event evidence. Historical
+stored UI fixture intentionally not commercial EDA claim.
+
+Unregistered old v21 manual probes are NOT included in 84 or marked
+globally PASS. First default probe 800 logical insufficient vs forced
+1320 window: raw red retained. Matched screen default S1–S10 behavior
+passed, S0 strict all-byte still fails only inherited ut_gui_config.json
+normalization (accurate old v2 reproduction, unchanged SV/IR/Make).
+Expanded hand-run S6b managed rebuild and S7 stale nonmodal review
+risk followups pass after genuine restaging/explicit confirmations.
+S3 business delete/undo/redo/zero unsafe stale action pass, strict
+all-byte autosave S0-style remains FAIL. S1 expanded drag limits and
+unreachable old layout are retained for UX04, S8 old empty run view
+UX03, S9-regression obsolete V1 mock 5-PASS assertion conflicts with
+frozen E01 fail-closed (do not promote its 0/6 unverified to PASS).
+These are retained and require relevant later package/GP03 validation,
+not a blanket old manual suite approval. New UX02 navigation itself
+does not cause business writes or lose active editor/draft/context.
+
+Boundary: actual Linux Qt offscreen, actual open-source Verilator/Icarus
+controlled fixtures; no native Windows/EL7 desktop, physical-monitor,
+commercial UVS/UVD or designer pilot. Local AC PASS is not formal
+release or entire v3 gate. No remaining defect in the named tested
+UX02 ACs. Recommend close UX02-01/02 and unlock UX03, keeping old
+manual risk records and formal/GP03 pending.
+Independent U02 JUnit one PASS, 155.767 seconds, 17/17 screen and real Studio workflows. Product diff bytes=0.
+218 files, original prior physical W42 fixture SHA-256 verified unchanged before AND after test-only U02 rerun.
+48d5b86470cc80d12cae98078647143e3bddb77c4cbc1609bd821438c842a1d4  raw-u02-matrix-2ad72ac/ctest.xml
+8adf6778f2143838da6157e40f22dff9fa19774d94fa1d30de1684fffba2a47d  raw-u02-matrix-2ad72ac/ctest.log
+cbdf574e81e608eb3c45fe64af892aa37714cfcd2adf0ad7d694b7b652bb23e0  raw-u02-matrix-2ad72ac/u02-matrix-evidence-raw/summary.json

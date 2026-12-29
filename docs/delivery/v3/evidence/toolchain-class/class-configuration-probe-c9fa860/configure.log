@@ -1,0 +1,38 @@
+-- The CXX compiler identification is GNU 14.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found Python3: {RUNTIME}/python/bin/python3.12 (found suitable version "3.12.16", minimum required is "3.12") found components: Interpreter
+-- Performing Test HAVE_STDATOMIC
+-- Performing Test HAVE_STDATOMIC - Success
+-- Found WrapAtomic: TRUE
+-- Found OpenGL: {WORKSPACE}/v2-hostsdk/sys/usr/lib/x86_64-linux-gnu/libOpenGL.so
+-- Found WrapOpenGL: TRUE
+-- Could NOT find XKB (missing: XKB_LIBRARY XKB_INCLUDE_DIR) (Required is at least version "0.5.0")
+-- Found WrapVulkanHeaders: {WORKSPACE}/v2-hostsdk/sys/usr/include
+CMake Warning (deprecated) at {WORKSPACE}/v2-hostsdk/sys/usr/lib/x86_64-linux-gnu/cmake/Qt6/QtPublicCMakeVersionHelpers.cmake:120 (cmake_policy):
+  The OLD behavior for policy CMP0156 will be removed from a future version
+  of CMake.
+
+  The cmake-policies(7) manual explains that the OLD behaviors of all
+  policies are deprecated and that a policy should be set to OLD only under
+  specific short-term circumstances.  Projects should be ported to the NEW
+  behavior and not rely on setting a policy to OLD.
+Call Stack (most recent call first):
+  {WORKSPACE}/v2-hostsdk/sys/usr/lib/x86_64-linux-gnu/cmake/Qt6Core/Qt6CoreMacros.cmake:694 (__qt_internal_set_cmp0156)
+  {WORKSPACE}/v2-hostsdk/sys/usr/lib/x86_64-linux-gnu/cmake/Qt6Core/Qt6CoreMacros.cmake:646 (_qt_internal_create_executable)
+  {WORKSPACE}/v2-hostsdk/sys/usr/lib/x86_64-linux-gnu/cmake/Qt6Core/Qt6CoreMacros.cmake:945 (qt6_add_executable)
+  CMakeLists.txt:641 (qt_add_executable)
+This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+to suppress it.
+
+-- Performing Test SVUT_HAVE_MODERN_CURL_HEADERS
+-- Performing Test SVUT_HAVE_MODERN_CURL_HEADERS - Success
+-- Configuring done (1.0s)
+-- Generating done (0.1s)
+-- Build files have been written to: {TMP}/svut-c9fa860-class-config-only

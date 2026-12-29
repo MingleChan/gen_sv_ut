@@ -1,0 +1,51 @@
+[
+  {
+    "case": "logical-800x560-scale1",
+    "requested": [
+      {
+        "name": "logical-800x560-scale1",
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 560,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 1
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "PASS",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 560,
+            "width": 800,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 560,
+            "width": 800,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 120,
+          "grabWidth": 240,
+          "logicalDpi": 96,
+          "screen": "logical-800x560-scale1",
+          "screenDpr": 1,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 1
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    }
+  }
+]

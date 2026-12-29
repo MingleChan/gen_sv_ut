@@ -60,13 +60,20 @@ void actualItem(QTreeWidget* table,QTreeWidgetItem* row){
  CHECK(!rect.isEmpty()&&table->itemAt(rect.center())==row&&hit==table->viewport());QTest::mouseClick(table->viewport(),Qt::LeftButton,{},rect.center());CHECK(table->currentItem()==row);
 }
 void actualTab(QTabWidget* tabs,int i){
- CHECK(tabs&&tabs->isVisible()&&i<tabs->count());auto* b=tabs->tabBar();auto p=b->tabRect(i).center();exposeHit(b,p);auto* actual=QApplication::widgetAt(b->mapToGlobal(p));
- if(!b->visibleRegion().contains(p)||actual!=b){
+ CHECK(tabs&&tabs->isVisible()&&i<tabs->count());auto* b=tabs->tabBar();
+ // A real compact drawer transition queues the tab-bar reflow. The tab
+ // rectangle before exposeHit's event-loop wait can be the prior scroll
+ // offset (negative x). Re-measure the actual target after layout settles;
+ // never reuse the old pixel or substitute a direct tab selection.
+ auto p=b->tabRect(i).center();exposeHit(b,p);p=b->tabRect(i).center();exposeHit(b,p);
+ p=b->tabRect(i).center();auto* actual=QApplication::widgetAt(b->mapToGlobal(p));
+ const auto physicallyHits=[&]{return b->tabAt(p)==i&&b->visibleRegion().contains(p)&&actual==b&&b->screen()->availableGeometry().contains(b->mapToGlobal(p));};
+ if(!physicallyHits()){
     qCritical()<<"U02 inaccessible tab"<<tabs->objectName()<<i<<tabs->tabText(i)<<"rect"<<b->tabRect(i)<<"bar"<<b->rect()<<"visible"<<b->visibleRegion()<<"global"<<b->mapToGlobal(p)<<"hit"<<(actual?actual->objectName():"null")<<(actual?actual->metaObject()->className():"null");
     for(auto* parent=static_cast<QWidget*>(b);parent;parent=parent->parentWidget())qCritical()<<"U02 tab ancestor"<<parent->objectName()<<parent->metaObject()->className()<<parent->geometry()<<parent->visibleRegion();
     if(auto dir=qEnvironmentVariable("SVUT_U02_SCREENSHOT_DIR");!dir.isEmpty())tabs->window()->grab().save(QDir(dir).filePath("red-tab-"+tabs->objectName()+"-"+QString::number(i)+".png"));
  }
- CHECK(b->visibleRegion().contains(p)&&actual==b);QTest::mouseClick(b,Qt::LeftButton,{},p);CHECK(tabs->currentIndex()==i);QTest::qWait(35);
+ CHECK(physicallyHits());QTest::mouseClick(b,Qt::LeftButton,{},p);CHECK(tabs->currentIndex()==i);QTest::qWait(35);
 }
 void screenshot(Window& w,const QString& name){
  const auto dir=qEnvironmentVariable("SVUT_U02_SCREENSHOT_DIR");auto screen=w.screen();CHECK(screen);

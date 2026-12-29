@@ -1,0 +1,16 @@
+Independent Class ON affected physical suite — FAIL retained (cb24132)
+cb24132708bc2d9aea05fea26fab26db20266bfe
+864664f642cfcff2d44c77eba929cd78a0d76c93
+retain rejected live cell edits through real focus-out and task navigation
+JUnit 19 PASS / 1 FAIL, no skips/missing selected; wall 268.95s. FAIL: ['u02_matrix_actual']
+19 successful: ai_coverage_suggestions_actual, ai_coverage_suggestions_ui, coverage_funnel_actual, coverage_gap_actual, coverage_merge_actual, coverage_merge_ui, coverage_workspace_navigation, dpi_model_actual, dpi_model_panel_ui, golden_vectors_actual, multiclock_ui, p07_multiclock_actual, scenario_events_actual, scenario_shrink_actual, script_golden_actual, script_golden_ui_actual, sequence_shrink_ui, validation_tools_ui_actual_f08, validation_tools_ui_actual_s05
+Actual matrix screen probes 17/17; Studio workflows 13/17. Failed actual preset: [('logical-800x560-scale1', 'actual Studio rc=-6'), ('logical-800x560-scale1.25', 'actual Studio rc=-6'), ('logical-800x560-scale1.5', 'actual Studio rc=-6'), ('logical-800x560-scale2', 'actual Studio rc=-6')]
+Reconciliation: {'FAIL': 1, 'NOT_RUN': 185, 'PASS': 19}
+Independent visual red review: narrow 800x560 dark screenshot shows tab drawn at x16+, but actual mapToGlobal hit x=-100 and widgetAt null; do not claim a painted control is reachable. 4 scale presets fail. Product/diagnostic owner investigating. No full gate until resolved or independently classified inherited gap and contract gate handled.
+raw-matrix/logical-800x560-scale1.25/studio.log:U02 inaccessible tab "coverageWorkspaceTabs" 0 "激励漏斗" rect QRect(0,0 80x29) bar QRect(0,0 752x29) visible QRegion(0,0 752x29) global QPoint(-100,201) hit "null" null
+raw-matrix/logical-800x560-scale1.5/studio.log:U02 inaccessible tab "coverageWorkspaceTabs" 0 "激励漏斗" rect QRect(0,0 80x29) bar QRect(0,0 752x29) visible QRegion(0,0 752x29) global QPoint(-100,201) hit "null" null
+raw-matrix/logical-800x560-scale1/studio.log:U02 inaccessible tab "coverageWorkspaceTabs" 0 "激励漏斗" rect QRect(0,0 80x29) bar QRect(0,0 752x29) visible QRegion(0,0 752x29) global QPoint(-100,201) hit "null" null
+raw-matrix/logical-800x560-scale2/studio.log:U02 inaccessible tab "coverageWorkspaceTabs" 0 "激励漏斗" rect QRect(0,0 80x29) bar QRect(0,0 752x29) visible QRegion(0,0 752x29) global QPoint(-100,201) hit "null" null
+9e76328434ccc7c7c0320679215e8b8a301bd3b12791873fc5cf97114d7ddb69  raw-cb24132-class-physical/ctest.xml
+8489020b6b77cb72c153b37912e74220dc86ceaff19452f5cc25e8b69745d7ba  raw-cb24132-class-physical/ctest.log
+2ea3452f74f493e871ccac1b4a77b213100fb90f34eb780ec1c74290ef8d0c6b  raw-cb24132-class-physical/u02-matrix-evidence-raw/summary.json

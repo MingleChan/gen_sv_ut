@@ -1,0 +1,15 @@
+make: Entering directory '{TMP}/svut-v3-verilator-5.054/src'
+make -C obj_opt -j 1  TGT=../../bin/verilator_bin -f ../Makefile_obj serial
+make -C obj_opt       TGT=../../bin/verilator_coverage_bin VL_VLCOV=1 -f ../Makefile_obj
+make[1]: Entering directory '{TMP}/svut-v3-verilator-5.054/src/obj_opt'
+make[1]: warning: -j1 forced in submake: resetting jobserver mode.
+make[1]: Nothing to be done for 'serial'.
+make[1]: Entering directory '{TMP}/svut-v3-verilator-5.054/src/obj_opt'
+make[1]: Leaving directory '{TMP}/svut-v3-verilator-5.054/src/obj_opt'
+make -C obj_opt       TGT=../../bin/verilator_bin -f ../Makefile_obj
+      Compile flags:  g++ -I{WORKSPACE}/v3-qa-runtime/toolroot/usr/include -O0 -DVERILATOR_INTERNAL_ -MMD -I. -I.. -I.. -I../../include -I../../include -MP -Wno-shadow -Wno-unused-parameter -faligned-new -fno-exceptions -DDEFENV_SYSTEMC="" -DDEFENV_SYSTEMC_ARCH="" -DDEFENV_SYSTEMC_INCLUDE="" -DDEFENV_SYSTEMC_LIBDIR="" -DDEFENV_VERILATOR_ROOT="{TMP}/svut-v3-verilator-5.054"
+make[1]: Leaving directory '{TMP}/svut-v3-verilator-5.054/src/obj_opt'
+make[1]: Entering directory '{TMP}/svut-v3-verilator-5.054/src/obj_opt'
+      Compile flags:  g++ -I{WORKSPACE}/v3-qa-runtime/toolroot/usr/include -O0 -DVERILATOR_INTERNAL_ -MMD -I. -I.. -I.. -I../../include -I../../include -MP -Wno-shadow -Wno-unused-parameter -faligned-new -fno-exceptions -DDEFENV_SYSTEMC="" -DDEFENV_SYSTEMC_ARCH="" -DDEFENV_SYSTEMC_INCLUDE="" -DDEFENV_SYSTEMC_LIBDIR="" -DDEFENV_VERILATOR_ROOT="{TMP}/svut-v3-verilator-5.054"
+make[1]: Leaving directory '{TMP}/svut-v3-verilator-5.054/src/obj_opt'
+make: Leaving directory '{TMP}/svut-v3-verilator-5.054/src'

@@ -1,0 +1,23 @@
+{
+  "runs": [
+    {
+      "matrix": "before",
+      "screen_probes_pass": 17,
+      "actual_studio_pass": 13,
+      "actual_studio_fail": 4,
+      "screen_cases": 17,
+      "raw_images": 273
+    },
+    {
+      "matrix": "after",
+      "screen_probes_pass": 17,
+      "actual_studio_pass": 17,
+      "actual_studio_fail": 0,
+      "screen_cases": 17,
+      "raw_images": 297
+    }
+  ],
+  "reused_physical_fixture_files": 218,
+  "native_physical_monitors": false,
+  "note": "Exact simulated QScreen geometry and actual Qt Window mouse operations. Screen probes are not physical hardware validation. The test-only correction remeasures current hit rectangle after reflow, retains widgetAt/tabAt/screen/mouse checks. Product and CMake unchanged; previous physical fixture verified byte-exact before and after."
+}

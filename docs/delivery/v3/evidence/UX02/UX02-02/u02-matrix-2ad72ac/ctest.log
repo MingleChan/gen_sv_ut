@@ -1,0 +1,40 @@
+UpdateCTestConfiguration  from :{WORKSPACE}/v3-qa-build-gui/DartConfiguration.tcl
+Parse Config file:{WORKSPACE}/v3-qa-build-gui/DartConfiguration.tcl
+Test project {WORKSPACE}/v3-qa-build-gui
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 177
+    Start 177: u02_matrix_actual
+
+177: Test command: {RUNTIME}/python/bin/python3.12 "-B" "{SOURCE}/native/tests/u02_matrix.py" "--probe" "{WORKSPACE}/v3-qa-build-gui/u02_screen_probe" "--studio-test" "{WORKSPACE}/v3-qa-build-gui/u02_responsive_actual_test" "--cli" "{WORKSPACE}/v3-qa-build-gui/svut" "--fixture" "{WORKSPACE}/v3-qa-build-gui/w42-coverage-ui-fixture.json" "--evidence" "{WORKSPACE}/v3-qa-build-gui/u02-matrix-evidence"
+177: Working Directory: {WORKSPACE}/v3-qa-build-gui
+177: Test timeout computed to be: 1800
+177: logical-800x560-scale1 PASS PASS
+177: logical-800x560-scale1.25 PASS PASS
+177: logical-800x560-scale1.5 PASS PASS
+177: logical-800x560-scale2 PASS PASS
+177: logical-1280x760-scale1 PASS PASS
+177: logical-1280x760-scale1.25 PASS PASS
+177: logical-1280x760-scale1.5 PASS PASS
+177: logical-1280x760-scale2 PASS PASS
+177: logical-1920x1080-scale1 PASS PASS
+177: logical-1920x1080-scale1.25 PASS PASS
+177: logical-1920x1080-scale1.5 PASS PASS
+177: logical-1920x1080-scale2 PASS PASS
+177: physical-3840x2160-scale1 PASS PASS
+177: physical-3840x2160-scale1.25 PASS PASS
+177: physical-3840x2160-scale1.5 PASS PASS
+177: physical-3840x2160-scale2 PASS PASS
+177: mixed-left100-right200 PASS PASS
+1/1 Test #177: u02_matrix_actual ................   Passed  155.77 sec
+
+100% tests passed out of 1
+
+Label Time Summary:
+studio    = 155.77 sec*proc (1 test)
+
+Total Test time (real) = 155.77 sec

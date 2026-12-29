@@ -351,7 +351,9 @@ int main(int argc,char** argv) {
                 }
                 auto* ack=review->findChild<QCheckBox*>("confirmImpact");
                 if (ack && ack->isVisible() && !click(ack)) didSee=false;
-                if (didSee && !click(review->findChild<QPushButton*>("apply"))) didSee=false;
+                auto* applyButton=review->findChild<QPushButton*>("apply");
+                if(didSee&&!QTest::qWaitFor([&]{return applyButton&&applyButton->isVisible()&&applyButton->isEnabled();},1500))didSee=false;
+                if(didSee&&!click(applyButton))didSee=false;
                 if (!didSee && modal) modal->reject();
             });
             poll.start(10);
@@ -361,10 +363,22 @@ int main(int argc,char** argv) {
         };
         check("S6b cancelling established review is byte-for-byte read-only",
               reviewed(false) && inventory(b)==original);
+        // Explicit Cancel of a Preview intentionally restores the disk
+        // document (review.cpp existing regression and v2 cancelReview).
+        // Verify that safety behavior, then re-stage the intended change;
+        // accepting a nonexistent canceled difference proves nothing.
+        if(!page(w,Cases))return 2;
+        check("S6b cancel restores original registered binding",listed("add_carry",1)=="ADD"&&siblings()==before);
+        if(listed("add_carry",1)!="ADD"||!removeManaged()||!enter("XOR"))return 2;
+        rebuild=button("caseRebuildFromForm");
+        if(!rebuild||!rebuild->isVisible()||!click(rebuild))return 2;
+        if(auto* confirm=actionText("确认重建");confirm&&!click(confirm))return 2;
+        check("S6b re-staged XOR remains a draft before acceptance",unique()&&listed("add_carry",1)=="XOR"&&siblings()==before&&inventory(b)==original);
         const auto target=b+"/tb/tests/tc_add_carry.sv";
         const auto package=b+"/tb/env/dut_pkg.sv";
         const auto originalBytes=read(target);
         const auto success=reviewed(true);
+        qInfo()<<"S6b net write diagnostic"<<success<<"target changed"<<(read(target)!=originalBytes)<<"siblings unchanged"<<(siblings()==before)<<"includes"<<read(package).count("tc_add_carry.sv");
         check("S6b accepted net write keeps sibling bytes and one include",
               success && !originalBytes.isEmpty() && read(target)!=originalBytes &&
               siblings()==before && read(package).count("tc_add_carry.sv")==1);
@@ -472,7 +486,24 @@ int main(int argc,char** argv) {
         if (auto* cancel=visibleReview()?visibleReview()->findChild<QPushButton*>("reviewCancel"):nullptr;
             cancel && cancel->isVisible() && !click(cancel)) return 2;
         check("S7 explicit cancel leaves files untouched",inventory(a)==original);
-        if (!ux02_routes::review(w) || !QTest::qWaitFor([&]{
+        if(!page(w,Instructions))return 2;
+        // Cancel of Preview discards earlier staged changes. Create a real
+        // different sampling value anew so external-race test obtains a
+        // genuinely prepared writeback rather than a canceled/empty review.
+        auto* freshSampling=w.findChild<QLineEdit*>("sampling");
+        auto* freshApply=button("conditionApplySampling");
+        if(!freshSampling||!freshApply)return 2;
+        if(auto* scroll=w.findChild<QScrollArea*>("instructionConditionScroll"))scroll->ensureWidgetVisible(freshSampling,0,12);
+        if(!click(freshSampling))return 2;
+        QTest::keyClick(freshSampling,Qt::Key_A,Qt::ControlModifier);QTest::keyClicks(freshSampling,"valid_i && opcode_i");
+        if(auto* scroll=w.findChild<QScrollArea*>("instructionConditionScroll"))scroll->ensureWidgetVisible(freshApply,0,12);
+        if(!click(freshApply))return 2;
+        if (!ux02_routes::review(w))return 2;
+        // A fresh prepared plan can require the ordinary explicit impact
+        // checkbox. Arm it, then test the old stale token via real click.
+        if(!QTest::qWaitFor([&]{auto* p=visibleReview();auto* t=p?p->findChild<QTableWidget*>("reviewTable"):nullptr;return t&&t->rowCount()>0&&!w.loading();},10000))return 2;
+        if(auto* p=visibleReview())if(auto* ack=p->findChild<QCheckBox*>("confirmImpact");ack&&ack->isVisible()&&!ack->isChecked())if(!click(ack))return 2;
+        if (!QTest::qWaitFor([&]{
                 const auto p=visibleReview();
                 const auto confirm=p?p->findChild<QPushButton*>("apply"):nullptr;
                 return confirm && confirm->isEnabled() && !w.loading();
@@ -1023,19 +1054,45 @@ exit 1
         QTest::keyClicks(filter,"add");
         if (!QTest::qWaitFor([&]{return table->model()->rowCount()==2;},1500)) return 2;
         if (!row(table,"add_carry")) return 2;
-        table->selectAll();
+        auto rowsAt=[&](const char* phase){
+            auto names=[](QAbstractItemModel* m){QStringList r;for(int i=0;m&&i<m->rowCount();++i)r<<m->index(i,0).data().toString();return r;};
+            auto* proxy=qobject_cast<QAbstractProxyModel*>(table->model());
+            auto* status=w.findChild<QLabel*>("status");
+            qInfo()<<"S3 actual rows"<<phase<<"filter"<<filter->text()<<"visible"<<names(table->model())<<"underlying"<<names(proxy?proxy->sourceModel():table->model())<<"undo"<<undo->index()<<"selection"<<table->selectionModel()->selectedRows().size()<<"status"<<(status?status->text():QString());
+        };
+        table->selectAll();rowsAt("before impact");
         check("S3 selected subset opens visible impact, changes nothing yet",
               click(remove) && button("confirmDeletion")->isVisible() && table->model()->rowCount()==2);
         if (!shot("S3-delete-impact") || !click(button("cancelDeletion"))) return 2;
         check("S3 cancelling a batch leaves rows",table->model()->rowCount()==2);
+        const int beforeConfirm=undo->index();
         if (!click(remove) || !click(button("confirmDeletion"))) return 2;
+        rowsAt("immediate confirm");QTest::qWait(60);rowsAt("after confirm");
+        if(table->model()->rowCount()==2&&undo->index()==beforeConfirm){
+            // The existing deletion ticket is bound to both revision and
+            // original GUI. A previous automatic draft save can legally
+            // invalidate its revision. Only an observed explicit stale
+            // warning permits a real user retry, not a silent action replay.
+            auto* status=w.findChild<QLabel*>("status");
+            const bool refused=status&&status->text().contains("删除未执行")&&status->text().contains("变化");
+            check("S3 stale confirmation fails closed with selected drafts unchanged",refused&&visible("add_carry")&&visible("add_smoke"));
+            if(!refused)return 2;
+            QTest::qWait(400);auto settled=read(a+"/ut_gui_config.json");QTest::qWait(250);
+            check("S3 automatic draft revision settles before explicit user re-selection",!settled.isEmpty()&&settled==read(a+"/ut_gui_config.json"));
+            if(!row(table,"add_carry"))return 2;table->selectAll();
+            if(!click(remove)||!click(button("confirmDeletion")))return 2;
+            QTest::qWait(60);rowsAt("explicit fresh confirmation");
+        }
         check("S3 batch deletes only the two filtered rows",table->model()->rowCount()==0);
-        undo->undo();
+        undo->undo();QTest::qWait(60);rowsAt("undo");
         check("S3 undo restores both original rows",visible("add_carry") && visible("add_smoke"));
-        undo->redo();
+        undo->redo();QTest::qWait(60);rowsAt("redo");
         check("S3 redo removes the same rows",table->model()->rowCount()==0);
-        undo->undo();
-        check("S3 no disk writes in tested operations",inventory(a)==before);
+        undo->undo();QTest::qWait(60);rowsAt("final undo");
+        const auto after=inventory(a);
+        for(auto it=before.begin();it!=before.end();++it)if(it.value()!=after.value(it.key()))qInfo()<<"S3 changed file"<<it.key();
+        for(auto it=after.begin();it!=after.end();++it)if(!before.contains(it.key()))qInfo()<<"S3 created file"<<it.key();
+        check("S3 no disk writes in tested operations",after==before);
         w.openProject(c);
         if (!QTest::qWaitFor([&]{return !w.loading() && w.project()==c;},10000) || !page(w,Cases)) return 2;
         if (!row(table,"add_carry")) return 2;

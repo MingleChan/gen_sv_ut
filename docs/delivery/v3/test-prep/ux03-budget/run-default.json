@@ -1,0 +1,345 @@
+{
+    "buttons": [
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                979,
+                0,
+                126,
+                33
+            ],
+            "object": "",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "◷  查看已有记录"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                83,
+                14,
+                40,
+                24
+            ],
+            "object": "consoleFilterAll",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "全部"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                129,
+                14,
+                41,
+                24
+            ],
+            "object": "consoleFilterErr",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "错误"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                176,
+                14,
+                40,
+                24
+            ],
+            "object": "consoleFilterWarn",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "警告"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                777,
+                9,
+                78,
+                33
+            ],
+            "object": "jumpFirstConsoleErr",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "定位首错"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                861,
+                15,
+                81,
+                22
+            ],
+            "object": "runAutoScroll",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "自动滚动"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                948,
+                9,
+                64,
+                33
+            ],
+            "object": "runScrollBottom",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "到底部"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                1018,
+                9,
+                78,
+                33
+            ],
+            "object": "runClearDisplay",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "清空显示"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                1102,
+                9,
+                78,
+                33
+            ],
+            "object": "copyCommand",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "复制命令"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                0,
+                0,
+                78,
+                33
+            ],
+            "object": "folder",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "打开日志"
+        },
+        {
+            "actual_hit": true,
+            "enabled": false,
+            "geometry": [
+                84,
+                0,
+                90,
+                33
+            ],
+            "object": "runCase",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "用例与 RM"
+        },
+        {
+            "actual_hit": true,
+            "enabled": false,
+            "geometry": [
+                180,
+                0,
+                106,
+                33
+            ],
+            "object": "runTiming",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "查看配置时序"
+        },
+        {
+            "actual_hit": true,
+            "enabled": false,
+            "geometry": [
+                292,
+                0,
+                78,
+                33
+            ],
+            "object": "waveform",
+            "runPrimary": true,
+            "studioLink": false,
+            "text": "查看波形"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                326,
+                12,
+                81,
+                22
+            ],
+            "object": "onlyDiff",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "只看差异"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                0,
+                332,
+                394,
+                33
+            ],
+            "object": "",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "复制诊断"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                263,
+                12,
+                81,
+                22
+            ],
+            "object": "failures",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "仅未通过"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                22,
+                7,
+                64,
+                33
+            ],
+            "object": "quickCompile",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "仅编译"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                272,
+                7,
+                102,
+                33
+            ],
+            "object": "start",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "▷  启动仿真"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                240,
+                8,
+                134,
+                33
+            ],
+            "object": "allRunCases",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "选择全部可运行项"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                241,
+                42,
+                124,
+                33
+            ],
+            "object": "seedRangeTools",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "生成连续种子"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                14,
+                12,
+                53,
+                22
+            ],
+            "object": "",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "波形"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                75,
+                12,
+                67,
+                22
+            ],
+            "object": "",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "覆盖率"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                276,
+                7,
+                98,
+                33
+            ],
+            "object": "",
+            "runPrimary": true,
+            "studioLink": false,
+            "text": "▷  启动回归"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                1115,
+                0,
+                78,
+                33
+            ],
+            "object": "backendQuickToggle",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "开源轻跑"
+        }
+    ],
+    "visible_launch_count": 2,
+    "visible_launch_labels": [
+        "▷  启动仿真",
+        "▷  启动回归"
+    ]
+}

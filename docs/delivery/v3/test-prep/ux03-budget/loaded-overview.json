@@ -1,0 +1,74 @@
+{
+    "overview_visible_buttons": [
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                1095,
+                29,
+                79,
+                33
+            ],
+            "object": "overviewPrimary",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "配置指令"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                653,
+                9,
+                68,
+                27
+            ],
+            "object": "overviewStep0",
+            "runPrimary": false,
+            "studioLink": true,
+            "text": "检查端口"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                653,
+                9,
+                68,
+                27
+            ],
+            "object": "overviewStep1",
+            "runPrimary": false,
+            "studioLink": true,
+            "text": "查看条件"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                653,
+                9,
+                68,
+                27
+            ],
+            "object": "overviewStep2",
+            "runPrimary": false,
+            "studioLink": true,
+            "text": "编辑激励"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                653,
+                9,
+                68,
+                27
+            ],
+            "object": "overviewStep3",
+            "runPrimary": false,
+            "studioLink": true,
+            "text": "选择用例"
+        }
+    ]
+}

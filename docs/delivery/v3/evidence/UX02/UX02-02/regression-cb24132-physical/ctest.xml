@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Linux-c++"
+	tests="20"
+	failures="1"
+	disabled="0"
+	skipped="0"
+	hostname="{HOST}"
+	time="268"
+	timestamp="2026-12-30T02:16:25"
+	>
+	<testcase name="p07_multiclock_actual" classname="p07_multiclock_actual" time="18.9901" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>P07 evidence directory: {WORKSPACE}/v3-qa-build-gui/w51-p07-actual/run-97vrf8o0
+P07 declared IR, physical ownership, regeneration, reviewed phase edit and negative gates: PASS
+P07 generated pure Icarus four-state procedural capability probe PASS; not clocking #1step or CDC signoff
+P07 physical normal 11 samples 3 unique links; primary independently checked 4
+P07 physical duplicate_target 15 samples 0 unique links; primary independently checked 4
+P07 physical duplicate_source 11 samples 1 unique links; primary independently checked 4
+P07 physical missing_target 7 samples 0 unique links; primary independently checked 4
+P07 physical primary_mutation 11 samples 3 unique links; primary independently checked 4
+</system-out>
+	</testcase>
+	<testcase name="dpi_model_actual" classname="dpi_model_actual" time="55.1889" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>F09 actual evidence: {WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl
+F09 verilator_root ['{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator', '--getenv', 'VERILATOR_ROOT']
+F09 dependency_build ['c++', '-shared', '-fPIC', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/dependency.cpp', '-Wl,-soname,libf09dep.so', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libf09dep.so']
+F09 normal_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=129', '-DF09_DEPENDENCY', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-L{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work', '-lf09dep', '-Wl,-rpath,$ORIGIN', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libnormal.so']
+F09 reject_duplicate_input_create ['/workspace/scratch/9a8bbe9f6...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="scenario_events_actual" classname="scenario_events_actual" time="36.1101" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>S05 evidence {WORKSPACE}/v3-qa-build-gui/s05-actual-evidence/s05-ve1u5df1
+S05 actual False accepted fifth, timeout prefix, exact replay, physical audit verified
+S05 actual True accepted fifth, timeout prefix, exact replay, physical audit verified
+</system-out>
+	</testcase>
+	<testcase name="coverage_funnel_actual" classname="coverage_funnel_actual" time="20.547" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>C01/C02 evidence {WORKSPACE}/v3-qa-build-gui/w42-coverage-evidence/c01-c02-qq1ym1xf
+C01/C02 physical funnel 100/70/60, exact cross and first locator, no-data/identity/tamper gates PASS
+</system-out>
+	</testcase>
+	<testcase name="coverage_gap_actual" classname="coverage_gap_actual" time="0.586716" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>C03 evidence {WORKSPACE}/v3-qa-build-gui/w43-gap-evidence/c03-nyqsbz02
+C03 actual target closes only after genuine S13/F06 hit; disabled check and conflicts remain OPEN; original proof/seed/source preserved
+</system-out>
+	</testcase>
+	<testcase name="ai_coverage_suggestions_actual" classname="ai_coverage_suggestions_actual" time="12.7345" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>M04 evidence directory {WORKSPACE}/v3-qa-build-gui/w52-m04/m04-73n5eka5
+M04 actual functional C02/C03 current source/explicit hunk, dedup, covered, staged, executed-miss, genuine-hit, unrelated and stale gates PASS
+M04 actual before/current C05 RTL physical diff, exact measured point, dedup, stale/no-hypothesis, actual C03 companion hit and covered suppression PASS
+</system-out>
+	</testcase>
+	<testcase name="coverage_merge_actual" classname="coverage_merge_actual" time="21.9633" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>C04 actual evidence {WORKSPACE}/v3-qa-build-gui/w43-merge-evidence/c04-merge-0vnlm0ws
+baseline-capture rc 0
+one_generate rc 0
+one_actual rc 0
+one_independent_C02 rc 0
+two_generate rc 0
+two_actual rc 0
+two_independent_C02 rc 0
+one-capture rc 0
+two-capture rc 0
+merged rc 0
+duplicate rc 0
+tampered-rejected rc 1
+task-conflict-rejected rc 1
+oversized-original-rejected rc 1
+missing-raw rc 1
+fault_generate rc 0
+fault_actual rc 1
+fault_independent_C02 rc 0
+fault-capture rc 0
+failed-task rc 0
+unknown-not-proof rc 1
+changed_definition_preview rc 0
+changed_definition_apply rc 0
+changed-definition_real_compile rc 0
+changed-definition-run_generate rc 0
+changed-definition-run_actual rc 0
+changed-definition-run_independent_C02 rc 0
+changed-definition-capture rc 0
+different-definition rc 0
+different_source_create rc 0
+different_source_reviewed_rm rc 0
+different-source_real_compile rc 0
+different-source-run_generate rc 0
+different-source-run_actual rc 0
+different-source-run_independent_C02 rc 0
+different-s...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="scenario_shrink_actual" classname="scenario_shrink_actual" time="18.0605" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>R04 evidence {WORKSPACE}/v3-qa-build-gui/r04-actual-evidence/r04-336f3qqb
+R04 actual 50-slot shrink, exact signature and identity, budget/timeout/drift/flaky/unverified passed
+</system-out>
+	</testcase>
+	<testcase name="script_golden_actual" classname="script_golden_actual" time="32.3452" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>F11 actual generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/wide.sv', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/protocol.json']
+F11 actual actual_full_l0 ['{RUNTIME}/python/bin/python3.12', '-B', '{SOURCE}/benchmarks/lint.py']
+F11 actual actual_component_build ['{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator', '--binary', '--timing', '-Wno-fatal', '--timescale', '1ns/1ps', '-CFLAGS', '-std=c++20', '-j', '1', '--top-module', 'p08_dynamic', '--Mdir', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/obj', '-I{WORKSPACE}/v3-qa-build-gui/f11-ui...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="golden_vectors_actual" classname="golden_vectors_actual" time="36.5301" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>F08 actual evidence {WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d
+F08 actual untagged_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/dut.sv', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/protocol.json']
+F08 actual untagged_full_l0 ['{RUNTIME}/python/bin/python3.12', '-B', '{SOURCE}/benchmarks/lint.py']
+F08 actual untagged_actual_build ['{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator', '--binary', '--timing', '-Wno-fatal', '--timescale', '1ns/1ps', '-CFLAGS', '-std=c++20', '-j', '1', '--top-module', 'p08_dyna...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="sequence_shrink_ui" classname="sequence_shrink_ui" time="3.54748" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+R04 actual QTest protected preview, not-ready and existing-output refusals, real DUT CLI 50-&gt;6 and exact reference passed
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+R04 actual Window verify menu opens the same project-bound modeless panel
+</system-out>
+	</testcase>
+	<testcase name="script_golden_ui_actual" classname="script_golden_ui_actual" time="5.04856" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+F11 actual GUI full 129-bit physical fixture: exact plan, explicit input approval, raw PENDING, independent compare approval, LIMITED match and read-only verification
+</system-out>
+	</testcase>
+	<testcase name="multiclock_ui" classname="multiclock_ui" time="2.91479" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+P07 real mounted menu/domain/actual raw event/link target/stale refusal and reviewed phase apply PASS
+</system-out>
+	</testcase>
+	<testcase name="dpi_model_panel_ui" classname="dpi_model_panel_ui" time="2.26453" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+F09 actual Window preview, stale config rejection, explicit apply without model load, project switch isolation PASS
+</system-out>
+	</testcase>
+	<testcase name="validation_tools_ui_actual_s05" classname="validation_tools_ui_actual_s05" time="1.23272" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+W31 waiting for real CLI offlineState "event_complete" QVariant(bool, true)
+W31 observed result offlineState "event_complete"
+W31 waiting for real CLI offlineState "error" QVariant(bool, false)
+W31 observed result offlineState "error"
+S05 actual GUI event run: physical schedule and capture preserved, limited, no overwrite
+</system-out>
+	</testcase>
+	<testcase name="validation_tools_ui_actual_f08" classname="validation_tools_ui_actual_f08" time="1.63691" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+W31 waiting for real CLI offlineState "validated" QVariant(bool, true)
+W31 observed result offlineState "validated"
+W31 waiting for real CLI offlineState "matched" QVariant(bool, true)
+W31 observed result offlineState "matched"
+W31 waiting for real CLI offlineState "refused" QVariant(bool, true)
+W31 observed result offlineState "refused"
+W31 F08 actual GUI generated DUT+S13 external harness: raw INCOMPLETE distinct from final COMPLETE/FAIL; zero formal signoff PASS
+</system-out>
+	</testcase>
+	<testcase name="u02_matrix_actual" classname="u02_matrix_actual" time="134.824" status="fail">
+		<failure message="Failed"/>
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>logical-800x560-scale1 PASS FAIL actual Studio rc=-6
+logical-800x560-scale1.25 PASS FAIL actual Studio rc=-6
+logical-800x560-scale1.5 PASS FAIL actual Studio rc=-6
+logical-800x560-scale2 PASS FAIL actual Studio rc=-6
+logical-1280x760-scale1 PASS PASS
+logical-1280x760-scale1.25 PASS PASS
+logical-1280x760-scale1.5 PASS PASS
+logical-1280x760-scale2 PASS PASS
+logical-1920x1080-scale1 PASS PASS
+logical-1920x1080-scale1.25 PASS PASS
+logical-1920x1080-scale1.5 PASS PASS
+logical-1920x1080-scale2 PASS PASS
+physical-3840x2160-scale1 PASS PASS
+physical-3840x2160-scale1.25 PASS PASS
+physical-3840x2160-scale1.5 PASS PASS
+physical-3840x2160-scale2 PASS PASS
+mixed-left100-right200 PASS PASS
+U02 matrix failed: [{'case': 'logical-800x560-scale1', 'requested': [{'name': 'logical-800x560-scale1', 'x': 0, 'y': 0, 'width': 800, 'height': 560, 'logicalDpi': 96, 'logicalBaseDpi': 96, 'dpr': 1.0, 'scale': 1}], 'native_physical_monitors': False, 'probe': 'PASS', 'studio': 'FAIL', 'measured': {'matrix': [{'actualMouseClick': True, 'available': {'height': 560, 'width': 800, 'x': 0, 'y': 0}, 'geometry': {'height': 560, 'width': 800, 'x': 0, 'y': 0}, 'grabHeight': 120, 'grabWidth': 240, 'logicalDpi': 96, 'screen': 'logical-800x560-scale1', 'screenDpr': 1, 'widgetHeight': 120, 'widgetWidth': 240, 'windowDpr': 1}], 'mixed': False, 'nativePhysicalMonitors': False, 'platform': 'offscreen'}, 'failure': 'actual Studio rc=-6'}, {'case': 'logical-800x560-scale1.25', 'requested': [{'name': 'logical-800x560-scale1.25', 'x': 0, 'y': 0, 'width': 1000, 'height': 700, 'logicalDpi': 96, 'logicalBaseDpi': 96, 'dpr': 1.0, 'scale': 1.25}], 'native_physical_monitors': False, 'probe': 'PASS', 'studio': 'FAIL', 'measured': {
+</system-out>
+	</testcase>
+	<testcase name="ai_coverage_suggestions_ui" classname="ai_coverage_suggestions_ui" time="5.30402" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+M04 mounted real AI menu/current point+diff/covered suppression/stale report/refused automatic apply/explicit C03 applied-only handoff PASS
+</system-out>
+	</testcase>
+	<testcase name="coverage_merge_ui" classname="coverage_merge_ui" time="3.19837" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+C04 mounted actual mouse import, duplicate, exact raw first hit/stale refusal, failure/incompatible and explicit capture PASS
+</system-out>
+	</testcase>
+	<testcase name="coverage_workspace_navigation" classname="coverage_workspace_navigation" time="1.51924" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>W42 actual native worker raw proof, exact mounted coverage first-hit-&gt;History event plus same-mtime stale rejection PASS
+</system-out>
+	</testcase>
+</testsuite>

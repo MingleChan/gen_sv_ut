@@ -1,0 +1,12 @@
+ai_coverage_suggestions_ui_test
+coverage_merge_ui_test
+coverage_workspace_navigation_test
+dpi_model_panel_ui_test
+multiclock_ui_test
+script_golden_ui_test
+sequence_shrink_ui_test
+svut
+svut_studio
+u02_responsive_actual_test
+u02_screen_probe
+validation_tools_ui_test

@@ -1,0 +1,27 @@
+V21 actual platform/screen/DPR "offscreen" QRect(0,0 1920x1080) 1
+"workspaceNavigationSplit" QList(192, 1121) QList(268, 1045)
+PASS S1 navigation 192 → 268 via visible drag, conserved total
+portDirectionFilter required 56 available 61
+portPurposeFilter required 56 available 61
+PASS S2 DUT current labels fit actual style text rectangle
+PASS S3 ADD with two associated tests cannot be deleted
+PASS S3 mouse button removes only the unbound draft instruction
+PASS S3 undo restores NOP
+PASS S3 table-focused Delete removes only the listed stimulus
+S3 actual rows before impact filter "add" visible QList("add_smoke", "add_carry") underlying QList("tc_sanity", "add_smoke", "add_carry", "xor_mask") undo 0 selection 2 status "已从草稿删除；原文件未修改，可以撤销。"
+PASS S3 selected subset opens visible impact, changes nothing yet
+PASS S3 cancelling a batch leaves rows
+S3 actual rows immediate confirm filter "add" visible QList("add_smoke", "add_carry") underlying QList("tc_sanity", "add_smoke", "add_carry", "xor_mask") undo 0 selection 2 status "工程或草稿已变化，删除未执行；请重新选择。"
+S3 actual rows after confirm filter "add" visible QList("add_smoke", "add_carry") underlying QList("tc_sanity", "add_smoke", "add_carry", "xor_mask") undo 0 selection 2 status "工程或草稿已变化，删除未执行；请重新选择。"
+PASS S3 stale confirmation fails closed with selected drafts unchanged
+PASS S3 automatic draft revision settles before explicit user re-selection
+S3 actual rows explicit fresh confirmation filter "add" visible QList() underlying QList("tc_sanity", "xor_mask") undo 1 selection 0 status "已从草稿删除；原文件未修改，可以撤销。"
+PASS S3 batch deletes only the two filtered rows
+S3 actual rows undo filter "add" visible QList("add_smoke", "add_carry") underlying QList("tc_sanity", "add_smoke", "add_carry", "xor_mask") undo 0 selection 2 status "已从草稿删除；原文件未修改，可以撤销。"
+PASS S3 undo restores both original rows
+S3 actual rows redo filter "add" visible QList() underlying QList("tc_sanity", "xor_mask") undo 1 selection 0 status "已自动暂存修改    Ctrl+Enter 审阅回写"
+PASS S3 redo removes the same rows
+S3 actual rows final undo filter "add" visible QList("add_smoke", "add_carry") underlying QList("tc_sanity", "add_smoke", "add_carry", "xor_mask") undo 0 selection 2 status "已自动暂存修改    Ctrl+Enter 审阅回写"
+S3 changed file "ut_gui_config.json"
+FAIL S3 no disk writes in tested operations
+PASS S3 mixed selection with built-in/handwritten case cannot be removed

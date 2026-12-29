@@ -1,0 +1,1166 @@
+{
+  "backtraceGraph" :
+  {
+    "commands" :
+    [
+      "add_test"
+    ],
+    "files" :
+    [
+      "{SOURCE}/CMakeLists.txt"
+    ],
+    "nodes" :
+    [
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 395,
+        "parent" : 0
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 406,
+        "parent" : 2
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 415,
+        "parent" : 4
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 419,
+        "parent" : 6
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 427,
+        "parent" : 8
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 436,
+        "parent" : 10
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 441,
+        "parent" : 12
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 466,
+        "parent" : 14
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 478,
+        "parent" : 16
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 532,
+        "parent" : 18
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 774,
+        "parent" : 20
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 815,
+        "parent" : 22
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 875,
+        "parent" : 24
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 878,
+        "parent" : 26
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1005,
+        "parent" : 28
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1009,
+        "parent" : 30
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1086,
+        "parent" : 32
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1119,
+        "parent" : 34
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1134,
+        "parent" : 36
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1148,
+        "parent" : 38
+      }
+    ]
+  },
+  "kind" : "ctestInfo",
+  "tests" :
+  [
+    {
+      "backtrace" : 1,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/p07_multiclock_contract.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "--verilator",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator",
+        "--iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "--vvp",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp",
+        "--work",
+        "{WORKSPACE}/v3-qa-build-gui/w51-p07-actual"
+      ],
+      "name" : "p07_multiclock_actual",
+      "properties" :
+      [
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W51P07Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1800.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 3,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/dpi_model_actual.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/w51-f09",
+        "--ui-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/f09-ui-fixture.json"
+      ],
+      "name" : "dpi_model_actual",
+      "properties" :
+      [
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W51F09Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1800.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 5,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/scenario_events_test.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/s05-actual-evidence",
+        "--ui-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/s05-ui-fixture.json"
+      ],
+      "name" : "scenario_events_actual",
+      "properties" :
+      [
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W33S05Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1200.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 7,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/coverage_funnel_actual.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/w42-coverage-evidence",
+        "--ui-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/w42-coverage-ui-fixture.json"
+      ],
+      "name" : "coverage_funnel_actual",
+      "properties" :
+      [
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W42CoverageActual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1200.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 9,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/coverage_gap_actual.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-build-gui/w42-coverage-ui-fixture.json",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/w43-gap-evidence",
+        "--fixture-index",
+        "{WORKSPACE}/v3-qa-build-gui/w43-gap-fixture.json"
+      ],
+      "name" : "coverage_gap_actual",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "coverage_funnel_actual"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W42CoverageActual"
+          ]
+        },
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W43GapActual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1200.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 11,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/ai_coverage_suggestions_actual.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "--functional-index",
+        "{WORKSPACE}/v3-qa-build-gui/w43-gap-fixture.json",
+        "--work",
+        "{WORKSPACE}/v3-qa-build-gui/w52-m04",
+        "--verilator",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator",
+        "--coverage-tool",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator_coverage",
+        "--ui-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/w52-m04-ui-fixture.json"
+      ],
+      "name" : "ai_coverage_suggestions_actual",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "coverage_gap_actual"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W43GapActual"
+          ]
+        },
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W52M04Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1800.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 13,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/coverage_merge_actual.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-build-gui/w42-coverage-ui-fixture.json",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/w43-merge-evidence",
+        "--full",
+        "--verilator",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator",
+        "--ui-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/w43-merge-ui-fixture.json"
+      ],
+      "name" : "coverage_merge_actual",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "coverage_funnel_actual"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W42CoverageActual"
+          ]
+        },
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W43MergeActual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1200.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 15,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/scenario_shrink_actual.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/r04-actual-evidence"
+      ],
+      "name" : "scenario_shrink_actual",
+      "properties" :
+      [
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W41R04Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1200.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 17,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/script_golden_actual.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/f11-actual-evidence",
+        "--retain-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture.json"
+      ],
+      "name" : "script_golden_actual",
+      "properties" :
+      [
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W32F11Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1200.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 19,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/golden_vectors_actual.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence",
+        "--key-drift-probe",
+        "--retain-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/f08-ui-fixture.json"
+      ],
+      "name" : "golden_vectors_actual",
+      "properties" :
+      [
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W31F08Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1000.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 21,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/sequence_shrink_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-build-gui/r04-actual-evidence/current.json"
+      ],
+      "name" : "sequence_shrink_ui",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "scenario_shrink_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W41R04Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 23,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/script_golden_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{RUNTIME}/python/bin/python3.12",
+        "--f11-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture.json"
+      ],
+      "name" : "script_golden_ui_actual",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "script_golden_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W32F11Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 25,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/multiclock_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/w51-p07-actual"
+      ],
+      "name" : "multiclock_ui",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "p07_multiclock_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W51P07Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 27,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/dpi_model_panel_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-build-gui/f09-ui-fixture.json"
+      ],
+      "name" : "dpi_model_panel_ui",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "dpi_model_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W51F09Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 29,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/validation_tools_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "--s05-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/s05-ui-fixture.json"
+      ],
+      "name" : "validation_tools_ui_actual_s05",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "scenario_events_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W33S05Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 31,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/validation_tools_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "--f08-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/f08-ui-fixture.json"
+      ],
+      "name" : "validation_tools_ui_actual_f08",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "golden_vectors_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W31F08Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 33,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/u02_matrix.py",
+        "--probe",
+        "{WORKSPACE}/v3-qa-build-gui/u02_screen_probe",
+        "--studio-test",
+        "{WORKSPACE}/v3-qa-build-gui/u02_responsive_actual_test",
+        "--cli",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "--fixture",
+        "{WORKSPACE}/v3-qa-build-gui/w42-coverage-ui-fixture.json",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/u02-matrix-evidence"
+      ],
+      "name" : "u02_matrix_actual",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "coverage_funnel_actual"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W42CoverageActual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1800.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 35,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/ai_coverage_suggestions_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/w52-m04-ui-fixture.json"
+      ],
+      "name" : "ai_coverage_suggestions_ui",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "ai_coverage_suggestions_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W52M04Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 37,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/coverage_merge_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-build-gui/w43-merge-ui-fixture.json"
+      ],
+      "name" : "coverage_merge_ui",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "coverage_merge_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W43MergeActual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 39,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/coverage_workspace_navigation_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-build-gui/w42-coverage-ui-fixture.json"
+      ],
+      "name" : "coverage_workspace_navigation",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "coverage_funnel_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W42CoverageActual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    }
+  ],
+  "version" :
+  {
+    "major" : 1,
+    "minor" : 0
+  }
+}

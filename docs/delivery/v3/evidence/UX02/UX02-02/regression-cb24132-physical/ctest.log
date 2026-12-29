@@ -1,0 +1,521 @@
+UpdateCTestConfiguration  from :{WORKSPACE}/v3-qa-build-gui/DartConfiguration.tcl
+Parse Config file:{WORKSPACE}/v3-qa-build-gui/DartConfiguration.tcl
+Test project {WORKSPACE}/v3-qa-build-gui
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 66
+      Start  66: coverage_funnel_actual
+
+66: Test command: {RUNTIME}/python/bin/python3.12 "-B" "{SOURCE}/native/tests/coverage_funnel_actual.py" "{WORKSPACE}/v3-qa-build-gui/svut" "{SOURCE}" "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator" "--evidence" "{WORKSPACE}/v3-qa-build-gui/w42-coverage-evidence" "--ui-fixture" "{WORKSPACE}/v3-qa-build-gui/w42-coverage-ui-fixture.json"
+66: Working Directory: {WORKSPACE}/v3-qa-build-gui
+66: Test timeout computed to be: 1200
+test 61
+      Start  61: p07_multiclock_actual
+
+61: Test command: {RUNTIME}/python/bin/python3.12 "-B" "{SOURCE}/native/tests/p07_multiclock_contract.py" "{WORKSPACE}/v3-qa-build-gui/svut" "--verilator" "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator" "--iverilog" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "--vvp" "{WORKSPACE}/v3-qa-runtime/bin/vvp" "--work" "{WORKSPACE}/v3-qa-build-gui/w51-p07-actual"
+61: Working Directory: {WORKSPACE}/v3-qa-build-gui
+61: Test timeout computed to be: 1800
+61: P07 evidence directory: {WORKSPACE}/v3-qa-build-gui/w51-p07-actual/run-97vrf8o0
+66: C01/C02 evidence {WORKSPACE}/v3-qa-build-gui/w42-coverage-evidence/c01-c02-qq1ym1xf
+61: P07 declared IR, physical ownership, regeneration, reviewed phase edit and negative gates: PASS
+61: P07 generated pure Icarus four-state procedural capability probe PASS; not clocking #1step or CDC signoff
+61: P07 physical normal 11 samples 3 unique links; primary independently checked 4
+61: P07 physical duplicate_target 15 samples 0 unique links; primary independently checked 4
+61: P07 physical duplicate_source 11 samples 1 unique links; primary independently checked 4
+61: P07 physical missing_target 7 samples 0 unique links; primary independently checked 4
+61: P07 physical primary_mutation 11 samples 3 unique links; primary independently checked 4
+ 1/20 Test  #61: p07_multiclock_actual ............   Passed   18.99 sec
+test 63
+      Start  63: dpi_model_actual
+
+63: Test command: {RUNTIME}/python/bin/python3.12 "-B" "{SOURCE}/native/tests/dpi_model_actual.py" "{WORKSPACE}/v3-qa-build-gui/svut" "{SOURCE}" "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator" "--evidence" "{WORKSPACE}/v3-qa-build-gui/w51-f09" "--ui-fixture" "{WORKSPACE}/v3-qa-build-gui/f09-ui-fixture.json"
+63: Working Directory: {WORKSPACE}/v3-qa-build-gui
+63: Test timeout computed to be: 1800
+63: F09 actual evidence: {WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl
+63: F09 verilator_root ['{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator', '--getenv', 'VERILATOR_ROOT']
+63: F09 dependency_build ['c++', '-shared', '-fPIC', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/dependency.cpp', '-Wl,-soname,libf09dep.so', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libf09dep.so']
+63: F09 normal_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=129', '-DF09_DEPENDENCY', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-L{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work', '-lf09dep', '-Wl,-rpath,$ORIGIN', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libnormal.so']
+63: F09 reject_duplicate_input_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_duplicate_input/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_duplicate_input/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_duplicate_input/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_duplicate_input/dpi.json']
+63: F09 reject_wrong_direction_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_wrong_direction/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_wrong_direction/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_wrong_direction/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_wrong_direction/dpi.json']
+63: F09 reject_control_owned_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_control_owned/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_control_owned/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_control_owned/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_control_owned/dpi.json']
+63: F09 reject_invalid_schema_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_invalid_schema/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_invalid_schema/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_invalid_schema/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_invalid_schema/dpi.json']
+63: F09 reject_wrong_fingerprint_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_wrong_fingerprint/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_wrong_fingerprint/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_wrong_fingerprint/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_wrong_fingerprint/dpi.json']
+63: F09 reject_wrong_platform_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_wrong_platform/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_wrong_platform/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_wrong_platform/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_wrong_platform/dpi.json']
+63: F09 reject_undeclared_field_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_undeclared_field/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_undeclared_field/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_undeclared_field/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/reject_undeclared_field/dpi.json']
+63: F09 normal_case_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_case/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_case/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_case/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_case/dpi.json']
+63: F09 review_only ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_case/project', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_case/dpi.json']
+63: F09 review_stale ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_case/project', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_case/changed.json', '--accept', '766e9714ea21796c9c2a4f2ff0bd4e6b46bd0bb848c30476c74f817382674bf0']
+63: F09 normal_full_l0 ['{RUNTIME}/python/bin/python3.12', '-B', '{SOURCE}/benchmarks/lint.py']
+63: F09 normal_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_case/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_case/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_bridge_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_host']
+66: C01/C02 physical funnel 100/70/60, exact cross and first locator, no-data/identity/tamper gates PASS
+ 2/20 Test  #66: coverage_funnel_actual ...........   Passed   20.55 sec
+test 68
+      Start  68: coverage_gap_actual
+
+68: Test command: {RUNTIME}/python/bin/python3.12 "-B" "{SOURCE}/native/tests/coverage_gap_actual.py" "{WORKSPACE}/v3-qa-build-gui/svut" "{WORKSPACE}/v3-qa-build-gui/w42-coverage-ui-fixture.json" "--evidence" "{WORKSPACE}/v3-qa-build-gui/w43-gap-evidence" "--fixture-index" "{WORKSPACE}/v3-qa-build-gui/w43-gap-fixture.json"
+68: Working Directory: {WORKSPACE}/v3-qa-build-gui
+68: Test timeout computed to be: 1200
+68: C03 evidence {WORKSPACE}/v3-qa-build-gui/w43-gap-evidence/c03-nyqsbz02
+68: C03 actual target closes only after genuine S13/F06 hit; disabled check and conflicts remain OPEN; original proof/seed/source preserved
+ 3/20 Test  #68: coverage_gap_actual ..............   Passed    0.59 sec
+test 65
+      Start  65: scenario_events_actual
+
+65: Test command: {RUNTIME}/python/bin/python3.12 "-B" "{SOURCE}/native/tests/scenario_events_test.py" "{WORKSPACE}/v3-qa-build-gui/svut" "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator" "--evidence" "{WORKSPACE}/v3-qa-build-gui/s05-actual-evidence" "--ui-fixture" "{WORKSPACE}/v3-qa-build-gui/s05-ui-fixture.json"
+65: Working Directory: {WORKSPACE}/v3-qa-build-gui
+65: Test timeout computed to be: 1200
+65: S05 evidence {WORKSPACE}/v3-qa-build-gui/s05-actual-evidence/s05-ve1u5df1
+63: F09 actual_fourstate_bridge ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_host', 'normal']
+63: F09 normal_oracle_build ['{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator', '--binary', '--timing', '-Wno-fatal', '--timescale', '1ns/1ps', '-CFLAGS', '-std=c++17', '-LDFLAGS', '-ldl -pthread', '-j', '1', '--top-module', 'dpi_model_oracle', '--Mdir', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_obj', '{SOURCE}/native/tests/dpi_model_oracle.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_case/project/sim/svut_dpi_bridge.cpp']
+63: F09 normal_oracle_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_obj/Vdpi_model_oracle']
+63: F09 width_1_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=1', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libwidth_1.so']
+63: F09 width_case_1_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_1/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_1/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_1/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_1/dpi.json']
+63: F09 width_1_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_1/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_1/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_width_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_1_host']
+63: F09 width_1_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_1_host', '1']
+63: F09 width_3_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=3', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libwidth_3.so']
+63: F09 width_case_3_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_3/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_3/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_3/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_3/dpi.json']
+63: F09 width_3_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_3/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_3/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_width_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_3_host']
+65: S05 actual False accepted fifth, timeout prefix, exact replay, physical audit verified
+63: F09 width_3_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_3_host', '3']
+63: F09 width_7_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=7', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libwidth_7.so']
+63: F09 width_case_7_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_7/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_7/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_7/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_7/dpi.json']
+63: F09 width_7_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_7/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_7/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_width_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_7_host']
+63: F09 width_7_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_7_host', '7']
+63: F09 width_31_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=31', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libwidth_31.so']
+63: F09 width_case_31_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_31/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_31/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_31/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_31/dpi.json']
+63: F09 width_31_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_31/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_31/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_width_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_31_host']
+63: F09 width_31_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_31_host', '31']
+63: F09 width_32_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=32', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libwidth_32.so']
+63: F09 width_case_32_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_32/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_32/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_32/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_32/dpi.json']
+63: F09 width_32_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_32/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_32/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_width_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_32_host']
+63: F09 width_32_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_32_host', '32']
+63: F09 width_33_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=33', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libwidth_33.so']
+63: F09 width_case_33_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_33/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_33/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_33/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_33/dpi.json']
+63: F09 width_33_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_33/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_33/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_width_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_33_host']
+63: F09 width_33_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_33_host', '33']
+63: F09 width_65_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=65', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libwidth_65.so']
+63: F09 width_case_65_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_65/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_65/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_65/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_65/dpi.json']
+63: F09 width_65_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_65/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_65/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_width_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_65_host']
+63: F09 width_65_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_65_host', '65']
+63: F09 width_257_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=257', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libwidth_257.so']
+63: F09 width_case_257_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_257/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_257/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_257/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_257/dpi.json']
+63: F09 width_257_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_257/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_257/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_width_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_257_host']
+63: F09 width_257_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_257_host', '257']
+63: F09 width_1024_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=1024', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libwidth_1024.so']
+63: F09 width_case_1024_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_1024/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_1024/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_1024/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_1024/dpi.json']
+63: F09 width_1024_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_1024/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_case_1024/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_width_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_1024_host']
+63: F09 width_1024_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/width_1024_host', '1024']
+63: F09 f09_bad_abi_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=129', '-DF09_BAD_ABI', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libf09_bad_abi.so']
+63: F09 f09_bad_abi_case_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_abi_case/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_abi_case/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_abi_case/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_abi_case/dpi.json']
+63: F09 f09_bad_abi_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_abi_case/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_abi_case/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_bridge_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_abi_host']
+63: F09 f09_bad_abi_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_abi_host', 'open-error']
+63: F09 f09_bad_signature_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=129', '-DF09_BAD_SIGNATURE', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libf09_bad_signature.so']
+63: F09 f09_bad_signature_case_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_signature_case/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_signature_case/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_signature_case/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_signature_case/dpi.json']
+63: F09 f09_bad_signature_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_signature_case/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_signature_case/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_bridge_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_signature_host']
+63: F09 f09_bad_signature_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_signature_host', 'open-error']
+63: F09 f09_no_query_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=129', '-DF09_NO_QUERY', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libf09_no_query.so']
+63: F09 f09_no_query_case_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_no_query_case/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_no_query_case/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_no_query_case/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_no_query_case/dpi.json']
+63: F09 f09_no_query_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_no_query_case/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_no_query_case/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_bridge_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_no_query_host']
+63: F09 f09_no_query_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_no_query_host', 'open-error']
+63: F09 f09_throw_step_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=129', '-DF09_THROW_STEP', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libf09_throw_step.so']
+63: F09 f09_throw_step_case_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_throw_step_case/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_throw_step_case/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_throw_step_case/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_throw_step_case/dpi.json']
+63: F09 f09_throw_step_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_throw_step_case/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_throw_step_case/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_bridge_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_throw_step_host']
+63: F09 f09_throw_step_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_throw_step_host', 'step-error']
+63: F09 f09_status_step_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=129', '-DF09_STATUS_STEP', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libf09_status_step.so']
+63: F09 f09_status_step_case_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_status_step_case/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_status_step_case/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_status_step_case/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_status_step_case/dpi.json']
+63: F09 f09_status_step_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_status_step_case/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_status_step_case/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_bridge_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_status_step_host']
+63: F09 f09_status_step_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_status_step_host', 'step-error']
+63: F09 f09_bad_padding_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=129', '-DF09_BAD_PADDING', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libf09_bad_padding.so']
+65: S05 actual True accepted fifth, timeout prefix, exact replay, physical audit verified
+ 4/20 Test  #65: scenario_events_actual ...........   Passed   36.11 sec
+test 70
+      Start  70: ai_coverage_suggestions_actual
+
+70: Test command: {RUNTIME}/python/bin/python3.12 "-B" "{SOURCE}/native/tests/ai_coverage_suggestions_actual.py" "{WORKSPACE}/v3-qa-build-gui/svut" "--functional-index" "{WORKSPACE}/v3-qa-build-gui/w43-gap-fixture.json" "--work" "{WORKSPACE}/v3-qa-build-gui/w52-m04" "--verilator" "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator" "--coverage-tool" "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator_coverage" "--ui-fixture" "{WORKSPACE}/v3-qa-build-gui/w52-m04-ui-fixture.json"
+70: Working Directory: {WORKSPACE}/v3-qa-build-gui
+70: Test timeout computed to be: 1800
+70: M04 evidence directory {WORKSPACE}/v3-qa-build-gui/w52-m04/m04-73n5eka5
+63: F09 f09_bad_padding_case_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_padding_case/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_padding_case/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_padding_case/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_padding_case/dpi.json']
+63: F09 f09_bad_padding_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_padding_case/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_padding_case/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_bridge_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_padding_host']
+70: M04 actual functional C02/C03 current source/explicit hunk, dedup, covered, staged, executed-miss, genuine-hit, unrelated and stale gates PASS
+63: F09 f09_bad_padding_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/f09_bad_padding_host', 'step-error']
+63: F09 dependency_export_build ['c++', '-std=c++11', '-fPIC', '-shared', '-I{SOURCE}/native', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/dependency.cpp', '-Wl,-soname,libf09fallback.so', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libf09fallback.so']
+63: F09 no_query_with_dep_plugin_build ['c++', '-std=c++11', '-fPIC', '-shared', '-O2', '-I{SOURCE}/native', '-DF09_MODEL_BITS=129', '-DF09_NO_QUERY', '-DF09_DEPENDENCY', '{SOURCE}/native/tests/dpi_model_fixture.cpp', '-L{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work', '-lf09fallback', '-Wl,-rpath,$ORIGIN', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libno_query_with_dep.so']
+63: F09 dependency_export_needed ['readelf', '-d', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libno_query_with_dep.so']
+63: F09 no_query_with_dep_case_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/no_query_with_dep_case/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/no_query_with_dep_case/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/no_query_with_dep_case/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/no_query_with_dep_case/dpi.json']
+63: F09 no_query_with_dep_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/no_query_with_dep_case/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/no_query_with_dep_case/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_bridge_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/no_query_with_dep_host']
+63: F09 dependency_export_collision_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/no_query_with_dep_host', 'open-error']
+63: F09 undeclared_dependency_case_create ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/undeclared_dependency_case/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/undeclared_dependency_case/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/undeclared_dependency_case/elastic.json', '--dpi-model', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/undeclared_dependency_case/dpi.json']
+63: F09 undeclared_dependency_host_build ['c++', '-std=c++17', '-O2', '-I{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/include/vltstd', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/undeclared_dependency_case/project/sim', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/undeclared_dependency_case/project/sim/svut_dpi_bridge.cpp', '{SOURCE}/native/tests/dpi_model_bridge_actual.cpp', '-ldl', '-pthread', '-o', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/undeclared_dependency_host']
+63: F09 undeclared_dependency_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/undeclared_dependency_host', 'open-error']
+63: F09 loaded_model_mutation_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_host', 'midlife-change', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/libnormal.so']
+63: F09 libnormal_missing_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_host', 'open-error']
+63: F09 libnormal_modified_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_host', 'open-error']
+63: F09 libf09dep_missing_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_host', 'open-error']
+63: F09 libf09dep_modified_actual ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_host', 'open-error']
+63: F09 generated_rm_actual_build ['{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator', '--binary', '--timing', '-Wno-fatal', '--timescale', '1ns/1ps', '-CFLAGS', '-std=c++20', '-LDFLAGS', '-ldl -pthread', '-j', '1', '--top-module', 'p08_dynamic', '--Mdir', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/actual_rm_obj', '-I{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/formal-adapted', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_case/dut.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/generated_rm_harness.sv', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/normal_case/project/sim/svut_dpi_bridge.cpp']
+70: M04 actual before/current C05 RTL physical diff, exact measured point, dedup, stale/no-hypothesis, actual C03 companion hit and covered suppression PASS
+ 5/20 Test  #70: ai_coverage_suggestions_actual ...   Passed   12.73 sec
+test 71
+      Start  71: coverage_merge_actual
+
+71: Test command: {RUNTIME}/python/bin/python3.12 "-B" "{SOURCE}/native/tests/coverage_merge_actual.py" "{WORKSPACE}/v3-qa-build-gui/svut" "{WORKSPACE}/v3-qa-build-gui/w42-coverage-ui-fixture.json" "--evidence" "{WORKSPACE}/v3-qa-build-gui/w43-merge-evidence" "--full" "--verilator" "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator" "--ui-fixture" "{WORKSPACE}/v3-qa-build-gui/w43-merge-ui-fixture.json"
+71: Working Directory: {WORKSPACE}/v3-qa-build-gui
+71: Test timeout computed to be: 1200
+71: C04 actual evidence {WORKSPACE}/v3-qa-build-gui/w43-merge-evidence/c04-merge-0vnlm0ws
+71: baseline-capture rc 0
+71: one_generate rc 0
+71: one_actual rc 0
+71: one_independent_C02 rc 0
+71: two_generate rc 0
+71: two_actual rc 0
+71: two_independent_C02 rc 0
+71: one-capture rc 0
+71: two-capture rc 0
+71: merged rc 0
+71: duplicate rc 0
+71: tampered-rejected rc 1
+71: task-conflict-rejected rc 1
+71: oversized-original-rejected rc 1
+71: missing-raw rc 1
+71: fault_generate rc 0
+71: fault_actual rc 1
+71: fault_independent_C02 rc 0
+71: fault-capture rc 0
+71: failed-task rc 0
+71: unknown-not-proof rc 1
+71: changed_definition_preview rc 0
+71: changed_definition_apply rc 0
+63: F09 generated_rm_normal ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/actual_rm_obj/Vp08_dynamic', '+CASE=normal', '+N=3', '+SVUT_EVENT_RUN=f09run', '+SVUT_EVENT_TASK=f09_normal']
+63: F09 generated_rm_normal_audit ['{WORKSPACE}/v3-qa-build-gui/svut', 'audit', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/generated_rm_normal.raw', '--json', '--event-window']
+63: F09 partial_receipt_rejected ['{WORKSPACE}/v3-qa-build-gui/svut', 'audit', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/missing_step.raw', '--json']
+63: F09 generated_rm_corrupt ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/actual_rm_obj/Vp08_dynamic', '+CASE=corrupt', '+N=3', '+SVUT_EVENT_RUN=f09run', '+SVUT_EVENT_TASK=f09_corrupt', '+CORRUPT']
+63: F09 generated_rm_corrupt_audit ['{WORKSPACE}/v3-qa-build-gui/svut', 'audit', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/generated_rm_corrupt.raw', '--json', '--event-window']
+63: F09 generated_rm_reset_model ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/actual_rm_obj/Vp08_dynamic', '+CASE=reset_model', '+N=3', '+SVUT_EVENT_RUN=f09run', '+SVUT_EVENT_TASK=f09_reset_model']
+63: F09 generated_rm_reset_model_audit ['{WORKSPACE}/v3-qa-build-gui/svut', 'audit', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/generated_rm_reset_model.raw', '--json', '--event-window']
+63: F09 generated_rm_missing_tool_error ['{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/work/actual_rm_obj/Vp08_dynamic', '+CASE=normal', '+N=3', '+SVUT_EVENT_RUN=f09run', '+SVUT_EVENT_TASK=f09_missing']
+63: F09 generated_rm_missing_audit ['{WORKSPACE}/v3-qa-build-gui/svut', 'audit', '{WORKSPACE}/v3-qa-build-gui/w51-f09/f09-lc0sovxl/generated_rm_missing.raw', '--json']
+63: F09 generated DPI/SV oracle, 1..1024 four-state host, strict negatives and actual P08 RM/SCB integration PASS
+ 6/20 Test  #63: dpi_model_actual .................   Passed   55.19 sec
+test 75
+      Start  75: scenario_shrink_actual
+
+75: Test command: {RUNTIME}/python/bin/python3.12 "-B" "{SOURCE}/native/tests/scenario_shrink_actual.py" "{WORKSPACE}/v3-qa-build-gui/svut" "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator" "--evidence" "{WORKSPACE}/v3-qa-build-gui/r04-actual-evidence"
+75: Working Directory: {WORKSPACE}/v3-qa-build-gui
+75: Test timeout computed to be: 1200
+75: R04 evidence {WORKSPACE}/v3-qa-build-gui/r04-actual-evidence/r04-336f3qqb
+71: changed-definition_real_compile rc 0
+71: changed-definition-run_generate rc 0
+71: changed-definition-run_actual rc 0
+71: changed-definition-run_independent_C02 rc 0
+71: changed-definition-capture rc 0
+71: different-definition rc 0
+71: different_source_create rc 0
+71: different_source_reviewed_rm rc 0
+71: different-source_real_compile rc 0
+71: different-source-run_generate rc 0
+71: different-source-run_actual rc 0
+71: different-source-run_independent_C02 rc 0
+71: different-source-capture rc 0
+71: different-source rc 0
+71: exact_first_hit rc 0
+71: wrong_first_hit rc 1
+71: C04 actual independent runs, min-hit aggregation, exact seed, idempotence and incompatible/negative proof gates
+ 7/20 Test  #71: coverage_merge_actual ............   Passed   21.96 sec
+test 78
+      Start  78: script_golden_actual
+
+78: Test command: {RUNTIME}/python/bin/python3.12 "-B" "{SOURCE}/native/tests/script_golden_actual.py" "{WORKSPACE}/v3-qa-build-gui/svut" "{SOURCE}" "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator" "--evidence" "{WORKSPACE}/v3-qa-build-gui/f11-actual-evidence" "--retain-fixture" "{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture.json"
+78: Working Directory: {WORKSPACE}/v3-qa-build-gui
+78: Test timeout computed to be: 1200
+78: F11 actual generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/wide.sv', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/protocol.json']
+78: F11 actual actual_full_l0 ['{RUNTIME}/python/bin/python3.12', '-B', '{SOURCE}/benchmarks/lint.py']
+78: F11 actual actual_component_build ['{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator', '--binary', '--timing', '-Wno-fatal', '--timescale', '1ns/1ps', '-CFLAGS', '-std=c++20', '-j', '1', '--top-module', 'p08_dynamic', '--Mdir', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/obj', '-I{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/env', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/wide.sv', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/harness.sv']
+75: R04 actual 50-slot shrink, exact signature and identity, budget/timeout/drift/flaky/unverified passed
+ 8/20 Test  #75: scenario_shrink_actual ...........   Passed   18.06 sec
+test 89
+      Start  89: golden_vectors_actual
+
+89: Test command: {RUNTIME}/python/bin/python3.12 "-B" "{SOURCE}/native/tests/golden_vectors_actual.py" "{WORKSPACE}/v3-qa-build-gui/svut" "{SOURCE}" "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator" "--evidence" "{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence" "--key-drift-probe" "--retain-fixture" "{WORKSPACE}/v3-qa-build-gui/f08-ui-fixture.json"
+89: Working Directory: {WORKSPACE}/v3-qa-build-gui
+89: Test timeout computed to be: 1000
+89: F08 actual evidence {WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d
+89: F08 actual untagged_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/dut.sv', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/protocol.json']
+89: F08 actual untagged_full_l0 ['{RUNTIME}/python/bin/python3.12', '-B', '{SOURCE}/benchmarks/lint.py']
+89: F08 actual untagged_actual_build ['{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator', '--binary', '--timing', '-Wno-fatal', '--timescale', '1ns/1ps', '-CFLAGS', '-std=c++20', '-j', '1', '--top-module', 'p08_dynamic', '--Mdir', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/obj', '-I{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/env', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/dut.sv', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/harness.sv']
+89: F08 actual untagged_epoch_probe ['{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/obj/Vp08_dynamic', '+CASE=s13_epoch_probe', '+SVUT_EVENT_RUN=epoch_probe', '+SVUT_EVENT_TASK=epoch_probe']
+89: F08 actual untagged_scene ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/scene.stim', '--project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/project', '--seed', '00042', '-o', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/bundle']
+89: F08 actual untagged_identity_probe ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', 'run', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/bundle', '--sim', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/obj/Vp08_dynamic', '--audit', '{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d/untagged_identity_probe.json']
+89: F08 actual untagged_binding ['{WORKSPACE}/v3-qa-build-gui/svut', 'golden', 'binding', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/bundle']
+89: F08 actual untagged_normal ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', 'run', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/bundle', '--golden', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/vectors.json', '--sim', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/obj/Vp08_dynamic', '--case', 'tc_sanity', '--audit', '{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d/untagged_normal.json']
+89: F08 actual untagged_raw_audit ['{WORKSPACE}/v3-qa-build-gui/svut', 'audit', '{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d/untagged_normal.json.f08.log', '--json']
+89: F08 actual untagged_physical_corrupt ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', 'run', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/bundle', '--golden', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/vectors.json', '--sim', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/physical-fault', '--case', 'tc_sanity', '--audit', '{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d/untagged_physical_corrupt.json']
+89: F08 actual untagged_physical_key_drift ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', 'run', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/bundle', '--golden', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/key-drift.json', '--sim', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/physical-key-drift', '--case', 'tc_sanity', '--audit', '{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d/untagged_physical_key_drift.json']
+89: F08 actual untagged_wrong_golden ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', 'run', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/bundle', '--golden', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/bad-golden.json', '--sim', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/obj/Vp08_dynamic', '--case', 'tc_sanity', '--audit', '{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d/untagged_wrong_golden.json']
+89: F08 actual untagged_missing_golden ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', 'run', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/bundle', '--golden', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/missing.json', '--sim', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/obj/Vp08_dynamic', '--case', 'tc_sanity', '--audit', '{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d/untagged_missing_golden.json']
+89: F08 actual untagged_physical_no_response ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', 'run', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/bundle', '--golden', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/vectors.json', '--sim', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/no-response', '--case', 'tc_sanity', '--audit', '{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d/untagged_physical_no_response.json']
+89: F08 actual bounded_transport ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', 'run', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/bundle', '--golden', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/vectors.json', '--sim', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/flood', '--audit', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/untagged/flood.json']
+89: F08 actual tagged_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/dut.sv', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/protocol.json']
+89: F08 actual tagged_full_l0 ['{RUNTIME}/python/bin/python3.12', '-B', '{SOURCE}/benchmarks/lint.py']
+89: F08 actual tagged_actual_build ['{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator', '--binary', '--timing', '-Wno-fatal', '--timescale', '1ns/1ps', '-CFLAGS', '-std=c++20', '-j', '1', '--top-module', 'p08_dynamic', '--Mdir', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/obj', '-I{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/env', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/dut.sv', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/harness.sv']
+78: F11 actual normal_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 normal', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "normal"]', '--seed', '00042', '--timeout', '30']
+78: F11 actual input_wrong_approval ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 normal', '--approve', '0000000000000000000000000000000000000000000000000000000000000000']
+78: F11 actual 会话 normal_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 normal', '--approve', '0400e583e088f41214dbeeb3c97a9397201fa4b86ca6439c39fc8a5a2f4f5baa']
+78: F11 actual input_replay_approval ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 normal', '--approve', '0400e583e088f41214dbeeb3c97a9397201fa4b86ca6439c39fc8a5a2f4f5baa']
+78: F11 actual 会话 normal_capture ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'capture', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 normal', '--case', 'tc_sanity', '--sim', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/obj/Vp08_dynamic']
+78: F11 actual compare_without_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 normal', '--approve', '0000000000000000000000000000000000000000000000000000000000000000']
+78: F11 actual 会话 normal_compare_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 normal', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "normal"]', '--timeout', '30']
+78: F11 actual compare_wrong_approval ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 normal', '--approve', '0000000000000000000000000000000000000000000000000000000000000000']
+78: F11 actual 会话 normal_compare ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 normal', '--approve', '0d4c8fae2cd2cf8b16f21ce853a7b6a3f5835e789479575d1bebd9b9588e1c73']
+78: F11 actual compare_replay_approval ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 normal', '--approve', '0d4c8fae2cd2cf8b16f21ce853a7b6a3f5835e789479575d1bebd9b9588e1c73']
+78: F11 actual verify_complete ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'verify', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 normal', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project']
+78: F11 actual actual_corrupt_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 actual_corrupt', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "normal"]', '--seed', '00042', '--timeout', '30']
+78: F11 actual 会话 actual_corrupt_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 actual_corrupt', '--approve', 'b9b30a304f7f58d941d8dcaa7b3052e3faf4383f41d79b5414ccf9750f2af51c']
+78: F11 actual 会话 actual_corrupt_capture ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'capture', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 actual_corrupt', '--case', 'tc_sanity', '--sim', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/physical-corrupt']
+78: F11 actual 会话 actual_corrupt_compare_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 actual_corrupt', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "normal"]', '--timeout', '30']
+78: F11 actual 会话 actual_corrupt_compare ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 actual_corrupt', '--approve', '20da0b1f7914ca314a0f02d2580e7cb5c2216fbd93acda40de32f9d28978e13e']
+78: F11 actual duplicate_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 duplicate', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "normal"]', '--seed', '00042', '--timeout', '30']
+78: F11 actual 会话 duplicate_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 duplicate', '--approve', 'a045b159898124d0f8d14714d9fa37f41d75ae3a5813d7122032e4e85210b537']
+78: F11 actual 会话 duplicate_capture ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'capture', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 duplicate', '--case', 'tc_sanity', '--sim', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/obj/Vp08_dynamic']
+78: F11 actual 会话 duplicate_compare_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 duplicate', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "duplicate"]', '--timeout', '30']
+78: F11 actual 会话 duplicate_compare ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 duplicate', '--approve', '15f1b2d1a7e08ba8315d2b914ac7e073e3953106f08bda6cbd9d39b5b5cb6dfb']
+78: F11 actual wrong_epoch_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_epoch', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "normal"]', '--seed', '00042', '--timeout', '30']
+78: F11 actual 会话 wrong_epoch_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_epoch', '--approve', 'a5534430b0c8170fd3f28f3feb77ffe34e9ed2efd9335763604608377f48db8c']
+78: F11 actual 会话 wrong_epoch_capture ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'capture', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_epoch', '--case', 'tc_sanity', '--sim', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/obj/Vp08_dynamic']
+78: F11 actual 会话 wrong_epoch_compare_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_epoch', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "wrong_epoch"]', '--timeout', '30']
+78: F11 actual 会话 wrong_epoch_compare ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_epoch', '--approve', 'd40f82ae6bc810ccd448bfc613e2dbe61ca36423e86a7aac76551ad4c51bf1c2']
+78: F11 actual wrong_seq_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_seq', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "normal"]', '--seed', '00042', '--timeout', '30']
+78: F11 actual 会话 wrong_seq_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_seq', '--approve', 'fbe43087e6d35c7d329bb9e7bc79fd208b25630c7b99ff86f3c7bff467a07b9e']
+78: F11 actual 会话 wrong_seq_capture ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'capture', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_seq', '--case', 'tc_sanity', '--sim', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/obj/Vp08_dynamic']
+78: F11 actual 会话 wrong_seq_compare_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_seq', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "wrong_seq"]', '--timeout', '30']
+78: F11 actual 会话 wrong_seq_compare ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_seq', '--approve', '319674a8a8cab8dc511f3c0f3c32a9cf2b3d440141339b2b35321cf9fea2f391']
+78: F11 actual wrong_beat_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_beat', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "normal"]', '--seed', '00042', '--timeout', '30']
+78: F11 actual 会话 wrong_beat_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_beat', '--approve', 'f7252d39f73b5861efb17536a3fd39cfc80f679ce5d68bbe09fa45a4db4ea368']
+78: F11 actual 会话 wrong_beat_capture ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'capture', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_beat', '--case', 'tc_sanity', '--sim', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/obj/Vp08_dynamic']
+78: F11 actual 会话 wrong_beat_compare_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_beat', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "wrong_beat"]', '--timeout', '30']
+78: F11 actual 会话 wrong_beat_compare ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 wrong_beat', '--approve', '452d3d603237ef1fa9d031e045fd7b760564e4373744f0960f9657ff7f523ad9']
+78: F11 actual old_scene_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 old_scene', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "normal"]', '--seed', '00042', '--timeout', '30']
+78: F11 actual 会话 old_scene_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 old_scene', '--approve', 'ecd516bfa5217d77ee6e8ef4b2bec6ddab62ccb8e11ce24b0876971399f6c467']
+78: F11 actual 会话 old_scene_capture ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'capture', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 old_scene', '--case', 'tc_sanity', '--sim', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/obj/Vp08_dynamic']
+78: F11 actual 会话 old_scene_compare_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 old_scene', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "old_scene"]', '--timeout', '30']
+78: F11 actual 会话 old_scene_compare ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 old_scene', '--approve', 'ef4d215f143fb022f76134f3e79089fb3803f04b0f991d369d1137792cbcf3a5']
+78: F11 actual stale_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 stale', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "normal"]', '--seed', '00042', '--timeout', '30']
+78: F11 actual 会话 stale_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 stale', '--approve', '10b69d5d87681d5adf9b3db2d7ef6f208a198db8f623202c273c8edf3623b721']
+78: F11 actual 会话 stale_capture ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'capture', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 stale', '--case', 'tc_sanity', '--sim', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/obj/Vp08_dynamic']
+78: F11 actual 会话 stale_compare_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 stale', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "stale"]', '--timeout', '30']
+78: F11 actual 会话 stale_compare ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 stale', '--approve', 'ddf7369fee4899c64b05c2f0349c77ff4a9ee4033c30a238807960ea201a8997']
+78: F11 actual input_crash_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 input_crash', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "crash"]', '--seed', '00042', '--timeout', '30']
+78: F11 actual 会话 input_crash_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 input_crash', '--approve', 'ca0dafc01a460595233f75582dc7f98424beb5c1582e20da0eb05cf3dac67e77']
+78: F11 actual input_empty_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 input_empty', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "empty"]', '--seed', '00042', '--timeout', '30']
+78: F11 actual 会话 input_empty_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 input_empty', '--approve', 'ce4f1b1761319e19dee0ff7777aa9adf6f527902f93df3fdec6b641cf43238ec']
+78: F11 actual input_timeout_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 input_timeout', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "timeout"]', '--seed', '00042', '--timeout', '1']
+78: F11 actual 会话 input_timeout_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 input_timeout', '--approve', 'c80e7ca727ab63619fb33c251c7b3ec4368b6607347ea19df3fccd525a87e9cb']
+78: F11 actual input_overflow_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 input_overflow', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "overflow"]', '--seed', '00042', '--timeout', '30', '--max-output', '65536']
+78: F11 actual 会话 input_overflow_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 input_overflow', '--approve', 'b8f6e60c1ef7031016f6abd9586d542bfee3970bc9250617f2d7e1ebca5100fb']
+78: F11 actual input_stale_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 input_stale', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "stale"]', '--seed', '00042', '--timeout', '30']
+78: F11 actual 会话 input_stale_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 input_stale', '--approve', 'e1c6b643e3fe685c87ba2dd027644ccae836d399f15318caf98a62df80799bd2']
+78: F11 actual missing_script ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/missing', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/missing.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "normal"]', '--seed', '00042']
+78: F11 actual changed_script_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 changed_script', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/edit.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "normal"]', '--seed', '00042', '--timeout', '30']
+78: F11 actual 会话 changed_script_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 changed_script', '--approve', '5bda357b56fce3f5df39d5986fff8111067e89eddd364e99b8b5e9baa1c0df22']
+78: F11 actual changed_capture_input_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-input', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/project', '--session', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 changed_capture', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "normal"]', '--seed', '00042', '--timeout', '30']
+78: F11 actual 会话 changed_capture_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'generate', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 changed_capture', '--approve', '83e81c13650087f61f2e69a290960315a5d4fc7edf0cc32faf5f231c1271686e']
+78: F11 actual 会话 changed_capture_capture ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'capture', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 changed_capture', '--case', 'tc_sanity', '--sim', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/obj/Vp08_dynamic']
+78: F11 actual 会话 changed_capture_compare_plan ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'plan-compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 changed_capture', '--python', '{RUNTIME}/python/bin/python3.12', '--script', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/中文 independent oracle.py', '--args', '["{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/approved script calls", "中文 空格 ; echo should-not-execute $(never)", "normal"]', '--timeout', '30']
+78: F11 actual 会话 changed_capture_compare ['{WORKSPACE}/v3-qa-build-gui/svut', 'script-golden', 'compare', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-0b0w5hnx/会话 changed_capture', '--approve', 'db0091111782a035698eff686564377b42cd9e50d0d623a26df01c72e5dccdfc']
+78: F11 true Python pregen + actual 129-bit P08 capture + separately approved independent Python F08 golden, all approvals/failure/stale/key gates, LIMITED actual component; no SV RM
+ 9/20 Test  #78: script_golden_actual .............   Passed   32.35 sec
+test 128
+      Start 128: sequence_shrink_ui
+
+128: Test command: {WORKSPACE}/v3-qa-build-gui/sequence_shrink_ui_test "{WORKSPACE}/v3-qa-build-gui/svut" "{WORKSPACE}/v3-qa-build-gui/r04-actual-evidence/current.json"
+128: Working Directory: {WORKSPACE}/v3-qa-build-gui
+128: Environment variables:
+128:  QT_QPA_PLATFORM=offscreen
+128: Test timeout computed to be: 240
+128: This plugin does not support propagateSizeHints()
+128: This plugin does not support propagateSizeHints()
+128: This plugin does not support propagateSizeHints()
+128: R04 actual QTest protected preview, not-ready and existing-output refusals, real DUT CLI 50->6 and exact reference passed
+128: This plugin does not support raise()
+128: This plugin does not support grabbing the keyboard
+128: This plugin does not support propagateSizeHints()
+128: R04 actual Window verify menu opens the same project-bound modeless panel
+10/20 Test #128: sequence_shrink_ui ...............   Passed    3.55 sec
+test 135
+      Start 135: script_golden_ui_actual
+
+135: Test command: {WORKSPACE}/v3-qa-build-gui/script_golden_ui_test "{WORKSPACE}/v3-qa-build-gui/svut" "{RUNTIME}/python/bin/python3.12" "--f11-fixture" "{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture.json"
+135: Working Directory: {WORKSPACE}/v3-qa-build-gui
+135: Environment variables:
+135:  QT_QPA_PLATFORM=offscreen
+135: Test timeout computed to be: 240
+135: This plugin does not support raise()
+135: This plugin does not support grabbing the keyboard
+89: F08 actual tagged_epoch_probe ['{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/obj/Vp08_dynamic', '+CASE=s13_epoch_probe', '+SVUT_EVENT_RUN=epoch_probe', '+SVUT_EVENT_TASK=epoch_probe']
+89: F08 actual tagged_scene ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/scene.stim', '--project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/project', '--seed', '00042', '-o', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/bundle']
+89: F08 actual tagged_identity_probe ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', 'run', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/bundle', '--sim', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/obj/Vp08_dynamic', '--audit', '{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d/tagged_identity_probe.json']
+89: F08 actual tagged_binding ['{WORKSPACE}/v3-qa-build-gui/svut', 'golden', 'binding', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/bundle']
+89: F08 actual tagged_normal ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', 'run', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/bundle', '--golden', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/vectors.json', '--sim', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/obj/Vp08_dynamic', '--case', 'tc_sanity', '--audit', '{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d/tagged_normal.json']
+89: F08 actual tagged_raw_audit ['{WORKSPACE}/v3-qa-build-gui/svut', 'audit', '{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d/tagged_normal.json.f08.log', '--json']
+89: F08 actual tagged_physical_corrupt ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', 'run', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/bundle', '--golden', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/vectors.json', '--sim', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/physical-fault', '--case', 'tc_sanity', '--audit', '{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d/tagged_physical_corrupt.json']
+89: F08 actual tagged_wrong_golden ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', 'run', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/bundle', '--golden', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/bad-golden.json', '--sim', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/obj/Vp08_dynamic', '--case', 'tc_sanity', '--audit', '{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d/tagged_wrong_golden.json']
+89: F08 actual tagged_physical_no_response ['{WORKSPACE}/v3-qa-build-gui/svut', 'scenario', 'run', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/project', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/bundle', '--golden', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/vectors.json', '--sim', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-vmvhrqdp/tagged/no-response', '--case', 'tc_sanity', '--audit', '{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-7ira9w7d/tagged_physical_no_response.json']
+89: F08 actual GUI fixture descriptor {WORKSPACE}/v3-qa-build-gui/f08-ui-fixture.json
+89: Actual F08 generated monitor/SCB, tagged cancellation, untagged arbitrary row order, independent raw F06 floor, physical corruption & no-response nonpass; explicit limited harness, full original TB L0 only
+11/20 Test  #89: golden_vectors_actual ............   Passed   36.53 sec
+test 143
+      Start 143: multiclock_ui
+
+143: Test command: {WORKSPACE}/v3-qa-build-gui/multiclock_ui_test "{WORKSPACE}/v3-qa-build-gui/w51-p07-actual"
+143: Working Directory: {WORKSPACE}/v3-qa-build-gui
+143: Environment variables:
+143:  QT_QPA_PLATFORM=offscreen
+143: Test timeout computed to be: 180
+143: This plugin does not support raise()
+143: This plugin does not support grabbing the keyboard
+143: This plugin does not support raise()
+143: This plugin does not support grabbing the keyboard
+143: P07 real mounted menu/domain/actual raw event/link target/stale refusal and reviewed phase apply PASS
+12/20 Test #143: multiclock_ui ....................   Passed    2.91 sec
+test 144
+      Start 144: dpi_model_panel_ui
+
+144: Test command: {WORKSPACE}/v3-qa-build-gui/dpi_model_panel_ui_test "{WORKSPACE}/v3-qa-build-gui/svut" "{WORKSPACE}/v3-qa-build-gui/f09-ui-fixture.json"
+144: Working Directory: {WORKSPACE}/v3-qa-build-gui
+144: Environment variables:
+144:  QT_QPA_PLATFORM=offscreen
+144: Test timeout computed to be: 180
+144: This plugin does not support raise()
+144: This plugin does not support grabbing the keyboard
+135: F11 actual GUI full 129-bit physical fixture: exact plan, explicit input approval, raw PENDING, independent compare approval, LIMITED match and read-only verification
+13/20 Test #135: script_golden_ui_actual ..........   Passed    5.05 sec
+test 164
+      Start 164: validation_tools_ui_actual_s05
+
+164: Test command: {WORKSPACE}/v3-qa-build-gui/validation_tools_ui_test "{WORKSPACE}/v3-qa-build-gui/svut" "--s05-fixture" "{WORKSPACE}/v3-qa-build-gui/s05-ui-fixture.json"
+164: Working Directory: {WORKSPACE}/v3-qa-build-gui
+164: Environment variables:
+164:  QT_QPA_PLATFORM=offscreen
+164: Test timeout computed to be: 120
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+144: F09 actual Window preview, stale config rejection, explicit apply without model load, project switch isolation PASS
+14/20 Test #144: dpi_model_panel_ui ...............   Passed    2.26 sec
+test 165
+      Start 165: validation_tools_ui_actual_f08
+
+165: Test command: {WORKSPACE}/v3-qa-build-gui/validation_tools_ui_test "{WORKSPACE}/v3-qa-build-gui/svut" "--f08-fixture" "{WORKSPACE}/v3-qa-build-gui/f08-ui-fixture.json"
+165: Working Directory: {WORKSPACE}/v3-qa-build-gui
+165: Environment variables:
+165:  QT_QPA_PLATFORM=offscreen
+165: Test timeout computed to be: 120
+164: W31 waiting for real CLI offlineState "event_complete" QVariant(bool, true)
+164: W31 observed result offlineState "event_complete"
+164: W31 waiting for real CLI offlineState "error" QVariant(bool, false)
+164: W31 observed result offlineState "error"
+164: S05 actual GUI event run: physical schedule and capture preserved, limited, no overwrite
+15/20 Test #164: validation_tools_ui_actual_s05 ...   Passed    1.23 sec
+test 177
+      Start 177: u02_matrix_actual
+
+177: Test command: {RUNTIME}/python/bin/python3.12 "-B" "{SOURCE}/native/tests/u02_matrix.py" "--probe" "{WORKSPACE}/v3-qa-build-gui/u02_screen_probe" "--studio-test" "{WORKSPACE}/v3-qa-build-gui/u02_responsive_actual_test" "--cli" "{WORKSPACE}/v3-qa-build-gui/svut" "--fixture" "{WORKSPACE}/v3-qa-build-gui/w42-coverage-ui-fixture.json" "--evidence" "{WORKSPACE}/v3-qa-build-gui/u02-matrix-evidence"
+177: Working Directory: {WORKSPACE}/v3-qa-build-gui
+177: Test timeout computed to be: 1800
+165: This plugin does not support raise()
+165: This plugin does not support grabbing the keyboard
+165: W31 waiting for real CLI offlineState "validated" QVariant(bool, true)
+165: W31 observed result offlineState "validated"
+165: W31 waiting for real CLI offlineState "matched" QVariant(bool, true)
+165: W31 observed result offlineState "matched"
+165: W31 waiting for real CLI offlineState "refused" QVariant(bool, true)
+165: W31 observed result offlineState "refused"
+165: W31 F08 actual GUI generated DUT+S13 external harness: raw INCOMPLETE distinct from final COMPLETE/FAIL; zero formal signoff PASS
+16/20 Test #165: validation_tools_ui_actual_f08 ...   Passed    1.64 sec
+test 181
+      Start 181: ai_coverage_suggestions_ui
+
+181: Test command: {WORKSPACE}/v3-qa-build-gui/ai_coverage_suggestions_ui_test "{WORKSPACE}/v3-qa-build-gui/w52-m04-ui-fixture.json"
+181: Working Directory: {WORKSPACE}/v3-qa-build-gui
+181: Environment variables:
+181:  QT_QPA_PLATFORM=offscreen
+181: Test timeout computed to be: 180
+181: This plugin does not support raise()
+181: This plugin does not support grabbing the keyboard
+177: logical-800x560-scale1 PASS FAIL actual Studio rc=-6
+181: M04 mounted real AI menu/current point+diff/covered suppression/stale report/refused automatic apply/explicit C03 applied-only handoff PASS
+17/20 Test #181: ai_coverage_suggestions_ui .......   Passed    5.30 sec
+test 183
+      Start 183: coverage_merge_ui
+
+183: Test command: {WORKSPACE}/v3-qa-build-gui/coverage_merge_ui_test "{WORKSPACE}/v3-qa-build-gui/svut" "{WORKSPACE}/v3-qa-build-gui/w43-merge-ui-fixture.json"
+183: Working Directory: {WORKSPACE}/v3-qa-build-gui
+183: Environment variables:
+183:  QT_QPA_PLATFORM=offscreen
+183: Test timeout computed to be: 180
+183: This plugin does not support raise()
+183: This plugin does not support grabbing the keyboard
+183: C04 mounted actual mouse import, duplicate, exact raw first hit/stale refusal, failure/incompatible and explicit capture PASS
+18/20 Test #183: coverage_merge_ui ................   Passed    3.20 sec
+test 185
+      Start 185: coverage_workspace_navigation
+
+185: Test command: {WORKSPACE}/v3-qa-build-gui/coverage_workspace_navigation_test "{WORKSPACE}/v3-qa-build-gui/svut" "{WORKSPACE}/v3-qa-build-gui/w42-coverage-ui-fixture.json"
+185: Working Directory: {WORKSPACE}/v3-qa-build-gui
+185: Environment variables:
+185:  QT_QPA_PLATFORM=offscreen
+185: Test timeout computed to be: 180
+177: logical-800x560-scale1.25 PASS FAIL actual Studio rc=-6
+185: W42 actual native worker raw proof, exact mounted coverage first-hit->History event plus same-mtime stale rejection PASS
+19/20 Test #185: coverage_workspace_navigation ....   Passed    1.52 sec
+177: logical-800x560-scale1.5 PASS FAIL actual Studio rc=-6
+177: logical-800x560-scale2 PASS FAIL actual Studio rc=-6
+177: logical-1280x760-scale1 PASS PASS
+177: logical-1280x760-scale1.25 PASS PASS
+177: logical-1280x760-scale1.5 PASS PASS
+177: logical-1280x760-scale2 PASS PASS
+177: logical-1920x1080-scale1 PASS PASS
+177: logical-1920x1080-scale1.25 PASS PASS
+177: logical-1920x1080-scale1.5 PASS PASS
+177: logical-1920x1080-scale2 PASS PASS
+177: physical-3840x2160-scale1 PASS PASS
+177: physical-3840x2160-scale1.25 PASS PASS
+177: physical-3840x2160-scale1.5 PASS PASS
+177: physical-3840x2160-scale2 PASS PASS
+177: mixed-left100-right200 PASS PASS
+177: U02 matrix failed: [{'case': 'logical-800x560-scale1', 'requested': [{'name': 'logical-800x560-scale1', 'x': 0, 'y': 0, 'width': 800, 'height': 560, 'logicalDpi': 96, 'logicalBaseDpi': 96, 'dpr': 1.0, 'scale': 1}], 'native_physical_monitors': False, 'probe': 'PASS', 'studio': 'FAIL', 'measured': {'matrix': [{'actualMouseClick': True, 'available': {'height': 560, 'width': 800, 'x': 0, 'y': 0}, 'geometry': {'height': 560, 'width': 800, 'x': 0, 'y': 0}, 'grabHeight': 120, 'grabWidth': 240, 'logicalDpi': 96, 'screen': 'logical-800x560-scale1', 'screenDpr': 1, 'widgetHeight': 120, 'widgetWidth': 240, 'windowDpr': 1}], 'mixed': False, 'nativePhysicalMonitors': False, 'platform': 'offscreen'}, 'failure': 'actual Studio rc=-6'}, {'case': 'logical-800x560-scale1.25', 'requested': [{'name': 'logical-800x560-scale1.25', 'x': 0, 'y': 0, 'width': 1000, 'height': 700, 'logicalDpi': 96, 'logicalBaseDpi': 96, 'dpr': 1.0, 'scale': 1.25}], 'native_physical_monitors': False, 'probe': 'PASS', 'studio': 'FAIL', 'measured': {
+20/20 Test #177: u02_matrix_actual ................***Failed  134.82 sec
+logical-800x560-scale1 PASS FAIL actual Studio rc=-6
+logical-800x560-scale1.25 PASS FAIL actual Studio rc=-6
+logical-800x560-scale1.5 PASS FAIL actual Studio rc=-6
+logical-800x560-scale2 PASS FAIL actual Studio rc=-6
+logical-1280x760-scale1 PASS PASS
+logical-1280x760-scale1.25 PASS PASS
+logical-1280x760-scale1.5 PASS PASS
+logical-1280x760-scale2 PASS PASS
+logical-1920x1080-scale1 PASS PASS
+logical-1920x1080-scale1.25 PASS PASS
+logical-1920x1080-scale1.5 PASS PASS
+logical-1920x1080-scale2 PASS PASS
+physical-3840x2160-scale1 PASS PASS
+physical-3840x2160-scale1.25 PASS PASS
+physical-3840x2160-scale1.5 PASS PASS
+physical-3840x2160-scale2 PASS PASS
+mixed-left100-right200 PASS PASS
+U02 matrix failed: [{'case': 'logical-800x560-scale1', 'requested': [{'name': 'logical-800x560-scale1', 'x': 0, 'y': 0, 'width': 800, 'height': 560, 'logicalDpi': 96, 'logicalBaseDpi': 96, 'dpr': 1.0, 'scale': 1}], 'native_physical_monitors': False, 'probe': 'PASS', 'studio': 'FAIL', 'measured': {'matrix': [{'actualMouseClick': True, 'available': {'height': 560, 'width': 800, 'x': 0, 'y': 0}, 'geometry': {'height': 560, 'width': 800, 'x': 0, 'y': 0}, 'grabHeight': 120, 'grabWidth': 240, 'logicalDpi': 96, 'screen': 'logical-800x560-scale1', 'screenDpr': 1, 'widgetHeight': 120, 'widgetWidth': 240, 'windowDpr': 1}], 'mixed': False, 'nativePhysicalMonitors': False, 'platform': 'offscreen'}, 'failure': 'actual Studio rc=-6'}, {'case': 'logical-800x560-scale1.25', 'requested': [{'name': 'logical-800x560-scale1.25', 'x': 0, 'y': 0, 'width': 1000, 'height': 700, 'logicalDpi': 96, 'logicalBaseDpi': 96, 'dpr': 1.0, 'scale': 1.25}], 'native_physical_monitors': False, 'probe': 'PASS', 'studio': 'FAIL', 'measured': {
+
+
+95% tests passed, 1 tests failed out of 20
+
+Label Time Summary:
+native    = 253.06 sec*proc (10 tests)
+studio    = 161.49 sec*proc (10 tests)
+
+Total Test time (real) = 268.95 sec
+
+The following tests FAILED:
+	177 - u02_matrix_actual (Failed)                        studio
+Errors while running CTest

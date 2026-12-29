@@ -1,0 +1,4 @@
+This plugin does not support propagateSizeHints()
+U02 screen actual "left-100" QRect(0,0 1280x760) 96 screen DPR 1 window DPR 1 widget DPR 1
+U02 screen actual "right-200" QRect(1280,0 1920x1080) 96 screen DPR 2 window DPR 2 widget DPR 2
+{"matrix":[{"actualMouseClick":true,"available":{"height":760,"width":1280,"x":0,"y":0},"geometry":{"height":760,"width":1280,"x":0,"y":0},"grabHeight":120,"grabWidth":240,"logicalDpi":96,"screen":"left-100","screenDpr":1,"widgetHeight":120,"widgetWidth":240,"windowDpr":1},{"actualMouseClick":true,"available":{"height":1080,"width":1920,"x":1280,"y":0},"geometry":{"height":1080,"width":1920,"x":1280,"y":0},"grabHeight":120,"grabWidth":290,"logicalDpi":96,"screen":"right-200","screenDpr":2,"widgetHeight":60,"widgetWidth":145,"windowDpr":2}],"mixed":true,"nativePhysicalMonitors":false,"platform":"offscreen"}

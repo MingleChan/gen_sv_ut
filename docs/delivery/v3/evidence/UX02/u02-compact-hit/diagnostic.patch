@@ -1,0 +1,19 @@
+--- native/tests/u02_responsive_actual.cpp
++++ native/tests/u02_responsive_actual.cpp
+@@ -66,6 +66,16 @@
+     for(auto* parent=static_cast<QWidget*>(b);parent;parent=parent->parentWidget())qCritical()<<"U02 tab ancestor"<<parent->objectName()<<parent->metaObject()->className()<<parent->geometry()<<parent->visibleRegion();
+     if(auto dir=qEnvironmentVariable("SVUT_U02_SCREENSHOT_DIR");!dir.isEmpty())tabs->window()->grab().save(QDir(dir).filePath("red-tab-"+tabs->objectName()+"-"+QString::number(i)+".png"));
+  }
++ if(actual!=b){
++   auto report=[&](const char* tag){
++      qCritical()<<tag<<"global"<< b->mapToGlobal(p)<<"win-local"<<b->mapTo(b->window(),p)<<"win-global"<<b->window()->mapToGlobal(b->mapTo(b->window(),p))<<"window handle"<<b->window()->windowHandle()->geometry()<< "map QWindow" << b->window()->windowHandle()->mapToGlobal(b->mapTo(b->window(),p));
++      for(auto* parent=static_cast<QWidget*>(b);parent;parent=parent->parentWidget())qCritical()<<"coords"<<parent->objectName()<<parent->geometry()<<parent->mapToGlobal(QPoint())<<parent->mapTo(b->window(),QPoint());
++      auto* now=QApplication::widgetAt(b->mapToGlobal(p));qCritical()<<"hit"<<(now?now->objectName():"null");
++   };
++   report("immediate");
++   for(int ms:{50,100,250,500,1000}){QTest::qWait(ms);report("settling");}
++   actual=QApplication::widgetAt(b->mapToGlobal(p)); 
++ }
+  CHECK(b->visibleRegion().contains(p)&&actual==b);QTest::mouseClick(b,Qt::LeftButton,{},p);CHECK(tabs->currentIndex()==i);QTest::qWait(35);
+ }
+ void screenshot(Window& w,const QString& name){

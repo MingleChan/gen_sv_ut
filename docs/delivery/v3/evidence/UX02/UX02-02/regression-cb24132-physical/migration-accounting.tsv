@@ -1,0 +1,37 @@
+source	target	CTest name	status
+native/tests/ai_coverage_suggestions_ui.cpp	ai_coverage_suggestions_ui_test	ai_coverage_suggestions_ui	selected
+native/tests/ai_privacy_ui.cpp	ai_privacy_ui_test	ai_privacy_actual	registered; separate cohort
+native/tests/code_coverage_ui.cpp	code_coverage_ui_test	code_coverage_ui	registered; separate cohort
+native/tests/coverage_merge_ui.cpp	coverage_merge_ui_test	coverage_merge_ui	selected
+native/tests/coverage_workspace_navigation.cpp	coverage_workspace_navigation_test	coverage_workspace_navigation	selected
+native/tests/desktop.cpp	desktop_test	desktop	registered; separate cohort
+native/tests/desktop.cpp	desktop_test	rm_identity	registered; separate cohort
+native/tests/direct_file_conflict_ui.cpp	direct_file_conflict_ui_test	direct_file_conflict_ui	registered; separate cohort
+native/tests/dpi_model_panel_ui.cpp	dpi_model_panel_ui_test	dpi_model_panel_ui	selected
+native/tests/layout.cpp	layout_test	studio_layout	registered; separate cohort
+native/tests/layout.cpp	layout_test	timing_focus	registered; separate cohort
+native/tests/multiclock_ui.cpp	multiclock_ui_test	multiclock_ui	selected
+native/tests/parameter_sweep_ui.cpp	parameter_sweep_ui_test	parameter_sweep_ui	registered; separate cohort
+native/tests/project_tools.cpp	project_tools_test	project_tools	registered; separate cohort
+native/tests/qt_warnings.cpp	qt_warnings_test	qt_warnings_acceptance	registered; separate cohort
+native/tests/review.cpp	review_test	timing_preview	registered; separate cohort
+native/tests/review.cpp	review_test	review	registered; separate cohort
+native/tests/script_golden_ui.cpp	script_golden_ui_test	script_golden_ui	registered; separate cohort
+native/tests/script_golden_ui.cpp	script_golden_ui_test	script_golden_ui_actual	selected
+native/tests/sequence_shrink_ui.cpp	sequence_shrink_ui_test	sequence_shrink_ui	selected
+native/tests/simulation_gui.cpp	simulation_gui_test	simulation_gui	registered; separate cohort
+native/tests/simulation_launch.cpp	simulation_launch_test	simulation_launch	registered; separate cohort
+native/tests/stimulus_draft.cpp	stimulus_draft_test	stimulus_draft	registered; separate cohort
+native/tests/table_check_ui.cpp	table_check_ui_test	table_check_ui	registered; separate cohort
+native/tests/task_workspace_ui.cpp	task_workspace_ui_test	task_workspace_ui	registered; separate cohort
+native/tests/task_workspace_zones.cpp	task_workspace_zones_test	task_workspace_zones	registered; separate cohort
+native/tests/timing_drag_ui.cpp	timing_drag_ui_test	timing_drag_ui	registered; separate cohort
+native/tests/u02_responsive_actual.cpp	u02_responsive_actual_test	u02_matrix_actual	selected
+native/tests/ux01_action_contract.cpp	ux01_action_contract_test	ux01_action_contract	registered; separate cohort
+native/tests/ux02_navigation_contract.cpp	ux02_navigation_contract_test	ux02_navigation_contract	registered; separate cohort
+native/tests/ux02_visible_routes.hpp	shared test header	N/A	included by linked tests
+native/tests/v21_workflows.cpp	v21_workflows	manual (unregistered)	V2.1 manual probe; separately run
+native/tests/validation_tools_ui.cpp	validation_tools_ui_test	validation_tools_ui	registered; separate cohort
+native/tests/validation_tools_ui.cpp	validation_tools_ui_test	validation_tools_ui_actual_s05	selected
+native/tests/validation_tools_ui.cpp	validation_tools_ui_test	validation_tools_ui_actual_f08	selected
+native/tests/view_state.cpp	view_state_test	view_state	registered; separate cohort

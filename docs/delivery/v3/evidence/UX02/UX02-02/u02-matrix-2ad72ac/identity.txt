@@ -1,0 +1,3 @@
+2ad72acb2ac3f2ff70d3a5500885f228476c7021
+d634575a8cf152060d855d0d8d08b7ee4105962a
+test(gui): retake real tab hit point after compact drawer reflow

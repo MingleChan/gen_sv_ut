@@ -1,0 +1,19 @@
+[0/2] Re-checking globbed directories...
+[1/3] Building CXX object CMakeFiles/u02_responsive_actual_test.dir/native/tests/u02_responsive_actual.cpp.o
+{SOURCE}/native/tests/u02_responsive_actual.cpp: In function ‘int main(int, char**)’:
+{SOURCE}/native/tests/u02_responsive_actual.cpp:221:8: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  221 |        for(auto* candidate:merge->findChildren<QGroupBox*>())if(candidate->title().startsWith("从原始运行冻结"))box=candidate;CHECK(box&&capture&&mode);
+      |        ^~~
+{SOURCE}/native/tests/u02_responsive_actual.cpp:19:18: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   19 | #define CHECK(x) do{if(!(x))qFatal("U02 actual line %d: %s",__LINE__,#x);}while(false)
+      |                  ^~
+{SOURCE}/native/tests/u02_responsive_actual.cpp:221:127: note: in expansion of macro ‘CHECK’
+  221 |        for(auto* candidate:merge->findChildren<QGroupBox*>())if(candidate->title().startsWith("从原始运行冻结"))box=candidate;CHECK(box&&capture&&mode);
+      |                                                                                                                               ^~~~~
+{SOURCE}/native/tests/u02_responsive_actual.cpp:223:8: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  223 |        if(!box->isChecked())fold(box);reachable(mode);reachable(capture);if(box->isChecked())fold(box);
+      |        ^~
+{SOURCE}/native/tests/u02_responsive_actual.cpp:223:39: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  223 |        if(!box->isChecked())fold(box);reachable(mode);reachable(capture);if(box->isChecked())fold(box);
+      |                                       ^~~~~~~~~
+[2/3] Linking CXX executable u02_responsive_actual_test

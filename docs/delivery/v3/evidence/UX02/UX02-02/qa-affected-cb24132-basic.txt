@@ -1,0 +1,14 @@
+Independent re-audit of final candidate Class ON affected basic CTest
+cb24132708bc2d9aea05fea26fab26db20266bfe
+864664f642cfcff2d44c77eba929cd78a0d76c93
+retain rejected live cell edits through real focus-out and task navigation
+JUnit exact 64 unique PASS; zero fail/skip; elapsed 134.62s. D08 large 134.61s. Independent UX02 full 9.46855s.
+Reconciliation: {'NOT_RUN': 141, 'PASS': 64}
+Selected cases: action_routes, ai_draft_actual, ai_draft_panel, ai_privacy_actual, ai_privacy_tls_actual, auxiliary_form_ui, auxiliary_studio, backend_quick_studio_parity, backend_quick_ui, blueprint_early_ui, burst_form_ui, case_form, code_coverage_ui, condition_isolation, desktop, direct_file_conflict_ui, event_timeline_paths, evidence_bundle_panel, failure_diagnosis, generic_scenario_editor, hot_reverify, layout_responsive, mini_wave_ui, p08_studio_tagged, p08_studio_untagged, parameter_sweep_ui, project_ir_formal_ui, project_ir_studio, project_tools, project_tools_canonical, qt_warnings_acceptance, quick_config, review, rm_identity, run_history, run_history_ui, run_output, run_summary, s12_studio_ui, scenario_editor, scenario_events_ui, scenario_wave_ui, script_golden_ui, simulation_gui, simulation_launch, simulation_replay, stimulus_draft, studio_layout, table_check_ui, task_workspace_ui, task_workspace_zones, test_inventory_contract, timing_drag_ui, timing_focus, timing_preview, triage_studio_large, triage_studio_sparse, trust_hud, ux01_action_contract, ux02_navigation_contract, validation_tools_ui, view_state, w22_paths, wave_jump_ui
+Actual Qt screenshot frames decoded: 7
+UX02-01: unique four zones, 9 old pages/10 leaves, all 6 shortcuts and legacy aliases, actual live edit + exact one undo, historical run/seed/field/time-window retained.
+UX02-02: actual current-window Cancel and hidden coverage Stay preserved, real old A task/poll QRunnables held = 4 , released only after B, real finished observed, no B contamination, A original exact history reopened.
+Actual CTest ux02_navigation_contract duration 9.46855 sec; controlled local UI fixtures and actual delayed workers, not real EDA/native/human approval.
+Class-enabled basic selection is NOT the 20 physical affected cases nor all 205 registered. Scope only; physical suite retained separately. No aggregate all/production sign-off.
+e56285bb51f6a2295cc582b0c49610ea9545266570c0509780f13e90c7b93785  raw-cb24132-class-basic/ctest.xml
+c17838b4f79206bd1cf9808ebdc3795e40301b084670bb6618830f0a81230e23  raw-cb24132-class-basic/ctest.log

@@ -1,0 +1,32 @@
+[0/2] Re-checking globbed directories...
+[1/16] Building CXX object CMakeFiles/dpi_model_panel_ui_test.dir/native/tests/dpi_model_panel_ui.cpp.o
+[2/16] Building CXX object CMakeFiles/multiclock_ui_test.dir/native/tests/multiclock_ui.cpp.o
+[3/16] Building CXX object CMakeFiles/sequence_shrink_ui_test.dir/native/tests/sequence_shrink_ui.cpp.o
+[4/16] Building CXX object CMakeFiles/ai_coverage_suggestions_ui_test.dir/native/tests/ai_coverage_suggestions_ui.cpp.o
+[5/16] Building CXX object CMakeFiles/coverage_merge_ui_test.dir/native/tests/coverage_merge_ui.cpp.o
+[6/16] Linking CXX executable sequence_shrink_ui_test
+[7/16] Linking CXX executable multiclock_ui_test
+[8/16] Linking CXX executable u02_screen_probe
+[9/16] Linking CXX executable ai_coverage_suggestions_ui_test
+[10/16] Linking CXX executable dpi_model_panel_ui_test
+[11/16] Linking CXX executable coverage_merge_ui_test
+[12/16] Building CXX object CMakeFiles/u02_responsive_actual_test.dir/native/tests/u02_responsive_actual.cpp.o
+{SOURCE}/native/tests/u02_responsive_actual.cpp: In function ‘int main(int, char**)’:
+{SOURCE}/native/tests/u02_responsive_actual.cpp:214:8: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  214 |        for(auto* candidate:merge->findChildren<QGroupBox*>())if(candidate->title().startsWith("从原始运行冻结"))box=candidate;CHECK(box&&capture&&mode);
+      |        ^~~
+{SOURCE}/native/tests/u02_responsive_actual.cpp:19:18: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   19 | #define CHECK(x) do{if(!(x))qFatal("U02 actual line %d: %s",__LINE__,#x);}while(false)
+      |                  ^~
+{SOURCE}/native/tests/u02_responsive_actual.cpp:214:127: note: in expansion of macro ‘CHECK’
+  214 |        for(auto* candidate:merge->findChildren<QGroupBox*>())if(candidate->title().startsWith("从原始运行冻结"))box=candidate;CHECK(box&&capture&&mode);
+      |                                                                                                                               ^~~~~
+{SOURCE}/native/tests/u02_responsive_actual.cpp:216:8: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  216 |        if(!box->isChecked())fold(box);reachable(mode);reachable(capture);if(box->isChecked())fold(box);
+      |        ^~
+{SOURCE}/native/tests/u02_responsive_actual.cpp:216:39: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  216 |        if(!box->isChecked())fold(box);reachable(mode);reachable(capture);if(box->isChecked())fold(box);
+      |                                       ^~~~~~~~~
+[13/16] Linking CXX executable u02_responsive_actual_test
+[14/16] Building CXX object CMakeFiles/coverage_workspace_navigation_test.dir/native/tests/coverage_workspace_navigation.cpp.o
+[15/16] Linking CXX executable coverage_workspace_navigation_test

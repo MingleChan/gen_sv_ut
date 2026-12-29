@@ -1,0 +1,125 @@
+{
+    "advanced_format_visible": true,
+    "buttons": [
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                90,
+                76,
+                548,
+                22
+            ],
+            "object": "newProjectCanonical",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "统一工程 IR（推荐）"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                0,
+                0,
+                300,
+                36
+            ],
+            "object": "auxiliaryToggle",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "高级验证配置 · CSR / 外设 / AXI 写突发"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                90,
+                374,
+                548,
+                33
+            ],
+            "object": "",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "选择父目录"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                520,
+                0,
+                44,
+                32
+            ],
+            "object": "",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "OK"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                570,
+                0,
+                68,
+                32
+            ],
+            "object": "",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "Cancel"
+        }
+    ],
+    "controls": [
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "logical_visible": true,
+            "object": "newProjectSource"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "logical_visible": true,
+            "object": "newProjectModule"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "logical_visible": true,
+            "object": "newProjectCanonical"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "logical_visible": true,
+            "object": "newProjectClock"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "logical_visible": true,
+            "object": "newProjectEdge"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "logical_visible": true,
+            "object": "newProjectReset"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "logical_visible": true,
+            "object": "newProjectPolarity"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "logical_visible": true,
+            "object": "newProjectPath"
+        }
+    ]
+}

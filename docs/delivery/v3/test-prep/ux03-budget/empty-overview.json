@@ -1,0 +1,88 @@
+{
+    "overview_visible_buttons": [
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                29,
+                111,
+                104,
+                39
+            ],
+            "object": "overviewOpen",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "打开工程…"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                143,
+                111,
+                127,
+                39
+            ],
+            "object": "overviewCreate",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "从 DUT 新建…"
+        },
+        {
+            "actual_hit": true,
+            "enabled": true,
+            "geometry": [
+                22,
+                155,
+                60,
+                33
+            ],
+            "object": "blueprintGenerate",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "1 生成"
+        },
+        {
+            "actual_hit": true,
+            "enabled": false,
+            "geometry": [
+                90,
+                155,
+                91,
+                33
+            ],
+            "object": "blueprintPreview",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "2 预览核对"
+        },
+        {
+            "actual_hit": true,
+            "enabled": false,
+            "geometry": [
+                189,
+                155,
+                91,
+                33
+            ],
+            "object": "blueprintRun",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "3 实际首跑"
+        },
+        {
+            "actual_hit": true,
+            "enabled": false,
+            "geometry": [
+                288,
+                155,
+                148,
+                33
+            ],
+            "object": "blueprintOpen",
+            "runPrimary": false,
+            "studioLink": false,
+            "text": "打开生成的 UT 工程"
+        }
+    ]
+}

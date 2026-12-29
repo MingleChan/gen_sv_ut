@@ -1,0 +1,37 @@
+source	target	CTest name	status
+native/tests/ai_coverage_suggestions_ui.cpp	ai_coverage_suggestions_ui_test	ai_coverage_suggestions_ui	registered; separate cohort
+native/tests/ai_privacy_ui.cpp	ai_privacy_ui_test	ai_privacy_actual	selected
+native/tests/code_coverage_ui.cpp	code_coverage_ui_test	code_coverage_ui	selected
+native/tests/coverage_merge_ui.cpp	coverage_merge_ui_test	coverage_merge_ui	registered; separate cohort
+native/tests/coverage_workspace_navigation.cpp	coverage_workspace_navigation_test	coverage_workspace_navigation	registered; separate cohort
+native/tests/desktop.cpp	desktop_test	desktop	selected
+native/tests/desktop.cpp	desktop_test	rm_identity	selected
+native/tests/direct_file_conflict_ui.cpp	direct_file_conflict_ui_test	direct_file_conflict_ui	selected
+native/tests/dpi_model_panel_ui.cpp	dpi_model_panel_ui_test	dpi_model_panel_ui	registered; separate cohort
+native/tests/layout.cpp	layout_test	studio_layout	selected
+native/tests/layout.cpp	layout_test	timing_focus	selected
+native/tests/multiclock_ui.cpp	multiclock_ui_test	multiclock_ui	registered; separate cohort
+native/tests/parameter_sweep_ui.cpp	parameter_sweep_ui_test	parameter_sweep_ui	selected
+native/tests/project_tools.cpp	project_tools_test	project_tools	selected
+native/tests/qt_warnings.cpp	qt_warnings_test	qt_warnings_acceptance	selected
+native/tests/review.cpp	review_test	timing_preview	selected
+native/tests/review.cpp	review_test	review	selected
+native/tests/script_golden_ui.cpp	script_golden_ui_test	script_golden_ui	selected
+native/tests/script_golden_ui.cpp	script_golden_ui_test	script_golden_ui_actual	registered; separate cohort
+native/tests/sequence_shrink_ui.cpp	sequence_shrink_ui_test	sequence_shrink_ui	registered; separate cohort
+native/tests/simulation_gui.cpp	simulation_gui_test	simulation_gui	selected
+native/tests/simulation_launch.cpp	simulation_launch_test	simulation_launch	selected
+native/tests/stimulus_draft.cpp	stimulus_draft_test	stimulus_draft	selected
+native/tests/table_check_ui.cpp	table_check_ui_test	table_check_ui	selected
+native/tests/task_workspace_ui.cpp	task_workspace_ui_test	task_workspace_ui	selected
+native/tests/task_workspace_zones.cpp	task_workspace_zones_test	task_workspace_zones	selected
+native/tests/timing_drag_ui.cpp	timing_drag_ui_test	timing_drag_ui	selected
+native/tests/u02_responsive_actual.cpp	u02_responsive_actual_test	u02_matrix_actual	registered; separate cohort
+native/tests/ux01_action_contract.cpp	ux01_action_contract_test	ux01_action_contract	selected
+native/tests/ux02_navigation_contract.cpp	ux02_navigation_contract_test	ux02_navigation_contract	selected
+native/tests/ux02_visible_routes.hpp	shared test header	N/A	included by linked tests
+native/tests/v21_workflows.cpp	v21_workflows	manual (unregistered)	V2.1 manual probe; separately run
+native/tests/validation_tools_ui.cpp	validation_tools_ui_test	validation_tools_ui	selected
+native/tests/validation_tools_ui.cpp	validation_tools_ui_test	validation_tools_ui_actual_s05	registered; separate cohort
+native/tests/validation_tools_ui.cpp	validation_tools_ui_test	validation_tools_ui_actual_f08	registered; separate cohort
+native/tests/view_state.cpp	view_state_test	view_state	selected

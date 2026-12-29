@@ -1,0 +1,46 @@
+UX02 independent exact-candidate audit — invalid edit fix retest, Class ON
+Candidate/tree below from actual build identity. This verifies exact 9
+selected tests, not all 205 registered tests or the commercial release gate.
+cb24132708bc2d9aea05fea26fab26db20266bfe
+864664f642cfcff2d44c77eba929cd78a0d76c93
+retain rejected live cell edits through real focus-out and task navigation
+Build and CTest exits 0; exact 9 selected JUnit cases run successfully,
+zero skip/failure, 86.40 s total. Global inventory reconcile exit 1
+because 196 registered cases were NOT_RUN in this subset. The one omitted
+pure P10 case is explicitly superseded by registered actual class test.
+
+Additional true changed invalid editor negative (initial valid UX02_BASE
+committed via F2/Return; new real F2 then Ctrl+A/Backspace):
+151: actual invalid shortcut 1 true "" 2 2
+151: actual invalid mouse nav 1 true "" 2 2
+151: {"detail":"invalid empty name preserved on Ctrl+3 and actual mouse navigation; Esc cancels without business file/launch/undo changes","phase":"invalid-active-edit"}
+Same original live QPointer and exactly empty changed text persist in
+Instructions for both real Ctrl+3 and actual nav pointer. Model retained
+UX02_BASE, undo index 2 unchanged. Esc restored original; files/mtime
+(except user-draft autosave), history and actual process attempt count
+unchanged. Subsequently a real valid edit crossed Ctrl+3 with exactly one
+undo, all nine old aliases, six stages and Ctrl+J/Ctrl+Enter, four zones,
+different run vs coverage landing all passed. Original frozen historical
+run/seed/transaction/field/zoom persisted. Both direct and hidden draft
+cancel preserved. A actual QRunnable 2 events + 2 polls delayed until B
+loaded, old future finished observed, B remained clean; original A reopened
+with exact seed/event. Seven 1500x900 Qt captures from this same run decoded.
+
+Local actual pointer/keyboard and real delayed workers under Qt offscreen;
+historical stored data fixture and no commercial/native/human sign-off.
+The new changed-invalid negative formerly failed on c9fa860 real mouse
+navigation. This records the successful complete retest; broad current
+commit rerun remains a distinct separate prerequisite.
+Actual Qt screenshot frames decoded: 7
+UX02-01: unique four zones, 9 old pages/10 leaves, all 6 shortcuts and legacy aliases, actual live edit + exact one undo, historical run/seed/field/time-window retained.
+UX02-02: actual current-window Cancel and hidden coverage Stay preserved, real old A task/poll QRunnables held = 4 , released only after B, real finished observed, no B contamination, A original exact history reopened.
+Actual CTest ux02_navigation_contract duration 9.81144 sec; controlled local UI fixtures and actual delayed workers, not real EDA/native/human approval.
+7648282d2da69cd1c3516e7d253d0b547f9d997cc003c9dbc83dc860e54a23e9  raw-cb24132/ctest.xml
+1a3b4793c076b88f67b0374597926f653e4d60f592444eecdc5ca76e69a4ed2f  raw-cb24132/ctest.log
+af8598f22bf8e2615aece3690b46d4396fe09987d62c71500b4f3653a2a623e9  raw-cb24132/ux02-shots/UX02-A-history-wave.png
+94e535abb07a0b7cdac563e57a1947f006ac0f70c57582f566a27759c79f7ec4  raw-cb24132/ux02-shots/UX02-A-returned-exact-history.png
+c2d02f32758123193968e349b2ae29b16abce1190f2901c8faafdc9f34e4762e  raw-cb24132/ux02-shots/UX02-B-after-old-worker.png
+55e8c61f9167d8b0c806b47b4f9ed018dcf5bc7437776ab6e0b4597ad4143ff2  raw-cb24132/ux02-shots/UX02-F1-coverage.png
+fe7e939a07819e40ca3dd73be0927a083110a08e2bc91155a4acdbd816eab94b  raw-cb24132/ux02-shots/UX02-F1-four-zones.png
+f11eaa193aab3fead36f7e632bc8c94c917eb3a768ec6b60af309b7ba05bedf0  raw-cb24132/ux02-shots/UX02-F1-retained-cell.png
+a0afe2af67d1f99025794b55134d0d5bc542eb10e84994042c9046048f1f2ae1  raw-cb24132/ux02-shots/UX02-F4-hidden-draft-preserved.png

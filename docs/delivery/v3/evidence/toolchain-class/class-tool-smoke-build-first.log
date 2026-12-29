@@ -1,0 +1,8 @@
+%Warning-IMPLICITSTATIC: {TMP}/svut-v3-verilator-5.054/smoke/smoke.sv:6:11: Variable's lifetime implicitly set to static (IEEE 1800-2023 6.21)
+                                                                         : ... The initializer value will only be set once
+                                                                         : ... Suggest use 'static' before variable declaration'
+    6 |     Adder a = new;
+      |           ^
+                         ... For warning description see https://verilator.org/warn/IMPLICITSTATIC?v=5.054
+                         ... Use "/* verilator lint_off IMPLICITSTATIC */" and lint_on around source to disable this message.
+%Error: Exiting due to 1 warning(s)

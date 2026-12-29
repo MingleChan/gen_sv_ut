@@ -1,0 +1,47 @@
+name	timeout_s	fixtures_setup	fixtures_required	depends
+ai_coverage_suggestions_actual	1800.0	W52M04Actual	W43GapActual	coverage_gap_actual
+ai_coverage_suggestions_ui	180.0		W52M04Actual	ai_coverage_suggestions_actual
+ai_diagnosis_actual	300.0		W42CoverageActual	coverage_funnel_actual
+ai_diagnosis_panel	180.0		W42CoverageActual	coverage_funnel_actual
+code_coverage_actual	360.0
+coverage_funnel_actual	1200.0	W42CoverageActual
+coverage_funnel_extensions_actual	180.0		W42CoverageActual	coverage_funnel_actual
+coverage_funnel_fixed_actual	1200.0	W42FixedCoverageActual
+coverage_gap_actual	1200.0	W43GapActual	W42CoverageActual	coverage_funnel_actual
+coverage_gap_code_actual	1200.0
+coverage_gap_panel	180.0		W42CoverageActual	coverage_funnel_actual
+coverage_merge_actual	1200.0	W43MergeActual	W42CoverageActual	coverage_funnel_actual
+coverage_merge_adapters	1200.0		W42CoverageActual,W42FixedCoverageActual	coverage_funnel_actual,coverage_funnel_fixed_actual
+coverage_merge_ui	180.0		W43MergeActual	coverage_merge_actual
+coverage_workspace_navigation	180.0		W42CoverageActual	coverage_funnel_actual
+csr_behavior_classes_actual	1800.0
+csr_control_classes_actual	1000.0
+dpi_model_actual	1800.0	W51F09Actual
+dpi_model_panel_ui	180.0		W51F09Actual	dpi_model_actual
+dpi_model_proof	120.0		W51F09Actual	dpi_model_actual
+evidence_bundle_actual	1200.0
+field_class	300.0
+generic_scenario_elastic_boundaries	540.0
+generic_scenario_tagged_replay	540.0
+golden_vectors_actual	1000.0	W31F08Actual
+golden_vectors_fixed_actual	600.0
+golden_vectors_multibeat_actual	600.0
+multiclock_ui	180.0		W51P07Actual	p07_multiclock_actual
+p06_id_order_actual	1800.0
+p07_multiclock_actual	1800.0	W51P07Actual
+p08_class	900.0
+peripheral_responders_actual	1000.0
+s12_burst_actual	1800.0
+scenario_coverage_panel	180.0		W42CoverageActual	coverage_funnel_actual
+scenario_events_actual	1200.0	W33S05Actual
+scenario_parallel_actual	1200.0
+scenario_shrink_actual	1200.0	W41R04Actual
+scenario_wave_actual	600.0
+script_golden_actual	1200.0	W32F11Actual
+script_golden_ui_actual	240.0		W32F11Actual	script_golden_actual
+sequence_shrink_ui	240.0		W41R04Actual	scenario_shrink_actual
+sva_rules_contract	600.0
+timing_drag_runtime	500.0
+u02_matrix_actual	1800.0		W42CoverageActual	coverage_funnel_actual
+validation_tools_ui_actual_f08	120.0		W31F08Actual	golden_vectors_actual
+validation_tools_ui_actual_s05	120.0		W33S05Actual	scenario_events_actual
