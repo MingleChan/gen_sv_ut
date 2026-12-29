@@ -1,0 +1,13 @@
+{"backs":0,"clicks":0,"detail":"Qt 6.5.3; platform offscreen; screen 1920x1080; window 1440x920","event":"context","explicit_wait_ms":0,"t_ms":0}
+{"backs":0,"clicks":0,"detail":"start","event":"screenshot","explicit_wait_ms":0,"t_ms":227}
+{"backs":0,"clicks":1,"detail":"运行与结果","event":"click","explicit_wait_ms":0,"t_ms":227}
+{"backs":0,"clicks":2,"detail":"testcase","event":"click","explicit_wait_ms":0,"t_ms":627}
+{"backs":0,"clicks":3,"detail":"tc_sanity","event":"click","explicit_wait_ms":0,"t_ms":1104}
+{"backs":0,"clicks":4,"detail":"固定 seed","event":"click","explicit_wait_ms":0,"t_ms":1105}
+{"backs":0,"clicks":4,"detail":"固定 seed","event":"data","explicit_wait_ms":0,"t_ms":1105}
+{"backs":0,"clicks":5,"detail":"50 个采样拍","event":"click","explicit_wait_ms":0,"t_ms":1106}
+{"backs":0,"clicks":5,"detail":"50 个采样拍","event":"data","explicit_wait_ms":0,"t_ms":1106}
+{"backs":0,"clicks":6,"detail":"start","event":"click","explicit_wait_ms":0,"t_ms":1106}
+{"backs":0,"clicks":6,"detail":"F4-result","event":"screenshot","explicit_wait_ms":88,"t_ms":2919}
+{"backs":0,"clicks":6,"detail":"实际 Icarus 50 拍样本；产生日志 . .. run-3f099db6-7811-4926-82a3-9472f6143a8c","event":"result","explicit_wait_ms":88,"t_ms":2919}
+{"backs":0,"clicks":6,"detail":"用实际生成的历史和原始日志确认失败后再用作 J3/J4/J5 的前置。","event":"observed","explicit_wait_ms":88,"t_ms":2919}

@@ -1,0 +1,20 @@
+{"backs":0,"clicks":0,"detail":"Qt 6.5.3; platform offscreen; screen 1920x1080; window 1440x920","event":"context","explicit_wait_ms":0,"t_ms":0}
+{"backs":0,"clicks":0,"detail":"start","event":"screenshot","explicit_wait_ms":0,"t_ms":89}
+{"backs":0,"clicks":1,"detail":"overviewCreate","event":"click","explicit_wait_ms":0,"t_ms":90}
+{"backs":0,"clicks":2,"detail":"选择双层 F2 filelist","event":"click","explicit_wait_ms":0,"t_ms":351}
+{"backs":0,"clicks":2,"detail":"选择双层 F2 filelist","event":"data","explicit_wait_ms":0,"t_ms":352}
+{"backs":0,"clicks":2,"detail":"top.f","event":"file_accepted","explicit_wait_ms":0,"t_ms":354}
+{"backs":0,"clicks":2,"detail":"J2-setup","event":"screenshot","explicit_wait_ms":0,"t_ms":754}
+{"backs":0,"clicks":3,"detail":"顶层模块","event":"click","explicit_wait_ms":0,"t_ms":758}
+{"backs":0,"clicks":3,"detail":"顶层模块","event":"data","explicit_wait_ms":0,"t_ms":759}
+{"backs":0,"clicks":4,"detail":"时钟","event":"click","explicit_wait_ms":0,"t_ms":759}
+{"backs":0,"clicks":4,"detail":"时钟","event":"data","explicit_wait_ms":0,"t_ms":759}
+{"backs":0,"clicks":5,"detail":"复位","event":"click","explicit_wait_ms":0,"t_ms":759}
+{"backs":0,"clicks":5,"detail":"复位","event":"data","explicit_wait_ms":0,"t_ms":759}
+{"backs":0,"clicks":6,"detail":"新工程目录","event":"click","explicit_wait_ms":0,"t_ms":759}
+{"backs":0,"clicks":6,"detail":"新工程目录","event":"data","explicit_wait_ms":0,"t_ms":759}
+{"backs":0,"clicks":7,"detail":"确认创建工程","event":"click","explicit_wait_ms":0,"t_ms":760}
+{"backs":0,"clicks":8,"detail":"测试用例","event":"click","explicit_wait_ms":0,"t_ms":1610}
+{"backs":0,"clicks":8,"detail":"测试用例: ☰ / ⌘  搜索端口、指令、用例或命令…   Ctrl+K / ↩ [disabled] / ↪ [disabled] / 审阅回写 / ? / ☼ / 接入 / 协议 / 激励 / 运行 / 调试 / 覆盖 / 选择详情 / 热复测 / 筛选 / 自定义信号 [disabled] / 参考模型 · 只读 / 查看所属指令 [disabled] / ⓘ  来源详情 / ＋  新增用例 / 运行当前用例 / 回归所选 (1) / 删除所选 (1) [disabled] / rtl.f / Makefile / 表格密度：标准","event":"visible_buttons","explicit_wait_ms":0,"t_ms":1811}
+{"backs":0,"clicks":8,"detail":"J2-cases","event":"screenshot","explicit_wait_ms":0,"t_ms":1887}
+{"backs":0,"clicks":8,"detail":"已从 F2 双层 .f 生成工程并进入测试用例；没有逐拍独立输入与期望表，未达到功能检查。","event":"interrupted","explicit_wait_ms":0,"t_ms":1888}

@@ -27,22 +27,22 @@ check.dpi/dpiModelDependencyChoose	check.dpi	F09	UX02	C/C++模型 › 选择依�
 check.dpi/dpiModelPreview	check.dpi	F09	UX02	C/C++模型 › 预览ABI绑定与差异	用例与检查 › 期望 › C/C++ › 预览ABI绑定与差异	dpiModelPreview	可信本地库，ABI及显式依赖，预览后方可批准	native/gui/dpi_model_panel.cpp:56	源代码映射（展开子任务，非独立验收）	未逐按钮实测
 check.dpi/dpiModelCancel	check.dpi	F09	UX02	C/C++模型 › 取消预览	用例与检查 › 期望 › C/C++ › 取消预览	dpiModelCancel	可信本地库，ABI及显式依赖，预览后方可批准	native/gui/dpi_model_panel.cpp:44	源代码映射（展开子任务，非独立验收）	未逐按钮实测
 check.dpi/dpiModelApply	check.dpi	F09	UX02	C/C++模型 › 应用已批准配置	用例与检查 › 期望 › C/C++ › 应用已批准配置	dpiModelApply	可信本地库，ABI及显式依赖，预览后方可批准	native/gui/dpi_model_panel.cpp:61	源代码映射（展开子任务，非独立验收）	未逐按钮实测
-result.assist/aiUseStagedProjection	result.assist	M04	UX02	隐私与模型 › 生成本地候选请求	结果 › 更多 › 辅助分析 › 生成本地候选请求	aiUseStagedProjection	已配置允许列表；外发必须逐次明确允许	native/gui/ai_assist_panel.cpp:35	源代码映射（展开子任务，非独立验收）	未逐按钮实测
-result.assist/aiPreview	result.assist	M04	UX02	隐私与模型 › 预览精确请求	结果 › 更多 › 辅助分析 › 预览精确请求	aiPreview	已配置允许列表；外发必须逐次明确允许	native/gui/ai_assist_panel.cpp:43	源代码映射（展开子任务，非独立验收）	未逐按钮实测
-result.assist/aiCancel	result.assist	M04	UX02	隐私与模型 › 取消	结果 › 更多 › 辅助分析 › 取消	aiCancel	已配置允许列表；外发必须逐次明确允许	native/gui/ai_assist_panel.cpp:43	源代码映射（展开子任务，非独立验收）	未逐按钮实测
-result.assist/aiSend	result.assist	M04	UX02	隐私与模型 › 向审阅对象发送一次	结果 › 更多 › 辅助分析 › 向审阅对象发送一次	aiSend	已配置允许列表；外发必须逐次明确允许	native/gui/ai_assist_panel.cpp:46	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiUseStagedProjection	result.assist	M01	UX02	隐私与模型 › 生成本地候选请求	结果 › 更多 › 辅助分析 › 生成本地候选请求	aiUseStagedProjection	已配置允许列表；外发必须逐次明确允许	native/gui/ai_assist_panel.cpp:35	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiPreview	result.assist	M01	UX02	隐私与模型 › 预览精确请求	结果 › 更多 › 辅助分析 › 预览精确请求	aiPreview	已配置允许列表；外发必须逐次明确允许	native/gui/ai_assist_panel.cpp:43	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiCancel	result.assist	M01	UX02	隐私与模型 › 取消	结果 › 更多 › 辅助分析 › 取消	aiCancel	已配置允许列表；外发必须逐次明确允许	native/gui/ai_assist_panel.cpp:43	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiSend	result.assist	M01	UX02	隐私与模型 › 向审阅对象发送一次	结果 › 更多 › 辅助分析 › 向审阅对象发送一次	aiSend	已配置允许列表；外发必须逐次明确允许	native/gui/ai_assist_panel.cpp:46	源代码映射（展开子任务，非独立验收）	未逐按钮实测
 result.assist/aiDiagAnalyze	result.assist	M02	UX02	失败诊断 › 分析选定证据	结果 › 更多 › 辅助分析 › 分析选定证据	aiDiagAnalyze	需可核验的原始记录与身份，假设不是事实	native/gui/ai_diagnosis_panel.cpp:64	源代码映射（展开子任务，非独立验收）	未逐按钮实测
 result.assist/aiDiagCancel	result.assist	M02	UX02	失败诊断 › 取消本地分析	结果 › 更多 › 辅助分析 › 取消本地分析	aiDiagCancel	需可核验的原始记录与身份，假设不是事实	native/gui/ai_diagnosis_panel.cpp:65	源代码映射（展开子任务，非独立验收）	未逐按钮实测
 result.assist/aiDiagLocate	result.assist	M02	UX02	失败诊断 › 定位原事件	结果 › 更多 › 辅助分析 › 定位原事件	aiDiagLocate	需可核验的原始记录与身份，假设不是事实	native/gui/ai_diagnosis_panel.cpp:94	源代码映射（展开子任务，非独立验收）	未逐按钮实测
 result.assist/aiDiagStageProjection	result.assist	M02	UX02	失败诊断 › 生成隐私审阅请求	结果 › 更多 › 辅助分析 › 生成隐私审阅请求	aiDiagStageProjection	需可核验的原始记录与身份，假设不是事实	native/gui/ai_diagnosis_panel.cpp:95	源代码映射（展开子任务，非独立验收）	未逐按钮实测
-result.assist/aiDraftPlan	result.assist	M01	UX02	测试草稿 › 预览独立规格	结果 › 更多 › 辅助分析 › 预览独立规格	aiDraftPlan	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:49	源代码映射（展开子任务，非独立验收）	未逐按钮实测
-result.assist/aiDraftPrepare	result.assist	M01	UX02	测试草稿 › 本地检查草稿	结果 › 更多 › 辅助分析 › 本地检查草稿	aiDraftPrepare	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:51	源代码映射（展开子任务，非独立验收）	未逐按钮实测
-result.assist/aiDraftClear	result.assist	M01	UX02	测试草稿 › 清除审阅	结果 › 更多 › 辅助分析 › 清除审阅	aiDraftClear	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:52	源代码映射（展开子任务，非独立验收）	未逐按钮实测
-result.assist/aiDraftExport	result.assist	M01	UX02	测试草稿 › 导出向量	结果 › 更多 › 辅助分析 › 导出向量	aiDraftExport	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:72	源代码映射（展开子任务，非独立验收）	未逐按钮实测
-result.assist/aiDraftApply	result.assist	M01	UX02	测试草稿 › 应用断言	结果 › 更多 › 辅助分析 › 应用断言	aiDraftApply	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:74	源代码映射（展开子任务，非独立验收）	未逐按钮实测
-result.assist/coverageSuggestionsInspect	result.assist	M03	UX02	覆盖建议 › 核验建议	结果 › 更多 › 辅助分析 › 核验建议	coverageSuggestionsInspect	核实RTL差异与缺口，交接草案不算命中	native/gui/coverage_suggestions_panel.cpp:53	源代码映射（展开子任务，非独立验收）	未逐按钮实测
-result.assist/coverageSuggestionsPreview	result.assist	M03	UX02	覆盖建议 › 预览草案	结果 › 更多 › 辅助分析 › 预览草案	coverageSuggestionsPreview	核实RTL差异与缺口，交接草案不算命中	native/gui/coverage_suggestions_panel.cpp:68	源代码映射（展开子任务，非独立验收）	未逐按钮实测
-result.assist/coverageSuggestionsHandoff	result.assist	M03	UX02	覆盖建议 › 交给缺口激励审阅	结果 › 更多 › 辅助分析 › 交给缺口激励审阅	coverageSuggestionsHandoff	核实RTL差异与缺口，交接草案不算命中	native/gui/coverage_suggestions_panel.cpp:68	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiDraftPlan	result.assist	M03	UX02	测试草稿 › 预览独立规格	结果 › 更多 › 辅助分析 › 预览独立规格	aiDraftPlan	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:49	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiDraftPrepare	result.assist	M03	UX02	测试草稿 › 本地检查草稿	结果 › 更多 › 辅助分析 › 本地检查草稿	aiDraftPrepare	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:51	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiDraftClear	result.assist	M03	UX02	测试草稿 › 清除审阅	结果 › 更多 › 辅助分析 › 清除审阅	aiDraftClear	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:52	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiDraftExport	result.assist	M03	UX02	测试草稿 › 导出向量	结果 › 更多 › 辅助分析 › 导出向量	aiDraftExport	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:72	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/aiDraftApply	result.assist	M03	UX02	测试草稿 › 应用断言	结果 › 更多 › 辅助分析 › 应用断言	aiDraftApply	独立规格与本地检查，合法差异经审阅后应用	native/gui/ai_draft_panel.cpp:74	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/coverageSuggestionsInspect	result.assist	M04	UX02	覆盖建议 › 核验建议	结果 › 更多 › 辅助分析 › 核验建议	coverageSuggestionsInspect	核实RTL差异与缺口，交接草案不算命中	native/gui/coverage_suggestions_panel.cpp:53	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/coverageSuggestionsPreview	result.assist	M04	UX02	覆盖建议 › 预览草案	结果 › 更多 › 辅助分析 › 预览草案	coverageSuggestionsPreview	核实RTL差异与缺口，交接草案不算命中	native/gui/coverage_suggestions_panel.cpp:68	源代码映射（展开子任务，非独立验收）	未逐按钮实测
+result.assist/coverageSuggestionsHandoff	result.assist	M04	UX02	覆盖建议 › 交给缺口激励审阅	结果 › 更多 › 辅助分析 › 交给缺口激励审阅	coverageSuggestionsHandoff	核实RTL差异与缺口，交接草案不算命中	native/gui/coverage_suggestions_panel.cpp:68	源代码映射（展开子任务，非独立验收）	未逐按钮实测
 case.scene/scenarioOpen	case.scene	S01 S02 S03 S05 S06 S07 S08 S09 S10 S11 S12 S13 S14	UX02	场景编辑 › 打开场景	用例与检查 › 激励 › 场景 › 打开场景	scenarioOpen	独立模式与绑定项目的能力不同；写文件需选新路径	native/gui/scenario_editor.cpp:628	源代码映射（展开子任务，非独立验收）	未逐按钮实测
 case.scene/scenarioSave	case.scene	S01 S02 S03 S05 S06 S07 S08 S09 S10 S11 S12 S13 S14	UX02	场景编辑 › 场景另存	用例与检查 › 激励 › 场景 › 场景另存	scenarioSave	独立模式与绑定项目的能力不同；写文件需选新路径	native/gui/scenario_editor.cpp:629	源代码映射（展开子任务，非独立验收）	未逐按钮实测
 case.scene/scenarioAdd	case.scene	S01 S02 S03 S05 S06 S07 S08 S09 S10 S11 S12 S13 S14	UX02	场景编辑 › 新增一行	用例与检查 › 激励 › 场景 › 新增一行	scenarioAdd	独立模式与绑定项目的能力不同；写文件需选新路径	native/gui/scenario_editor.cpp:646	源代码映射（展开子任务，非独立验收）	未逐按钮实测

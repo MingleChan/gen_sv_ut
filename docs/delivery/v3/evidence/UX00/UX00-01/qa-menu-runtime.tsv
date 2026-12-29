@@ -1,0 +1,47 @@
+meta	Qt	6.8.2	QPA	offscreen	window	1600x930
+menu-item	no-project	1	运行与结果	(unnamed)	disabled	Ctrl+J
+menu-item	no-project	2	场景编辑器…	scenarioEditor	enabled	
+menu-item	no-project	3	黄金模型与协议断言…	validationToolsAction	disabled	
+menu-item	no-project	4	C/C++ 参考模型 (DPI)…	dpiModelAction	disabled	
+menu-item	no-project	5	AI 辅助分析 · 默认离线…	aiAssistAction	disabled	
+menu-item	no-project	6	参数矩阵扫描…	parameterSweepAction	disabled	
+menu-item	no-project	7	RTL 源码覆盖率	codeCoverageAction	disabled	
+menu-item	no-project	8	激励漏斗与场景覆盖	scenarioCoverageAction	disabled	
+menu-item	no-project	9	缺口定向激励草稿	coverageGapAction	disabled	
+menu-item	no-project	10	回归覆盖汇总	coverageMergeAction	disabled	
+menu-item	no-project	11	多时钟观察（非 CDC 签核）	multiclockAction	disabled	
+menu-item	no-project	12	失败序列缩减…	sequenceShrinkAction	disabled	
+menu-item	no-project	13	为所选输入设置采样	(unnamed)	disabled	
+menu-item	no-project	14	为所选输入配置激励	(unnamed)	disabled	
+menu-mouse+keys	no-project	2	scenarioEditorDialog opened and Close clicked
+fixture	project-ir create	examples/increment.sv	exit=0	stdout_bytes=13586
+menu-item	clean-project-overview	1	运行与结果	(unnamed)	enabled	Ctrl+J
+menu-item	clean-project-overview	2	场景编辑器…	scenarioEditor	enabled	
+menu-item	clean-project-overview	3	黄金模型与协议断言…	validationToolsAction	enabled	
+menu-item	clean-project-overview	4	C/C++ 参考模型 (DPI)…	dpiModelAction	enabled	
+menu-item	clean-project-overview	5	AI 辅助分析 · 默认离线…	aiAssistAction	enabled	
+menu-item	clean-project-overview	6	参数矩阵扫描…	parameterSweepAction	enabled	
+menu-item	clean-project-overview	7	RTL 源码覆盖率	codeCoverageAction	enabled	
+menu-item	clean-project-overview	8	激励漏斗与场景覆盖	scenarioCoverageAction	enabled	
+menu-item	clean-project-overview	9	缺口定向激励草稿	coverageGapAction	enabled	
+menu-item	clean-project-overview	10	回归覆盖汇总	coverageMergeAction	enabled	
+menu-item	clean-project-overview	11	多时钟观察（非 CDC 签核）	multiclockAction	enabled	
+menu-item	clean-project-overview	12	失败序列缩减…	sequenceShrinkAction	enabled	
+menu-item	clean-project-overview	13	为所选输入设置采样	(unnamed)	disabled	
+menu-item	clean-project-overview	14	为所选输入配置激励	(unnamed)	disabled	
+menu-mouse+keys	clean-project	1	old Regression page
+menu-mouse+keys	project	2	scenarioEditorDialog opened and Close clicked
+menu-mouse+keys	clean-project	3	validationToolsPanel
+menu-mouse+keys	clean-project	4	dpiModelPanel
+menu-mouse+keys	clean-project	5	aiAssistPanel
+menu-mouse+keys	clean-project	6	parameterSweepDialog
+menu-mouse+keys	clean-project	7	coverageWorkspaceTabs/RTL 源码反标
+menu-mouse+keys	clean-project	8	coverageWorkspaceTabs/激励漏斗
+menu-mouse+keys	clean-project	9	coverageWorkspaceTabs/缺口草稿
+menu-mouse+keys	clean-project	10	coverageWorkspaceTabs/回归覆盖汇总
+menu-mouse+keys	clean-project	11	coverageWorkspaceTabs/多时钟观察
+menu-mouse+keys	clean-project	12	sequenceShrinkDialog
+selection	output:dout	13,14	both disabled
+menu-mouse+keys	selected-input:din	13	instruction sampling editor visible
+menu-mouse+keys	selected-input:din	14	stimulus editor opened with din selected
+boundary	navigation and preconditions only	no formula written, run, sign-off, X11 or human trial

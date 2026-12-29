@@ -1,0 +1,17 @@
+{"backs":0,"clicks":0,"detail":"Qt 6.5.3; platform offscreen; screen 1920x1080; window 1440x920","event":"context","explicit_wait_ms":0,"t_ms":0}
+{"backs":0,"clicks":0,"detail":"start","event":"screenshot","explicit_wait_ms":0,"t_ms":206}
+{"backs":0,"clicks":1,"detail":"回归历史","event":"click","explicit_wait_ms":0,"t_ms":211}
+{"backs":0,"clicks":1,"detail":"1","event":"history_rows","explicit_wait_ms":0,"t_ms":1157}
+{"backs":0,"clicks":1,"detail":"历史: ☰ / ⌘  搜索端口、指令、用例或命令…   Ctrl+K / ↩ [disabled] / ↪ [disabled] / 审阅回写 / ? / ☼ / 接入 / 协议 / 激励 / 运行 / 调试 / 覆盖 / 选择详情 / 热复测 / 当前重跑 [disabled] / 原样复现 [disabled] / 返回运行与结果 / 定位未通过 / 用例 [disabled] / 原日志 [disabled] / 波形路径 [disabled] / 导出团队证据包 [disabled] / 刷新 / rtl.f / Makefile / 表格密度：标准","event":"visible_buttons","explicit_wait_ms":0,"t_ms":1158}
+{"backs":0,"clicks":1,"detail":"history","event":"screenshot","explicit_wait_ms":0,"t_ms":1304}
+{"backs":0,"clicks":2,"detail":"选定真实失败历史","event":"click","explicit_wait_ms":0,"t_ms":1305}
+{"backs":0,"clicks":3,"detail":"选择失败任务","event":"click","explicit_wait_ms":0,"t_ms":1316}
+{"backs":0,"clicks":3,"detail":"VCD info: dumpfile observed.vcd opened for output. [SVUT_ISSUE_V1] KIND=DIFF CH=ADD TXN=38 CYCLE=38 FIELD=dout EXP=0x0026 ACT=0x0027 [SCB MISMATCH][ch=ADD] RM txn_id=38 out_seq=0 (matched) [SVUT_FAIL_V1] tc=tc_sanity seed=00041 ch=ADD epoch=0 sample=38 out_seq=0 [DIFF] dout | EXP: 38 | ACT: 39 [SVUT_FIELD_V1] CH=ADD FIELD=dout REQUIRED=50 CHECKED=50 MISSED=0 UNKNOWN=0 DIFF=1 [SVUT_FIELDS_END_V1] COUNT=1 [TB_TOP] SIMULATION FAIL <fixture>/f4/check.sv:19: $finish called at 100 (1s) ","event":"history_evidence","explicit_wait_ms":0,"t_ms":1332}
+{"backs":0,"clicks":3,"detail":"selected-failure","event":"screenshot","explicit_wait_ms":0,"t_ms":1462}
+{"backs":0,"clicks":4,"detail":"runHistoryExportEvidence","event":"click","explicit_wait_ms":0,"t_ms":1464}
+{"backs":0,"clicks":5,"detail":"诊断包路径","event":"click","explicit_wait_ms":0,"t_ms":1644}
+{"backs":0,"clicks":5,"detail":"诊断包路径","event":"data","explicit_wait_ms":0,"t_ms":1645}
+{"backs":0,"clicks":6,"detail":"evidencePreview","event":"click","explicit_wait_ms":0,"t_ms":1646}
+{"backs":0,"clicks":7,"detail":"evidenceExport","event":"click","explicit_wait_ms":0,"t_ms":1905}
+{"backs":0,"clicks":7,"detail":"export","event":"screenshot","explicit_wait_ms":0,"t_ms":2413}
+{"backs":0,"clicks":7,"detail":"诊断包是否可用以实际生成的 ZIP 为准。","event":"completed","explicit_wait_ms":0,"t_ms":2414}

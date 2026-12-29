@@ -1,0 +1,11 @@
+{"backs":0,"clicks":0,"detail":"Qt 6.5.3; platform offscreen; screen 1920x1080; window 1440x920","event":"context","explicit_wait_ms":0,"t_ms":0}
+{"backs":0,"clicks":0,"detail":"start","event":"screenshot","explicit_wait_ms":0,"t_ms":93}
+{"backs":0,"clicks":1,"detail":"文件","event":"click","explicit_wait_ms":0,"t_ms":93}
+{"backs":0,"clicks":1,"detail":"文件: 打开工程… / 从 DUT 新建工程… / 审阅回写… [disabled]","event":"menu_items","explicit_wait_ms":0,"t_ms":195}
+{"backs":0,"clicks":1,"detail":"file-menu","event":"screenshot","explicit_wait_ms":0,"t_ms":197}
+{"backs":1,"clicks":1,"detail":"Escape fileMenu","event":"back","explicit_wait_ms":0,"t_ms":197}
+{"backs":1,"clicks":2,"detail":"验证","event":"click","explicit_wait_ms":0,"t_ms":248}
+{"backs":1,"clicks":2,"detail":"验证: 运行与结果 [disabled] / 场景编辑器… / 黄金模型与协议断言… [disabled] / C/C++ 参考模型 (DPI)… [disabled] / AI 辅助分析 · 默认离线… [disabled] / 参数矩阵扫描… [disabled] / RTL 源码覆盖率 [disabled] / 激励漏斗与场景覆盖 [disabled] / 缺口定向激励草稿 [disabled] / 回归覆盖汇总 [disabled] / 多时钟观察（非 CDC 签核） [disabled] / 失败序列缩减… [disabled] / 为所选输入设置采样 [disabled] / 为所选输入配置激励 [disabled]","event":"menu_items","explicit_wait_ms":0,"t_ms":349}
+{"backs":1,"clicks":2,"detail":"verify-menu","event":"screenshot","explicit_wait_ms":0,"t_ms":354}
+{"backs":2,"clicks":2,"detail":"Escape verifyMenu","event":"back","explicit_wait_ms":0,"t_ms":355}
+{"backs":2,"clicks":2,"detail":"无工程接收外部日志；实际菜单无独立审计操作，未调用 CLI 补算 GUI。","event":"interrupted","explicit_wait_ms":0,"t_ms":406}

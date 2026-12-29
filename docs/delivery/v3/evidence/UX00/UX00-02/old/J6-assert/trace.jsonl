@@ -1,0 +1,7 @@
+{"backs":0,"clicks":0,"detail":"Qt 6.5.3; platform offscreen; screen 1920x1080; window 1440x920","event":"context","explicit_wait_ms":0,"t_ms":0}
+{"backs":0,"clicks":0,"detail":"start","event":"screenshot","explicit_wait_ms":0,"t_ms":154}
+{"backs":0,"clicks":1,"detail":"验证","event":"click","explicit_wait_ms":0,"t_ms":154}
+{"backs":0,"clicks":2,"detail":"黄金模型与协议断言…","event":"click","explicit_wait_ms":0,"t_ms":256}
+{"backs":0,"clicks":3,"detail":"协议 / 复位 SVA F10","event":"click","explicit_wait_ms":0,"t_ms":442}
+{"backs":0,"clicks":3,"detail":"J6-assert","event":"screenshot","explicit_wait_ms":0,"t_ms":591}
+{"backs":0,"clicks":3,"detail":"真实可见断言表；未自动授权执行。","event":"completed","explicit_wait_ms":0,"t_ms":596}

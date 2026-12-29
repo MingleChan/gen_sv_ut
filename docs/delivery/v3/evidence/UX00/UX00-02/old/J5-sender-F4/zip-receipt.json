@@ -1,0 +1,18 @@
+{
+  "zip_sha256": "c535e2082ea014ad0afb5374feebb9502ea6336069bbf8b1ebbc659537d4e0c1",
+  "bytes": 5608,
+  "entries": [
+    {
+      "path": "diagnostic/history.json",
+      "sha256": "afe6bd96bdf5d305cc64711aa0ad12c2653f436a06249da6c4c4b807bf9684de"
+    },
+    {
+      "path": "diagnostic/redacted-log.ndjson",
+      "sha256": "88ecd1e727302fb148b9e0b7946ee1f6448636d1edd6b4ebb37beb4d0c13ca3f"
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "336bdbdc845ac9aefdf7f69def0ae33e84c2b1db7dd3b30916e2d6bb75f721a5"
+    }
+  ]
+}

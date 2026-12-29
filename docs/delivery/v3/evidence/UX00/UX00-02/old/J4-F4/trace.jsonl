@@ -1,0 +1,16 @@
+{"backs":0,"clicks":0,"detail":"Qt 6.5.3; platform offscreen; screen 1920x1080; window 1440x920","event":"context","explicit_wait_ms":0,"t_ms":0}
+{"backs":0,"clicks":0,"detail":"start","event":"screenshot","explicit_wait_ms":0,"t_ms":214}
+{"backs":0,"clicks":1,"detail":"回归历史","event":"click","explicit_wait_ms":0,"t_ms":215}
+{"backs":0,"clicks":1,"detail":"1","event":"history_rows","explicit_wait_ms":0,"t_ms":1002}
+{"backs":0,"clicks":1,"detail":"历史: ☰ / ⌘  搜索端口、指令、用例或命令…   Ctrl+K / ↩ [disabled] / ↪ [disabled] / 审阅回写 / ? / ☼ / 接入 / 协议 / 激励 / 运行 / 调试 / 覆盖 / 选择详情 / 热复测 / 当前重跑 [disabled] / 原样复现 [disabled] / 返回运行与结果 / 定位未通过 / 用例 [disabled] / 原日志 [disabled] / 波形路径 [disabled] / 导出团队证据包 [disabled] / 刷新 / rtl.f / Makefile / 表格密度：标准","event":"visible_buttons","explicit_wait_ms":0,"t_ms":1003}
+{"backs":0,"clicks":1,"detail":"history","event":"screenshot","explicit_wait_ms":0,"t_ms":1154}
+{"backs":0,"clicks":2,"detail":"选定真实失败历史","event":"click","explicit_wait_ms":0,"t_ms":1154}
+{"backs":0,"clicks":3,"detail":"选择失败任务","event":"click","explicit_wait_ms":0,"t_ms":1160}
+{"backs":0,"clicks":3,"detail":"VCD info: dumpfile observed.vcd opened for output. [SVUT_ISSUE_V1] KIND=DIFF CH=ADD TXN=38 CYCLE=38 FIELD=dout EXP=0x0026 ACT=0x0027 [SCB MISMATCH][ch=ADD] RM txn_id=38 out_seq=0 (matched) [SVUT_FAIL_V1] tc=tc_sanity seed=00041 ch=ADD epoch=0 sample=38 out_seq=0 [DIFF] dout | EXP: 38 | ACT: 39 [SVUT_FIELD_V1] CH=ADD FIELD=dout REQUIRED=50 CHECKED=50 MISSED=0 UNKNOWN=0 DIFF=1 [SVUT_FIELDS_END_V1] COUNT=1 [TB_TOP] SIMULATION FAIL <fixture>/f4/check.sv:19: $finish called at 100 (1s) ","event":"history_evidence","explicit_wait_ms":0,"t_ms":1196}
+{"backs":0,"clicks":3,"detail":"selected-failure","event":"screenshot","explicit_wait_ms":0,"t_ms":1307}
+{"backs":0,"clicks":4,"detail":"hotReverifyToggle","event":"click","explicit_wait_ms":0,"t_ms":1308}
+{"backs":0,"clicks":4,"detail":"NO_FAILURE / 没有已核验的历史 FAIL；只监测保存，不自动运行","event":"before_fix","explicit_wait_ms":0,"t_ms":5343}
+{"backs":0,"clicks":4,"detail":"test DUT 37+1 correction committed","event":"external_save","explicit_wait_ms":0,"t_ms":5344}
+{"backs":0,"clicks":4,"detail":"4000ms NO_FAILURE / 监测 / 没有已核验的历史 FAIL；只监测保存，不自动运行","event":"save_to_badge","explicit_wait_ms":0,"t_ms":9344}
+{"backs":0,"clicks":4,"detail":"hot","event":"screenshot","explicit_wait_ms":0,"t_ms":9464}
+{"backs":0,"clicks":4,"detail":"未在 4 秒上限观察到可复测提示；原历史保留","event":"interrupted","explicit_wait_ms":0,"t_ms":9464}

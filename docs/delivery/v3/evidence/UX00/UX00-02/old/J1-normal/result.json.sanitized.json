@@ -1,0 +1,232 @@
+{
+  "backend_result": {
+    "actual_level": "L1",
+    "audit": {
+      "backend_scope": "L1_LIGHTWEIGHT",
+      "event_evidence": {
+        "available": false,
+        "complete": false,
+        "counts_by_kind": {},
+        "counts_by_result": {},
+        "event_count": 0,
+        "failure_count": 0,
+        "first_error": null,
+        "invalid": false,
+        "legacy_missing": "V1 does not establish original bits, width, epoch or physical time",
+        "schema": "svut.event.v2"
+      },
+      "fields": [],
+      "first_issue": null,
+      "obligations": [
+        {
+          "beat": 0,
+          "channel": "quick",
+          "checked": 12,
+          "diff": 0,
+          "field": "result_o",
+          "mask": "1fff",
+          "missed": 0,
+          "reason": "",
+          "reason_hex": "-",
+          "required": 12,
+          "unknown": 0,
+          "unreached": 0,
+          "waived": 0
+        },
+        {
+          "beat": 0,
+          "channel": "quick",
+          "checked": 12,
+          "diff": 0,
+          "field": "carry_o",
+          "mask": "1",
+          "missed": 0,
+          "reason": "",
+          "reason_hex": "-",
+          "required": 12,
+          "unknown": 0,
+          "unreached": 0,
+          "waived": 0
+        }
+      ],
+      "reason": "declared field checks complete",
+      "schema": 1,
+      "verdict": "COMPLETE"
+    },
+    "backend": {
+      "capabilities": {
+        "class": "unsupported",
+        "clocking": "unsupported",
+        "coverage": "unverified",
+        "exit_code": "supported",
+        "four_state": "supported",
+        "mailbox": "unsupported",
+        "sva": "unsupported",
+        "virtual_interface": "unsupported",
+        "waveform": "supported"
+      },
+      "compiler": {
+        "path": "<tools>/iverilog",
+        "sha256": "90d88c12ad36f5332017c86bb7ebd320be36733080b7420eeeaf499674345b38",
+        "version": "12.0"
+      },
+      "flags": [
+        "-g2012",
+        "-grelative-include"
+      ],
+      "formal_signoff": false,
+      "level_ceiling": "L1",
+      "levels": {
+        "L0": "static parsing and elaboration only",
+        "L1": "light functional smoke only",
+        "L2": "verified subset of formal generated TB",
+        "L3": "qualified complete four-state and declared assertion execution"
+      },
+      "limitations": [
+        "Icarus 12.0: generated procedural light bench; formal virtual-interface/class TB and declared SVA not executed",
+        "No commercial full-environment signoff; VCD is an actual quick-run artifact, not formal coverage",
+        "Reference matrix is a tested profile, not proof of this machine's executable"
+      ],
+      "name": "icarus",
+      "qualification": "LIMITED",
+      "runtime": {
+        "path": "<tools>/vvp",
+        "sha256": "53e1888c29865123d98df3f917bd6a4611e92b75aaf978e7b9e306ccf6a73e8b",
+        "version": "12.0"
+      },
+      "schema": "svut.backend.v1",
+      "verified_executable": true,
+      "version": "12.0"
+    },
+    "compile_exit_code": 0,
+    "compiled_sources": [
+      {
+        "path": "<fixture>/J1-normal/blueprint/source/dut.sv",
+        "sha256": "cf4ed8fe6db8bd678e5b3505b51daa9443dfed43c8b1277d665b26c42e8cc9ca"
+      }
+    ],
+    "exported_evidence": {
+      "golden-light.sv": "c72768915663d472f94b9486b218c40b904b60657de70e32ac5a5bf402d5933b",
+      "quick.vcd": "b6d262162b5703358997f2ac563cb3f2a7521bc80fe7ea7a2da09f08b64daa7b",
+      "simulation.log": "6a71434aa6af67df02de34a920682551805ea0768d0a8f7d32132e8ba4899a9d",
+      "simulation.log.provenance.json": "01de103dd21f67736b2392cb99bcf3b804b64994aee03545e4b77323a3d74956"
+    },
+    "fault_injection": "none",
+    "generated_harness_sha256": "c72768915663d472f94b9486b218c40b904b60657de70e32ac5a5bf402d5933b",
+    "judgment": {
+      "audit": "COMPLETE",
+      "execution": "SUCCESS",
+      "failure_sources": [],
+      "first_cause": null,
+      "formal_pass": false,
+      "qualification": "LIMITED",
+      "reason": "declared field checks complete",
+      "smoke_pass": true,
+      "staleness": {
+        "reasons": [],
+        "state": "CURRENT"
+      },
+      "status": "SMOKE_PASS"
+    },
+    "log": "[SVUT_BACKEND_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1\nVCD info: dumpfile quick.vcd opened for output.\n[ALU_BLUEPRINT_TRACE] accepted=12 rows=27\n[SVUT_OBLIGATION_V1] CH=quick BEAT=0 FIELD=result_o REQUIRED=12 CHECKED=12 MISSED=0 UNKNOWN=0 DIFF=0 UNREACHED=0 WAIVED=0 MASK=1fff REASON=-\n[SVUT_OBLIGATION_V1] CH=quick BEAT=0 FIELD=carry_o REQUIRED=12 CHECKED=12 MISSED=0 UNKNOWN=0 DIFF=0 UNREACHED=0 WAIVED=0 MASK=1 REASON=-\n[SVUT_OBLIGATIONS_END_V1] COUNT=2\n[SVUT_BACKEND_END_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1\n[TB_TOP] SIMULATION PASS\nquick.sv:85: $finish called at 291000 (1ps)\n",
+    "log_sha256": "6a71434aa6af67df02de34a920682551805ea0768d0a8f7d32132e8ba4899a9d",
+    "not_checked": [
+      "formal RM",
+      "formal class TB",
+      "declared SVA",
+      "formal coverage",
+      "commercial simulator",
+      "unconfigured functionality"
+    ],
+    "profile": "alu",
+    "project": {
+      "clock": "clk",
+      "compile_identity": "b40cce35a3aff70fd32b24b6a4441957546e0e72e71a04b1d87339eba85bbb17",
+      "edge": "posedge",
+      "id": "8da0a63be872e9d8f297829b11059e85",
+      "ignored_ports": [],
+      "ir_sha256": "4ad56a3abdbd43d0b9b6daca1ebb9decbdad50d4251307c76c8cb9f9720a3f1f",
+      "parameter_set_id": "parameters-f847a0807ec059adb1ae6848",
+      "reset": "rst_n",
+      "reset_polarity": "low"
+    },
+    "provenance": {
+      "actual_level": "L1",
+      "backend": {
+        "capabilities": {
+          "class": "unsupported",
+          "clocking": "unsupported",
+          "coverage": "unverified",
+          "exit_code": "supported",
+          "four_state": "supported",
+          "mailbox": "unsupported",
+          "sva": "unsupported",
+          "virtual_interface": "unsupported",
+          "waveform": "supported"
+        },
+        "compiler": {
+          "path": "<tools>/iverilog",
+          "sha256": "90d88c12ad36f5332017c86bb7ebd320be36733080b7420eeeaf499674345b38",
+          "version": "12.0"
+        },
+        "flags": [
+          "-g2012",
+          "-grelative-include"
+        ],
+        "formal_signoff": false,
+        "level_ceiling": "L1",
+        "levels": {
+          "L0": "static parsing and elaboration only",
+          "L1": "light functional smoke only",
+          "L2": "verified subset of formal generated TB",
+          "L3": "qualified complete four-state and declared assertion execution"
+        },
+        "limitations": [
+          "Icarus 12.0: generated procedural light bench; formal virtual-interface/class TB and declared SVA not executed",
+          "No commercial full-environment signoff; VCD is an actual quick-run artifact, not formal coverage",
+          "Reference matrix is a tested profile, not proof of this machine's executable"
+        ],
+        "name": "icarus",
+        "qualification": "LIMITED",
+        "runtime": {
+          "path": "<tools>/vvp",
+          "sha256": "53e1888c29865123d98df3f917bd6a4611e92b75aaf978e7b9e306ccf6a73e8b",
+          "version": "12.0"
+        },
+        "schema": "svut.backend.v1",
+        "verified_executable": true,
+        "version": "12.0"
+      },
+      "blueprint": false,
+      "level_ceiling": "L1",
+      "log_sha256": "6a71434aa6af67df02de34a920682551805ea0768d0a8f7d32132e8ba4899a9d",
+      "profile": "alu",
+      "qualification": "LIMITED",
+      "schema": "svut.backend.provenance.v1",
+      "smoke": true
+    },
+    "requested_level": "L1",
+    "run_exit_code": 0,
+    "scenario": {
+      "drive": "verified S13 MEMH absolute rows, independent lightweight oracle",
+      "layout_sha256": "145eecced8adffccb3ea22e21c7f9be90410ca8a09bf4b6ded2a72f5c20388bd",
+      "memh_sha256": "9e65adb07435fadc19daa1d863694478b15cdf9e6dcaa1d168a96477423adf5f",
+      "rows": 27,
+      "seed": "00042",
+      "source_sha256": "ac17cc72fc55bd7b64ed20cfd3e308fe0fead72dc899d7027b1aea6bacb3ce8f"
+    },
+    "schema": "svut.backend.quick.v1",
+    "verification_scope": "verified S13 actual scene rows, independent pipeline data/carry/valid oracle",
+    "waveform_observed": true
+  },
+  "formal_signoff": false,
+  "id": "alu-pipeline",
+  "qualification": "L1",
+  "report": "reports/run-1/result.json",
+  "run_handoff": "reports/run-1/HANDOFF.md",
+  "schema": "svut.blueprint.run.v1",
+  "source_verified": true,
+  "status": "smoke_pass",
+  "variant": "normal",
+  "verification_pass": true
+}

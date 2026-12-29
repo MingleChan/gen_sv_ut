@@ -1,0 +1,14 @@
+{"backs":0,"clicks":0,"detail":"Qt 6.5.3; platform offscreen; screen 1920x1080; window 1440x920","event":"context","explicit_wait_ms":0,"t_ms":0}
+{"backs":0,"clicks":0,"detail":"start","event":"screenshot","explicit_wait_ms":0,"t_ms":156}
+{"backs":0,"clicks":1,"detail":"blueprintVariant","event":"click","explicit_wait_ms":0,"t_ms":157}
+{"backs":0,"clicks":2,"detail":"内置故障 RTL","event":"click","explicit_wait_ms":0,"t_ms":638}
+{"backs":0,"clicks":3,"detail":"示例新目录","event":"click","explicit_wait_ms":0,"t_ms":641}
+{"backs":0,"clicks":3,"detail":"示例新目录","event":"data","explicit_wait_ms":0,"t_ms":642}
+{"backs":0,"clicks":4,"detail":"blueprintGenerate","event":"click","explicit_wait_ms":0,"t_ms":643}
+{"backs":0,"clicks":4,"detail":"{\"formal_signoff\":false,\"id\":\"alu-pipeline\",\"state\":\"generated\"}","event":"actual_output","explicit_wait_ms":47,"t_ms":698}
+{"backs":0,"clicks":5,"detail":"blueprintPreview","event":"click","explicit_wait_ms":47,"t_ms":699}
+{"backs":0,"clicks":5,"detail":"{\"formal_signoff\":false,\"id\":\"alu-pipeline\",\"state\":\"previewed\"}","event":"actual_output","explicit_wait_ms":76,"t_ms":732}
+{"backs":0,"clicks":6,"detail":"blueprintRun","event":"click","explicit_wait_ms":76,"t_ms":732}
+{"backs":0,"clicks":6,"detail":"{\"formal_signoff\":false,\"id\":\"alu-pipeline\",\"judgment\":{\"audit\":\"FAIL\",\"execution\":\"FAILED\",\"failure_sources\":[{\"count\":1,\"kind\":\"DIFF\",\"line\":4,\"source\":\"SCB\"},{\"count\":1,\"kind\":\"SIMULATION_FAIL\",\"line\":8,\"source\":\"SCB\"},{\"count\":1,\"kind\":\"ERROR\",\"line\":9,\"source\":\"TOOL\"}],\"first_cause\":{\"count\":1,\"kind\":\"DIFF\",\"line\":4,\"source\":\"SCB\"},\"formal_pass\":false,\"qualification\":\"LIMITED\",\"reason\":\"simulation or check failure\",\"smoke_pass\":false,\"staleness\":{\"reasons\":[],\"state\":\"CURRENT\"},\"status\":\"FAIL\"},\"state\":\"fault_reproduced\",\"status\":\"fault_reproduced\"}","event":"actual_output","explicit_wait_ms":319,"t_ms":988}
+{"backs":0,"clicks":6,"detail":"J1-result","event":"screenshot","explicit_wait_ms":319,"t_ms":1089}
+{"backs":0,"clicks":6,"detail":"3 business actions; RTL fault reproduced; nonformal; see raw generated report","event":"completed","explicit_wait_ms":319,"t_ms":1089}

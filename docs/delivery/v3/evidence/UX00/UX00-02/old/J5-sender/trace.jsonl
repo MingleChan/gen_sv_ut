@@ -1,0 +1,7 @@
+{"backs":0,"clicks":0,"detail":"Qt 6.5.3; platform offscreen; screen 1920x1080; window 1440x920","event":"context","explicit_wait_ms":0,"t_ms":0}
+{"backs":0,"clicks":0,"detail":"start","event":"screenshot","explicit_wait_ms":0,"t_ms":79}
+{"backs":0,"clicks":1,"detail":"回归历史","event":"click","explicit_wait_ms":0,"t_ms":80}
+{"backs":0,"clicks":1,"detail":"0","event":"history_rows","explicit_wait_ms":0,"t_ms":493}
+{"backs":0,"clicks":1,"detail":"历史: ☰ / ⌘  搜索端口、指令、用例或命令…   Ctrl+K / ↩ [disabled] / ↪ [disabled] / 审阅回写 / ? / ☼ / 接入 / 协议 / 激励 / 运行 / 调试 / 覆盖 / 选择详情 / 热复测 / 当前重跑 [disabled] / 原样复现 [disabled] / 返回运行与结果 / 刷新 / rtl.f / Makefile / 表格密度：标准","event":"visible_buttons","explicit_wait_ms":0,"t_ms":494}
+{"backs":0,"clicks":1,"detail":"history","event":"screenshot","explicit_wait_ms":0,"t_ms":560}
+{"backs":0,"clicks":1,"detail":"上一段真实 Blueprint 故障的报告已生成，但打开其工程后 Studio 回归历史无条目；不可从该报告选择失败首因、原失败热复测或证据导出。","event":"interrupted","explicit_wait_ms":0,"t_ms":560}

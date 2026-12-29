@@ -1,0 +1,5 @@
+Replayed 68f87be gui_probe.cpp using baseline c76e597 Qt 6.8.2 offscreen product library and public fixtures.
+Real exit=0. Intentional test fixture generated via CLI before menu tests; menu actions via mouse to menu and keyboard popup activation.
+Source audit: observer uses read-only target inspection, not direct GUI dispatch.
+Diff vs original: temporary-project path changed fixture stdout byte count only; 14 destination rows and no-project/output guards identical.
+No claim of full feature or onsite/display validation.

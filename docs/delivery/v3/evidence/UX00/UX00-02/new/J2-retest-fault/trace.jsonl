@@ -1,0 +1,29 @@
+{"backs":0,"clicks":0,"detail":"Qt 6.8.2; platform offscreen; screen 1920x1080; window 1440x920","event":"context","explicit_wait_ms":0,"t_ms":0}
+{"backs":0,"clicks":0,"detail":"start","event":"screenshot","explicit_wait_ms":0,"t_ms":219}
+{"backs":0,"clicks":1,"detail":"overviewCreate","event":"click","explicit_wait_ms":0,"t_ms":219}
+{"backs":0,"clicks":2,"detail":"选择双层 F2 filelist","event":"click","explicit_wait_ms":0,"t_ms":480}
+{"backs":0,"clicks":2,"detail":"选择双层 F2 filelist","event":"data","explicit_wait_ms":0,"t_ms":481}
+{"backs":0,"clicks":2,"detail":"top.f","event":"file_accepted","explicit_wait_ms":0,"t_ms":483}
+{"backs":0,"clicks":2,"detail":"J2-setup","event":"screenshot","explicit_wait_ms":0,"t_ms":890}
+{"backs":0,"clicks":3,"detail":"顶层模块","event":"click","explicit_wait_ms":0,"t_ms":891}
+{"backs":0,"clicks":3,"detail":"顶层模块","event":"data","explicit_wait_ms":0,"t_ms":891}
+{"backs":0,"clicks":4,"detail":"时钟","event":"click","explicit_wait_ms":0,"t_ms":891}
+{"backs":0,"clicks":4,"detail":"时钟","event":"data","explicit_wait_ms":0,"t_ms":891}
+{"backs":0,"clicks":5,"detail":"复位","event":"click","explicit_wait_ms":0,"t_ms":891}
+{"backs":0,"clicks":5,"detail":"复位","event":"data","explicit_wait_ms":0,"t_ms":896}
+{"backs":0,"clicks":6,"detail":"新工程目录","event":"click","explicit_wait_ms":0,"t_ms":896}
+{"backs":0,"clicks":6,"detail":"新工程目录","event":"data","explicit_wait_ms":0,"t_ms":896}
+{"backs":0,"clicks":7,"detail":"确认创建工程","event":"click","explicit_wait_ms":0,"t_ms":896}
+{"backs":0,"clicks":8,"detail":"测试用例","event":"click","explicit_wait_ms":0,"t_ms":1732}
+{"backs":0,"clicks":8,"detail":"测试用例: ☰ / ⌘  搜索端口、指令、用例或命令…   Ctrl+K / ↩ [disabled] / ↪ [disabled] / 审阅回写 / ? / ☼ / 接入 / 协议 / 激励 / 运行 / 调试 / 覆盖 / 选择详情 / 热复测 / 输入与期望 / 筛选 / 自定义信号 [disabled] / 参考模型 · 只读 / 查看所属指令 [disabled] / ⓘ  来源详情 / ＋  新增用例 / 运行当前用例 / 回归所选 (1) / 删除所选 (1) [disabled] / rtl.f / Makefile / 表格密度：标准","event":"visible_buttons","explicit_wait_ms":0,"t_ms":1992}
+{"backs":0,"clicks":8,"detail":"J2-cases","event":"screenshot","explicit_wait_ms":0,"t_ms":2164}
+{"backs":0,"clicks":9,"detail":"tableCheckOpen","event":"click","explicit_wait_ms":0,"t_ms":2164}
+{"backs":0,"clicks":10,"detail":"逐拍输入与期望首格","event":"click","explicit_wait_ms":0,"t_ms":2349}
+{"backs":0,"clicks":10,"detail":"focus=tableVectors; row=1; col=0; last=-1","event":"paste_readback","explicit_wait_ms":0,"t_ms":2450}
+{"backs":0,"clicks":10,"detail":"4 fixed independent expected rows: 3,4095,-4096,-1","event":"data","explicit_wait_ms":0,"t_ms":2450}
+{"backs":0,"clicks":11,"detail":"tableSave","event":"click","explicit_wait_ms":0,"t_ms":2450}
+{"backs":0,"clicks":12,"detail":"tablePreview","event":"click","explicit_wait_ms":0,"t_ms":2453}
+{"backs":0,"clicks":13,"detail":"tableRun","event":"click","explicit_wait_ms":0,"t_ms":2454}
+{"backs":0,"clicks":13,"detail":"J2-table-result","event":"screenshot","explicit_wait_ms":152,"t_ms":2652}
+{"backs":0,"clicks":13,"detail":"未通过 · 应检 4，已检 4 首错 · 事务 2 · 拍 3 · result · DIFF · 期望 4095，实测 -4096","event":"observed","explicit_wait_ms":152,"t_ms":2652}
+{"backs":0,"clicks":13,"detail":"未通过 · 应检 4，已检 4 首错 · 事务 2 · 拍 3 · result · DIFF · 期望 4095，实测 -4096","event":"completed","explicit_wait_ms":152,"t_ms":2652}

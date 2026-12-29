@@ -1,0 +1,6 @@
+{"backs":0,"clicks":0,"detail":"Qt 6.5.3; platform offscreen; screen 1920x1080; window 1440x920","event":"context","explicit_wait_ms":0,"t_ms":0}
+{"backs":0,"clicks":0,"detail":"start","event":"screenshot","explicit_wait_ms":0,"t_ms":89}
+{"backs":0,"clicks":1,"detail":"验证","event":"click","explicit_wait_ms":0,"t_ms":89}
+{"backs":0,"clicks":2,"detail":"参数矩阵扫描…","event":"click","explicit_wait_ms":0,"t_ms":191}
+{"backs":0,"clicks":2,"detail":"J6-sweep","event":"screenshot","explicit_wait_ms":0,"t_ms":443}
+{"backs":0,"clicks":2,"detail":"已进入参数矩阵预估；未运行付费后端。","event":"completed","explicit_wait_ms":0,"t_ms":443}

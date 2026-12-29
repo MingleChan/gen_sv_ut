@@ -1,0 +1,12 @@
+{"backs":0,"clicks":0,"detail":"Qt 6.5.3; platform offscreen; screen 1920x1080; window 1440x920","event":"context","explicit_wait_ms":0,"t_ms":0}
+{"backs":0,"clicks":0,"detail":"start","event":"screenshot","explicit_wait_ms":0,"t_ms":88}
+{"backs":0,"clicks":1,"detail":"示例新目录","event":"click","explicit_wait_ms":0,"t_ms":88}
+{"backs":0,"clicks":1,"detail":"示例新目录","event":"data","explicit_wait_ms":0,"t_ms":89}
+{"backs":0,"clicks":2,"detail":"blueprintGenerate","event":"click","explicit_wait_ms":0,"t_ms":89}
+{"backs":0,"clicks":2,"detail":"{\"formal_signoff\":false,\"id\":\"alu-pipeline\",\"state\":\"generated\"}","event":"actual_output","explicit_wait_ms":48,"t_ms":140}
+{"backs":0,"clicks":3,"detail":"blueprintPreview","event":"click","explicit_wait_ms":48,"t_ms":141}
+{"backs":0,"clicks":3,"detail":"{\"formal_signoff\":false,\"id\":\"alu-pipeline\",\"state\":\"previewed\"}","event":"actual_output","explicit_wait_ms":72,"t_ms":170}
+{"backs":0,"clicks":4,"detail":"blueprintRun","event":"click","explicit_wait_ms":72,"t_ms":170}
+{"backs":0,"clicks":4,"detail":"{\"formal_signoff\":false,\"id\":\"alu-pipeline\",\"judgment\":{\"audit\":\"COMPLETE\",\"execution\":\"SUCCESS\",\"failure_sources\":[],\"first_cause\":null,\"formal_pass\":false,\"qualification\":\"LIMITED\",\"reason\":\"declared field checks complete\",\"smoke_pass\":true,\"staleness\":{\"reasons\":[],\"state\":\"CURRENT\"},\"status\":\"SMOKE_PASS\"},\"state\":\"smoke_pass\",\"status\":\"smoke_pass\"}","event":"actual_output","explicit_wait_ms":192,"t_ms":292}
+{"backs":0,"clicks":4,"detail":"J1-result","event":"screenshot","explicit_wait_ms":192,"t_ms":347}
+{"backs":0,"clicks":4,"detail":"3 business actions; L1 normal smoke; nonformal; see raw generated report","event":"completed","explicit_wait_ms":192,"t_ms":347}
