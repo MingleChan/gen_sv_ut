@@ -1,0 +1,3 @@
+8bdc7d5df7e709f232f2fb9803412e1bbb819b1a
+a01ba7b7d0520c8c4cd2bd4c1f2fe05929340717
+verify hidden popup ownership by QObject chain across top-level boundary

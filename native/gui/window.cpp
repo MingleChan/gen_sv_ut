@@ -36,6 +36,7 @@
 #include "gui/wave_context.hpp"
 #include "gui/backend_quick.hpp"
 #include "gui/window.hpp"
+#include "gui/action_routes.hpp"
 #include "gui/scenario_editor.hpp"
 #include "gui/editor.hpp"
 #include "gui/case_form.hpp"
@@ -86,6 +87,45 @@ constexpr NavEntry navigationOrder[]{
     {Regression,"运行分析"},{History}
 };
 enum NavRole { SectionRole=Qt::UserRole+1, CountRole, PendingReviewRole };
+
+// QMenu itself is a top-level QWidget, so QWidget::isAncestorOf may
+// stop at the window boundary. The QObject ownership chain identifies
+// a menu actually created under this Studio without considering unrelated
+// top-level menu windows.
+bool ownsPopup(const QWidget* owner,const QWidget* popup){
+    if(!owner||!qobject_cast<const QMenu*>(popup))return false;
+    for(const QObject* p=popup;p;p=p->parent())if(p==owner)return true;
+    return false;
+}
+// A hidden popup can transiently remain QApplication's active top-level.
+// Actual mouse input directed to a visible widget in its owning Studio
+// window must not be delivered into that invalid keyboard context. Never
+// activate through another visible window, popup or modal, and never
+// intercept the mouse event itself (normal widget focus/selection follows).
+class StudioMouseActivation final : public QObject {
+    QPointer<QWidget> owner;
+public:
+    explicit StudioMouseActivation(QWidget* w):QObject(w),owner(w){
+        qApp->installEventFilter(this);
+    }
+protected:
+    bool eventFilter(QObject* watched,QEvent* e)override{
+        if(e->type()!=QEvent::MouseButtonPress||!owner||!owner->isVisible())return false;
+        auto* target=qobject_cast<QWidget*>(watched);
+        if(!target||target->window()!=owner||!target->isVisibleTo(owner))return false;
+        auto* active=QApplication::activeWindow();
+        auto* popup=QApplication::activePopupWidget();
+        auto* modal=QApplication::activeModalWidget();
+        if((popup&&popup->isVisible())||(modal&&modal->isVisible())||
+           (active&&active!=owner&&active->isVisible()))return false;
+        if(active==owner)return false;
+        // Only repair focus for this user's real click on this window
+        // (or when its own hidden menu is the stale active top-level).
+        if(active&&!ownsPopup(owner,active))return false;
+        QApplication::setActiveWindow(owner);
+        return false;
+    }
+};
 
 class TableFilter final : public QLineEdit {
 public:
@@ -498,6 +538,7 @@ public:
 
 Window::Window() {
     setWindowTitle("SVUT Studio  ·  验证工作台[*]");
+    new StudioMouseActivation(this);
     setMinimumSize(780,460);
     sizeForScreen(*this,1760,1020);
     auto shell=new QWidget;
@@ -587,6 +628,45 @@ Window::Window() {
     auto viewMenu=menus->addMenu("视图");
     auto helpMenu=menus->addMenu("帮助");
     helpMenu->setObjectName("studioHelpMenu");
+    // Popup Escape and action selection must return keyboard ownership
+    // to the Studio window. In Qt offscreen (and some real WMs) a hidden
+    // QMenu remains the active window until another user key is lost.
+    // Do not steal focus from a newly opened dialog or another window.
+    for(auto* menu:{fileMenu,editMenu,projectMenu,verifyMenu,viewMenu,helpMenu}){
+        const auto previous=std::make_shared<QPointer<QWidget>>();
+        connect(menu,&QMenu::aboutToShow,this,[previous]{*previous=QApplication::focusWidget();});
+        connect(menu,&QMenu::aboutToHide,this,[this,menus,previous]{
+            const auto prior=*previous;
+            const auto restore=[this,menus,prior]{
+                if(!isVisible())return;
+                auto* popup=QApplication::activePopupWidget();
+                auto* modal=QApplication::activeModalWidget();
+                if((popup&&popup->isVisible())||(modal&&modal->isVisible()))return;
+                auto* active=QApplication::activeWindow();
+                if(active&&active!=this&&(active->isVisible()||!ownsPopup(this,active)))return;
+                if(QApplication::applicationState()!=Qt::ApplicationActive)return;
+                auto* focus=QApplication::focusWidget();
+                const bool goodFocus=focus&&focus!=menus&&focus->window()==this&&focus->isVisible()&&focus->isEnabled();
+                // A Widget can transiently report retained focus while the
+                // activeWindow remains the closed menu, then lose focus on
+                // the next event. Require BOTH a valid active top-level and
+                // valid focus before declaring the handoff complete.
+                if(active==this&&goodFocus)return;
+                QWidget* fallback=goodFocus?focus:cmdTrigger;
+                if(!goodFocus&&prior&&prior!=menus&&prior->window()==this&&prior->isVisible()&&prior->isEnabled())
+                    fallback=prior;
+                if(fallback&&fallback->isVisible()&&fallback->isEnabled()){
+                    if(active!=this)QApplication::setActiveWindow(this);
+                    fallback->setFocus(Qt::ShortcutFocusReason);
+                }
+            };
+            QTimer::singleShot(0,this,restore);
+            // Some Qt backends finish a QAction's popup ownership change
+            // after queued page layout work; re-evaluate once rather than
+            // losing the user's next shortcut to a hidden popup.
+            QTimer::singleShot(25,this,restore);
+        });
+    }
     bar->addWidget(menus,0,Qt::AlignVCenter);
     open=new QPushButton("打开工程");
     open->setObjectName("open");
@@ -628,11 +708,7 @@ Window::Window() {
     auto simulateButton=new QPushButton("运行与结果");
     simulateButton->setObjectName("simulate");
     simulateButton->setProperty("compactTop",true);
-    connect(simulateButton,&QPushButton::clicked,this,[this]{
-        if (root.isEmpty()) return;
-        if (currentPage()!=Regression) selectPage(Regression);
-        else showRunSurface(Regression);
-    });
+    connect(simulateButton,&QPushButton::clicked,this,[this]{invokeAction("run.open");});
     auto layout=new WorkspaceSplit("workspaceNavigationSplit");
     layout->setHandleWidth(7);
     outer->addWidget(layout,1);
@@ -675,13 +751,13 @@ Window::Window() {
     editRtlfBtn->setToolTip("直接编辑 rtl/rtl.f 并保存落盘（不进入回写审阅）");
     editRtlfBtn->setAccessibleName("编辑 rtl.f");
     editRtlfBtn->setEnabled(false);
-    connect(editRtlfBtn,&QPushButton::clicked,this,[this]{ editProjectFileDirect("rtl/rtl.f"); });
+    bindAction("project.filelist",editRtlfBtn,[this]{editProjectFileDirect("rtl/rtl.f");});
     editMakefileBtn=new QPushButton("Makefile");
     editMakefileBtn->setObjectName("quickEditMakefile");
     editMakefileBtn->setToolTip("直接编辑 sim/Makefile 并保存落盘（不进入回写审阅）");
     editMakefileBtn->setAccessibleName("编辑 Makefile");
     editMakefileBtn->setEnabled(false);
-    connect(editMakefileBtn,&QPushButton::clicked,this,[this]{ editProjectFileDirect("sim/Makefile"); });
+    bindAction("project.makefile",editMakefileBtn,[this]{editProjectFileDirect("sim/Makefile");});
     dockBtns->addWidget(editRtlfBtn,1);
     dockBtns->addWidget(editMakefileBtn,1);
     dockLayout->addLayout(dockBtns);
@@ -835,16 +911,11 @@ Window::Window() {
     tools->addWidget(portSample);
     tools->addWidget(reload);
     reload->setProperty("workspaceRefresh",true);
-    connect(portSample,&QPushButton::clicked,this,&Window::sampleSelection);
+    connect(portSample,&QPushButton::clicked,this,[this]{invokeAction("input.sample");});
     auto portStimulus=new QPushButton("配置随机激励");
     portStimulus->setObjectName("portStimulus");
     tools->addWidget(portStimulus);
-    connect(portStimulus,&QPushButton::clicked,this,[this]{
-        if (busy || currentPage()!=Ports) return;
-        const auto names=table->selectionModel()->selectedRows();
-        if (names.size()==1) configurePortStimulus(names.first().data().toString());
-        else if (auto batch=findChild<QPushButton*>("batch")) batch->click();
-    });
+    connect(portStimulus,&QPushButton::clicked,this,[this]{invokeAction("input.drive");});
     summary=label("summary");
     summary->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     summary->setMaximumHeight(55);
@@ -910,9 +981,11 @@ Window::Window() {
     paramPane->hide();
 
     overview=new OverviewPane;
-    overview->mountBlueprint(new BlueprintPanel(overview,[this](const QString& path){
+    auto* blueprint=new BlueprintPanel(overview,[this](const QString& path){
         if(!busy&&root.isEmpty())openProject(path);
-    }));
+    });
+    overview->mountBlueprint(blueprint);
+    bindAction("project.examples",blueprint,[this]{selectPage(Overview);},false,"工程概览 / 从经典模块开始");
     validationTools=new ValidationToolsPanel(overview);
     overview->mountValidationTools(validationTools);
     validationTools->setReadyHandler([this]{
@@ -1167,46 +1240,33 @@ Window::Window() {
         });
     }
     initProjectMenu(fileMenu,projectMenu,editMenu);
-    const auto fileAction=[&](QString name,QPushButton* button,const QKeySequence& shortcut={}){
-        auto action=fileMenu->addAction(name,button,&QPushButton::click);
-        if (!shortcut.isEmpty()) action->setShortcut(shortcut);
-        connect(fileMenu,&QMenu::aboutToShow,action,[action,button]{
-            action->setEnabled(button->isEnabled());
-        });
-        return action;
-    };
-    fileAction("审阅回写…",preview,QKeySequence("Ctrl+Return"));
+    auto* reviewAction=fileMenu->addAction("审阅回写…",this,[this]{invokeAction("project.review");});
+    reviewAction->setShortcut(QKeySequence("Ctrl+Return"));
+    reviewAction->setObjectName("reviewRouteAlias");
+    connect(fileMenu,&QMenu::aboutToShow,this,[this,reviewAction]{
+        const auto reason=actionBlockedReason("project.review");
+        reviewAction->setEnabled(reason.isEmpty());reviewAction->setToolTip(reason);
+    });
     auto refresh=projectMenu->addAction("重新读取工程",reload,&QPushButton::click);
     refresh->setShortcut(QKeySequence::Refresh);
     connect(projectMenu,&QMenu::aboutToShow,refresh,[this,refresh]{refresh->setEnabled(reload->isEnabled());});
-    auto runAction=verifyMenu->addAction("运行与结果",simulateButton,&QPushButton::click);
+
+    // Existing verification menu remains the primary mouse surface for
+    // UX01. UX02 can relocate the same registered actions without
+    // copying handlers or permission checks.
+    auto* runAction=addTaskAction(verifyMenu,"run.open","运行与结果","runOpenAction",[this]{
+        selectWorkspaceStage(3);
+        if(currentPage()==Regression&&(!runPage||!runPage->isVisible()))showRunSurface(Regression);
+    });
     runAction->setShortcut(QKeySequence("Ctrl+J"));
-    auto scenarioAction=verifyMenu->addAction("场景编辑器…",this,[this]{
-        if (!busy) showScenarioEditor(this,root);
-    });
-    scenarioAction->setObjectName("scenarioEditor");
-    auto validationToolsAction=verifyMenu->addAction("黄金模型与协议断言…",this,[this]{
-        if(!validationTools||root.isEmpty()||busy)return;
-        selectPage(Overview);
-        refreshTrustHUD();
-        if(dpiModel)dpiModel->hide();
-        if(aiAssist)aiAssist->hide();
-        overview->revealValidationTools(validationTools);
-    });
-    validationToolsAction->setObjectName("validationToolsAction");
-    connect(verifyMenu,&QMenu::aboutToShow,this,[this,validationToolsAction]{
-        validationToolsAction->setEnabled(!root.isEmpty()&&!busy);
-    });
-    auto dpiModelAction=verifyMenu->addAction("C/C++ 参考模型 (DPI)…",this,[this]{
-        if(!dpiModel||root.isEmpty()||busy)return;
+    addTaskAction(verifyMenu,"case.scene","场景编辑器…","scenarioEditor",[this]{showScenarioEditor(this,root);});
+    addTaskAction(verifyMenu,"check.models","黄金模型与协议断言…","validationToolsAction",[this]{showModelRoute();});
+    addTaskAction(verifyMenu,"check.dpi","C/C++ 参考模型 (DPI)…","dpiModelAction",[this]{
         selectPage(Overview);refreshTrustHUD();if(validationTools)validationTools->hide();
         if(aiAssist)aiAssist->hide();
         overview->revealValidationTools(dpiModel);
     });
-    dpiModelAction->setObjectName("dpiModelAction");
-    connect(verifyMenu,&QMenu::aboutToShow,this,[this,dpiModelAction]{dpiModelAction->setEnabled(!root.isEmpty()&&!busy);});
-    auto aiAssistAction=verifyMenu->addAction("AI 辅助分析 · 默认离线…",this,[this]{
-        if(!aiAssist||root.isEmpty()||busy)return;
+    addTaskAction(verifyMenu,"result.assist","AI 辅助分析 · 默认离线…","aiAssistAction",[this]{
         // Capture an exact selected original D04 identity before switching page.
         std::optional<DiagnosisSelection> original;
         if(taskWorkspace&&aiDiagnosis){
@@ -1227,9 +1287,8 @@ Window::Window() {
         selectPage(Overview);refreshTrustHUD();if(validationTools)validationTools->hide();if(dpiModel)dpiModel->hide();
         overview->revealValidationTools(aiAssist);
         if(original&&aiDiagnosis){aiDiagnosis->setEvidence(*original);aiAssist->tabs()->setCurrentWidget(aiDiagnosis);}
+
     });
-    aiAssistAction->setObjectName("aiAssistAction");
-    connect(verifyMenu,&QMenu::aboutToShow,this,[this,aiAssistAction]{aiAssistAction->setEnabled(!root.isEmpty()&&!busy);});
     auto canStartIndependent=[this]{return !root.isEmpty()&&!busy&&!stale&&history->isClean()&&
         !document.value("gui")["draft"].toBool()&&!configPanelEditing()&&!pendingCaseInput();};
     auto adjacentCli=[] {return QCoreApplication::applicationDirPath()+"/svut"
@@ -1237,50 +1296,25 @@ Window::Window() {
         ".exe"
 #endif
         ;};
-    auto parameterSweepAction=verifyMenu->addAction("参数矩阵扫描…",this,[this,canStartIndependent,adjacentCli]{
-        if(canStartIndependent())showParameterSweep(this,root,adjacentCli());
+    addTaskAction(verifyMenu,"run.sweep","参数矩阵扫描…","parameterSweepAction",[this,adjacentCli]{
+        showParameterSweep(this,root,adjacentCli());
     });
-    parameterSweepAction->setObjectName("parameterSweepAction");
-    parameterSweepAction->setStatusTip("先预估与确认，再在独立工程目录运行参数组与用例、查看二维结果");
-    connect(verifyMenu,&QMenu::aboutToShow,this,[parameterSweepAction,canStartIndependent]{
-        parameterSweepAction->setEnabled(canStartIndependent());
-    });
-    auto codeCoverageAction=verifyMenu->addAction("RTL 源码覆盖率",this,[this]{
-        if(root.isEmpty()||busy)return;
+    addTaskAction(verifyMenu,"result.rtlcov","RTL 源码覆盖率","codeCoverageAction",[this]{
         selectWorkspaceStage(5);showCoverageSurface(2);
     });
-    codeCoverageAction->setObjectName("codeCoverageAction");
-    codeCoverageAction->setStatusTip("查看实际采集的行、分支、翻转与 FSM 反标；不自动运行");
-    auto scenarioCoverageAction=verifyMenu->addAction("激励漏斗与场景覆盖",this,[this]{
-        if(root.isEmpty()||busy)return;
+    addTaskAction(verifyMenu,"result.scenes","激励漏斗与场景覆盖","scenarioCoverageAction",[this]{
         selectWorkspaceStage(5);showCoverageSurface(0);
     });
-    scenarioCoverageAction->setObjectName("scenarioCoverageAction");
-    auto coverageGapAction=verifyMenu->addAction("缺口定向激励草稿",this,[this]{
-        if(root.isEmpty()||busy)return;
+    addTaskAction(verifyMenu,"result.gap","缺口定向激励草稿","coverageGapAction",[this]{
         selectWorkspaceStage(5);showCoverageSurface(3);
     });
-    coverageGapAction->setObjectName("coverageGapAction");
-    coverageGapAction->setStatusTip("从真实覆盖缺口审阅候选激励；实际重跑命中后才关闭");
-    connect(verifyMenu,&QMenu::aboutToShow,this,[this,coverageGapAction]{coverageGapAction->setEnabled(!root.isEmpty()&&!busy);});
-    connect(verifyMenu,&QMenu::aboutToShow,this,[this,codeCoverageAction,scenarioCoverageAction]{
-        codeCoverageAction->setEnabled(!root.isEmpty()&&!busy);
-        scenarioCoverageAction->setEnabled(!root.isEmpty()&&!busy);
-    });
-    auto coverageMergeAction=verifyMenu->addAction("回归覆盖汇总",this,[this]{
-        if(root.isEmpty()||busy)return;
+    addTaskAction(verifyMenu,"result.merge","回归覆盖汇总","coverageMergeAction",[this]{
         selectWorkspaceStage(5);showCoverageSurface(4);
     });
-    coverageMergeAction->setObjectName("coverageMergeAction");
-    coverageMergeAction->setStatusTip("冻结并核验实际历史任务和参数矩阵；相容配置独立汇总");
-    connect(verifyMenu,&QMenu::aboutToShow,this,[this,coverageMergeAction]{coverageMergeAction->setEnabled(!root.isEmpty()&&!busy);});
-    auto multiclockAction=verifyMenu->addAction("多时钟观察（非 CDC 签核）",this,[this]{
-        if(root.isEmpty()||busy)return;
+    addTaskAction(verifyMenu,"result.clocks","多时钟观察（非 CDC 签核）","multiclockAction",[this]{
         selectWorkspaceStage(5);showCoverageSurface(5);
     });
-    multiclockAction->setObjectName("multiclockAction");
-    connect(verifyMenu,&QMenu::aboutToShow,this,[this,multiclockAction]{multiclockAction->setEnabled(!root.isEmpty()&&!busy);});
-    auto shrinkAction=verifyMenu->addAction("失败序列缩减…",this,[this,canStartIndependent,adjacentCli]{
+    addTaskAction(verifyMenu,"result.shrink","失败序列缩减…","sequenceShrinkAction",[this,canStartIndependent,adjacentCli]{
         if(!canStartIndependent())return;
         const auto bound=root;
         auto owns=std::make_shared<bool>(false);
@@ -1299,24 +1333,62 @@ Window::Window() {
             ++owner->generation;owner->refreshReviewActions();owner->refreshTrustHUD();
             if(!active)owner->updateOverview();
         });
+
     });
-    shrinkAction->setObjectName("sequenceShrinkAction");
-    shrinkAction->setStatusTip("审阅保护片段与运行预算，实际缩减失败序列并保留原始证据");
-    connect(verifyMenu,&QMenu::aboutToShow,this,[shrinkAction,canStartIndependent]{shrinkAction->setEnabled(canStartIndependent());});
-    scenarioAction->setStatusTip("编辑逐拍激励，预览和导出 MEMH 向量");
-    auto sampleAction=verifyMenu->addAction("为所选输入设置采样",this,&Window::sampleSelection);
-    auto stimAction=verifyMenu->addAction("为所选输入配置激励",this,[this,portStimulus]{
-        if (currentPage()==Ports) portStimulus->click();
-        else if (auto batch=findChild<QPushButton*>("batch")) batch->click();
+    addTaskAction(verifyMenu,"input.sample","为所选输入设置采样","inputSampleAction",[this]{sampleSelection();});
+    addTaskAction(verifyMenu,"input.drive","为所选输入配置激励","inputDriveAction",[this]{
+        const auto selected=table->selectionModel()->selectedRows();
+        if(currentPage()==Ports&&selected.size()==1)configurePortStimulus(selected.first().data().toString());
+        else if(auto* batch=findChild<QPushButton*>("batch"))batch->click();
     });
-    connect(verifyMenu,&QMenu::aboutToShow,this,[this,runAction,sampleAction,stimAction,portSample,portStimulus,scenarioAction]{
-        scenarioAction->setEnabled(!busy);
-        runAction->setEnabled(!root.isEmpty());
-        sampleAction->setEnabled(!root.isEmpty() && !busy && currentPage()==Ports && portSample->isEnabled());
-        const bool stimBatch=currentPage()==Stimulus && !root.isEmpty() && !busy &&
-                             !table->selectionModel()->selectedRows().isEmpty();
-        stimAction->setEnabled((!root.isEmpty() && !busy && currentPage()==Ports && portStimulus->isEnabled()) || stimBatch);
-    });
+    connect(verifyMenu,&QMenu::aboutToShow,this,&Window::refreshActionRoutes);
+    auto* modelTabs=validationTools->findChild<QTabWidget*>("validationToolsTabs");
+    if(modelTabs){
+        bindAction("check.fixed",modelTabs,[this]{showModelRoute(0);},false,"验证 / 黄金模型与协议断言 / 定点黄金");
+        bindAction("check.golden",modelTabs,[this]{showModelRoute(1);},false,"验证 / 黄金模型与协议断言 / 离线黄金");
+        bindAction("check.sva",modelTabs,[this]{showModelRoute(2);},false,"验证 / 黄金模型与协议断言 / 协议 / 复位 SVA");
+        bindAction("check.python",modelTabs,[this]{showModelRoute(3);},false,"验证 / 黄金模型与协议断言 / 脚本黄金");
+    }
+    // Lazy run/history widgets are reached through actual existing navigation,
+    // but invocation still requires the eventual concrete control.
+    bindAction("run.quick",nav,[this]{
+        invokeAction("run.open");
+        if(runPage)if(auto* b=runPage->findChild<QPushButton*>("backendQuickToggle");b&&b->isEnabled()&&!b->isChecked())b->click();
+    },false,"导航 / 运行与结果 / 开源轻跑");
+    bindAction("run.source",nav,[this]{
+        invokeAction("run.open");
+        if(runPage)if(auto* b=runPage->findChild<QPushButton*>("draftTrial");b&&b->isEnabled()){
+            if(auto* quick=runPage->findChild<QPushButton*>("backendQuickToggle");quick&&quick->isChecked())quick->click();
+            b->setFocus();
+        }
+    },false,"导航 / 运行与结果 / 草稿试跑");
+    bindAction("result.history",nav,[this]{
+        selectWorkspaceStage(4);
+        if(runHistory)if(auto* tabs=runHistory->findChild<QTabWidget*>("runHistoryTabs"))tabs->setCurrentIndex(3);
+    },false,"导航 / 回归历史 / 失败聚类");
+    bindAction("result.export",nav,[this]{
+        const auto before=taskWorkspace->selection();
+        selectWorkspaceStage(4);
+        const auto after=taskWorkspace->selection();
+        auto* b=runHistory?runHistory->findChild<QPushButton*>("runHistoryExportEvidence"):nullptr;
+        if(b&&b->isEnabled()&&before.value("run")==after.value("run")&&before.value("task")==after.value("task"))b->click();
+        else report("请先选择历史记录与具体用例、种子，再预览证据包。");
+    },false,"导航 / 回归历史 / 导出团队证据包");
+    bindAction("result.first",nav,[this]{
+        const auto context=taskWorkspace->selection();
+        const bool historical=context.value("origin").toString()=="history";
+        if(historical){
+            selectWorkspaceStage(4);
+            if(runHistory)if(auto* tabs=runHistory->findChild<QTabWidget*>("runHistoryTabs"))tabs->setCurrentIndex(0);
+        }else invokeAction("run.open");
+        const auto current=taskWorkspace->selection();
+        if(current.value("run")!=context.value("run")||current.value("task")!=context.value("task"))
+            return report("当前首错身份已变化；请重新选定原任务。");
+        auto* panel=historical?runHistory:runPage;
+        if(panel)if(auto* first=panel->findChild<QPushButton*>("eventTimelineFirst");first&&first->isEnabled())first->click();
+    },false,"导航 / 当前或历史结果 / 首错");
+    if(auto* toggle=taskWorkspace->findChild<QPushButton*>("hotReverifyToggle");toggle)
+        bindAction("result.retest",toggle,[toggle]{if(!toggle->isChecked())toggle->click();},false,"任务工作区 / 热复测");
     viewMenu->addAction("切换导航",fold,&QPushButton::click);
     viewMenu->addAction("切换主题",themeButton,&QPushButton::click);
     viewMenu->addAction("切换行高",railDensity,&QPushButton::click);
@@ -1414,6 +1486,9 @@ Window::Window() {
         if(item&&item->data(Qt::UserRole).toInt()>=0&&width()<1050&&narrowNavOpen&&!narrowKeyboardRail){narrowNavOpen=false;updateLayout();}
         if(taskWorkspace&&workspaceRequest<0&&item&&item->data(Qt::UserRole).toInt()==Regression)
             taskWorkspace->setStage(3,Regression);
+        if(item&&item->data(Qt::UserRole).toInt()>=0&&nav->isVisible()&&QApplication::activeWindow()==this&&
+           !QApplication::activeModalWidget()&&!QApplication::activePopupWidget()&&!QApplication::focusWidget())
+            nav->setFocus(Qt::MouseFocusReason);
     });
     auto findTable=viewMenu->addAction("搜索当前表格",this,[this]{
         const int page=currentPage();
@@ -1472,6 +1547,7 @@ Window::Window() {
     connect(table->selectionModel(),&QItemSelectionModel::selectionChanged,this,&Window::updateActions);
     viewNarrow=width()<1050;
     selectPage(Overview);
+    refreshActionRoutes();
 }
 
 int Window::currentPage() const {
@@ -3639,6 +3715,8 @@ void Window::initEditing(QVBoxLayout* body) {
     caseRunHandler=[this](const QStringList& names,bool regression){dispatchRun(names,regression);};
     auto batch=button("批量设置","batch");
     connect(batch,&QPushButton::clicked,this,[this,batch]{
+        if(const auto reason=actionBlockedReason("input.drive");!reason.isEmpty())
+            return report(reason+"。"+actionNextStep("input.drive"));
         const int page=currentPage();
         if (page!=Ports && page!=Stimulus) return;
         const auto project=root;
@@ -3787,7 +3865,11 @@ void Window::initEditing(QVBoxLayout* body) {
             data=std::move(next);
             dialog.accept();
         });
-        if (dialog.exec()==QDialog::Accepted) change(Stimulus,"stim",data);
+        const auto stamp=actionContextStamp();
+        if(dialog.exec()==QDialog::Accepted){
+            if(stamp==actionContextStamp()&&actionBlockedReason("input.drive").isEmpty())change(Stimulus,"stim",data);
+            else report("约束审阅期间工程、版本或选择已变化；未应用批量修改。");
+        }
     });
 
 
@@ -3851,7 +3933,7 @@ void Window::initEditing(QVBoxLayout* body) {
     shortcut(QKeySequence(Qt::Key_Insert),add);
     shortcut(QKeySequence::Paste,paste);
     shortcut(QKeySequence::Copy,copy);
-    connect(preview,&QPushButton::clicked,this,&Window::requestReview);
+    bindAction("project.review",preview,[this]{requestReview();});
 
     rows->editable=[this](int row,int col) {
         const int page=currentPage(), i=row-offset();
@@ -4164,6 +4246,7 @@ void Window::updateActions() {
             button->setToolTip(allowed?"使用当前选择":"请选择输入信号（不含时钟、复位）");
         }
     }
+    refreshActionRoutes();
     updateOverview();
 }
 
@@ -4587,12 +4670,19 @@ void Window::showShortcutsDialog() {
     dialog.exec();
 }
 
+#include "gui/window_actions.inc"
+
 void Window::openCommandPalette() {
     struct Entry {
         QString label, group, search;
         std::function<void()> run;
+        const ActionRoute* route=nullptr;
     };
     QList<Entry> entries;
+    // Stable task definitions come first in ranking, even in restricted
+    // contexts. No second per-entry lambda can bypass dispatch permissions.
+    for(const auto& route:actionRoutes())
+        entries.push_back({route.label,route.primary,{},{},&route});
     for(int i=0;i<6;++i){
         const auto stage=TaskWorkspace::stageName(i);
         entries.push_back({"工作区 · "+stage,"六阶段工作区","工作区 "+stage,[this,i]{selectWorkspaceStage(i);}});
@@ -4601,18 +4691,18 @@ void Window::openCommandPalette() {
         entries.push_back({"配置覆盖率模式（不启动）","工作区","coverage 覆盖率 配置 模式",[this]{selectWorkspaceStage(5);configureWorkspaceCoverage();}});
     for (const auto [page,heading]:navigationOrder) {
         const auto name=pages.at(page);
+        // Same business action must not appear again as a legacy page
+        // hit under the same old name. Other old page names and navigation
+        // remain searchable for compatibility (UX02 migrates visual nav).
+        if(page==Regression||page==History)continue;
         entries.push_back({name,"页面",(name+" "+pageKey(page)).toCaseFolded(),[this,page]{ selectPage(page); }});
-    }
-    if (!root.isEmpty() && !busy) {
-        entries.push_back({"编辑 rtl/rtl.f（直接保存落盘）","直写文件","rtl.f filelist 编辑 直写 落盘",[this]{ editProjectFileDirect("rtl/rtl.f"); }});
-        entries.push_back({"编辑 sim/Makefile（直接保存落盘）","直写文件","makefile sim 编辑 直写 落盘",[this]{ editProjectFileDirect("sim/Makefile"); }});
     }
     entries.push_back({"快捷键速查","快捷操作","shortcuts help 快捷键 帮助",[this]{ showShortcutsDialog(); }});
     entries.push_back({"切换主题（浅色 / 深色 / 跟随系统）","快捷操作","theme dark light 主题 深色 浅色 系统",[this]{ themeButton->click(); }});
     if (auto* d=findChild<QPushButton*>("density"))
         entries.push_back({"切换表格行高密度","快捷操作","density compact 紧凑 标准 行高",[d]{ d->click(); }});
-    if (preview->isEnabled())
-        entries.push_back({"审阅回写差异  (Ctrl+Enter)","快捷操作","preview review diff 审阅 回写 差异",[this]{ preview->click(); }});
+    entries.push_back({"当前运行页","页面","run",[this]{invokeAction("run.open");}});
+    entries.push_back({"历史记录页","页面","history",[this]{selectPage(History);}});
     if (!root.isEmpty()) {
         const auto selectByName=[this](int page,const QString& target){
             selectPage(page);
@@ -4674,6 +4764,7 @@ void Window::openCommandPalette() {
     input->setPlaceholderText("输入页面、端口、指令、用例或快捷操作…");
     auto* list=new QListWidget(&dialog);
     list->setObjectName("commandPaletteList");
+    list->setWordWrap(true);
     auto* hint=new QLabel("↑↓ 选择   ·   Enter 执行   ·   Esc 关闭",&dialog);
     lay->addWidget(input);
     lay->addWidget(list,1);
@@ -4683,23 +4774,61 @@ void Window::openCommandPalette() {
     auto populate=[&](const QString& q){
         list->clear();
         shown.clear();
-        const auto needle=q.trimmed().toCaseFolded();
-        for (int i=0;i<entries.size();++i) {
-            if (!needle.isEmpty() && !entries[i].search.contains(needle) &&
-                !entries[i].label.toCaseFolded().contains(needle)) continue;
+        const auto needle=normalizedRouteText(q);
+        const auto stamp=actionContextStamp();
+        QList<QPair<int,int>> ranked;
+        for(int i=0;i<entries.size();++i){
+            const auto& entry=entries[i];
+            int rank=-1;
+            if(entry.route)rank=routeMatch(*entry.route,q);
+            else{
+                const auto name=normalizedRouteText(entry.label),words=normalizedRouteText(entry.search);
+                if(needle.isEmpty())rank=2;
+                else if(name==needle)rank=0;
+                else if(name.startsWith(needle)||words.startsWith(needle))rank=1;
+                else if(name.contains(needle)||words.contains(needle))rank=2;
+                // When an action has an exact hit, it wins over old page
+                // shortcuts or a selected object's name.
+                if(rank>=0)rank+=3;
+            }
+            if(rank>=0)ranked.push_back({rank,i});
+        }
+        std::stable_sort(ranked.begin(),ranked.end(),[](const auto& a,const auto& b){return a.first<b.first;});
+        for(const auto& [score,i]:ranked){
+            Q_UNUSED(score);
+            const auto& entry=entries[i];
             shown.push_back(i);
-            auto* item=new QListWidgetItem(entries[i].label+"    ["+entries[i].group+"]",list);
+            const auto id=entry.route?entry.route->id:QString{};
+            const auto reason=entry.route?actionBlockedReason(id):QString{};
+            const auto next=entry.route?actionNextStep(id):QString{};
+            QString text=entry.label+"    ["+entry.group+"]";
+            if(!reason.isEmpty())text+="\n不可用："+reason+"。"+next;
+            auto* item=new QListWidgetItem(text,list);
             item->setData(Qt::UserRole,i);
+            item->setData(Qt::UserRole+1,id);
+            item->setData(Qt::UserRole+2,reason.isEmpty());
+            item->setData(Qt::UserRole+3,reason);
+            item->setData(Qt::UserRole+4,next);
+            item->setData(Qt::UserRole+5,stamp);
+            item->setToolTip(reason.isEmpty()?entry.group:reason+"。"+next);
+            item->setData(Qt::AccessibleDescriptionRole,item->toolTip());
         }
         if (list->count()) list->setCurrentRow(0);
     };
     populate({});
     connect(input,&QLineEdit::textChanged,&dialog,populate);
     int chosen=-1;
+    QByteArray chosenStamp;
     auto runCurrent=[&]{
         auto* item=list->currentItem();
         if (!item) return;
+        if(!item->data(Qt::UserRole+2).toBool()){
+            hint->setText(item->data(Qt::UserRole+3).toString()+"。"+item->data(Qt::UserRole+4).toString());
+            hint->setWordWrap(true);
+            return;
+        }
         chosen=item->data(Qt::UserRole).toInt();
+        chosenStamp=item->data(Qt::UserRole+5).toByteArray();
         dialog.accept(); // do not navigate while the palette is still the modal focus owner
     };
     connect(list,&QListWidget::itemActivated,&dialog,[&](QListWidgetItem*){ runCurrent(); });
@@ -4727,7 +4856,11 @@ void Window::openCommandPalette() {
     input->setFocus();
     const auto result=dialog.exec();
     if(result==QDialog::Accepted&&chosen>=0&&chosen<entries.size()){
-        entries[chosen].run();
+        const auto& entry=entries[chosen];
+        if(entry.route){
+            if(chosenStamp==actionContextStamp())invokeAction(entry.route->id);
+            else report("命令面板显示时的工程或选择已变化；请重新打开并选择当前对象。");
+        }else if(entry.run)entry.run();
     }
     // A palette command may hide the old focused widget. Restore a
     // reachable focus on the actual main window after the modal has

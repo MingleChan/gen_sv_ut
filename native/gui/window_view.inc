@@ -379,7 +379,7 @@ void Window::showTableMenu(const QPoint& pos) {
         const bool allInputs=!selection.isEmpty()&&std::all_of(selection.begin(),selection.end(),
             [&](const auto& r){return eligible.contains(r.data().toString());});
         auto setup=menu->addAction("配置随机激励",findChild<QPushButton*>("portStimulus"),&QPushButton::click);
-        auto sampling=menu->addAction("设置采样条件",this,&Window::sampleSelection);
+        auto sampling=menu->addAction("设置采样条件",this,[this]{invokeAction("input.sample");});
         for (auto a:{setup,sampling}) {
             a->setEnabled(allInputs);
             a->setToolTip(allInputs?"仅应用所选数据或控制输入":"请选择输入信号（不含时钟、复位）");

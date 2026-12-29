@@ -395,13 +395,10 @@ void Window::initProjectMenu(QMenu* fileMenu,QMenu* menu,QMenu* editMenu) {
     });
     auto openAction=fileMenu->addAction("打开工程…",open,&QPushButton::click);
     openAction->setShortcut(QKeySequence::Open);
-    auto create=fileMenu->addAction("从 DUT 新建工程…",this,[this,launch]{
-        if (busy) return report("当前任务仍在运行；请停止并等它结束后新建工程。");
-        launch(generate(this));
-    });
-    create->setObjectName("newProjectAction");
+    auto create=addTaskAction(fileMenu,"project.import","从 DUT 新建工程…","newProjectAction",[this,launch]{launch(generate(this));});
+    connect(fileMenu,&QMenu::aboutToShow,this,&Window::refreshActionRoutes);
     create->setShortcut(QKeySequence::New);
-    connect(overview->createButton,&QPushButton::clicked,create,&QAction::trigger);
+    connect(overview->createButton,&QPushButton::clicked,this,[this]{invokeAction("project.import");});
     auto projects=menu->addMenu("最近工程");
     overview->setRecentMenu(projects,recent(),launch);
     connect(projects,&QMenu::aboutToShow,this,[projects,launch]{

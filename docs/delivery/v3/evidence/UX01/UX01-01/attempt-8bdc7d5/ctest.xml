@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Linux-c++"
+	tests="3"
+	failures="1"
+	disabled="0"
+	skipped="0"
+	hostname="{HOST}"
+	time="34"
+	timestamp="2026-12-30T01:35:35"
+	>
+	<testcase name="action_routes" classname="action_routes" time="0.00682868" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>routes.psv: 28 exact IDs, owners, paths and legacy labels
+exact real legacy mouse labels: 6 unique targets
+structural fixture: 33 rows; 28 frozen planned IDs
+missing primary path: run.open: missing, multiple, or CLI-only primary_path
+duplicate ID: run.open: duplicate task_id; case.scene: missing catalog task
+unbound target: run.open: unbound or mismatched target
+GUI flag with CLI-only path: run.open: GUI task lacks a real non-CLI mouse surface/objectName
+GUI objectName missing: run.open: GUI task lacks a real non-CLI mouse surface/objectName
+palette-only path: run.open: GUI task lacks a real non-CLI mouse surface/objectName
+context-menu-only path: run.open: GUI task lacks a real non-CLI mouse surface/objectName
+nonunique primary path: run.open: missing, multiple, or CLI-only primary_path
+cannot reclassify GUI task: run.open: cannot reclassify a frozen designer task as internal/CLI; run.open: non-GUI task lacks exclusion reason
+route registry structural tests: PASS (no GUI acceptance claim)
+</system-out>
+	</testcase>
+	<testcase name="ux01_action_contract" classname="ux01_action_contract" time="34.1531" status="fail">
+		<failure message="Subprocess aborted"/>
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>{"detail":"real generated CLI process count before=0 after=1","id":"fixture","phase":"process-observer"}
+{"detail":"real generated CLI process count before=1 after=2","id":"fixture","phase":"process-observer"}
+{"detail":"real generated CLI process count before=2 after=3","id":"fixture","phase":"process-observer"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"run.open","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"no-project tree entries=96 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"run.open","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"case.scene","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"check.models","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"no-project tree entries=96 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"check.models","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"check.dpi","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"no-project tree entries=96 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"check.dpi","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"result.assist","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"no-project tree entries=96 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"result.assist","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"run.sweep","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"no-project tree entries=96 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"run.sweep","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"result.rtlcov","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"no-project tree entries=96 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"result.rtlcov","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"result.scenes","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"no-project tree entries=96 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"result.scenes","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"result.gap","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"no-project tree entries=96 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"result.gap","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"result.merge","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"no-project tree entries=96 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"result.merge","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"result.clocks","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"no-project tree entries=96 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"result.clocks","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"result.shrink","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"no-project tree entries=96 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"result.shrink","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"input.sample","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"no-project tree entries=96 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"input.sample","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"input.drive","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"no-project tree entries=96 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"input.drive","phase":"disabled-zero-effect"}
+{"detail":"primary_path / check.dpi: missing, multiple, or CLI-only primary_path","id":"check.dpi","phase":"rejected-mutant"}
+{"detail":"duplicate / run.open: duplicate task_id","id":"run.open","phase":"rejected-mutant"}
+{"detail":"target / run.sweep: unbound or mismatched target","id":"run.sweep","phase":"rejected-mutant"}
+{"detail":"surface / case.scene: GUI task lacks a real non-CLI mouse surface/objectName","id":"case.scene","phase":"rejected-mutant"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"run.open","phase":"ordinary"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"case.scene","phase":"ordinary"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"check.models","phase":"ordinary"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"check.dpi","phase":"ordinary"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.assist","phase":"ordinary"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"run.sweep","phase":"ordinary"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.rtlcov","phase":"ordinary"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.scenes","phase":"ordinary"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.gap","phase":"ordinary"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.merge","phase":"ordinary"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.clocks","phase":"ordinary"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.shrink","phase":"ordinary"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前页未选择适用的输入信号; 打开 DUT 端口，选数据或控制输入（排除时钟、复位、输出）；配置激励也可从激励表选行。","id":"input.sample","phase":"ordinary"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"ordinary tree entries=30 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"input.sample","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前页未选择适用的输入信号; 打开 DUT 端口，选数据或控制输入（排除时钟、复位、输出）；配置激励也可从激励表选行。","id":"input.drive","phase":"ordinary"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"ordinary tree entries=30 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"input.drive","phase":"disabled-zero-effect"}
+shortcut focus true QMainWindow(0x7ffec1515b40) QTableView(0x55bfd684d150, name="workingTable") QTableView(0x55bfd684d150, name="workingTable")
+This plugin does not support propagateSizeHints()
+{"detail":"Ctrl+K from actual clicked port table with output guard","id":"input.sample","phase":"shortcut"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+shortcut focus true QMainWindow(0x7ffec1515b40) QListWidget(0x55bfd605ed40, name="navigation") QListWidget(0x55bfd605ed40, name="navigation")
+This plugin does not support propagateSizeHints()
+{"detail":"actual visible destination identical; no business write or process","id":"run.open","phase":"mouse-palette-parity"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+shortcut focus true QMainWindow(0x7ffec1515b40) QListWidget(0x55bfd605ed40, name="navigation") QListWidget(0x55bfd605ed40, name="navigation")
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"actual visible destination identical; no business write or process","id":"case.scene","phase":"mouse-palette-parity"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+shortcut focus true QMainWindow(0x7ffec1515b40) QListWidget(0x55bfd605ed40, name="navigation") QListWidget(0x55bfd605ed40, name="navigation")
+This plugin does not support propagateSizeHints()
+{"detail":"actual visible destination identical; no business write or process","id":"check.models","phase":"mouse-palette-parity"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+shortcut focus true QMainWindow(0x7ffec1515b40) QListWidget(0x55bfd605ed40, name="navigation") QListWidget(0x55bfd605ed40, name="navigation")
+This plugin does not support propagateSizeHints()
+{"detail":"actual visible destination identical; no business write or process","id":"check.dpi","phase":"mouse-palette-parity"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+shortcut focus true QMainWindow(0x7ffec1515b40) QListWidget(0x55bfd605ed40, name="navigation") QListWidget(0x55bfd605ed40, name="navigation")
+This plugin does not support propagateSizeHints()
+{"detail":"actual visible destination identical; no business write or process","id":"result.assist","phase":"mouse-palette-parity"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+shortcut focus true QMainWindow(0x7ffec1515b40) QListWidget(0x55bfd605ed40, name="navigation") QListWidget(0x55bfd605ed40, name="navigation")
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+{"detail":"actual visible destination identical; no business write or process","id":"run.sweep","phase":"mouse-palette-parity"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+shortcut focus true QMainWindow(0x7ffec1515b40) QListWidget(0x55bfd605ed40, name="navigation") QListWidget(0x55bfd605ed40, name="navigation")
+This plugin does not support propagateSizeHints()
+{"detail":"actual visible destination identical; no business write or process","id":"result.rtlcov","phase":"mouse-palette-parity"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+shortcut focus true QMainWindow(0x7ffec1515b40) QListWidget(0x55bfd605ed40, name="navigation") QListWidget(0x55bfd605ed40, name="navigation")
+This plugin does not support propagateSizeHints()
+{"detail":"actual visible destination identical; no business write or process","id":"result.scenes","phase":"mouse-palette-parity"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+shortcut focus true QMainWindow(0x7ffec1515b40) QListWidget(0x55bfd605ed40, name="navigation") QListWidget(0x55bfd605ed40, name="navigation")
+This plugin does not support propagateSizeHints()
+{"detail":"actual visible destination identical; no business write or process","id":"result.gap","phase":"mouse-palette-parity"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+shortcut focus true QMainWindow(0x7ffec1515b40) QListWidget(0x55bfd605ed40, name="navigation") QListWidget(0x55bfd605ed40, name="navigation")
+This plugin does not support propagateSizeHints()
+{"detail":"actual visible destination identical; no business write or process","id":"result.merge","phase":"mouse-palette-parity"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+shortcut focus true QMainWindow(0x7ffec1515b40) QListWidget(0x55bfd605ed40, name="navigation") QListWidget(0x55bfd605ed40, name="navigation")
+This plugin does not support propagateSizeHints()
+{"detail":"actual visible destination identical; no business write or process","id":"result.clocks","phase":"mouse-palette-parity"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+shortcut focus true QMainWindow(0x7ffec1515b40) QListWidget(0x55bfd605ed40, name="navigation") QListWidget(0x55bfd605ed40, name="navigation")
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"actual visible destination identical; no business write or process","id":"result.shrink","phase":"mouse-palette-parity"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+shortcut focus true QMainWindow(0x7ffec1515b40) QTableView(0x55bfd684d150, name="workingTable") QTableView(0x55bfd684d150, name="workingTable")
+This plugin does not support propagateSizeHints()
+{"detail":"actual visible destination identical; no business write or process","id":"input.sample","phase":"mouse-palette-parity"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+shortcut focus true QMainWindow(0x7ffec1515b40) QTableView(0x55bfd684d150, name="workingTable") QTableView(0x55bfd684d150, name="workingTable")
+This plugin does not support propagateSizeHints()
+{"detail":"actual visible destination identical; no business write or process","id":"input.drive","phase":"mouse-palette-parity"}
+{"detail":"Ctrl+J actual destination","id":"run.open","phase":"shortcut"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"real direct editor opened; Esc cancels; unchanged project / zero process","id":"project.filelist","phase":"write-protection"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"real direct editor opened; Esc cancels; unchanged project / zero process","id":"project.makefile","phase":"write-protection"}
+This plugin does not support propagateSizeHints()
+{"detail":"neither execution button enabled; no process","id":"check.python","phase":"approval-preserved"}
+This plugin does not support propagateSizeHints()
+{"detail":"no approved request; send disabled; zero process","id":"result.assist","phase":"approval-preserved"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"detail":"no backup: real recovery action disabled; direct restore rejected; existing review regression separately required","id":"project.restore","phase":"approval-preserved"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"run.open","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"case.scene","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"check.models","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"check.dpi","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.assist","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"run.sweep","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.rtlcov","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.scenes","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.gap","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.merge","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.clocks","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.shrink","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前页未选择适用的输入信号; 打开 DUT 端口，选数据或控制输入（排除时钟、复位、输出）；配置激励也可从激励表选行。","id":"input.sample","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"historical-failure tree entries=33 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"input.sample","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前页未选择适用的输入信号; 打开 DUT 端口，选数据或控制输入（排除时钟、复位、输出）；配置激励也可从激励表选行。","id":"input.drive","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"historical-failure tree entries=33 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"input.drive","phase":"disabled-zero-effect"}
+{"detail":"frozen synthetic UI failure; not formal simulator evidence","id":"failure","phase":"fixture"}
+This plugin does not support propagateSizeHints()
+{"detail":"real panel opened; export not enabled before preview","id":"result.export","phase":"approval-preserved"}
+UX01 independent line 402: QTest::qWaitFor([&amp;]{return window.loading()&amp;&amp;QFileInfo::exists(started);},15000)&amp;&amp;launches.load()&gt;n
+</system-out>
+	</testcase>
+	<testcase name="test_inventory_contract" classname="test_inventory_contract" time="0.0206485" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>test_inventory_contract: 157 registered, 46 omitted with reasons, 5 coverage-mode entries; 0 unexplained gaps across 197 CMake tests
+</system-out>
+	</testcase>
+</testsuite>

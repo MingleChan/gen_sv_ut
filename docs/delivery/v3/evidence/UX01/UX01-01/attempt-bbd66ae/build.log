@@ -1,0 +1,11 @@
+[0/2] Re-checking globbed directories...
+[1/6] Building CXX object CMakeFiles/ux01_action_contract_test.dir/native/tests/ux01_action_contract.cpp.o
+[2/6] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/window.cpp.o
+{SOURCE}/native/gui/window.cpp: In lambda function:
+{SOURCE}/native/gui/window.cpp:2089:18: warning: missing initializer for member ‘svut::desktop::HistoryIntent::hotExpected’ [-Wmissing-field-initializers]
+ 2089 |             stage({request.runId,request.transactions,selectedPair(),e->source,action==exact});
+      |             ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp:2089:18: warning: missing initializer for member ‘svut::desktop::HistoryIntent::hotKey’ [-Wmissing-field-initializers]
+[3/6] Linking CXX static library libsvut_desktop.a
+[4/6] Linking CXX executable svut-studio
+[5/6] Linking CXX executable ux01_action_contract_test

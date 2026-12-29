@@ -1,0 +1,10 @@
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+opened true QMenu(0x563884af1240, name="verifyMenu") QPushButton(0x563884a845f0, name="workspaceStage0")
+ev QEvent::ShortcutOverride QMenu(0x563884af1240, name = "verifyMenu") "verifyMenu"
+after Escape false QWidget(0x0) QWidget(0x0) active QMenu(0x563884af1240, name="verifyMenu")
+chosen focus QMainWindow(0x7fff0184e580) "" true menubar false QAction(0x0) false
+ev QEvent::ShortcutOverride QMainWindow(0x7fff0184e580) ""
+ev QEvent::ShortcutOverride QMainWindow(0x7fff0184e580) ""
+timer QWidget(0x0) QWidget(0x0)
+after attempt QWidget(0x0) QMenuBar(0x563884ac4080, name="studioMenu") QAction(0x0) false

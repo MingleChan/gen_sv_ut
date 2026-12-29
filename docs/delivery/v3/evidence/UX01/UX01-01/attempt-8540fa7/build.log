@@ -1,0 +1,7 @@
+[0/2] Re-checking globbed directories...
+[1/3] Building CXX object CMakeFiles/ux01_action_contract_test.dir/native/tests/ux01_action_contract.cpp.o
+{SOURCE}/native/tests/ux01_action_contract.cpp: In function ‘void {anonymous}::setHistory(const QString&)’:
+{SOURCE}/native/tests/ux01_action_contract.cpp:148:94: warning: missing initializer for member ‘svut::desktop::RunTask::judgment’ [-Wmissing-field-initializers]
+  148 |     r.pairs={{r.testcase,seed}};e.summary.tasks={{{r.testcase,seed},TaskState::Failed,true,4}};
+      |                                                                                              ^
+[2/3] Linking CXX executable ux01_action_contract_test

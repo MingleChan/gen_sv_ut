@@ -1,0 +1,3 @@
+fa2d4a3c766506b5b506a94591f740c76cb81f93
+da825653a8e9bf932f5945e21c192a7558e4d1d0
+test(v3): use a real custom-make busy fixture and report any launch guard reason

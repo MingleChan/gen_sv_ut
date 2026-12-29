@@ -1,0 +1,29 @@
+run.open	运行与结果	1	运行与结果    [页面]	miss
+run.open	运行 › 任务	0	(absent)	miss
+case.scene	场景编辑器…	0	(absent)	miss
+case.scene	用例与检查 › 激励 › 场景	0	(absent)	miss
+check.models	黄金模型与协议断言…	0	(absent)	miss
+check.models	用例与检查 › 期望 › 更多方式	0	(absent)	miss
+check.dpi	C/C++ 参考模型 (DPI)…	0	(absent)	miss
+check.dpi	用例与检查 › 期望 › C/C++	0	(absent)	miss
+result.assist	AI 辅助分析 · 默认离线…	0	(absent)	miss
+result.assist	结果 › 更多 › 辅助分析	0	(absent)	miss
+run.sweep	参数矩阵扫描…	0	(absent)	miss
+run.sweep	运行 › 批量 › 参数扫描	0	(absent)	miss
+result.rtlcov	RTL 源码覆盖率	0	(absent)	miss
+result.rtlcov	结果 › 覆盖 › 源码	0	(absent)	miss
+result.scenes	激励漏斗与场景覆盖	0	(absent)	miss
+result.scenes	结果 › 覆盖 › 场景	0	(absent)	miss
+result.gap	缺口定向激励草稿	0	(absent)	miss
+result.gap	结果 › 覆盖 › 生成草稿	0	(absent)	miss
+result.merge	回归覆盖汇总	0	(absent)	miss
+result.merge	结果 › 覆盖 › 汇总	0	(absent)	miss
+result.clocks	多时钟观察（非 CDC 签核）	0	(absent)	miss
+result.clocks	结果 › 波形 › 多时钟	0	(absent)	miss
+result.shrink	失败序列缩减…	0	(absent)	miss
+result.shrink	结果 › 失败 › 缩减	0	(absent)	miss
+input.sample	为所选输入设置采样	0	(absent)	miss
+input.sample	工程 › 端口 › 设置采样	0	(absent)	miss
+input.drive	为所选输入配置激励	0	(absent)	miss
+input.drive	用例与检查 › 激励 › 配置输入	0	(absent)	miss
+queries=28 misses=28

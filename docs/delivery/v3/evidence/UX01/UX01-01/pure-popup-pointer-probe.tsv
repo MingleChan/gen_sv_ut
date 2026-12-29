@@ -1,0 +1,15 @@
+meta	Qt	6.8.2	QPA	offscreen	window	1600x930
+menu-item	no-project	1	运行与结果	runOpenAction	disabled	Ctrl+J
+menu-item	no-project	2	场景编辑器…	scenarioEditor	enabled	
+menu-item	no-project	3	黄金模型与协议断言…	validationToolsAction	disabled	
+menu-item	no-project	4	C/C++ 参考模型 (DPI)…	dpiModelAction	disabled	
+menu-item	no-project	5	AI 辅助分析 · 默认离线…	aiAssistAction	disabled	
+menu-item	no-project	6	参数矩阵扫描…	parameterSweepAction	disabled	
+menu-item	no-project	7	RTL 源码覆盖率	codeCoverageAction	disabled	
+menu-item	no-project	8	激励漏斗与场景覆盖	scenarioCoverageAction	disabled	
+menu-item	no-project	9	缺口定向激励草稿	coverageGapAction	disabled	
+menu-item	no-project	10	回归覆盖汇总	coverageMergeAction	disabled	
+menu-item	no-project	11	多时钟观察（非 CDC 签核）	multiclockAction	disabled	
+menu-item	no-project	12	失败序列缩减…	sequenceShrinkAction	disabled	
+menu-item	no-project	13	为所选输入设置采样	inputSampleAction	disabled	
+menu-item	no-project	14	为所选输入配置激励	inputDriveAction	disabled	

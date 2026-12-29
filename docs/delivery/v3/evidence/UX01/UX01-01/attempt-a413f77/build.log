@@ -1,0 +1,17 @@
+[0/2] Re-checking globbed directories...
+[1/8] Building CXX object CMakeFiles/action_routes_test.dir/native/tests/action_routes.cpp.o
+[2/8] Linking CXX executable action_routes_test
+[3/8] Building CXX object CMakeFiles/ux01_action_contract_test.dir/native/tests/ux01_action_contract.cpp.o
+{SOURCE}/native/tests/ux01_action_contract.cpp: In function ‘void {anonymous}::setHistory(const QString&)’:
+{SOURCE}/native/tests/ux01_action_contract.cpp:150:94: warning: missing initializer for member ‘svut::desktop::RunTask::judgment’ [-Wmissing-field-initializers]
+  150 |     r.pairs={{r.testcase,seed}};e.summary.tasks={{{r.testcase,seed},TaskState::Failed,true,4}};
+      |                                                                                              ^
+[4/8] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/window.cpp.o
+{SOURCE}/native/gui/window.cpp: In lambda function:
+{SOURCE}/native/gui/window.cpp:2076:18: warning: missing initializer for member ‘svut::desktop::HistoryIntent::hotExpected’ [-Wmissing-field-initializers]
+ 2076 |             stage({request.runId,request.transactions,selectedPair(),e->source,action==exact});
+      |             ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp:2076:18: warning: missing initializer for member ‘svut::desktop::HistoryIntent::hotKey’ [-Wmissing-field-initializers]
+[5/8] Linking CXX static library libsvut_desktop.a
+[6/8] Linking CXX executable svut-studio
+[7/8] Linking CXX executable ux01_action_contract_test

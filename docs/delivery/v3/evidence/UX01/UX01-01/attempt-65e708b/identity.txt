@@ -1,0 +1,3 @@
+65e708bdc03ace0b53b8fc7562162ba543b02035
+9ec976e90c1dba0e645bd0a86ce798f19dd5c860
+restore Studio activation on real mouse input when its closed popup owns keyboard focus

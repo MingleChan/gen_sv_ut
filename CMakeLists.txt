@@ -889,6 +889,27 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
         add_test(NAME event_values_ui COMMAND event_values_ui_test
             "${PROJECT_SOURCE_DIR}/native/tests/fixtures/event_v2/tagged_replay.txt")
         set_tests_properties(event_values_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+        add_executable(action_routes_test native/tests/action_routes.cpp)
+        target_include_directories(action_routes_test PRIVATE native)
+        target_link_libraries(action_routes_test PRIVATE Qt6::Core)
+        add_test(NAME action_routes COMMAND action_routes_test "${PROJECT_SOURCE_DIR}/docs/delivery/v3/routes.psv")
+        set_tests_properties(action_routes PROPERTIES TIMEOUT 30)
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+            add_executable(ux01_action_contract_test native/tests/ux01_action_contract.cpp)
+            target_link_libraries(ux01_action_contract_test PRIVATE svut_desktop Qt6::Test)
+            target_compile_definitions(ux01_action_contract_test PRIVATE SVUT_UX01_PROCESS_WRAP=1)
+            target_link_options(ux01_action_contract_test PRIVATE
+                -Wl,--wrap=_ZN8QProcess5startE6QFlagsIN13QIODeviceBase12OpenModeFlagEE
+                -Wl,--wrap=_ZN8QProcess5startERK7QStringRK5QListIS0_E6QFlagsIN13QIODeviceBase12OpenModeFlagEE
+                -Wl,--wrap=_ZN8QProcess13startDetachedEPx
+                -Wl,--wrap=_ZN8QProcess13startDetachedERK7QStringRK5QListIS0_ES2_Px
+                -Wl,--wrap=fork -Wl,--wrap=execv -Wl,--wrap=execve
+                -Wl,--wrap=posix_spawn -Wl,--wrap=posix_spawnp)
+            add_dependencies(ux01_action_contract_test svut)
+            add_test(NAME ux01_action_contract COMMAND ux01_action_contract_test "$<TARGET_FILE:svut>"
+                "${PROJECT_SOURCE_DIR}/examples/increment.sv" "${PROJECT_SOURCE_DIR}/docs/delivery/v3/routes.psv")
+            set_tests_properties(ux01_action_contract PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180)
+        endif()
         add_executable(task_workspace_ui_test native/tests/task_workspace_ui.cpp)
         target_link_libraries(task_workspace_ui_test PRIVATE svut_desktop Qt6::Test)
         add_dependencies(task_workspace_ui_test svut)

@@ -3,6 +3,7 @@
 #include <memory>
 #include <functional>
 #include <QJsonObject>
+#include <QJsonArray>
 #include <QPointer>
 #include <QModelIndex>
 #include <QHash>
@@ -77,7 +78,27 @@ public:
     QString project() const { return root; }
     // A copy for read-only UI verification, never for writing registrations.
     QJsonObject observedCaseIdentities() const { return caseIdentities; }
+    // Runtime route inventory: data describes actual mounted dispatcher
+    // targets, not a static promise that the corresponding AC has passed.
+    QJsonArray actionInventory() const;
+    QSet<QString> actionTargets() const;
+    bool invokeAction(const QString& id);
 private:
+    struct ActionBinding {
+        QPointer<QObject> surface;
+        QString mousePath;
+        std::function<void()> dispatch;
+    };
+    QHash<QString,ActionBinding> actionBindings;
+    void bindAction(const QString& id,QObject* surface,std::function<void()> dispatch,
+                    bool wireControl=true,const QString& mousePath={});
+    QAction* addTaskAction(QMenu*,const QString& id,const QString& oldLabel,const QString& objectName,
+                           std::function<void()> dispatch);
+    QString actionBlockedReason(const QString& id) const;
+    QString actionNextStep(const QString& id) const;
+    QByteArray actionContextStamp() const;
+    void refreshActionRoutes();
+    void showModelRoute(int tab=-1);
     void closeEvent(QCloseEvent* event) override;
     bool discardChanges(std::function<void()> saved);
     void perform(Operation operation,const QString& dir,std::shared_ptr<Pending> pending={},

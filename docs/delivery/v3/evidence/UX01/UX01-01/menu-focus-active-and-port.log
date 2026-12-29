@@ -1,0 +1,13 @@
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+after Return page 4 menuvisible false popup QWidget(0x0) focus QWidget(0x0) active QMenu(0x55b4a97b78e0, name="verifyMenu")
+after nav Overview page 5 menuvisible false popup QWidget(0x0) focus QWidget(0x0) active QMenu(0x55b4a97b78e0, name="verifyMenu")
+chosen focus QMainWindow(0x7fffed44f150) ""
+timer QWidget(0x0)
+after key page 5 menuvisible false popup QWidget(0x0) focus QListWidget(0x55b4a97bdf10, name="navigation") active QMainWindow(0x7fffed44f150)
+after selected output page 0 menuvisible false popup QWidget(0x0) focus QTableView(0x55b4a9fc0160, name="workingTable") active QMainWindow(0x7fffed44f150)
+chosen focus QTableView(0x55b4a9fc0160, name="workingTable") "workingTable"
+ev QEvent::Shortcut QShortcut(0x55b4a978a960) ""
+This plugin does not support propagateSizeHints()
+timer QDialog(0x7fffed44e870, name="commandPalette")
+after key page 0 menuvisible false popup QWidget(0x0) focus QTableView(0x55b4a9fc0160, name="workingTable") active QMainWindow(0x7fffed44f150)

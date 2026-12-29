@@ -1,0 +1,170 @@
+{"detail":"historical and busy partial run; never fulfills UX01 gate","id":"UX01","phase":"diagnostic-only"}
+{"detail":"real generated CLI process count before=0 after=1","id":"fixture","phase":"process-observer"}
+{"detail":"real generated CLI process count before=1 after=2","id":"fixture","phase":"process-observer"}
+{"detail":"real generated CLI process count before=2 after=3","id":"fixture","phase":"process-observer"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"run.open","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"case.scene","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"check.models","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"check.dpi","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.assist","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"run.sweep","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.rtlcov","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.scenes","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.gap","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.merge","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.clocks","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.shrink","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前页未选择适用的输入信号; 打开 DUT 端口，选数据或控制输入（排除时钟、复位、输出）；配置激励也可从激励表选行。","id":"input.sample","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"historical-failure tree entries=33 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"input.sample","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前页未选择适用的输入信号; 打开 DUT 端口，选数据或控制输入（排除时钟、复位、输出）；配置激励也可从激励表选行。","id":"input.drive","phase":"historical-failure"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"historical-failure tree entries=33 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"input.drive","phase":"disabled-zero-effect"}
+{"detail":"frozen synthetic UI failure; not formal simulator evidence","id":"failure","phase":"fixture"}
+This plugin does not support propagateSizeHints()
+{"detail":"real panel opened; export not enabled before preview","id":"result.export","phase":"approval-preserved"}
+{"detail":"real blocked make entered; wrapped attempts before=3 after=4","id":"busy","phase":"process-observer"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"run.open","phase":"busy"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"case.scene","phase":"busy"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"case.scene","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"check.models","phase":"busy"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"check.models","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"check.dpi","phase":"busy"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"check.dpi","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"result.assist","phase":"busy"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"result.assist","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"run.sweep","phase":"busy"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"run.sweep","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"result.rtlcov","phase":"busy"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"result.rtlcov","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"result.scenes","phase":"busy"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"result.scenes","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"result.gap","phase":"busy"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"result.gap","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"result.merge","phase":"busy"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"result.merge","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"result.clocks","phase":"busy"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"result.clocks","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"result.shrink","phase":"busy"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"result.shrink","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"input.sample","phase":"busy"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"input.sample","phase":"disabled-zero-effect"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"input.drive","phase":"busy"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"input.drive","phase":"disabled-zero-effect"}
+{"detail":"actual Qt routes and wrapped svut process attempts. Controlled busy/failure contexts are not real qualification; no external call, no X11/native trial.","id":"UX01","phase":"boundary"}

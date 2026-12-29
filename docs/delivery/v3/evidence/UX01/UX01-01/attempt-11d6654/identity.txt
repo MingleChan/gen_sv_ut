@@ -1,0 +1,3 @@
+11d6654e9487c0af94e3bfc0ff6c9ff1665e1ac2
+c0b45063232d3171ff614945b52aca42a62c497d
+test(v3): await actual palette and deliver shortcuts to focused visible control

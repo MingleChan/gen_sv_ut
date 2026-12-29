@@ -425,6 +425,7 @@ void Window::invalidateReview(const QString& reason) {
 }
 
 void Window::refreshReviewActions() {
+    refreshActionRoutes();
     if (!reviewPane) return;
     const auto current=reviewSession.state;
     const QString pending=(current==ReviewState::Ready || current==ReviewState::Preparing ||
