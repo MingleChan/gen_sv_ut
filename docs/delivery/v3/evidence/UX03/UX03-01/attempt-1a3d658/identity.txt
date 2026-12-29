@@ -1,0 +1,3 @@
+1a3d65814c2ff60901519e804f9af23c60407eef
+acbce5761d555cb6d678b89b3cc808ddc5091e6a
+test(v3): retain actual first UX03 compile failure before Qt array fix

@@ -1,3 +1,4 @@
+#include "ux03_blueprint_cancel.hpp"
 #include "gui/blueprint_panel.hpp"
 #include "gui/window.hpp"
 #include <QApplication>
@@ -28,7 +29,7 @@ int main(int argc,char** argv){
     window.setGeometry(QGuiApplication::primaryScreen()->availableGeometry());window.show();
     CHECK(QTest::qWaitFor([&]{return !window.loading()&&window.project().isEmpty();},5000));
     auto* panel=static_cast<svut::desktop::BlueprintPanel*>(window.findChild<QWidget*>("blueprintPanel"));
-    CHECK(panel&&panel->isVisible());panel->setTools(argv[1],argv[2]);
+    CHECK(panel&&!panel->isVisible());panel->setTools(argv[1],argv[2]);
     auto choice=panel->findChild<QComboBox*>("blueprintChoice"),variant=panel->findChild<QComboBox*>("blueprintVariant");
     auto dest=panel->findChild<QLineEdit*>("blueprintDestination");auto evidence=panel->findChild<QPlainTextEdit*>("blueprintResult");
     CHECK(choice&&variant&&dest&&evidence);
@@ -50,6 +51,18 @@ int main(int argc,char** argv){
             (actual==w||w->isAncestorOf(actual)));
         QTest::mouseClick(w,Qt::LeftButton,Qt::NoModifier,point);
     };
+    // "Experience example" is navigation into the single Blueprint task,
+    // not one of the three generate/review/run business actions. Exercise
+    // the actual visible step in both directions before using the wizard.
+    auto* examples=window.findChild<QPushButton*>("overviewExamples");
+    CHECK(examples&&examples->isVisible()&&examples->isEnabled());mouse(examples);
+    CHECK(QTest::qWaitFor([&]{return panel->isVisible()&&!examples->isVisible();},3000));
+    auto* back=window.findChild<QPushButton*>("overviewBackToStart");
+    CHECK(back&&back->isVisible());mouse(back);
+    CHECK(QTest::qWaitFor([&]{return examples->isVisible()&&!panel->isVisible()&&window.project().isEmpty();},3000));
+    mouse(examples);CHECK(QTest::qWaitFor([&]{return panel->isVisible()&&!examples->isVisible();},3000));
+    qInfo()<<"U05 example entry and return are actual navigation, no project generated";
+    CHECK(ux03BlueprintDiscardsRealResult(*panel,tmp.filePath("canceled-normal-alu")));
     auto choose=[&](QComboBox* box,int pos){
         // A real popup is a separate window. Sending Home/End/Enter to the
         // hidden combo under it can leave that popup covering the next step.
@@ -88,7 +101,7 @@ int main(int argc,char** argv){
     const auto shot=qEnvironmentVariable("SVUT_BLUEPRINT_UI_SHOT");
     QString lastRoot;
     for(int i=0;i<ids.size();++i)for(int fault=0;fault<2;++fault){
-        // Real mounted Overview, actual item click; both variants for each
+        // Real example task opened from Overview, actual item click; both variants for each
         // of the five physical Icarus profiles, no handler invocation.
         choose(choice,i);choose(variant,fault);
         CHECK(choice->currentData().toString()==ids[i]);

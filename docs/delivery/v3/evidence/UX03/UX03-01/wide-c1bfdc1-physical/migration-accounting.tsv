@@ -1,0 +1,29 @@
+source	target	CTest name	status	cohort
+native/tests/auxiliary_studio.cpp	auxiliary_studio_test	auxiliary_studio	registered	other/manual
+native/tests/blueprint_ui.cpp	blueprint_early_ui_test	blueprint_early_ui	registered	other/manual
+native/tests/desktop.cpp	desktop_test	desktop	registered	other/manual
+native/tests/desktop.cpp	desktop_test	rm_identity	registered	other/manual
+native/tests/hot_diagnostic_cap.cpp	hot_diagnostic_cap_test	hot_diagnostic_cap	registered	other/manual
+native/tests/hot_reverify.cpp	hot_reverify_test	hot_reverify	registered	other/manual
+native/tests/layout.cpp	layout_test	studio_layout	registered	other/manual
+native/tests/layout.cpp	layout_test	timing_focus	registered	other/manual
+native/tests/p08_studio.cpp	p08_studio_test	p08_studio_untagged	registered	other/manual
+native/tests/p08_studio.cpp	p08_studio_test	p08_studio_tagged	registered	other/manual
+native/tests/project_tools.cpp	project_tools_test	project_tools	registered	other/manual
+native/tests/project_tools_canonical.cpp	project_tools_canonical_test	project_tools_canonical	registered	other/manual
+native/tests/run_primary_budget.cpp	run_primary_budget_test	run_primary_budget	registered	other/manual
+native/tests/s12_studio_ui.cpp	s12_studio_ui_test	s12_studio_ui	registered	other/manual
+native/tests/simulation_gui.cpp	simulation_gui_test	simulation_gui	registered	other/manual
+native/tests/simulation_launch.cpp	simulation_launch_test	simulation_launch	registered	other/manual
+native/tests/simulation_replay.cpp	simulation_replay_test	simulation_replay	registered	other/manual
+native/tests/simulation_replay.cpp	simulation_replay_test	failure_diagnosis	registered	other/manual
+native/tests/simulation_reuse.cpp	simulation_reuse_test	simulation_reuse	registered	other/manual
+native/tests/triage_ui.cpp	triage_studio_test	triage_studio_sparse	registered via CMake foreach	other/manual
+native/tests/triage_ui.cpp	triage_studio_test	triage_studio_large	registered via CMake foreach	other/manual
+native/tests/trust_hud.cpp	trust_hud_test	trust_hud	registered	other/manual
+native/tests/ux03_acceptance_fixture.hpp	shared test header	N/A	included by linked tests	other/manual
+native/tests/ux03_blueprint_cancel.hpp	shared test header	N/A	included by linked tests	other/manual
+native/tests/ux03_overview_contract.cpp	ux03_overview_contract_test	ux03_overview_contract	registered	other/manual
+native/tests/ux03_visible_paths.hpp	shared test header	N/A	included by linked tests	other/manual
+native/tests/v21_workflows.cpp	v21_workflows	manual	unregistered V2.1 probe, separately verified	other/manual
+native/tests/view_state.cpp	view_state_test	view_state	registered	other/manual

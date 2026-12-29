@@ -23,14 +23,20 @@ string utf(const QString& s){return s.toUtf8().toStdString();}
 std::filesystem::path fs(const QString& s){return sv::path_from_utf8(utf(s));}
 bool digest(const QString& s){return QRegularExpression("\\A[0-9a-f]{64}\\z").match(s).hasMatch();}
 bool badPair(const RunPair& p){return p.first.isEmpty()||p.second.isEmpty()||p.first=="all";}
-bool legalFailure(const RunHistoryEntry& e,const RunPair& p) {
-    if(badPair(p)||!e.source.usable()||e.summary.request.transactions.isEmpty()||
-       e.summary.request.runId.isEmpty()||!trust::valid_run(e.trustIdentity,utf(e.summary.request.runId)))return false;
-    return std::any_of(e.summary.tasks.cbegin(),e.summary.tasks.cend(),[&](const RunTask& t){
-        return p==t.pair&&t.judgment&&t.judgment->audit=="FAIL"&&t.judgment->context.qualification=="FULL"&&
-               !t.judgment->context.smoke&&t.judgment->context.reasons.empty();
-    });
 }
+QString hotFailureQualification(const RunHistoryEntry& e,const RunPair& p) {
+    if(badPair(p)||!e.source.usable()||e.summary.request.transactions.isEmpty()||
+       e.summary.request.runId.isEmpty()||!trust::valid_run(e.trustIdentity,utf(e.summary.request.runId)))return {};
+    const auto task=std::find_if(e.summary.tasks.cbegin(),e.summary.tasks.cend(),[&](const auto& t){return t.pair==p;});
+    if(task==e.summary.tasks.cend()||task->state!=TaskState::Failed||!task->judgment)return {};
+    const auto& j=*task->judgment;
+    // LIMITED with a physically captured functional FAIL remains a useful
+    // diagnostic parent. Never admit smoke, unknown/error, stale, or a
+    // record without actual successful execution. The launcher separately
+    // verifies exact raw evidence and caps the child qualification.
+    if(j.audit!="FAIL"||j.context.execution!=judge::Execution::Success||j.context.smoke||
+       !j.context.reasons.empty()||(j.context.qualification!="FULL"&&j.context.qualification!="LIMITED"))return {};
+    return qt(j.context.qualification);
 }
 HotInputs captureHotInputs(const QString& root,const QString& profile) {
     HotInputs out;
@@ -159,8 +165,16 @@ HotEvidence inspectHotEvidence(const QString& root,const RunHistoryEntry& entry,
                 utf(entry.summary.request.runId),&verifiedDigest);
             if(verifiedDigest!=decoded.digest)throw std::runtime_error("原始回归任务侧车凭据未核验");
         }
-        if(fromLog.audit!=j.audit||fromLog.status()!=j.status())
+        if(fromLog.audit!=j.audit||fromLog.status()!=j.status()||
+           fromLog.context.execution!=j.context.execution||fromLog.context.qualification!=j.context.qualification||
+           fromLog.context.smoke!=j.context.smoke||fromLog.context.reasons!=j.context.reasons)
             throw std::runtime_error("原始日志与归档判定不一致");
+        if(j.audit=="FAIL"&&j.context.qualification=="LIMITED"){
+            const auto measured=[](const auto& f){return f.required>0&&f.checked>0;};
+            if(!std::any_of(decoded.audit.fields.cbegin(),decoded.audit.fields.cend(),measured)&&
+               !std::any_of(decoded.audit.obligations.cbegin(),decoded.audit.obligations.cend(),measured))
+                throw std::runtime_error("LIMITED 诊断失败没有实际执行的独立比较；不可作为热复测父，请普通重跑。");
+        }
         out.valid=true;out.failed=j.audit=="FAIL";out.complete=j.audit=="COMPLETE";
         out.summary=qt(j.audit)+" · "+qt(judge::execution_key(j.context.execution))+" · "+qt(j.context.qualification);
         if(!j.context.reasons.empty())out.summary+=" · STALE";
@@ -193,6 +207,7 @@ struct HotReverify::Data {
     QElapsedTimer candidateSince,scanSince,evidenceSince;
     quint64 epoch=0;
     bool blocked=false,busy=false,checking=false,dirty=true,launching=false,changedDuring=false,initializing=true;
+    bool regionVisible=true;
 };
 HotReverify::HotReverify(QWidget* owner,Launch launch,std::function<void()> review)
     : QWidget(owner),d(std::make_unique<Data>()) {
@@ -226,7 +241,7 @@ HotReverify::HotReverify(QWidget* owner,Launch launch,std::function<void()> revi
     d->copyImpact=new QPushButton("复制 I04 影响索引",this);d->copyImpact->setObjectName("hotImpactCopy");
     for(auto* b:{d->run,d->impact,d->copyImpact}){b->setAutoDefault(false);buttons->addWidget(b);}
     buttons->addStretch();layout->addLayout(buttons);
-    connect(d->toggle,&QPushButton::toggled,this,[this](bool open){setVisible(open&&!d->root.isEmpty());});
+    connect(d->toggle,&QPushButton::toggled,this,[this](bool open){setVisible(d->regionVisible&&open&&!d->root.isEmpty());});
     connect(d->run,&QPushButton::clicked,this,[this]{begin();});
     connect(d->impact,&QPushButton::clicked,this,[this]{if(d->review)d->review();});
     connect(d->copyImpact,&QPushButton::clicked,this,[this]{
@@ -239,6 +254,12 @@ HotReverify::HotReverify(QWidget* owner,Launch launch,std::function<void()> revi
 }
 HotReverify::~HotReverify(){delete d->compact.data();}
 QWidget* HotReverify::compactControl() const{return d->compact.data();}
+void HotReverify::setTaskRegionVisible(bool visible){
+    if(d->regionVisible==visible)return;
+    d->regionVisible=visible;
+    if(d->compact)d->compact->setVisible(visible&&!d->root.isEmpty());
+    setVisible(visible&&!d->root.isEmpty()&&d->toggle->isChecked());
+}
 void HotReverify::setContext(const QString& root,bool blocked,bool busy,const std::optional<RunHistoryEntry>& selected,const RunPair& pair) {
     const bool projectChanged=root!=d->root, activityChanged=busy!=d->busy, blockChanged=blocked!=d->blocked;
     if(projectChanged){
@@ -249,7 +270,7 @@ void HotReverify::setContext(const QString& root,bool blocked,bool busy,const st
         d->timer.stop();d->toggle->setChecked(false);hide();
     }
     d->blocked=blocked;d->busy=busy;
-    if(selected&&!d->launching&&!busy&&legalFailure(*selected,pair)) {
+    if(selected&&!d->launching&&!busy&&!hotFailureQualification(*selected,pair).isEmpty()) {
         const auto id=selected->summary.request.runId+"\n"+pair.first+"\n"+pair.second;
         if(id!=d->selectedId && (!d->anchor||d->anchor->summary.request.runId!=selected->summary.request.runId||d->pair!=pair)){
             d->selectedId=id;d->requested=selected;d->requestedPair=pair;
@@ -343,7 +364,7 @@ void HotReverify::scan() {
         if(!r.anchor||!childRun.isEmpty()){
             const auto history=readRunHistory(root);
             if(!r.anchor)for(const auto& e:history.entries){
-                for(const auto& t:e.summary.tasks)if(legalFailure(e,t.pair)){r.anchor=e;r.pair=t.pair;break;}
+                for(const auto& t:e.summary.tasks)if(!hotFailureQualification(e,t.pair).isEmpty()){r.anchor=e;r.pair=t.pair;break;}
                 if(r.anchor)break;
             }
             if(!childRun.isEmpty()&&r.anchor)for(const auto& e:history.entries)
@@ -368,8 +389,9 @@ void HotReverify::render() {
     QString state="NO_PROJECT",message="打开工程后监测 RTL / 头文件 / 文件列表 / 模型";
     const bool haveAnchor=d->anchor.has_value()&&d->original.valid&&d->original.failed;
     if(!d->compact)return;
-    d->compact->setVisible(!d->root.isEmpty());
-    if(d->root.isEmpty())hide();
+    d->compact->setVisible(d->regionVisible&&!d->root.isEmpty());
+    if(d->root.isEmpty()||!d->regionVisible)hide();
+    if(d->root.isEmpty()){}
     else if(d->busy||d->launching){state="RUNNING";message="本次运行尚未完成，连续保存不会启动新任务";}
     else if(d->dirty||d->initializing){state="CHECKING";message="正在核对实际文件内容与稳定保存…";}
     else if(d->stable.interfaceChanged){state="INTERFACE";message="接口已变化或无法核验；转到 I04 变更影响，禁止热复测。"+d->stable.problem;}
@@ -380,6 +402,15 @@ void HotReverify::render() {
     else if(!d->anchor->source.difference(d->stable.source).isEmpty()||d->firstSeenKey!=d->stable.key){
         state="READY";message="稳定保存已核对，允许使用当前磁盘复测；编译复用由 E02 实际判定";
     } else {state="UNCHANGED";message="当前输入与原失败一致，等待保存修改";}
+    if(state=="READY"){
+        try{
+            const auto ctx=judge::environment();
+            if(ctx.smoke||!ctx.reasons.empty()||(ctx.qualification!="FULL"&&ctx.qualification!="LIMITED")){
+                state="UNVERIFIED";message="当前后端资格不支持此诊断复测，或为冒烟/过期输入；不启动。";
+            }else if(d->anchor&&hotFailureQualification(*d->anchor,d->pair)=="LIMITED")
+                message+="；原失败资格 LIMITED，仅诊断复测，不提高签核资格。";
+        }catch(const std::exception&){state="UNVERIFIED";message="当前后端资格不能核对，不启动。";}
+    }
     if(state=="READY"&&!d->launchKey.isEmpty()&&d->launchKey==d->stable.key&&!d->completedText.isEmpty()){
         state="DONE";message=d->changedDuring||!d->child.valid?
             "子记录未核验；重新保存修改可复测":"已复测当前稳定版本；再保存变更后可热复测";

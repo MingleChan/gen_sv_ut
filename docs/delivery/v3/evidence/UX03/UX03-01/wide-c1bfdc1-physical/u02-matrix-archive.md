@@ -1,0 +1,2 @@
+# Full U02 matrix material (UX03 regression)
+Actual candidate `c1bfdc1eaeee195ac48f1dbf8bb270d5d5c45eb4`, 17/17 display and actual Qt profiles passed (including both themes). All 297 original PNGs and raw steps are retained in `SVUT-v3-UX03-U02-matrix-c1bfdc1.tar`, 90,296,320 bytes, SHA-256 `4ded7456cc30ceb95694cbc8f9ea34b25790fc63e4759766045a97ed03b781c9` (separate deliverable; not committed as a large binary). No native Windows/onsite X11 qualification is claimed.

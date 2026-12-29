@@ -215,6 +215,10 @@ void Window::refreshActionRoutes(){
         row->setToolTip(reason.isEmpty()?"打开当前运行任务；不会启动仿真":reason+"。"+actionNextStep("run.open"));
         row->setData(Qt::AccessibleDescriptionRole,"运行 · "+row->toolTip());
     }
+    // Actual project/read and run state transitions already refresh route
+    // enablement. Publish the same current overview reason on that event
+    // rather than waiting for the next periodic HUD tick.
+    refreshOverviewWhenChanged();
 }
 
 

@@ -1,0 +1,31 @@
+{
+  "tested_commit": "c1bfdc1eaeee195ac48f1dbf8bb270d5d5c45eb4",
+  "tool": "Verilator 5.054 exact tag and Qt 6.8.2 offscreen; actual test DUTs",
+  "physical_CTest": "10/10 passed (221.01s); U02 17/17 real Studio + screen probes; earlier wide basic 59/60 auxiliary old label red retained; final focused11 before aux fix 11/11 on c1",
+  "physical_fixture_count": 899,
+  "dispositions": {
+    "SHARED_UNCHANGED": {
+      "files": 314,
+      "original_bytes": 136797902,
+      "public_bytes": 136797902
+    },
+    "SHARED_PRIVATE_PATHS_REDACTED": {
+      "files": 194,
+      "original_bytes": 4225715,
+      "public_bytes": 4150992
+    },
+    "EXCLUDED_REBUILDABLE_BINARY": {
+      "files": 71,
+      "original_bytes": 271974936,
+      "public_bytes": 0
+    },
+    "EXCLUDED_GENERATED_TRANSLATOR": {
+      "files": 320,
+      "original_bytes": 5825018,
+      "public_bytes": 0
+    }
+  },
+  "raw_original_retention": "Raw artifacts retained verbatim in original build; published path-redacted text has both SHA values. All regenerable compiler outputs excluded only from archive. project_ir_formal temporary fixtures are tested subprocesses recorded in CTest log; not fabricated after deletion. Full U02 screenshots provided separately.",
+  "native_or_commercial_qualification": false,
+  "archive_delivery": "Opaque compressed raw archive retained as separate private deliverable, not uploaded to GitHub; this manifest and test logs remain in Git. SHA-256 fc08cf8f191c57f181933f986f3089569be8ec89a424ec4744c4d28cfe1e0df4, 1241230 bytes."
+}

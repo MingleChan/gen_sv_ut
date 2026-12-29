@@ -1,0 +1,6 @@
+svut
+svut_studio
+ux03_overview_contract_test
+hot_reverify_test
+hot_diagnostic_cap_test
+desktop_test

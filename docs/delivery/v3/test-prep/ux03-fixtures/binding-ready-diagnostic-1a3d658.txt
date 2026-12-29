@@ -1,0 +1,25 @@
+Independent exact 1a3d658 product, new diagnostic TEST SOURCE only. Partial binding reaches real invalid row2 warning and valid ready, then detects QDialog::open asynchronous test-driver timing; no pass claim.
+{"not-accepted":true,"phase":"diagnostic-only","section":"--binding-only"}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"重新导入并确认绑定"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"完成绑定"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 65ada2fbd0","执行 未采集","审计 未采集","资格 未采集","版本 cb261bfc03bc","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"完成绑定","state":"binding-incomplete"}
+{"id":"UX03-binding-incomplete","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"binding-incomplete","text":"当前时钟与复位采用 TB 虚拟绑定；RTL 实际边沿输入候选：phase_a、clear_a。请核对时钟、复位、极性和边沿，勿把推断当确认。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"binding-incomplete"}
+{"actual-port-candidates":true,"not-bound":true,"phase":"binding-action"}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"仅编译或协议诊断"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"添加期望"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 65ada2fbd0","执行 未采集","审计 未采集","资格 未采集","版本 fc92aaa74c05","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"添加期望","state":"no-effective-check"}
+{"id":"UX03-no-effective-check","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"no-effective-check","text":"独立期望尚不能使用：该接口缺少独立表格需要的一位请求有效、一位应答有效或数据输出；可使用现有指令/RM 检查。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"no-effective-check"}
+{"actual_cases_route":false,"actual_instruction_prerequisite":true,"actual_invalid_reason":false,"actual_table_editor":false,"phase":"primary-add-expectation"}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"仅编译或协议诊断"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"添加期望"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 65ada2fbd0","执行 未采集","审计 未采集","资格 未采集","版本 11c7b98af197","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"添加期望","state":"invalid-expectation"}
+{"id":"UX03-invalid-expectation","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"invalid-expectation","text":"独立期望尚不能使用：第 2 行 · result 需要 13 位有符号值或 0x 位模式\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"invalid-expectation"}
+This plugin does not support propagateSizeHints()
+{"phase":"actual-invalid-table-message","text":"第 2 行 · result 需要 13 位有符号值或 0x 位模式"}
+{"actual_cases_route":true,"actual_instruction_prerequisite":false,"actual_invalid_reason":true,"actual_table_editor":false,"phase":"primary-add-expectation"}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"运行所选用例"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 65ada2fbd0","执行 未采集","审计 未采集","资格 未采集","版本 4281f6d178ef","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"运行所选用例","state":"ready"}
+{"id":"UX03-ready","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"ready","text":"表格已由同一编译契约核对：4 笔独立有效输入及期望；L1 不作正式签核。 请在独立期望表中确认所选输入与期望后运行。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"ready"}
+This plugin does not support propagateSizeHints()
+UX03 independent line 442: w.currentPage()==Regression

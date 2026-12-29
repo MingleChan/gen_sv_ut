@@ -48,6 +48,7 @@
 #include "gui/studio.hpp"
 #include "gui/review.hpp"
 #include "gui/overview_pane.hpp"
+#include "gui/overview_facts.hpp"
 #include "gui/port_details.hpp"
 #include "gui/view_state.hpp"
 
@@ -212,6 +213,13 @@ public:
 };
 
 class Navigation final : public QListWidget {
+    int pendingMouseRoute=-1;
+    quint64 mouseRouteSerial=0;
+    void finishMouseRoute(quint64 serial){
+        if(serial!=mouseRouteSerial)return;
+        const int target=pendingMouseRoute;pendingMouseRoute=-1;
+        if(target>=0&&currentRow()==target&&afterMouseRoute)afterMouseRoute();
+    }
     void resizeEvent(QResizeEvent* event) override {
         // A theme/HUD/canvas relayout can occur after the user has scrolled
         // the open narrow navigation away from the current (old) Run item.
@@ -230,13 +238,33 @@ class Navigation final : public QListWidget {
         if(currentItem())scrollToItem(currentItem(),QAbstractItemView::EnsureVisible);
     }
     void mousePressEvent(QMouseEvent* event) override {
+        pendingMouseRoute=-1;const auto serial=++mouseRouteSerial;
         auto* target=itemAt(event->position().toPoint());
         if(target&&target!=currentItem()&&target->data(Qt::UserRole).toInt()>=0&&beforeRoute&&!beforeRoute()){
             event->accept();return;
         }
+        const int route=target&&target->flags().testFlag(Qt::ItemIsSelectable)&&event->button()==Qt::LeftButton?row(target):-1;
         QListWidget::mousePressEvent(event);
+        // Qt can relayout the sidebar synchronously during the selection
+        // signal (e.g. the newly visible hot-review work area changes the
+        // shell height). A release at the former row pixel then emits no
+        // itemClicked although navigation already happened. Complete the
+        // actual accepted mouse route, not a second programmatic route.
+        if(route>=0&&currentRow()==route&&afterMouseRoute){
+            pendingMouseRoute=route;
+            QTimer::singleShot(0,this,[this,serial]{finishMouseRoute(serial);});
+        }
+    }
+    void mouseReleaseEvent(QMouseEvent* event) override {
+        QListWidget::mouseReleaseEvent(event);
+        // The ordinary release completes immediately, so the selected
+        // work area is already visible at the end of a click. The queued
+        // fallback handles toolkit reflow/lost release and is consumed
+        // exactly once by the same serial.
+        if(event->button()==Qt::LeftButton)finishMouseRoute(mouseRouteSerial);
     }
     void keyPressEvent(QKeyEvent* event) override {
+        pendingMouseRoute=-1;++mouseRouteSerial;
         const auto key=event->key();
         if(!(event->modifiers()&(Qt::ControlModifier|Qt::AltModifier|Qt::MetaModifier))&&
            (key==Qt::Key_Home||key==Qt::Key_End||key==Qt::Key_Up||key==Qt::Key_Down)){
@@ -260,6 +288,7 @@ class Navigation final : public QListWidget {
     }
 public:
     std::function<bool()> beforeRoute;
+    std::function<void()> afterMouseRoute;
     Navigation() {
         setObjectName("navigation");
         setItemDelegate(new NavigationDelegate(this));
@@ -785,7 +814,10 @@ Window::Window() {
     railFields->addWidget(railProject); railFields->addWidget(module);
     rail->addWidget(railInfo); rail->addSpacing(8);
     auto* navigation=new Navigation;nav=navigation;
-    navigation->beforeRoute=[this]{return finishPageEditor();};
+    navigation->beforeRoute=[this]{
+        if(blueprintBusy){report("示例任务正在执行，请等待实际结果或放弃本次结果后结束。");return false;}
+        return finishPageEditor();
+    };
     rail->addWidget(nav,1);
     railDensity=new QPushButton("紧凑行高");
     railDensity->setObjectName("density");
@@ -1004,11 +1036,23 @@ Window::Window() {
     paramPane->hide();
 
     overview=new OverviewPane;
-    auto* blueprint=new BlueprintPanel(overview,[this](const QString& path){
+    blueprintPanel=new BlueprintPanel(overview,[this](const QString& path){
         if(!busy&&root.isEmpty())openProject(path);
     });
-    overview->mountBlueprint(blueprint);
-    bindAction("project.examples",blueprint,[this]{selectPage(Overview);},false,"工程概览 / 从经典模块开始");
+    overview->mountBlueprint(blueprintPanel);
+    blueprintPanel->setBusyHandler([this](bool active){
+        if(active){blueprintBusy=true;busy=true;++generation;}
+        else if(blueprintBusy){blueprintBusy=false;busy=false;++generation;}
+        overview->setExampleBusy(active);
+        refreshReviewActions();refreshTrustHUD();updateOverview();
+    });
+    bindAction("project.examples",overview->examplesButton,[this]{
+        selectPage(Overview);
+        if(currentPage()==Overview&&root.isEmpty())overview->setExampleMode(true);
+    },true,"工程概览 / 体验示例");
+    overviewWatcher=new QFileSystemWatcher(this);
+    connect(overviewWatcher,&QFileSystemWatcher::fileChanged,this,[this]{invalidateOverviewFacts();});
+    connect(overviewWatcher,&QFileSystemWatcher::directoryChanged,this,[this]{invalidateOverviewFacts();});
     advancedDock=new QScrollArea;
     advancedDock->setObjectName("taskAdvancedPanel");
     advancedDock->setWidgetResizable(true);advancedDock->setFrameShape(QFrame::NoFrame);
@@ -1434,7 +1478,10 @@ Window::Window() {
         if(panel)if(auto* first=panel->findChild<QPushButton*>("eventTimelineFirst");first&&first->isEnabled())first->click();
     });
     if(auto* toggle=taskWorkspace->findChild<QPushButton*>("hotReverifyToggle");toggle)
-        bindAction("result.retest",toggle,[toggle]{if(!toggle->isChecked())toggle->click();},false,"任务工作区 / 热复测");
+        bindAction("result.retest",toggle,[this,toggle]{
+            selectWorkspaceStage(4);
+            if(currentPage()==History&&toggle->isVisible()&&!toggle->isChecked())toggle->click();
+        },false,"结果 / 热复测");
     viewMenu->addAction("切换导航",fold,&QPushButton::click);
     viewMenu->addAction("切换主题",themeButton,&QPushButton::click);
     viewMenu->addAction("切换行高",railDensity,&QPushButton::click);
@@ -1484,11 +1531,10 @@ Window::Window() {
     helpMenu->addAction("验证工作台说明",this,[this]{
         report("打开工程 → 配置端口、指令和激励 → 选择用例 → 运行与结果。GUI 修改自动暂存，审阅回写确认后更新磁盘 SV。");
     });
-    const std::array<Page,4> pagesToOpen{Ports,Instructions,Stimulus,Cases};
-    for (int i=0;i<4;++i) connect(overview->step(i),&QPushButton::clicked,this,[this,page=pagesToOpen[i]]{selectPage(page);});
     connect(overview->primaryAction(),&QPushButton::clicked,this,&Window::activateOverviewPrimary);
+    connect(overview->secondaryAction(),&QPushButton::clicked,this,&Window::activateOverviewSecondary);
     connect(overview->openButton,&QPushButton::clicked,open,&QPushButton::click);
-    connect(overview->historyAction(),&QPushButton::clicked,this,[this]{ selectPage(History); });
+    connect(overview->historyAction(),&QPushButton::clicked,this,[this]{openOverviewResult();});
     table->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(table,&QTableView::customContextMenuRequested,this,&Window::showTableMenu);
     const auto parameterReferences=[this](const QModelIndex& cell){
@@ -1526,17 +1572,29 @@ Window::Window() {
         showPage(currentPage());
         if(nav->isVisible()&&nav->currentItem())nav->scrollToItem(nav->currentItem(),QAbstractItemView::EnsureVisible);
     });
-    // Closing the navigation drawer preserves the selected leaf and returns
-    // focus to the only active task area.
-    connect(nav,&QListWidget::itemClicked,this,[this](QListWidgetItem* item){
-        if(item&&item->data(Qt::UserRole).toInt()>=0&&width()<1050&&narrowNavOpen&&!narrowKeyboardRail){narrowNavOpen=false;updateLayout();}
-        if(item&&item==nav->currentItem()&&advancedPanel){
-            closeAdvancedPanel(false);showPage(currentPage());
-        }
-        if(item&&item->data(Qt::UserRole).toInt()>=0&&nav->isVisible()&&QApplication::activeWindow()==this&&
-           !QApplication::activeModalWidget()&&!QApplication::activePopupWidget()&&!QApplication::focusWidget())
+    // Complete an actual mouse route even when the current-row change
+    // caused a layout reflow before the physical release. The side-by-side
+    // Ctrl+B keyboard rail keeps its explicitly requested presentation.
+    navigation->afterMouseRoute=[this]{
+        const bool closeDrawer=width()<1050&&narrowNavOpen&&!narrowKeyboardRail;
+        if(advancedPanel){closeAdvancedPanel(false);showPage(currentPage());}
+        if(closeDrawer){
+            narrowNavOpen=false;updateLayout();
+            if(QApplication::activeWindow()==this&&!QApplication::activeModalWidget()&&!QApplication::activePopupWidget()){
+                QWidget* next=nullptr;
+                if(currentPage()==Overview){
+                    next=overview->primaryAction();
+                    if(!next->isVisible())next=overview->createButton;
+                }else if(currentPage()==History&&runHistory)next=runHistory->findChild<QWidget*>("runHistoryList");
+                else if(currentPage()==Regression&&runPage)
+                    next=runPage->findChild<QWidget*>(busy?"cancel":"target");
+                else if(table&&table->isVisible())next=table;
+                if(next&&next->isVisible()&&next->isEnabled())next->setFocus(Qt::MouseFocusReason);
+            }
+        }else if(nav->isVisible()&&QApplication::activeWindow()==this&&
+                 !QApplication::activeModalWidget()&&!QApplication::activePopupWidget()&&!QApplication::focusWidget())
             nav->setFocus(Qt::MouseFocusReason);
-    });
+    };
     auto findTable=viewMenu->addAction("搜索当前表格",this,[this]{
         const int page=currentPage();
         if (page==Regression && runPage) {
@@ -1618,6 +1676,7 @@ bool Window::finishPageEditor(){
     return true;
 }
 void Window::selectPage(int page) {
+    if(blueprintBusy&&page!=Overview){report("示例任务正在执行，暂不能切换任务区。");return;}
     const int desiredStage=workspaceRequest>=0?workspaceRequest:TaskWorkspace::stageForPage(page);
     for(int row=0;row<nav->count();++row){
         auto* item=nav->item(row);
@@ -2214,6 +2273,15 @@ public:
                 } else taskSelected();
             }
         });
+        originalLogRefresh.setSingleShot(true);
+        connect(&originalLogWatch,&QFileSystemWatcher::fileChanged,this,[this]{
+            forceOriginalRefresh=true;originalLogRefresh.start(25);
+        });
+        connect(&originalLogWatch,&QFileSystemWatcher::directoryChanged,this,[this]{originalLogRefresh.start(25);});
+        connect(&originalLogRefresh,&QTimer::timeout,this,[this]{
+            const bool force=forceOriginalRefresh;forceOriginalRefresh=false;
+            refreshSelectedOriginal(force);
+        });
         clearEvidence();
     }
 
@@ -2238,6 +2306,77 @@ public:
         }
         return false;
     }
+    bool focusOriginalFirstError(int originalLine,const QByteArray& expected){
+        if(!entry()||selectedPair().first.isEmpty())return false;
+        const auto run=entry()->summary.request.runId;const auto pair=selectedPair();
+        if(tabs&&tabs->currentIndex()!=0)tabs->setCurrentIndex(0);
+        const auto key=entry()->proof.directory+"/sim_"+pair.first+"_"+pair.second+".log";
+        const auto proof=verifyHistoryEvidence(project,*entry(),pair,false);
+        if(expected.isEmpty()||entry()->proof.logs.value(key)!=expected||
+           proof.logPath.isEmpty()||!proof.logProblem.isEmpty()){
+            taskSelected();
+            evidence->setExtraSelections({});
+            evidenceNote->setText("原始日志或归档身份已变化，不能继续显示旧首错；请重新核对证据。");
+            return false;
+        }
+        const auto actual=QString::fromUtf8(proof.bytes).replace("\r\n","\n").replace('\r','\n');
+        if(evidence->toPlainText()!=actual){evidence->setPlainText(actual);failureLines=findFailureLines(actual);}
+        if(originalLine>=0&&evidence->document()->findBlockByNumber(originalLine).isValid()){
+            if(!failureLines.contains(originalLine)){failureLines<<originalLine;std::sort(failureLines.begin(),failureLines.end());}
+        }
+        const int failure=originalLine>=0?failureLines.indexOf(originalLine):-1;
+        if(failure>=0&&jumpToFailureLine(failure)){
+            const auto note=QString("已定位经核对的原日志第 %1 行。原始时间轴未采集时，不推断失败拍或波形。")
+                .arg(originalLine+1);
+            evidenceNote->setText(note);evidenceNote->setToolTip(note.toHtmlEscaped());
+            for(auto* p=evidence->parentWidget();p;p=p->parentWidget())
+                if(auto* scroll=qobject_cast<QScrollArea*>(p)){scroll->ensureWidgetVisible(evidence,4,8);break;}
+            evidence->setFocus();
+            return true;
+        }
+        // Structured evidence may still be indexing. Reuse its real first
+        // error action after it reports ready; never synthesize a record.
+        QPointer<RunHistoryBoard> self(this);
+        auto tryFirst=std::make_shared<std::function<void(int)>>();
+        std::weak_ptr<std::function<void(int)>> weak=tryFirst;
+        *tryFirst=[self,run,pair,weak](int retries){
+            if(!self||!self->isVisible()||!self->entry()||self->entry()->summary.request.runId!=run||self->selectedPair()!=pair)return;
+            auto* first=self->eventEvidence->findChild<QPushButton*>("eventTimelineFirst");
+            if(first&&first->isEnabled()&&first->isVisible()){first->click();return;}
+            if(retries<1||self->eventEvidence->property("eventState").toString()!="loading")return;
+            if(auto keep=weak.lock())QTimer::singleShot(100,self.data(),[keep,retries]{(*keep)(retries-1);});
+        };
+        (*tryFirst)(100);
+        return false;
+    }
+    // Archived verdicts remain visible. Only the currently selected
+    // original evidence is rechecked on its own file notification, or when
+    // a cheap exact-file identity check detects replacement/deletion.
+    void refreshSelectedOriginal(bool force=false){
+        const auto* e=entry();const auto pair=selectedPair();
+        if(!e||pair.first.isEmpty()||pair.second.isEmpty()||observedLogScope.isEmpty())return;
+        const auto scope=e->summary.request.runId+"\n"+pair.first+"\n"+pair.second;
+        if(scope!=observedLogScope)return;
+        const auto actualPath=historyEventLogPath(project,*e,pair);
+        const auto path=actualPath.isEmpty()?observedLogPath:actualPath;
+        const auto stamp=logStamp(path);
+        const auto digest=e->proof.logs.value(e->proof.directory+"/sim_"+pair.first+"_"+pair.second+".log");
+        if(!force&&path==observedLogPath&&stamp==observedLogStamp&&digest==observedLogDigest)return;
+        const auto proof=verifyHistoryEvidence(project,*e,pair,false);
+        // An equal-byte editor save does not discard a user's original
+        // selection/highlight: retain only if the exact previous SHA and
+        // actual original bytes still agree before and after the read.
+        if(observedLogVerified&&!actualPath.isEmpty()&&actualPath==observedLogPath&&
+           !stamp.empty()&&stamp==logStamp(path)&&digest==observedLogDigest&&
+           !proof.logPath.isEmpty()&&proof.logProblem.isEmpty()){
+            observedLogStamp=stamp;armOriginalWatch();return;
+        }
+        // Reset the proof/selected event, not the archived task verdict or
+        // run/seed identity. taskSelected uses the existing audit-safe raw
+        // path and asynchronous event index; never scans other history.
+        taskSelected();
+    }
+
     void reload(bool preserveEvidence=false) {
         const auto id=entry()?entry()->summary.request.runId:QString{};
         const auto pair=selectedPair();
@@ -2305,6 +2444,7 @@ public:
             // untouched.
             ++compareEpoch;compareData=nullptr;compareLoading=false;comparisonPending=tabs->currentIndex()!=1;
             if(!comparisonPending)renderComparison();
+            refreshSelectedOriginal();
             return;
         }
         preservePair=pair;
@@ -2355,6 +2495,35 @@ private:
     int pageSize=32, taskLimit=2000, compareLimit=2000;
     QList<int> failureLines;
     int failureLineIndex=-1;
+    QFileSystemWatcher originalLogWatch;
+    QTimer originalLogRefresh;
+    QString observedLogPath,observedLogScope;
+    std::string observedLogStamp;
+    QByteArray observedLogDigest;
+    bool observedLogVerified=false,forceOriginalRefresh=false;
+
+    static std::string logStamp(const QString& path){
+        const QFileInfo info(path);
+        if(path.isEmpty()||!info.isFile()||info.isSymLink()||info.canonicalFilePath()!=path)return {};
+        try{return events::file_identity(path.toStdString());}
+        catch(const std::exception&){return {};}
+    }
+    void armOriginalWatch(){
+        QStringList wanted;
+        if(!observedLogPath.isEmpty()){
+            const QFileInfo info(observedLogPath);
+            // The path came from a previously validated exact task log.
+            // Watch only that file and its original directory for restore.
+            if(info.isFile()&&!info.isSymLink()&&info.canonicalFilePath()==observedLogPath)wanted<<observedLogPath;
+            if(info.absoluteDir().exists()&&info.absoluteDir().canonicalPath()==info.absolutePath())wanted<<info.absolutePath();
+        }
+        const auto current=originalLogWatch.files()+originalLogWatch.directories();
+        QStringList remove,add;
+        for(const auto& path:current)if(!wanted.contains(path))remove<<path;
+        for(const auto& path:wanted)if(!current.contains(path))add<<path;
+        if(!remove.isEmpty())originalLogWatch.removePaths(remove);
+        if(!add.isEmpty())originalLogWatch.addPaths(add);
+    }
 
     static QLabel* label(const QString& text,const char* name) {
         auto* result=new QLabel(text);
@@ -2587,7 +2756,7 @@ private:
     }
     static QList<int> findFailureLines(const QString& text) {
         static const QRegularExpression failRe(
-            R"re(\[SCB MISMATCH\]|\[DIFF\]|\[SVUT_FAIL_V1\]|\[FAIL\]|\[ERROR\]|\[FATAL\]|\bUVM_(?:ERROR|FATAL)\b|\bSIMULATION FAIL\b|\bWATCHDOG TIMEOUT\b|\bDRAIN TIMEOUT\b|\bTEST_FAIL\b|\bassert on\b|\b(?:Error|ERROR|FATAL)\s*:)re");
+            R"re(\[SCB MISMATCH\]|\[DIFF\]|\[SVUT_FAIL_V1\]|\[SVUT_ISSUE_V1\]|\[FAIL\]|\[ERROR\]|\[FATAL\]|\bUVM_(?:ERROR|FATAL)\b|\bSIMULATION FAIL\b|\bWATCHDOG TIMEOUT\b|\bDRAIN TIMEOUT\b|\bTEST_FAIL\b|\bassert on\b|\b(?:Error|ERROR|FATAL)\s*:)re");
         static const QRegularExpression zeroSummaryRe(
             R"re(\b(?:UVM_ERROR|UVM_FATAL|Errors|FAIL)\s*[:=]\s*0\b)re");
         QList<int> lines;
@@ -2631,6 +2800,9 @@ private:
         return true;
     }
     void clearEvidence() {
+        originalLogRefresh.stop();forceOriginalRefresh=false;
+        observedLogPath.clear();observedLogScope.clear();observedLogStamp.clear();observedLogDigest.clear();observedLogVerified=false;
+        armOriginalWatch();
         if (eventEvidence) eventEvidence->reset();
         if (evidenceBundle) {
             evidenceBundle->clearSelection();
@@ -2657,6 +2829,9 @@ private:
     }
     void taskSelected() {
         ++trustSelection;
+        // Preserve an exact previously validated path through a removal
+        // of this same selected log, so a genuine restore can be noticed.
+        const auto previousScope=observedLogScope,previousPath=observedLogPath;
         clearEvidence(); // A new selection can never retain the previous file or evidence.
         auto* e=entry();
         const auto pair=selectedPair();
@@ -2675,6 +2850,10 @@ private:
         const auto relative=e->proof.directory+"/sim_"+pair.first+"_"+pair.second+".log";
         const auto run=e->summary.request.runId,task=pair.first+"_"+pair.second;
         const auto digest=e->proof.logs.value(relative);
+        observedLogScope=run+"\n"+pair.first+"\n"+pair.second;
+        observedLogPath=eventPath.isEmpty()&&observedLogScope==previousScope?previousPath:eventPath;
+        observedLogDigest=digest;
+        const auto beforeLog=logStamp(observedLogPath);
         eventEvidence->load(eventPath,run,task,digest);
         eventEvidence->setDecodeContext(project,e->trustIdentity,run);
         const auto vcdKey=scopedVcdRelative(e->proof.directory,pair);
@@ -2682,8 +2861,12 @@ private:
             historyVcdPath(project,*e,pair),e->proof.fullVcds.value(vcdKey),digest));
         eventEvidence->setWaveJumpSource(waveJumpContext(project,e->trustIdentity,run,task,e->proof.directory,
             historyVcdPath(project,*e,pair),e->proof.fullVcds.value(vcdKey),digest,e->proof.waveJumpSources.value(relative)));
-        const auto proof=verifyHistoryEvidence(project,*e,pair,true);
+        auto proof=verifyHistoryEvidence(project,*e,pair,true);
+        observedLogStamp=logStamp(observedLogPath);
+        if(beforeLog!=observedLogStamp){proof.logPath.clear();proof.bytes.clear();proof.logProblem="原始日志在核对期间已变化。";}
         const bool haveLog=!proof.logPath.isEmpty() && proof.logProblem.isEmpty();
+        observedLogVerified=haveLog;
+        armOriginalWatch();
         const bool haveWave=!proof.wavePath.isEmpty() && proof.waveProblem.isEmpty();
         openLog->setEnabled(haveLog);
         openLog->setToolTip(haveLog?proof.logPath.toHtmlEscaped():proof.logProblem.toHtmlEscaped());
@@ -2695,8 +2878,10 @@ private:
             evidence->setPlainText(text);
             failureLines=findFailureLines(text);
         }
+        if(!haveLog&&!proof.logProblem.contains("文本预览受限"))
+            taskIdentity->setText(taskIdentity->text()+" · 原始日志不可核对");
         const auto logText=haveLog?QString("原日志已核对"):proof.logProblem.contains("已变化")?
-                               QString("原日志缺失或已变化"):proof.logProblem.contains("文本预览受限")?
+                               QString("原始日志缺失或已变化"):proof.logProblem.contains("文本预览受限")?
                                QString("原日志文本预览受限"):QString("原日志未采集");
         const auto waveText=haveWave?QString("波形已核对"):proof.waveProblem.contains("已经变化")?
                                 QString("波形已变化"):QString("波形未采集");
@@ -2816,6 +3001,9 @@ void Window::refreshTrustHUD() {
     if(liveHudRoot!=root){liveHudRoot=root;liveHud.reset();selectedHistoryHud.reset();hudHistoryKey.clear();}
     const bool pending=!history->isClean()||document.value("gui")["draft"].toBool()||configPanelEditing()||pendingCaseInput();
     const bool historical=currentPage()==History;
+    const bool overviewHistory=currentPage()==Overview&&overviewFacts&&overviewFacts->key==overviewFactsIdentity()&&
+        overviewFacts->archive&&(overviewFacts->error||!lastRun||!lastRun->ledger.active()||
+        lastRun->ledger.summary().request.runId!=overviewFacts->archive->summary.request.runId);
     if(scenarioCoverage)scenarioCoverage->setProject(root,QCoreApplication::applicationDirPath()+"/svut"
 #ifdef Q_OS_WIN
         ".exe"
@@ -2857,6 +3045,7 @@ void Window::refreshTrustHUD() {
     }
 
     if(hotReverify){
+        hotReverify->setTaskRegionVisible(taskWorkspace&&taskWorkspace->zone()==3);
         const bool blocked=pending||QApplication::activeModalWidget();
         // A safe implementation-only RTL change can be stale against the
         // old IR; E08 independently checks interface and exact disk source.
@@ -2885,6 +3074,7 @@ void Window::refreshTrustHUD() {
     if(historical) {
         if(runHistory && runRoot==root){
             auto* board=static_cast<RunHistoryBoard*>(runHistory);
+            board->refreshSelectedOriginal();
             if(const auto* e=board->trustEntry()){
                 const auto key=root+"\n"+e->summary.request.runId+"\n"+QString::number(board->trustSelectionVersion());
                 if(!selectedHistoryHud || hudHistoryKey!=key){
@@ -2894,8 +3084,10 @@ void Window::refreshTrustHUD() {
                 selected=*selectedHistoryHud;
             }
         }
-    } else if(liveHud) selected=*liveHud;
-    trustHud->setContext(root,pending,historical,busy&&!backendQuickBusy,selected);
+    } else if(overviewHistory)selected=overviewFacts->hud;
+    else if(liveHud) selected=*liveHud;
+    trustHud->setContext(root,pending,historical||overviewHistory,busy&&!backendQuickBusy,selected);
+    refreshOverviewWhenChanged();
 }
 void Window::resetCoverageSurface(){
     coverageGapM04Pinned=false;

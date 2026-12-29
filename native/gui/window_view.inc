@@ -1,6 +1,71 @@
 // Included by window.cpp: implementation of the shell's view-state adapters.
 // Window retains its existing document, command and write/rollback ownership.
 
+QString Window::overviewFactsIdentity() const {
+    QString key=root+"\n"+QString::number(generation)+"\n"+QString::number(editEpoch)+"\n"+QString::number(overviewInvalidation)+"\n"+document.value("_revision").toString();
+    if(lastRun&&lastRun->ledger.active()) {
+        const auto& run=lastRun->ledger.summary();
+        key+="\n"+run.request.runId+"\n"+processDispositionKey(run.process);
+    }
+    return key;
+}
+
+void Window::refreshOverviewWhenChanged(){
+    if(!overview||!nav||currentPage()!=Overview)return;
+    const auto key=overviewFactsIdentity()+"\n"+QString::number(busy)+"\n"+QString::number(stale)+
+        QString::number(configPanelEditing())+QString::number(pendingCaseInput())+
+        (history?QString::number(history->isClean()):QString{})+
+        (hotReverify?hotReverify->property("hotState").toString():QString{})+
+        (trustHud?trustHud->property("applicability").toString():QString{});
+    if(key==overviewUiState&&!overviewUpdateQueued)return;
+    overviewUiState=key;
+    if(overviewUpdateQueued)return;
+    overviewUpdateQueued=true;
+    QTimer::singleShot(0,this,[this]{overviewUpdateQueued=false;updateOverview();});
+}
+
+void Window::invalidateOverviewFacts(){
+    ++overviewInvalidation;
+    refreshOverviewWhenChanged();
+}
+
+void Window::requestOverviewFacts(){
+    if(root.isEmpty()||busy||currentPage()!=Overview)return;
+    const auto key=overviewFactsIdentity();
+    if(overviewFacts&&overviewFacts->key==key)return;
+    overviewWanted=key;
+    if(overviewReading)return;
+    overviewReading=true;
+    QString requestedRun;
+    if(lastRun&&lastRun->ledger.active()){
+        const auto& run=lastRun->ledger.summary();
+        if(run.request.kind!=RunKind::Tool&&run.process!=ProcessDisposition::Pending)requestedRun=run.request.runId;
+    }
+    auto* worker=new QFutureWatcher<OverviewFacts>(this);
+    connect(worker,&QFutureWatcher<OverviewFacts>::finished,this,[this,worker]{
+        auto facts=worker->result();worker->deleteLater();overviewReading=false;
+        if(facts.project==root&&facts.key==overviewFactsIdentity()){
+            overviewFacts=std::make_shared<OverviewFacts>(std::move(facts));
+            const auto paths=overviewWatcher->files()+overviewWatcher->directories();
+            if(!paths.isEmpty())overviewWatcher->removePaths(paths);
+            QStringList observed;
+            for(const auto& path:overviewFacts->observedPaths)
+                if(QFileInfo::exists(path)&&!observed.contains(path))observed<<path;
+            if(!observed.isEmpty())overviewWatcher->addPaths(observed);
+            // The actual HUD and the overview share the original evidence.
+            refreshTrustHUD();
+        }
+        if(currentPage()==Overview){updateOverview();requestOverviewFacts();}
+    });
+    worker->setFuture(QtConcurrent::run([project=root,key,doc=document,requestedRun]{
+        try{return readOverviewFacts(project,key,doc,requestedRun);}
+        catch(const std::exception& e){
+            OverviewFacts facts;facts.project=project;facts.key=key;
+            facts.bindingReason="工程核对失败："+QString::fromUtf8(e.what());return facts;
+        }
+    }));
+}
+
 void Window::updateOverview() {
     if (!overview || currentPage()!=Overview) return;
     const auto dut=document["dut"].toObject(), gui=document["gui"].toObject();
@@ -12,6 +77,7 @@ void Window::updateOverview() {
     const auto phases=control["phases"].toArray().size();
     OverviewPane::Data d;
     d.loaded=!root.isEmpty();
+    d.startEnabled=!busy;
     const auto totalPorts=dut["ports"].toArray().size();
     qsizetype inputs=0, outputs=0, inouts=0;
     for (QJsonValue p:dut["ports"].toArray()) {
@@ -22,52 +88,77 @@ void Window::updateOverview() {
     }
     const auto instructions=gui["instrs"].toArray().size();
     const auto stimulus=gui["stim"].toArray().size(), cases=gui["cases"].toArray().size();
-    // The same frozen summary drives run, history and overview. Reading the
-    // newest persisted record is only needed after a process/project restart.
-    const auto historic=(!lastRun || !lastRun->ledger.active()) && d.loaded?readRunHistory(root,1):RunHistoryPage{};
-    const auto* result=lastRun && lastRun->ledger.active()?&lastRun->ledger.summary():
-        historic.entries.isEmpty()?nullptr:&historic.entries.first().summary;
-    const auto failures=result && result->counts.applicable?result->counts.unpassed:0;
-    d.history=result && (!historic.entries.isEmpty() || result->process!=ProcessDisposition::Pending);
-    d.failed=failures>0 && !stale && history->isClean() && !gui["draft"].toBool();
-    d.title="可以运行验证";
-    d.note="运行前会核对磁盘上的 SV 版本。";
-    d.action="运行与结果";
-    if(!auxiliary.isEmpty()){
-        if(phases){
-            d.title="声明式验证已配置";
-            d.note=QString("已生成 %1 个 CSR 阶段与 %2 个外设响应器，尚未运行。终判必须有各自的实际执行证明。").arg(phases).arg(responders.size());
-        }else{
-            d.title="外设响应器已配置";
-            d.note="独立外设已生成；请在受保护的源文件流程中配置业务激励和参考模型。";
-        }
+    requestOverviewFacts();
+    const auto facts=overviewFacts&&overviewFacts->key==overviewFactsIdentity()?overviewFacts.get():nullptr;
+    const auto* result=lastRun&&lastRun->ledger.active()&&lastRun->ledger.summary().request.kind!=RunKind::Tool?
+        &lastRun->ledger.summary():facts&&facts->archive?&facts->archive->summary:nullptr;
+    const bool recorded=facts&&facts->archive.has_value();
+    const bool pending=history&&(!history->isClean()||gui["draft"].toBool()||configPanelEditing()||pendingCaseInput());
+    const auto hot=hotReverify?hotReverify->property("hotState").toString():QString{};
+    const auto validity=trustHud?trustHud->property("applicability").toString():QString{};
+    auto choose=[&](QString state,QString title,QString note,QString action,OverviewIntent intent){
+        d.state=std::move(state);d.title=std::move(title);d.note=std::move(note);d.action=std::move(action);overviewIntent=intent;
+    };
+    auto extra=[&](QString label,OverviewIntent intent){d.secondaryAction=std::move(label);overviewExtra=intent;};
+    overviewIntent=overviewExtra=OverviewIntent::None;
+    const bool running=(result&&result->process==ProcessDisposition::Pending&&busy)||backendQuickBusy;
+    // A completed hot retest may explicitly retain an older IR without
+    // granting current formal trust. Only the monitored, unchanged exact
+    // child run is eligible for this completed diagnostic state.
+    const bool currentHotReceipt=hot=="DONE"&&facts&&facts->archive&&facts->archive->retryMode=="热复测"&&facts->complete;
+    if(!d.loaded){
+        choose(busy?"CHECKING":"EMPTY",busy?"正在读取工程":"开始验证",
+            busy?"正在核对工程或等待实际示例任务；当前没有可执行的重复启动项。":"导入 RTL、打开已有工程或体验示例。",{},OverviewIntent::None);
+    }else if(busy){
+        choose(running?"RUNNING":"CHECKING",running?"正在执行验证":"正在读取或核对工程",
+            running?"此运行已启动，打开当前进度即可停止；不能并发重复启动。":"正在等待实际后台任务完成；暂时没有可以执行的主动作。",
+            running?"查看进度":QString{},running?OverviewIntent::Progress:OverviewIntent::None);
+    }else if(facts&&!facts->bindingReason.isEmpty()){
+        choose("INCOMPLETE","工程绑定尚未确认",facts->bindingReason,"完成绑定",OverviewIntent::Bind);
+        extra("重新导入并确认绑定",OverviewIntent::Import);
+    }else if(hot=="INTERFACE"||(stale&&pending)){
+        choose("CONFLICT","接口变化或配置冲突",
+            "外部接口或工作区输入已经变化。保留手改内容，先审阅变更；当前不允许热复测。","审阅变更",OverviewIntent::Review);
+    }else if(pending){
+        choose("DRAFT","有未保存的配置","工作区输入与原磁盘版本不同。先审阅再确认回写，不静默写盘。","审阅变更",OverviewIntent::Review);
+        if(!stale&&!configPanelEditing()&&!pendingCaseInput())extra("草稿试跑",OverviewIntent::Trial);
+    }else if(!facts){
+        choose("CHECKING","正在核对当前工程","正在读取实际配置及原始证据；尚未确认是否可运行。",{},OverviewIntent::None);
+    }else if(!facts->checksDeclared){
+        choose("NO_CHECK","尚无有效功能检查",
+            facts->tableReason.isEmpty()?"用例数量、生成文件或编译成功不能证明存在有效的业务比较。请先添加独立期望。":
+                "独立期望尚不能使用："+facts->tableReason,"添加期望",OverviewIntent::Expectation);
+        extra("仅编译或协议诊断",OverviewIntent::Compile);
+    }else if(hot=="READY"){
+        choose("RETEST","源文件已保存，旧结果过期","现有历史原判不变；使用当前磁盘版本复测，不等同于原样重放。","复测当前版本",OverviewIntent::Retest);
+    }else if(!currentHotReceipt&&(stale||validity=="STALE"||validity=="HISTORICAL_STALE")){
+        choose("CONFLICT","当前版本需核对","旧结果保留原判但已不适用于当前工程；先审阅实际文件与配置，不能直接签核。","审阅变更",OverviewIntent::Review);
+    }else if(facts->error){
+        choose("ERROR","执行错误或证据不可核对",facts->resultReason+
+            "。查看原始运行记录后修复或重新采集；不得虚构首错。","查看原因",OverviewIntent::Error);
+        extra("重新配置运行",OverviewIntent::Run);
+    }else if(facts->failed){
+        d.failed=true;
+        choose("FAILED","功能比较失败",facts->selectedPair.first+" · seed "+facts->selectedPair.second+
+            (facts->firstSourceLine.isEmpty()?"；请查看已采集的实际首错，缺失字段与时间轴不作推断。":"\n"+facts->firstSourceLine),
+            "查看首错",OverviewIntent::First);
+    }else if(facts->complete){
+        choose("COMPLETE","本次检查已结束",QString("已核对 %1 项原始比较记录。保留实际执行和比较范围，资格与未检查项单独核对；完成不等于正式签核。").arg(facts->archive->summary.tasks.size()),
+            "查看未测项",OverviewIntent::Unmeasured);
+    }else {
+        choose("READY","可以运行所选检查",facts->checkReason+
+            (facts->tableReady?" 请在独立期望表中确认所选输入与期望后运行。":" 请在运行区确认用例、原始种子、后端与范围，再使用唯一启动操作。"),
+            "运行所选用例",facts->tableReady?OverviewIntent::TableRun:OverviewIntent::Run);
     }
-    overviewTarget=Regression;
-    if (stale) {
-        d.title="先核对磁盘内容";
-        d.note="工程文件有外部变化，仍保留上次成功读取的内容。";
-        d.action="核对当前工程";
-        overviewTarget=-2;
-    } else if (!history->isClean() || gui["draft"].toBool()) {
-        d.title="配置待回写";
-        d.note="GUI 修改已自动暂存。确认审阅回写后才会更新磁盘 SV。";
-        d.action="审阅回写";
-        overviewTarget=-3;
-    } else if (failures) {
-        d.title=QString("最近运行有 %1 项未通过").arg(failures);
-        RunPair outcome;
-        for (const auto& task:result->tasks) if (isRetryableVerdict(task.state)) {outcome=task.pair;break;}
-        d.note=outcome.first.isEmpty()?QString("查看实际执行记录、种子与日志。"):
-            outcome.first+"    ·    seed "+outcome.second;
-        const bool canOpenLive=lastRun && result==&lastRun->ledger.summary() &&
-            result->request.kind==RunKind::Regression && !lastRun->regression.retries.isEmpty();
-        d.action=canOpenLive?"定位失败":"查看历史";
-        overviewTarget=canOpenLive?-4:History;
-    } else if (auxiliary.isEmpty() && ((!p08&&!instructions) || !cases)) {
-        d.title="先完成验证配置";
-        d.note=!p08&&!instructions?"添加指令并设置首拍条件。":"添加至少一条业务用例。";
-        d.action=!p08&&!instructions?"配置指令":"查看用例";
-        overviewTarget=!p08&&!instructions?Instructions:Cases;
+    d.history=recorded&&!busy&&overviewIntent!=OverviewIntent::First&&overviewIntent!=OverviewIntent::Error&&
+        overviewIntent!=OverviewIntent::Retest&&overviewIntent!=OverviewIntent::Summary;
+    if(d.loaded){
+        d.risk=facts&&facts->archive?QString("原始记录：执行 %1 · 审计 %2 · 资格 %3 · %4。")
+            .arg(facts->hud.execution,facts->hud.audit,facts->hud.qualification,facts->hud.verdict):QString{};
+        if(!d.risk.isEmpty())d.risk+="\n";
+        d.risk+="仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。";
+        if(hot=="READY"||hot=="INTERFACE"||stale||validity=="STALE"||validity=="HISTORICAL_STALE")
+            d.risk+=" 当前版本可能已变化，历史原判保持，只能按当前证据判断。";
     }
     QStringList instrNames;
     for (QJsonValue i:gui["instrs"].toArray()) instrNames<<i["name"].toString();
@@ -76,11 +167,11 @@ void Window::updateOverview() {
     if (rtlDisplay.startsWith("../") || QDir::isAbsolutePath(rtlDisplay)) rtlDisplay=QFileInfo(rtlPath).fileName();
     const auto projectName=QFileInfo(root).fileName();
     QString recent="暂无";
-    if (d.history) recent=!result->counts.applicable?"不适用":!result->counts.collected?"未采集":
+    if (result) recent=!result->counts.applicable?"不适用":!result->counts.collected?"未采集":
                            QString("%1 / %2").arg(result->counts.passed).arg(result->counts.tasks);
     d.counts={QString::number(totalPorts),QString::number(instructions),QString::number(cases),recent};
     d.countDetails={QString("%1 输入 / %2 输出").arg(inputs).arg(outputs)+(inouts?QString(" / %1 双向").arg(inouts):QString()),
-        instrNames.join("  ·  "),QString{},d.history && result->counts.collected?QString("通过 / 请求"):QString{}};
+        instrNames.join("  ·  "),QString{},result && result->counts.collected?QString("通过 / 请求"):QString{}};
     d.states={totalPorts?QString("顶层与参数已读取"):QString("未读取端口"),
         QString("%1 条指令，%2").arg(instructions).arg(gui["in_cond"].toString().isEmpty()?"默认采样":"自定义采样"),
         QString("%1 条项目约束").arg(stimulus),QString("%1 条业务用例").arg(cases)};
@@ -104,6 +195,14 @@ void Window::updateOverview() {
         }
     }
     if(!auxiliary.isEmpty()){
+        // Configuration presence is independent of the current main task
+        // or the execution verdict. Keep both declared adapter counts in
+        // the visible state card (not a competing primary/action).
+        const auto declared=QString("%1：%2 个 CSR 阶段 · %3 个外设响应器；%4实际执行范围与独立证据待核验。")
+            .arg(phases?QString("声明式验证已配置"):QString("外设响应器已配置"))
+            .arg(phases).arg(responders.size())
+            .arg(!result||result->request.kind==RunKind::Tool?QString("尚未运行，"):QString{});
+        d.risk=declared+(d.risk.isEmpty()?QString{}:"\n"+d.risk);
         d.countDetails[2]=phases?QString("生成 tc_sanity · %1 阶段").arg(phases):QString("外设响应器 · %1 个").arg(responders.size());
         if(phases){d.states[3]=QString("%1 个声明阶段 · tc_sanity").arg(phases);d.badges[3]="✓ 已生成";}
         if(!d.projectWarning.isEmpty())d.projectWarning+="\n";
@@ -146,17 +245,119 @@ void Window::showPortPurposeMenu(const QString& pin,const QPoint& position) {
     menu->popup(position);
 }
 
-void Window::activateOverviewPrimary() {
-    if (busy || root.isEmpty()) return;
-    if (overviewTarget==-2) return reload->click();
-    if(overviewTarget==-3){invokeAction("project.review");return;}
-    if (overviewTarget==-4) {
-        selectPage(Regression);
-        if (runPage) selectRunFailures(runPage,true);
-        return;
+bool Window::openOverviewResult(bool firstError){
+    if(root.isEmpty()||busy)return false;
+    const auto facts=overviewFacts&&overviewFacts->key==overviewFactsIdentity()?overviewFacts:nullptr;
+    if(!facts||!facts->archive){
+        if(lastRun&&lastRun->ledger.active()){invokeAction("run.open");return true;}
+        if(facts&&facts->error){
+            // Invalid/skipped archive metadata has no legitimate task
+            // identity to select; the real history scope explains skipped
+            // records without borrowing a different record as its result.
+            selectWorkspaceStage(4);
+            report(facts->resultReason);
+            return currentPage()==History;
+        }
+        report("原始记录尚未核对，无法定位特定历史任务。");return false;
     }
-    if(overviewTarget==Regression){invokeAction("run.open");return;}
-    selectPage(overviewTarget);
+    const auto run=facts->archive->summary.request.runId;
+    const auto pair=facts->selectedPair;
+    selectWorkspaceStage(4);
+    if(currentPage()!=History||!runHistory)return false;
+    auto* board=static_cast<RunHistoryBoard*>(runHistory);
+    const auto* e=board->trustEntry();
+    if(pair.first.isEmpty()){
+        if(!e||e->summary.request.runId!=run){report("原始记录尚未找到，不能借用别的运行结果。");return false;}
+    }else if(!board->selectArchivedTask(run,pair)){
+        report("未找到原运行、用例与种子的精确记录；不使用其他任务替代。");return false;
+    }
+    if(firstError){
+        const auto relative=facts->archive->proof.directory+"/sim_"+pair.first+"_"+pair.second+".log";
+        board->focusOriginalFirstError(facts->firstLogLine,facts->archive->proof.logs.value(relative));
+    }
+    return true;
+}
+
+void Window::revealOverviewBinding(){
+    if(!overviewFacts||overviewFacts->key!=overviewFactsIdentity())return;
+    const auto facts=overviewFacts;
+    selectPage(Ports);
+    if(currentPage()!=Ports)return;
+    filter->clear();
+    portDirection->setCurrentIndex(0);portPurpose->setCurrentIndex(0);
+    auto* model=table->model();
+    if(model&&table->selectionModel()){
+        table->clearSelection();
+        for(int row=0;row<model->rowCount();++row){
+            const auto i=model->index(row,0);
+            if(!facts->bindingCandidates.contains(i.data().toString()))continue;
+            if(table->selectionModel()->selectedRows().isEmpty()){
+                table->setCurrentIndex(i);table->scrollTo(i,QAbstractItemView::PositionAtCenter);
+            }
+            table->selectionModel()->select(i,QItemSelectionModel::Select|QItemSelectionModel::Rows);
+        }
+    }
+    report(facts->bindingReason+" 绑定需经工程导入确认；修改端口标注不会改实际 RTL 绑定。");
+}
+
+void Window::activateOverviewPrimary() {
+    if(root.isEmpty())return;
+    const auto shown=overviewIntent;
+    updateOverview();
+    if(shown!=overviewIntent||shown==OverviewIntent::None)return;
+    if(busy&&shown!=OverviewIntent::Progress)return;
+    switch(shown){
+    case OverviewIntent::Bind:revealOverviewBinding();break;
+    case OverviewIntent::Expectation:
+        if(overviewFacts&&overviewFacts->key==overviewFactsIdentity()&&overviewFacts->tableAvailable&&!stale){
+            invokeAction("check.table");break;
+        }
+        if(document.value("gui").toObject().value("instrs").toArray().isEmpty())selectPage(Instructions);
+        else {selectPage(Cases);report("请关联实际用例与独立期望；仅存在 RM 文件不代表有效比较。");}
+        break;
+    case OverviewIntent::Review:
+        // Review does not silently reload/rebase externally edited source.
+        // The existing guard reports the actual blocked input.
+        invokeAction("project.review");
+        if(currentPage()!=Review&&!busy)selectPage(Review);
+        break;
+    case OverviewIntent::TableRun:invokeAction("check.table");break;
+    case OverviewIntent::Run:case OverviewIntent::Progress:invokeAction("run.open");break;
+    case OverviewIntent::Error:case OverviewIntent::Summary:openOverviewResult();break;
+    case OverviewIntent::First:openOverviewResult(true);break;
+    case OverviewIntent::Retest:
+        if(openOverviewResult()&&hotReverify){
+            // Navigate to the one guarded current-source retest control. Keep
+            // the original historical record/seed and never launch on route.
+            if(auto* t=taskWorkspace->findChild<QAbstractButton*>("hotReverifyToggle");t&&!t->isChecked())t->click();
+        }
+        break;
+    case OverviewIntent::Unmeasured:
+        if(openOverviewResult())selectWorkspaceStage(5);
+        break;
+    default:break;
+    }
+}
+
+void Window::activateOverviewSecondary(){
+    if(root.isEmpty()||busy)return;
+    const auto shown=overviewExtra;
+    updateOverview();
+    if(shown!=overviewExtra)return;
+    switch(shown){
+    case OverviewIntent::Compile:
+        invokeAction("run.open");
+        if(runPage&&currentPage()==Regression)
+            if(auto* target=runPage->findChild<QComboBox*>("target")){
+                const auto index=target->findText("comp");
+                if(index>=0)target->setCurrentIndex(index);
+            }
+        break;
+    case OverviewIntent::Trial:invokeAction("run.source");break;
+    case OverviewIntent::Import:invokeAction("project.import");break;
+    case OverviewIntent::Run:invokeAction("run.open");break;
+    default:break;
+    }
 }
 
 void Window::rememberView(bool saveLayout) {

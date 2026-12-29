@@ -1,0 +1,12 @@
+svut
+svut_studio
+ux03_overview_contract_test
+run_primary_budget_test
+blueprint_early_ui_test
+project_tools_test
+desktop_test
+layout_test
+ux01_action_contract_test
+ux02_navigation_contract_test
+hot_reverify_test
+hot_diagnostic_cap_test

@@ -1,0 +1,7 @@
+coverage_workspace_navigation_test
+script_golden_ui_test
+svut
+svut_studio
+u02_responsive_actual_test
+u02_screen_probe
+validation_tools_ui_test

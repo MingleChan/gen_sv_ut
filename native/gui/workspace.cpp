@@ -176,8 +176,9 @@ void Window::updateLayout() {
     }
     if (foldNav) foldNav->setVisible(small || medium || collapsed);
     if (shortcutsBtn) shortcutsBtn->setVisible(!small);
-    const bool overviewActions=landing && !root.isEmpty() && !small;
-    open->setVisible(overviewActions);
+    // Opening a different project belongs to File or the three-task start
+    // screen; never compete with the current overview primary control.
+    open->hide();
     if (brand) brand->setVisible(true);
     if (auto b=findChild<QPushButton*>("reload")) b->setVisible(ports && !small);
     if (auto b=findChild<QPushButton*>("portSample")) b->setVisible(ports);

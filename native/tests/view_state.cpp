@@ -46,9 +46,28 @@ int main(int argc,char** argv) {
         w.show();
         CHECK(w.currentPage()==Overview && ux02_routes::leaf(nav,Overview)!=nullptr);
         app.processEvents();
-        const auto recent=w.findChildren<QPushButton*>("recentProject");
-        CHECK(recent.size()==1 && recent.first()->isVisible() && recent.first()->toolTip()==a);
-        QTest::mouseClick(recent.first(),Qt::LeftButton);
+        // The empty landing page no longer shows recent-Project task rows;
+        // keep the same dedup/full-path and actual open behavior through the
+        // existing visible Project > Recent submenu. No QAction::trigger().
+        CHECK(w.findChildren<QPushButton*>("recentProject").isEmpty());
+        auto* bar=w.findChild<QMenuBar*>("studioMenu");
+        auto* project=w.findChild<QMenu*>("projectMenu");
+        auto* recent=w.findChild<QMenu*>("recentProjectsMenu");
+        CHECK(bar&&project&&recent);
+        const auto menuRect=bar->actionGeometry(project->menuAction());
+        CHECK(menuRect.isValid()&&bar->actionAt(menuRect.center())==project->menuAction()&&ux02_routes::hit(bar,menuRect.center()));
+        QTest::mouseClick(bar,Qt::LeftButton,{},menuRect.center());
+        CHECK(QTest::qWaitFor([&]{return project->isVisible()&&QApplication::activePopupWidget()==project;},3000));
+        QTest::qWait(QApplication::doubleClickInterval()+50);
+        CHECK(ux02_routes::selectMenuKey(project,recent->menuAction()));
+        QTest::keyClick(project,Qt::Key_Right);
+        CHECK(QTest::qWaitFor([&]{return recent->isVisible()&&QApplication::activePopupWidget()==recent;},3000));
+        CHECK(recent->actions().size()==1);
+        auto* entry=recent->actions().first();
+        CHECK(entry->objectName()=="recentProjectAction"&&entry->data().toString()==a
+              &&(entry->text()==a||entry->toolTip()==a));
+        CHECK(ux02_routes::selectMenuKey(recent,entry));
+        QTest::keyClick(recent,Qt::Key_Return);
         CHECK(QTest::qWaitFor(loaded,10000) && w.project()==a && w.currentPage()==Overview);
         CHECK(capture(w,"01-overview-actual"));
         QTest::keyClick(&w,Qt::Key_F,Qt::ControlModifier);

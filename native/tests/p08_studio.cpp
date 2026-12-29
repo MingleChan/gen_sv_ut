@@ -1,3 +1,4 @@
+#include "ux03_visible_paths.hpp"
 #include "gui/window.hpp"
 #include <QtWidgets>
 #include <QTest>
@@ -54,17 +55,17 @@ int main(int argc,char** argv){
             auto* picker=qobject_cast<QFileDialog*>(modal);if(!picker)return;
             auto* file=picker->findChild<QLineEdit*>("fileNameEdit");
             if(!file){failure="file picker";picker->reject();return;}
-            picker->setDirectory(tmp.path());file->setText(QFileInfo(src).fileName());
-            ++step;QMetaObject::invokeMethod(picker,"accept",Qt::QueuedConnection);return;
+            ++step;if(!ux03_routes::chooseImportFile(picker,src)){failure="actual file picker path";picker->reject();}return;
         }
         if(step==1&&modal->objectName()=="newProjectSetup"){
+            if(!ux03_routes::openAdvanced(modal)){failure="advanced protocol settings inaccessible";modal->close();return;}
             auto* protocol=modal->findChild<QComboBox*>("newProjectProtocolMode");
             auto* path=modal->findChild<QLineEdit*>("newProjectPath");
             auto* status=modal->findChild<QLabel*>("newProjectStatus");
             auto* buttons=modal->findChild<QDialogButtonBox*>();
             if(!protocol||!path||!status||!buttons){failure="missing P08 controls";modal->close();return;}
             if(protocol->currentData().toString()!="fixed_latency"){failure="default fixed lost";modal->close();return;}
-            path->setText(root);
+            if(!ux03_routes::enterText(path,root)){failure="project destination input not physically reachable";modal->close();return;}
             // The offscreen Qt plugin cannot deliver popup selection
             // grabs. A focused, closed combo supports direct navigation;
             // QTest sends ordinary key presses (no setCurrentIndex or slot
@@ -83,7 +84,7 @@ int main(int argc,char** argv){
             QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
             auto* ok=buttons->button(QDialogButtonBox::Ok);
             if(!ok||!ok->isVisible()){failure="accept not visible";modal->close();return;}
-            QTest::mouseClick(ok,Qt::LeftButton);
+            if(!ux02_routes::mouse(ok)){failure="accept not physically reachable";modal->close();return;}
             missingBlocked=modal->isVisible()&&!QFileInfo::exists(root)&&status->text().contains("绑定");
             qInfo()<<"P08 unbound block"<<missingBlocked<<status->text()<<modal->isVisible()<<QFileInfo::exists(root);
             if(!missingBlocked){failure="unbound mode not refused: "+status->text();modal->close();return;}
@@ -116,7 +117,7 @@ int main(int argc,char** argv){
             }
             ++step;
             qInfo()<<"P08 submitting configured"<<mode<<path->text()<<status->text();
-            QTest::mouseClick(ok,Qt::LeftButton);
+            if(!ux02_routes::mouse(ok)){failure="accept not physically reachable";modal->close();return;}
         }else if(auto* warning=qobject_cast<QMessageBox*>(modal)){
             failure=warning->text();warning->reject();
         }
@@ -124,7 +125,7 @@ int main(int argc,char** argv){
     QTimer::singleShot(18000,&timer,[&]{
         if(timer.isActive()){failure="P08 creation watchdog";if(auto* modal=app.activeModalWidget())modal->close();}
     });
-    timer.start(50);action->trigger();timer.stop();
+    timer.start(50);CHECK(ux03_routes::openImport(w));timer.stop();
     if(!failure.isEmpty()||step!=2||!modeSelected||!missingBlocked)
         qWarning()<<"P08 creation diagnostic"<<failure<<"step"<<step<<"selected"<<modeSelected
                   <<"unbound blocked"<<missingBlocked<<"root exists"<<QFileInfo::exists(root);

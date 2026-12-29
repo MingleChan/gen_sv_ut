@@ -1,0 +1,2159 @@
+UpdateCTestConfiguration  from :{WORKSPACE}/v3-qa-build-gui/DartConfiguration.tcl
+Parse Config file:{WORKSPACE}/v3-qa-build-gui/DartConfiguration.tcl
+Test project {WORKSPACE}/v3-qa-build-gui
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 120
+      Start 120: studio_layout
+
+120: Test command: {WORKSPACE}/v3-qa-build-gui/layout_test "{WORKSPACE}/v3-qa-build-gui/svut" "{SOURCE}/examples/increment.sv"
+120: Working Directory: {WORKSPACE}/v3-qa-build-gui
+120: Environment variables:
+120:  QT_QPA_PLATFORM=offscreen
+120: Test timeout computed to be: 45
+120: [INFO] Written: 23 files
+120: ========================================================================
+120: [INFO] Successfully generated pure-SV UT environment for 'increment'
+120: [INFO] Output directory : {TMP}/qt_temp-zFXluj/验证 工程
+120: [INFO] Clock signal     : clk (in_dut=True)
+120: [INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+120: [INFO] Parsed summary   : 1 param(s), 5 port(s), 22 file(s) generated.
+120: ------------------------------------------------------------------------
+120: [MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+120:   - tb/env/dut_protocol.sv:27 -> [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+120:   - tb/env/dut_protocol.sv:44 -> [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+120:   - tb/env/dut_protocol.sv:67 -> [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
+120:   - tb/env/dut_rm.sv:93 -> [必改] 填入 increment 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+120:   - tb/env/dut_rm.sv:239 -> [必改-多拍] 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
+120: ------------------------------------------------------------------------
+120: [OPTIONAL 可选项 (20)] 按需扩展的高级钩子:
+120:   - rtl/rtl.f:5 -> [可选] 若 DUT 依赖外部 package 或子模块 RTL，请按编译依赖顺序在此文件前部补充路径
+120:   - sim/Makefile:61 -> [可选] 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
+120:   - tb/env/dut_cov.sv:49 -> [可选] 请根据验证计划在此补充输入模式与数据边界的 cross 交叉覆盖
+120:   - tb/env/dut_driver.sv:91 -> [可选] 空闲拍默认将所有输入置零；若有低有效空闲控制信号请在此覆盖
+120:   - tb/env/dut_if.sv:88 -> [可选] 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
+120:   - tb/env/dut_monitor.sv:315 -> [可选] 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
+120:   - tb/env/dut_pkg.sv:32 -> [可选] 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
+120:   - tb/env/dut_pkg.sv:56 -> [可选] 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+120:   - tb/env/dut_protocol.sv:59 -> [可选] 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+120:   - tb/env/dut_protocol.sv:73 -> [可选] 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
+120:   - tb/env/dut_stim_lib.sv:104 -> [可选] 可在此处覆盖定向测试向量表或特定寄存器配置序列
+120:   - tb/env/dut_txn.sv:45 -> [可选] 请在此补充 increment 输入信号的业务范围或对齐约束
+120:   - tb/env/dut_txn.sv:60 -> [可选] 可在此处根据上下文动态开关约束模式 (constraint_mode)
+120:   - tb/env/dut_txn.sv:65 -> [可选] 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+120:   - tb/env/dut_txn.sv:112 -> [可选] check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
+120:   - tb/sva/dut_sva.sv:21 -> [可选] 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
+120:   - tb/sva/dut_sva.sv:31 -> [可选] 请根据 increment 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
+120:   - tb/sva/dut_sva_bind.sv:18 -> [可选] 若需观测 increment 内部寄存器/FSM 状态，可在此扩展白盒断言绑定
+120:   - tb/tb_top.sv:46 -> [可选] 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+120:   - tb/tests/tc_sanity.sv:20 -> [可选] 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
+120: ========================================================================
+120: initial QSize(800, 800) QSize(784, 756) 1
+120: ports QSize(800, 800) QSize(784, 756) 1
+120: timing QSize(800, 800) QSize(784, 756) 1
+120: stimulus QSize(800, 800) QSize(784, 756) 1
+120: cases QSize(800, 800) QSize(784, 756) 1
+120: run QSize(800, 800) QSize(784, 756) 1
+120: overview QSize(800, 800) QSize(784, 756) 1
+120: parameters QSize(800, 800) QSize(784, 756) 1
+120: history QSize(800, 800) QSize(784, 756) 1
+120: review QSize(800, 800) QSize(784, 756) 1
+120: case-editor QSize(800, 800) QSize(784, 756) 1
+120: 189 runPage && runPage->isVisible() && !app.activeModalWidget()
+ 1/10 Test #120: studio_layout ....................***Failed    1.43 sec
+[INFO] Written: 23 files
+========================================================================
+[INFO] Successfully generated pure-SV UT environment for 'increment'
+[INFO] Output directory : {TMP}/qt_temp-zFXluj/验证 工程
+[INFO] Clock signal     : clk (in_dut=True)
+[INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+[INFO] Parsed summary   : 1 param(s), 5 port(s), 22 file(s) generated.
+------------------------------------------------------------------------
+[MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+  - tb/env/dut_protocol.sv:27 -> [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+  - tb/env/dut_protocol.sv:44 -> [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+  - tb/env/dut_protocol.sv:67 -> [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
+  - tb/env/dut_rm.sv:93 -> [必改] 填入 increment 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+  - tb/env/dut_rm.sv:239 -> [必改-多拍] 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
+------------------------------------------------------------------------
+[OPTIONAL 可选项 (20)] 按需扩展的高级钩子:
+  - rtl/rtl.f:5 -> [可选] 若 DUT 依赖外部 package 或子模块 RTL，请按编译依赖顺序在此文件前部补充路径
+  - sim/Makefile:61 -> [可选] 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
+  - tb/env/dut_cov.sv:49 -> [可选] 请根据验证计划在此补充输入模式与数据边界的 cross 交叉覆盖
+  - tb/env/dut_driver.sv:91 -> [可选] 空闲拍默认将所有输入置零；若有低有效空闲控制信号请在此覆盖
+  - tb/env/dut_if.sv:88 -> [可选] 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
+  - tb/env/dut_monitor.sv:315 -> [可选] 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
+  - tb/env/dut_pkg.sv:32 -> [可选] 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
+  - tb/env/dut_pkg.sv:56 -> [可选] 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+  - tb/env/dut_protocol.sv:59 -> [可选] 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+  - tb/env/dut_protocol.sv:73 -> [可选] 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
+  - tb/env/dut_stim_lib.sv:104 -> [可选] 可在此处覆盖定向测试向量表或特定寄存器配置序列
+  - tb/env/dut_txn.sv:45 -> [可选] 请在此补充 increment 输入信号的业务范围或对齐约束
+  - tb/env/dut_txn.sv:60 -> [可选] 可在此处根据上下文动态开关约束模式 (constraint_mode)
+  - tb/env/dut_txn.sv:65 -> [可选] 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+  - tb/env/dut_txn.sv:112 -> [可选] check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
+  - tb/sva/dut_sva.sv:21 -> [可选] 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
+  - tb/sva/dut_sva.sv:31 -> [可选] 请根据 increment 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
+  - tb/sva/dut_sva_bind.sv:18 -> [可选] 若需观测 increment 内部寄存器/FSM 状态，可在此扩展白盒断言绑定
+  - tb/tb_top.sv:46 -> [可选] 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+  - tb/tests/tc_sanity.sv:20 -> [可选] 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
+========================================================================
+initial QSize(800, 800) QSize(784, 756) 1
+ports QSize(800, 800) QSize(784, 756) 1
+timing QSize(800, 800) QSize(784, 756) 1
+stimulus QSize(800, 800) QSize(784, 756) 1
+cases QSize(800, 800) QSize(784, 756) 1
+run QSize(800, 800) QSize(784, 756) 1
+overview QSize(800, 800) QSize(784, 756) 1
+parameters QSize(800, 800) QSize(784, 756) 1
+history QSize(800, 800) QSize(784, 756) 1
+review QSize(800, 800) QSize(784, 756) 1
+case-editor QSize(800, 800) QSize(784, 756) 1
+189 runPage && runPage->isVisible() && !app.activeModalWidget()
+
+test 125
+      Start 125: project_tools
+
+125: Test command: {WORKSPACE}/v3-qa-build-gui/project_tools_test "{SOURCE}/examples/increment.sv"
+125: Working Directory: {WORKSPACE}/v3-qa-build-gui
+125: Environment variables:
+125:  QT_QPA_PLATFORM=offscreen
+125: Test timeout computed to be: 45
+125: This plugin does not support propagateSizeHints()
+125: This plugin does not support propagateSizeHints()
+125: This plugin does not support propagateSizeHints()
+125: This plugin does not support propagateSizeHints()
+125: This plugin does not support propagateSizeHints()
+125: This plugin does not support propagateSizeHints()
+125: This plugin does not support propagateSizeHints()
+125: This plugin does not support propagateSizeHints()
+125: This plugin does not support propagateSizeHints()
+125: This plugin does not support propagateSizeHints()
+125: This plugin does not support propagateSizeHints()
+125: This plugin does not support raise()
+125: This plugin does not support grabbing the keyboard
+125: This plugin does not support propagateSizeHints()
+125: This plugin does not support raise()
+125: This plugin does not support grabbing the keyboard
+125: This plugin does not support propagateSizeHints()
+ 2/10 Test #125: project_tools ....................   Passed    1.95 sec
+test 150
+      Start 150: ux01_action_contract
+
+150: Test command: {WORKSPACE}/v3-qa-build-gui/ux01_action_contract_test "{WORKSPACE}/v3-qa-build-gui/svut" "{SOURCE}/examples/increment.sv" "{SOURCE}/docs/delivery/v3/routes.psv"
+150: Working Directory: {WORKSPACE}/v3-qa-build-gui
+150: Environment variables:
+150:  QT_QPA_PLATFORM=offscreen
+150: Test timeout computed to be: 180
+150: {"detail":"real generated CLI process count before=0 after=1","id":"fixture","phase":"process-observer"}
+150: {"detail":"real generated CLI process count before=1 after=2","id":"fixture","phase":"process-observer"}
+150: {"detail":"real generated CLI process count before=2 after=3","id":"fixture","phase":"process-observer"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"run.open","phase":"no-project"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"no-project tree entries=95 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"run.open","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"case.scene","phase":"no-project"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"check.models","phase":"no-project"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"no-project tree entries=95 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"check.models","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"check.dpi","phase":"no-project"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"no-project tree entries=95 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"check.dpi","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"result.assist","phase":"no-project"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"no-project tree entries=95 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"result.assist","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"run.sweep","phase":"no-project"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"no-project tree entries=95 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"run.sweep","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"result.rtlcov","phase":"no-project"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"no-project tree entries=95 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"result.rtlcov","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"result.scenes","phase":"no-project"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"no-project tree entries=95 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"result.scenes","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"result.gap","phase":"no-project"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"no-project tree entries=95 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"result.gap","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"result.merge","phase":"no-project"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"no-project tree entries=95 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"result.merge","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"result.clocks","phase":"no-project"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"no-project tree entries=95 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"result.clocks","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"result.shrink","phase":"no-project"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"no-project tree entries=95 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"result.shrink","phase":"disabled-zero-effect"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"input.sample","phase":"no-project"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"no-project tree entries=95 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"input.sample","phase":"disabled-zero-effect"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"input.drive","phase":"no-project"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"no-project tree entries=95 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"input.drive","phase":"disabled-zero-effect"}
+150: {"detail":"primary_path / check.dpi: missing, multiple, or CLI-only primary_path","id":"check.dpi","phase":"rejected-mutant"}
+150: {"detail":"duplicate / run.open: duplicate task_id","id":"run.open","phase":"rejected-mutant"}
+150: {"detail":"target / run.sweep: unbound or mismatched target","id":"run.sweep","phase":"rejected-mutant"}
+150: {"detail":"surface / case.scene: GUI task lacks a real non-CLI mouse surface/objectName","id":"case.scene","phase":"rejected-mutant"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"run.open","phase":"ordinary"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"case.scene","phase":"ordinary"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"check.models","phase":"ordinary"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"check.dpi","phase":"ordinary"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.assist","phase":"ordinary"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"run.sweep","phase":"ordinary"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.rtlcov","phase":"ordinary"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.scenes","phase":"ordinary"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.gap","phase":"ordinary"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.merge","phase":"ordinary"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.clocks","phase":"ordinary"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.shrink","phase":"ordinary"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 选择包含不可驱动的输出、时钟或复位信号; 打开 DUT 端口，选数据或控制输入（排除时钟、复位、输出）；配置激励也可从激励表选行。","id":"input.sample","phase":"ordinary"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"ordinary tree entries=30 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"input.sample","phase":"disabled-zero-effect"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 选择包含不可驱动的输出、时钟或复位信号; 打开 DUT 端口，选数据或控制输入（排除时钟、复位、输出）；配置激励也可从激励表选行。","id":"input.drive","phase":"ordinary"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"ordinary tree entries=30 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"input.drive","phase":"disabled-zero-effect"}
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QTableView(0x562f6e101d20, name="workingTable") QTableView(0x562f6e101d20, name="workingTable")
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"Ctrl+K from actual clicked port table with output guard","id":"input.sample","phase":"shortcut"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QListWidget(0x562f6d8753a0, name="navigation") QListWidget(0x562f6d8753a0, name="navigation")
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"actual visible four-zone destination identical; no business write or process","id":"run.open","phase":"mouse-palette-parity"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QListWidget(0x562f6d8753a0, name="navigation") QListWidget(0x562f6d8753a0, name="navigation")
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"actual visible four-zone destination identical; no business write or process","id":"case.scene","phase":"mouse-palette-parity"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QListWidget(0x562f6d8753a0, name="navigation") QListWidget(0x562f6d8753a0, name="navigation")
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"actual visible four-zone destination identical; no business write or process","id":"check.models","phase":"mouse-palette-parity"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QListWidget(0x562f6d8753a0, name="navigation") QListWidget(0x562f6d8753a0, name="navigation")
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"actual visible four-zone destination identical; no business write or process","id":"check.dpi","phase":"mouse-palette-parity"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QListWidget(0x562f6d8753a0, name="navigation") QListWidget(0x562f6d8753a0, name="navigation")
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"actual visible four-zone destination identical; no business write or process","id":"result.assist","phase":"mouse-palette-parity"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support raise()
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QListWidget(0x562f6d8753a0, name="navigation") QListWidget(0x562f6d8753a0, name="navigation")
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support raise()
+150: {"detail":"actual visible four-zone destination identical; no business write or process","id":"run.sweep","phase":"mouse-palette-parity"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QListWidget(0x562f6d8753a0, name="navigation") QListWidget(0x562f6d8753a0, name="navigation")
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"actual visible four-zone destination identical; no business write or process","id":"result.rtlcov","phase":"mouse-palette-parity"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QListWidget(0x562f6d8753a0, name="navigation") QListWidget(0x562f6d8753a0, name="navigation")
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"actual visible four-zone destination identical; no business write or process","id":"result.scenes","phase":"mouse-palette-parity"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QListWidget(0x562f6d8753a0, name="navigation") QListWidget(0x562f6d8753a0, name="navigation")
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"actual visible four-zone destination identical; no business write or process","id":"result.gap","phase":"mouse-palette-parity"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QListWidget(0x562f6d8753a0, name="navigation") QListWidget(0x562f6d8753a0, name="navigation")
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"actual visible four-zone destination identical; no business write or process","id":"result.merge","phase":"mouse-palette-parity"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QListWidget(0x562f6d8753a0, name="navigation") QListWidget(0x562f6d8753a0, name="navigation")
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"actual visible four-zone destination identical; no business write or process","id":"result.clocks","phase":"mouse-palette-parity"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QListWidget(0x562f6d8753a0, name="navigation") QListWidget(0x562f6d8753a0, name="navigation")
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"actual visible four-zone destination identical; no business write or process","id":"result.shrink","phase":"mouse-palette-parity"}
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QTableView(0x562f6e101d20, name="workingTable") QTableView(0x562f6e101d20, name="workingTable")
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"actual visible four-zone destination identical; no business write or process","id":"input.sample","phase":"mouse-palette-parity"}
+150: shortcut focus true QMainWindow(0x7ffdab2b1680) QTableView(0x562f6e101d20, name="workingTable") QTableView(0x562f6e101d20, name="workingTable")
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"actual visible four-zone destination identical; no business write or process","id":"input.drive","phase":"mouse-palette-parity"}
+150: {"detail":"Ctrl+J actual destination","id":"run.open","phase":"shortcut"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"real direct editor opened; Esc cancels; unchanged project / zero process","id":"project.filelist","phase":"write-protection"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"real direct editor opened; Esc cancels; unchanged project / zero process","id":"project.makefile","phase":"write-protection"}
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"neither execution button enabled; no process","id":"check.python","phase":"approval-preserved"}
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"no approved request; send disabled; zero process","id":"result.assist","phase":"approval-preserved"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: {"detail":"no backup: real recovery action disabled; direct restore rejected; existing review regression separately required","id":"project.restore","phase":"approval-preserved"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"run.open","phase":"historical-failure"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"case.scene","phase":"historical-failure"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"check.models","phase":"historical-failure"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"check.dpi","phase":"historical-failure"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.assist","phase":"historical-failure"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"run.sweep","phase":"historical-failure"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.rtlcov","phase":"historical-failure"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.scenes","phase":"historical-failure"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.gap","phase":"historical-failure"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.merge","phase":"historical-failure"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.clocks","phase":"historical-failure"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"result.shrink","phase":"historical-failure"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 选择包含不可驱动的输出、时钟或复位信号; 打开 DUT 端口，选数据或控制输入（排除时钟、复位、输出）；配置激励也可从激励表选行。","id":"input.sample","phase":"historical-failure"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"historical-failure tree entries=33 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"input.sample","phase":"disabled-zero-effect"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 选择包含不可驱动的输出、时钟或复位信号; 打开 DUT 端口，选数据或控制输入（排除时钟、复位、输出）；配置激励也可从激励表选行。","id":"input.drive","phase":"historical-failure"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"historical-failure tree entries=33 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"input.drive","phase":"disabled-zero-effect"}
+150: {"detail":"frozen synthetic UI failure; not formal simulator evidence","id":"failure","phase":"fixture"}
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"real panel opened; export not enabled before preview","id":"result.export","phase":"approval-preserved"}
+150: {"detail":"real blocked make entered; wrapped attempts before=3 after=4","id":"busy","phase":"process-observer"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=1; ; ","id":"run.open","phase":"busy"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"case.scene","phase":"busy"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"case.scene","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"check.models","phase":"busy"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"check.models","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"check.dpi","phase":"busy"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"check.dpi","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"result.assist","phase":"busy"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"result.assist","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"run.sweep","phase":"busy"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"run.sweep","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"result.rtlcov","phase":"busy"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"result.rtlcov","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"result.scenes","phase":"busy"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"result.scenes","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"result.gap","phase":"busy"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"result.gap","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"result.merge","phase":"busy"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"result.merge","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"result.clocks","phase":"busy"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"result.clocks","phase":"disabled-zero-effect"}
+150: This plugin does not support raise()
+150: This plugin does not support grabbing the keyboard
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"result.shrink","phase":"busy"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"result.shrink","phase":"disabled-zero-effect"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"input.sample","phase":"busy"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"input.sample","phase":"disabled-zero-effect"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"old,new,path exact rank 1; enabled=0; 当前任务正在运行或读取工程; 等待当前操作结束，或在运行区明确停止后重试。","id":"input.drive","phase":"busy"}
+150: This plugin does not support propagateSizeHints()
+150: This plugin does not support propagateSizeHints()
+150: {"detail":"busy tree entries=29 unchanged; wrapped launch attempts before=4 after=4; no route change","id":"input.drive","phase":"disabled-zero-effect"}
+150: {"detail":"actual Qt routes and wrapped svut process attempts. Controlled busy/failure contexts are not real qualification; no external call, no X11/native trial.","id":"UX01","phase":"boundary"}
+ 3/10 Test #150: ux01_action_contract .............   Passed   54.87 sec
+test 151
+      Start 151: ux02_navigation_contract
+
+151: Test command: {WORKSPACE}/v3-qa-build-gui/ux02_navigation_contract_test "{WORKSPACE}/v3-qa-build-gui/svut" "{SOURCE}/examples/increment.sv"
+151: Working Directory: {WORKSPACE}/v3-qa-build-gui
+151: Environment variables:
+151:  QT_QPA_PLATFORM=offscreen
+151: Test timeout computed to be: 180
+151: {"detail":"工程 | 用例与检查 | 运行 | 结果; 9 pages/10 distinct leaves; no old stage-button objects; run/coverage distinct","phase":"topology"}
+151: {"detail":"UX02-F1-four-zones","phase":"actual-screenshot"}
+151: actual invalid shortcut 1 true "" 2 2
+151: actual invalid mouse nav 1 true "" 2 2
+151: {"detail":"invalid empty name preserved on Ctrl+3 and actual mouse navigation; Esc cancels without business file/launch/undo changes","phase":"invalid-active-edit"}
+151: {"detail":"Ctrl+3 while actual F2 editor active: original record preserved, exactly one undo entry","phase":"cell-edit"}
+151: {"detail":"UX02-F1-retained-cell","phase":"actual-screenshot"}
+151: {"detail":"UX02-F1-coverage","phase":"actual-screenshot"}
+151: {"detail":"Ctrl+1 -> page 5 stage 0","phase":"old-shortcut"}
+151: {"detail":"Ctrl+2 -> page 1 stage 1","phase":"old-shortcut"}
+151: {"detail":"Ctrl+3 -> page 2 stage 2","phase":"old-shortcut"}
+151: {"detail":"Ctrl+4 -> page 4 stage 3","phase":"old-shortcut"}
+151: {"detail":"Ctrl+5 -> page 7 stage 4","phase":"old-shortcut"}
+151: {"detail":"Ctrl+6 -> page 4 stage 5","phase":"old-shortcut"}
+151: {"detail":"Ctrl+J -> actual run, Ctrl+Enter -> review only","phase":"old-shortcut"}
+151: This plugin does not support propagateSizeHints()
+151: {"detail":"DUT 端口 => DUT 端口    [页面]","phase":"old-page-search"}
+151: This plugin does not support propagateSizeHints()
+151: {"detail":"指令与采样 => 指令与采样    [页面]","phase":"old-page-search"}
+151: This plugin does not support propagateSizeHints()
+151: {"detail":"随机激励 => 随机激励    [页面]","phase":"old-page-search"}
+151: This plugin does not support propagateSizeHints()
+151: {"detail":"测试用例 => 测试用例    [页面]","phase":"old-page-search"}
+151: This plugin does not support propagateSizeHints()
+151: {"detail":"运行与结果 => 查看运行任务    [运行 › 任务]","phase":"old-page-search"}
+151: This plugin does not support propagateSizeHints()
+151: {"detail":"工程概览 => 工程概览    [页面]","phase":"old-page-search"}
+151: This plugin does not support propagateSizeHints()
+151: {"detail":"参数 => 参数    [页面]","phase":"old-page-search"}
+151: This plugin does not support propagateSizeHints()
+151: {"detail":"回归历史 => 回归历史    [页面]","phase":"old-page-search"}
+151: This plugin does not support propagateSizeHints()
+151: {"detail":"回写审阅 => 回写审阅    [页面]","phase":"old-page-search"}
+151: {"detail":"all 4 zones,9 old pages,6 shortcuts+Ctrl+J/Enter; active-cell change undone once; source/IR/Make/history files unchanged; no product launch","phase":"single-undo"}
+151: {"detail":"工程 | 用例与检查 | 运行 | 结果; 9 pages/10 distinct leaves; no old stage-button objects; run/coverage distinct","phase":"topology"}
+151: {"detail":"UX02-A-history-wave","phase":"actual-screenshot"}
+151: {"detail":"工程概览","phase":"event-navigation"}
+151: {"detail":"DUT 端口","phase":"event-navigation"}
+151: {"detail":"参数","phase":"event-navigation"}
+151: {"detail":"回写审阅","phase":"event-navigation"}
+151: {"detail":"指令与采样","phase":"event-navigation"}
+151: {"detail":"随机激励","phase":"event-navigation"}
+151: {"detail":"测试用例","phase":"event-navigation"}
+151: {"detail":"coverage","phase":"event-navigation"}
+151: {"detail":"history","phase":"event-navigation"}
+151: {"detail":"all four zones retain existing exact run/seed/transaction/field and zoom window; no run/write","phase":"event-roundtrip"}
+151: draft-state first editing true pin din owner  revision {"rev":"f8ff8bd6c808cb8d003115ee9fedee151a880a74408f750b5c5fae32241cacee"} type/value fixed 1 mode 0 preview din == 16'd1; problem  apply enabled true
+151: This plugin does not support propagateSizeHints()
+151: This plugin does not support propagateSizeHints()
+151: {"detail":"real directory chooser + current-window choice + stay: source, pin, staged value, context, files all unchanged","phase":"cancel-switch"}
+151: draft-state hidden-on-coverage editing true pin din owner  revision {"rev":"f8ff8bd6c808cb8d003115ee9fedee151a880a74408f750b5c5fae32241cacee"} type/value fixed 1 mode 0 preview din == 16'd1; problem  apply enabled false
+151: This plugin does not support propagateSizeHints()
+151: This plugin does not support propagateSizeHints()
+151: draft-state second prompt editing true pin din owner  revision {"rev":"f8ff8bd6c808cb8d003115ee9fedee151a880a74408f750b5c5fae32241cacee"} type/value fixed 1 mode 0 preview din == 16'd1; problem  apply enabled true
+151: draft-state coverage restored editing true pin din owner  revision {"rev":"f8ff8bd6c808cb8d003115ee9fedee151a880a74408f750b5c5fae32241cacee"} type/value fixed 1 mode 0 preview din == 16'd1; problem  apply enabled false
+151: draft-state returned Stimulus editing true pin din owner  revision {"rev":"f8ff8bd6c808cb8d003115ee9fedee151a880a74408f750b5c5fae32241cacee"} type/value fixed 1 mode 0 preview din == 16'd1; problem  apply enabled true
+151: {"detail":"stay returns original coverage stage/tab and exact task context; hidden stimulus draft preserved, no writes or process","phase":"cancel-switch-hidden-draft"}
+151: {"detail":"UX02-F4-hidden-draft-preserved","phase":"actual-screenshot"}
+151: {"detail":"actual A event task(s)=2 and actual A poll queued=2 while UI is active","phase":"late-workers-held"}
+151: This plugin does not support propagateSizeHints()
+151: This plugin does not support propagateSizeHints()
+151: {"detail":"releasing 4 original A QRunnables only after B loaded","phase":"late-workers-release"}
+151: {"detail":"actual old poll finished signal delivered after B; old event board destroyed; B selection/stale state/files untouched, no history injected","phase":"late-worker-finished"}
+151: {"detail":"UX02-B-after-old-worker","phase":"actual-screenshot"}
+151: {"detail":"A test-only source bytes restored AFTER late result while B active","phase":"external-fixture-restored"}
+151: This plugin does not support propagateSizeHints()
+151: This plugin does not support raise()
+151: This plugin does not support grabbing the keyboard
+151: This plugin does not support propagateSizeHints()
+151: {"detail":"A→B→A went through actual directory chooser and current-window choice; original historical evidence selected again by exact seed/event, no B contamination","phase":"A-B-A"}
+151: {"detail":"UX02-A-returned-exact-history","phase":"actual-screenshot"}
+151: {"detail":"actual offscreen Qt UI, controlled historical-event fixture (no simulator claim), actual delayed QtConcurrent work and real product launch observer; not native desktop or designer pilot","phase":"boundary"}
+ 4/10 Test #151: ux02_navigation_contract .........   Passed   10.84 sec
+test 152
+      Start 152: ux03_overview_contract
+
+152: Test command: {WORKSPACE}/v3-qa-build-gui/ux03_overview_contract_test "{WORKSPACE}/v3-qa-build-gui/svut" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp" "{SOURCE}/examples/increment.sv" "{SOURCE}/native/tests/fixtures/on02"
+152: Working Directory: {WORKSPACE}/v3-qa-build-gui
+152: Environment variables:
+152:  QT_QPA_PLATFORM=offscreen
+152: Test timeout computed to be: 600
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewCreate","text":"导入 RTL"},{"actual_hit":true,"enabled":true,"id":"overviewOpen","text":"打开已有工程"},{"actual_hit":true,"enabled":true,"id":"overviewExamples","text":"体验示例"}],"hud":["工程 未打开","来源 未选择","后端 未选择 · 工具未核验","执行 未采集","审计 未采集","资格 未采集","版本 未核验","未选择验证工程。"],"launch_attempts":8,"phase":"state-budget","primary":"导入 RTL","state":"empty"}
+152: {"id":"UX03-empty","phase":"actual-screenshot"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":2,"state":"empty"}
+152: {"id":"UX03-empty-examples","phase":"actual-screenshot"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewCreate","text":"导入 RTL"},{"actual_hit":true,"enabled":true,"id":"overviewOpen","text":"打开已有工程"},{"actual_hit":true,"enabled":true,"id":"overviewExamples","text":"体验示例"}],"hud":["工程 未打开","来源 未选择","后端 未选择 · 工具未核验","执行 未采集","审计 未采集","资格 未采集","版本 未核验","未选择验证工程。"],"launch_attempts":8,"phase":"state-budget","primary":"导入 RTL","state":"empty-return"}
+152: {"id":"UX03-empty-return","phase":"actual-screenshot"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":2,"state":"empty-return"}
+152: {"actual-chooser":true,"phase":"examples-cancel-no-launch","returned-three-category-start":true}
+152: This plugin does not support propagateSizeHints()
+152: {"id":"UX03-import-default","phase":"actual-screenshot"}
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: {"phase":"advanced-collapsed-summary","visible":"RTL 顶层模块 新工程目录 非默认配置：时钟 clk；采样沿 negedge；复位 rst_n；有效电平 high 只创建新目录，不覆盖已有工程。"}
+152: {"id":"UX03-import-nondefault-collapsed","phase":"actual-screenshot"}
+152: {"id":"UX03-import-nondefault-restored","phase":"actual-screenshot"}
+152: {"modified":true,"phase":"advanced-cancel-zero-write","project-still-open":false}
+152: This plugin does not support propagateSizeHints()
+152: {"current-window-choice":false,"finished":false,"phase":"actual-open"}
+152: {"held_original_workers":1,"phase":"no-action-actual-open","reason":"正在核对工程或等待实际示例任务；当前没有可执行的重复启动项。","visible_controls":[{"actual_hit":true,"enabled":false,"id":"overviewCreate","text":"导入 RTL"},{"actual_hit":true,"enabled":false,"id":"overviewOpen","text":"打开已有工程"},{"actual_hit":true,"enabled":false,"id":"overviewExamples","text":"体验示例"}],"zero-launch":true}
+152: {"id":"UX03-loading-no-action","phase":"actual-screenshot"}
+152: {"actual-loaded":true,"phase":"no-action-open-resolved","released-original-workers":1}
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: This plugin does not support propagateSizeHints()
+152: This plugin does not support propagateSizeHints()
+152: Keyboard event not accepted by receiving widget
+152: {"current-window-choice":true,"finished":true,"phase":"actual-open"}
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: This plugin does not support propagateSizeHints()
+152: {"id":"UX03-import-other-default","phase":"actual-screenshot"}
+152: {"modified":false,"phase":"advanced-cancel-zero-write","project-still-open":true}
+152: {"other-project-defaults":true,"phase":"advanced-isolation","saved-project-reopened":true}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"重新导入并确认绑定"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"完成绑定"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA f86f382f16","执行 未采集","审计 未采集","资格 未采集","版本 deaca9181eaf","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"完成绑定","state":"binding-incomplete"}
+152: {"id":"UX03-binding-incomplete","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"binding-incomplete","text":"当前时钟与复位采用 TB 虚拟绑定；RTL 实际边沿输入候选：phase_a、clear_a。请核对时钟、复位、极性和边沿，勿把推断当确认。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"binding-incomplete"}
+152: {"actual-port-candidates":true,"not-bound":true,"phase":"binding-action"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"仅编译或协议诊断"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"添加期望"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA f86f382f16","执行 未采集","审计 未采集","资格 未采集","版本 d05aa49cab87","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"添加期望","state":"no-effective-check"}
+152: {"id":"UX03-no-effective-check","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"no-effective-check","text":"独立期望尚不能使用：该接口缺少独立表格需要的一位请求有效、一位应答有效或数据输出；可使用现有指令/RM 检查。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"no-effective-check"}
+152: {"actual_cases_route":false,"actual_instruction_prerequisite":true,"actual_invalid_reason":false,"actual_table_editor":false,"phase":"primary-add-expectation"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"仅编译或协议诊断"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"添加期望"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA f86f382f16","执行 未采集","审计 未采集","资格 未采集","版本 6dd270be094f","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"添加期望","state":"invalid-expectation"}
+152: {"id":"UX03-invalid-expectation","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"invalid-expectation","text":"独立期望尚不能使用：第 2 行 · result 需要 13 位有符号值或 0x 位模式\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"invalid-expectation"}
+152: This plugin does not support propagateSizeHints()
+152: {"phase":"actual-invalid-table-message","text":"第 2 行 · result 需要 13 位有符号值或 0x 位模式"}
+152: {"actual_cases_route":true,"actual_instruction_prerequisite":false,"actual_invalid_reason":true,"actual_table_editor":false,"phase":"primary-add-expectation"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"运行所选用例"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA f86f382f16","执行 未采集","审计 未采集","资格 未采集","版本 4d48ab26c43b","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"运行所选用例","state":"ready"}
+152: {"id":"UX03-ready","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"ready","text":"表格已由同一编译契约核对：4 笔独立有效输入及期望；L1 不作正式签核。 请在独立期望表中确认所选输入与期望后运行。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"ready"}
+152: This plugin does not support propagateSizeHints()
+152: {"actual-launch-delta":1,"actual-table-status":"表格冒烟通过 · 应检 4，已检 4","phase":"ready-one-real-submit"}
+152: {"phase":"ready-primary-route","run-page":false,"table-dialog":true}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"草稿试跑"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"审阅变更"}],"hud":["工程 project","来源 草稿（未验证）","后端 UVS · SHA f86f382f16","执行 未采集","审计 未采集","资格 未采集","版本 d05aa49cab87","尚未采集本工程运行结果 · 草稿未验证"],"launch_attempts":9,"phase":"state-budget","primary":"审阅变更","state":"unsaved-priority"}
+152: {"id":"UX03-unsaved-priority","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"unsaved-priority","text":"工作区输入与原磁盘版本不同。先审阅再确认回写，不静默写盘。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"unsaved-priority"}
+152: {"actual-nonmodal-review":true,"no-check-conflict":true,"phase":"draft-review-no-write"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"运行所选用例"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA f86f382f16","执行 未采集","审计 未采集","资格 未采集","版本 cb283f7b496b","尚未采集本工程运行结果"],"launch_attempts":9,"phase":"state-budget","primary":"运行所选用例","state":"hot-ready"}
+152: {"id":"UX03-hot-ready","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"hot-ready","text":"表格已由同一编译契约核对：1 笔独立有效输入及期望；L1 不作正式签核。 请在独立期望表中确认所选输入与期望后运行。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"hot-ready"}
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"","text":"◷  查看已有记录"},{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":true,"id":"launchSingle","text":"选择单次仿真"},{"actual_hit":true,"enabled":true,"id":"quickCompile","text":"仅编译"},{"actual_hit":true,"enabled":true,"id":"runModeMore","text":"更多方式"},{"actual_hit":true,"enabled":true,"id":"start","text":"▷  启动仿真"},{"actual_hit":true,"enabled":true,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":true,"id":"launchBatch","text":"选择批量回归"},{"actual_hit":true,"enabled":true,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":1,"phase":"run-launch-budget","visible":1}
+152: {"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看进度"}],"hud":["工程 project","来源 磁盘","后端 UVS · 工具未核验","执行 RUNNING","审计 未采集","资格 未采集","版本 未核验","本次运行尚未完成，不签核当前结果。"],"launch_attempts":10,"phase":"state-budget","primary":"查看进度","state":"executing"}
+152: {"id":"UX03-executing","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"executing","text":"此运行已启动，打开当前进度即可停止；不能并发重复启动。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"executing"}
+152: {"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":false,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":false,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"cancel","text":"×  取消运行"},{"actual_hit":true,"enabled":false,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":0,"phase":"run-launch-budget","visible":0}
+152: {"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看进度"}],"hud":["工程 project","来源 磁盘","后端 UVS · 工具未核验","执行 RUNNING","审计 未采集","资格 未采集","版本 未核验","本次运行尚未完成，不签核当前结果。"],"launch_attempts":10,"phase":"state-budget","primary":"查看进度","state":"executing-reentry"}
+152: {"id":"UX03-executing-reentry","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"executing-reentry","text":"此运行已启动，打开当前进度即可停止；不能并发重复启动。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"executing-reentry"}
+152: {"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":false,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":false,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"cancel","text":"×  取消运行"},{"actual_hit":true,"enabled":false,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":0,"phase":"run-launch-budget","visible":0}
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: {"actual-menu-guard":true,"no-launch":true,"phase":"busy-open-blocked"}
+152: {"actual-launches-after":10,"actual-launches-before":10,"phase":"busy-zero-reentry","real-adapter-simulations":1}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看首错"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA f86f382f16","执行 SUCCESS","审计 FAIL","资格 LIMITED","版本 3e422459fadc · 原 3e422459fadc","当前输入已核对，但审计或资格不足，非正式 PASS · 原判 FAIL"],"launch_attempts":10,"phase":"state-budget","primary":"查看首错","state":"functional-fail"}
+152: {"id":"UX03-functional-fail","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"functional-fail","text":"tc_sanity · seed 00041\n实际首错 DIFF · ADD / dout · EXP=0x0029 · ACT=0x002a\n原始记录：执行 SUCCESS · 审计 FAIL · 资格 LIMITED · FAIL。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"functional-fail"}
+152: {"id":"UX03-first-error-destination","phase":"actual-screenshot"}
+152: {"actual":"0x002a","actual-audit":"FAIL","expected":"0x0029","field":"dout","phase":"failed-first-error-route","seed":"00041"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"复测当前版本"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA f86f382f16","执行 SUCCESS","审计 FAIL","资格 LIMITED","版本 54c3987072ad · 原 3e422459fadc","历史过期 · 原判 FAIL · 头文件 已变化、IR 外部源清单与实际输入不一致、编译产物或缓存戳已变化"],"launch_attempts":10,"phase":"state-budget","primary":"复测当前版本","state":"modified-retest"}
+152: {"id":"UX03-modified-retest","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"modified-retest","text":"现有历史原判不变；使用当前磁盘版本复测，不等同于原样重放。\n原始记录：执行 SUCCESS · 审计 FAIL · 资格 LIMITED · FAIL。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。 当前版本可能已变化，历史原判保持，只能按当前证据判断。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"modified-retest"}
+152: {"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看进度"}],"hud":["工程 project","来源 磁盘","后端 UVS · 工具未核验","执行 RUNNING","审计 FAIL","资格 LIMITED","版本 未核验 · 原 3e422459fadc","本次运行尚未完成，不签核当前结果。"],"launch_attempts":12,"phase":"state-budget","primary":"查看进度","state":"executing-over-old-failure"}
+152: {"id":"UX03-executing-over-old-failure","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"executing-over-old-failure","text":"此运行已启动，打开当前进度即可停止；不能并发重复启动。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"executing-over-old-failure"}
+152: {"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":false,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":false,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"cancel","text":"×  取消运行"},{"actual_hit":true,"enabled":false,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":0,"phase":"run-launch-budget","visible":0}
+152: {"after":12,"before":12,"old-fail-retained":true,"phase":"busy-retake-priority"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewHistory","text":"查看原始历史"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看未测项"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA f86f382f16","执行 SUCCESS","审计 COMPLETE","资格 LIMITED","版本 54c3987072ad · 原 54c3987072ad","原始运行输入或实际编译产物未完成核验 · 原判 UNCHECKED · IR 外部源清单与实际输入不一致"],"launch_attempts":12,"phase":"state-budget","primary":"查看未测项","state":"completed-limited"}
+152: {"id":"UX03-completed-limited","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"completed-limited","text":"已核对 1 项原始比较记录。保留实际执行和比较范围，资格与未检查项单独核对；完成不等于正式签核。\n原始记录：执行 SUCCESS · 审计 COMPLETE · 资格 LIMITED · UNCHECKED。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"completed-limited"}
+152: {"actual-audit":"COMPLETE","actual-qualification":"LIMITED","commercial-formal":false,"historical-fail-retained":true,"phase":"completed-limited-original-preserved"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewHistory","text":"查看原始历史"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"审阅变更"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA f86f382f16","执行 SUCCESS","审计 COMPLETE","资格 LIMITED","版本 c3abfe648ece · 原 54c3987072ad","历史过期 · 原判 UNCHECKED · RTL 已变化"],"launch_attempts":12,"phase":"state-budget","primary":"审阅变更","state":"interface-conflict-priority"}
+152: {"id":"UX03-interface-conflict-priority","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"interface-conflict-priority","text":"外部接口或工作区输入已经变化。保留手改内容，先审阅变更；当前不允许热复测。\n原始记录：执行 SUCCESS · 审计 COMPLETE · 资格 LIMITED · UNCHECKED。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。 当前版本可能已变化，历史原判保持，只能按当前证据判断。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"interface-conflict-priority"}
+152: {"actual-interface-change":true,"no-launch-or-write":true,"old-result-retained":true,"phase":"interface-conflict-block"}
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"","text":"◷  查看已有记录"},{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":true,"id":"launchSingle","text":"选择单次仿真"},{"actual_hit":true,"enabled":true,"id":"quickCompile","text":"仅编译"},{"actual_hit":true,"enabled":true,"id":"runModeMore","text":"更多方式"},{"actual_hit":true,"enabled":true,"id":"start","text":"▷  启动仿真"},{"actual_hit":true,"enabled":true,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":true,"id":"launchBatch","text":"选择批量回归"},{"actual_hit":true,"enabled":true,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":1,"phase":"run-launch-budget","visible":1}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"重新配置运行"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看原因"}],"hud":["工程 project","来源 历史原判","后端 UVS · SHA 6b66f7980b","执行 FAILED","审计 UNVERIFIED","资格 LIMITED","版本 7b34d14a044e · 原 7b34d14a044e","历史记录（非当前运行） · 输入版本一致 · 原判 ERROR"],"launch_attempts":21,"phase":"state-budget","primary":"查看原因","state":"bad-evidence"}
+152: {"id":"UX03-bad-evidence","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"bad-evidence","text":"执行失败    返回码 2。查看原始运行记录后修复或重新采集；不得虚构首错。\n原始记录：执行 FAILED · 审计 UNVERIFIED · 资格 LIMITED · ERROR。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"bad-evidence"}
+152: {"actual-process":"nonzero","no-formal-pass":true,"phase":"bad-evidence-cause-route"}
+152: {"phase":"boundary","scope":"actual visible Qt workflow; real Icarus DUT and controlled adapter, not commercial/native/human qualification"}
+ 5/10 Test #152: ux03_overview_contract ...........   Passed   12.37 sec
+test 153
+      Start 153: run_primary_budget
+
+153: Test command: {WORKSPACE}/v3-qa-build-gui/run_primary_budget_test "{WORKSPACE}/v3-qa-build-gui/svut" "{SOURCE}/examples/increment.sv"
+153: Working Directory: {WORKSPACE}/v3-qa-build-gui
+153: Environment variables:
+153:  QT_QPA_PLATFORM=offscreen
+153: Test timeout computed to be: 60
+153: [INFO] Written: 23 files
+153: ========================================================================
+153: [INFO] Successfully generated pure-SV UT environment for 'increment'
+153: [INFO] Output directory : {TMP}/qt_temp-ChSXXQ/project
+153: [INFO] Clock signal     : clk (in_dut=True)
+153: [INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+153: [INFO] Parsed summary   : 1 param(s), 5 port(s), 22 file(s) generated.
+153: ------------------------------------------------------------------------
+153: [MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+153:   - tb/env/dut_protocol.sv:27 -> [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+153:   - tb/env/dut_protocol.sv:44 -> [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+153:   - tb/env/dut_protocol.sv:67 -> [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
+153:   - tb/env/dut_rm.sv:93 -> [必改] 填入 increment 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+153:   - tb/env/dut_rm.sv:239 -> [必改-多拍] 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
+153: ------------------------------------------------------------------------
+153: [OPTIONAL 可选项 (20)] 按需扩展的高级钩子:
+153:   - rtl/rtl.f:5 -> [可选] 若 DUT 依赖外部 package 或子模块 RTL，请按编译依赖顺序在此文件前部补充路径
+153:   - sim/Makefile:61 -> [可选] 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
+153:   - tb/env/dut_cov.sv:49 -> [可选] 请根据验证计划在此补充输入模式与数据边界的 cross 交叉覆盖
+153:   - tb/env/dut_driver.sv:91 -> [可选] 空闲拍默认将所有输入置零；若有低有效空闲控制信号请在此覆盖
+153:   - tb/env/dut_if.sv:88 -> [可选] 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
+153:   - tb/env/dut_monitor.sv:315 -> [可选] 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
+153:   - tb/env/dut_pkg.sv:32 -> [可选] 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
+153:   - tb/env/dut_pkg.sv:56 -> [可选] 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+153:   - tb/env/dut_protocol.sv:59 -> [可选] 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+153:   - tb/env/dut_protocol.sv:73 -> [可选] 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
+153:   - tb/env/dut_stim_lib.sv:104 -> [可选] 可在此处覆盖定向测试向量表或特定寄存器配置序列
+153:   - tb/env/dut_txn.sv:45 -> [可选] 请在此补充 increment 输入信号的业务范围或对齐约束
+153:   - tb/env/dut_txn.sv:60 -> [可选] 可在此处根据上下文动态开关约束模式 (constraint_mode)
+153:   - tb/env/dut_txn.sv:65 -> [可选] 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+153:   - tb/env/dut_txn.sv:112 -> [可选] check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
+153:   - tb/sva/dut_sva.sv:21 -> [可选] 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
+153:   - tb/sva/dut_sva.sv:31 -> [可选] 请根据 increment 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
+153:   - tb/sva/dut_sva_bind.sv:18 -> [可选] 若需观测 increment 内部寄存器/FSM 状态，可在此扩展白盒断言绑定
+153:   - tb/tb_top.sv:46 -> [可选] 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+153:   - tb/tests/tc_sanity.sv:20 -> [可选] 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
+153: ========================================================================
+153: after alternate click: target= regress busy= false trace=  status= 就绪
+153: This plugin does not support raise()
+153: This plugin does not support grabbing the keyboard
+153: This plugin does not support raise()
+153: This plugin does not support grabbing the keyboard
+153: This plugin does not support raise()
+153: This plugin does not support grabbing the keyboard
+153: This plugin does not support raise()
+153: This plugin does not support grabbing the keyboard
+153: busy controls false false true true start geometry QRect(325,7 102x33) stop geometry QRect(1170,0 95x33) status "运行中    make regress"
+153: ready: one start; modes zero process; busy reentry zero; stop retained; explicit compile one process (controlled Makefile fixture)
+ 6/10 Test #153: run_primary_budget ...............   Passed    2.67 sec
+test 163
+      Start 163: hot_reverify
+
+163: Test command: {WORKSPACE}/v3-qa-build-gui/hot_reverify_test "{WORKSPACE}/v3-qa-build-gui/svut" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+163: Working Directory: {WORKSPACE}/v3-qa-build-gui
+163: Environment variables:
+163:  QT_QPA_PLATFORM=offscreen
+163: Test timeout computed to be: 120
+163: {
+163:   "assertions": [
+163:     {
+163:       "activation": "UT_ENABLE_SVA",
+163:       "clock_id": "clock-c4cd76cfb958975f3cdc45d0",
+163:       "derived": true,
+163:       "id": "assertion-6298235db270aff5fdc84dd4",
+163:       "kind": "output_known",
+163:       "opaque": false,
+163:       "port_id": "port-cb043a3c6a2115b989c19112",
+163:       "reset_id": "reset-a90b9fd01eeb803f2e807c4f",
+163:       "source_id": "source-3331d30964a0fbad96772f59"
+163:     }
+163:   ],
+163:   "backends": [],
+163:   "channels": [
+163:     {
+163:       "clock_id": "clock-c4cd76cfb958975f3cdc45d0",
+163:       "id": "channel-03b4f8098b13b395641ae7c3",
+163:       "input_condition": "",
+163:       "instruction_ids": [],
+163:       "mode": "fixed_latency",
+163:       "opaque": false,
+163:       "output_predicate": {
+163:         "kind": "auto_output_window",
+163:         "opaque": false
+163:       },
+163:       "reset_id": "reset-a90b9fd01eeb803f2e807c4f",
+163:       "source_id": "source-24f974d1fd426a5b102d4bb4"
+163:     }
+163:   ],
+163:   "clock_domains": [
+163:     {
+163:       "edge": "posedge",
+163:       "id": "clock-c4cd76cfb958975f3cdc45d0",
+163:       "name": "clk",
+163:       "port_id": "port-6f4f43515afb49ecf8fbb014",
+163:       "source": "explicit_or_detected",
+163:       "virtual": false
+163:     }
+163:   ],
+163:   "coverage": [
+163:     {
+163:       "derived": true,
+163:       "id": "coverage-14b04925583aa3409ca690d6",
+163:       "kind": "generated_signal_bins",
+163:       "opaque": false,
+163:       "port_id": "port-57dda911d56af7cb75d7512b",
+163:       "source_id": "source-180c62b94cb3c1ca5c912b3a"
+163:     },
+163:     {
+163:       "derived": true,
+163:       "id": "coverage-dbb45846e4a041c88359a7b9",
+163:       "kind": "generated_signal_bins",
+163:       "opaque": false,
+163:       "port_id": "port-c6d4884437ff308a12ad7f3c",
+163:       "source_id": "source-180c62b94cb3c1ca5c912b3a"
+163:     },
+163:     {
+163:       "derived": true,
+163:       "id": "coverage-247e9c0cbb797915f2c33108",
+163:       "kind": "generated_signal_bins",
+163:       "opaque": false,
+163:       "port_id": "port-cb043a3c6a2115b989c19112",
+163:       "source_id": "source-180c62b94cb3c1ca5c912b3a"
+163:     }
+163:   ],
+163:   "dut": {
+163:     "compile_identity": "d1a87c8f63576616406d0251db4349df7ec06b3169580f3ec2e9e266fae3d356",
+163:     "defines": [],
+163:     "include_dirs": [],
+163:     "input_path": "{TMP}/qt_temp-AWpzNv/rtl/increment.sv",
+163:     "module": "increment",
+163:     "parameter_set_id": "parameters-62657e3c33d12e6ba591d31a",
+163:     "source_id": "external-2bb135da936672594b1c37b4",
+163:     "source_order": [
+163:       "external-2bb135da936672594b1c37b4"
+163:     ]
+163:   },
+163:   "extensions": {
+163:     "managed_sampling": ""
+163:   },
+163:   "instructions": [],
+163:   "models": [],
+163:   "obligations": [
+163:     {
+163:       "derived": true,
+163:       "id": "obligation-afdd684321cd5b82417780a5",
+163:       "independent_obligations": false,
+163:       "kind": "legacy_model_field_checks",
+163:       "opaque": false,
+163:       "source_id": "source-6e0b1fd94798914edf21552f"
+163:     }
+163:   ],
+163:   "ownership": {
+163:     "external-014179691cff321ec3580cf7": {
+163:       "kind": "external",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "external-2bb135da936672594b1c37b4": {
+163:       "kind": "external",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "external-a8deed091d3fc691d30bc8b1": {
+163:       "kind": "external",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-059598bbc0141df604287b45": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-0e187a538b8e55878d94f62f": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-180c62b94cb3c1ca5c912b3a": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-24f974d1fd426a5b102d4bb4": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": [
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "protocol0",
+163:           "sha256": "862f5071c2365aab986ceeda649c19d59feab0c9e3d4c81de4416c6c5dd8bf07"
+163:         }
+163:       ]
+163:     },
+163:     "source-2a9c1dc082416c62c3577346": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-30bdabb3df86bb8c78fae0c4": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-3331d30964a0fbad96772f59": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": [
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "assertions",
+163:           "sha256": "41a38a92e1b2bf8da733d69cd351b0d99ec044084f0783e4324322f0b62f49af"
+163:         }
+163:       ]
+163:     },
+163:     "source-39e3781411e633bf8e3ade3a": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-42cdf661371f5224865c52e9": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-4d6723aa5dbcb8b263c52c1a": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": [
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "rm0",
+163:           "sha256": "4e4953b8b0f68085c6b5647398e0370783806c1703519bed41b3ece536602ba7"
+163:         },
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "rm1",
+163:           "sha256": "413c55a8b0b30fd32a86ff72285a297c9c8912ce8e70662d3ab8dd80ed7fb862"
+163:         }
+163:       ]
+163:     },
+163:     "source-5be2d14c2508f28e44af9b9a": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": [
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "output_conditions",
+163:           "sha256": "b026e8814f5432752c27fca08cddce1fc3eacb6cde92880be1c36d9886df6d6e"
+163:         }
+163:       ]
+163:     },
+163:     "source-6b3e47ee819ae73bc6892b6b": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-6d52f145b6948963a5345d4a": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-6e0b1fd94798914edf21552f": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": [
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "required_fields",
+163:           "sha256": "dcfff14303703911e6d1c344ce14b4118f9bff4ff5eefe6822007aa200bc9751"
+163:         }
+163:       ]
+163:     },
+163:     "source-a0bce913a59449e298914dd1": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-a89dd3ca8811169368632f08": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-ab75dc82fe313eefa8284bb1": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-abec50d9fe148f76dcbf4f16": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-c77010e65fcfaf070b694554": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-c9d0bcbd3f5a76bbb50bbcab": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": [
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "constraints",
+163:           "sha256": "113ef56fea55def65158f7862c1ee06e5fdfada6b39cb94993c4a6cabd9726aa"
+163:         },
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "randomize",
+163:           "sha256": "bb7c74be5d370007ef979e403d7e9ecd21c209284e45e008357df2a1eff03c50"
+163:         }
+163:       ]
+163:     },
+163:     "source-e8736f817be7b4b8da38fdc0": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-f143abbefeeb9bb26fce869f": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     }
+163:   },
+163:   "parameter_sets": [
+163:     {
+163:       "id": "parameters-62657e3c33d12e6ba591d31a",
+163:       "name": "default",
+163:       "values": {}
+163:     }
+163:   ],
+163:   "parameters": {
+163:     "W": {
+163:       "declaration": "parameter W = 16",
+163:       "kind": "parameter"
+163:     }
+163:   },
+163:   "ports": [
+163:     {
+163:       "declaration": "input logic clk",
+163:       "direction": "input",
+163:       "id": "port-6f4f43515afb49ecf8fbb014",
+163:       "name": "clk",
+163:       "width": {
+163:         "bits": 1,
+163:         "expression": "input logic clk",
+163:         "state": "RESOLVED"
+163:       }
+163:     },
+163:     {
+163:       "declaration": "input logic rst_n",
+163:       "direction": "input",
+163:       "id": "port-3c70315e2ae2fe8b1195d60b",
+163:       "name": "rst_n",
+163:       "width": {
+163:         "bits": 1,
+163:         "expression": "input logic rst_n",
+163:         "state": "RESOLVED"
+163:       }
+163:     },
+163:     {
+163:       "declaration": "input logic in_valid",
+163:       "direction": "input",
+163:       "id": "port-57dda911d56af7cb75d7512b",
+163:       "name": "in_valid",
+163:       "width": {
+163:         "bits": 1,
+163:         "expression": "input logic in_valid",
+163:         "state": "RESOLVED"
+163:       }
+163:     },
+163:     {
+163:       "declaration": "input logic [W-1:0] din",
+163:       "direction": "input",
+163:       "id": "port-c6d4884437ff308a12ad7f3c",
+163:       "name": "din",
+163:       "width": {
+163:         "bits": 16,
+163:         "expression": "input logic [W-1:0] din",
+163:         "state": "SYMBOLIC"
+163:       }
+163:     },
+163:     {
+163:       "declaration": "output logic [W-1:0] dout",
+163:       "direction": "output",
+163:       "id": "port-cb043a3c6a2115b989c19112",
+163:       "name": "dout",
+163:       "width": {
+163:         "bits": 16,
+163:         "expression": "output logic [W-1:0] dout",
+163:         "state": "SYMBOLIC"
+163:       }
+163:     }
+163:   ],
+163:   "project_id": "4621a608ff418ae63801897c91989e0c",
+163:   "resets": [
+163:     {
+163:       "id": "reset-a90b9fd01eeb803f2e807c4f",
+163:       "name": "rst_n",
+163:       "polarity": "low",
+163:       "port_id": "port-3c70315e2ae2fe8b1195d60b",
+163:       "virtual": false
+163:     }
+163:   ],
+163:   "scenarios": [],
+163:   "schema": "svut.project.v1",
+163:   "schema_minor": 0,
+163:   "sources": [
+163:     {
+163:       "id": "external-2bb135da936672594b1c37b4",
+163:       "kind": "rtl",
+163:       "path": "{TMP}/qt_temp-AWpzNv/rtl/increment.sv",
+163:       "sha256": "7c08f2dc859fbef154a4007ec9c53d8b0c3941a6a5e675b0b29115a99bb15117"
+163:     },
+163:     {
+163:       "id": "external-014179691cff321ec3580cf7",
+163:       "kind": "header",
+163:       "path": "{TMP}/qt_temp-AWpzNv/rtl/deep/step.svh",
+163:       "sha256": "6497fe2e97a4ace42144acf0242b892457812168dd7b2ddc1ccf56297575bbc9"
+163:     },
+163:     {
+163:       "id": "external-a8deed091d3fc691d30bc8b1",
+163:       "kind": "header",
+163:       "path": "{TMP}/qt_temp-AWpzNv/rtl/defs.svh",
+163:       "sha256": "02180586895e6723e3125e05a32ec748698513e957bf8d7d9abf7b8777ba4b82"
+163:     },
+163:     {
+163:       "id": "source-0e187a538b8e55878d94f62f",
+163:       "kind": "project_file",
+163:       "path": "rtl/rtl.f",
+163:       "sha256": "8326aa99b08776e864760d422770793dea10c5a2bfcda5d8a408f4cef3ee4412"
+163:     },
+163:     {
+163:       "id": "source-42cdf661371f5224865c52e9",
+163:       "kind": "project_file",
+163:       "path": "sim/Makefile",
+163:       "sha256": "3b56a499449048aa70f190e4714e690f03f2a4f1828557a9db09127824d6c0ef"
+163:     },
+163:     {
+163:       "id": "source-180c62b94cb3c1ca5c912b3a",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_cov.sv",
+163:       "sha256": "1c3644dd5e55eb1ca1cbe571c5f64d843e527e2e49e62393ee3530485701cd09"
+163:     },
+163:     {
+163:       "id": "source-6d52f145b6948963a5345d4a",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_driver.sv",
+163:       "sha256": "e371fad1db43f72cd5ee6122d7ad423a1dd0266fed3ef538ebbef95ba2f1e02c"
+163:     },
+163:     {
+163:       "id": "source-e8736f817be7b4b8da38fdc0",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_env.sv",
+163:       "sha256": "d68c8c1aff66583a568dc7747ffcad2ef2a688335d0f29004f1fbf38aa89148a"
+163:     },
+163:     {
+163:       "id": "source-059598bbc0141df604287b45",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_if.sv",
+163:       "sha256": "e3493cbcd067db65a5610af61e751c44dfa8b534424f05bf268172b28992f1e1"
+163:     },
+163:     {
+163:       "id": "source-abec50d9fe148f76dcbf4f16",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_logger.sv",
+163:       "sha256": "e6b62b0e19f045ea2e6e8e38a72ce2d60cdb0ee5e41100e633058fc13d20f0c5"
+163:     },
+163:     {
+163:       "id": "source-5be2d14c2508f28e44af9b9a",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_monitor.sv",
+163:       "sha256": "d72da3a8c6e9db91d7d352d4870423223ec2bc7a7109f3666f62114c3ca3bee3"
+163:     },
+163:     {
+163:       "id": "source-2a9c1dc082416c62c3577346",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_pkg.sv",
+163:       "sha256": "c5caf67a20d701d8b2fd28d203b58f6805a35b0f6405c13a88231831979e98ed"
+163:     },
+163:     {
+163:       "id": "source-24f974d1fd426a5b102d4bb4",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_protocol.sv",
+163:       "sha256": "df0bc075dfffca5d4bdf822cc6621a52fcccec469c281185a2d9b3104e64b1f6"
+163:     },
+163:     {
+163:       "id": "source-4d6723aa5dbcb8b263c52c1a",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_rm.sv",
+163:       "sha256": "57039664a95959cc4e4968c3f42f0e6f13da65c93e292e097e54d3a83ab8661a"
+163:     },
+163:     {
+163:       "id": "source-6e0b1fd94798914edf21552f",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_scb.sv",
+163:       "sha256": "29e0ae2cf7936163c057b28729f9d195fb291be3db4e8fa3b850fa03a96974da"
+163:     },
+163:     {
+163:       "id": "source-6b3e47ee819ae73bc6892b6b",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_scenario.svh",
+163:       "sha256": "96aa6c00de9aca96badfbffb4cdcac9a9c68ca795750d1f4d73dbdbb9f1b83bb"
+163:     },
+163:     {
+163:       "id": "source-ab75dc82fe313eefa8284bb1",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_stim_lib.sv",
+163:       "sha256": "5cc0d65981415c7020f751aefd094ab133be440cdbe54bd26119048d1c70af4e"
+163:     },
+163:     {
+163:       "id": "source-c9d0bcbd3f5a76bbb50bbcab",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_txn.sv",
+163:       "sha256": "39dbf2e169a8faa1dace49cc329b2dedd919790485a31d53c51f18eea88e16b1"
+163:     },
+163:     {
+163:       "id": "source-3331d30964a0fbad96772f59",
+163:       "kind": "project_file",
+163:       "path": "tb/sva/dut_sva.sv",
+163:       "sha256": "ae6edcabea78728db8d272d77c614d50947482600973c00b661b6ee0156b05fa"
+163:     },
+163:     {
+163:       "id": "source-a0bce913a59449e298914dd1",
+163:       "kind": "project_file",
+163:       "path": "tb/sva/dut_sva_bind.sv",
+163:       "sha256": "40ae87473ef2e3e6cac0f1956ae957644c5fd9e23c0d54724729fd7ffeb6eef0"
+163:     },
+163:     {
+163:       "id": "source-39e3781411e633bf8e3ade3a",
+163:       "kind": "project_file",
+163:       "path": "tb/tb.f",
+163:       "sha256": "7326f09571fcf29dd842762574d7a7f833c285d045ac3db85a6b89433a2f1fef"
+163:     },
+163:     {
+163:       "id": "source-c77010e65fcfaf070b694554",
+163:       "kind": "project_file",
+163:       "path": "tb/tb_top.sv",
+163:       "sha256": "fdd338313f04a9cb664d5f0ad20b8ff7db8043148df27640f7de63b575fbcdb1"
+163:     },
+163:     {
+163:       "id": "source-a89dd3ca8811169368632f08",
+163:       "kind": "project_file",
+163:       "path": "tb/tests/base_test.sv",
+163:       "sha256": "1857edb0ecb6e9c44d094492278e9f94a485c118f569c267915117263a37def2"
+163:     },
+163:     {
+163:       "id": "source-f143abbefeeb9bb26fce869f",
+163:       "kind": "project_file",
+163:       "path": "tb/tests/dut_test_mgr.sv",
+163:       "sha256": "eb5ada54affcf9ea412745f1bd4e3065b4e009129538b2708f9329a132036cd6"
+163:     },
+163:     {
+163:       "id": "source-30bdabb3df86bb8c78fae0c4",
+163:       "kind": "project_file",
+163:       "path": "tb/tests/tc_sanity.sv",
+163:       "sha256": "4ceae255a090bacade4c4555bcc3a751bebb2f4d4876635f72695cd0c53c4c06"
+163:     }
+163:   ]
+163: }
+163: 127 ux03_routes::runMode(run,"all")
+ 7/10 Test #163: hot_reverify .....................***Failed    0.75 sec
+{
+  "assertions": [
+    {
+      "activation": "UT_ENABLE_SVA",
+      "clock_id": "clock-c4cd76cfb958975f3cdc45d0",
+      "derived": true,
+      "id": "assertion-6298235db270aff5fdc84dd4",
+      "kind": "output_known",
+      "opaque": false,
+      "port_id": "port-cb043a3c6a2115b989c19112",
+      "reset_id": "reset-a90b9fd01eeb803f2e807c4f",
+      "source_id": "source-3331d30964a0fbad96772f59"
+    }
+  ],
+  "backends": [],
+  "channels": [
+    {
+      "clock_id": "clock-c4cd76cfb958975f3cdc45d0",
+      "id": "channel-03b4f8098b13b395641ae7c3",
+      "input_condition": "",
+      "instruction_ids": [],
+      "mode": "fixed_latency",
+      "opaque": false,
+      "output_predicate": {
+        "kind": "auto_output_window",
+        "opaque": false
+      },
+      "reset_id": "reset-a90b9fd01eeb803f2e807c4f",
+      "source_id": "source-24f974d1fd426a5b102d4bb4"
+    }
+  ],
+  "clock_domains": [
+    {
+      "edge": "posedge",
+      "id": "clock-c4cd76cfb958975f3cdc45d0",
+      "name": "clk",
+      "port_id": "port-6f4f43515afb49ecf8fbb014",
+      "source": "explicit_or_detected",
+      "virtual": false
+    }
+  ],
+  "coverage": [
+    {
+      "derived": true,
+      "id": "coverage-14b04925583aa3409ca690d6",
+      "kind": "generated_signal_bins",
+      "opaque": false,
+      "port_id": "port-57dda911d56af7cb75d7512b",
+      "source_id": "source-180c62b94cb3c1ca5c912b3a"
+    },
+    {
+      "derived": true,
+      "id": "coverage-dbb45846e4a041c88359a7b9",
+      "kind": "generated_signal_bins",
+      "opaque": false,
+      "port_id": "port-c6d4884437ff308a12ad7f3c",
+      "source_id": "source-180c62b94cb3c1ca5c912b3a"
+    },
+    {
+      "derived": true,
+      "id": "coverage-247e9c0cbb797915f2c33108",
+      "kind": "generated_signal_bins",
+      "opaque": false,
+      "port_id": "port-cb043a3c6a2115b989c19112",
+      "source_id": "source-180c62b94cb3c1ca5c912b3a"
+    }
+  ],
+  "dut": {
+    "compile_identity": "d1a87c8f63576616406d0251db4349df7ec06b3169580f3ec2e9e266fae3d356",
+    "defines": [],
+    "include_dirs": [],
+    "input_path": "{TMP}/qt_temp-AWpzNv/rtl/increment.sv",
+    "module": "increment",
+    "parameter_set_id": "parameters-62657e3c33d12e6ba591d31a",
+    "source_id": "external-2bb135da936672594b1c37b4",
+    "source_order": [
+      "external-2bb135da936672594b1c37b4"
+    ]
+  },
+  "extensions": {
+    "managed_sampling": ""
+  },
+  "instructions": [],
+  "models": [],
+  "obligations": [
+    {
+      "derived": true,
+      "id": "obligation-afdd684321cd5b82417780a5",
+      "independent_obligations": false,
+      "kind": "legacy_model_field_checks",
+      "opaque": false,
+      "source_id": "source-6e0b1fd94798914edf21552f"
+    }
+  ],
+  "ownership": {
+    "external-014179691cff321ec3580cf7": {
+      "kind": "external",
+      "opaque": false,
+      "regions": []
+    },
+    "external-2bb135da936672594b1c37b4": {
+      "kind": "external",
+      "opaque": false,
+      "regions": []
+    },
+    "external-a8deed091d3fc691d30bc8b1": {
+      "kind": "external",
+      "opaque": false,
+      "regions": []
+    },
+    "source-059598bbc0141df604287b45": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-0e187a538b8e55878d94f62f": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-180c62b94cb3c1ca5c912b3a": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-24f974d1fd426a5b102d4bb4": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": [
+        {
+          "kind": "user_owned",
+          "name": "protocol0",
+          "sha256": "862f5071c2365aab986ceeda649c19d59feab0c9e3d4c81de4416c6c5dd8bf07"
+        }
+      ]
+    },
+    "source-2a9c1dc082416c62c3577346": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-30bdabb3df86bb8c78fae0c4": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-3331d30964a0fbad96772f59": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": [
+        {
+          "kind": "user_owned",
+          "name": "assertions",
+          "sha256": "41a38a92e1b2bf8da733d69cd351b0d99ec044084f0783e4324322f0b62f49af"
+        }
+      ]
+    },
+    "source-39e3781411e633bf8e3ade3a": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-42cdf661371f5224865c52e9": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-4d6723aa5dbcb8b263c52c1a": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": [
+        {
+          "kind": "user_owned",
+          "name": "rm0",
+          "sha256": "4e4953b8b0f68085c6b5647398e0370783806c1703519bed41b3ece536602ba7"
+        },
+        {
+          "kind": "user_owned",
+          "name": "rm1",
+          "sha256": "413c55a8b0b30fd32a86ff72285a297c9c8912ce8e70662d3ab8dd80ed7fb862"
+        }
+      ]
+    },
+    "source-5be2d14c2508f28e44af9b9a": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": [
+        {
+          "kind": "user_owned",
+          "name": "output_conditions",
+          "sha256": "b026e8814f5432752c27fca08cddce1fc3eacb6cde92880be1c36d9886df6d6e"
+        }
+      ]
+    },
+    "source-6b3e47ee819ae73bc6892b6b": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-6d52f145b6948963a5345d4a": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-6e0b1fd94798914edf21552f": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": [
+        {
+          "kind": "user_owned",
+          "name": "required_fields",
+          "sha256": "dcfff14303703911e6d1c344ce14b4118f9bff4ff5eefe6822007aa200bc9751"
+        }
+      ]
+    },
+    "source-a0bce913a59449e298914dd1": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-a89dd3ca8811169368632f08": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-ab75dc82fe313eefa8284bb1": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-abec50d9fe148f76dcbf4f16": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-c77010e65fcfaf070b694554": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-c9d0bcbd3f5a76bbb50bbcab": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": [
+        {
+          "kind": "user_owned",
+          "name": "constraints",
+          "sha256": "113ef56fea55def65158f7862c1ee06e5fdfada6b39cb94993c4a6cabd9726aa"
+        },
+        {
+          "kind": "user_owned",
+          "name": "randomize",
+          "sha256": "bb7c74be5d370007ef979e403d7e9ecd21c209284e45e008357df2a1eff03c50"
+        }
+      ]
+    },
+    "source-e8736f817be7b4b8da38fdc0": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-f143abbefeeb9bb26fce869f": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    }
+  },
+  "parameter_sets": [
+    {
+      "id": "parameters-62657e3c33d12e6ba591d31a",
+      "name": "default",
+      "values": {}
+    }
+  ],
+  "parameters": {
+    "W": {
+      "declaration": "parameter W = 16",
+      "kind": "parameter"
+    }
+  },
+  "ports": [
+    {
+      "declaration": "input logic clk",
+      "direction": "input",
+      "id": "port-6f4f43515afb49ecf8fbb014",
+      "name": "clk",
+      "width": {
+        "bits": 1,
+        "expression": "input logic clk",
+        "state": "RESOLVED"
+      }
+    },
+    {
+      "declaration": "input logic rst_n",
+      "direction": "input",
+      "id": "port-3c70315e2ae2fe8b1195d60b",
+      "name": "rst_n",
+      "width": {
+        "bits": 1,
+        "expression": "input logic rst_n",
+        "state": "RESOLVED"
+      }
+    },
+    {
+      "declaration": "input logic in_valid",
+      "direction": "input",
+      "id": "port-57dda911d56af7cb75d7512b",
+      "name": "in_valid",
+      "width": {
+        "bits": 1,
+        "expression": "input logic in_valid",
+        "state": "RESOLVED"
+      }
+    },
+    {
+      "declaration": "input logic [W-1:0] din",
+      "direction": "input",
+      "id": "port-c6d4884437ff308a12ad7f3c",
+      "name": "din",
+      "width": {
+        "bits": 16,
+        "expression": "input logic [W-1:0] din",
+        "state": "SYMBOLIC"
+      }
+    },
+    {
+      "declaration": "output logic [W-1:0] dout",
+      "direction": "output",
+      "id": "port-cb043a3c6a2115b989c19112",
+      "name": "dout",
+      "width": {
+        "bits": 16,
+        "expression": "output logic [W-1:0] dout",
+        "state": "SYMBOLIC"
+      }
+    }
+  ],
+  "project_id": "4621a608ff418ae63801897c91989e0c",
+  "resets": [
+    {
+      "id": "reset-a90b9fd01eeb803f2e807c4f",
+      "name": "rst_n",
+      "polarity": "low",
+      "port_id": "port-3c70315e2ae2fe8b1195d60b",
+      "virtual": false
+    }
+  ],
+  "scenarios": [],
+  "schema": "svut.project.v1",
+  "schema_minor": 0,
+  "sources": [
+    {
+      "id": "external-2bb135da936672594b1c37b4",
+      "kind": "rtl",
+      "path": "{TMP}/qt_temp-AWpzNv/rtl/increment.sv",
+      "sha256": "7c08f2dc859fbef154a4007ec9c53d8b0c3941a6a5e675b0b29115a99bb15117"
+    },
+    {
+      "id": "external-014179691cff321ec3580cf7",
+      "kind": "header",
+      "path": "{TMP}/qt_temp-AWpzNv/rtl/deep/step.svh",
+      "sha256": "6497fe2e97a4ace42144acf0242b892457812168dd7b2ddc1ccf56297575bbc9"
+    },
+    {
+      "id": "external-a8deed091d3fc691d30bc8b1",
+      "kind": "header",
+      "path": "{TMP}/qt_temp-AWpzNv/rtl/defs.svh",
+      "sha256": "02180586895e6723e3125e05a32ec748698513e957bf8d7d9abf7b8777ba4b82"
+    },
+    {
+      "id": "source-0e187a538b8e55878d94f62f",
+      "kind": "project_file",
+      "path": "rtl/rtl.f",
+      "sha256": "8326aa99b08776e864760d422770793dea10c5a2bfcda5d8a408f4cef3ee4412"
+    },
+    {
+      "id": "source-42cdf661371f5224865c52e9",
+      "kind": "project_file",
+      "path": "sim/Makefile",
+      "sha256": "3b56a499449048aa70f190e4714e690f03f2a4f1828557a9db09127824d6c0ef"
+    },
+    {
+      "id": "source-180c62b94cb3c1ca5c912b3a",
+      "kind": "project_file",
+      "path": "tb/env/dut_cov.sv",
+      "sha256": "1c3644dd5e55eb1ca1cbe571c5f64d843e527e2e49e62393ee3530485701cd09"
+    },
+    {
+      "id": "source-6d52f145b6948963a5345d4a",
+      "kind": "project_file",
+      "path": "tb/env/dut_driver.sv",
+      "sha256": "e371fad1db43f72cd5ee6122d7ad423a1dd0266fed3ef538ebbef95ba2f1e02c"
+    },
+    {
+      "id": "source-e8736f817be7b4b8da38fdc0",
+      "kind": "project_file",
+      "path": "tb/env/dut_env.sv",
+      "sha256": "d68c8c1aff66583a568dc7747ffcad2ef2a688335d0f29004f1fbf38aa89148a"
+    },
+    {
+      "id": "source-059598bbc0141df604287b45",
+      "kind": "project_file",
+      "path": "tb/env/dut_if.sv",
+      "sha256": "e3493cbcd067db65a5610af61e751c44dfa8b534424f05bf268172b28992f1e1"
+    },
+    {
+      "id": "source-abec50d9fe148f76dcbf4f16",
+      "kind": "project_file",
+      "path": "tb/env/dut_logger.sv",
+      "sha256": "e6b62b0e19f045ea2e6e8e38a72ce2d60cdb0ee5e41100e633058fc13d20f0c5"
+    },
+    {
+      "id": "source-5be2d14c2508f28e44af9b9a",
+      "kind": "project_file",
+      "path": "tb/env/dut_monitor.sv",
+      "sha256": "d72da3a8c6e9db91d7d352d4870423223ec2bc7a7109f3666f62114c3ca3bee3"
+    },
+    {
+      "id": "source-2a9c1dc082416c62c3577346",
+      "kind": "project_file",
+      "path": "tb/env/dut_pkg.sv",
+      "sha256": "c5caf67a20d701d8b2fd28d203b58f6805a35b0f6405c13a88231831979e98ed"
+    },
+    {
+      "id": "source-24f974d1fd426a5b102d4bb4",
+      "kind": "project_file",
+      "path": "tb/env/dut_protocol.sv",
+      "sha256": "df0bc075dfffca5d4bdf822cc6621a52fcccec469c281185a2d9b3104e64b1f6"
+    },
+    {
+      "id": "source-4d6723aa5dbcb8b263c52c1a",
+      "kind": "project_file",
+      "path": "tb/env/dut_rm.sv",
+      "sha256": "57039664a95959cc4e4968c3f42f0e6f13da65c93e292e097e54d3a83ab8661a"
+    },
+    {
+      "id": "source-6e0b1fd94798914edf21552f",
+      "kind": "project_file",
+      "path": "tb/env/dut_scb.sv",
+      "sha256": "29e0ae2cf7936163c057b28729f9d195fb291be3db4e8fa3b850fa03a96974da"
+    },
+    {
+      "id": "source-6b3e47ee819ae73bc6892b6b",
+      "kind": "project_file",
+      "path": "tb/env/dut_scenario.svh",
+      "sha256": "96aa6c00de9aca96badfbffb4cdcac9a9c68ca795750d1f4d73dbdbb9f1b83bb"
+    },
+    {
+      "id": "source-ab75dc82fe313eefa8284bb1",
+      "kind": "project_file",
+      "path": "tb/env/dut_stim_lib.sv",
+      "sha256": "5cc0d65981415c7020f751aefd094ab133be440cdbe54bd26119048d1c70af4e"
+    },
+    {
+      "id": "source-c9d0bcbd3f5a76bbb50bbcab",
+      "kind": "project_file",
+      "path": "tb/env/dut_txn.sv",
+      "sha256": "39dbf2e169a8faa1dace49cc329b2dedd919790485a31d53c51f18eea88e16b1"
+    },
+    {
+      "id": "source-3331d30964a0fbad96772f59",
+      "kind": "project_file",
+      "path": "tb/sva/dut_sva.sv",
+      "sha256": "ae6edcabea78728db8d272d77c614d50947482600973c00b661b6ee0156b05fa"
+    },
+    {
+      "id": "source-a0bce913a59449e298914dd1",
+      "kind": "project_file",
+      "path": "tb/sva/dut_sva_bind.sv",
+      "sha256": "40ae87473ef2e3e6cac0f1956ae957644c5fd9e23c0d54724729fd7ffeb6eef0"
+    },
+    {
+      "id": "source-39e3781411e633bf8e3ade3a",
+      "kind": "project_file",
+      "path": "tb/tb.f",
+      "sha256": "7326f09571fcf29dd842762574d7a7f833c285d045ac3db85a6b89433a2f1fef"
+    },
+    {
+      "id": "source-c77010e65fcfaf070b694554",
+      "kind": "project_file",
+      "path": "tb/tb_top.sv",
+      "sha256": "fdd338313f04a9cb664d5f0ad20b8ff7db8043148df27640f7de63b575fbcdb1"
+    },
+    {
+      "id": "source-a89dd3ca8811169368632f08",
+      "kind": "project_file",
+      "path": "tb/tests/base_test.sv",
+      "sha256": "1857edb0ecb6e9c44d094492278e9f94a485c118f569c267915117263a37def2"
+    },
+    {
+      "id": "source-f143abbefeeb9bb26fce869f",
+      "kind": "project_file",
+      "path": "tb/tests/dut_test_mgr.sv",
+      "sha256": "eb5ada54affcf9ea412745f1bd4e3065b4e009129538b2708f9329a132036cd6"
+    },
+    {
+      "id": "source-30bdabb3df86bb8c78fae0c4",
+      "kind": "project_file",
+      "path": "tb/tests/tc_sanity.sv",
+      "sha256": "4ceae255a090bacade4c4555bcc3a751bebb2f4d4876635f72695cd0c53c4c06"
+    }
+  ]
+}
+127 ux03_routes::runMode(run,"all")
+
+test 164
+      Start 164: blueprint_early_ui
+
+164: Test command: {WORKSPACE}/v3-qa-build-gui/blueprint_early_ui_test "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+164: Working Directory: {WORKSPACE}/v3-qa-build-gui
+164: Environment variables:
+164:  QT_QPA_PLATFORM=offscreen
+164: Test timeout computed to be: 240
+164: U05 example entry and return are actual navigation, no project generated
+164: UX03 blueprint discard "cancelled" "reports/run-1/result.json" real record QJsonValue(string, "smoke_pass")
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintChoice" 0 QRect(0,0 532x25) QPoint(314,352) QWidget
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintVariant" 0 QRect(0,0 298x25) QPoint(672,352) QWidget
+164: U05 actual mounted Overview three mouse actions "alu-pipeline" normal ms 374
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintChoice" 0 QRect(0,0 532x25) QPoint(314,352) QWidget
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintVariant" 1 QRect(0,25 298x25) QPoint(672,377) QWidget
+164: U05 actual mounted Overview three mouse actions "alu-pipeline" fault ms 262
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintChoice" 1 QRect(0,25 532x25) QPoint(314,377) QWidget
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintVariant" 0 QRect(0,0 298x25) QPoint(672,327) QWidget
+164: U05 actual mounted Overview three mouse actions "rv-fifo" normal ms 276
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintChoice" 1 QRect(0,25 532x25) QPoint(314,352) QWidget
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintVariant" 1 QRect(0,25 298x25) QPoint(672,377) QWidget
+164: U05 actual mounted Overview three mouse actions "rv-fifo" fault ms 267
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintChoice" 2 QRect(0,50 532x25) QPoint(314,377) QWidget
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintVariant" 0 QRect(0,0 298x25) QPoint(672,327) QWidget
+164: U05 actual mounted Overview three mouse actions "csr-datapath" normal ms 271
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintChoice" 2 QRect(0,50 532x25) QPoint(314,352) QWidget
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintVariant" 1 QRect(0,25 298x25) QPoint(672,377) QWidget
+164: U05 actual mounted Overview three mouse actions "csr-datapath" fault ms 510
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintChoice" 3 QRect(0,75 532x25) QPoint(314,377) QWidget
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintVariant" 0 QRect(0,0 298x25) QPoint(672,327) QWidget
+164: U05 actual mounted Overview three mouse actions "round-robin-arbiter" normal ms 267
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintChoice" 3 QRect(0,75 532x25) QPoint(314,352) QWidget
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintVariant" 1 QRect(0,25 298x25) QPoint(672,377) QWidget
+164: U05 actual mounted Overview three mouse actions "round-robin-arbiter" fault ms 307
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintChoice" 4 QRect(0,100 532x25) QPoint(314,377) QWidget
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintVariant" 0 QRect(0,0 298x25) QPoint(672,327) QWidget
+164: U05 actual mounted Overview three mouse actions "external-sram" normal ms 364
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintChoice" 4 QRect(0,100 532x25) QPoint(314,352) QWidget
+164: This plugin does not support raise()
+164: This plugin does not support raise()
+164: This plugin does not support grabbing the keyboard
+164: U05 real popup item "blueprintVariant" 1 QRect(0,25 298x25) QPoint(672,377) QWidget
+164: U05 actual mounted Overview three mouse actions "external-sram" fault ms 274
+ 8/10 Test #164: blueprint_early_ui ...............   Passed   14.04 sec
+test 194
+      Start 194: desktop
+
+194: Test command: {WORKSPACE}/v3-qa-build-gui/desktop_test "{WORKSPACE}/v3-qa-build-gui/svut" "{SOURCE}/examples/increment.sv"
+194: Working Directory: {WORKSPACE}/v3-qa-build-gui
+194: Environment variables:
+194:  QT_QPA_PLATFORM=offscreen
+194: Test timeout computed to be: 45
+194: [INFO] Written: 23 files
+194: ========================================================================
+194: [INFO] Successfully generated pure-SV UT environment for 'increment'
+194: [INFO] Output directory : {TMP}/desktop_test-CmHKbS/工程 demo
+194: [INFO] Clock signal     : clk (in_dut=True)
+194: [INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+194: [INFO] Parsed summary   : 1 param(s), 5 port(s), 22 file(s) generated.
+194: ------------------------------------------------------------------------
+194: [MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+194:   - tb/env/dut_protocol.sv:27 -> [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+194:   - tb/env/dut_protocol.sv:44 -> [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+194:   - tb/env/dut_protocol.sv:67 -> [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
+194:   - tb/env/dut_rm.sv:93 -> [必改] 填入 increment 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+194:   - tb/env/dut_rm.sv:239 -> [必改-多拍] 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
+194: ------------------------------------------------------------------------
+194: [OPTIONAL 可选项 (20)] 按需扩展的高级钩子:
+194:   - rtl/rtl.f:5 -> [可选] 若 DUT 依赖外部 package 或子模块 RTL，请按编译依赖顺序在此文件前部补充路径
+194:   - sim/Makefile:61 -> [可选] 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
+194:   - tb/env/dut_cov.sv:49 -> [可选] 请根据验证计划在此补充输入模式与数据边界的 cross 交叉覆盖
+194:   - tb/env/dut_driver.sv:91 -> [可选] 空闲拍默认将所有输入置零；若有低有效空闲控制信号请在此覆盖
+194:   - tb/env/dut_if.sv:88 -> [可选] 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
+194:   - tb/env/dut_monitor.sv:315 -> [可选] 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
+194:   - tb/env/dut_pkg.sv:32 -> [可选] 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
+194:   - tb/env/dut_pkg.sv:56 -> [可选] 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+194:   - tb/env/dut_protocol.sv:59 -> [可选] 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+194:   - tb/env/dut_protocol.sv:73 -> [可选] 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
+194:   - tb/env/dut_stim_lib.sv:104 -> [可选] 可在此处覆盖定向测试向量表或特定寄存器配置序列
+194:   - tb/env/dut_txn.sv:45 -> [可选] 请在此补充 increment 输入信号的业务范围或对齐约束
+194:   - tb/env/dut_txn.sv:60 -> [可选] 可在此处根据上下文动态开关约束模式 (constraint_mode)
+194:   - tb/env/dut_txn.sv:65 -> [可选] 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+194:   - tb/env/dut_txn.sv:112 -> [可选] check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
+194:   - tb/sva/dut_sva.sv:21 -> [可选] 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
+194:   - tb/sva/dut_sva.sv:31 -> [可选] 请根据 increment 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
+194:   - tb/sva/dut_sva_bind.sv:18 -> [可选] 若需观测 increment 内部寄存器/FSM 状态，可在此扩展白盒断言绑定
+194:   - tb/tb_top.sv:46 -> [可选] 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+194:   - tb/tests/tc_sanity.sv:20 -> [可选] 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
+194: ========================================================================
+194: This plugin does not support raise()
+194: This plugin does not support grabbing the keyboard
+194: This plugin does not support propagateSizeHints()
+194: S08 actual scenario owner-zone menu, draft, page and undo isolation PASS
+194: This plugin does not support propagateSizeHints()
+194: 319 window.currentPage()==svut::desktop::Stimulus && model->index(0,2).data().toString()=="'h2a"
+ 9/10 Test #194: desktop ..........................***Failed    4.95 sec
+[INFO] Written: 23 files
+========================================================================
+[INFO] Successfully generated pure-SV UT environment for 'increment'
+[INFO] Output directory : {TMP}/desktop_test-CmHKbS/工程 demo
+[INFO] Clock signal     : clk (in_dut=True)
+[INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+[INFO] Parsed summary   : 1 param(s), 5 port(s), 22 file(s) generated.
+------------------------------------------------------------------------
+[MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+  - tb/env/dut_protocol.sv:27 -> [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+  - tb/env/dut_protocol.sv:44 -> [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+  - tb/env/dut_protocol.sv:67 -> [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
+  - tb/env/dut_rm.sv:93 -> [必改] 填入 increment 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+  - tb/env/dut_rm.sv:239 -> [必改-多拍] 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
+------------------------------------------------------------------------
+[OPTIONAL 可选项 (20)] 按需扩展的高级钩子:
+  - rtl/rtl.f:5 -> [可选] 若 DUT 依赖外部 package 或子模块 RTL，请按编译依赖顺序在此文件前部补充路径
+  - sim/Makefile:61 -> [可选] 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
+  - tb/env/dut_cov.sv:49 -> [可选] 请根据验证计划在此补充输入模式与数据边界的 cross 交叉覆盖
+  - tb/env/dut_driver.sv:91 -> [可选] 空闲拍默认将所有输入置零；若有低有效空闲控制信号请在此覆盖
+  - tb/env/dut_if.sv:88 -> [可选] 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
+  - tb/env/dut_monitor.sv:315 -> [可选] 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
+  - tb/env/dut_pkg.sv:32 -> [可选] 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
+  - tb/env/dut_pkg.sv:56 -> [可选] 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+  - tb/env/dut_protocol.sv:59 -> [可选] 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+  - tb/env/dut_protocol.sv:73 -> [可选] 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
+  - tb/env/dut_stim_lib.sv:104 -> [可选] 可在此处覆盖定向测试向量表或特定寄存器配置序列
+  - tb/env/dut_txn.sv:45 -> [可选] 请在此补充 increment 输入信号的业务范围或对齐约束
+  - tb/env/dut_txn.sv:60 -> [可选] 可在此处根据上下文动态开关约束模式 (constraint_mode)
+  - tb/env/dut_txn.sv:65 -> [可选] 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+  - tb/env/dut_txn.sv:112 -> [可选] check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
+  - tb/sva/dut_sva.sv:21 -> [可选] 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
+  - tb/sva/dut_sva.sv:31 -> [可选] 请根据 increment 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
+  - tb/sva/dut_sva_bind.sv:18 -> [可选] 若需观测 increment 内部寄存器/FSM 状态，可在此扩展白盒断言绑定
+  - tb/tb_top.sv:46 -> [可选] 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+  - tb/tests/tc_sanity.sv:20 -> [可选] 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
+========================================================================
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+S08 actual scenario owner-zone menu, draft, page and undo isolation PASS
+This plugin does not support propagateSizeHints()
+319 window.currentPage()==svut::desktop::Stimulus && model->index(0,2).data().toString()=="'h2a"
+
+test 204
+      Start 204: test_inventory_contract
+
+204: Test command: {RUNTIME}/python/bin/python3.12 "-B" "{SOURCE}/native/tests/test_inventory_contract.py" "{SOURCE}" "{WORKSPACE}/v3-qa-build-gui/svut-test-inventory.txt"
+204: Working Directory: {WORKSPACE}/v3-qa-build-gui
+204: Test timeout computed to be: 30
+204: test_inventory_contract: 207 registered, 1 omitted with reasons, 5 coverage-mode entries; 0 unexplained gaps across 202 CMake tests
+10/10 Test #204: test_inventory_contract ..........   Passed    0.02 sec
+
+70% tests passed, 3 tests failed out of 10
+
+Label Time Summary:
+native    =   0.02 sec*proc (1 test)
+studio    = 103.87 sec*proc (9 tests)
+
+Total Test time (real) = 103.90 sec
+
+The following tests FAILED:
+	120 - studio_layout (Failed)                            studio
+	163 - hot_reverify (Failed)                             studio
+	194 - desktop (Failed)                                  studio
+Errors while running CTest

@@ -1,0 +1,9 @@
+[0/2] Re-checking globbed directories...
+[1/9] Linking CXX executable run_primary_budget_test
+[2/9] Linking CXX executable ux02_navigation_contract_test
+[3/9] Linking CXX executable ux01_action_contract_test
+[4/9] Linking CXX executable project_tools_test
+[5/9] Linking CXX executable desktop_test
+[6/9] Linking CXX executable blueprint_early_ui_test
+[7/9] Building CXX object CMakeFiles/ux03_overview_contract_test.dir/native/tests/ux03_overview_contract.cpp.o
+[8/9] Linking CXX executable ux03_overview_contract_test

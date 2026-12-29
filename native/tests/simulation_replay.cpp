@@ -1,3 +1,4 @@
+#include "ux03_visible_paths.hpp"
 #include "gui/diagnostics.hpp"
 #include <QTest>
 
@@ -25,7 +26,7 @@ bool exercise(QDialog* panel,const QString& root,RunRecord& record) {
     auto runs=[&]{return read(root+"/runs").split('\n',Qt::SkipEmptyParts);};
     CHECK(!debug->isVisible() && !retry->isVisible());
     ack->click();
-    panel->findChild<QComboBox*>("target")->setCurrentText("regress");
+    CHECK(ux03_routes::runMode(panel,"regress"));
     count->setText("321");
     start->click();
     CHECK(wait() && retry->isEnabled() && !debug->isEnabled());
@@ -85,7 +86,7 @@ bool exercise(QDialog* panel,const QString& root,RunRecord& record) {
 bool diagonal(QDialog* panel,const QString& sim,RunRecord& record) {
     const auto start=panel->findChild<QPushButton*>("start");
     const auto wait=[&]{return QTest::qWaitFor([&]{return start->isEnabled();},8000);};
-    panel->findChild<QComboBox*>("target")->setCurrentText("regress");
+    CHECK(ux03_routes::runMode(panel,"regress"));
     panel->findChild<QLineEdit*>("cases")->setText("tc_a tc_b");
     panel->findChild<QLineEdit*>("seeds")->setText("11 22");
     panel->findChild<QLineEdit*>("count")->setText("67");

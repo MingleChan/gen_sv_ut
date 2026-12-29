@@ -1,0 +1,206 @@
+{
+  "backtraceGraph" : 
+  {
+    "commands" : 
+    [
+      "add_test"
+    ],
+    "files" : 
+    [
+      "{SOURCE}/CMakeLists.txt"
+    ],
+    "nodes" : 
+    [
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 946,
+        "parent" : 0
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1015,
+        "parent" : 2
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1021,
+        "parent" : 4
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1216,
+        "parent" : 6
+      }
+    ]
+  },
+  "kind" : "ctestInfo",
+  "tests" : 
+  [
+    {
+      "backtrace" : 1,
+      "command" : 
+      [
+        "{WORKSPACE}/v3-qa-build-gui/ux03_overview_contract_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp",
+        "{SOURCE}/examples/increment.sv",
+        "{SOURCE}/native/tests/fixtures/on02"
+      ],
+      "name" : "ux03_overview_contract",
+      "properties" : 
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" : 
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 3,
+      "command" : 
+      [
+        "{WORKSPACE}/v3-qa-build-gui/hot_reverify_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+      ],
+      "name" : "hot_reverify",
+      "properties" : 
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" : 
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 5,
+      "command" : 
+      [
+        "{WORKSPACE}/v3-qa-build-gui/hot_diagnostic_cap_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-runtime/bin/iverilog",
+        "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+      ],
+      "name" : "hot_diagnostic_cap",
+      "properties" : 
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" : 
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 7,
+      "command" : 
+      [
+        "{WORKSPACE}/v3-qa-build-gui/desktop_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "desktop",
+      "properties" : 
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" : 
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    }
+  ],
+  "version" : 
+  {
+    "major" : 1,
+    "minor" : 0
+  }
+}

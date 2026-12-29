@@ -13,12 +13,14 @@
 #include <QPushButton>
 #include <QDateTime>
 #include <QVBoxLayout>
+#include <QStyle>
 namespace svut::desktop {
 namespace {
 QString qtext(const std::string& s){return QString::fromUtf8(s.data(),qsizetype(s.size()));}
 }
 BlueprintPanel::BlueprintPanel(QWidget* parent,std::function<void(const QString&)> callback):QWidget(parent),openProject(std::move(callback)){
     setObjectName("blueprintPanel");
+    setStyleSheet("QPushButton[blueprintPrimary=\"true\"]:enabled { background:palette(highlight); color:palette(highlighted-text); font-weight:600; }");
     auto outer=new QVBoxLayout(this);outer->setContentsMargins(22,16,22,18);outer->setSpacing(8);
     auto title=new QLabel("从经典模块开始 · Blueprint");title->setObjectName("cardTitle");outer->addWidget(title);
     auto subtitle=new QLabel("五个自包含示例：流水 ALU、RV FIFO、CSR + Datapath、Round Robin 仲裁、外部 SRAM。三步完成实际首跑，正常与故障均有独立黄金和义务。L1 开源冒烟，不作正式签核。");
@@ -45,6 +47,8 @@ BlueprintPanel::BlueprintPanel(QWidget* parent,std::function<void(const QString&
     preview=button("blueprintPreview","2 预览核对");
     run=button("blueprintRun","3 实际首跑");
     open=button("blueprintOpen","打开生成的 UT 工程");
+    cancel=button("blueprintCancel","放弃本次结果");
+    cancel->setToolTip("后台工具安全结束后才可返回；放弃的结果不作验收，原始文件会保留。");
     steps->addStretch();outer->addLayout(steps);
     status=new QLabel("选择示例、正常/故障版本及新目录，然后生成。");status->setObjectName("blueprintStatus");
     status->setWordWrap(true);status->setTextFormat(Qt::PlainText);outer->addWidget(status);
@@ -58,6 +62,10 @@ BlueprintPanel::BlueprintPanel(QWidget* parent,std::function<void(const QString&
     connect(generate,&QPushButton::clicked,this,[this]{start("generate");});
     connect(preview,&QPushButton::clicked,this,[this]{start("preview");});
     connect(run,&QPushButton::clicked,this,[this]{start("run");});
+    connect(cancel,&QPushButton::clicked,this,[this]{
+        if(!isWorking()||discard)return;
+        discard=true;status->setText("已请求放弃本次结果。等待后台工具安全结束后返回；不启动下一步，不采纳本次结论，已有文件和原始输出保留。");sync();
+    });
     connect(open,&QPushButton::clicked,this,[this]{if(openProject)openProject(boundDestination+"/project");});
     connect(process,&QProcess::errorOccurred,this,[this](QProcess::ProcessError error){
         if(error==QProcess::FailedToStart){if(action=="generate"){boundDestination.clear();boundId.clear();boundVariant.clear();}phase="error";status->setText("原生工具启动失败："+process->errorString());sync();}
@@ -73,18 +81,38 @@ void BlueprintPanel::resetSelection(){
     status->setText("新示例 / 新目录 · 尚未生成。");sync();
 }
 void BlueprintPanel::sync(){
-    const bool busy=phase=="working";
+    const bool busy=isWorking();
     const bool bound=!boundDestination.isEmpty()&&boundDestination==QDir::cleanPath(QFileInfo(destination->text()).absoluteFilePath())&&
         boundId==choice->currentData().toString()&&boundVariant==variant->currentData().toString();
     choice->setEnabled(!busy);variant->setEnabled(!busy);destination->setEnabled(!busy);
-    generate->setEnabled(!busy&&!destination->text().trimmed().isEmpty()&&!bound);
-    preview->setEnabled(!busy&&bound&&(phase=="generated"||phase=="previewed"||phase=="smoke_pass"||phase=="fault_reproduced"||phase=="error"));
-    run->setEnabled(!busy&&bound&&(phase=="previewed"||phase=="smoke_pass"||phase=="fault_reproduced"));
-    open->setEnabled(!busy&&bound&&bool(openProject)&&(phase=="smoke_pass"||phase=="fault_reproduced"));
+    const bool completed=phase=="smoke_pass"||phase=="fault_reproduced";
+    const bool allowGenerate=!busy&&!bound;
+    const bool allowPreview=!busy&&bound&&(phase=="generated"||phase=="previewed"||completed||phase=="error"||phase=="cancelled");
+    const bool allowRun=!busy&&bound&&(phase=="previewed"||completed);
+    const bool allowOpen=completed&&bound&&bool(openProject);
+    auto* primary=allowOpen?open:allowRun?run:allowPreview?preview:allowGenerate?generate:nullptr;
+    auto update=[&](QPushButton* button,bool visible,bool enabled){
+        button->setVisible(visible);button->setEnabled(enabled);
+        const bool main=button==primary&&enabled;
+        if(button->property("blueprintPrimary").toBool()!=main){
+            button->setProperty("blueprintPrimary",main);
+            button->style()->unpolish(button);button->style()->polish(button);
+        }
+    };
+    update(generate,allowGenerate,allowGenerate&&!destination->text().trimmed().isEmpty());
+    update(preview,allowPreview,allowPreview);
+    update(run,allowRun,allowRun);update(open,allowOpen,allowOpen);
+    update(cancel,busy,busy&&!discard);
+    result->setVisible(!result->document()->isEmpty());
     setProperty("blueprintState",phase);setProperty("blueprintRoot",boundDestination);
+    if(busy!=advertisedBusy){advertisedBusy=busy;if(busyHandler)busyHandler(busy);}
+
 }
 void BlueprintPanel::start(const QString& op){
-    if(process->state()!=QProcess::NotRunning)return;
+    if(isWorking()||process->state()!=QProcess::NotRunning)return;
+    if((op=="generate"&&!generate->isEnabled())||(op=="preview"&&!preview->isEnabled())||
+       (op=="run"&&!run->isEnabled()))return;
+    discard=false;
     QString executable=QCoreApplication::applicationDirPath()+"/svut"
 #ifdef Q_OS_WIN
         ".exe"
@@ -108,6 +136,16 @@ void BlueprintPanel::start(const QString& op){
 void BlueprintPanel::finish(int code,bool normal){
     const auto bytes=process->readAllStandardOutput();const auto err=process->readAllStandardError();
     result->setPlainText(QString::fromUtf8(bytes+err));
+    if(discard){
+        // The CLI bounds its own simulator process groups; killing just its
+        // parent would strand those children. Keep the project locked until
+        // the real process exits, and never publish/open a discarded verdict.
+        if(action=="generate"){boundDestination.clear();boundId.clear();boundVariant.clear();}
+        phase="cancelled";
+        status->setText("已取消（CANCELLED）· 工具已结束，结果未采纳、不可签核。磁盘上的原始产物保留。"+
+            (action=="generate"?QString("如已创建目录，请指定其他新目录。"):QString("请重新预览后再运行。")));
+        sync();return;
+    }
     try{
         if(!normal||bytes.size()>16*1024*1024)throw std::runtime_error("进程异常或证据超限");
         const auto doc=blueprint::Json::parse(bytes.constBegin(),bytes.constEnd());

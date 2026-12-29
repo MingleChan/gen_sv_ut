@@ -1,3 +1,4 @@
+#include "ux03_visible_paths.hpp"
 #include "ux02_visible_routes.hpp"
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
@@ -306,18 +307,95 @@ int main(int argc,char** argv) {
     history->undo();
     history->undo();
     CHECK(history->isClean());
-    window.selectPage(svut::desktop::Ports);
-    filter->setText("din");
-    QTimer::singleShot(0,[&]{
-        auto dialog=qobject_cast<QDialog*>(app.activeModalWidget());
-        if (!dialog) return;
-        dialog->findChild<QComboBox*>()->setCurrentText("fixed");
-        dialog->findChild<QLineEdit*>("constraintValue")->setText("0x2a");
-        dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+    // The old test directly clicked the hidden Ports batch implementation.
+    // Exercise the actual single-signal user route before exercising the
+    // batch modal through its visible owner-zone menu on the same signal.
+    // The earlier medium-width geometry test may intentionally resize the
+    // window beyond the default 800px QPA screen. Here put a real user
+    // viewport entirely on the actual screen before hit-testing inputs.
+    const auto actualScreen=window.screen()->availableGeometry();
+    const auto originalTestSize=window.size();const auto originalTestPos=window.pos();
+    const bool compactActual=!actualScreen.contains(window.frameGeometry());
+    if(compactActual){
+        window.resize(qMin(window.width(),actualScreen.width()-16),qMin(window.height(),actualScreen.height()-44));
+        window.move(actualScreen.topLeft()+QPoint(4,4));
+        CHECK(QTest::qWaitFor([&]{return actualScreen.contains(window.frameGeometry());},2000));
+    }
+    CHECK(ux02_routes::nav(window,svut::desktop::Ports));
+    CHECK(ux03_routes::enterText(filter,"din"));
+    auto selectDin=[&]{
+        for(int row=0;row<model->rowCount();++row){
+            const auto ix=model->index(row,0);
+            if(ix.data().toString()!="din")continue;
+            table->scrollTo(ix,QAbstractItemView::EnsureVisible);QTest::qWait(30);
+            // The actual form apply can leave the shared page scrolled to
+            // the editor. Reveal the row through the real ancestor scroll
+            // area before returning to the table; never select a hidden row.
+            for(auto* parent=table->parentWidget();parent;parent=parent->parentWidget()){
+                if(auto* scroll=qobject_cast<QScrollArea*>(parent);scroll&&scroll->widget()){
+                    const auto target=table->viewport()->mapTo(scroll->widget(),table->visualRect(ix).center());
+                    scroll->ensureVisible(target.x(),target.y(),8,8);QTest::qWait(20);
+                }
+            }
+            const auto point=table->visualRect(ix).center();
+            if(table->indexAt(point)!=ix||!ux02_routes::hit(table->viewport(),point)){
+                qWarning()<<"actual din row not hit"<<window.currentPage()<<table->isVisible()<<point
+                    <<table->viewport()->visibleRegion()<<table->viewport()->mapToGlobal(point);
+                return false;
+            }
+            QTest::mouseClick(table->viewport(),Qt::LeftButton,{},point);
+            return table->currentIndex().siblingAtColumn(0).data().toString()=="din"&&table->selectionModel()->selectedRows().size()==1;
+        }
+        return false;
+    };
+    CHECK(selectDin()&&ux02_routes::mouse(button("portStimulus")));
+    CHECK(QTest::qWaitFor([&]{return window.currentPage()==svut::desktop::Stimulus&&
+        window.findChild<QWidget*>("stimQuick")->isVisible();},3000));
+    CHECK(selectDin());
+    auto* editor=window.findChild<QWidget*>("stimQuick");
+    auto* singleKind=editor->findChild<QComboBox*>("constraintKind");
+    auto* singleValue=editor->findChild<QLineEdit*>("constraintValue");
+    auto* singleApply=editor->findChild<QPushButton*>("stimApply");
+    auto* singleSignal=editor->findChild<QComboBox*>("stimSignal");
+    const auto priorValue=model->index(0,2).data().toString();
+    const int batchBaseline=history->index();
+    CHECK(singleSignal&&singleSignal->currentText()=="din"&&singleKind&&singleKind->isVisible()&&singleKind->currentText()=="fixed");
+    CHECK(singleValue&&singleApply&&ux03_routes::enterText(singleValue,"0x29"));
+    CHECK(ux02_routes::mouse(singleApply));
+    CHECK(model->index(0,2).data().toString()=="'h29"&&history->index()==batchBaseline+1);
+    CHECK(selectDin());QTest::keyClick(table,Qt::Key_Z,Qt::ControlModifier);
+    CHECK(QTest::qWaitFor([&]{return history->index()==batchBaseline&&model->index(0,2).data().toString()==priorValue;},3000));
+    qInfo()<<"DUT single signal visible route, typed literal and single keyboard undo PASS";
+
+    CHECK(selectDin());
+    bool openedBatch=false,submittedBatch=false;QString batchPreview,batchProblem;
+    QTimer batchDriver;batchDriver.setInterval(20);
+    QObject::connect(&batchDriver,&QTimer::timeout,&window,[&]{
+        auto* dialog=qobject_cast<QDialog*>(app.activeModalWidget());
+        if(!dialog)return;
+        auto* kind=dialog->findChild<QComboBox*>("constraintKind");
+        auto* value=dialog->findChild<QLineEdit*>("constraintValue");
+        auto* buttons=dialog->findChild<QDialogButtonBox*>();
+        if(!kind||!value||!buttons)return;
+        openedBatch=true;batchDriver.stop();
+        if(!QTest::qWaitForWindowExposed(dialog)||!kind->isVisible()||kind->currentText()!="fixed"||
+           !ux03_routes::enterText(value,"0x2a")){
+            batchProblem="Batch input or fixed type not physically reachable";dialog->reject();return;
+        }
+        auto* preview=dialog->findChild<QPlainTextEdit*>("constraintPreview");
+        if(preview)batchPreview=preview->toPlainText();
+        auto* ok=buttons->button(QDialogButtonBox::Ok);
+        if(!ok||!ok->isEnabled()||!ux02_routes::mouse(ok)){batchProblem="Batch submit unavailable";dialog->reject();return;}
+        submittedBatch=true;
     });
-    button("batch")->click();
-    CHECK(window.currentPage()==svut::desktop::Stimulus && model->index(0,2).data().toString()=="'h2a");
-    table->selectRow(0);
+    batchDriver.start();
+    CHECK(ux02_routes::action(window,-1,"inputDriveAction"));
+    batchDriver.stop();
+    qInfo()<<"actual Stimulus owner-zone batch modal"<<openedBatch<<submittedBatch<<"preview"<<batchPreview<<"problem"<<batchProblem
+        <<"status"<<status->text()<<"page"<<window.currentPage()<<"data"<<model->index(0,2).data();
+    CHECK(openedBatch&&submittedBatch&&batchProblem.isEmpty()&&batchPreview.contains("'h2a"));
+    CHECK(window.currentPage()==svut::desktop::Stimulus && model->index(0,2).data().toString()=="'h2a"&&history->index()==batchBaseline+1);
+    CHECK(selectDin());
     auto* constraint=window.findChild<QLineEdit*>("constraintValue");
     CHECK(constraint && constraint->isVisible() && constraint->isEnabled());
     CHECK(!model->setData(model->index(0,2),"bad;"));
@@ -338,6 +416,9 @@ int main(int argc,char** argv) {
     CHECK(constraint->text()=="'h2a" && model->index(0,2).data().toString()=="'h2a" && ux02_routes::reviewAction(window)->isEnabled());
     history->undo();
     CHECK(history->isClean() && model->index(0,2).data().toString()=="1");
+    // Resume the original unrelated review/layout fixture at its own
+    // requested size after the real physically bounded input transaction.
+    if(compactActual){window.resize(originalTestSize);window.move(originalTestPos);QApplication::processEvents();}
     table->selectRow(0);
     auto* zero=button("stimZero");
     CHECK(zero && zero->isVisible() && zero->isEnabled());

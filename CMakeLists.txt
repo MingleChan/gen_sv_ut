@@ -930,6 +930,32 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
             add_test(NAME ux02_navigation_contract COMMAND ux02_navigation_contract_test "$<TARGET_FILE:svut>"
                 "${PROJECT_SOURCE_DIR}/examples/increment.sv")
             set_tests_properties(ux02_navigation_contract PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180)
+            if(SVUT_IVERILOG AND SVUT_VVP)
+                add_executable(ux03_overview_contract_test native/tests/ux03_overview_contract.cpp)
+                target_link_libraries(ux03_overview_contract_test PRIVATE svut_desktop Qt6::Test)
+                target_compile_definitions(ux03_overview_contract_test PRIVATE SVUT_UX03_OBSERVERS=1)
+                target_link_options(ux03_overview_contract_test PRIVATE
+                    -Wl,--wrap=_ZN8QProcess5startE6QFlagsIN13QIODeviceBase12OpenModeFlagEE
+                    -Wl,--wrap=_ZN8QProcess5startERK7QStringRK5QListIS0_E6QFlagsIN13QIODeviceBase12OpenModeFlagEE
+                    -Wl,--wrap=_ZN8QProcess13startDetachedEPx
+                    -Wl,--wrap=_ZN8QProcess13startDetachedERK7QStringRK5QListIS0_ES2_Px
+                    -Wl,--wrap=fork -Wl,--wrap=execv -Wl,--wrap=execve
+                    -Wl,--wrap=posix_spawn -Wl,--wrap=posix_spawnp
+                    -Wl,--wrap=_ZN11QThreadPool5startEP9QRunnablei)
+                add_dependencies(ux03_overview_contract_test svut)
+                add_test(NAME ux03_overview_contract COMMAND ux03_overview_contract_test "$<TARGET_FILE:svut>"
+                    "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/examples/increment.sv"
+                    "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
+                set_tests_properties(ux03_overview_contract PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 600)
+            endif()
+        endif()
+        if(UNIX)
+            add_executable(run_primary_budget_test native/tests/run_primary_budget.cpp)
+            target_link_libraries(run_primary_budget_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(run_primary_budget_test svut)
+            add_test(NAME run_primary_budget COMMAND run_primary_budget_test "$<TARGET_FILE:svut>"
+                "${PROJECT_SOURCE_DIR}/examples/increment.sv")
+            set_tests_properties(run_primary_budget PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
         endif()
         add_executable(task_workspace_zones_test native/tests/task_workspace_zones.cpp)
         target_link_libraries(task_workspace_zones_test PRIVATE svut_desktop Qt6::Widgets)
@@ -989,6 +1015,12 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
             add_test(NAME hot_reverify COMMAND hot_reverify_test $<TARGET_FILE:svut>
                 "${SVUT_IVERILOG}" "${SVUT_VVP}")
             set_tests_properties(hot_reverify PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+            add_executable(hot_diagnostic_cap_test native/tests/hot_diagnostic_cap.cpp)
+            target_link_libraries(hot_diagnostic_cap_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(hot_diagnostic_cap_test svut)
+            add_test(NAME hot_diagnostic_cap COMMAND hot_diagnostic_cap_test $<TARGET_FILE:svut>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}")
+            set_tests_properties(hot_diagnostic_cap PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
         endif()
         if(SVUT_IVERILOG AND SVUT_VVP)
             add_executable(blueprint_early_ui_test native/tests/blueprint_ui.cpp)

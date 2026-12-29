@@ -15,17 +15,20 @@ class BlueprintPanel final:public QWidget {
 public:
     explicit BlueprintPanel(QWidget* parent=nullptr,std::function<void(const QString&)> openProject={});
     ~BlueprintPanel()override;
+    bool isWorking() const {return phase=="working";}
+    void setBusyHandler(std::function<void(bool)> handler){busyHandler=std::move(handler);}
     void setTools(const QString& iverilog,const QString& vvp);
 private:
     QComboBox *choice=nullptr,*variant=nullptr;
     QLineEdit* destination=nullptr;
     QLabel* status=nullptr;
     QPlainTextEdit* result=nullptr;
-    QPushButton *generate=nullptr,*preview=nullptr,*run=nullptr,*open=nullptr;
+    QPushButton *generate=nullptr,*preview=nullptr,*run=nullptr,*open=nullptr,*cancel=nullptr;
     QProcess* process=nullptr;
     std::function<void(const QString&)> openProject;
     QString phase="idle",action,boundDestination,boundId,boundVariant,compiler="iverilog",runtime="vvp";
-    bool changing=false;
+    std::function<void(bool)> busyHandler;
+    bool changing=false,advertisedBusy=false,discard=false;
     void resetSelection();
     void sync();
     void start(const QString& operation);

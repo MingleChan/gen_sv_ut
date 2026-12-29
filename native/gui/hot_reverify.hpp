@@ -20,6 +20,9 @@ struct HotInputs {
 };
 HotInputs captureHotInputs(const QString& root,const QString& profile);
 bool compatibleHotFailure(const RunHistoryEntry&,const HotInputs&);
+// Eligibility of an archived diagnostic failure, independent of execution.
+// Callers still verify the original raw log before exposing/launching a rerun.
+QString hotFailureQualification(const RunHistoryEntry&,const RunPair&);
 // Verify exact archived task log and original E01 outcome, not the latest
 // loose log with the same case/seed.
 struct HotEvidence {
@@ -34,6 +37,7 @@ public:
     explicit HotReverify(QWidget* owner,Launch launch,std::function<void()> review);
     ~HotReverify() override;
     QWidget* compactControl() const;
+    void setTaskRegionVisible(bool);
     void setContext(const QString& root,bool blocked,bool busy,
                     const std::optional<RunHistoryEntry>& selected={},const RunPair& pair={});
 private:

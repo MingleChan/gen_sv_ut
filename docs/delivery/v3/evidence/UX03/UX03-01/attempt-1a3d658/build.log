@@ -1,0 +1,47 @@
+[0/2] Re-checking globbed directories...
+[1/19] Building CXX object CMakeFiles/project_tools_test.dir/native/tests/project_tools.cpp.o
+[2/19] Building CXX object CMakeFiles/ux02_navigation_contract_test.dir/native/tests/ux02_navigation_contract.cpp.o
+[3/19] Building CXX object CMakeFiles/run_primary_budget_test.dir/native/tests/run_primary_budget.cpp.o
+[4/19] Building CXX object CMakeFiles/ux01_action_contract_test.dir/native/tests/ux01_action_contract.cpp.o
+[5/19] Building CXX object CMakeFiles/ux03_overview_contract_test.dir/native/tests/ux03_overview_contract.cpp.o
+{SOURCE}/native/tests/ux03_overview_contract.cpp:361:6: warning: ‘void {anonymous}::checkOriginalLog(const QString&, const svut::desktop::RunHistoryEntry&, const QByteArray&)’ defined but not used [-Wunused-function]
+  361 | void checkOriginalLog(const QString& project,const RunHistoryEntry& e,const QByteArray& expected){
+      |      ^~~~~~~~~~~~~~~~
+{SOURCE}/native/tests/ux03_overview_contract.cpp:191:6: warning: ‘void {anonymous}::clickNavState(svut::desktop::Window&, QAbstractButton*, const QString&, int, bool)’ defined but not used [-Wunused-function]
+  191 | void clickNavState(Window& w,QAbstractButton* button,const QString& project,int destination,bool allowDraft=false){
+      |      ^~~~~~~~~~~~~
+[6/19] Building CXX object CMakeFiles/blueprint_early_ui_test.dir/native/tests/blueprint_ui.cpp.o
+[7/19] Building CXX object CMakeFiles/desktop_test.dir/native/tests/desktop.cpp.o
+[8/19] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/window.cpp.o
+{SOURCE}/native/gui/window.cpp: In member function ‘virtual bool svut::desktop::{anonymous}::StudioMouseActivation::eventFilter(QObject*, QEvent*)’:
+{SOURCE}/native/gui/window.cpp:127:38: warning: ‘static void QApplication::setActiveWindow(QWidget*)’ is deprecated: Use QWidget::activateWindow() instead. [-Wdeprecated-declarations]
+  127 |         QApplication::setActiveWindow(owner);
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~
+In file included from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/QtWidgets:24,
+                 from {SOURCE}/native/gui/table_widths.hpp:2,
+                 from {SOURCE}/native/gui/window.cpp:3:
+{WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/qapplication.h:84:17: note: declared here
+   84 |     static void setActiveWindow(QWidget* act);
+      |                 ^~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp: In lambda function:
+{SOURCE}/native/gui/window.cpp:726:66: warning: ‘static void QApplication::setActiveWindow(QWidget*)’ is deprecated: Use QWidget::activateWindow() instead. [-Wdeprecated-declarations]
+  726 |                     if(active!=this)QApplication::setActiveWindow(this);
+      |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~
+{WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/qapplication.h:84:17: note: declared here
+   84 |     static void setActiveWindow(QWidget* act);
+      |                 ^~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp: In lambda function:
+{SOURCE}/native/gui/window.cpp:2221:18: warning: missing initializer for member ‘svut::desktop::HistoryIntent::hotExpected’ [-Wmissing-field-initializers]
+ 2221 |             stage({request.runId,request.transactions,selectedPair(),e->source,action==exact});
+      |             ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp:2221:18: warning: missing initializer for member ‘svut::desktop::HistoryIntent::hotKey’ [-Wmissing-field-initializers]
+[9/19] Linking CXX static library libsvut_desktop.a
+[10/19] Linking CXX executable svut-studio
+[11/19] Linking CXX executable ux01_action_contract_test
+[12/19] Linking CXX executable project_tools_test
+[13/19] Linking CXX executable ux02_navigation_contract_test
+[14/19] Linking CXX executable layout_test
+[15/19] Linking CXX executable ux03_overview_contract_test
+[16/19] Linking CXX executable desktop_test
+[17/19] Linking CXX executable blueprint_early_ui_test
+[18/19] Linking CXX executable run_primary_budget_test

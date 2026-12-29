@@ -1,0 +1,4 @@
+# UX03-02 actual acceptance
+Exact tested product 2283bc79af1d463f6ea2f8d221e5573701d73c13, tree 20bf25ff3b2f13188e114d6e87a001b4aa4655d3.
+Actual independent Qt test exercised initial import chooser, non-default clock/edge/reset/polarity, fold and visible summary, reopen same values, cancel both default and modified dialogs with zero project writes, actual reopening of saved project, separate new-project defaults, real initial empty state (three tasks; no empty tables/log wall). Blueprint actual cancel waits safely for preexisting tool process, returns to the three-entry empty state, zero new launch and no untrusted result publication. 11/11 final exact focused CTest, including UX03 suite and all five real Blueprint normal/fault routes. Actual screenshots and raw ordered trace in ../UX03-01/attempt-2283bc7/.
+Applicable wide cohort and source identity mapping in ../UX03-01/acceptance.md. No native Windows or commercial onsite claim.

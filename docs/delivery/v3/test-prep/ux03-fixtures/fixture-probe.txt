@@ -1,0 +1,4 @@
+Fixture-only probe: real CLI generated input projects; table compiler checked valid/malformed independent expectation. Not GUI or UX03 acceptance, no product changes.
+actual generated sequential unbound + checked no-check + valid/invalid signed table + hot DUT adapter fixtures ready
+fixture probe only, no UI or gate claim
+69ea9906410fc1436637f97ddf1ef7b8a29c597649be95f3af10c720dcac3814  native/tests/ux03_acceptance_fixture.hpp

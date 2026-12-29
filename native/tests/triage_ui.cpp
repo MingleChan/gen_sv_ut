@@ -1,3 +1,4 @@
+#include "ux03_visible_paths.hpp"
 // D08 actual Window mouse workflow + native regression process and exact
 // individual QProcess reruns. Only the EDA/make producer is a fixture.
 #include "gui/window.hpp"
@@ -98,7 +99,7 @@ cat "$path"
          *count=page->findChild<QLineEdit*>("count"),*jobs=page->findChild<QLineEdit*>("jobs");
     auto *start=page->findChild<QPushButton*>("start");auto *status=page->findChild<QLabel*>("runStatus");
     CHECK(target&&mode&&cases&&seeds&&count&&jobs&&start&&status);
-    target->setCurrentText("regress");mode->setCurrentText("coverage");count->setText("17");jobs->setText(large?"16":"2");
+    CHECK(ux03_routes::runMode(page,"regress"));mode->setCurrentText("coverage");count->setText("17");jobs->setText(large?"16":"2");
     QStringList tokens;
     if(large)for(int i=1;i<=401;++i)tokens<<QString("%1").arg(i,5,10,QLatin1Char('0'));
     else tokens={"0007","9"};

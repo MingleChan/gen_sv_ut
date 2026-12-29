@@ -1,0 +1,3 @@
+a974e77380e2ad5a4d07e50d5a8a70fda9010239
+505b7da4e89825d7ed4dade7d1def279df2ff0b3
+Complete compact navigation synchronously at release with single guarded fallback

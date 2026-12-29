@@ -108,6 +108,16 @@ public:
         if(!enabled){csr->clear();responders->clear();burst->clear();toggle->setChecked(false);}
         toggle->setEnabled(enabled);
     }
+    QStringList summary() const {
+        // Do not re-read user files merely because a disclosure was opened
+        // or closed; submit still rechecks their exact reviewed bytes.
+        QStringList fields;
+        const std::pair<const char*,QLineEdit*> paths[]={{"CSR",csr},{"外设",responders},{"AXI4 写突发",burst}};
+        for(const auto& [label,edit]:paths)if(!edit->text().trimmed().isEmpty())
+            fields<<QString("%1：%2").arg(QString::fromUtf8(label),QDir::toNativeSeparators(edit->text().trimmed()));
+        if(!error.isEmpty())fields<<error;
+        return fields;
+    }
     QString problem(bool elastic,bool idOrdered=false,bool witness=false) const {
         if(!error.isEmpty())return error;
         if(!reviewed_csr.isEmpty()&&!elastic)return "CSR 需要启用并完整配置主数据面弹性握手协议。";

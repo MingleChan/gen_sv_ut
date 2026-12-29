@@ -38,6 +38,8 @@ class QShowEvent;
 namespace svut::desktop {
 class Rows;
 class OverviewPane;
+class BlueprintPanel;
+struct OverviewFacts;
 class ViewStateStore;
 class PortDetails;
 class CaseForm;
@@ -291,6 +293,22 @@ private:
 
     void updateOverview();
     void activateOverviewPrimary();
+    void activateOverviewSecondary();
+    void refreshOverviewWhenChanged();
+    void invalidateOverviewFacts();
+    void requestOverviewFacts();
+    bool openOverviewResult(bool firstError=false);
+    void revealOverviewBinding();
+    QString overviewFactsIdentity() const;
+    enum class OverviewIntent { None, Bind, Expectation, Review, Run, TableRun, Progress,
+                                Error, First, Retest, Unmeasured, Summary, Compile, Trial, Import };
+    OverviewIntent overviewIntent=OverviewIntent::None,overviewExtra=OverviewIntent::None;
+    std::shared_ptr<OverviewFacts> overviewFacts;
+    QFileSystemWatcher* overviewWatcher=nullptr;
+    QString overviewWanted,overviewUiState;
+    quint64 overviewInvalidation=0;
+    bool overviewReading=false,overviewUpdateQueued=false,blueprintBusy=false;
+    BlueprintPanel* blueprintPanel=nullptr;
     void initProjectMenu(QMenu* fileMenu,QMenu* projectMenu,QMenu* editMenu);
     void showDutSource();
     void rememberView(bool saveLayout=false);
@@ -314,7 +332,6 @@ private:
     QWidget* brand=nullptr;
     OverviewPane* overview=nullptr;
     bool narrowNavOpen=false, narrowKeyboardRail=false, narrowPortDetailsOpen=false;
-    int overviewTarget=-1;
     void signalsMenu(bool firstBeat=false,const QStringList& fromPorts={});
     void initConditionPanel(QVBoxLayout* body);
     void syncConditionPanel();

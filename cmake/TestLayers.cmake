@@ -17,7 +17,7 @@ set(svut_studio_tests case_form rm_completion condition_isolation quick_config
     script_golden_ui_actual auxiliary_ledger auxiliary_studio auxiliary_form_ui
     burst_form_ui s12_studio_ui ai_privacy_actual ai_privacy_tls_actual multiclock_ui
     dpi_model_panel_ui p06_form_ui p08_studio_untagged p08_studio_tagged event_values_ui
-    action_routes ux01_action_contract ux02_navigation_contract task_workspace_zones task_workspace_ui bitfield_ui e01_entry_parity generic_scenario_editor hot_reverify
+    action_routes ux01_action_contract ux02_navigation_contract ux03_overview_contract run_primary_budget task_workspace_zones task_workspace_ui bitfield_ui e01_entry_parity generic_scenario_editor hot_reverify
     blueprint_early_ui validation_tools_ui validation_tools_ui_actual_s05
     validation_tools_ui_actual_f08 table_check_ui backend_quick_ui backend_quick_studio_parity
     project_ir_studio project_ir_formal_ui triage_studio_sparse triage_studio_large
@@ -143,6 +143,8 @@ set(svut_conditional_catalog
     "action_routes|UX01,U01|gui"
     "ux01_action_contract|UX01,U01|gui_linux"
     "ux02_navigation_contract|UX02,U01|gui_linux"
+    "ux03_overview_contract|UX03,U04|gui_linux_icarus"
+    "run_primary_budget|UX03,U04|gui_unix"
     "task_workspace_zones|UX02,U01|gui"
     "task_workspace_ui|U01|gui"
     "bitfield_ui|D09|gui"

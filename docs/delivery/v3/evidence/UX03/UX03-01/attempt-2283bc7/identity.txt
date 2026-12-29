@@ -1,0 +1,3 @@
+2283bc79af1d463f6ea2f8d221e5573701d73c13
+20bf25ff3b2f13188e114d6e87a001b4aa4655d3
+Test actual visible mixed adapter declaration counts and nonexecution under single primary

@@ -1,3 +1,4 @@
+#include "ux03_visible_paths.hpp"
 #include "gui/window.hpp"
 #include <QtTest>
 #include <QtWidgets>
@@ -35,8 +36,9 @@ int main(int argc,char**argv){QCoreApplication::setAttribute(Qt::AA_DontUseNativ
  int step=0;bool driving=false;QString failure;QTimer timer;
  QObject::connect(&timer,&QTimer::timeout,&window,[&]{if(driving)return;QScopedValueRollback<bool> guard(driving,true);auto* modal=app.activeModalWidget();if(!modal)return;
   auto abort=[&](QString why){failure=why;modal->close();};
-  if(step==0){auto* picker=qobject_cast<QFileDialog*>(modal);if(!picker)return;auto* edit=picker->findChild<QLineEdit*>("fileNameEdit");if(!edit){abort("file picker absent");return;}picker->setDirectory(temp.path());edit->setText(QFileInfo(src).fileName());step=1;QMetaObject::invokeMethod(picker,"accept",Qt::QueuedConnection);return;}
+  if(step==0){auto* picker=qobject_cast<QFileDialog*>(modal);if(!picker)return;auto* edit=picker->findChild<QLineEdit*>("fileNameEdit");if(!edit){abort("file picker absent");return;}step=1;if(!ux03_routes::chooseImportFile(picker,src)){abort("actual file picker path");return;}return;}
   if(step==1&&modal->objectName()=="newProjectSetup"){
+   if(!ux03_routes::openAdvanced(modal)){abort("advanced burst settings inaccessible");return;}
    auto input=[&](const char* id,const QString& value){auto* w=modal->findChild<QLineEdit*>(id);if(!w||!reveal(modal,w)){failure=QString("not reachable ")+id;return false;}QTest::mouseClick(w,Qt::LeftButton);QTest::keyClick(w,Qt::Key_A,Qt::ControlModifier);QTest::keyClicks(w,value);return w->text()==value;};
    auto* mode=modal->findChild<QComboBox*>("newProjectProtocolMode");auto* toggle=modal->findChild<QToolButton*>("auxiliaryToggle");auto* preview=modal->findChild<QPlainTextEdit*>("auxiliaryPreview");auto* buttons=modal->findChild<QDialogButtonBox*>();
    if(!mode||!toggle||!preview||!buttons||!reveal(modal,mode)){abort("missing actual configuration controls");return;}
@@ -48,7 +50,7 @@ int main(int argc,char**argv){QCoreApplication::setAttribute(Qt::AA_DontUseNativ
    auto* ok=buttons->button(QDialogButtonBox::Ok);if(!ok||!reveal(modal,ok)){abort("create unavailable");return;}step=2;QTest::mouseClick(ok,Qt::LeftButton);
   }else if(auto* warning=qobject_cast<QMessageBox*>(modal)){failure=warning->text();warning->reject();}
  });
- QTimer::singleShot(60000,&timer,[&]{if(timer.isActive()){failure="creation watchdog";if(auto* modal=app.activeModalWidget())modal->close();}});timer.start(50);action->trigger();timer.stop();if(!failure.isEmpty())qWarning()<<failure;
+ QTimer::singleShot(60000,&timer,[&]{if(timer.isActive()){failure="creation watchdog";if(auto* modal=app.activeModalWidget())modal->close();}});timer.start(50);CHECK(ux03_routes::openImport(window));timer.stop();if(!failure.isEmpty())qWarning()<<failure;
  CHECK(failure.isEmpty()&&step==2);CHECK(QTest::qWaitFor([&]{return !window.loading()&&window.project()==root;},15000));
  const auto doc=QJsonDocument::fromJson(read(root+"/svut.project.json")).object();const auto ext=doc["extensions"].toObject()["axi_write_burst"].toObject();
  CHECK(ext["schema"]=="svut.axi_write_burst.v1"&&ext["plan_seed"]=="00042"&&ext["bursts"].toArray().size()==1&&doc["obligations"].toArray().size()==1);

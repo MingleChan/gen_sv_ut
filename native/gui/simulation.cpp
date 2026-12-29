@@ -296,6 +296,16 @@ public:
     std::function<void(const HistoryGroupIntent&)> stageGroup;
     HistoryIntent intent;
     QString hotKey;
+    struct HotGate {
+        HistoryIntent original;
+        QString parentQualification;
+        QByteArray parentFingerprint;
+        judge::Context ambient,child;
+    };
+    // A hot retry alone may consume a verified diagnostic failure. Freeze
+    // the original ambient context and its independently capped child; never
+    // reuse this exception for an ordinary or group replay.
+    std::optional<HotGate> hotGate;
     std::function<QString(const HistoryIntent&)> hotLaunch;
     HistoryGroupIntent groupIntent;
     std::function<void(bool)> configure;
@@ -1062,7 +1072,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         guardBody->addWidget(guardTable);
         guardBody->addLayout(guardActions);
         preview->setText("先审阅回写");
-        preview->setProperty("runPrimary",true);
+        preview->setProperty("runPrimary",false);
         guardActions->addWidget(preview);
 
         metricsHeader->addWidget(metricsTitle);
@@ -1402,7 +1412,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     auto waveform=button("查看波形","waveform",bar);
     waveform->setToolTip("兼容入口：打开当前波形文件，不核验原始事件或跳时。原始证据定位请使用事件的波形跳时。");
     if (strict) {
-        waveform->setProperty("runPrimary",true);
+        waveform->setProperty("runPrimary",false);
         bar->setContentsMargins(0,0,0,0);
         bar->setSpacing(6);
         output->mountRunLinks(bar);
@@ -1461,26 +1471,32 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         originNote->setText("sim/Makefile");
         recipeSummary->setText(blocked);
     };
-    struct LaunchButtons { QPushButton *compile=nullptr, *single=nullptr, *batch=nullptr; };
+    struct LaunchButtons { QPushButton *compile=nullptr, *single=nullptr, *batch=nullptr; QToolButton* more=nullptr; };
     auto launchButtons=std::make_shared<LaunchButtons>();
     const auto updateStart=[=,&dialog]{
-        const bool allowed=dialog.canLeave() && (!isPending() || ack->isChecked()) && recipeBlock().isEmpty();
+        const bool idle=dialog.canLeave();
+        const bool pendingConfirmation=isPending()&&!ack->isChecked();
+        const QString blockedTip=!idle?QString("运行进行中；可查看进度或停止，不允许重复启动"):
+            pendingConfirmation?QString("存在未回写草稿或未核对更改，请先点击「核对磁盘版本」确认或前往回写审阅"):
+            recipeBlock();
+        const bool allowed=idle&&!pendingConfirmation&&recipeBlock().isEmpty();
         start->setEnabled(allowed);
-        const QString blockedTip=isPending() && !ack->isChecked()
-            ? QString("存在未回写草稿或未核对更改，请先点击「核对磁盘版本」确认或前往回写审阅")
-            : QString{};
-        if (launchButtons->compile) {
-            launchButtons->compile->setEnabled(allowed);
-            launchButtons->compile->setToolTip(blockedTip.isEmpty()?"直接执行 make -C sim comp 检查 RTL/TB 编译":blockedTip);
-        }
-        if (launchButtons->single) {
-            launchButtons->single->setEnabled(allowed);
-            launchButtons->single->setToolTip(blockedTip);
-        }
-        if (launchButtons->batch) {
-            launchButtons->batch->setEnabled(allowed);
-            launchButtons->batch->setToolTip(blockedTip);
-        }
+        start->setToolTip(blockedTip.isEmpty()?QString("执行已选择的运行方式"):blockedTip);
+        // Exactly one current primary action: a required review is primary
+        // before acknowledgement; afterward the gated start is primary.
+        const auto markPrimary=[](QPushButton* b,bool primary){
+            if(b->property("runPrimary").toBool()==primary)return;
+            b->setProperty("runPrimary",primary);
+            b->style()->unpolish(b);b->style()->polish(b);
+        };
+        markPrimary(start,allowed);
+        if(strict)markPrimary(preview,idle&&pendingConfirmation&&preview->isEnabled()&&
+                   !preview->isHidden()&&guardCard&&!guardCard->isHidden());
+        // Choosing scope is not execution. Keep mode selectors usable while
+        // idle even when a review/tool check blocks the actual start.
+        for(auto* b:{launchButtons->compile,launchButtons->single,launchButtons->batch})
+            if(b)b->setEnabled(idle);
+        if(launchButtons->more)launchButtons->more->setEnabled(idle);
     };
     const auto updateExecution=[=,&dialog,&last] {
         if (!strict) return;
@@ -1529,7 +1545,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         auto quickCompile=new QPushButton("仅编译");
         quickCompile->setObjectName("quickCompile");
         quickCompile->setAutoDefault(false);
-        quickCompile->setToolTip("直接执行 make -C sim comp 检查 RTL/TB 编译");
+        quickCompile->setCheckable(true);
+        quickCompile->setToolTip("选择仅编译方式；点击当前唯一主按钮才执行 make comp");
         auto fillFailed=new QPushButton("填入回归");
         fillFailed->setObjectName("fillFailedToReg");
         fillFailed->setAutoDefault(false);
@@ -1547,17 +1564,57 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             seeds->setText(seedList.join(' '));
             state->setText(QString("已将 %1 项未通过任务填入左侧批量回归表单").arg(last.regression.retries.size()));
         });
-        auto launchSingle=new QPushButton("▷  启动仿真");
-        auto launchBatch=new QPushButton("▷  启动回归");
+        auto launchSingle=new QPushButton("选择单次仿真");
+        auto launchBatch=new QPushButton("选择批量回归");
+        launchSingle->setObjectName("launchSingle");
+        launchBatch->setObjectName("launchBatch");
         launchButtons->compile=quickCompile;
         launchButtons->single=launchSingle;
         launchButtons->batch=launchBatch;
-        for (auto b:{launchSingle,launchBatch}) b->setProperty("runPrimary",true);
+        for(auto* selector:{launchSingle,launchBatch}){
+            selector->setAutoDefault(false);selector->setCheckable(true);
+            selector->setToolTip("仅选择运行范围，不启动进程");
+            selector->setProperty("runPrimary",false);
+        }
+        // Reuse the existing card heading position so the staged mode and
+        // the current form are obvious without growing a third launch row.
+        const auto replaceHeading=[](QHBoxLayout* row,QPushButton* selector){
+            auto* first=row->takeAt(0);
+            if(first){delete first->widget();delete first;}
+            row->insertWidget(0,selector);
+        };
+        replaceHeading(singleTop,launchSingle);
+        replaceHeading(regTop,launchBatch);
+        auto* moreMode=new QToolButton;
+        moreMode->setObjectName("runModeMore");
+        moreMode->setText("更多方式");
+        moreMode->setAccessibleName("更多运行方式");
+        moreMode->setToolTip("仅选择运行方式；不会启动进程");
+        moreMode->setPopupMode(QToolButton::InstantPopup);
+        launchButtons->more=moreMode;
+        auto* modeMenu=new QMenu(moreMode);
+        modeMenu->setObjectName("runModeMoreMenu");
+        moreMode->setMenu(modeMenu);
+        auto chooseMode=[=,&dialog](const QString& choice){
+            if(!dialog.canLeave())return;
+            if(target->currentText()!=choice){
+                resetRetry();
+                target->setCurrentText(choice);
+            }
+            // target change resets the per-request disk acknowledgement
+            // through the existing signal; mode choice never calls start.
+            dialog.updatePrimary();
+        };
+        for(const auto& option:QList<QPair<QString,QString>>{
+                {"sim","仅仿真"},{"report","生成报告"},{"gui","查看波形"},{"cov_gui","打开覆盖率"}}){
+            auto* action=modeMenu->addAction(option.second);
+            action->setObjectName("runMode."+option.first);
+            QObject::connect(action,&QAction::triggered,&dialog,[chooseMode,choice=option.first]{chooseMode(choice);});
+        }
         singleActions->addWidget(quickCompile);
+        singleActions->addWidget(moreMode);
         singleActions->addStretch();
         regActions->addStretch();
-        singleActions->addWidget(launchSingle);
-        regActions->addWidget(launchBatch);
         guardActions->insertStretch(0);
         const auto moveStart=[=,&dialog](QHBoxLayout* slot){
             if (slot->indexOf(start)>=0) {
@@ -1618,7 +1675,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             cancel->setVisible(busy);
             const auto selectedTarget=target->currentText();
             const bool batch=selectedTarget=="regress";
-            const bool standardSingle=selectedTarget=="all" || selectedTarget=="sim";
+            const bool standardSingle=selectedTarget=="all";
             const auto launchLabel=selectedTarget=="comp"?QString("▷  编译"):
                 selectedTarget=="report"?QString("▷  生成报告"):
                 selectedTarget=="gui"?QString("▷  查看波形"):
@@ -1626,48 +1683,28 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 batch?QString("▷  启动回归"):QString("▷  启动仿真");
             // The identical, gated primary action moves to the persistent
             // header on short/narrow viewports; no duplicate launch path.
-            moveStart(dialog.property("runResponsiveCompact").toBool()?header:guardVisible?guardActions:batch?regActions:singleActions);
-            quickCompile->setVisible(!guardVisible && selectedTarget!="comp");
-            launchSingle->setVisible(guardVisible || !standardSingle);
-            launchBatch->setVisible(guardVisible || !batch);
+            single->setEnabled(!busy);
+            regressionForm->setEnabled(!busy);
+            clearRetry->setEnabled(!busy);
+            if(!busy) {
+                moveStart(dialog.property("runResponsiveCompact").toBool()?header:guardVisible?guardActions:batch?regActions:singleActions);
+            } else start->hide();
+            // These are mode fields, not starts. When executing, no
+            // alternate launcher or configuration control remains active.
+            for(auto* selector:{launchSingle,launchBatch,quickCompile})selector->setVisible(!busy);
+            moreMode->setVisible(!busy);
+            launchSingle->setChecked(standardSingle);
+            launchBatch->setChecked(batch);
+            quickCompile->setChecked(selectedTarget=="comp");
             start->setText(guardVisible?QString("按磁盘版本运行"):launchLabel);
             updateRecipe();
             updateStart();
             updateExecution();
         };
         QObject::connect(target,&QComboBox::currentTextChanged,&dialog,[&dialog]{ dialog.updatePrimary(); });
-        QObject::connect(quickCompile,&QPushButton::clicked,&dialog,[=,&dialog]{
-            if (!start->isEnabled()) return;
-            const auto prev=target->currentText();
-            {
-                const QSignalBlocker block(target);
-                target->setCurrentText("comp");
-            }
-            start->click();
-            {
-                const QSignalBlocker block(target);
-                target->setCurrentText(prev=="comp"?"all":prev);
-            }
-            dialog.updatePrimary();
-        });
-        QObject::connect(launchSingle,&QPushButton::clicked,&dialog,[=,&dialog]{
-            if (!start->isEnabled()) return;
-            {
-                const QSignalBlocker block(target);
-                target->setCurrentText("all");
-            }
-            start->click();
-            dialog.updatePrimary();
-        });
-        QObject::connect(launchBatch,&QPushButton::clicked,&dialog,[=,&dialog]{
-            if (!start->isEnabled()) return;
-            {
-                const QSignalBlocker block(target);
-                target->setCurrentText("regress");
-            }
-            start->click();
-            dialog.updatePrimary();
-        });
+        QObject::connect(quickCompile,&QPushButton::clicked,&dialog,[chooseMode]{chooseMode("comp");});
+        QObject::connect(launchSingle,&QPushButton::clicked,&dialog,[chooseMode]{chooseMode("all");});
+        QObject::connect(launchBatch,&QPushButton::clicked,&dialog,[chooseMode]{chooseMode("regress");});
         QObject::connect(tuneRun,&QPushButton::clicked,&dialog,[=,&dialog]{
             *stagedSettings=true;
             dialog.updatePrimary();
@@ -2270,11 +2307,68 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             return ctx.qualification=="FULL" && ctx.reasons.empty() && !ctx.smoke;
         }catch(const std::exception&) {return false;}
     };
+    // Verify the exact archived pair, log and E01 outcome, then bind the
+    // proof's original identity. Reading it again at the real launch edge
+    // detects a replaced parent even after asynchronous input capture.
+    struct HotParentProof { QString qualification; QByteArray fingerprint; };
+    const auto hotParentProof=[projectRoot](const HistoryIntent& intent,const HotInputs& inputs)
+        -> std::optional<HotParentProof> {
+        try {
+            for(const auto& parent:readRunHistory(projectRoot).entries) {
+                if(parent.summary.request.runId!=intent.parent)continue;
+                if(parent.summary.request.transactions!=intent.transactions ||
+                   !parent.source.difference(intent.original).isEmpty() ||
+                   !compatibleHotFailure(parent,inputs))return {};
+                const auto qualification=hotFailureQualification(parent,intent.pair);
+                if(qualification.isEmpty())return {};
+                const auto evidence=inspectHotEvidence(projectRoot,parent,intent.pair);
+                if(!evidence.valid||!evidence.failed)return {};
+                const auto task=std::find_if(parent.summary.tasks.cbegin(),parent.summary.tasks.cend(),
+                    [&](const RunTask& t){return t.pair==intent.pair;});
+                if(task==parent.summary.tasks.cend()||!task->judgment)return {};
+                const auto logKey=parent.proof.directory+"/sim_"+intent.pair.first+"_"+intent.pair.second+".log";
+                const auto digest=parent.proof.logs.value(logKey);
+                if(digest.size()!=32)return {};
+                const nlohmann::json identity={{"run",intent.parent.toStdString()},
+                    {"task",intent.pair.first.toStdString()},{"seed",intent.pair.second.toStdString()},
+                    {"transactions",intent.transactions.toStdString()},{"log",digest.toHex().toStdString()},
+                    {"qualification",qualification.toStdString()},{"trust",parent.trustIdentity},
+                    {"judgment",nlohmann::json::parse(task->judgment->json())}};
+                return HotParentProof{qualification,QCryptographicHash::hash(
+                    QByteArray::fromStdString(identity.dump()),QCryptographicHash::Sha256)};
+            }
+        }catch(const std::exception&){}
+        return {};
+    };
+    const auto sameQualification=[](const judge::Context& a,const judge::Context& b) {
+        return a.qualification==b.qualification&&a.smoke==b.smoke&&a.reasons==b.reasons;
+    };
     const auto originalStillSafe=[=,&last,&replay,&dialog] {
         if(!replay.group && last.retryMode!="原样复现" && last.retryMode!="热复测")return true;
         if(last.retryMode=="热复测"){
             const auto hot=captureHotInputs(projectRoot,last.source.profile);
-            if(!hot.ready()||hot.key!=dialog.hotKey||!last.source.difference(hot.source).isEmpty())return false;
+            if(!hot.ready()||hot.key!=dialog.hotKey||!last.source.difference(hot.source).isEmpty()||!dialog.hotGate)return false;
+            const auto& gate=*dialog.hotGate;
+            const auto verified=hotParentProof(gate.original,hot);
+            if(!verified||verified->qualification!=gate.parentQualification||
+               verified->fingerprint!=gate.parentFingerprint)return false;
+            try {
+                const auto now=judge::environment();
+                const auto& frozen=last.ledger.summary().request.auditContext;
+                // Match the original requested context, rather than
+                // comparing an ambient FULL to the deliberately capped
+                // LIMITED child. The actual child environment must also
+                // carry the same frozen qualification; no stale or smoke
+                // execution can inherit permission from the parent.
+                const auto env=dialog.process.processEnvironment();
+                auto processQualification=env.value("SVUT_QUALIFICATION","FULL");
+                if(processQualification.isEmpty())processQualification="FULL";
+                const auto processSmoke=env.value("SVUT_SMOKE");
+                return sameQualification(now,gate.ambient)&&sameQualification(frozen,gate.child)&&
+                    processQualification.toStdString()==gate.child.qualification&&
+                    (processSmoke.isEmpty()||processSmoke=="0")&&env.value("SVUT_STALE_REASON").isEmpty()&&
+                    last.source.usable()&&last.source.difference(captureSource(projectRoot,last.source.profile)).isEmpty();
+            }catch(const std::exception&){return false;}
         }
         const auto profile=last.source.profile;
         if(!last.source.usable() || !last.source.difference(captureSource(projectRoot,profile)).isEmpty())return false;
@@ -2663,22 +2757,26 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
                 difference+=(difference.isEmpty()?"":"、")+QStringLiteral("用例、种子或事务数");
         }
         QStringList args{t,"MODE="+selectedMode};
+        std::optional<Session::HotGate> hotGate;
         if(hot) {
-            if(!qualificationReady())return invalid("热复测资格变化，原失败任务未启动");
             const auto checked=captureHotInputs(projectRoot,intent.original.profile);
             if(!checked.ready()||checked.key!=intent.hotKey||!intent.hotExpected.difference(checked.source).isEmpty()||
                !intent.hotExpected.difference(source).isEmpty())
                 return invalid("热复测输入或接口在确认前已变化，等待稳定保存");
-            bool parentVerified=false;
-            for(const auto& parent:readRunHistory(projectRoot).entries)
-                if(parent.summary.request.runId==intent.parent &&
-                   parent.summary.request.transactions==intent.transactions &&
-                   parent.source.difference(intent.original).isEmpty()&&compatibleHotFailure(parent,checked)){
-                    auto proof=inspectHotEvidence(projectRoot,parent,intent.pair);
-                    parentVerified=proof.valid&&proof.failed;
-                    break;
-                }
-            if(!parentVerified)return invalid("热复测原失败任务的归档证据不再可核验");
+            const auto proof=hotParentProof(intent,checked);
+            if(!proof)return invalid("热复测原失败任务的归档证据不再可核验");
+            try {
+                auto context=judge::environment();
+                if(context.smoke||!context.reasons.empty()||
+                   (context.qualification!="FULL"&&context.qualification!="LIMITED"))
+                    return invalid("热复测资格变化，原失败任务未启动");
+                auto child=context;
+                // Allow a physical, non-smoke LIMITED functional failure to
+                // be diagnosed, not signed off. The new child is judged on
+                // its own original evidence and cannot exceed its parent.
+                if(proof->qualification=="LIMITED")child.qualification="LIMITED";
+                hotGate=Session::HotGate{intent,proof->qualification,proof->fingerprint,context,child};
+            }catch(const std::exception&){return invalid("热复测资格变化，原失败任务未启动");}
         }
         if (exact || hot) args<<"WAVE="+QString::number(requestWave)<<"COV="+QString::number(requestCov);
         auto append=[&](QString key,QString value,const QRegularExpression& re,bool optional=false){
@@ -2756,6 +2854,8 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         }
         if (fromHistory) parentEvidenceRun=intent.parent;
         auto env=strict?environment():proc.processEnvironment();
+        if(hotGate&&hotGate->child.qualification!=hotGate->ambient.qualification)
+            env.insert("SVUT_QUALIFICATION",QString::fromStdString(hotGate->child.qualification));
         // The event stream must carry the same run UUID as the RunRequest.
         // Historical replay creates a new UUID while retaining parentRun in
         // the ledger, rather than masquerading as original evidence.
@@ -2805,6 +2905,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             last.retryDifference=difference.isEmpty()?"输入已核对":difference;
         }
         dialog.hotKey=hot?intent.hotKey:QString{};
+        dialog.hotGate=std::move(hotGate);
         if (fromHistory || t=="regress") resetRetry();
         last.logDigests=std::move(savedDigests);
         last.fullVcdDigests=std::move(savedVcds);
@@ -2877,7 +2978,10 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         }
         if (strict) {
             RunRequest request;
-            try {request.auditContext=judge::environment();judge::bind_project(request.auditContext,sv::path_from_utf8(projectRoot.toStdString()));}
+            try {
+                request.auditContext=dialog.hotGate?dialog.hotGate->child:judge::environment();
+                judge::bind_project(request.auditContext,sv::path_from_utf8(projectRoot.toStdString()));
+            }
             catch(const std::exception&) {request.auditContext.qualification="UNSUPPORTED";}
             request.runId=runId;
             request.target=t;

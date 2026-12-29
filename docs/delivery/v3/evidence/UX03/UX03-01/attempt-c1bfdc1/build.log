@@ -1,0 +1,7 @@
+[0/2] Re-checking globbed directories...
+[1/7] Linking CXX executable layout_test
+[2/7] Linking CXX executable project_tools_test
+[3/7] Linking CXX executable run_primary_budget_test
+[4/7] Linking CXX executable ux02_navigation_contract_test
+[5/7] Linking CXX executable ux01_action_contract_test
+[6/7] Linking CXX executable blueprint_early_ui_test

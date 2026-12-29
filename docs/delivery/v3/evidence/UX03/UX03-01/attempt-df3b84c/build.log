@@ -1,0 +1,43 @@
+[0/2] Re-checking globbed directories...
+[1/17] Building CXX object CMakeFiles/hot_reverify_test.dir/native/tests/hot_reverify.cpp.o
+[2/17] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/hot_reverify.cpp.o
+[3/17] Building CXX object CMakeFiles/ux03_overview_contract_test.dir/native/tests/ux03_overview_contract.cpp.o
+[4/17] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/simulation.cpp.o
+{SOURCE}/native/gui/simulation.cpp: In function ‘QHash<QString, nlohmann::json_abi_v3_12_0::basic_json<> > svut::desktop::{anonymous}::captureWaveJumpSources(const QString&, const QString&, const QString&, const QList<std::pair<QString, QString> >&, const QHash<QString, QByteArray>&, const QHash<QString, QByteArray>&, int)’:
+{SOURCE}/native/gui/simulation.cpp:644:54: warning: missing initializer for member ‘svut::wave_jump::Source::precision_fs’ [-Wmissing-field-initializers]
+  644 |                 digest.toHex().toStdString(),*wave,{}};
+      |                                                      ^
+[5/17] Building CXX object CMakeFiles/svut_desktop.dir/native/gui/window.cpp.o
+{SOURCE}/native/gui/window.cpp: In member function ‘virtual bool svut::desktop::{anonymous}::StudioMouseActivation::eventFilter(QObject*, QEvent*)’:
+{SOURCE}/native/gui/window.cpp:127:38: warning: ‘static void QApplication::setActiveWindow(QWidget*)’ is deprecated: Use QWidget::activateWindow() instead. [-Wdeprecated-declarations]
+  127 |         QApplication::setActiveWindow(owner);
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~
+In file included from {WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/QtWidgets:24,
+                 from {SOURCE}/native/gui/table_widths.hpp:2,
+                 from {SOURCE}/native/gui/window.cpp:3:
+{WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/qapplication.h:84:17: note: declared here
+   84 |     static void setActiveWindow(QWidget* act);
+      |                 ^~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp: In lambda function:
+{SOURCE}/native/gui/window.cpp:737:66: warning: ‘static void QApplication::setActiveWindow(QWidget*)’ is deprecated: Use QWidget::activateWindow() instead. [-Wdeprecated-declarations]
+  737 |                     if(active!=this)QApplication::setActiveWindow(this);
+      |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~
+{WORKSPACE}/v2-hostsdk/sys/usr/include/x86_64-linux-gnu/qt6/QtWidgets/qapplication.h:84:17: note: declared here
+   84 |     static void setActiveWindow(QWidget* act);
+      |                 ^~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp: In lambda function:
+{SOURCE}/native/gui/window.cpp:2244:18: warning: missing initializer for member ‘svut::desktop::HistoryIntent::hotExpected’ [-Wmissing-field-initializers]
+ 2244 |             stage({request.runId,request.transactions,selectedPair(),e->source,action==exact});
+      |             ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+{SOURCE}/native/gui/window.cpp:2244:18: warning: missing initializer for member ‘svut::desktop::HistoryIntent::hotKey’ [-Wmissing-field-initializers]
+[6/17] Linking CXX static library libsvut_desktop.a
+[7/17] Linking CXX executable layout_test
+[8/17] Linking CXX executable project_tools_test
+[9/17] Linking CXX executable svut-studio
+[10/17] Linking CXX executable ux02_navigation_contract_test
+[11/17] Linking CXX executable ux01_action_contract_test
+[12/17] Linking CXX executable ux03_overview_contract_test
+[13/17] Linking CXX executable run_primary_budget_test
+[14/17] Linking CXX executable hot_reverify_test
+[15/17] Linking CXX executable desktop_test
+[16/17] Linking CXX executable blueprint_early_ui_test

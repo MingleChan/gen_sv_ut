@@ -178,7 +178,7 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #overviewCrumb,#studioMuted { color:%5; font-size:%9px; background:transparent }
         #studioCard,#overviewBanner,#inspector,#workingTable { background:%2; border:1px solid %4; border-radius:10px }
         #studioCard QLabel,#overviewBanner QLabel,#portDetails QLabel { background:transparent }
-        #cardTitle { font-size:15px; font-weight:700; letter-spacing:-0.01em }
+        #cardTitle, #overviewState { font-size:15px; font-weight:700; letter-spacing:-0.01em }
         #overviewBanner { border-left:4px solid %6; }
         #overviewBanner[failed="true"] { border-left-color:%12; }
         #overviewBanner #overviewBannerMark { background:%7; border:1px solid %4; border-radius:8px; font-size:18px; font-weight:700; color:%6 }
@@ -248,10 +248,10 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #overviewLead { font-size:%11px; font-weight:700 }
 
         #welcomeTitle { color:%1; font-size:24px; font-weight:750 }
-        #overviewOpen, #overviewCreate { padding:8px 16px; font-weight:600 }
+        #overviewOpen, #overviewCreate, #overviewExamples { padding:8px 14px; font-weight:600 }
         #recentProject { text-align:left; font-weight:600 }
-        #overviewOpen, #overviewPrimary { background:%6; color:white; border-color:%6; font-weight:600 }
-        #overviewOpen:hover, #overviewPrimary:hover { background:#1E40AF; border-color:#1E40AF; color:white }
+        #overviewCreate, #overviewPrimary { background:%6; color:white; border-color:%6; font-weight:600 }
+        #overviewCreate:hover, #overviewPrimary:hover { background:#1E40AF; border-color:#1E40AF; color:white }
         #side QPushButton[fileLink="true"] { text-align:left; padding-left:10px; font-size:%9px }
         #side #group { font-size:%9px; padding-left:9px }
         QListWidget::item { padding:7px 8px; margin:1px 0; border-radius:7px }

@@ -1,3 +1,4 @@
+#include "ux03_visible_paths.hpp"
 #include "gui/window.hpp"
 #include <QtWidgets>
 #include <QTest>
@@ -61,6 +62,7 @@ int main(int argc,char** argv) {
     QString problem;
     QTimer timer;
     QObject::connect(&timer,&QTimer::timeout,&window,[&]{
+        const QSignalBlocker suppressReentry(&timer);
         auto* modal=app.activeModalWidget();
         if (!modal) return;
         if (step==0) {
@@ -68,10 +70,8 @@ int main(int argc,char** argv) {
             if (!chooser) return;
             auto* file=chooser->findChild<QLineEdit*>("fileNameEdit");
             if (!file) {problem="missing file picker";chooser->reject();return;}
-            chooser->setDirectory(tmp.path());
-            file->setText(QFileInfo(list).fileName());
             ++step;
-            QMetaObject::invokeMethod(chooser,"accept",Qt::QueuedConnection);
+            if(!ux03_routes::chooseImportFile(chooser,list)){problem="filelist picker actual input";chooser->reject();}
             return;
         }
         if (step==1 && modal->objectName()=="newProjectSetup") {
@@ -89,6 +89,7 @@ int main(int argc,char** argv) {
                 !reset || !polarity || !status || !buttons || !buttons->button(QDialogButtonBox::Ok)) {
                 problem="missing named generation controls";modal->close();return;
             }
+            if(!ux03_routes::openAdvanced(modal)){problem="advanced settings not physically reachable";modal->close();return;}
             defaultCanonical=canonical->isChecked() && !canonical->isEnabled() &&
                 source->isReadOnly() && QFileInfo(source->text()).canonicalFilePath()==
                     QFileInfo(list).canonicalFilePath() && clock->isEnabled() && reset->isEnabled();
@@ -97,8 +98,9 @@ int main(int argc,char** argv) {
             }
             // Reject a missing top through the actual dialog before configuring
             // the valid launch. The GUI must not start CLI or create a root.
-            path->setText(root);
-            QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);
+            if(!ux03_routes::enterText(path,root)||!ux02_routes::mouse(buttons->button(QDialogButtonBox::Ok))){
+                problem="target / missing-top submit not physically reachable";modal->close();return;
+            }
             missingTopBlocked=modal->isVisible() && status->text().contains("顶层") &&
                 !QFileInfo::exists(root);
             if (!missingTopBlocked) {problem="missing top did not block launch";modal->close();return;}
@@ -111,7 +113,7 @@ int main(int argc,char** argv) {
                 polarity->currentText()=="low" && module->text()=="edge_dut" &&
                 clock->text()=="clk_b" && reset->text()=="rst_n";
             ++step;
-            QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);
+            if(!ux02_routes::mouse(buttons->button(QDialogButtonBox::Ok))){problem="canonical submit not physically reachable";modal->close();return;}
         } else if (auto* warning=qobject_cast<QMessageBox*>(modal)) {
             problem=warning->text();
             warning->reject();
@@ -123,7 +125,7 @@ int main(int argc,char** argv) {
         if (auto* modal=app.activeModalWidget()) modal->close();
     });
     timer.start(40);
-    create->trigger();
+    CHECK(ux03_routes::openImport(window));
     timer.stop();
     CHECK(problem.isEmpty() && step==2 && defaultCanonical && missingTopBlocked && configurationVerified);
     CHECK(QTest::qWaitFor([&]{return !window.loading() && window.project()==root;},10000));

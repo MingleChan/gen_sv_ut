@@ -1,0 +1,12 @@
+This plugin does not support propagateSizeHints()
+78 ready
+canonical mixed adapters, regenerated source identity, shared role conflict and rejection of missing physical evidence: PASS
+Traceback (most recent call last):
+  File "/workspace/scratch/9a8bbe9f6deb/v3-ux00-build/native/tests/auxiliary_ir_integration.py", line 61, in <module>
+    if __name__=="__main__":main()
+                            ^^^^^^
+  File "/workspace/scratch/9a8bbe9f6deb/v3-ux00-build/native/tests/auxiliary_ir_integration.py", line 56, in main
+    subprocess.run([sys.argv[2],str(rtl),str(csr),str(rsp),str(gui),sys.argv[3]],check=True,timeout=45)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/workspace/scratch/9a8bbe9f6deb/v3-qa-build-gui/auxiliary_studio_test', '/tmp/w32-cross-o0s4_e48/dut.sv', '/tmp/w32-cross-o0s4_e48/csr.json', '/tmp/w32-cross-o0s4_e48/rsp.json', '/tmp/w32-cross-o0s4_e48/gui-project', '/tmp/v3-ux03-auxiliary-regression/evidence']' returned non-zero exit status 1.

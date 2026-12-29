@@ -1,0 +1,8 @@
+actual original LIMITED physical FAIL
+E08 stable atomic equal-stat header save detected ms 286
+explicit inherited smoke hot request: blocked before process
+stale hot request: blocked before process
+unsupported hot request: blocked before process
+changed archived raw-log hot request: blocked before process
+E08 warm real Icarus DUT hot rerun and Result return ms 334
+actual repaired child LIMITED/COMPLETE/nonformal despite ambient FULL; same seed/txn/parent

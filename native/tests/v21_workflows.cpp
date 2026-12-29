@@ -1,3 +1,4 @@
+#include "ux03_visible_paths.hpp"
 #include "ux02_visible_routes.hpp"
 // Strict V2.1 acceptance probes. Nonzero is a failure, not an expected-success
 // inversion. Use public RTL in a fresh workspace; never touch an open project.
@@ -569,28 +570,21 @@ exit 2
                 qInfo()<<"S8 combo did not open"<<combo->objectName(); return false;
             }
             view->scrollTo(index);
-            QApplication::processEvents();
+            QTest::qWait(QApplication::doubleClickInterval()+50);
             const auto hit=view->visualRect(index).intersected(view->viewport()->rect()).center();
             if (view->indexAt(hit)!=index || !pointHits(view->viewport(),hit)) {
                 qInfo()<<"S8 popup item not hit-testable"<<value<<view->visualRect(index);
                 return false;
             }
+            QTest::mouseMove(view->viewport(),hit);
             QTest::mouseClick(view->viewport(),Qt::LeftButton,Qt::NoModifier,hit);
-            if (combo->currentText()!=value) {
-                // The offscreen platform cannot grab the popup keyboard/pointer
-                // on all hosts. The checked mouse hit still proves the item is
-                // reachable; initialize this fixture choice without conflating
-                // that backend limitation with the actual mouse start action.
-                combo->hidePopup();
-                combo->setCurrentIndex(index.row());
-            }
-            return combo->currentText()==value;
+            return QTest::qWaitFor([&]{return combo->currentText()==value&&!view->isVisible();},2500);
         };
         if (!targets || !cases || !seed || !console || !results) return 2;
         check("S8 configuration hides empty results and diagnostics",
               !console->isVisible() && !results->isVisible() &&
               (!field("runResultsCanvas") || !field("runResultsCanvas")->isVisible()));
-        if (!shot("S8-config") || !choose(targets,"all") || !choose(cases,"tc_sanity")) return 2;
+        if (!shot("S8-config") || !ux03_routes::runMode(panel,"all") || !choose(cases,"tc_sanity")) return 2;
         if (!click(seed)) {
             qInfo()<<"S8 seed not hit-testable"<<seed->isVisible()<<seed->isEnabled();
             return 2;
@@ -682,10 +676,9 @@ exit 1
             return field->text()==text;
         };
         if (!set("cases","tc_add_smoke tc_add_carry tc_xor_mask") || !set("seeds","101 102") || !set("jobs","2")) return 2;
-        QPushButton* startBatch=nullptr;
-        for (auto* candidate:panel->findChildren<QPushButton*>())
-            if (candidate->isVisible() && candidate->text().contains("启动回归")) startBatch=candidate;
-        if (!click(startBatch)) return 2;
+        if(!ux03_routes::runMode(panel,"regress")||w.loading())return 2;
+        auto* startBatch=panel->findChild<QPushButton*>("start");
+        if(!startBatch||!startBatch->text().contains("启动回归")||!click(startBatch))return 2;
         auto* states=panel->findChild<QTreeWidget*>("runQueue");
         auto* terminal=panel->findChild<QPlainTextEdit*>("console");
         if (!QTest::qWaitFor([&]{return !w.loading() && terminal &&

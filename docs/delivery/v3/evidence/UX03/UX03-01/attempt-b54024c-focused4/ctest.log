@@ -1,0 +1,1368 @@
+UpdateCTestConfiguration  from :{WORKSPACE}/v3-qa-build-gui/DartConfiguration.tcl
+Parse Config file:{WORKSPACE}/v3-qa-build-gui/DartConfiguration.tcl
+Test project {WORKSPACE}/v3-qa-build-gui
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 152
+    Start 152: ux03_overview_contract
+
+152: Test command: {WORKSPACE}/v3-qa-build-gui/ux03_overview_contract_test "{WORKSPACE}/v3-qa-build-gui/svut" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp" "{SOURCE}/examples/increment.sv" "{SOURCE}/native/tests/fixtures/on02"
+152: Working Directory: {WORKSPACE}/v3-qa-build-gui
+152: Environment variables:
+152:  QT_QPA_PLATFORM=offscreen
+152: Test timeout computed to be: 600
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewCreate","text":"导入 RTL"},{"actual_hit":true,"enabled":true,"id":"overviewOpen","text":"打开已有工程"},{"actual_hit":true,"enabled":true,"id":"overviewExamples","text":"体验示例"}],"hud":["工程 未打开","来源 未选择","后端 未选择 · 工具未核验","执行 未采集","审计 未采集","资格 未采集","版本 未核验","未选择验证工程。"],"launch_attempts":8,"phase":"state-budget","primary":"导入 RTL","state":"empty"}
+152: {"id":"UX03-empty","phase":"actual-screenshot"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":2,"state":"empty"}
+152: {"id":"UX03-empty-examples","phase":"actual-screenshot"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewCreate","text":"导入 RTL"},{"actual_hit":true,"enabled":true,"id":"overviewOpen","text":"打开已有工程"},{"actual_hit":true,"enabled":true,"id":"overviewExamples","text":"体验示例"}],"hud":["工程 未打开","来源 未选择","后端 未选择 · 工具未核验","执行 未采集","审计 未采集","资格 未采集","版本 未核验","未选择验证工程。"],"launch_attempts":8,"phase":"state-budget","primary":"导入 RTL","state":"empty-return"}
+152: {"id":"UX03-empty-return","phase":"actual-screenshot"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":2,"state":"empty-return"}
+152: {"actual-chooser":true,"phase":"examples-cancel-no-launch","returned-three-category-start":true}
+152: This plugin does not support propagateSizeHints()
+152: {"id":"UX03-import-default","phase":"actual-screenshot"}
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: {"phase":"advanced-collapsed-summary","visible":"RTL 顶层模块 新工程目录 非默认配置：时钟 clk；采样沿 negedge；复位 rst_n；有效电平 high 只创建新目录，不覆盖已有工程。"}
+152: {"id":"UX03-import-nondefault-collapsed","phase":"actual-screenshot"}
+152: {"id":"UX03-import-nondefault-restored","phase":"actual-screenshot"}
+152: {"modified":true,"phase":"advanced-cancel-zero-write","project-still-open":false}
+152: This plugin does not support propagateSizeHints()
+152: {"current-window-choice":false,"finished":false,"phase":"actual-open"}
+152: {"held_original_workers":1,"phase":"no-action-actual-open","reason":"正在核对工程或等待实际示例任务；当前没有可执行的重复启动项。","visible_controls":[{"actual_hit":true,"enabled":false,"id":"overviewCreate","text":"导入 RTL"},{"actual_hit":true,"enabled":false,"id":"overviewOpen","text":"打开已有工程"},{"actual_hit":true,"enabled":false,"id":"overviewExamples","text":"体验示例"}],"zero-launch":true}
+152: {"id":"UX03-loading-no-action","phase":"actual-screenshot"}
+152: {"actual-loaded":true,"phase":"no-action-open-resolved","released-original-workers":1}
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: This plugin does not support propagateSizeHints()
+152: This plugin does not support propagateSizeHints()
+152: Keyboard event not accepted by receiving widget
+152: {"current-window-choice":true,"finished":true,"phase":"actual-open"}
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: This plugin does not support propagateSizeHints()
+152: {"id":"UX03-import-other-default","phase":"actual-screenshot"}
+152: {"modified":false,"phase":"advanced-cancel-zero-write","project-still-open":true}
+152: {"other-project-defaults":true,"phase":"advanced-isolation","saved-project-reopened":true}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"重新导入并确认绑定"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"完成绑定"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 未采集","审计 未采集","资格 未采集","版本 8d150a4c46e3","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"完成绑定","state":"binding-incomplete"}
+152: {"id":"UX03-binding-incomplete","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"binding-incomplete","text":"当前时钟与复位采用 TB 虚拟绑定；RTL 实际边沿输入候选：phase_a、clear_a。请核对时钟、复位、极性和边沿，勿把推断当确认。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"binding-incomplete"}
+152: {"actual-port-candidates":true,"not-bound":true,"phase":"binding-action"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"仅编译或协议诊断"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"添加期望"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 未采集","审计 未采集","资格 未采集","版本 46cffd259607","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"添加期望","state":"no-effective-check"}
+152: {"id":"UX03-no-effective-check","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"no-effective-check","text":"独立期望尚不能使用：该接口缺少独立表格需要的一位请求有效、一位应答有效或数据输出；可使用现有指令/RM 检查。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"no-effective-check"}
+152: {"actual_cases_route":false,"actual_instruction_prerequisite":true,"actual_invalid_reason":false,"actual_table_editor":false,"phase":"primary-add-expectation"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"仅编译或协议诊断"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"添加期望"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 未采集","审计 未采集","资格 未采集","版本 323ddd0813c7","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"添加期望","state":"invalid-expectation"}
+152: {"id":"UX03-invalid-expectation","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"invalid-expectation","text":"独立期望尚不能使用：第 2 行 · result 需要 13 位有符号值或 0x 位模式\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"invalid-expectation"}
+152: This plugin does not support propagateSizeHints()
+152: {"phase":"actual-invalid-table-message","text":"第 2 行 · result 需要 13 位有符号值或 0x 位模式"}
+152: {"actual_cases_route":true,"actual_instruction_prerequisite":false,"actual_invalid_reason":true,"actual_table_editor":false,"phase":"primary-add-expectation"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"运行所选用例"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 未采集","审计 未采集","资格 未采集","版本 b6bc0a83fb18","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"运行所选用例","state":"ready"}
+152: {"id":"UX03-ready","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"ready","text":"表格已由同一编译契约核对：4 笔独立有效输入及期望；L1 不作正式签核。 请在独立期望表中确认所选输入与期望后运行。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"ready"}
+152: This plugin does not support propagateSizeHints()
+152: {"actual-launch-delta":1,"actual-table-status":"表格冒烟通过 · 应检 4，已检 4","phase":"ready-one-real-submit"}
+152: {"phase":"ready-primary-route","run-page":false,"table-dialog":true}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"草稿试跑"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"审阅变更"}],"hud":["工程 project","来源 草稿（未验证）","后端 UVS · SHA 4e059902b6","执行 未采集","审计 未采集","资格 未采集","版本 46cffd259607","尚未采集本工程运行结果 · 草稿未验证"],"launch_attempts":9,"phase":"state-budget","primary":"审阅变更","state":"unsaved-priority"}
+152: {"id":"UX03-unsaved-priority","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"unsaved-priority","text":"工作区输入与原磁盘版本不同。先审阅再确认回写，不静默写盘。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"unsaved-priority"}
+152: {"actual-nonmodal-review":true,"no-check-conflict":true,"phase":"draft-review-no-write"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"运行所选用例"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 未采集","审计 未采集","资格 未采集","版本 04f036b39b5f","尚未采集本工程运行结果"],"launch_attempts":9,"phase":"state-budget","primary":"运行所选用例","state":"hot-ready"}
+152: {"id":"UX03-hot-ready","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"hot-ready","text":"表格已由同一编译契约核对：1 笔独立有效输入及期望；L1 不作正式签核。 请在独立期望表中确认所选输入与期望后运行。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"hot-ready"}
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"","text":"◷  查看已有记录"},{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":true,"id":"launchSingle","text":"选择单次仿真"},{"actual_hit":true,"enabled":true,"id":"quickCompile","text":"仅编译"},{"actual_hit":true,"enabled":true,"id":"runModeMore","text":"更多方式"},{"actual_hit":true,"enabled":true,"id":"start","text":"▷  启动仿真"},{"actual_hit":true,"enabled":true,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":true,"id":"launchBatch","text":"选择批量回归"},{"actual_hit":true,"enabled":true,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":1,"phase":"run-launch-budget","visible":1}
+152: {"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看进度"}],"hud":["工程 project","来源 磁盘","后端 UVS · 工具未核验","执行 RUNNING","审计 未采集","资格 未采集","版本 未核验","本次运行尚未完成，不签核当前结果。"],"launch_attempts":10,"phase":"state-budget","primary":"查看进度","state":"executing"}
+152: {"id":"UX03-executing","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"executing","text":"此运行已启动，打开当前进度即可停止；不能并发重复启动。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"executing"}
+152: {"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":false,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":false,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"cancel","text":"×  取消运行"},{"actual_hit":true,"enabled":false,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":0,"phase":"run-launch-budget","visible":0}
+152: {"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看进度"}],"hud":["工程 project","来源 磁盘","后端 UVS · 工具未核验","执行 RUNNING","审计 未采集","资格 未采集","版本 未核验","本次运行尚未完成，不签核当前结果。"],"launch_attempts":10,"phase":"state-budget","primary":"查看进度","state":"executing-reentry"}
+152: {"id":"UX03-executing-reentry","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"executing-reentry","text":"此运行已启动，打开当前进度即可停止；不能并发重复启动。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"executing-reentry"}
+152: {"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":false,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":false,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"cancel","text":"×  取消运行"},{"actual_hit":true,"enabled":false,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":0,"phase":"run-launch-budget","visible":0}
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: {"actual-menu-guard":true,"no-launch":true,"phase":"busy-open-blocked"}
+152: {"actual-launches-after":10,"actual-launches-before":10,"phase":"busy-zero-reentry","real-adapter-simulations":1}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看首错"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 SUCCESS","审计 FAIL","资格 LIMITED","版本 852361b64220 · 原 852361b64220","当前输入已核对，但审计或资格不足，非正式 PASS · 原判 FAIL"],"launch_attempts":10,"phase":"state-budget","primary":"查看首错","state":"functional-fail"}
+152: {"id":"UX03-functional-fail","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"functional-fail","text":"tc_sanity · seed 00041\n实际首错 DIFF · ADD / dout · EXP=0x0029 · ACT=0x002a\n原始记录：执行 SUCCESS · 审计 FAIL · 资格 LIMITED · FAIL。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"functional-fail"}
+152: {"id":"UX03-first-error-destination","phase":"actual-screenshot"}
+152: {"actual":"0x002a","actual-audit":"FAIL","expected":"0x0029","field":"dout","phase":"failed-first-error-route","seed":"00041"}
+152: {"ambient-request":"FULL","parent-actual":"LIMITED","parent-formal":false,"phase":"hot-qualification-escalation-attempt"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"复测当前版本"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 SUCCESS","审计 FAIL","资格 LIMITED","版本 77956fc0a214 · 原 852361b64220","历史过期 · 原判 FAIL · 头文件 已变化、编译宏/选项 已变化、IR 外部源清单与实际输入不一致、编译产物或缓存戳已变化"],"launch_attempts":10,"phase":"state-budget","primary":"复测当前版本","state":"modified-retest"}
+152: {"id":"UX03-modified-retest","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"modified-retest","text":"现有历史原判不变；使用当前磁盘版本复测，不等同于原样重放。\n原始记录：执行 SUCCESS · 审计 FAIL · 资格 LIMITED · FAIL。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。 当前版本可能已变化，历史原判保持，只能按当前证据判断。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"modified-retest"}
+152: {"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看进度"}],"hud":["工程 project","来源 磁盘","后端 UVS · 工具未核验","执行 RUNNING","审计 FAIL","资格 LIMITED","版本 未核验 · 原 852361b64220","本次运行尚未完成，不签核当前结果。"],"launch_attempts":12,"phase":"state-budget","primary":"查看进度","state":"executing-over-old-failure"}
+152: {"id":"UX03-executing-over-old-failure","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"executing-over-old-failure","text":"此运行已启动，打开当前进度即可停止；不能并发重复启动。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"executing-over-old-failure"}
+152: {"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":false,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":false,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"cancel","text":"×  取消运行"},{"actual_hit":true,"enabled":false,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":0,"phase":"run-launch-budget","visible":0}
+152: {"after":12,"before":12,"old-fail-retained":true,"phase":"busy-retake-priority"}
+152: {"child-actual":"LIMITED","child-formal":false,"original-bytes-preserved":true,"phase":"hot-qualification-cap-verified","requested":"FULL","same-parent-and-seed":true}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewHistory","text":"查看原始历史"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看未测项"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 SUCCESS","审计 COMPLETE","资格 LIMITED","版本 77956fc0a214 · 原 24e0800637da","历史过期 · 原判 UNCHECKED · 编译宏/选项 已变化"],"launch_attempts":12,"phase":"state-budget","primary":"查看未测项","state":"completed-limited"}
+152: {"id":"UX03-completed-limited","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"completed-limited","text":"已核对 1 项原始比较记录。保留实际执行和比较范围，资格与未检查项单独核对；完成不等于正式签核。\n原始记录：执行 SUCCESS · 审计 COMPLETE · 资格 LIMITED · UNCHECKED。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。 当前版本可能已变化，历史原判保持，只能按当前证据判断。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"completed-limited"}
+152: {"actual-audit":"COMPLETE","actual-qualification":"LIMITED","commercial-formal":false,"historical-fail-retained":true,"phase":"completed-limited-original-preserved"}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewHistory","text":"查看原始历史"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"审阅变更"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 SUCCESS","审计 COMPLETE","资格 LIMITED","版本 ac582b7713d0 · 原 24e0800637da","历史过期 · 原判 UNCHECKED · RTL 已变化"],"launch_attempts":12,"phase":"state-budget","primary":"审阅变更","state":"interface-conflict-priority"}
+152: {"id":"UX03-interface-conflict-priority","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"interface-conflict-priority","text":"外部接口或工作区输入已经变化。保留手改内容，先审阅变更；当前不允许热复测。\n原始记录：执行 SUCCESS · 审计 COMPLETE · 资格 LIMITED · UNCHECKED。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。 当前版本可能已变化，历史原判保持，只能按当前证据判断。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"interface-conflict-priority"}
+152: {"actual-interface-change":true,"no-launch-or-write":true,"old-result-retained":true,"phase":"interface-conflict-block"}
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"","text":"◷  查看已有记录"},{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":true,"id":"launchSingle","text":"选择单次仿真"},{"actual_hit":true,"enabled":true,"id":"quickCompile","text":"仅编译"},{"actual_hit":true,"enabled":true,"id":"runModeMore","text":"更多方式"},{"actual_hit":true,"enabled":true,"id":"start","text":"▷  启动仿真"},{"actual_hit":true,"enabled":true,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":true,"id":"launchBatch","text":"选择批量回归"},{"actual_hit":true,"enabled":true,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":1,"phase":"run-launch-budget","visible":1}
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"重新配置运行"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看原因"}],"hud":["工程 project","来源 历史原判","后端 UVS · SHA 6807f138c8","执行 FAILED","审计 UNVERIFIED","资格 LIMITED","版本 8f9c46a7b57d · 原 8f9c46a7b57d","历史记录（非当前运行） · 输入版本一致 · 原判 ERROR"],"launch_attempts":21,"phase":"state-budget","primary":"查看原因","state":"bad-evidence"}
+152: {"id":"UX03-bad-evidence","phase":"actual-screenshot"}
+152: {"phase":"always-visible-risk","state":"bad-evidence","text":"执行失败    返回码 2。查看原始运行记录后修复或重新采集；不得虚构首错。\n原始记录：执行 FAILED · 审计 UNVERIFIED · 资格 LIMITED · ERROR。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+152: {"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"bad-evidence"}
+152: {"actual-process":"nonzero","no-formal-pass":true,"phase":"bad-evidence-cause-route"}
+152: This plugin does not support raise()
+152: This plugin does not support grabbing the keyboard
+152: {"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"","text":"◷  查看已有记录"},{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":true,"id":"launchSingle","text":"选择单次仿真"},{"actual_hit":true,"enabled":true,"id":"quickCompile","text":"仅编译"},{"actual_hit":true,"enabled":true,"id":"runModeMore","text":"更多方式"},{"actual_hit":true,"enabled":true,"id":"start","text":"▷  启动仿真"},{"actual_hit":true,"enabled":true,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":true,"id":"launchBatch","text":"选择批量回归"},{"actual_hit":true,"enabled":true,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":1,"phase":"run-launch-budget","visible":1}
+152: UX03 tampered parent detail stale 原始日志缺失或已变化  ·  波形未采集
+152: UX03 independent line 627: previewRevoked
+1/4 Test #152: ux03_overview_contract ...........Subprocess aborted***Exception:  25.02 sec
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewCreate","text":"导入 RTL"},{"actual_hit":true,"enabled":true,"id":"overviewOpen","text":"打开已有工程"},{"actual_hit":true,"enabled":true,"id":"overviewExamples","text":"体验示例"}],"hud":["工程 未打开","来源 未选择","后端 未选择 · 工具未核验","执行 未采集","审计 未采集","资格 未采集","版本 未核验","未选择验证工程。"],"launch_attempts":8,"phase":"state-budget","primary":"导入 RTL","state":"empty"}
+{"id":"UX03-empty","phase":"actual-screenshot"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":2,"state":"empty"}
+{"id":"UX03-empty-examples","phase":"actual-screenshot"}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewCreate","text":"导入 RTL"},{"actual_hit":true,"enabled":true,"id":"overviewOpen","text":"打开已有工程"},{"actual_hit":true,"enabled":true,"id":"overviewExamples","text":"体验示例"}],"hud":["工程 未打开","来源 未选择","后端 未选择 · 工具未核验","执行 未采集","审计 未采集","资格 未采集","版本 未核验","未选择验证工程。"],"launch_attempts":8,"phase":"state-budget","primary":"导入 RTL","state":"empty-return"}
+{"id":"UX03-empty-return","phase":"actual-screenshot"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":2,"state":"empty-return"}
+{"actual-chooser":true,"phase":"examples-cancel-no-launch","returned-three-category-start":true}
+This plugin does not support propagateSizeHints()
+{"id":"UX03-import-default","phase":"actual-screenshot"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"phase":"advanced-collapsed-summary","visible":"RTL 顶层模块 新工程目录 非默认配置：时钟 clk；采样沿 negedge；复位 rst_n；有效电平 high 只创建新目录，不覆盖已有工程。"}
+{"id":"UX03-import-nondefault-collapsed","phase":"actual-screenshot"}
+{"id":"UX03-import-nondefault-restored","phase":"actual-screenshot"}
+{"modified":true,"phase":"advanced-cancel-zero-write","project-still-open":false}
+This plugin does not support propagateSizeHints()
+{"current-window-choice":false,"finished":false,"phase":"actual-open"}
+{"held_original_workers":1,"phase":"no-action-actual-open","reason":"正在核对工程或等待实际示例任务；当前没有可执行的重复启动项。","visible_controls":[{"actual_hit":true,"enabled":false,"id":"overviewCreate","text":"导入 RTL"},{"actual_hit":true,"enabled":false,"id":"overviewOpen","text":"打开已有工程"},{"actual_hit":true,"enabled":false,"id":"overviewExamples","text":"体验示例"}],"zero-launch":true}
+{"id":"UX03-loading-no-action","phase":"actual-screenshot"}
+{"actual-loaded":true,"phase":"no-action-open-resolved","released-original-workers":1}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+Keyboard event not accepted by receiving widget
+{"current-window-choice":true,"finished":true,"phase":"actual-open"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+{"id":"UX03-import-other-default","phase":"actual-screenshot"}
+{"modified":false,"phase":"advanced-cancel-zero-write","project-still-open":true}
+{"other-project-defaults":true,"phase":"advanced-isolation","saved-project-reopened":true}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"重新导入并确认绑定"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"完成绑定"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 未采集","审计 未采集","资格 未采集","版本 8d150a4c46e3","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"完成绑定","state":"binding-incomplete"}
+{"id":"UX03-binding-incomplete","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"binding-incomplete","text":"当前时钟与复位采用 TB 虚拟绑定；RTL 实际边沿输入候选：phase_a、clear_a。请核对时钟、复位、极性和边沿，勿把推断当确认。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"binding-incomplete"}
+{"actual-port-candidates":true,"not-bound":true,"phase":"binding-action"}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"仅编译或协议诊断"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"添加期望"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 未采集","审计 未采集","资格 未采集","版本 46cffd259607","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"添加期望","state":"no-effective-check"}
+{"id":"UX03-no-effective-check","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"no-effective-check","text":"独立期望尚不能使用：该接口缺少独立表格需要的一位请求有效、一位应答有效或数据输出；可使用现有指令/RM 检查。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"no-effective-check"}
+{"actual_cases_route":false,"actual_instruction_prerequisite":true,"actual_invalid_reason":false,"actual_table_editor":false,"phase":"primary-add-expectation"}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"仅编译或协议诊断"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"添加期望"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 未采集","审计 未采集","资格 未采集","版本 323ddd0813c7","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"添加期望","state":"invalid-expectation"}
+{"id":"UX03-invalid-expectation","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"invalid-expectation","text":"独立期望尚不能使用：第 2 行 · result 需要 13 位有符号值或 0x 位模式\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"invalid-expectation"}
+This plugin does not support propagateSizeHints()
+{"phase":"actual-invalid-table-message","text":"第 2 行 · result 需要 13 位有符号值或 0x 位模式"}
+{"actual_cases_route":true,"actual_instruction_prerequisite":false,"actual_invalid_reason":true,"actual_table_editor":false,"phase":"primary-add-expectation"}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"运行所选用例"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 未采集","审计 未采集","资格 未采集","版本 b6bc0a83fb18","尚未采集本工程运行结果"],"launch_attempts":8,"phase":"state-budget","primary":"运行所选用例","state":"ready"}
+{"id":"UX03-ready","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"ready","text":"表格已由同一编译契约核对：4 笔独立有效输入及期望；L1 不作正式签核。 请在独立期望表中确认所选输入与期望后运行。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"ready"}
+This plugin does not support propagateSizeHints()
+{"actual-launch-delta":1,"actual-table-status":"表格冒烟通过 · 应检 4，已检 4","phase":"ready-one-real-submit"}
+{"phase":"ready-primary-route","run-page":false,"table-dialog":true}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"草稿试跑"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"审阅变更"}],"hud":["工程 project","来源 草稿（未验证）","后端 UVS · SHA 4e059902b6","执行 未采集","审计 未采集","资格 未采集","版本 46cffd259607","尚未采集本工程运行结果 · 草稿未验证"],"launch_attempts":9,"phase":"state-budget","primary":"审阅变更","state":"unsaved-priority"}
+{"id":"UX03-unsaved-priority","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"unsaved-priority","text":"工作区输入与原磁盘版本不同。先审阅再确认回写，不静默写盘。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"unsaved-priority"}
+{"actual-nonmodal-review":true,"no-check-conflict":true,"phase":"draft-review-no-write"}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"运行所选用例"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 未采集","审计 未采集","资格 未采集","版本 04f036b39b5f","尚未采集本工程运行结果"],"launch_attempts":9,"phase":"state-budget","primary":"运行所选用例","state":"hot-ready"}
+{"id":"UX03-hot-ready","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"hot-ready","text":"表格已由同一编译契约核对：1 笔独立有效输入及期望；L1 不作正式签核。 请在独立期望表中确认所选输入与期望后运行。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"hot-ready"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"","text":"◷  查看已有记录"},{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":true,"id":"launchSingle","text":"选择单次仿真"},{"actual_hit":true,"enabled":true,"id":"quickCompile","text":"仅编译"},{"actual_hit":true,"enabled":true,"id":"runModeMore","text":"更多方式"},{"actual_hit":true,"enabled":true,"id":"start","text":"▷  启动仿真"},{"actual_hit":true,"enabled":true,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":true,"id":"launchBatch","text":"选择批量回归"},{"actual_hit":true,"enabled":true,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":1,"phase":"run-launch-budget","visible":1}
+{"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看进度"}],"hud":["工程 project","来源 磁盘","后端 UVS · 工具未核验","执行 RUNNING","审计 未采集","资格 未采集","版本 未核验","本次运行尚未完成，不签核当前结果。"],"launch_attempts":10,"phase":"state-budget","primary":"查看进度","state":"executing"}
+{"id":"UX03-executing","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"executing","text":"此运行已启动，打开当前进度即可停止；不能并发重复启动。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"executing"}
+{"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":false,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":false,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"cancel","text":"×  取消运行"},{"actual_hit":true,"enabled":false,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":0,"phase":"run-launch-budget","visible":0}
+{"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看进度"}],"hud":["工程 project","来源 磁盘","后端 UVS · 工具未核验","执行 RUNNING","审计 未采集","资格 未采集","版本 未核验","本次运行尚未完成，不签核当前结果。"],"launch_attempts":10,"phase":"state-budget","primary":"查看进度","state":"executing-reentry"}
+{"id":"UX03-executing-reentry","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"executing-reentry","text":"此运行已启动，打开当前进度即可停止；不能并发重复启动。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"executing-reentry"}
+{"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":false,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":false,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"cancel","text":"×  取消运行"},{"actual_hit":true,"enabled":false,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":0,"phase":"run-launch-budget","visible":0}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"actual-menu-guard":true,"no-launch":true,"phase":"busy-open-blocked"}
+{"actual-launches-after":10,"actual-launches-before":10,"phase":"busy-zero-reentry","real-adapter-simulations":1}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看首错"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 SUCCESS","审计 FAIL","资格 LIMITED","版本 852361b64220 · 原 852361b64220","当前输入已核对，但审计或资格不足，非正式 PASS · 原判 FAIL"],"launch_attempts":10,"phase":"state-budget","primary":"查看首错","state":"functional-fail"}
+{"id":"UX03-functional-fail","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"functional-fail","text":"tc_sanity · seed 00041\n实际首错 DIFF · ADD / dout · EXP=0x0029 · ACT=0x002a\n原始记录：执行 SUCCESS · 审计 FAIL · 资格 LIMITED · FAIL。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"functional-fail"}
+{"id":"UX03-first-error-destination","phase":"actual-screenshot"}
+{"actual":"0x002a","actual-audit":"FAIL","expected":"0x0029","field":"dout","phase":"failed-first-error-route","seed":"00041"}
+{"ambient-request":"FULL","parent-actual":"LIMITED","parent-formal":false,"phase":"hot-qualification-escalation-attempt"}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"复测当前版本"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 SUCCESS","审计 FAIL","资格 LIMITED","版本 77956fc0a214 · 原 852361b64220","历史过期 · 原判 FAIL · 头文件 已变化、编译宏/选项 已变化、IR 外部源清单与实际输入不一致、编译产物或缓存戳已变化"],"launch_attempts":10,"phase":"state-budget","primary":"复测当前版本","state":"modified-retest"}
+{"id":"UX03-modified-retest","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"modified-retest","text":"现有历史原判不变；使用当前磁盘版本复测，不等同于原样重放。\n原始记录：执行 SUCCESS · 审计 FAIL · 资格 LIMITED · FAIL。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。 当前版本可能已变化，历史原判保持，只能按当前证据判断。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"modified-retest"}
+{"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看进度"}],"hud":["工程 project","来源 磁盘","后端 UVS · 工具未核验","执行 RUNNING","审计 FAIL","资格 LIMITED","版本 未核验 · 原 852361b64220","本次运行尚未完成，不签核当前结果。"],"launch_attempts":12,"phase":"state-budget","primary":"查看进度","state":"executing-over-old-failure"}
+{"id":"UX03-executing-over-old-failure","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"executing-over-old-failure","text":"此运行已启动，打开当前进度即可停止；不能并发重复启动。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":0,"state":"executing-over-old-failure"}
+{"busy":true,"buttons":[{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":false,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":false,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"cancel","text":"×  取消运行"},{"actual_hit":true,"enabled":false,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":0,"phase":"run-launch-budget","visible":0}
+{"after":12,"before":12,"old-fail-retained":true,"phase":"busy-retake-priority"}
+{"child-actual":"LIMITED","child-formal":false,"original-bytes-preserved":true,"phase":"hot-qualification-cap-verified","requested":"FULL","same-parent-and-seed":true}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewHistory","text":"查看原始历史"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看未测项"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 SUCCESS","审计 COMPLETE","资格 LIMITED","版本 77956fc0a214 · 原 24e0800637da","历史过期 · 原判 UNCHECKED · 编译宏/选项 已变化"],"launch_attempts":12,"phase":"state-budget","primary":"查看未测项","state":"completed-limited"}
+{"id":"UX03-completed-limited","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"completed-limited","text":"已核对 1 项原始比较记录。保留实际执行和比较范围，资格与未检查项单独核对；完成不等于正式签核。\n原始记录：执行 SUCCESS · 审计 COMPLETE · 资格 LIMITED · UNCHECKED。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。 当前版本可能已变化，历史原判保持，只能按当前证据判断。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"completed-limited"}
+{"actual-audit":"COMPLETE","actual-qualification":"LIMITED","commercial-formal":false,"historical-fail-retained":true,"phase":"completed-limited-original-preserved"}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewHistory","text":"查看原始历史"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"审阅变更"}],"hud":["工程 project","来源 磁盘","后端 UVS · SHA 4e059902b6","执行 SUCCESS","审计 COMPLETE","资格 LIMITED","版本 ac582b7713d0 · 原 24e0800637da","历史过期 · 原判 UNCHECKED · RTL 已变化"],"launch_attempts":12,"phase":"state-budget","primary":"审阅变更","state":"interface-conflict-priority"}
+{"id":"UX03-interface-conflict-priority","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"interface-conflict-priority","text":"外部接口或工作区输入已经变化。保留手改内容，先审阅变更；当前不允许热复测。\n原始记录：执行 SUCCESS · 审计 COMPLETE · 资格 LIMITED · UNCHECKED。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。 当前版本可能已变化，历史原判保持，只能按当前证据判断。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"interface-conflict-priority"}
+{"actual-interface-change":true,"no-launch-or-write":true,"old-result-retained":true,"phase":"interface-conflict-block"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"","text":"◷  查看已有记录"},{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":true,"id":"launchSingle","text":"选择单次仿真"},{"actual_hit":true,"enabled":true,"id":"quickCompile","text":"仅编译"},{"actual_hit":true,"enabled":true,"id":"runModeMore","text":"更多方式"},{"actual_hit":true,"enabled":true,"id":"start","text":"▷  启动仿真"},{"actual_hit":true,"enabled":true,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":true,"id":"launchBatch","text":"选择批量回归"},{"actual_hit":true,"enabled":true,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":1,"phase":"run-launch-budget","visible":1}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewSecondary","text":"重新配置运行"},{"actual_hit":true,"enabled":true,"id":"overviewPrimary","text":"查看原因"}],"hud":["工程 project","来源 历史原判","后端 UVS · SHA 6807f138c8","执行 FAILED","审计 UNVERIFIED","资格 LIMITED","版本 8f9c46a7b57d · 原 8f9c46a7b57d","历史记录（非当前运行） · 输入版本一致 · 原判 ERROR"],"launch_attempts":21,"phase":"state-budget","primary":"查看原因","state":"bad-evidence"}
+{"id":"UX03-bad-evidence","phase":"actual-screenshot"}
+{"phase":"always-visible-risk","state":"bad-evidence","text":"执行失败    返回码 2。查看原始运行记录后修复或重新采集；不得虚构首错。\n原始记录：执行 FAILED · 审计 UNVERIFIED · 资格 LIMITED · ERROR。\n仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":1,"state":"bad-evidence"}
+{"actual-process":"nonzero","no-formal-pass":true,"phase":"bad-evidence-cause-route"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"","text":"◷  查看已有记录"},{"actual_hit":true,"enabled":true,"id":"consoleFilterAll","text":"全部"},{"actual_hit":true,"enabled":true,"id":"consoleFilterErr","text":"错误"},{"actual_hit":true,"enabled":true,"id":"consoleFilterWarn","text":"警告"},{"actual_hit":true,"enabled":true,"id":"jumpFirstConsoleErr","text":"定位首错"},{"actual_hit":true,"enabled":true,"id":"runScrollBottom","text":"到底部"},{"actual_hit":true,"enabled":true,"id":"runClearDisplay","text":"清空显示"},{"actual_hit":true,"enabled":true,"id":"copyCommand","text":"复制命令"},{"actual_hit":true,"enabled":true,"id":"folder","text":"打开日志"},{"actual_hit":true,"enabled":false,"id":"runCase","text":"用例与 RM"},{"actual_hit":true,"enabled":false,"id":"runTiming","text":"查看配置时序"},{"actual_hit":true,"enabled":false,"id":"waveform","text":"查看波形"},{"actual_hit":true,"enabled":true,"id":"","text":"复制诊断"},{"actual_hit":true,"enabled":true,"id":"launchSingle","text":"选择单次仿真"},{"actual_hit":true,"enabled":true,"id":"quickCompile","text":"仅编译"},{"actual_hit":true,"enabled":true,"id":"runModeMore","text":"更多方式"},{"actual_hit":true,"enabled":true,"id":"start","text":"▷  启动仿真"},{"actual_hit":true,"enabled":true,"id":"allRunCases","text":"选择全部可运行项"},{"actual_hit":true,"enabled":true,"id":"launchBatch","text":"选择批量回归"},{"actual_hit":true,"enabled":true,"id":"seedRangeTools","text":"生成连续种子"},{"actual_hit":true,"enabled":true,"id":"backendQuickToggle","text":"开源轻跑"}],"enabled":1,"phase":"run-launch-budget","visible":1}
+UX03 tampered parent detail stale 原始日志缺失或已变化  ·  波形未采集
+UX03 independent line 627: previewRevoked
+
+test 163
+    Start 163: hot_reverify
+
+163: Test command: {WORKSPACE}/v3-qa-build-gui/hot_reverify_test "{WORKSPACE}/v3-qa-build-gui/svut" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+163: Working Directory: {WORKSPACE}/v3-qa-build-gui
+163: Environment variables:
+163:  QT_QPA_PLATFORM=offscreen
+163: Test timeout computed to be: 120
+163: {
+163:   "assertions": [
+163:     {
+163:       "activation": "UT_ENABLE_SVA",
+163:       "clock_id": "clock-c8aa4d0fa5d1504045e76f03",
+163:       "derived": true,
+163:       "id": "assertion-7926210efb27d11ab8ad02c6",
+163:       "kind": "output_known",
+163:       "opaque": false,
+163:       "port_id": "port-8acbfc34bd9b058138a0f27c",
+163:       "reset_id": "reset-5a26e000511674f1b4dfe231",
+163:       "source_id": "source-4d3b2f639102e402fd50d5e0"
+163:     }
+163:   ],
+163:   "backends": [],
+163:   "channels": [
+163:     {
+163:       "clock_id": "clock-c8aa4d0fa5d1504045e76f03",
+163:       "id": "channel-16af6f23a3910fd62932ae6c",
+163:       "input_condition": "",
+163:       "instruction_ids": [],
+163:       "mode": "fixed_latency",
+163:       "opaque": false,
+163:       "output_predicate": {
+163:         "kind": "auto_output_window",
+163:         "opaque": false
+163:       },
+163:       "reset_id": "reset-5a26e000511674f1b4dfe231",
+163:       "source_id": "source-57a93007b4761555ac19edbc"
+163:     }
+163:   ],
+163:   "clock_domains": [
+163:     {
+163:       "edge": "posedge",
+163:       "id": "clock-c8aa4d0fa5d1504045e76f03",
+163:       "name": "clk",
+163:       "port_id": "port-c118094a4eed12f07167c70e",
+163:       "source": "explicit_or_detected",
+163:       "virtual": false
+163:     }
+163:   ],
+163:   "coverage": [
+163:     {
+163:       "derived": true,
+163:       "id": "coverage-3a57f14d0a671c7641bed1db",
+163:       "kind": "generated_signal_bins",
+163:       "opaque": false,
+163:       "port_id": "port-930106b23223a9707af179c8",
+163:       "source_id": "source-5ffc5356916d1fdbe650457c"
+163:     },
+163:     {
+163:       "derived": true,
+163:       "id": "coverage-66cb531d026a3cc2d59b10d8",
+163:       "kind": "generated_signal_bins",
+163:       "opaque": false,
+163:       "port_id": "port-af836822887479c6fae25b09",
+163:       "source_id": "source-5ffc5356916d1fdbe650457c"
+163:     },
+163:     {
+163:       "derived": true,
+163:       "id": "coverage-7a3b9f5748bf33b05d5ceacb",
+163:       "kind": "generated_signal_bins",
+163:       "opaque": false,
+163:       "port_id": "port-8acbfc34bd9b058138a0f27c",
+163:       "source_id": "source-5ffc5356916d1fdbe650457c"
+163:     }
+163:   ],
+163:   "dut": {
+163:     "compile_identity": "33d540bb710eaabdd9fd2f96fbd4317b9b79ff6243776324f96c7f4d5cc2649c",
+163:     "defines": [],
+163:     "include_dirs": [],
+163:     "input_path": "{TMP}/qt_temp-NUSreW/rtl/increment.sv",
+163:     "module": "increment",
+163:     "parameter_set_id": "parameters-2c04adb3e7d46f66a491676a",
+163:     "source_id": "external-3dbeba396e19edbc836f9d3b",
+163:     "source_order": [
+163:       "external-3dbeba396e19edbc836f9d3b"
+163:     ]
+163:   },
+163:   "extensions": {
+163:     "managed_sampling": ""
+163:   },
+163:   "instructions": [],
+163:   "models": [],
+163:   "obligations": [
+163:     {
+163:       "derived": true,
+163:       "id": "obligation-12cdb0c33d03834219167c88",
+163:       "independent_obligations": false,
+163:       "kind": "legacy_model_field_checks",
+163:       "opaque": false,
+163:       "source_id": "source-d91785b40e02f62daca6b745"
+163:     }
+163:   ],
+163:   "ownership": {
+163:     "external-10b41e51b6095549b05c4b4d": {
+163:       "kind": "external",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "external-3dbeba396e19edbc836f9d3b": {
+163:       "kind": "external",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "external-e82a3fe221f3d9f21fb8fe5c": {
+163:       "kind": "external",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-117788082c642c25f03de65e": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-133668dbad3b12a9d9de322c": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-17ac0838ec18b7e03b26f19e": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": [
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "rm0",
+163:           "sha256": "4e4953b8b0f68085c6b5647398e0370783806c1703519bed41b3ece536602ba7"
+163:         },
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "rm1",
+163:           "sha256": "413c55a8b0b30fd32a86ff72285a297c9c8912ce8e70662d3ab8dd80ed7fb862"
+163:         }
+163:       ]
+163:     },
+163:     "source-1df107234d323d29fd0cfe42": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": [
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "output_conditions",
+163:           "sha256": "b026e8814f5432752c27fca08cddce1fc3eacb6cde92880be1c36d9886df6d6e"
+163:         }
+163:       ]
+163:     },
+163:     "source-3b5dfde9ab99ce7dcfc60fd9": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-462ae3f094ee5c4df4656f67": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-4a2616e8c9591ac2a609159c": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-4d3b2f639102e402fd50d5e0": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": [
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "assertions",
+163:           "sha256": "41a38a92e1b2bf8da733d69cd351b0d99ec044084f0783e4324322f0b62f49af"
+163:         }
+163:       ]
+163:     },
+163:     "source-57a93007b4761555ac19edbc": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": [
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "protocol0",
+163:           "sha256": "862f5071c2365aab986ceeda649c19d59feab0c9e3d4c81de4416c6c5dd8bf07"
+163:         }
+163:       ]
+163:     },
+163:     "source-5fdca4fd6bd752cfcb9fd9c8": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": [
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "constraints",
+163:           "sha256": "113ef56fea55def65158f7862c1ee06e5fdfada6b39cb94993c4a6cabd9726aa"
+163:         },
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "randomize",
+163:           "sha256": "bb7c74be5d370007ef979e403d7e9ecd21c209284e45e008357df2a1eff03c50"
+163:         }
+163:       ]
+163:     },
+163:     "source-5ffc5356916d1fdbe650457c": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-6471d8f14e7746080a62a8b7": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-819ad8099763c6821c368658": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-a4e9be591ca9bf29f213f0c6": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-ad4e80db794b7b7ffaba57db": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-b76fbaea4174141c765b3389": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-cfee48bbb00f7b4fd40faae9": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-d7df358bb8dc6acbe319a32e": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-d8b15b419c37f412cbe7270f": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-d91785b40e02f62daca6b745": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": [
+163:         {
+163:           "kind": "user_owned",
+163:           "name": "required_fields",
+163:           "sha256": "dcfff14303703911e6d1c344ce14b4118f9bff4ff5eefe6822007aa200bc9751"
+163:         }
+163:       ]
+163:     },
+163:     "source-de42d56a63af386811d319e2": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     },
+163:     "source-fd689377a28bb3536c00843a": {
+163:       "kind": "managed",
+163:       "opaque": false,
+163:       "regions": []
+163:     }
+163:   },
+163:   "parameter_sets": [
+163:     {
+163:       "id": "parameters-2c04adb3e7d46f66a491676a",
+163:       "name": "default",
+163:       "values": {}
+163:     }
+163:   ],
+163:   "parameters": {
+163:     "W": {
+163:       "declaration": "parameter W = 16",
+163:       "kind": "parameter"
+163:     }
+163:   },
+163:   "ports": [
+163:     {
+163:       "declaration": "input logic clk",
+163:       "direction": "input",
+163:       "id": "port-c118094a4eed12f07167c70e",
+163:       "name": "clk",
+163:       "width": {
+163:         "bits": 1,
+163:         "expression": "input logic clk",
+163:         "state": "RESOLVED"
+163:       }
+163:     },
+163:     {
+163:       "declaration": "input logic rst_n",
+163:       "direction": "input",
+163:       "id": "port-abf3aacbc13a396409746a47",
+163:       "name": "rst_n",
+163:       "width": {
+163:         "bits": 1,
+163:         "expression": "input logic rst_n",
+163:         "state": "RESOLVED"
+163:       }
+163:     },
+163:     {
+163:       "declaration": "input logic in_valid",
+163:       "direction": "input",
+163:       "id": "port-930106b23223a9707af179c8",
+163:       "name": "in_valid",
+163:       "width": {
+163:         "bits": 1,
+163:         "expression": "input logic in_valid",
+163:         "state": "RESOLVED"
+163:       }
+163:     },
+163:     {
+163:       "declaration": "input logic [W-1:0] din",
+163:       "direction": "input",
+163:       "id": "port-af836822887479c6fae25b09",
+163:       "name": "din",
+163:       "width": {
+163:         "bits": 16,
+163:         "expression": "input logic [W-1:0] din",
+163:         "state": "SYMBOLIC"
+163:       }
+163:     },
+163:     {
+163:       "declaration": "output logic [W-1:0] dout",
+163:       "direction": "output",
+163:       "id": "port-8acbfc34bd9b058138a0f27c",
+163:       "name": "dout",
+163:       "width": {
+163:         "bits": 16,
+163:         "expression": "output logic [W-1:0] dout",
+163:         "state": "SYMBOLIC"
+163:       }
+163:     }
+163:   ],
+163:   "project_id": "b49e7ecfeb5cc730e16cbb05f3cbeb57",
+163:   "resets": [
+163:     {
+163:       "id": "reset-5a26e000511674f1b4dfe231",
+163:       "name": "rst_n",
+163:       "polarity": "low",
+163:       "port_id": "port-abf3aacbc13a396409746a47",
+163:       "virtual": false
+163:     }
+163:   ],
+163:   "scenarios": [],
+163:   "schema": "svut.project.v1",
+163:   "schema_minor": 0,
+163:   "sources": [
+163:     {
+163:       "id": "external-3dbeba396e19edbc836f9d3b",
+163:       "kind": "rtl",
+163:       "path": "{TMP}/qt_temp-NUSreW/rtl/increment.sv",
+163:       "sha256": "7c08f2dc859fbef154a4007ec9c53d8b0c3941a6a5e675b0b29115a99bb15117"
+163:     },
+163:     {
+163:       "id": "external-e82a3fe221f3d9f21fb8fe5c",
+163:       "kind": "header",
+163:       "path": "{TMP}/qt_temp-NUSreW/rtl/deep/step.svh",
+163:       "sha256": "6497fe2e97a4ace42144acf0242b892457812168dd7b2ddc1ccf56297575bbc9"
+163:     },
+163:     {
+163:       "id": "external-10b41e51b6095549b05c4b4d",
+163:       "kind": "header",
+163:       "path": "{TMP}/qt_temp-NUSreW/rtl/defs.svh",
+163:       "sha256": "02180586895e6723e3125e05a32ec748698513e957bf8d7d9abf7b8777ba4b82"
+163:     },
+163:     {
+163:       "id": "source-a4e9be591ca9bf29f213f0c6",
+163:       "kind": "project_file",
+163:       "path": "rtl/rtl.f",
+163:       "sha256": "0398e8811ed603f7d911cd5cffdf0efffc937fcd7f88d77580c2c753676d0932"
+163:     },
+163:     {
+163:       "id": "source-117788082c642c25f03de65e",
+163:       "kind": "project_file",
+163:       "path": "sim/Makefile",
+163:       "sha256": "3b56a499449048aa70f190e4714e690f03f2a4f1828557a9db09127824d6c0ef"
+163:     },
+163:     {
+163:       "id": "source-5ffc5356916d1fdbe650457c",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_cov.sv",
+163:       "sha256": "1c3644dd5e55eb1ca1cbe571c5f64d843e527e2e49e62393ee3530485701cd09"
+163:     },
+163:     {
+163:       "id": "source-ad4e80db794b7b7ffaba57db",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_driver.sv",
+163:       "sha256": "e371fad1db43f72cd5ee6122d7ad423a1dd0266fed3ef538ebbef95ba2f1e02c"
+163:     },
+163:     {
+163:       "id": "source-cfee48bbb00f7b4fd40faae9",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_env.sv",
+163:       "sha256": "d68c8c1aff66583a568dc7747ffcad2ef2a688335d0f29004f1fbf38aa89148a"
+163:     },
+163:     {
+163:       "id": "source-462ae3f094ee5c4df4656f67",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_if.sv",
+163:       "sha256": "e3493cbcd067db65a5610af61e751c44dfa8b534424f05bf268172b28992f1e1"
+163:     },
+163:     {
+163:       "id": "source-819ad8099763c6821c368658",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_logger.sv",
+163:       "sha256": "e6b62b0e19f045ea2e6e8e38a72ce2d60cdb0ee5e41100e633058fc13d20f0c5"
+163:     },
+163:     {
+163:       "id": "source-1df107234d323d29fd0cfe42",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_monitor.sv",
+163:       "sha256": "d72da3a8c6e9db91d7d352d4870423223ec2bc7a7109f3666f62114c3ca3bee3"
+163:     },
+163:     {
+163:       "id": "source-6471d8f14e7746080a62a8b7",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_pkg.sv",
+163:       "sha256": "c5caf67a20d701d8b2fd28d203b58f6805a35b0f6405c13a88231831979e98ed"
+163:     },
+163:     {
+163:       "id": "source-57a93007b4761555ac19edbc",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_protocol.sv",
+163:       "sha256": "df0bc075dfffca5d4bdf822cc6621a52fcccec469c281185a2d9b3104e64b1f6"
+163:     },
+163:     {
+163:       "id": "source-17ac0838ec18b7e03b26f19e",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_rm.sv",
+163:       "sha256": "57039664a95959cc4e4968c3f42f0e6f13da65c93e292e097e54d3a83ab8661a"
+163:     },
+163:     {
+163:       "id": "source-d91785b40e02f62daca6b745",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_scb.sv",
+163:       "sha256": "29e0ae2cf7936163c057b28729f9d195fb291be3db4e8fa3b850fa03a96974da"
+163:     },
+163:     {
+163:       "id": "source-4a2616e8c9591ac2a609159c",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_scenario.svh",
+163:       "sha256": "96aa6c00de9aca96badfbffb4cdcac9a9c68ca795750d1f4d73dbdbb9f1b83bb"
+163:     },
+163:     {
+163:       "id": "source-d8b15b419c37f412cbe7270f",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_stim_lib.sv",
+163:       "sha256": "5cc0d65981415c7020f751aefd094ab133be440cdbe54bd26119048d1c70af4e"
+163:     },
+163:     {
+163:       "id": "source-5fdca4fd6bd752cfcb9fd9c8",
+163:       "kind": "project_file",
+163:       "path": "tb/env/dut_txn.sv",
+163:       "sha256": "39dbf2e169a8faa1dace49cc329b2dedd919790485a31d53c51f18eea88e16b1"
+163:     },
+163:     {
+163:       "id": "source-4d3b2f639102e402fd50d5e0",
+163:       "kind": "project_file",
+163:       "path": "tb/sva/dut_sva.sv",
+163:       "sha256": "ae6edcabea78728db8d272d77c614d50947482600973c00b661b6ee0156b05fa"
+163:     },
+163:     {
+163:       "id": "source-b76fbaea4174141c765b3389",
+163:       "kind": "project_file",
+163:       "path": "tb/sva/dut_sva_bind.sv",
+163:       "sha256": "40ae87473ef2e3e6cac0f1956ae957644c5fd9e23c0d54724729fd7ffeb6eef0"
+163:     },
+163:     {
+163:       "id": "source-133668dbad3b12a9d9de322c",
+163:       "kind": "project_file",
+163:       "path": "tb/tb.f",
+163:       "sha256": "7326f09571fcf29dd842762574d7a7f833c285d045ac3db85a6b89433a2f1fef"
+163:     },
+163:     {
+163:       "id": "source-d7df358bb8dc6acbe319a32e",
+163:       "kind": "project_file",
+163:       "path": "tb/tb_top.sv",
+163:       "sha256": "fdd338313f04a9cb664d5f0ad20b8ff7db8043148df27640f7de63b575fbcdb1"
+163:     },
+163:     {
+163:       "id": "source-3b5dfde9ab99ce7dcfc60fd9",
+163:       "kind": "project_file",
+163:       "path": "tb/tests/base_test.sv",
+163:       "sha256": "1857edb0ecb6e9c44d094492278e9f94a485c118f569c267915117263a37def2"
+163:     },
+163:     {
+163:       "id": "source-fd689377a28bb3536c00843a",
+163:       "kind": "project_file",
+163:       "path": "tb/tests/dut_test_mgr.sv",
+163:       "sha256": "eb5ada54affcf9ea412745f1bd4e3065b4e009129538b2708f9329a132036cd6"
+163:     },
+163:     {
+163:       "id": "source-de42d56a63af386811d319e2",
+163:       "kind": "project_file",
+163:       "path": "tb/tests/tc_sanity.sv",
+163:       "sha256": "4ceae255a090bacade4c4555bcc3a751bebb2f4d4876635f72695cd0c53c4c06"
+163:     }
+163:   ]
+163: }
+163: E08 stable atomic equal-stat header save detected ms 222
+163: E08 warm real Icarus DUT hot rerun and Result return ms 222
+2/4 Test #163: hot_reverify .....................   Passed    5.39 sec
+test 164
+    Start 164: hot_diagnostic_cap
+
+164: Test command: {WORKSPACE}/v3-qa-build-gui/hot_diagnostic_cap_test "{WORKSPACE}/v3-qa-build-gui/svut" "{WORKSPACE}/v3-qa-runtime/bin/iverilog" "{WORKSPACE}/v3-qa-runtime/bin/vvp"
+164: Working Directory: {WORKSPACE}/v3-qa-build-gui
+164: Environment variables:
+164:  QT_QPA_PLATFORM=offscreen
+164: Test timeout computed to be: 120
+164: {
+164:   "assertions": [
+164:     {
+164:       "activation": "UT_ENABLE_SVA",
+164:       "clock_id": "clock-bb1062632284e337dbfb9730",
+164:       "derived": true,
+164:       "id": "assertion-b598ccbf56af9b470d21c15c",
+164:       "kind": "output_known",
+164:       "opaque": false,
+164:       "port_id": "port-d16a8e3e137da64167cae210",
+164:       "reset_id": "reset-51ddfed02676dba2cbc2965d",
+164:       "source_id": "source-ac4e8af081314c639d2348d1"
+164:     }
+164:   ],
+164:   "backends": [],
+164:   "channels": [
+164:     {
+164:       "clock_id": "clock-bb1062632284e337dbfb9730",
+164:       "id": "channel-04eb2eda4ecddec572c4e2c7",
+164:       "input_condition": "",
+164:       "instruction_ids": [],
+164:       "mode": "fixed_latency",
+164:       "opaque": false,
+164:       "output_predicate": {
+164:         "kind": "auto_output_window",
+164:         "opaque": false
+164:       },
+164:       "reset_id": "reset-51ddfed02676dba2cbc2965d",
+164:       "source_id": "source-a94a24206fb9d44cfe67399c"
+164:     }
+164:   ],
+164:   "clock_domains": [
+164:     {
+164:       "edge": "posedge",
+164:       "id": "clock-bb1062632284e337dbfb9730",
+164:       "name": "clk",
+164:       "port_id": "port-c45b6ad326fad682c6031311",
+164:       "source": "explicit_or_detected",
+164:       "virtual": false
+164:     }
+164:   ],
+164:   "coverage": [
+164:     {
+164:       "derived": true,
+164:       "id": "coverage-abedabcc48002b4167fbf0b2",
+164:       "kind": "generated_signal_bins",
+164:       "opaque": false,
+164:       "port_id": "port-f4ca1a677d9805f73747a95c",
+164:       "source_id": "source-17f9a0100d616e88bbeeacf0"
+164:     },
+164:     {
+164:       "derived": true,
+164:       "id": "coverage-8ce42763f532d92f2b7b6687",
+164:       "kind": "generated_signal_bins",
+164:       "opaque": false,
+164:       "port_id": "port-b9b2c01cad08ff5e22e6ef32",
+164:       "source_id": "source-17f9a0100d616e88bbeeacf0"
+164:     },
+164:     {
+164:       "derived": true,
+164:       "id": "coverage-960f688186a5f11a1cb0539a",
+164:       "kind": "generated_signal_bins",
+164:       "opaque": false,
+164:       "port_id": "port-d16a8e3e137da64167cae210",
+164:       "source_id": "source-17f9a0100d616e88bbeeacf0"
+164:     }
+164:   ],
+164:   "dut": {
+164:     "compile_identity": "1c20bf75ceee50e3bf2c8a08003f348f98a96ccd960fea0eafd7f46377b63ca2",
+164:     "defines": [],
+164:     "include_dirs": [],
+164:     "input_path": "{TMP}/qt_temp-aFVysx/rtl/increment.sv",
+164:     "module": "increment",
+164:     "parameter_set_id": "parameters-1f2b2769b5d31efbb654ce7e",
+164:     "source_id": "external-ef798cbf0a3bf5a521fe3ca2",
+164:     "source_order": [
+164:       "external-ef798cbf0a3bf5a521fe3ca2"
+164:     ]
+164:   },
+164:   "extensions": {
+164:     "managed_sampling": ""
+164:   },
+164:   "instructions": [],
+164:   "models": [],
+164:   "obligations": [
+164:     {
+164:       "derived": true,
+164:       "id": "obligation-4d17f3831f4685fde0eaf80b",
+164:       "independent_obligations": false,
+164:       "kind": "legacy_model_field_checks",
+164:       "opaque": false,
+164:       "source_id": "source-c5bda23658912621b8e09d6b"
+164:     }
+164:   ],
+164:   "ownership": {
+164:     "external-9b1781e4091ae7d932f4e382": {
+164:       "kind": "external",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "external-c46d2aad60110c0cfa63d799": {
+164:       "kind": "external",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "external-ef798cbf0a3bf5a521fe3ca2": {
+164:       "kind": "external",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-0741f885d7cbfa46fb02d401": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-12aaf540c93dd6b006d8a18f": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-17f9a0100d616e88bbeeacf0": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-21fb475c0a5e4cc2e91e424f": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-45039e110028fe4ba7ca34ba": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": [
+164:         {
+164:           "kind": "user_owned",
+164:           "name": "output_conditions",
+164:           "sha256": "b026e8814f5432752c27fca08cddce1fc3eacb6cde92880be1c36d9886df6d6e"
+164:         }
+164:       ]
+164:     },
+164:     "source-475bb72284d98d21b3b30145": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-4e2c1ebc2720f7765518c559": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-4ea42bdfe4ab3ebb821d955e": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-59b4029f56d16e15ebaf4506": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-5c3fa4d67c5f2f661ee2e781": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-5d6d07c9a9da08ca870d7af5": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": [
+164:         {
+164:           "kind": "user_owned",
+164:           "name": "constraints",
+164:           "sha256": "113ef56fea55def65158f7862c1ee06e5fdfada6b39cb94993c4a6cabd9726aa"
+164:         },
+164:         {
+164:           "kind": "user_owned",
+164:           "name": "randomize",
+164:           "sha256": "bb7c74be5d370007ef979e403d7e9ecd21c209284e45e008357df2a1eff03c50"
+164:         }
+164:       ]
+164:     },
+164:     "source-60917bacc9877e392c6532f7": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-6475221f6fc06e00f9377da0": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": [
+164:         {
+164:           "kind": "user_owned",
+164:           "name": "rm0",
+164:           "sha256": "4e4953b8b0f68085c6b5647398e0370783806c1703519bed41b3ece536602ba7"
+164:         },
+164:         {
+164:           "kind": "user_owned",
+164:           "name": "rm1",
+164:           "sha256": "413c55a8b0b30fd32a86ff72285a297c9c8912ce8e70662d3ab8dd80ed7fb862"
+164:         }
+164:       ]
+164:     },
+164:     "source-6639ae3a05b2b4ca7b3edfbb": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-9702f470fd88d429fb9c1870": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-a49553fe8e553270479d57c2": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-a94a24206fb9d44cfe67399c": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": [
+164:         {
+164:           "kind": "user_owned",
+164:           "name": "protocol0",
+164:           "sha256": "862f5071c2365aab986ceeda649c19d59feab0c9e3d4c81de4416c6c5dd8bf07"
+164:         }
+164:       ]
+164:     },
+164:     "source-ac4e8af081314c639d2348d1": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": [
+164:         {
+164:           "kind": "user_owned",
+164:           "name": "assertions",
+164:           "sha256": "41a38a92e1b2bf8da733d69cd351b0d99ec044084f0783e4324322f0b62f49af"
+164:         }
+164:       ]
+164:     },
+164:     "source-c5bda23658912621b8e09d6b": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": [
+164:         {
+164:           "kind": "user_owned",
+164:           "name": "required_fields",
+164:           "sha256": "dcfff14303703911e6d1c344ce14b4118f9bff4ff5eefe6822007aa200bc9751"
+164:         }
+164:       ]
+164:     },
+164:     "source-cc5a10ad1d6dcc5547f72404": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-f45cab61ea8fc3cc9abcdbe2": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     },
+164:     "source-fb1cad50181c99f0832894c3": {
+164:       "kind": "managed",
+164:       "opaque": false,
+164:       "regions": []
+164:     }
+164:   },
+164:   "parameter_sets": [
+164:     {
+164:       "id": "parameters-1f2b2769b5d31efbb654ce7e",
+164:       "name": "default",
+164:       "values": {}
+164:     }
+164:   ],
+164:   "parameters": {
+164:     "W": {
+164:       "declaration": "parameter W = 16",
+164:       "kind": "parameter"
+164:     }
+164:   },
+164:   "ports": [
+164:     {
+164:       "declaration": "input logic clk",
+164:       "direction": "input",
+164:       "id": "port-c45b6ad326fad682c6031311",
+164:       "name": "clk",
+164:       "width": {
+164:         "bits": 1,
+164:         "expression": "input logic clk",
+164:         "state": "RESOLVED"
+164:       }
+164:     },
+164:     {
+164:       "declaration": "input logic rst_n",
+164:       "direction": "input",
+164:       "id": "port-f8efc51bacb03ba222fbeff3",
+164:       "name": "rst_n",
+164:       "width": {
+164:         "bits": 1,
+164:         "expression": "input logic rst_n",
+164:         "state": "RESOLVED"
+164:       }
+164:     },
+164:     {
+164:       "declaration": "input logic in_valid",
+164:       "direction": "input",
+164:       "id": "port-f4ca1a677d9805f73747a95c",
+164:       "name": "in_valid",
+164:       "width": {
+164:         "bits": 1,
+164:         "expression": "input logic in_valid",
+164:         "state": "RESOLVED"
+164:       }
+164:     },
+164:     {
+164:       "declaration": "input logic [W-1:0] din",
+164:       "direction": "input",
+164:       "id": "port-b9b2c01cad08ff5e22e6ef32",
+164:       "name": "din",
+164:       "width": {
+164:         "bits": 16,
+164:         "expression": "input logic [W-1:0] din",
+164:         "state": "SYMBOLIC"
+164:       }
+164:     },
+164:     {
+164:       "declaration": "output logic [W-1:0] dout",
+164:       "direction": "output",
+164:       "id": "port-d16a8e3e137da64167cae210",
+164:       "name": "dout",
+164:       "width": {
+164:         "bits": 16,
+164:         "expression": "output logic [W-1:0] dout",
+164:         "state": "SYMBOLIC"
+164:       }
+164:     }
+164:   ],
+164:   "project_id": "4ea8569b56f9ce3629e29a7e0a257891",
+164:   "resets": [
+164:     {
+164:       "id": "reset-51ddfed02676dba2cbc2965d",
+164:       "name": "rst_n",
+164:       "polarity": "low",
+164:       "port_id": "port-f8efc51bacb03ba222fbeff3",
+164:       "virtual": false
+164:     }
+164:   ],
+164:   "scenarios": [],
+164:   "schema": "svut.project.v1",
+164:   "schema_minor": 0,
+164:   "sources": [
+164:     {
+164:       "id": "external-ef798cbf0a3bf5a521fe3ca2",
+164:       "kind": "rtl",
+164:       "path": "{TMP}/qt_temp-aFVysx/rtl/increment.sv",
+164:       "sha256": "7c08f2dc859fbef154a4007ec9c53d8b0c3941a6a5e675b0b29115a99bb15117"
+164:     },
+164:     {
+164:       "id": "external-c46d2aad60110c0cfa63d799",
+164:       "kind": "header",
+164:       "path": "{TMP}/qt_temp-aFVysx/rtl/deep/step.svh",
+164:       "sha256": "6497fe2e97a4ace42144acf0242b892457812168dd7b2ddc1ccf56297575bbc9"
+164:     },
+164:     {
+164:       "id": "external-9b1781e4091ae7d932f4e382",
+164:       "kind": "header",
+164:       "path": "{TMP}/qt_temp-aFVysx/rtl/defs.svh",
+164:       "sha256": "02180586895e6723e3125e05a32ec748698513e957bf8d7d9abf7b8777ba4b82"
+164:     },
+164:     {
+164:       "id": "source-4e2c1ebc2720f7765518c559",
+164:       "kind": "project_file",
+164:       "path": "rtl/rtl.f",
+164:       "sha256": "eff7bebc03bffbc2103c768d08088a83620166c0f62f89dc86c2b2114fdd54e4"
+164:     },
+164:     {
+164:       "id": "source-4ea42bdfe4ab3ebb821d955e",
+164:       "kind": "project_file",
+164:       "path": "sim/Makefile",
+164:       "sha256": "3b56a499449048aa70f190e4714e690f03f2a4f1828557a9db09127824d6c0ef"
+164:     },
+164:     {
+164:       "id": "source-17f9a0100d616e88bbeeacf0",
+164:       "kind": "project_file",
+164:       "path": "tb/env/dut_cov.sv",
+164:       "sha256": "1c3644dd5e55eb1ca1cbe571c5f64d843e527e2e49e62393ee3530485701cd09"
+164:     },
+164:     {
+164:       "id": "source-f45cab61ea8fc3cc9abcdbe2",
+164:       "kind": "project_file",
+164:       "path": "tb/env/dut_driver.sv",
+164:       "sha256": "e371fad1db43f72cd5ee6122d7ad423a1dd0266fed3ef538ebbef95ba2f1e02c"
+164:     },
+164:     {
+164:       "id": "source-cc5a10ad1d6dcc5547f72404",
+164:       "kind": "project_file",
+164:       "path": "tb/env/dut_env.sv",
+164:       "sha256": "d68c8c1aff66583a568dc7747ffcad2ef2a688335d0f29004f1fbf38aa89148a"
+164:     },
+164:     {
+164:       "id": "source-5c3fa4d67c5f2f661ee2e781",
+164:       "kind": "project_file",
+164:       "path": "tb/env/dut_if.sv",
+164:       "sha256": "e3493cbcd067db65a5610af61e751c44dfa8b534424f05bf268172b28992f1e1"
+164:     },
+164:     {
+164:       "id": "source-475bb72284d98d21b3b30145",
+164:       "kind": "project_file",
+164:       "path": "tb/env/dut_logger.sv",
+164:       "sha256": "e6b62b0e19f045ea2e6e8e38a72ce2d60cdb0ee5e41100e633058fc13d20f0c5"
+164:     },
+164:     {
+164:       "id": "source-45039e110028fe4ba7ca34ba",
+164:       "kind": "project_file",
+164:       "path": "tb/env/dut_monitor.sv",
+164:       "sha256": "d72da3a8c6e9db91d7d352d4870423223ec2bc7a7109f3666f62114c3ca3bee3"
+164:     },
+164:     {
+164:       "id": "source-9702f470fd88d429fb9c1870",
+164:       "kind": "project_file",
+164:       "path": "tb/env/dut_pkg.sv",
+164:       "sha256": "c5caf67a20d701d8b2fd28d203b58f6805a35b0f6405c13a88231831979e98ed"
+164:     },
+164:     {
+164:       "id": "source-a94a24206fb9d44cfe67399c",
+164:       "kind": "project_file",
+164:       "path": "tb/env/dut_protocol.sv",
+164:       "sha256": "df0bc075dfffca5d4bdf822cc6621a52fcccec469c281185a2d9b3104e64b1f6"
+164:     },
+164:     {
+164:       "id": "source-6475221f6fc06e00f9377da0",
+164:       "kind": "project_file",
+164:       "path": "tb/env/dut_rm.sv",
+164:       "sha256": "57039664a95959cc4e4968c3f42f0e6f13da65c93e292e097e54d3a83ab8661a"
+164:     },
+164:     {
+164:       "id": "source-c5bda23658912621b8e09d6b",
+164:       "kind": "project_file",
+164:       "path": "tb/env/dut_scb.sv",
+164:       "sha256": "29e0ae2cf7936163c057b28729f9d195fb291be3db4e8fa3b850fa03a96974da"
+164:     },
+164:     {
+164:       "id": "source-60917bacc9877e392c6532f7",
+164:       "kind": "project_file",
+164:       "path": "tb/env/dut_scenario.svh",
+164:       "sha256": "96aa6c00de9aca96badfbffb4cdcac9a9c68ca795750d1f4d73dbdbb9f1b83bb"
+164:     },
+164:     {
+164:       "id": "source-59b4029f56d16e15ebaf4506",
+164:       "kind": "project_file",
+164:       "path": "tb/env/dut_stim_lib.sv",
+164:       "sha256": "5cc0d65981415c7020f751aefd094ab133be440cdbe54bd26119048d1c70af4e"
+164:     },
+164:     {
+164:       "id": "source-5d6d07c9a9da08ca870d7af5",
+164:       "kind": "project_file",
+164:       "path": "tb/env/dut_txn.sv",
+164:       "sha256": "39dbf2e169a8faa1dace49cc329b2dedd919790485a31d53c51f18eea88e16b1"
+164:     },
+164:     {
+164:       "id": "source-ac4e8af081314c639d2348d1",
+164:       "kind": "project_file",
+164:       "path": "tb/sva/dut_sva.sv",
+164:       "sha256": "ae6edcabea78728db8d272d77c614d50947482600973c00b661b6ee0156b05fa"
+164:     },
+164:     {
+164:       "id": "source-12aaf540c93dd6b006d8a18f",
+164:       "kind": "project_file",
+164:       "path": "tb/sva/dut_sva_bind.sv",
+164:       "sha256": "40ae87473ef2e3e6cac0f1956ae957644c5fd9e23c0d54724729fd7ffeb6eef0"
+164:     },
+164:     {
+164:       "id": "source-0741f885d7cbfa46fb02d401",
+164:       "kind": "project_file",
+164:       "path": "tb/tb.f",
+164:       "sha256": "7326f09571fcf29dd842762574d7a7f833c285d045ac3db85a6b89433a2f1fef"
+164:     },
+164:     {
+164:       "id": "source-fb1cad50181c99f0832894c3",
+164:       "kind": "project_file",
+164:       "path": "tb/tb_top.sv",
+164:       "sha256": "fdd338313f04a9cb664d5f0ad20b8ff7db8043148df27640f7de63b575fbcdb1"
+164:     },
+164:     {
+164:       "id": "source-6639ae3a05b2b4ca7b3edfbb",
+164:       "kind": "project_file",
+164:       "path": "tb/tests/base_test.sv",
+164:       "sha256": "1857edb0ecb6e9c44d094492278e9f94a485c118f569c267915117263a37def2"
+164:     },
+164:     {
+164:       "id": "source-a49553fe8e553270479d57c2",
+164:       "kind": "project_file",
+164:       "path": "tb/tests/dut_test_mgr.sv",
+164:       "sha256": "eb5ada54affcf9ea412745f1bd4e3065b4e009129538b2708f9329a132036cd6"
+164:     },
+164:     {
+164:       "id": "source-21fb475c0a5e4cc2e91e424f",
+164:       "kind": "project_file",
+164:       "path": "tb/tests/tc_sanity.sv",
+164:       "sha256": "4ceae255a090bacade4c4555bcc3a751bebb2f4d4876635f72695cd0c53c4c06"
+164:     }
+164:   ]
+164: }
+164: actual original LIMITED physical FAIL
+164: E08 stable atomic equal-stat header save detected ms 242
+164: explicit inherited smoke hot request: blocked before process
+164: stale hot request: blocked before process
+164: unsupported hot request: blocked before process
+164: changed archived raw-log hot request: blocked before process
+164: E08 warm real Icarus DUT hot rerun and Result return ms 235
+164: actual repaired child LIMITED/COMPLETE/nonformal despite ambient FULL; same seed/txn/parent
+3/4 Test #164: hot_diagnostic_cap ...............   Passed    1.55 sec
+test 195
+    Start 195: desktop
+
+195: Test command: {WORKSPACE}/v3-qa-build-gui/desktop_test "{WORKSPACE}/v3-qa-build-gui/svut" "{SOURCE}/examples/increment.sv"
+195: Working Directory: {WORKSPACE}/v3-qa-build-gui
+195: Environment variables:
+195:  QT_QPA_PLATFORM=offscreen
+195: Test timeout computed to be: 45
+195: [INFO] Written: 23 files
+195: ========================================================================
+195: [INFO] Successfully generated pure-SV UT environment for 'increment'
+195: [INFO] Output directory : {TMP}/desktop_test-ETgFfq/工程 demo
+195: [INFO] Clock signal     : clk (in_dut=True)
+195: [INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+195: [INFO] Parsed summary   : 1 param(s), 5 port(s), 22 file(s) generated.
+195: ------------------------------------------------------------------------
+195: [MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+195:   - tb/env/dut_protocol.sv:27 -> [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+195:   - tb/env/dut_protocol.sv:44 -> [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+195:   - tb/env/dut_protocol.sv:67 -> [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
+195:   - tb/env/dut_rm.sv:93 -> [必改] 填入 increment 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+195:   - tb/env/dut_rm.sv:239 -> [必改-多拍] 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
+195: ------------------------------------------------------------------------
+195: [OPTIONAL 可选项 (20)] 按需扩展的高级钩子:
+195:   - rtl/rtl.f:5 -> [可选] 若 DUT 依赖外部 package 或子模块 RTL，请按编译依赖顺序在此文件前部补充路径
+195:   - sim/Makefile:61 -> [可选] 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
+195:   - tb/env/dut_cov.sv:49 -> [可选] 请根据验证计划在此补充输入模式与数据边界的 cross 交叉覆盖
+195:   - tb/env/dut_driver.sv:91 -> [可选] 空闲拍默认将所有输入置零；若有低有效空闲控制信号请在此覆盖
+195:   - tb/env/dut_if.sv:88 -> [可选] 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
+195:   - tb/env/dut_monitor.sv:315 -> [可选] 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
+195:   - tb/env/dut_pkg.sv:32 -> [可选] 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
+195:   - tb/env/dut_pkg.sv:56 -> [可选] 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+195:   - tb/env/dut_protocol.sv:59 -> [可选] 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+195:   - tb/env/dut_protocol.sv:73 -> [可选] 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
+195:   - tb/env/dut_stim_lib.sv:104 -> [可选] 可在此处覆盖定向测试向量表或特定寄存器配置序列
+195:   - tb/env/dut_txn.sv:45 -> [可选] 请在此补充 increment 输入信号的业务范围或对齐约束
+195:   - tb/env/dut_txn.sv:60 -> [可选] 可在此处根据上下文动态开关约束模式 (constraint_mode)
+195:   - tb/env/dut_txn.sv:65 -> [可选] 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+195:   - tb/env/dut_txn.sv:112 -> [可选] check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
+195:   - tb/sva/dut_sva.sv:21 -> [可选] 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
+195:   - tb/sva/dut_sva.sv:31 -> [可选] 请根据 increment 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
+195:   - tb/sva/dut_sva_bind.sv:18 -> [可选] 若需观测 increment 内部寄存器/FSM 状态，可在此扩展白盒断言绑定
+195:   - tb/tb_top.sv:46 -> [可选] 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+195:   - tb/tests/tc_sanity.sv:20 -> [可选] 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
+195: ========================================================================
+195: This plugin does not support raise()
+195: This plugin does not support grabbing the keyboard
+195: This plugin does not support propagateSizeHints()
+195: S08 actual scenario owner-zone menu, draft, page and undo isolation PASS
+195: This plugin does not support propagateSizeHints()
+4/4 Test #195: desktop ..........................   Passed    6.38 sec
+
+75% tests passed, 1 tests failed out of 4
+
+Label Time Summary:
+native    =   1.55 sec*proc (1 test)
+studio    =  36.78 sec*proc (3 tests)
+
+Total Test time (real) =  38.35 sec
+
+The following tests FAILED:
+	152 - ux03_overview_contract (Subprocess aborted)       studio
+Errors while running CTest

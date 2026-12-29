@@ -1,3 +1,4 @@
+#include "ux03_visible_paths.hpp"
 // Drive the real panel, generated Makefile and native CLI. Only UVS is mocked.
 #include "gui/simulation.hpp"
 #include "gui/run_history.hpp"
@@ -39,12 +40,13 @@ void exercise(QDialog* panel, const QString& project,const QString& rtl) {
     auto state=panel->findChild<QLabel*>("runStatus");
     auto output=panel->findChild<QPlainTextEdit*>("console");
     auto target=panel->findChild<QComboBox*>("target"), mode=panel->findChild<QComboBox*>("mode");
+    require(target&&mode,"legacy run controls");
     panel->findChild<QComboBox*>("testcase")->setCurrentText("tc_sanity");
     auto lines=[&](const QString& file) {return read(sim+file).count('\n');};
     auto wait=[&]{require(QTest::qWaitFor([&]{return start->isEnabled();},8000),"panel timeout");};
     int builds=0,runs=0;
     auto run=[&](QString action,bool compile,bool success=true) {
-        target->setCurrentText(action);
+        require(ux03_routes::runMode(panel,action),"actual legacy run target");
         start->click();
         wait();
         builds+=compile;
@@ -164,7 +166,7 @@ void exerciseStrictPage(const QString& project) {
     auto lines=[&](const QString& file){ return read(sim+file).count('\n'); };
     auto wait=[&]{ require(QTest::qWaitFor([&]{ return start->isEnabled(); },10000),"strict timeout"); };
     const auto runStrict=[&](const QString& t,const QString& m,int expectedBuilds,const QString& label){
-        target->setCurrentText(t);
+        require(ux03_routes::runMode(page,t),"actual mounted run mode");
         mode->setCurrentText(m);
         start->click();
         wait();
@@ -238,17 +240,18 @@ void exerciseStrictPage(const QString& project) {
         auto* fSeeds=freshPage->findChild<QLineEdit*>("seeds");
         auto* fJobs=freshPage->findChild<QLineEdit*>("jobs");
         auto* fOut=freshPage->findChild<QPlainTextEdit*>("console");
+        require(fStart&&fTarget&&fMode&&fTc&&fCases&&fSeeds&&fJobs&&fOut,"fresh restart run controls");
         fTc->setCurrentText("tc_sanity");
         fCases->setText("tc_sanity");
         fSeeds->setText("101");
         fJobs->setText("1");
-        fTarget->setCurrentText("all");
+        require(ux03_routes::runMode(freshPage,"all"),"fresh restart actual single mode");
         fMode->setCurrentText("coverage");
         fStart->click();
         require(QTest::qWaitFor([&]{ return fStart->isEnabled(); },10000),"fresh restart sim timeout");
         require(lines("builds")==builds && fOut->toPlainText().contains("\"decision\":\"HIT\""),
                 "GUI restart single sim must reuse .uvs-key with 0 recompiles");
-        fTarget->setCurrentText("regress");
+        require(ux03_routes::runMode(freshPage,"regress"),"fresh restart actual batch mode");
         fStart->click();
         require(QTest::qWaitFor([&]{ return fStart->isEnabled(); },10000),"fresh restart regress timeout");
         require(lines("builds")==builds && fOut->toPlainText().contains("\"decision\":\"HIT\""),

@@ -1,0 +1,503 @@
+{
+  "assertions": [
+    {
+      "activation": "UT_ENABLE_SVA",
+      "clock_id": "clock-0ede1de85193aa727fff05f8",
+      "derived": true,
+      "id": "assertion-2ca0576ec1606cd3773efdb7",
+      "kind": "output_known",
+      "opaque": false,
+      "port_id": "port-7da55955020d20e092089d54",
+      "reset_id": "reset-2e22105ba23c28561dcf8066",
+      "source_id": "source-9b6c4788fa63873c3bc27778"
+    }
+  ],
+  "backends": [],
+  "channels": [
+    {
+      "clock_id": "clock-0ede1de85193aa727fff05f8",
+      "id": "channel-330e53acc59c33e546b6be47",
+      "input_condition": "",
+      "instruction_ids": [],
+      "mode": "fixed_latency",
+      "opaque": false,
+      "output_predicate": {
+        "kind": "auto_output_window",
+        "opaque": false
+      },
+      "reset_id": "reset-2e22105ba23c28561dcf8066",
+      "source_id": "source-48a199f65ebef9f0406c827a"
+    }
+  ],
+  "clock_domains": [
+    {
+      "edge": "posedge",
+      "id": "clock-0ede1de85193aa727fff05f8",
+      "name": "clk",
+      "port_id": "port-611435f64915884bf840fd09",
+      "source": "explicit_or_detected",
+      "virtual": false
+    }
+  ],
+  "coverage": [
+    {
+      "derived": true,
+      "id": "coverage-b002016265a8e81178438d77",
+      "kind": "generated_signal_bins",
+      "opaque": false,
+      "port_id": "port-57827fff3306ccce5caf0cdd",
+      "source_id": "source-5e43700531fd746e9dcc1749"
+    },
+    {
+      "derived": true,
+      "id": "coverage-0d0defa241313db976df802e",
+      "kind": "generated_signal_bins",
+      "opaque": false,
+      "port_id": "port-9949c487bd3843d489830a9d",
+      "source_id": "source-5e43700531fd746e9dcc1749"
+    },
+    {
+      "derived": true,
+      "id": "coverage-a5dacf0bb0e887b32db60336",
+      "kind": "generated_signal_bins",
+      "opaque": false,
+      "port_id": "port-7da55955020d20e092089d54",
+      "source_id": "source-5e43700531fd746e9dcc1749"
+    }
+  ],
+  "dut": {
+    "compile_identity": "f08cebd010d124c8f3e4d3d47b47544635f1f96eca8a1e7d230e3bba0bf72df4",
+    "defines": [],
+    "include_dirs": [],
+    "input_path": "/tmp/qt_temp-Zyxlbi/rtl/increment.sv",
+    "module": "increment",
+    "parameter_set_id": "parameters-b8528c10acc14c3967014229",
+    "source_id": "external-0b51c186f1b211afb96a36c1",
+    "source_order": [
+      "external-0b51c186f1b211afb96a36c1"
+    ]
+  },
+  "extensions": {
+    "managed_sampling": ""
+  },
+  "instructions": [],
+  "models": [],
+  "obligations": [
+    {
+      "derived": true,
+      "id": "obligation-d97708d323f9ff58ac629d03",
+      "independent_obligations": false,
+      "kind": "legacy_model_field_checks",
+      "opaque": false,
+      "source_id": "source-c102c22dad2e9ab389f50e84"
+    }
+  ],
+  "ownership": {
+    "external-0b51c186f1b211afb96a36c1": {
+      "kind": "external",
+      "opaque": false,
+      "regions": []
+    },
+    "external-3cab95ffa07310b9e23e74c3": {
+      "kind": "external",
+      "opaque": false,
+      "regions": []
+    },
+    "external-92a20e1f5adb18c8323e2ff9": {
+      "kind": "external",
+      "opaque": false,
+      "regions": []
+    },
+    "source-0fbab48671d8c3f0a412c396": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-11156b14c97c8bfd7bf65c2a": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-16870af0ecb7ac6960617f4e": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-268c40b0643033fd7216cade": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-26984d15d59230d9c0f0e67d": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-42ef0b2f25f3f2c22114763f": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": [
+        {
+          "kind": "user_owned",
+          "name": "output_conditions",
+          "sha256": "b026e8814f5432752c27fca08cddce1fc3eacb6cde92880be1c36d9886df6d6e"
+        }
+      ]
+    },
+    "source-48a199f65ebef9f0406c827a": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": [
+        {
+          "kind": "user_owned",
+          "name": "protocol0",
+          "sha256": "862f5071c2365aab986ceeda649c19d59feab0c9e3d4c81de4416c6c5dd8bf07"
+        }
+      ]
+    },
+    "source-4a8bc83c4aee6e5b2d8903f7": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-5e43700531fd746e9dcc1749": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-6d9ab6b9d26406a7a4347657": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": [
+        {
+          "kind": "user_owned",
+          "name": "constraints",
+          "sha256": "113ef56fea55def65158f7862c1ee06e5fdfada6b39cb94993c4a6cabd9726aa"
+        },
+        {
+          "kind": "user_owned",
+          "name": "randomize",
+          "sha256": "bb7c74be5d370007ef979e403d7e9ecd21c209284e45e008357df2a1eff03c50"
+        }
+      ]
+    },
+    "source-764734ffd3fe4265faa50829": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-865ffa7a330ffa4b79492fa6": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-8af1ebfbcfe100d243e10163": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-9b6c4788fa63873c3bc27778": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": [
+        {
+          "kind": "user_owned",
+          "name": "assertions",
+          "sha256": "41a38a92e1b2bf8da733d69cd351b0d99ec044084f0783e4324322f0b62f49af"
+        }
+      ]
+    },
+    "source-b5fb8edba2954bbb4f51cc9c": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-be0ea131ce27cffa38569740": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-c102c22dad2e9ab389f50e84": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": [
+        {
+          "kind": "user_owned",
+          "name": "required_fields",
+          "sha256": "dcfff14303703911e6d1c344ce14b4118f9bff4ff5eefe6822007aa200bc9751"
+        }
+      ]
+    },
+    "source-d397f6cb43b44965b34da8fc": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-d4c6d104647aed270e6f893c": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-d89508d116af1cc60d5abc47": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    },
+    "source-d8b4738e6435dad28ff7a034": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": [
+        {
+          "kind": "user_owned",
+          "name": "rm0",
+          "sha256": "4e4953b8b0f68085c6b5647398e0370783806c1703519bed41b3ece536602ba7"
+        },
+        {
+          "kind": "user_owned",
+          "name": "rm1",
+          "sha256": "413c55a8b0b30fd32a86ff72285a297c9c8912ce8e70662d3ab8dd80ed7fb862"
+        }
+      ]
+    },
+    "source-fad476041e5624342e824c68": {
+      "kind": "managed",
+      "opaque": false,
+      "regions": []
+    }
+  },
+  "parameter_sets": [
+    {
+      "id": "parameters-b8528c10acc14c3967014229",
+      "name": "default",
+      "values": {}
+    }
+  ],
+  "parameters": {
+    "W": {
+      "declaration": "parameter W = 16",
+      "kind": "parameter"
+    }
+  },
+  "ports": [
+    {
+      "declaration": "input logic clk",
+      "direction": "input",
+      "id": "port-611435f64915884bf840fd09",
+      "name": "clk",
+      "width": {
+        "bits": 1,
+        "expression": "input logic clk",
+        "state": "RESOLVED"
+      }
+    },
+    {
+      "declaration": "input logic rst_n",
+      "direction": "input",
+      "id": "port-2b97074b07a38ff104c4cc9e",
+      "name": "rst_n",
+      "width": {
+        "bits": 1,
+        "expression": "input logic rst_n",
+        "state": "RESOLVED"
+      }
+    },
+    {
+      "declaration": "input logic in_valid",
+      "direction": "input",
+      "id": "port-57827fff3306ccce5caf0cdd",
+      "name": "in_valid",
+      "width": {
+        "bits": 1,
+        "expression": "input logic in_valid",
+        "state": "RESOLVED"
+      }
+    },
+    {
+      "declaration": "input logic [W-1:0] din",
+      "direction": "input",
+      "id": "port-9949c487bd3843d489830a9d",
+      "name": "din",
+      "width": {
+        "bits": 16,
+        "expression": "input logic [W-1:0] din",
+        "state": "SYMBOLIC"
+      }
+    },
+    {
+      "declaration": "output logic [W-1:0] dout",
+      "direction": "output",
+      "id": "port-7da55955020d20e092089d54",
+      "name": "dout",
+      "width": {
+        "bits": 16,
+        "expression": "output logic [W-1:0] dout",
+        "state": "SYMBOLIC"
+      }
+    }
+  ],
+  "project_id": "a4c288cd94dd427d4820a5b7a8885f8a",
+  "resets": [
+    {
+      "id": "reset-2e22105ba23c28561dcf8066",
+      "name": "rst_n",
+      "polarity": "low",
+      "port_id": "port-2b97074b07a38ff104c4cc9e",
+      "virtual": false
+    }
+  ],
+  "scenarios": [],
+  "schema": "svut.project.v1",
+  "schema_minor": 0,
+  "sources": [
+    {
+      "id": "external-0b51c186f1b211afb96a36c1",
+      "kind": "rtl",
+      "path": "/tmp/qt_temp-Zyxlbi/rtl/increment.sv",
+      "sha256": "7c08f2dc859fbef154a4007ec9c53d8b0c3941a6a5e675b0b29115a99bb15117"
+    },
+    {
+      "id": "external-92a20e1f5adb18c8323e2ff9",
+      "kind": "header",
+      "path": "/tmp/qt_temp-Zyxlbi/rtl/deep/step.svh",
+      "sha256": "6497fe2e97a4ace42144acf0242b892457812168dd7b2ddc1ccf56297575bbc9"
+    },
+    {
+      "id": "external-3cab95ffa07310b9e23e74c3",
+      "kind": "header",
+      "path": "/tmp/qt_temp-Zyxlbi/rtl/defs.svh",
+      "sha256": "02180586895e6723e3125e05a32ec748698513e957bf8d7d9abf7b8777ba4b82"
+    },
+    {
+      "id": "source-be0ea131ce27cffa38569740",
+      "kind": "project_file",
+      "path": "rtl/rtl.f",
+      "sha256": "f13257f1902986d6f5e5c2200ec9eddaecf0d2fc40c500119dd06d3d3ae31f16"
+    },
+    {
+      "id": "source-11156b14c97c8bfd7bf65c2a",
+      "kind": "project_file",
+      "path": "sim/Makefile",
+      "sha256": "3b56a499449048aa70f190e4714e690f03f2a4f1828557a9db09127824d6c0ef"
+    },
+    {
+      "id": "source-5e43700531fd746e9dcc1749",
+      "kind": "project_file",
+      "path": "tb/env/dut_cov.sv",
+      "sha256": "1c3644dd5e55eb1ca1cbe571c5f64d843e527e2e49e62393ee3530485701cd09"
+    },
+    {
+      "id": "source-4a8bc83c4aee6e5b2d8903f7",
+      "kind": "project_file",
+      "path": "tb/env/dut_driver.sv",
+      "sha256": "e371fad1db43f72cd5ee6122d7ad423a1dd0266fed3ef538ebbef95ba2f1e02c"
+    },
+    {
+      "id": "source-d4c6d104647aed270e6f893c",
+      "kind": "project_file",
+      "path": "tb/env/dut_env.sv",
+      "sha256": "d68c8c1aff66583a568dc7747ffcad2ef2a688335d0f29004f1fbf38aa89148a"
+    },
+    {
+      "id": "source-b5fb8edba2954bbb4f51cc9c",
+      "kind": "project_file",
+      "path": "tb/env/dut_if.sv",
+      "sha256": "e3493cbcd067db65a5610af61e751c44dfa8b534424f05bf268172b28992f1e1"
+    },
+    {
+      "id": "source-865ffa7a330ffa4b79492fa6",
+      "kind": "project_file",
+      "path": "tb/env/dut_logger.sv",
+      "sha256": "e6b62b0e19f045ea2e6e8e38a72ce2d60cdb0ee5e41100e633058fc13d20f0c5"
+    },
+    {
+      "id": "source-42ef0b2f25f3f2c22114763f",
+      "kind": "project_file",
+      "path": "tb/env/dut_monitor.sv",
+      "sha256": "d72da3a8c6e9db91d7d352d4870423223ec2bc7a7109f3666f62114c3ca3bee3"
+    },
+    {
+      "id": "source-764734ffd3fe4265faa50829",
+      "kind": "project_file",
+      "path": "tb/env/dut_pkg.sv",
+      "sha256": "c5caf67a20d701d8b2fd28d203b58f6805a35b0f6405c13a88231831979e98ed"
+    },
+    {
+      "id": "source-48a199f65ebef9f0406c827a",
+      "kind": "project_file",
+      "path": "tb/env/dut_protocol.sv",
+      "sha256": "df0bc075dfffca5d4bdf822cc6621a52fcccec469c281185a2d9b3104e64b1f6"
+    },
+    {
+      "id": "source-d8b4738e6435dad28ff7a034",
+      "kind": "project_file",
+      "path": "tb/env/dut_rm.sv",
+      "sha256": "57039664a95959cc4e4968c3f42f0e6f13da65c93e292e097e54d3a83ab8661a"
+    },
+    {
+      "id": "source-c102c22dad2e9ab389f50e84",
+      "kind": "project_file",
+      "path": "tb/env/dut_scb.sv",
+      "sha256": "29e0ae2cf7936163c057b28729f9d195fb291be3db4e8fa3b850fa03a96974da"
+    },
+    {
+      "id": "source-d89508d116af1cc60d5abc47",
+      "kind": "project_file",
+      "path": "tb/env/dut_scenario.svh",
+      "sha256": "96aa6c00de9aca96badfbffb4cdcac9a9c68ca795750d1f4d73dbdbb9f1b83bb"
+    },
+    {
+      "id": "source-fad476041e5624342e824c68",
+      "kind": "project_file",
+      "path": "tb/env/dut_stim_lib.sv",
+      "sha256": "5cc0d65981415c7020f751aefd094ab133be440cdbe54bd26119048d1c70af4e"
+    },
+    {
+      "id": "source-6d9ab6b9d26406a7a4347657",
+      "kind": "project_file",
+      "path": "tb/env/dut_txn.sv",
+      "sha256": "39dbf2e169a8faa1dace49cc329b2dedd919790485a31d53c51f18eea88e16b1"
+    },
+    {
+      "id": "source-9b6c4788fa63873c3bc27778",
+      "kind": "project_file",
+      "path": "tb/sva/dut_sva.sv",
+      "sha256": "ae6edcabea78728db8d272d77c614d50947482600973c00b661b6ee0156b05fa"
+    },
+    {
+      "id": "source-d397f6cb43b44965b34da8fc",
+      "kind": "project_file",
+      "path": "tb/sva/dut_sva_bind.sv",
+      "sha256": "40ae87473ef2e3e6cac0f1956ae957644c5fd9e23c0d54724729fd7ffeb6eef0"
+    },
+    {
+      "id": "source-26984d15d59230d9c0f0e67d",
+      "kind": "project_file",
+      "path": "tb/tb.f",
+      "sha256": "7326f09571fcf29dd842762574d7a7f833c285d045ac3db85a6b89433a2f1fef"
+    },
+    {
+      "id": "source-0fbab48671d8c3f0a412c396",
+      "kind": "project_file",
+      "path": "tb/tb_top.sv",
+      "sha256": "fdd338313f04a9cb664d5f0ad20b8ff7db8043148df27640f7de63b575fbcdb1"
+    },
+    {
+      "id": "source-268c40b0643033fd7216cade",
+      "kind": "project_file",
+      "path": "tb/tests/base_test.sv",
+      "sha256": "1857edb0ecb6e9c44d094492278e9f94a485c118f569c267915117263a37def2"
+    },
+    {
+      "id": "source-16870af0ecb7ac6960617f4e",
+      "kind": "project_file",
+      "path": "tb/tests/dut_test_mgr.sv",
+      "sha256": "eb5ada54affcf9ea412745f1bd4e3065b4e009129538b2708f9329a132036cd6"
+    },
+    {
+      "id": "source-8af1ebfbcfe100d243e10163",
+      "kind": "project_file",
+      "path": "tb/tests/tc_sanity.sv",
+      "sha256": "4ceae255a090bacade4c4555bcc3a751bebb2f4d4876635f72695cd0c53c4c06"
+    }
+  ]
+}

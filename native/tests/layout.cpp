@@ -1,3 +1,4 @@
+#include "ux03_visible_paths.hpp"
 #include "ux02_visible_routes.hpp"
 // Run on a real screen or Xvfb with QT_SCALE_FACTOR and optional SVUT_CAPTURE_DIR.
 #include "gui/window.hpp"
@@ -186,7 +187,7 @@ int main(int argc,char** argv) {
     CHECK(ux02_routes::nav(w,svut::desktop::Regression,3));
     auto runPage=w.findChild<QWidget*>("runPage");
     CHECK(runPage && runPage->isVisible() && !app.activeModalWidget());
-    runPage->findChild<QComboBox*>("target")->setCurrentText("regress");
+    CHECK(ux03_routes::runMode(runPage,"regress"));
     capture(&w,"simulation");
     if (!measure) {
         const auto savedSize=w.size();

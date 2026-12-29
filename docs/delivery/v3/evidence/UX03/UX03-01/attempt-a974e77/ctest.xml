@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Linux-c++"
+	tests="11"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="{HOST}"
+	time="113"
+	timestamp="2026-12-30T02:53:45"
+	>
+	<testcase name="studio_layout" classname="studio_layout" time="2.63389" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>[INFO] Written: 23 files
+========================================================================
+[INFO] Successfully generated pure-SV UT environment for 'increment'
+[INFO] Output directory : {TMP}/qt_temp-pOiaQm/验证 工程
+[INFO] Clock signal     : clk (in_dut=True)
+[INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+[INFO] Parsed summary   : 1 param(s), 5 port(s), 22 file(s) generated.
+------------------------------------------------------------------------
+[MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+  - tb/env/dut_protocol.sv:27 -&gt; [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+  - tb/env/dut_protocol.sv:44 -&gt; [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+  - tb/env/dut_protocol.sv:67 -&gt; [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 &amp;&amp; 追加（如 &amp;&amp; (vif.mon_cb.valid_i === 1'b1...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="project_tools" classname="project_tools" time="2.10833" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+</system-out>
+	</testcase>
+	<testcase name="ux01_action_contract" classname="ux01_action_contract" time="56.1202" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>{"detail":"real generated CLI process count before=0 after=1","id":"fixture","phase":"process-observer"}
+{"detail":"real generated CLI process count before=1 after=2","id":"fixture","phase":"process-observer"}
+{"detail":"real generated CLI process count before=2 after=3","id":"fixture","phase":"process-observer"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"old,new,path exact rank 1; enabled=0; 尚未打开适用工程; 通过文件菜单或工程概览打开工程，再选择相应对象。","id":"run.open","phase":"no-project"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"detail":"no-project tree entries=95 unchanged; wrapped launch attempts before=3 after=3; no route change","id":"run.open","phase":"disabled-zero-effect"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="ux02_navigation_contract" classname="ux02_navigation_contract" time="10.0164" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>{"detail":"工程 | 用例与检查 | 运行 | 结果; 9 pages/10 distinct leaves; no old stage-button objects; run/coverage distinct","phase":"topology"}
+{"detail":"UX02-F1-four-zones","phase":"actual-screenshot"}
+actual invalid shortcut 1 true "" 2 2
+actual invalid mouse nav 1 true "" 2 2
+{"detail":"invalid empty name preserved on Ctrl+3 and actual mouse navigation; Esc cancels without business file/launch/undo changes","phase":"invalid-active-edit"}
+{"detail":"Ctrl+3 while actual F2 editor active: original record preserved, exactly one undo entry","phase":"cell-edit"}
+{"detail":"UX02-F1-retained-cell","phase":"actual-screenshot"}
+{"detail":"UX02-F1-coverage","phase":"actual-screenshot"}
+{"detail":"Ctrl+1 -&gt; page 5 stage 0","phase":"old-shortcut"}
+{"detail":"Ctrl+2 -&gt; page 1 stage 1","phase":"old-shortcut"}
+{"detail":"Ctrl+3 -&gt; page 2 stage 2","phase":"old-shortcut"}
+{"detail":"Ctrl+4 -&gt; page 4 stage 3","phase":"old-shortcut"}
+{"detail":"Ctrl+5 -&gt; page 7 stage 4","phase":"old-shortcut"}
+{"detail":"Ctrl+6 -&gt;...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="ux03_overview_contract" classname="ux03_overview_contract" time="14.3642" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewCreate","text":"导入 RTL"},{"actual_hit":true,"enabled":true,"id":"overviewOpen","text":"打开已有工程"},{"actual_hit":true,"enabled":true,"id":"overviewExamples","text":"体验示例"}],"hud":["工程 未打开","来源 未选择","后端 未选择 · 工具未核验","执行 未采集","审计 未采集","资格 未采集","版本 未核验","未选择验证工程。"],"launch_attempts":8,"phase":"state-budget","primary":"导入 RTL","state":"empty"}
+{"id":"UX03-empty","phase":"actual-screenshot"}
+{"phase":"entry-budget-pass","primaryCount":1,"secondaryCount":2,"state":"empty"}
+{"id":"UX03-empty-examples","phase":"actual-screenshot"}
+{"busy":false,"buttons":[{"actual_hit":true,"enabled":true,"id":"overviewCreate","text":"导入 RTL"},{"actual_hit":true,"enabled":true,"id":"overviewOpen","text":"打开已有工程"},{"actual_hit":true,"enabled":true,"id":"overviewExamples","text":"体验示例"}],"hud":["工程 未打开","来源...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="run_primary_budget" classname="run_primary_budget" time="2.47663" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>[INFO] Written: 23 files
+========================================================================
+[INFO] Successfully generated pure-SV UT environment for 'increment'
+[INFO] Output directory : {TMP}/qt_temp-kZwAfN/project
+[INFO] Clock signal     : clk (in_dut=True)
+[INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+[INFO] Parsed summary   : 1 param(s), 5 port(s), 22 file(s) generated.
+------------------------------------------------------------------------
+[MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+  - tb/env/dut_protocol.sv:27 -&gt; [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+  - tb/env/dut_protocol.sv:44 -&gt; [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+  - tb/env/dut_protocol.sv:67 -&gt; [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 &amp;&amp; 追加（如 &amp;&amp; (vif.mon_cb.valid_i === 1'b1)）
+ ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="hot_reverify" classname="hot_reverify" time="4.98121" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>{
+  "assertions": [
+    {
+      "activation": "UT_ENABLE_SVA",
+      "clock_id": "clock-e872b753a89b43bc17b15a4b",
+      "derived": true,
+      "id": "assertion-b43130a0938262c3ac334954",
+      "kind": "output_known",
+      "opaque": false,
+      "port_id": "port-759b27203f8435135e123101",
+      "reset_id": "reset-92a2a60faf1ec3bd25e50493",
+      "source_id": "source-d1d61b5d888fd3694539502b"
+    }
+  ],
+  "backends": [],
+  "channels": [
+    {
+      "clock_id": "clock-e872b753a89b43bc17b15a4b",
+      "id": "channel-21cdfbe2fbeaa9c6ee7882f5",
+      "input_condition": "",
+      "instruction_ids": [],
+      "mode": "fixed_latency",
+      "opaque": false,
+      "output_predicate": {
+        "kind": "auto_output_window",
+        "opaque": false
+      },
+      "reset_id": "reset-92a2a60faf1ec3bd25e50493",
+      "source_id": "source-bf0614ba9631878d29e23436"
+    }
+  ],
+  "clock_domains": [
+    {
+      "edge": "posedge",
+      "id": "clock-e872b753a89b43bc17b15a4b",
+      "name": "clk",
+      "port_id": "port-67f78e61...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="hot_diagnostic_cap" classname="hot_diagnostic_cap" time="1.62798" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>{
+  "assertions": [
+    {
+      "activation": "UT_ENABLE_SVA",
+      "clock_id": "clock-4d190c52ed907efbbe5100ed",
+      "derived": true,
+      "id": "assertion-eb777a8773276df7ffe1b21e",
+      "kind": "output_known",
+      "opaque": false,
+      "port_id": "port-e66cd4fa67a8f516219a7c91",
+      "reset_id": "reset-7baf6096e9e3a96e8c305a72",
+      "source_id": "source-9ab07feb6a0f85412806bc53"
+    }
+  ],
+  "backends": [],
+  "channels": [
+    {
+      "clock_id": "clock-4d190c52ed907efbbe5100ed",
+      "id": "channel-de925668c3237a5d53ead055",
+      "input_condition": "",
+      "instruction_ids": [],
+      "mode": "fixed_latency",
+      "opaque": false,
+      "output_predicate": {
+        "kind": "auto_output_window",
+        "opaque": false
+      },
+      "reset_id": "reset-7baf6096e9e3a96e8c305a72",
+      "source_id": "source-c51add0a96a6ad2c23099354"
+    }
+  ],
+  "clock_domains": [
+    {
+      "edge": "posedge",
+      "id": "clock-4d190c52ed907efbbe5100ed",
+      "name": "clk",
+      "port_id": "port-825f4f0c...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="blueprint_early_ui" classname="blueprint_early_ui" time="13.633" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>U05 example entry and return are actual navigation, no project generated
+UX03 blueprint discard "cancelled" "reports/run-1/result.json" real record QJsonValue(string, "smoke_pass")
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 0 QRect(0,0 532x25) QPoint(314,352) QWidget
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x25) QPoint(672,352) QWidget
+U05 actual mounted Overview three mouse actions "alu-pipeline" normal ms 257
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 0 QRect(0,0 532x25) QPoint(314,352) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,25 298x25) QPoint(672,377) QWidget
+U05 actua...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="desktop" classname="desktop" time="5.95714" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>[INFO] Written: 23 files
+========================================================================
+[INFO] Successfully generated pure-SV UT environment for 'increment'
+[INFO] Output directory : {TMP}/desktop_test-LdNiuH/工程 demo
+[INFO] Clock signal     : clk (in_dut=True)
+[INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+[INFO] Parsed summary   : 1 param(s), 5 port(s), 22 file(s) generated.
+------------------------------------------------------------------------
+[MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+  - tb/env/dut_protocol.sv:27 -&gt; [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+  - tb/env/dut_protocol.sv:44 -&gt; [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+  - tb/env/dut_protocol.sv:67 -&gt; [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 &amp;&amp; 追加（如 &amp;&amp; (vif.mon_cb.valid_i === 1...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_inventory_contract" classname="test_inventory_contract" time="0.0180982" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>test_inventory_contract: 208 registered, 1 omitted with reasons, 5 coverage-mode entries; 0 unexplained gaps across 203 CMake tests
+</system-out>
+	</testcase>
+</testsuite>

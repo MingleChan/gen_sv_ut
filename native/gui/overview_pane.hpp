@@ -44,16 +44,17 @@ public:
 };
 
 class OverviewPane final : public QScrollArea {
-    QWidget *empty,*body;
+    QWidget *empty,*body,*startCard,*exampleFlow;
+    bool exampleMode=false,exampleBusy=false;
     WorkspaceSplit* lower;
-    QVBoxLayout* recentRows;
+    QVBoxLayout *homeLayout=nullptr,*bannerCaptions=nullptr;
+    bool wasLoaded=true;
     QFrame* banner;
     QLabel *leadTitle,*leadDetail,*bannerMark;
-    QPushButton *primary,*recent,*openHistory;
+    QPushButton *primary,*openHistory,*secondary,*backToStart;
     std::array<QLabel*,4> metrics{},metricMeta{},configStates{},configBadges{};
     std::array<QLabel*,4> projectValues{};
     QLabel *projectFile,*projectWarning;
-    std::array<QPushButton*,4> steps{};
     static QFrame* card(const QString& id="studioCard") {
         auto out=new QFrame;
         out->setObjectName(id);
@@ -61,12 +62,12 @@ class OverviewPane final : public QScrollArea {
     }
 public:
     struct Data {
-        QString title,note,action,failureStatus,projectFile,projectWarning;
+        QString state,title,note,action,secondaryAction,projectFile,projectWarning,risk;
         std::array<QString,4> counts,countDetails,states,badges;
         std::array<QString,4> project;
-        bool loaded=false,failed=false,history=false;
+        bool loaded=false,failed=false,history=false,primaryEnabled=true,startEnabled=true;
     };
-    QPushButton *openButton,*createButton;
+    QPushButton *openButton,*createButton,*examplesButton;
     OverviewPane() {
         setObjectName("overviewPane");
         setWidgetResizable(true);
@@ -78,44 +79,49 @@ public:
         setWidget(content);
         empty=new QWidget;
         empty->setObjectName("welcome");
-        auto home=new QVBoxLayout(empty);
+        auto home=homeLayout=new QVBoxLayout(empty);
         home->setContentsMargins(0,0,0,0);
         home->setSpacing(16);
-        auto hero=card();
+        auto hero=startCard=card();
         auto strip=new QHBoxLayout(hero);
         strip->setContentsMargins(28,26,28,26);
         auto layout=new QVBoxLayout;
         layout->setSpacing(10);
         layout->addWidget(studioLabel("welcomeTitle","开始验证"));
-        auto hint=studioLabel("studioMuted","选择已有的 UT 工程目录，或从 SystemVerilog 文件创建工程。");
+        auto hint=studioLabel("studioMuted","导入你的 RTL，打开已有工程，或用经典示例体验独立检查。");
         hint->setWordWrap(true);
         layout->addWidget(hint);
         layout->addSpacing(10);
         auto start=new QHBoxLayout;
-        openButton=new QPushButton("打开工程…");
+        openButton=new QPushButton("打开已有工程");
         openButton->setObjectName("overviewOpen");
-        createButton=new QPushButton("从 DUT 新建…");
+        createButton=new QPushButton("导入 RTL");
         createButton->setObjectName("overviewCreate");
+        createButton->setProperty("taskPrimary",true);
+        examplesButton=new QPushButton("体验示例");
+        examplesButton->setObjectName("overviewExamples");
+        examplesButton->setToolTip("选择经典模块 · 生成、预览、首跑 · L1 非正式签核");
         openButton->setToolTip("选择 UT 工程目录   Ctrl+O");
         createButton->setToolTip("选择顶层 RTL   Ctrl+N");
-        start->addWidget(openButton);
         start->addWidget(createButton);
+        start->addWidget(openButton);
+        start->addWidget(examplesButton);
         start->addStretch();
         layout->addLayout(start);
         strip->addLayout(layout,3);
         strip->addWidget(new TimingMark,2);
         home->addWidget(hero);
-        auto recentCard=card();
-        recentRows=new QVBoxLayout(recentCard);
-        recentRows->setContentsMargins(22,16,22,18);
-        recentRows->setSpacing(4);
-        auto head=new QHBoxLayout;
-        head->addWidget(studioLabel("cardTitle","最近工程"),1);
-        recent=new QPushButton("全部工程");
-        recent->setObjectName("overviewRecent");
-        head->addWidget(recent);
-        recentRows->addLayout(head);
-        home->addWidget(recentCard);
+        exampleFlow=new QWidget;
+        exampleFlow->setObjectName("overviewExampleFlow");
+        auto exampleLayout=new QVBoxLayout(exampleFlow);
+        exampleLayout->setContentsMargins(0,0,0,0);
+        backToStart=new QPushButton("← 返回起步选择");
+        backToStart->setObjectName("overviewBackToStart");
+        backToStart->setAutoDefault(false);
+        connect(backToStart,&QPushButton::clicked,this,[this]{setExampleMode(false);});
+        exampleLayout->addWidget(backToStart,0,Qt::AlignLeft);
+        home->addWidget(exampleFlow);
+        exampleFlow->hide();
         home->addStretch();
         vertical->addWidget(empty);
 
@@ -130,16 +136,27 @@ public:
         bannerMark=studioLabel("overviewBannerMark"); bannerMark->setAlignment(Qt::AlignCenter);
         bannerMark->setFixedSize(32,32);
         bannerLine->addWidget(bannerMark);
-        auto captions=new QVBoxLayout; captions->setSpacing(5);
+        auto captions=bannerCaptions=new QVBoxLayout; captions->setSpacing(5);
         leadTitle=studioLabel("cardTitle");
+        leadTitle->setObjectName("overviewState");
         leadDetail=studioLabel("studioMuted"); leadDetail->setWordWrap(true);
+        leadDetail->setObjectName("overviewRisk");
+        leadDetail->setTextFormat(Qt::PlainText);
+        leadDetail->setTextInteractionFlags(Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard);
         captions->addWidget(leadTitle); captions->addWidget(leadDetail);
         bannerLine->addLayout(captions,1);
-        openHistory=new QPushButton("查看回归历史"); openHistory->setObjectName("overviewHistory");
-        bannerLine->addWidget(openHistory);
+        // At narrow widths the state text stays above the actions, so long
+        // risk/identity text never forces either action off-screen.
+        auto actionRow=new QHBoxLayout;
+        actionRow->setSpacing(8);
+        openHistory=new QPushButton("查看原始历史"); openHistory->setObjectName("overviewHistory");
+        secondary=new QPushButton;secondary->setObjectName("overviewSecondary");
         primary=new QPushButton;
         primary->setObjectName("overviewPrimary");
-        bannerLine->addWidget(primary);
+        primary->setProperty("taskPrimary",true);
+        actionRow->addStretch(1);
+        actionRow->addWidget(openHistory);actionRow->addWidget(secondary);actionRow->addWidget(primary);
+        captions->addLayout(actionRow);
         rows->addWidget(banner);
 
         auto totals=card();
@@ -173,26 +190,22 @@ public:
         h->addWidget(studioLabel("studioMuted","核对磁盘与工作区配置"));
         left->addWidget(heading);
         const QStringList list{"DUT 端口","指令与采样","随机激励","测试用例"};
-        const QStringList actions{"检查端口","查看条件","编辑激励","选择用例"};
-        const QStringList titles{"任务","当前配置","状态","操作"};
+        const QStringList titles{"任务","当前配置","状态"};
         for (int row=-1;row<4;++row) {
             auto band=new QFrame;
             band->setObjectName(row<0?"overviewTableHeader":row<3?"studioPropertyRow":"overviewTableLast");
             band->setFixedHeight(row<0?37:45);
             auto grid=new QGridLayout(band); grid->setHorizontalSpacing(8);
             grid->setContentsMargins(13,0,13,0);
-            grid->setColumnStretch(0,21);grid->setColumnStretch(1,46);
-            grid->setColumnStretch(2,22);grid->setColumnStretch(3,14);
-            if(row<0) for(int i=0;i<4;++i) grid->addWidget(studioLabel("studioMuted",titles.at(i)),0,i);
+            grid->setColumnStretch(0,25);grid->setColumnStretch(1,51);
+            grid->setColumnStretch(2,24);
+            if(row<0) for(int i=0;i<3;++i) grid->addWidget(studioLabel("studioMuted",titles.at(i)),0,i);
             else {
                 grid->addWidget(studioLabel("overviewTask",list.at(row)),0,0);
                 configStates[row]=studioLabel("overviewConfigState");
                 configStates[row]->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
                 grid->addWidget(configStates[row],0,1);
                 configBadges[row]=studioLabel("overviewBadge"); grid->addWidget(configBadges[row],0,2,Qt::AlignLeft|Qt::AlignVCenter);
-                steps[row]=new QPushButton(actions.at(row));
-                steps[row]->setObjectName(QString("overviewStep%1").arg(row)); steps[row]->setProperty("studioLink",true);
-                grid->addWidget(steps[row],0,3,Qt::AlignLeft|Qt::AlignVCenter);
             }
             left->addWidget(band);
         }
@@ -234,12 +247,21 @@ public:
         rows->addWidget(lower,1);
         vertical->addWidget(body,1);
     }
-    QPushButton* step(int i) const {return steps[i];}
-    // Keep the three-step example workflow in the empty project surface.
-    // Opening the generated project is a separate explicit action.
+    // Example workflow is a separate active task, not a wall of disabled
+    // Generate/Preview/Run/Open buttons on the default start screen.
     void mountBlueprint(QWidget* panel) {
-        if(!panel)return;
-        if(auto* home=qobject_cast<QVBoxLayout*>(empty->layout()))home->insertWidget(1,panel);
+        if(panel&&exampleFlow->layout())exampleFlow->layout()->addWidget(panel);
+    }
+    void setExampleMode(bool on){
+        if(exampleBusy&&!on)return;
+        exampleMode=on;
+        startCard->setVisible(!on);
+        exampleFlow->setVisible(on);
+        setProperty("exampleMode",on);
+    }
+    bool exampleOpen()const{return exampleMode;}
+    void setExampleBusy(bool active){
+        exampleBusy=active;backToStart->setEnabled(!active);
     }
     void mountValidationTools(QWidget* panel) {
         if(!panel)return;
@@ -259,50 +281,27 @@ public:
     }
     QPushButton* primaryAction() const {return primary;}
     QPushButton* historyAction() const {return openHistory;}
-    void setRecentMenu(QMenu* menu,QStringList paths,const std::function<void(QString)>& launch) {
-        recent->setMenu(menu);
-        paths.removeAll(QString{});
-        paths.removeDuplicates();
-        recent->setVisible(paths.size()>5);
-        if (paths.isEmpty()) {
-            auto note=studioLabel("studioMuted","还没有打开过工程。最近使用的目录会显示在这里。");
-            note->setWordWrap(true);
-            note->setContentsMargins(0,14,0,6);
-            recentRows->addWidget(note);
-        }
-        // No synchronous stat() calls on potentially disconnected network mounts.
-        for (const auto& path:paths.mid(0,5)) {
-            auto row=new QFrame;
-            row->setObjectName("studioPropertyRow");
-            auto line=new QHBoxLayout(row);
-            line->setContentsMargins(0,7,0,7);
-            auto name=QDir(path).dirName();
-            if (name.isEmpty()) name=path;
-            auto button=new QPushButton(name.replace("&","&&"));
-            button->setObjectName("recentProject");
-            button->setProperty("studioLink",true);
-            button->setMaximumWidth(220);
-            button->setToolTip(path);
-            connect(button,&QPushButton::clicked,this,[path,launch]{launch(path);});
-            line->addWidget(button);
-            auto location=studioLabel("studioMuted",QDir::toNativeSeparators(path));
-            location->setToolTip(path);
-            location->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-            location->setTextInteractionFlags(Qt::TextSelectableByMouse);
-            line->addWidget(location,1);
-            auto enter=new QPushButton("打开");
-            enter->setAccessibleName("打开 "+path);
-            connect(enter,&QPushButton::clicked,button,&QPushButton::click);
-            line->addWidget(enter);
-            recentRows->addWidget(row);
-        }
-    }
+    QPushButton* secondaryAction() const {return secondary;}
     void compact(bool narrow) {
         lower->configure("overview/cards",narrow?Qt::Vertical:Qt::Horizontal,narrow,narrow?5400:6500);
     }
     void updateSession(const Data& d) {
+        if(d.loaded&&exampleMode)setExampleMode(false);
+        if(wasLoaded!=d.loaded){
+            // This is the same accessible risk label on both forms. It is
+            // moved, not cloned into a second status that can disagree.
+            if(d.loaded)bannerCaptions->insertWidget(1,leadDetail);
+            else homeLayout->insertWidget(0,leadDetail);
+            wasLoaded=d.loaded;
+        }
         empty->setVisible(!d.loaded);
         body->setVisible(d.loaded);
+        createButton->setEnabled(d.startEnabled);
+        openButton->setEnabled(d.startEnabled);
+        examplesButton->setEnabled(d.startEnabled);
+        leadDetail->setVisible(d.loaded||!d.startEnabled);
+        setProperty("overviewState",d.state);
+        leadTitle->setProperty("overviewState",d.state);
         const auto visualize=[&](QWidget* w, const char* key, bool value) {
             if (!w->property(key).isValid() || w->property(key).toBool()!=value) {
                 w->setProperty(key,value); w->style()->unpolish(w); w->style()->polish(w);
@@ -310,9 +309,16 @@ public:
         };
         visualize(banner,"failed",d.failed); visualize(bannerMark,"failed",d.failed);
         bannerMark->setText(d.failed?"×":"ⓘ");
-        leadTitle->setText(d.title); leadDetail->setText(d.note); primary->setText(d.action);
+        leadTitle->setText(d.title);
+        leadDetail->setText(d.note+(d.risk.isEmpty()?QString{}:"\n"+d.risk));
+        leadDetail->setToolTip(leadDetail->text().toHtmlEscaped());
+        primary->setText(d.action);
+        primary->setVisible(!d.action.isEmpty());
+        primary->setEnabled(d.primaryEnabled&&!d.action.isEmpty());
+        secondary->setText(d.secondaryAction);
+        secondary->setVisible(!d.secondaryAction.isEmpty());
         openHistory->setEnabled(d.history);
-        openHistory->setVisible(d.history && d.action!="查看历史");
+        openHistory->setVisible(d.history);
         for (int i=0;i<4;++i) {
             metrics[i]->setText(d.counts[i]);
             metricMeta[i]->setText(d.countDetails[i]);

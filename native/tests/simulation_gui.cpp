@@ -1,3 +1,4 @@
+#include "ux03_visible_paths.hpp"
 #include "ux02_visible_routes.hpp"
 #include "gui/run_history.hpp"
 #include "gui/simulation.hpp"
@@ -80,6 +81,7 @@ touch cancellation_failed
     if (!p) { qputenv("PATH",original); qWarning()<<"Run UI check failed at"<<__LINE__; return false; }
     // Dispatch reads the environment for each request, not from a stale PATH.
     auto target=p->findChild<QComboBox*>("target");
+    if(!target){qputenv("PATH",original);return false;}
     auto cases=p->findChild<QLineEdit*>("cases");
     auto seeds=p->findChild<QLineEdit*>("seeds");
     auto jobs=p->findChild<QLineEdit*>("jobs");
@@ -114,7 +116,7 @@ touch cancellation_failed
                   <<"single"<<rSingle<<"reg"<<rReg<<"results"<<rRes<<"out"<<rOut<<"console"<<rConsole;
         return false;
     }
-    target->setCurrentText("regress");
+    if(!ux03_routes::runMode(p,"regress")||window.loading()){qputenv("PATH",original);return false;}
     cases->setText("tc_sanity tc_sanity");
     p->findChild<QPushButton*>("seedRangeTools")->click();
     p->findChild<QLineEdit*>("firstRegressionSeed")->setText("101");
@@ -366,6 +368,7 @@ bool checkNotice(const QString& root,bool draft,bool dirty,bool stale) {
         auto start=panel->findChild<QPushButton*>("start");
         auto target=panel->findChild<QComboBox*>("target");
         auto mode=panel->findChild<QComboBox*>("mode");
+        if(!target||!mode){panel->reject();return;}
         const bool pending=draft || dirty || stale;
         auto verify=[&](QString rule){
             QString text;
@@ -380,13 +383,13 @@ bool checkNotice(const QString& root,bool draft,bool dirty,bool stale) {
                    !ack->isChecked() && start->isEnabled()==!pending;
         };
         ok=verify("原生编译规则");
-        target->setCurrentText("sim");
+        if(!ux03_routes::runMode(panel,"sim")){ok=false;panel->reject();return;}
         ok=ok && verify("原生编译规则") && mode->findText("fast")<0;
         mode->setCurrentText("debug");
         ok=ok && verify("重新编译");
         mode->setCurrentText("coverage");
         ok=ok && verify("重新编译");
-        target->setCurrentText("regress");
+        if(!ux03_routes::runMode(panel,"regress")){ok=false;panel->reject();return;}
         ok=ok && verify("make regress");
         if (pending) {
             ack->click();
@@ -407,6 +410,7 @@ bool exercise(QDialog* panel,const QString& root) {
     const auto state=panel->findChild<QLabel*>("runStatus");
     const auto output=panel->findChild<QPlainTextEdit*>("console");
     const auto target=panel->findChild<QComboBox*>("target");
+    if(!target)return false;
     const auto tc=panel->findChild<QComboBox*>("testcase");
     const auto wait=[&]{return QTest::qWaitFor([&]{return start->isEnabled();},6000);};
     auto ack=panel->findChild<QCheckBox*>("ackDisk");
@@ -419,10 +423,10 @@ bool exercise(QDialog* panel,const QString& root) {
     start->click();
     if (!wait() || !output->toPlainText().contains("tc_unit / 314 / 100 / 中文") ||
         !state->text().contains("完成")) return false;
-    target->setCurrentText("comp");
+    if(!ux03_routes::runMode(panel,"comp"))return false;
     start->click();
     if (!wait() || !state->text().contains("失败")) return false;
-    target->setCurrentText("regress");
+    if(!ux03_routes::runMode(panel,"regress"))return false;
     panel->findChild<QSpinBox*>("jobs")->setValue(3);
     panel->findChild<QLineEdit*>("cases")->setText("tc_a tc_b");
     panel->findChild<QLineEdit*>("seeds")->setText("11 22");
@@ -462,14 +466,14 @@ bool exercise(QDialog* panel,const QString& root) {
     if (!log->toPlainText().contains("未找到") || diag->topLevelItemCount()) return false;
     panel->findChild<QPushButton*>("live")->click();
     if (!output->isVisible()) return false;
-    target->setCurrentText("report");
+    if(!ux03_routes::runMode(panel,"report"))return false;
     QElapsedTimer elapsed;
     elapsed.start();
     start->click();
     if (!wait() || output->blockCount()>5000 || !output->toPlainText().contains("end-of-log") ||
         diag->topLevelItemCount()!=1 || results->topLevelItemCount()!=0) return false;
     qInfo()<<"30000 lines, elapsed ms"<<elapsed.elapsed()<<"blocks"<<output->blockCount();
-    target->setCurrentText("gui");
+    if(!ux03_routes::runMode(panel,"gui"))return false;
     start->click();
     if (!QTest::qWaitFor([&]{return output->toPlainText().contains("running-child");},5000))
         return false;
@@ -582,17 +586,24 @@ gui:
         qWarning()<<"v4 Run UI controls mismatch"; return 1;
     }
     if (auto* targetCombo=panel->findChild<QComboBox*>("target")) {
-        targetCombo->setCurrentText("comp");
-        app.processEvents();
-        bool hasSingleLaunch=false;
-        for (auto* b:panel->findChildren<QPushButton*>())
-            if (b->isVisible() && b->text().contains("启动仿真")) hasSingleLaunch=true;
-        if (quickComp->isVisible() || !hasSingleLaunch) {
-            qWarning()<<"target=comp must hide quickCompile while keeping 启动仿真"; return 1;
+        // The old two-card controls duplicated the start action. In UX03
+        // these are choices only; switching either mode must not spawn make,
+        // and the same actual start changes label to the selected action.
+        const auto launches=[&]{
+            int n=0;
+            for(auto* b:panel->findChildren<QPushButton*>()){
+                if(b->isVisible()&&(b==start||b->text().contains("启动仿真")||b->text().contains("启动回归")||b->text()=="按磁盘版本运行"))++n;
+            }
+            return n;
+        };
+        if(targetCombo->isVisible()||!ux03_routes::runMode(panel,"comp")||targetCombo->currentText()!="comp"||
+           launches()!=1||!start->isVisible()||!start->text().contains("编译")||window.loading()||QFileInfo::exists(a+"/sim/launch-count")){
+            qWarning()<<"only selected compile mode must offer one actual start, zero launches";return 1;
         }
-        targetCombo->setCurrentText("all");
-        app.processEvents();
-        if (!quickComp->isVisible()) { qWarning()<<"target=all must restore quickCompile"; return 1; }
+        if(!ux03_routes::runMode(panel,"all")||targetCombo->currentText()!="all"||launches()!=1
+            ||!start->text().contains("启动仿真")||!quickComp->isVisible()||window.loading()||QFileInfo::exists(a+"/sim/launch-count")){
+            qWarning()<<"switch back to single mode, one launch action, zero processes";return 1;
+        }
     }
     QTest::mouseClick(start,Qt::LeftButton);
     window.openProject(b);

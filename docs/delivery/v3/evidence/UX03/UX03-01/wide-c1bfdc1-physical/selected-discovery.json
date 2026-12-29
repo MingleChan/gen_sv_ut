@@ -1,0 +1,568 @@
+{
+  "backtraceGraph" :
+  {
+    "commands" :
+    [
+      "add_test"
+    ],
+    "files" :
+    [
+      "{SOURCE}/CMakeLists.txt"
+    ],
+    "nodes" :
+    [
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 279,
+        "parent" : 0
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 415,
+        "parent" : 2
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 419,
+        "parent" : 4
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 478,
+        "parent" : 6
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 532,
+        "parent" : 8
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 815,
+        "parent" : 10
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1037,
+        "parent" : 12
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1041,
+        "parent" : 14
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1118,
+        "parent" : 16
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1180,
+        "parent" : 18
+      }
+    ]
+  },
+  "kind" : "ctestInfo",
+  "tests" :
+  [
+    {
+      "backtrace" : 1,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/project_ir_formal.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "--verilator",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/e06-formal.json"
+      ],
+      "name" : "project_ir_formal",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 540.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 3,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/scenario_events_test.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/s05-actual-evidence",
+        "--ui-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/s05-ui-fixture.json"
+      ],
+      "name" : "scenario_events_actual",
+      "properties" :
+      [
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W33S05Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1200.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 5,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/coverage_funnel_actual.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/w42-coverage-evidence",
+        "--ui-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/w42-coverage-ui-fixture.json"
+      ],
+      "name" : "coverage_funnel_actual",
+      "properties" :
+      [
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W42CoverageActual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1200.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 7,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/script_golden_actual.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/f11-actual-evidence",
+        "--retain-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture.json"
+      ],
+      "name" : "script_golden_actual",
+      "properties" :
+      [
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W32F11Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1200.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 9,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/golden_vectors_actual.py",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{SOURCE}",
+        "{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/f08-actual-evidence",
+        "--key-drift-probe",
+        "--retain-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/f08-ui-fixture.json"
+      ],
+      "name" : "golden_vectors_actual",
+      "properties" :
+      [
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W31F08Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1000.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 11,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/script_golden_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{RUNTIME}/python/bin/python3.12",
+        "--f11-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture.json"
+      ],
+      "name" : "script_golden_ui_actual",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "script_golden_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W32F11Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 13,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/validation_tools_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "--s05-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/s05-ui-fixture.json"
+      ],
+      "name" : "validation_tools_ui_actual_s05",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "scenario_events_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W33S05Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 15,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/validation_tools_ui_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "--f08-fixture",
+        "{WORKSPACE}/v3-qa-build-gui/f08-ui-fixture.json"
+      ],
+      "name" : "validation_tools_ui_actual_f08",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "golden_vectors_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W31F08Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 17,
+      "command" :
+      [
+        "{RUNTIME}/python/bin/python3.12",
+        "-B",
+        "{SOURCE}/native/tests/u02_matrix.py",
+        "--probe",
+        "{WORKSPACE}/v3-qa-build-gui/u02_screen_probe",
+        "--studio-test",
+        "{WORKSPACE}/v3-qa-build-gui/u02_responsive_actual_test",
+        "--cli",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "--fixture",
+        "{WORKSPACE}/v3-qa-build-gui/w42-coverage-ui-fixture.json",
+        "--evidence",
+        "{WORKSPACE}/v3-qa-build-gui/u02-matrix-evidence"
+      ],
+      "name" : "u02_matrix_actual",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "coverage_funnel_actual"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W42CoverageActual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1800.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    },
+    {
+      "backtrace" : 19,
+      "command" :
+      [
+        "{WORKSPACE}/v3-qa-build-gui/coverage_workspace_navigation_test",
+        "{WORKSPACE}/v3-qa-build-gui/svut",
+        "{WORKSPACE}/v3-qa-build-gui/w42-coverage-ui-fixture.json"
+      ],
+      "name" : "coverage_workspace_navigation",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "coverage_funnel_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W42CoverageActual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{WORKSPACE}/v3-qa-build-gui"
+        }
+      ]
+    }
+  ],
+  "version" :
+  {
+    "major" : 1,
+    "minor" : 0
+  }
+}

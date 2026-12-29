@@ -1,3 +1,4 @@
+#include "ux03_visible_paths.hpp"
 // U04 actual Window/real run path. Simulator producer is a controlled test
 // fixture; archived E01 audit is obtained from actual Studio QProcess.
 #include "gui/window.hpp"
@@ -164,7 +165,8 @@ printf 'fixture\n' >cov/uvs.cdb/db
         auto target=page?page->findChild<QComboBox*>("target"):nullptr;
         auto start=page?page->findChild<QPushButton*>("start"):nullptr;
         if(!tc||!seed||!target||!start)return false;
-        target->setCurrentText(regression?"regress":"all");tc->setCurrentText("tc_sanity");seed->setText("0031");
+        if(!ux03_routes::runMode(page,regression?"regress":"all"))return false;
+        tc->setCurrentText("tc_sanity");seed->setText("0031");
         if(regression) {
             auto* cases=page->findChild<QLineEdit*>("cases");
             auto* seeds=page->findChild<QLineEdit*>("seeds");
@@ -359,7 +361,7 @@ printf 'fixture\n' >cov/uvs.cdb/db
     auto* compileStart=runPage->findChild<QPushButton*>("start");
     auto* compileStatus=runPage->findChild<QLabel*>("runStatus");
     CHECK(compileTarget&&compileMode&&compileStart&&compileStatus);
-    compileTarget->setCurrentText("comp");compileMode->setCurrentText("coverage");
+    CHECK(ux03_routes::runMode(runPage,"comp"));compileMode->setCurrentText("coverage");
     CHECK(wait([&]{return compileStart->isVisible()&&compileStart->isEnabled();})&&click(compileStart));
     CHECK(wait([&]{return !window.loading()&&compileStart->isEnabled();},15000));
     qunsetenv("HUD_REPLACE_AT_COMPILE");

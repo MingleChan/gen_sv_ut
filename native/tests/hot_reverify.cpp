@@ -1,3 +1,4 @@
+#include "ux03_visible_paths.hpp"
 // E08 real Window, actual native make/cache, controlled UVS adapter uses
 // Icarus to compile the external DUT and checks a real arithmetic result.
 #include "gui/window.hpp"
@@ -119,11 +120,11 @@ chmod +x uvsim
     Window window;const auto bounds=QGuiApplication::primaryScreen()->availableGeometry();
     window.move(bounds.topLeft());window.resize(qMin(1200,bounds.width()-10),qMin(780,bounds.height()-10));
     window.show();window.openProject(project);CHECK(wait([&]{return !window.loading()&&window.project()==project;}));
-    window.selectPage(Regression);QApplication::processEvents();
+    CHECK(ux02_routes::nav(window,Regression,3));
     auto* run=window.findChild<QWidget*>("runPage");
     CHECK(run);
     auto* start=run->findChild<QPushButton*>("start");
-    run->findChild<QComboBox*>("target")->setCurrentText("all");run->findChild<QComboBox*>("testcase")->setCurrentText("tc_sanity");
+    CHECK(ux03_routes::runMode(run,"all"));run->findChild<QComboBox*>("testcase")->setCurrentText("tc_sanity");
     run->findChild<QLineEdit*>("seed")->setText("00041");run->findChild<QLineEdit*>("count")->setText("17");
     CHECK(wait([&]{return start->isVisible()&&start->isEnabled();})&&click(start));
     CHECK(wait([&]{return !window.loading()&&!readRunHistory(project).entries.isEmpty();},15000));
@@ -132,8 +133,26 @@ chmod +x uvsim
     const auto oldPath=proofPath(project,first);const auto oldBytes=read(oldPath);
     CHECK(!oldBytes.isEmpty()&&oldBytes.contains("KIND=DIFF"));
     auto* hot=window.findChild<QWidget*>("hotReverify");CHECK(hot);
-    auto* toggle=window.findChild<QPushButton*>("hotReverifyToggle");
-    if(toggle&&!toggle->isChecked())CHECK(click(toggle));
+    auto* toggle=window.findChild<QPushButton*>("hotReverifyToggle");CHECK(toggle);
+    // UX03 retains one discoverable hot-reverify owner in Result. Do not
+    // click the old hidden Run-area accessory or directly switch pages.
+    CHECK(!toggle->isVisible());
+    auto showHotResult=[&]{
+        if(!ux02_routes::nav(window,History,4)||!toggle->isVisible()||!toggle->isEnabled())return false;
+        if(!toggle->isChecked()&&!click(toggle))return false;
+         auto* nav=window.findChild<QListWidget*>("navigation");
+        auto* board=window.findChild<QWidget*>("runHistory");
+        const bool landed=wait([&]{return nav&&board&&board->isVisible()&&
+            (window.width()>=1050||!nav->isVisible())&&
+            toggle->isVisible()&&toggle->isChecked()&&hot->isVisible();},3000);
+        if(!landed){
+            qWarning()<<"actual hot result route not settled: history visible"<<(board&&board->isVisible())
+                <<"compact navigation visible"<<(nav&&nav->isVisible())<<"page"<<window.currentPage();
+            if(auto dir=qEnvironmentVariable("SVUT_E08_SHOTS");!dir.isEmpty())window.grab().save(dir+"/hot-result-route-red.png");
+        }
+        return landed;
+    };
+    CHECK(showHotResult());
     auto* go=hot->findChild<QPushButton*>("hotReverifyRun");
     auto* before=hot->findChild<QLabel*>("hotBefore");
     auto* after=hot->findChild<QLabel*>("hotAfter");
@@ -167,8 +186,11 @@ chmod +x uvsim
     auto writeReq=req;writeReq.write=true;CHECK(rejects(writeReq));
     CHECK(read(project+"/svut.project.json")==frozenIR&&read(project+"/.ut-state.json")==frozenState);
     timer.restart();CHECK(click(go));
-    CHECK(wait([&]{return !window.loading()&&readRunHistory(project).entries.size()==2&&after->text().contains("COMPLETE");},10000));
-    qInfo()<<"E08 warm real Icarus DUT hot rerun ms"<<timer.elapsed();CHECK(timer.elapsed()<=10000);
+    CHECK(window.currentPage()==Regression&&!toggle->isVisible());
+    CHECK(wait([&]{return !window.loading()&&readRunHistory(project).entries.size()==2;},10000));
+    CHECK(showHotResult());
+    CHECK(wait([&]{return after->isVisible()&&after->text().contains("COMPLETE");},10000));
+    qInfo()<<"E08 warm real Icarus DUT hot rerun and Result return ms"<<timer.elapsed();CHECK(timer.elapsed()<=10000);
     if(!shots.isEmpty())CHECK(window.grab().save(shots+"/hot-comparison.png"));
     const auto child=readRunHistory(project).entries.first();CHECK(child.summary.request.parentRun==first.summary.request.runId);
     CHECK(child.summary.request.seed=="00041"&&child.summary.request.transactions=="17");
@@ -194,10 +216,12 @@ chmod +x uvsim
     // Continuously saving the header while a real compilation is underway
     // never launches a second process or changes the immutable first result.
     CHECK(write(tmp.filePath("delay"),"slow"));
-    CHECK(click(go));CHECK(wait([&]{return window.loading()&&read(tmp.filePath("trace")).count("compile")>=3;},5000));
+    CHECK(click(go));CHECK(window.currentPage()==Regression&&!toggle->isVisible());
+    CHECK(wait([&]{return window.loading()&&read(tmp.filePath("trace")).count("compile")>=3;},5000));
     CHECK(write(head,"`define STEP 16'd3\n"));
     QTest::qWait(75);CHECK(atomic(head,"`define STEP 16'd4\n"));
     CHECK(wait([&]{return !window.loading();},10000));
+    CHECK(showHotResult());
     CHECK(read(tmp.filePath("trace")).count("sim ")<=3&&read(oldPath)==oldBytes);
     const auto raced=readRunHistory(project);
     CHECK(raced.entries.size()<=3);

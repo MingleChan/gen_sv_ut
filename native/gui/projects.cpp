@@ -262,13 +262,13 @@ QString generate(QWidget* parent) {
     scroll->setFrameShape(QFrame::NoFrame);
     auto* body=new QWidget;auto* layout=new QFormLayout(body);
     layout->setContentsMargins(0,0,0,0);scroll->setWidget(body);shell->addWidget(scroll,1);
-    sizeForScreen(setup,660,740);
-    // Re-layout on expand must not collapse to the scroll widget's tiny
-    // default size hint or hide the chooser on ordinary desktop screens.
+    sizeForScreen(setup,660,330);
+    // A small initial task should not separate its three fields from the
+    // confirmation with a page of blank space. Expanded forms can scroll.
     if(auto* screen=setup.screen()){
         const auto available=screen->availableGeometry().size();
         setup.setMinimumSize(qMin(620,qMax(320,available.width()-24)),
-                             qMin(650,qMax(260,available.height()-48)));
+                             qMin(290,qMax(160,available.height()-48)));
     }
     auto source=new QLineEdit(rtl); source->setReadOnly(true);
     source->setObjectName("newProjectSource");
@@ -277,41 +277,94 @@ QString generate(QWidget* parent) {
     module->setObjectName("newProjectModule");
     module->setPlaceholderText("留空自动识别");
     layout->addRow("顶层模块",module);
-    auto canonical=new QCheckBox("统一工程 IR（推荐）");
-    canonical->setObjectName("newProjectCanonical");
-    canonical->setChecked(true);
-    layout->addRow("工程格式",canonical);
-    auto clock=new QLineEdit;clock->setObjectName("newProjectClock");clock->setPlaceholderText("留空自动识别");
-    auto edge=new QComboBox;edge->setObjectName("newProjectEdge");edge->addItems({"posedge","negedge"});
-    auto reset=new QLineEdit;reset->setObjectName("newProjectReset");reset->setPlaceholderText("留空自动识别");
-    auto polarity=new QComboBox;polarity->setObjectName("newProjectPolarity");polarity->addItems({"自动","low","high"});
-    layout->addRow("时钟",clock);layout->addRow("采样沿",edge);
-    layout->addRow("复位",reset);layout->addRow("复位有效电平",polarity);
-    auto* elastic=new ElasticForm;layout->addRow("验证协议",elastic);
-    auto* auxiliary=new AuxiliaryForm;layout->addRow(auxiliary);
-    QFileInfo input(rtl);
+    const QFileInfo input(rtl);
     const bool filelist=input.suffix().compare("f",Qt::CaseInsensitive)==0;
-    if(filelist){canonical->setChecked(true);canonical->setEnabled(false);module->setPlaceholderText("必须指定顶层模块");}
-    QObject::connect(canonical,&QCheckBox::toggled,&setup,[=](bool enabled){
-        clock->setEnabled(enabled);edge->setEnabled(enabled);reset->setEnabled(enabled);polarity->setEnabled(enabled);
-        elastic->canonical(enabled);auxiliary->canonical(enabled);
-    });
+    if(filelist) module->setPlaceholderText("必须指定顶层模块");
     auto path=new QLineEdit(input.absolutePath()+"/ut_"+input.completeBaseName());
     path->setObjectName("newProjectPath");
-    path->setMinimumWidth(390);
-    layout->addRow("新工程目录",path);
+    auto destinationRow=new QHBoxLayout;
+    destinationRow->addWidget(path,1);
     auto browse=new QPushButton("选择父目录");
-    layout->addRow("",browse);
+    browse->setAutoDefault(false);
+    destinationRow->addWidget(browse);
+    layout->addRow("新工程目录",destinationRow);
     QObject::connect(browse,&QPushButton::clicked,&setup,[&]{
         auto dir=QFileDialog::getExistingDirectory(&setup,"选择父目录",input.absolutePath());
         if (!dir.isEmpty()) path->setText(QDir(dir).filePath(QFileInfo(path->text()).fileName()));
     });
+
+    // All controls belong to this import attempt. Folding changes visibility
+    // only: it must not rebuild forms, choose a protocol or persist a draft.
+    auto advanced=new QToolButton;
+    advanced->setObjectName("newProjectAdvancedToggle");
+    advanced->setText("高级配置 · 时钟、复位与验证协议");
+    advanced->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    advanced->setCheckable(true);advanced->setArrowType(Qt::RightArrow);
+    layout->addRow(advanced);
+    auto summary=new QLabel;
+    summary->setObjectName("newProjectAdvancedSummary");
+    summary->setTextFormat(Qt::PlainText);summary->setWordWrap(true);
+    summary->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    layout->addRow(summary);
+    auto settings=new QWidget;
+    settings->setObjectName("newProjectAdvancedFields");
+    auto fields=new QFormLayout(settings);
+    fields->setContentsMargins(10,2,0,4);
+    auto canonical=new QCheckBox("统一工程 IR（推荐）");
+    canonical->setObjectName("newProjectCanonical");
+    canonical->setChecked(true);canonical->setEnabled(!filelist);
+    canonical->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);
+    fields->addRow("工程格式",canonical);
+    auto clock=new QLineEdit;clock->setObjectName("newProjectClock");clock->setPlaceholderText("留空自动识别");
+    auto edge=new QComboBox;edge->setObjectName("newProjectEdge");edge->addItems({"posedge","negedge"});
+    auto reset=new QLineEdit;reset->setObjectName("newProjectReset");reset->setPlaceholderText("留空自动识别");
+    auto polarity=new QComboBox;polarity->setObjectName("newProjectPolarity");polarity->addItems({"自动","low","high"});
+    fields->addRow("时钟",clock);fields->addRow("采样沿",edge);
+    fields->addRow("复位",reset);fields->addRow("复位有效电平",polarity);
+    auto* elastic=new ElasticForm;fields->addRow("验证协议",elastic);
+    auto* auxiliary=new AuxiliaryForm;fields->addRow(auxiliary);
+    layout->addRow(settings);
+    QObject::connect(canonical,&QCheckBox::toggled,&setup,[=](bool enabled){
+        clock->setEnabled(enabled);edge->setEnabled(enabled);reset->setEnabled(enabled);polarity->setEnabled(enabled);
+        elastic->canonical(enabled);auxiliary->canonical(enabled);
+    });
+    const auto updateFold=[=](bool expanded){
+        settings->setVisible(expanded);
+        advanced->setArrowType(expanded?Qt::DownArrow:Qt::RightArrow);
+        QStringList changed;
+        if(!canonical->isChecked()) changed<<"旧版工程格式（无统一 IR）";
+        else {
+            if(!clock->text().trimmed().isEmpty()) changed<<"时钟 "+clock->text().trimmed();
+            if(edge->currentIndex()!=0) changed<<"采样沿 "+edge->currentText();
+            if(!reset->text().trimmed().isEmpty()) changed<<"复位 "+reset->text().trimmed();
+            if(polarity->currentIndex()!=0) changed<<"有效电平 "+polarity->currentText();
+            changed<<elastic->summary()<<auxiliary->summary();
+        }
+        summary->setText(changed.isEmpty()?QString():QString("非默认配置：%1").arg(changed.join("；")));
+        summary->setVisible(!expanded&&!changed.isEmpty());
+    };
+    QObject::connect(advanced,&QToolButton::toggled,&setup,updateFold);
+    QObject::connect(advanced,&QToolButton::toggled,&setup,
+        [&setup,foldedHeight=330,expandedHeight=740](bool expanded) mutable {
+            if(!setup.isVisible()||setup.isMaximized())return;
+            (expanded?foldedHeight:expandedHeight)=setup.height();
+            sizeForScreen(setup,setup.width(),expanded?expandedHeight:foldedHeight);
+            if(auto* screen=setup.screen()){
+                const auto available=screen->availableGeometry();
+                const auto frame=setup.frameGeometry();
+                if(frame.bottom()>available.bottom())
+                    setup.move(frame.left(),qMax(available.top(),available.bottom()-frame.height()+1));
+            }
+        });
+    updateFold(false);
     auto status=new QLabel("只创建新目录，不覆盖已有工程。");
     status->setObjectName("newProjectStatus");
     status->setTextFormat(Qt::PlainText);
     status->setWordWrap(true);
     shell->addWidget(status);
     auto buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
+    buttons->button(QDialogButtonBox::Ok)->setText("创建工程");
+    buttons->button(QDialogButtonBox::Cancel)->setText("取消");
     shell->addWidget(buttons);
     QObject::connect(buttons,&QDialogButtonBox::rejected,&setup,&QDialog::reject);
     QObject::connect(buttons,&QDialogButtonBox::accepted,&setup,[&]{
@@ -323,8 +376,8 @@ QString generate(QWidget* parent) {
         if(filelist&&module->text().trimmed().isEmpty()) {
             status->setText("多文件工程需要明确的顶层模块。");return;
         }
-        if(auto problem=elastic->problem();!problem.isEmpty()){status->setText(problem);return;}
-        if(auto problem=auxiliary->problem(elastic->enabled(),elastic->isIdOrdered(),elastic->usesWitness());!problem.isEmpty()){status->setText(problem);return;}
+        if(auto problem=elastic->problem();!problem.isEmpty()){advanced->setChecked(true);status->setText(problem);return;}
+        if(auto problem=auxiliary->problem(elastic->enabled(),elastic->isIdOrdered(),elastic->usesWitness());!problem.isEmpty()){advanced->setChecked(true);status->setText(problem);return;}
         setup.accept();
     });
     if (!setup.exec()) return {};
@@ -402,16 +455,28 @@ void Window::initProjectMenu(QMenu* fileMenu,QMenu* menu,QMenu* editMenu) {
     });
     auto openAction=fileMenu->addAction("打开工程…",open,&QPushButton::click);
     openAction->setShortcut(QKeySequence::Open);
-    auto create=addTaskAction(fileMenu,"project.import","从 DUT 新建工程…","newProjectAction",[this,launch]{launch(generate(this));});
+    auto create=addTaskAction(fileMenu,"project.import","从 DUT 新建工程…","newProjectAction",[this,launch]{
+        if(busy)return report("当前任务仍在运行；请等待结束后再导入。");
+        launch(generate(this));
+    });
     connect(fileMenu,&QMenu::aboutToShow,this,&Window::refreshActionRoutes);
     create->setShortcut(QKeySequence::New);
     connect(overview->createButton,&QPushButton::clicked,this,[this]{invokeAction("project.import");});
     auto projects=menu->addMenu("最近工程");
-    overview->setRecentMenu(projects,recent(),launch);
-    connect(projects,&QMenu::aboutToShow,this,[projects,launch]{
+    projects->setObjectName("recentProjectsMenu");
+    connect(projects,&QMenu::aboutToShow,this,[this,projects,launch]{
         projects->clear();
-        for (const auto& dir:recent())
-            projects->addAction(QString(dir).replace("&","&&"),[launch,dir]{launch(dir);});
+        QSet<QString> seen;
+        for(const auto& entry:recent()) {
+            if(entry.trimmed().isEmpty())continue;
+            const QString dir=QDir::cleanPath(QFileInfo(entry).absoluteFilePath());
+            if(seen.contains(dir))continue;
+            seen.insert(dir);
+            auto* item=projects->addAction(QString(dir).replace("&","&&"),[launch,dir]{launch(dir);});
+            item->setObjectName("recentProjectAction");
+            item->setData(dir);item->setToolTip(QDir::toNativeSeparators(dir));item->setEnabled(!busy);
+        }
+        if(projects->isEmpty())projects->addAction("暂无最近工程")->setEnabled(false);
     });
     auto active=menu->addSection("当前工程");
     menu->addAction("迁移到统一工程 IR…",this,[this]{

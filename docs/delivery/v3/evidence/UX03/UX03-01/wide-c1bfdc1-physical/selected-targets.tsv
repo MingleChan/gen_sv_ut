@@ -1,0 +1,11 @@
+test_name	targets
+coverage_funnel_actual	script/CLI
+coverage_workspace_navigation	coverage_workspace_navigation_test
+golden_vectors_actual	script/CLI
+project_ir_formal	script/CLI
+scenario_events_actual	script/CLI
+script_golden_actual	script/CLI
+script_golden_ui_actual	script_golden_ui_test
+u02_matrix_actual	u02_responsive_actual_test,u02_screen_probe
+validation_tools_ui_actual_f08	validation_tools_ui_test
+validation_tools_ui_actual_s05	validation_tools_ui_test

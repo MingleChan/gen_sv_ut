@@ -1,0 +1,79 @@
+This plugin does not support propagateSizeHints()
+VISIBLE mark 
+VISIBLE brand SVUT Studio
+VISIBLE brandVersion v4
+VISIBLE version ✓  已同步
+VISIBLE trustProject 工程 gui-project
+VISIBLE trustParameter 参数 default · 229591c8
+VISIBLE trustSource 来源 磁盘
+VISIBLE trustBackend 后端 UVS · 工具未核验
+VISIBLE trustExecution 执行 未采集
+VISIBLE trustAudit 审计 未采集
+VISIBLE trustQualification 资格 未采集
+VISIBLE trustVersion 版本 ecaa07716c28
+VISIBLE trustApplicability 尚未采集本工程运行结果 · uvs 工具未找到
+VISIBLE workspaceContext 参数组 default
+VISIBLE heading 工程概览
+VISIBLE overviewCrumb gui-project   /   csr_datapath
+VISIBLE overviewBannerMark ⓘ
+VISIBLE overviewState 可以运行所选检查
+VISIBLE overviewRisk 已声明 CSR/数据控制阶段；检查范围与独立执行证据须在运行后核验。 请在运行区确认用例、原始种子、后端与范围，再使用唯一启动操作。
+仅编译、未采集比较及 LIMITED 不能作为正式功能签核；以实际执行、独立审计及后端资格为准。
+VISIBLE studioMuted DUT 端口
+VISIBLE overviewMetric 20
+VISIBLE studioMuted 12 输入 / 8 输出
+VISIBLE studioMuted 指令
+VISIBLE overviewMetric 0
+VISIBLE studioMuted 弹性验证 · ACCEPT 建立独立应检
+VISIBLE studioMuted 业务用例
+VISIBLE overviewMetric 0
+VISIBLE studioMuted 生成 tc_sanity · 2 阶段
+VISIBLE studioMuted 最近运行
+VISIBLE overviewMetric 暂无
+VISIBLE studioMuted 
+VISIBLE cardTitle 工程信息
+VISIBLE studioMuted 顶层
+VISIBLE portValue csr_datapath
+VISIBLE studioMuted RTL
+VISIBLE portValue dut.sv
+VISIBLE studioMuted 文件组织
+VISIBLE overviewProjectValue 统一 IR · 独立适配器
+VISIBLE studioMuted 仿真工具
+VISIBLE overviewProjectValue UVS / UVD
+VISIBLE overviewFile ▤  gui-project/sim/Makefile
+VISIBLE projectActionableWarning 无标签有序：相同载荷不能证明事务身份；不签核 GAP/REPLAY/STALE。
+独立适配器由统一 IR 管理；普通表格回写受保护，禁止遗漏执行证明后判 PASS。
+VISIBLE cardTitle 验证准备
+VISIBLE studioMuted 核对磁盘与工作区配置
+VISIBLE studioMuted 任务
+VISIBLE studioMuted 当前配置
+VISIBLE studioMuted 状态
+VISIBLE overviewTask DUT 端口
+VISIBLE overviewConfigState 顶层与参数已读取
+VISIBLE overviewBadge ✓ 已解析
+VISIBLE overviewTask 指令与采样
+VISIBLE overviewConfigState ordered_untagged · req_valid/req_ready → rsp_valid/rsp_ready
+VISIBLE overviewBadge ✓ 真实握手
+VISIBLE overviewTask 随机激励
+VISIBLE overviewConfigState 0 条项目约束
+VISIBLE overviewBadge 待配置
+VISIBLE overviewTask 测试用例
+VISIBLE overviewConfigState 2 个声明阶段 · tc_sanity
+VISIBLE overviewBadge ✓ 已生成
+VISIBLE studioMuted ⓘ   用例数不含示例 tc_sanity。运行前会核对磁盘 SV。
+VISIBLE railProject ▱  gui-project
+VISIBLE railModule csr_datapath
+VISIBLE footerPath gui-project / ut_gui_config.json
+VISIBLE status 已同步   ·   17 个 SV 源文件
+VISIBLE footerNote 仿真读取磁盘 SV
+80 ready
+canonical mixed adapters, regenerated source identity, shared role conflict and rejection of missing physical evidence: PASS
+Traceback (most recent call last):
+  File "/workspace/scratch/9a8bbe9f6deb/v3-ux00-build/native/tests/auxiliary_ir_integration.py", line 61, in <module>
+    if __name__=="__main__":main()
+                            ^^^^^^
+  File "/workspace/scratch/9a8bbe9f6deb/v3-ux00-build/native/tests/auxiliary_ir_integration.py", line 56, in main
+    subprocess.run([sys.argv[2],str(rtl),str(csr),str(rsp),str(gui),sys.argv[3]],check=True,timeout=45)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/v3-ux03-auxiliary-regression/probe', '/tmp/w32-cross-88kg5x0v/dut.sv', '/tmp/w32-cross-88kg5x0v/csr.json', '/tmp/w32-cross-88kg5x0v/rsp.json', '/tmp/w32-cross-88kg5x0v/gui-project', '/tmp/v3-ux03-auxiliary-regression/evidence-diagnostic']' returned non-zero exit status 1.

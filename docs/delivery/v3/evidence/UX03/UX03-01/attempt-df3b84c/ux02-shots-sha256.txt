@@ -1,0 +1,7 @@
+18e8139bde63fcab684e7dba20e284ef80449ab334db9a860c0f0281f140ed38  UX02-A-history-wave.png
+b2d90df2d1bb3d5b0ef98bf4ff95cf0d6d2054230e3bc800074fb2c734a479f3  UX02-A-returned-exact-history.png
+599fe9fb62b1212742740820c75cac4ff7feea5014ad49a45a9997157eaef0c7  UX02-B-after-old-worker.png
+168d66b40ced784ed7a5c676e26732eabfcf7c1c365a84281f3d91395af05a34  UX02-F1-coverage.png
+064bf70c9d1323014745955e54402dfa815b017ff89942de283b9dcd3999f8f1  UX02-F1-four-zones.png
+df469521fc6bdbc2e188d2777e5e58800cff21f5cd6e1c2fb9163ababe1c79e5  UX02-F1-retained-cell.png
+42706086b38367c1e12be822c8caa3d022ffe2fcdf39207303fd0b35aa49a477  UX02-F4-hidden-draft-preserved.png

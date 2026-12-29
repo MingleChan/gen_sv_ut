@@ -1,3 +1,4 @@
+#include "ux03_visible_paths.hpp"
 #include "ux02_visible_routes.hpp"
 #include "gui/window.hpp"
 #include "core/sv_text.hpp"
@@ -48,17 +49,14 @@ int main(int argc,char** argv) {
     int step=0;
     bool legacySetupVerified=false;
     QObject::connect(&timer,&QTimer::timeout,&window,[&]{
+        const QSignalBlocker suppressReentry(&timer);
         auto modal=app.activeModalWidget();
         if (!modal) return;
         if (!step) {
             auto chooser=qobject_cast<QFileDialog*>(modal);
             if (!chooser) return;
             ++step;
-            chooser->setDirectory(tmp.path());
-            auto input=chooser->findChild<QLineEdit*>("fileNameEdit");
-            if (!input) return chooser->reject();
-            input->setText(QFileInfo(source).fileName());
-            QMetaObject::invokeMethod(chooser,"accept",Qt::QueuedConnection);
+            if(!ux03_routes::chooseImportFile(chooser,source)){chooser->reject();return;}
         } else if (step==1 && modal->objectName()=="newProjectSetup") {
             auto sourceEdit=modal->findChild<QLineEdit*>("newProjectSource");
             auto module=modal->findChild<QLineEdit*>("newProjectModule");
@@ -81,7 +79,10 @@ int main(int argc,char** argv) {
                 modal->close();
                 return;
             }
-            QTest::mouseClick(canonical,Qt::LeftButton,Qt::NoModifier,QPoint(8,canonical->height()/2));
+            if(!ux03_routes::openAdvanced(modal)){qWarning()<<"Advanced import format not reachable";modal->close();return;}
+            const auto checkPoint=QPoint(8,canonical->height()/2);
+            if(!ux02_routes::hit(canonical,checkPoint)){qWarning()<<"Legacy format checkbox not physically reachable";modal->close();return;}
+            QTest::mouseClick(canonical,Qt::LeftButton,Qt::NoModifier,checkPoint);
             legacySetupVerified=!canonical->isChecked() && !clock->isEnabled() &&
                 !reset->isEnabled() && !edge->isEnabled() && !polarity->isEnabled();
             if (!legacySetupVerified) {
@@ -90,8 +91,7 @@ int main(int argc,char** argv) {
                 return;
             }
             ++step;
-            path->setText(root);
-            QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);
+            if(!ux03_routes::enterText(path,root)||!ux02_routes::mouse(buttons->button(QDialogButtonBox::Ok)))modal->close();
         } else if (auto warning=qobject_cast<QMessageBox*>(modal)) {
             qWarning()<<warning->text();
             warning->reject();
@@ -104,7 +104,7 @@ int main(int argc,char** argv) {
         }
     });
     timer.start(40);
-    find("新建")->trigger();
+    CHECK(ux03_routes::openImport(window));
     timer.stop();
     CHECK(step==2 && legacySetupVerified && QTest::qWaitFor([&]{return !window.loading();},10000));
     CHECK(window.project()==root && QFileInfo::exists(root+"/.ut-state.json"));

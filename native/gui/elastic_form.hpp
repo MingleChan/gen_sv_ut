@@ -112,6 +112,22 @@ public:
     bool isTagged() const {return mode->currentData().toString()=="ordered_tagged";}
     bool isIdOrdered() const {return mode->currentData().toString()=="id_ordered";}
     bool usesWitness() const {return isTagged()||(isIdOrdered()&&idWitness->isChecked());}
+    QStringList summary() const {
+        if(!enabled())return {};
+        QStringList lines{mode->currentText()};
+        const auto values=declaration();
+        // Short projection of non-default bindings and limits; the full
+        // protocol remains editable on expansion. Preserve identity caveats.
+        if(!values.value("request_valid").toString().isEmpty()||!values.value("response_valid").toString().isEmpty())
+            lines<<QString("请求 / 响应 valid：%1 / %2").arg(values.value("request_valid").toString(),values.value("response_valid").toString());
+        const std::pair<const char*,int> defaults[]={{"capacity",64},{"wait_ready",128},{"wait_available",256},{"wait_consume",128}};
+        for(const auto& [key,baseline]:defaults)if(values.value(key).toInt()!=baseline)
+            lines<<QString("%1=%2").arg(QString::fromLatin1(key)).arg(values.value(key).toInt());
+        if(isIdOrdered())lines<<QString("同 ID 深度 %1，%2").arg(idDepth->value()).arg(idReuse->currentText());
+        lines<<note->text();
+        if(const auto missing=problem();!missing.isEmpty())lines<<missing;
+        return lines;
+    }
     QString problem() const {
         if(!enabled())return {};
         for(auto& key:required)if(pins[key]->text().trimmed().isEmpty())

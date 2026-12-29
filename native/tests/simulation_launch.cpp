@@ -1,3 +1,4 @@
+#include "ux03_visible_paths.hpp"
 #include "ux02_visible_routes.hpp"
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
@@ -94,12 +95,12 @@ echo '  tc_sanity SEED=0314 : PASS'
         if (scene=="edited makefile" && !write(sim+"/Makefile",r2)) return 2;
         if (scene=="disk changed" && !write(dir+"/tb/env/dut_rm.sv","// new SV revision\n"+read(dir+"/tb/env/dut_rm.sv"))) return 2;
         if (scene=="direct regress") {
-            target->setCurrentText("regress");
+            if(!ux03_routes::runMode(page,"regress")||w.loading()||QFileInfo::exists(log))return 2;
             page->findChild<QLineEdit*>("cases")->setText("tc_sanity");
             page->findChild<QLineEdit*>("seeds")->setText("101");
             QApplication::processEvents();
         }
-        if (scene=="tool exit") { target->setCurrentText("comp"); QApplication::processEvents(); }
+        if (scene=="tool exit") { if(!ux03_routes::runMode(page,"comp")||w.loading()||QFileInfo::exists(log))return 2; QApplication::processEvents(); }
         const auto beforeStatus=page->findChild<QLabel*>("runStatus")->text();
         const auto beforeVisible=start->isVisible(),beforeEnabled=start->isEnabled();
         const auto beforeRect=start->geometry();

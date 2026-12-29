@@ -1,0 +1,18 @@
+Fixture-only real physical test under Icarus 12 / controlled local UVS-shaped adapter. Actual shell/real DUT, no formal qualification or GUI claim.
+actual physical failed DUT output:
+[SVUT_ISSUE_V1] KIND=DIFF CH=ADD TXN=1 CYCLE=1 FIELD=dout EXP=0x0029 ACT=0x002a
+[SVUT_FIELD_V1] CH=ADD FIELD=dout REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=1
+[SVUT_FIELDS_END_V1] COUNT=1
+[TB_TOP] SIMULATION FAIL
+TEST_TMP/hot/check.sv:16: $finish called at 1 (1s)
+
+actual corrected DUT output:
+[SVUT_FIELD_V1] CH=ADD FIELD=dout REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0
+[SVUT_FIELDS_END_V1] COUNT=1
+[TB_TOP] SIMULATION PASS
+TEST_TMP/hot/check.sv:16: $finish called at 1 (1s)
+
+controlled real missing evidence exit7; exact 3 physical adapter calls
+fixture-only probe; no GUI or commercial qualification claim
+exit0
+1aa0ae25a61912dd3bc8a91f132e92cda2d2d08e912f94297cd869f967ec9c16  native/tests/ux03_acceptance_fixture.hpp

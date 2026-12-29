@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Linux-c++"
+	tests="10"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="{HOST}"
+	time="221"
+	timestamp="2026-12-30T03:05:48"
+	>
+	<testcase name="project_ir_formal" classname="project_ir_formal" time="3.83931" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>&gt; {WORKSPACE}/v3-qa-build-gui/svut project-ir create {TMP}/e06-中文 space r4u2jqya/root list.f {TMP}/e06-中文 space r4u2jqya/generated project -m edge_dut --clk clk_b --edge negedge --rst rst_n --rst_pol low -P W=13
+&gt; {WORKSPACE}/v3-qa-build-gui/svut project-ir generate {TMP}/e06-中文 space r4u2jqya/generated project/svut.project.json {TMP}/e06-中文 space r4u2jqya/regenerate
+&gt; {WORKSPACE}/v3-qa-build-gui/svut project-ir create {TMP}/e06-中文 space r4u2jqya/root list.f {TMP}/e06-中文 space r4u2jqya/invalid destination -m edge_dut --clk result
+&gt; {WORKSPACE}/v3-qa-build-gui/svut project-ir create {TMP}/e06-中文 space r4u2jqya/cycle.f {TMP}/e06-中文 space r4u2jqya/invalid destination -m edge_dut
+&gt; {WORKSPACE}/v3-qa-build-gui/svut project-ir create {TMP}/e06-中文 space r4u2jqya/root list.f {TMP}/e06-中文 space r4u2jqya/invalid destination -m absent
+&gt; {WORKSPACE}/v3-qa-runtime/verilator-...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="scenario_events_actual" classname="scenario_events_actual" time="52.7524" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>S05 evidence {WORKSPACE}/v3-qa-build-gui/s05-actual-evidence/s05-mdimewcp
+S05 actual False accepted fifth, timeout prefix, exact replay, physical audit verified
+S05 actual True accepted fifth, timeout prefix, exact replay, physical audit verified
+</system-out>
+	</testcase>
+	<testcase name="coverage_funnel_actual" classname="coverage_funnel_actual" time="12.2323" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>C01/C02 evidence {WORKSPACE}/v3-qa-build-gui/w42-coverage-evidence/c01-c02-rdigrwtc
+C01/C02 physical funnel 100/70/60, exact cross and first locator, no-data/identity/tamper gates PASS
+</system-out>
+	</testcase>
+	<testcase name="script_golden_actual" classname="script_golden_actual" time="35.0883" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>F11 actual generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-gz0y4cys/wide.sv', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-gz0y4cys/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-gz0y4cys/protocol.json']
+F11 actual actual_full_l0 ['{RUNTIME}/python/bin/python3.12', '-B', '{SOURCE}/benchmarks/lint.py']
+F11 actual actual_component_build ['{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator', '--binary', '--timing', '-Wno-fatal', '--timescale', '1ns/1ps', '-CFLAGS', '-std=c++20', '-j', '1', '--top-module', 'p08_dynamic', '--Mdir', '{WORKSPACE}/v3-qa-build-gui/f11-ui-fixture-gz0y4cys/obj', '-I{WORKSPACE}/v3-qa-build-gui/f11-ui...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="golden_vectors_actual" classname="golden_vectors_actual" time="52.8939" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>F08 actual evidence {WORKSPACE}/v3-qa-build-gui/f08-actual-evidence/run-x4acoe2z
+F08 actual untagged_generate ['{WORKSPACE}/v3-qa-build-gui/svut', 'project-ir', 'create', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-hakacvk2/untagged/dut.sv', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-hakacvk2/untagged/project', '--clk', 'clk', '--rst', 'rst_n', '--edge', 'posedge', '--rst_pol', 'low', '--elastic', '{WORKSPACE}/v3-qa-build-gui/f08-ui-fixtures/run-hakacvk2/untagged/protocol.json']
+F08 actual untagged_full_l0 ['{RUNTIME}/python/bin/python3.12', '-B', '{SOURCE}/benchmarks/lint.py']
+F08 actual untagged_actual_build ['{WORKSPACE}/v3-qa-runtime/verilator-5.054-runtime/bin/verilator', '--binary', '--timing', '-Wno-fatal', '--timescale', '1ns/1ps', '-CFLAGS', '-std=c++20', '-j', '1', '--top-module', 'p08_dyna...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="script_golden_ui_actual" classname="script_golden_ui_actual" time="4.67383" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+F11 actual GUI full 129-bit physical fixture: exact plan, explicit input approval, raw PENDING, independent compare approval, LIMITED match and read-only verification
+</system-out>
+	</testcase>
+	<testcase name="validation_tools_ui_actual_s05" classname="validation_tools_ui_actual_s05" time="1.47993" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+W31 waiting for real CLI offlineState "event_complete" QVariant(bool, true)
+W31 observed result offlineState "event_complete"
+W31 waiting for real CLI offlineState "error" QVariant(bool, false)
+W31 observed result offlineState "error"
+S05 actual GUI event run: physical schedule and capture preserved, limited, no overwrite
+</system-out>
+	</testcase>
+	<testcase name="validation_tools_ui_actual_f08" classname="validation_tools_ui_actual_f08" time="1.75784" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+W31 waiting for real CLI offlineState "validated" QVariant(bool, true)
+W31 observed result offlineState "validated"
+W31 waiting for real CLI offlineState "matched" QVariant(bool, true)
+W31 observed result offlineState "matched"
+W31 waiting for real CLI offlineState "refused" QVariant(bool, true)
+W31 observed result offlineState "refused"
+W31 F08 actual GUI generated DUT+S13 external harness: raw INCOMPLETE distinct from final COMPLETE/FAIL; zero formal signoff PASS
+</system-out>
+	</testcase>
+	<testcase name="u02_matrix_actual" classname="u02_matrix_actual" time="155.873" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>logical-800x560-scale1 PASS PASS
+logical-800x560-scale1.25 PASS PASS
+logical-800x560-scale1.5 PASS PASS
+logical-800x560-scale2 PASS PASS
+logical-1280x760-scale1 PASS PASS
+logical-1280x760-scale1.25 PASS PASS
+logical-1280x760-scale1.5 PASS PASS
+logical-1280x760-scale2 PASS PASS
+logical-1920x1080-scale1 PASS PASS
+logical-1920x1080-scale1.25 PASS PASS
+logical-1920x1080-scale1.5 PASS PASS
+logical-1920x1080-scale2 PASS PASS
+physical-3840x2160-scale1 PASS PASS
+physical-3840x2160-scale1.25 PASS PASS
+physical-3840x2160-scale1.5 PASS PASS
+physical-3840x2160-scale2 PASS PASS
+mixed-left100-right200 PASS PASS
+</system-out>
+	</testcase>
+	<testcase name="coverage_workspace_navigation" classname="coverage_workspace_navigation" time="1.74158" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>W42 actual native worker raw proof, exact mounted coverage first-hit-&gt;History event plus same-mtime stale rejection PASS
+</system-out>
+	</testcase>
+</testsuite>
