@@ -62,9 +62,34 @@ chmod +x uvsim
 EOF
 cat >fake-make <<'EOF'
 #!/bin/sh
-tag=${3#TC=}_${4#SEED=}
-echo '[TB_TOP] SIMULATION PASS  | DUT: increment' > "log/sim_$tag.log"
-printf 'BEGIN 2\nIN pin 4 3\nOUT pout 4 3\nEND\n' > "log/regress_$tag.bins"
+set -eu
+# Validate the actual native worker contract instead of relying on argv
+# positions or silently writing to a fixed, possibly different log folder.
+tc= seed= log_dir= ran_sim=0 bins= txns=
+for arg do
+    case "$arg" in
+        sim) ran_sim=1;;
+        TC=*) tc=${arg#TC=};;
+        SEED=*) seed=${arg#SEED=};;
+        LOG_DIR=*) log_dir=${arg#LOG_DIR=};;
+        REGRESS_BINS=*) bins=${arg#REGRESS_BINS=};;
+        TXN_NUM=*) txns=${arg#TXN_NUM=};;
+    esac
+done
+test "$ran_sim" = 1
+test "$log_dir" = log
+test "$bins" = 1
+test "$txns" = 100
+case "$tc" in tc_a|tc_b) ;; *) exit 11;; esac
+case "$seed" in 1|2) ;; *) exit 12;; esac
+test "${SVUT_SMOKE:-missing}" = 0
+test "${SVUT_REGRESS_POLICY:-missing}" = strict
+tag=${tc}_${seed}
+# A syntactically valid bare terminal marker deliberately has NO field or
+# obligation checks. Do not invent DUT/TIME evidence in this process fixture.
+# The old truncated 'PASS | DUT: increment' is malformed, not UNCHECKED.
+printf '%s\n' '[TB_TOP] SIMULATION PASS' > "$log_dir/sim_$tag.log"
+printf 'BEGIN 2\nIN pin 4 3\nOUT pout 4 3\nEND\n' > "$log_dir/regress_$tag.bins"
 EOF
 chmod +x fake-compiler fake-make
 "$exe" uvs compile ./fake-compiler -filelist ../tb/tb.f
@@ -77,6 +102,26 @@ test "$rc" = 1
 grep -F 'Total=4, PASS=0, SMOKE_PASS=0, UNCHECKED=4, FAIL=0, ERROR=0, TIMEOUT=0' log/regress_summary.log
 grep -F '"accepted": false' log/regress_policy.json
 grep -F '"policy": "strict"' log/regress_policy.json
+for tc in tc_a tc_b; do
+    for seed in 1 2; do
+        tag=${tc}_${seed}
+        grep -Fx '[TB_TOP] SIMULATION PASS' "log/sim_$tag.log"
+        test -s "log/regress_$tag.bins"
+        grep -qF '"execution":"SUCCESS"' "log/judgment_$tag.json"
+        grep -qF '"audit":"UNVERIFIED"' "log/judgment_$tag.json"
+        grep -qF '"status":"UNCHECKED"' "log/judgment_$tag.json"
+        grep -qF '"formal_pass":false' "log/judgment_$tag.json"
+        grep -qF '"smoke_pass":false' "log/judgment_$tag.json"
+    done
+done
+# Preserve the stricter E01 negative: an incomplete terminal suffix must
+# still be an ERROR, never misreported as a syntactically valid marker.
+printf '%s\n' '[TB_TOP] SIMULATION PASS  | DUT: increment' > malformed-terminal.log
+rc=0
+"$exe" audit malformed-terminal.log --json > malformed-terminal.json || rc=$?
+test "$rc" = 1
+grep -F '"audit":"INVALID"' malformed-terminal.json
+grep -F '"status":"ERROR"' malformed-terminal.json
 "$exe" uvs report log
 grep -q '50.00%' log/report.html
 echo "CentOS 7 native simulation smoke checks passed"

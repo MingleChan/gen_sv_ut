@@ -45,7 +45,7 @@ bool simple(V s){
 }
 const J& port(const J& doc,V key,V value,V src,V field) {
     for(const auto& p:doc.at("ports"))
-        if(p.at(string(key))==value)return p;
+        if(p.at(string(key))==J(string(value)))return p;
     fail(src,field,"unknown port '"+string(value)+"'");
 }
 string svalue(const J& obj,V key,V src){
@@ -62,7 +62,7 @@ unsigned uint_bound(const J& obj,V key,unsigned lo,unsigned hi,V src){
 }
 unsigned bits(const J& doc,const J& p,V dir,unsigned max,V src,V field){
     const auto& w=p.at("width");
-    if(p.at("direction")!=dir||!w.at("bits").is_number_unsigned()||
+    if(p.at("direction")!=J(string(dir))||!w.at("bits").is_number_unsigned()||
        w.at("bits")==0||w.at("bits")>max||!simple(p.at("name").get<string>()))
         fail(src,field,"wrong direction, unsupported width or non-simple port");
     for(const auto& domain:doc.at("clock_domains"))
@@ -223,7 +223,7 @@ void describe(J& doc) {
     if(!enabled(doc))return;
     const auto& ch=doc.at("channels")[0];
     const auto project=doc.at("project_id").get<string>();
-    auto source=[&](V path)->J{for(auto& s:doc.at("sources"))if(s.at("path")==path)return s.at("id");return nullptr;};
+    auto source=[&](V path)->J{for(auto& s:doc.at("sources"))if(s.at("path")==J(string(path)))return s.at("id");return nullptr;};
     auto scb=source("tb/env/dut_scb.sv");
     auto monitor=source("tb/env/dut_monitor.sv");
     auto identity_id=[&](V role,V id){return string(role)+"-"+sha256(J::array({project,role,id}).dump()).substr(0,24);};

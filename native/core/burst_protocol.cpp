@@ -28,7 +28,7 @@ U number(const J& j,V k,U lo,U hi){
     auto& v=j.at(S(k));if(!v.is_number_unsigned())bad("expected bounded unsigned integer "+S(k));
     auto n=v.get<U>();if(n<lo||n>hi)bad("bounded value invalid "+S(k));return n;
 }
-const J& port(const J& doc,V key,V value){for(const auto& p:doc.at("ports"))if(p.at(S(key))==value)return p;bad("unknown physical port "+S(value));}
+const J& port(const J& doc,V key,V value){for(const auto& p:doc.at("ports"))if(p.at(S(key))==J(S(value)))return p;bad("unknown physical port "+S(value));}
 bool simple(V s){return !s.empty()&&sv::alpha(s.front())&&std::all_of(s.begin(),s.end(),sv::word);}
 unsigned packed(const J& p,V dir,unsigned max){
     auto n=str(p,"name"),decl=str(p,"declaration");auto end=decl.rfind(n);
@@ -36,7 +36,7 @@ unsigned packed(const J& p,V dir,unsigned max){
     auto type=[&](V tag){for(auto k=decl.find(tag);k!=S::npos;k=decl.find(tag,k+1)){
         auto last=k+tag.size();if((!k||!sv::id_char(decl[k-1]))&&(last==decl.size()||!sv::id_char(decl[last])))return true;
     }return false;};
-    if(p.at("direction")!=dir||!w.is_number_unsigned()||!w.get<U>()||w.get<U>()>max||!simple(n)||end==S::npos||
+    if(p.at("direction")!=J(S(dir))||!w.is_number_unsigned()||!w.get<U>()||w.get<U>()>max||!simple(n)||end==S::npos||
        !sv::trim(V(decl).substr(end+n.size())).empty()||
        !(type("logic")||type("wire")||type("reg")||type("bit")||type("byte")||type("int")||type("integer")||type("shortint")||type("longint")))
         bad("unresolved/nonpacked/wrong-direction role "+n);
@@ -73,7 +73,7 @@ BurstPlan parse(const J& doc,const J& cfg){
         if(!found||!doc.at("ownership").contains(id)||doc.at("ownership").at(id).at("kind")!="managed")
             bad("burst source_id must name the managed physical monitor");
     }
-    if(cfg.at("schema")!=schema||cfg.at("kind")!=kind||cfg.at("id")!=stable(doc)||cfg.at("plan_sha256")!=sha256(material(cfg).dump()))
+    if(cfg.at("schema")!=J(S(schema))||cfg.at("kind")!=J(S(kind))||cfg.at("id")!=stable(doc)||cfg.at("plan_sha256")!=sha256(material(cfg).dump()))
         bad("burst identity, version or frozen plan digest mismatch");
     if(doc.at("clock_domains").size()!=1||doc.at("resets").size()!=1||doc.at("clock_domains")[0].at("virtual")==true||
        doc.at("resets")[0].at("virtual")==true)bad("single real clock/reset only");

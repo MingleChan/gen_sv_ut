@@ -90,7 +90,7 @@ bool has_file(const fs::path& f){std::error_code ec;auto p=fs::symlink_status(f,
 J error(V why){return {{"status","REJECTED"},{"error",why},{"network_attempted",false},{"request_body_sent",false},{"attempts",0},{"model_verified",false}};}
 J sealed(J value,V field){value[S(field)]=sha256(value.dump());return value;}
 void verify_seal(const J& j,V field){auto copy=j;auto digest=text(copy.at(S(field)),64);copy.erase(S(field));if(!hash(digest)||sha256(copy.dump())!=digest)bad("private review or audit digest mismatch");}
-const J& source_row(const J& doc,V id){for(const auto& r:doc.at("sources"))if(r.at("id")==id)return r;bad("source is not in the current canonical IR inventory");}
+const J& source_row(const J& doc,V id){for(const auto& r:doc.at("sources"))if(r.at("id")==J(S(id)))return r;bad("source is not in the current canonical IR inventory");}
 S slice(V raw,unsigned first,unsigned last){S out;unsigned line=1;size_t p=0;bool got=false;while(p<raw.size()){
     auto n=raw.find('\n',p);auto end=n==V::npos?raw.size():n;if(line>=first&&line<=last){out.append(raw.substr(p,end-p));if(n!=V::npos)out+='\n';if(line==last){got=true;break;}}
     if(n==V::npos)break;p=n+1;++line;

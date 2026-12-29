@@ -151,7 +151,8 @@ void setHistory(const QString& root) {
     RunHistoryEntry e;e.at="2026-12-28T05:00:01Z";e.state="controlled E03 UI context only";e.exitCode=1;
     auto& r=e.summary.request;r.runId=run;r.target="sim";r.kind=RunKind::Single;r.testcase="tc_sanity";r.seed=seed;r.transactions="1";r.requestedJobs=r.effectiveJobs=1;
     r.pairs={{r.testcase,seed}};e.summary.tasks={{{r.testcase,seed},TaskState::Failed,true,4,{}}};
-    e.summary.counts={1,1,0,1,0,0,0,0,0,true,true};e.summary.process=ProcessDisposition::Nonzero;
+    e.summary.counts.tasks=e.summary.counts.completed=e.summary.counts.unpassed=e.summary.counts.failed=1;
+    e.summary.counts.collected=e.summary.counts.applicable=true;e.summary.process=ProcessDisposition::Nonzero;
     e.proof.directory="run-"+run;e.proof.logs.insert(rel,QCryptographicHash::hash(bytes,QCryptographicHash::Sha256));CHECK(persistRunHistory(root,e));
 }
 QJsonObject descriptor(const QJsonArray& inv,const QString& id){

@@ -39,7 +39,8 @@ RunHistoryEntry archive(const QString& root,int id,const QString& seed,const nlo
     RunHistoryEntry e;e.at=QString("2026-12-28T01:00:0%1Z").arg(id);e.exitCode=1;e.state="W22 controlled fixture";
     auto& req=e.summary.request;req.runId=run;req.kind=RunKind::Single;req.target="sim";req.testcase="tc_sanity";req.seed=seed;req.transactions="1";req.requestedJobs=req.effectiveJobs=1;req.pairs={{req.testcase,seed}};
     e.summary.tasks={{{req.testcase,seed},TaskState::Failed,true,4}};
-    e.summary.counts={1,1,0,1,0,0,0,0,0,true,true};e.summary.process=ProcessDisposition::Nonzero;
+    e.summary.counts.tasks=e.summary.counts.completed=e.summary.counts.unpassed=e.summary.counts.failed=1;
+    e.summary.counts.collected=e.summary.counts.applicable=true;e.summary.process=ProcessDisposition::Nonzero;
     e.trustIdentity=svut::trust::run_proof(run.toStdString(),origin,origin); // pinned inputs, not formal sign-off
     e.proof.directory="run-"+run;
     const auto lr=logRel(run,seed);write(root+"/sim/log/"+lr,log);e.proof.logs.insert(lr,digest(log));

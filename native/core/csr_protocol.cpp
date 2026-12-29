@@ -50,11 +50,11 @@ std::uint64_t hex(const J& row,const char* key,unsigned width){
     return n;
 }
 const J& port(const J& doc,V id){
-    for(const auto& p:doc.at("ports"))if(p.at("id")==id)return p;
+    for(const auto& p:doc.at("ports"))if(p.at("id")==J(string(id)))return p;
     bad("unknown stable port identity "+string(id));
 }
 const J& named(const J& doc,V name){
-    for(const auto& p:doc.at("ports"))if(p.at("name")==name)return p;
+    for(const auto& p:doc.at("ports"))if(p.at("name")==J(string(name)))return p;
     bad("unknown physical port "+string(name));
 }
 bool token(V text,V tag){
@@ -68,7 +68,7 @@ unsigned bits(const J& p,V dir,unsigned max){
     const auto name=value(p,"name"),decl=value(p,"declaration");
     const auto& w=p.at("width").at("bits");
     auto end=decl.rfind(name);
-    if(p.at("direction")!=dir||!w.is_number_unsigned()||!w.get<unsigned>()||w.get<unsigned>()>max||
+    if(p.at("direction")!=J(string(dir))||!w.is_number_unsigned()||!w.get<unsigned>()||w.get<unsigned>()>max||
        !simple(name)||end==V::npos||!sv::trim(V(decl).substr(end+name.size())).empty()||
        !(token(decl,"logic")||token(decl,"wire")||token(decl,"reg")||
          token(decl,"bit")||token(decl,"byte")||token(decl,"int")||token(decl,"shortint")||token(decl,"longint")||token(decl,"integer")))

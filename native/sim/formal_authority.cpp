@@ -299,7 +299,7 @@ ProtectedPolicy read_policy(){
     try{doc=ir::parse(file.bytes,fixed_path);}
     catch(const std::exception&){bad("protected site registry malformed");}
     exact_keys(doc,{"schema","records"});
-    if(doc.at("schema")!=schema||!doc.at("records").is_array()||doc.at("records").size()>max_records)
+    if(doc.at("schema")!=J(std::string(schema))||!doc.at("records").is_array()||doc.at("records").size()>max_records)
         bad("protected site registry schema or bounds invalid");
     ProtectedPolicy policy;
     std::set<std::string> ids;

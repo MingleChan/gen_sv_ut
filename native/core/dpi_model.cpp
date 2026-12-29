@@ -43,7 +43,7 @@ File file(const J& j,V path,bool lib,bool check_bytes){
     return f;
 }
 const J& port(const J& doc,V name,bool use_id,V path){
-    const auto& rows=doc.at("ports");auto p=std::find_if(rows.begin(),rows.end(),[&](const J& x){return x.at(use_id?"id":"name")==name;});
+    const auto& rows=doc.at("ports");auto p=std::find_if(rows.begin(),rows.end(),[&](const J& x){return x.at(use_id?"id":"name")==J(S(name));});
     if(p==rows.end())bad(path,"unknown port "+S(name));return *p;
 }
 const J& primary(const J& doc){
@@ -71,7 +71,7 @@ J fields(const J& doc,const J& input,V direction,V expected_name,bool ids,V path
     for(const auto& x:input){
         S named=ids?str(x.at("port_id"),path):str(x,path);const auto& p=port(doc,named,ids,path);
         const S pid=p.at("id").get<S>(),name=p.at("name").get<S>();unsigned w=width(p,path);
-        if(p.at("direction")!=direction||!allowed.contains(pid)||!seen.insert(pid).second)
+        if(p.at("direction")!=J(S(direction))||!allowed.contains(pid)||!seen.insert(pid).second)
             bad(path,"duplicate, non-data, direction-incompatible or unbound port "+name);
         if(offset>1024-w)bad(path,"aggregate packed width exceeds 1024 bits");
         if(!sv::word(name.front())||!std::all_of(name.begin(),name.end(),sv::word))bad(path,"unsupported physical port spelling");
@@ -91,7 +91,7 @@ J files(const J& c,bool verify){
         if(!paths.insert(f.path).second||!names.insert(n).second)bad("/dependencies","duplicate path or library basename");}
     return deps;
 }
-void schema_check(const J& c){if(c.at("schema")!=schema||!c.at("abi_version").is_number_unsigned()||c.at("abi_version")!=1||!identifier(str(c.at("signature"),"/signature")))bad("/schema","unsupported schema/ABI/signature");}
+void schema_check(const J& c){if(c.at("schema")!=J(S(schema))||!c.at("abi_version").is_number_unsigned()||c.at("abi_version")!=1||!identifier(str(c.at("signature"),"/signature")))bad("/schema","unsupported schema/ABI/signature");}
 J normalized(const J& doc,const J& c,bool canonical,bool verify){
     if(canonical)exact(c,{"schema","abi_version","signature","library","dependencies","inputs","outputs","input_bits","output_bits","binding_sha256"},"");
     else exact(c,{"schema","abi_version","signature","library","dependencies","inputs","outputs"},"");

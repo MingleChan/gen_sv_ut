@@ -257,7 +257,7 @@ J create_document(ProjectTree& tree,V project) {
         out["ports"].push_back({{"id",identity(project,"port",name)},{"name",name},{"direction",dir},
         {"declaration",text},{"width",{{"state",w.state},{"bits",w.bits?J(*w.bits):J(nullptr)},{"expression",text}}}});
     }
-    auto input_id=[&](V name)->J{for(const auto& p:out["ports"])if(p.at("name")==name)return p.at("id");return nullptr;};
+    auto input_id=[&](V name)->J{for(const auto& p:out["ports"])if(p.at("name")==J(string(name)))return p.at("id");return nullptr;};
     auto cfgbytes=tree.bytes("ut_gui_config.json");
     J cfg=cfgbytes?parse(*cfgbytes,"ut_gui_config.json"):J::object();
     const auto version=cfg.value("sync_version",0);
@@ -1247,7 +1247,7 @@ void validate(const J& doc,V src){
     auto owned_adapter=[&](const J& row,V path){
         auto id=string_at(row,"source_id",src,"/extensions");
         auto it=std::find_if(doc.at("sources").begin(),doc.at("sources").end(),[&](const J& s){return s.at("id")==id;});
-        if(it==doc.at("sources").end()||it->at("path")!=path||doc.at("ownership").at(id).at("kind")!="managed")
+        if(it==doc.at("sources").end()||it->at("path")!=J(string(path))||doc.at("ownership").at(id).at("kind")!="managed")
             fail(src,"/extensions","missing authoritative managed auxiliary source");
     };
     if(ext.contains("control_plane"))owned_adapter(ext.at("control_plane"),"tb/env/dut_csr_agent.sv");

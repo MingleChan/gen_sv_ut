@@ -19,7 +19,7 @@ J declarations(const J& rows) {
     return result;
 }
 J by_id(const J& rows,V id){
-    for(const auto& row:rows)if(row.at("id")==id)return row;
+    for(const auto& row:rows)if(row.at("id")==J(string(id)))return row;
     return nullptr;
 }
 }

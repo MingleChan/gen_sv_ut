@@ -404,7 +404,7 @@ J group_summary(const J& group,const std::vector<J>& runs,bool blocked){
             if(c.is_null()){tasksComplete=false;for(auto& sum:counts)sum.take(nullptr);for(auto& b:bins){b.first.hits.take(nullptr);b.second.hits.take(nullptr);}}
             else{
                 auto& measured=c.at("funnel").at("counts");
-                for(std::size_t i=0;i<fields.size();++i){const auto& item=measured.at(fields[i]);if(item.at("unit")!=unit(i))bad("merged count unit mismatch");counts[i].take(item.at("count"));}
+                for(std::size_t i=0;i<fields.size();++i){const auto& item=measured.at(fields[i]);if(item.at("unit")!=J(S(unit(i))))bad("merged count unit mismatch");counts[i].take(item.at("count"));}
                 if(c.at("points").size()!=index.size())bad("original coverage definitions incomplete");
                 std::set<S> seen;
                 for(const auto& p:c.at("points")){

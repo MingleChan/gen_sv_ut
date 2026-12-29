@@ -1,6 +1,7 @@
 #include "gui/run_history.hpp"
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
+#include "ux02_visible_routes.hpp"
 #include <QCryptographicHash>
 #include <QTest>
 #include <QtWidgets>
@@ -81,6 +82,16 @@ int main(int argc,char** argv) {
         QSettings::setPath(format,QSettings::UserScope,temp.filePath("settings/user"));
         QSettings::setPath(format,QSettings::SystemScope,temp.filePath("settings/system"));
     }
+    // This legacy suite deliberately checks a 1320x780 desktop and later
+    // shrinks the real window to 800x560. A default Qt offscreen 800x800
+    // display would place the initial physical controls outside its screen.
+    // Use a real virtual screen matching the wide fixture, not unchecked
+    // direct widget activation. Explicit external screen configs stay intact.
+    if(qgetenv("QT_QPA_PLATFORM")=="offscreen"){
+        const auto config=temp.filePath("history-screen.json");
+        CHECK(write(config,R"json({"synchronousWindowSystemEvents":true,"windowFrameMargins":false,"screens":[{"name":"S9","x":0,"y":0,"width":1920,"height":1080,"logicalDpi":96,"logicalBaseDpi":96,"dpr":1}]})json"));
+        qputenv("QT_QPA_PLATFORM",QByteArray("offscreen:configfile=")+QFile::encodeName(config));
+    }
     QApplication app(argc,argv);
     auto args=app.arguments();
     CHECK(args.size()==3);
@@ -88,7 +99,13 @@ int main(int argc,char** argv) {
     for (const auto& root:{a,b}) CHECK(QProcess::execute(args[1],{"-f",args[2],"-o",root})==0);
 #ifdef Q_OS_UNIX
     const auto fakeMake=temp.filePath("bin/make");
-    CHECK(write(fakeMake,"#!/bin/sh\nprintf launched > spawned-by-history\nexit 91\n"));
+    CHECK(write(fakeMake,R"sh(#!/bin/sh
+case " $* " in
+  *" -n "*) printf '%s\n' "$*" >> preflight-by-history; exit 91;;
+esac
+printf '%s\n' "$*" >> spawned-by-history
+exit 91
+)sh"));
     CHECK(QFile::setPermissions(fakeMake,QFileDevice::ReadOwner|QFileDevice::WriteOwner|QFileDevice::ExeOwner));
     qputenv("PATH",QFile::encodeName(QFileInfo(fakeMake).absolutePath())+':'+qgetenv("PATH"));
 #endif
@@ -243,7 +260,9 @@ int main(int argc,char** argv) {
         req.requestedJobs=req.effectiveJobs=1;
         req.pairs={{"tc_add_smoke","777"}};
         debugRun.summary.tasks={{{"tc_add_smoke","777"},TaskState::Failed,true,4}};
-        debugRun.summary.counts={1,1,0,1,0,0,0,0,0,true,true};
+        auto& debugCounts=debugRun.summary.counts;
+        debugCounts.tasks=debugCounts.completed=debugCounts.unpassed=debugCounts.failed=1;
+        debugCounts.collected=debugCounts.applicable=true;
         debugRun.summary.process=ProcessDisposition::Nonzero;
         debugRun.proof.directory="run-"+req.runId;
         const auto dLogRel=debugRun.proof.directory+"/sim_tc_add_smoke_777.log";
@@ -295,7 +314,9 @@ int main(int argc,char** argv) {
     request.requestedJobs=request.effectiveJobs=1;
     failure.summary.process=ProcessDisposition::Nonzero;
     failure.summary.tasks={{request.pairs.first(),TaskState::Failed,true,4}};
-    failure.summary.counts={1,1,0,1,0,0,0,0,0,true,true};
+    auto& failureCounts=failure.summary.counts;
+    failureCounts.tasks=failureCounts.completed=failureCounts.unpassed=failureCounts.failed=1;
+    failureCounts.collected=failureCounts.applicable=true;
     failure.source=captureSource(a,runProfile("normal",false,false));
     if (!failure.source.usable()) qWarning()<<failure.source.problem;
     CHECK(failure.source.usable());
@@ -321,17 +342,42 @@ int main(int argc,char** argv) {
     CHECK(chooseFailure());
     CHECK(!btn("runHistoryStageExact")->isEnabled() && btn("runHistoryStageExact")->toolTip().contains("宏"));
     qunsetenv("DEFINES");
-    CHECK(chooseFailure() && click(btn("runHistoryStageExact")));
+    CHECK(chooseFailure() && ux02_routes::mouse(btn("runHistoryStageExact")));
     auto* start=panel->findChild<QPushButton*>("start");
     const auto* runStatus=panel->findChild<QLabel*>("runStatus");
     const auto* intent=panel->findChild<QLabel*>("runHistoryIntent");
     CHECK(start && start->isEnabled() && seed->text()=="007" && intent && intent->text().contains("原样复现"));
+    const auto launches=[&]{
+        QFile file(a+"/sim/spawned-by-history");
+        return file.open(QIODevice::ReadOnly)?QString::fromUtf8(file.readAll()).split('\n',Qt::SkipEmptyParts):QStringList{};
+    };
+    CHECK(launches().isEmpty()&&!QFileInfo::exists(a+"/sim/preflight-by-history"));
     qputenv("DEFINES","ALTERED");
-    start->click();
-    CHECK(runStatus && runStatus->text().contains("阻止") && !QFileInfo::exists(a+"/sim/spawned-by-history"));
+    CHECK(ux02_routes::mouse(start));
+    CHECK(runStatus && runStatus->text().contains("原样复现已阻止")&&runStatus->text().contains("宏")&&
+          launches().isEmpty()&&!QFileInfo::exists(a+"/sim/preflight-by-history"));
+    qInfo().noquote()<<"R03 actual macro guard, zero preflight or worker:"<<runStatus->text();
     qunsetenv("DEFINES");
-    start->click();
-    CHECK(QTest::qWaitFor([&]{return start->isEnabled() && QFileInfo::exists(a+"/sim/spawned-by-history");},8000));
+    CHECK(ux02_routes::mouse(start));
+    CHECK(QTest::qWaitFor([&]{return start->isEnabled() && launches().size()==1;},8000));
+    const auto exactArgs=launches().constFirst().split(' ',Qt::SkipEmptyParts);
+    CHECK(exactArgs.value(0)=="all"&&exactArgs.contains("MODE=normal")&&exactArgs.contains("TC=tc_sanity")&&
+          exactArgs.contains("SEED=007")&&exactArgs.contains("TXN_NUM=17")&&!exactArgs.contains("-n"));
+    // Cache inspection may return early without spawning a dry-run; if it
+    // actually invokes one, distinguish that process from the worker above.
+    const auto checkPreflight=[&]{
+        QFile file(a+"/sim/preflight-by-history");
+        if(!file.exists())return true;
+        if(!file.open(QIODevice::ReadOnly))return false;
+        for(const auto& line:QString::fromUtf8(file.readAll()).split('\n',Qt::SkipEmptyParts)){
+            const auto args=line.split(' ',Qt::SkipEmptyParts);
+            if(!args.contains("-n")||!args.contains("comp"))return false;
+            qInfo().noquote()<<"R03 separate read-only preflight:"<<line;
+        }
+        return true;
+    };
+    CHECK(checkPreflight());
+    qInfo().noquote()<<"R03 actual worker 1:"<<exactArgs.join(' ');
     auto child=[&](QString kind) {
         const auto stored=readRunHistory(a);
         for (const auto& entry:stored.entries) {
@@ -345,10 +391,15 @@ int main(int argc,char** argv) {
     CHECK(child("原样复现")=="输入已核对");
     qputenv("DEFINES","W=9");
     w.selectPage(History);
-    CHECK(chooseFailure() && click(btn("runHistoryStageRetry")));
+    CHECK(chooseFailure() && ux02_routes::mouse(btn("runHistoryStageRetry")));
     CHECK(intent->text().contains("宏") && intent->text().contains("当前工程重跑"));
-    start->click();
-    CHECK(QTest::qWaitFor([&]{return start->isEnabled() && child("当前工程重跑").contains("宏");},8000));
+    CHECK(launches().size()==1&&ux02_routes::mouse(start));
+    CHECK(QTest::qWaitFor([&]{return start->isEnabled() && child("当前工程重跑").contains("宏")&&launches().size()==2;},8000));
+    const auto currentArgs=launches().constLast().split(' ',Qt::SkipEmptyParts);
+    CHECK(currentArgs.value(0)=="all"&&currentArgs.contains("MODE=normal")&&currentArgs.contains("TC=tc_sanity")&&
+          currentArgs.contains("SEED=007")&&currentArgs.contains("TXN_NUM=17")&&!currentArgs.contains("-n"));
+    CHECK(checkPreflight());
+    qInfo().noquote()<<"R03 actual worker 2:"<<currentArgs.join(' ');
     CHECK(!QFileInfo::exists(a+"/sim/MUST_NOT_EXECUTE") && !QFileInfo::exists(a+"/MUST_NOT_EXECUTE"));
     qunsetenv("DEFINES");
     w.selectPage(History);

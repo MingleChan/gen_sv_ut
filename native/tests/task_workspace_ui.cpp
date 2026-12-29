@@ -70,7 +70,8 @@ void history(const QString& root,int i,const QString& seed){
     auto& request=entry.summary.request;request.runId=run;request.target="sim";request.kind=RunKind::Single;
     request.testcase="tc_sanity";request.seed=seed;request.transactions="1";request.requestedJobs=request.effectiveJobs=1;
     request.pairs={{request.testcase,seed}};entry.summary.tasks={{{request.testcase,seed},TaskState::Failed,true,4}};
-    entry.summary.counts={1,1,0,1,0,0,0,0,0,true,true};entry.summary.process=ProcessDisposition::Nonzero;
+    entry.summary.counts.tasks=entry.summary.counts.completed=entry.summary.counts.unpassed=entry.summary.counts.failed=1;
+    entry.summary.counts.collected=entry.summary.counts.applicable=true;entry.summary.process=ProcessDisposition::Nonzero;
     entry.proof.directory="run-"+run;entry.proof.logs.insert(rel,QCryptographicHash::hash(bytes,QCryptographicHash::Sha256));
     CHECK(persistRunHistory(root,entry));
 }

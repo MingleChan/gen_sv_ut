@@ -31,7 +31,8 @@ void history(const QString& root,int id,const QString& seed){
     auto& req=e.summary.request;req.runId=run;req.target="sim";req.kind=RunKind::Single;
     req.testcase="tc_sanity";req.seed=seed;req.transactions="1";req.requestedJobs=req.effectiveJobs=1;
     req.pairs={{req.testcase,seed}};e.summary.tasks={{{req.testcase,seed},TaskState::Failed,true,4}};
-    e.summary.counts={1,1,0,1,0,0,0,0,0,true,true};e.summary.process=ProcessDisposition::Nonzero;
+    e.summary.counts.tasks=e.summary.counts.completed=e.summary.counts.unpassed=e.summary.counts.failed=1;
+    e.summary.counts.collected=e.summary.counts.applicable=true;e.summary.process=ProcessDisposition::Nonzero;
     e.proof.directory="run-"+run;e.proof.logs.insert(rel,QCryptographicHash::hash(log,QCryptographicHash::Sha256));
     CHECK(persistRunHistory(root,e));
 }

@@ -294,7 +294,8 @@ void history(const QString& root,int i,const QString& seed) {
     const auto rel="run-"+run+"/sim_tc_sanity_"+seed+".log";write(root+"/sim/log/"+rel,bytes);
     RunHistoryEntry e;e.at=QString("2026-12-28T05:00:0%1Z").arg(i);e.state="controlled UX02 historical UI fixture";e.exitCode=1;
     auto& req=e.summary.request;req.runId=run;req.target="sim";req.kind=RunKind::Single;req.testcase="tc_sanity";req.seed=seed;req.transactions="1";req.requestedJobs=req.effectiveJobs=1;
-    req.pairs={{req.testcase,seed}};e.summary.tasks={{{req.testcase,seed},TaskState::Failed,true,4,{}}};e.summary.counts={1,1,0,1,0,0,0,0,0,true,true};e.summary.process=ProcessDisposition::Nonzero;
+    req.pairs={{req.testcase,seed}};e.summary.tasks={{{req.testcase,seed},TaskState::Failed,true,4,{}}};e.summary.counts.tasks=e.summary.counts.completed=e.summary.counts.unpassed=e.summary.counts.failed=1;
+    e.summary.counts.collected=e.summary.counts.applicable=true;e.summary.process=ProcessDisposition::Nonzero;
     e.proof.directory="run-"+run;e.proof.logs.insert(rel,QCryptographicHash::hash(bytes,QCryptographicHash::Sha256));CHECK(persistRunHistory(root,e));
 }
 QWidget* board(Window& w){auto h=w.findChild<QWidget*>("runHistory");CHECK(h&&h->isVisible());return h;}

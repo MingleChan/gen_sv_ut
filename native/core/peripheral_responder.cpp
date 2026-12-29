@@ -52,11 +52,11 @@ string bits(string s,unsigned width,bool allow_x,V src){
     return s;
 }
 const J& pin(const J& doc,V value,V lookup,V src){
-    for(auto& p:doc.at("ports"))if(p.at(string(lookup))==value)return p;
+    for(auto& p:doc.at("ports"))if(p.at(string(lookup))==J(string(value)))return p;
     bad(src,"port","unknown physical port "+string(value));
 }
 unsigned width(const J& p,V dir,unsigned max,V src){
-    if(p.at("direction")!=dir||!ident(p.at("name").get<string>()))bad(src,"port","wrong direction or unsupported name");
+    if(p.at("direction")!=J(string(dir))||!ident(p.at("name").get<string>()))bad(src,"port","wrong direction or unsupported name");
     const auto& w=p.at("width");
     if(!one(w.at("state").get<string>(),{"RESOLVED","SYMBOLIC"})||!w.at("bits").is_number_unsigned())
         bad(src,"port","unresolved/unsupported width");

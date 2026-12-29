@@ -34,7 +34,7 @@ S unit(std::uint64_t q){
     case 1000000:return "1ns";default:bad("precision_fs","unsupported legal simulation quantum (1fs..1ns)");}
 }
 const J& find(const J& rows,V field,V value,V kind){
-    for(auto& row:rows)if(row.at(S(field))==value)return row;
+    for(auto& row:rows)if(row.at(S(field))==J(S(value)))return row;
     bad(kind,"unknown "+S(value));
 }
 Pin pin(const J& doc,V value,bool by_id,V direction,unsigned exact_width=0){
@@ -52,7 +52,7 @@ bool overlap(const J& doc,V id){
     for(const auto& channel:doc.at("channels"))if(channel.contains("protocol"))
         for(const auto& [role,val]:channel.at("protocol").items()){
             (void)role;
-            if(val.is_string()&&val==id)return true;
+            if(val.is_string()&&val==J(S(id)))return true;
             if(val.is_array()&&std::find(val.begin(),val.end(),J(id))!=val.end())return true;
         }
     return false;
