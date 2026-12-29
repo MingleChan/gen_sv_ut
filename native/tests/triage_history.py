@@ -141,6 +141,8 @@ Path(a["LOG_DIR"],"sim_"+tag+".log").write_text("[SVUT_EVENTS_BEGIN_V2]\\n[SVUT_
     # even when it exports space-escaped lists in MAKEFLAGS.
     real_make=shutil.which("make")
     assert real_make
+    make_version=subprocess.run([real_make,"--version"],text=True,capture_output=True,check=True).stdout.splitlines()[0]
+    print("D08 actual recursive build tool:",make_version,flush=True)
     template=sim/"test-sim-fixture"
     template.write_text("""#!/bin/sh
 set -eu
@@ -166,9 +168,9 @@ chmod +x uvsim
     def uuid(n): return f"{n:08x}-0000-4000-8000-000000000000"
     def real_env(run,**overrides):
         return {**base_env,"SVUT_EVENT_RUN":run,"SVUT_RUN_EVENTS":run,**overrides}
-    def actual_make(run,**more):
+    def actual_make(run,*,no_print=True,**more):
         loc="log/run-"+run
-        cmd=[real_make,"--no-print-directory","regress","MODE=normal","TXN_NUM=17",
+        cmd=[real_make]+(["--no-print-directory"] if no_print else [])+["regress","MODE=normal","TXN_NUM=17",
              "REGRESS_TCS=tc_sanity","REGRESS_SEEDS=0007 9","REGRESS_WAVE=0","REGRESS_COV=0","REGRESS_JOBS=2",
              "LOG_DIR="+loc,"WAVE_DIR=wave/run-"+run]
         launch=more.pop("launch",None)
@@ -186,6 +188,12 @@ chmod +x uvsim
     warm_context["run_id"]=uuid(11)
     warm,_=actual_make(uuid(11),launch=warm_context)
     assert triage(warm,positive)["context_verified"] and (sim/"actual-compiles").read_text().splitlines()==["compile"]
+    # Real bare make is a supported EL7 command too. In GNU Make 3.82
+    # its canonical recursive MAKEFLAGS has no "--" delimiter; with
+    # --no-print-directory MFLAGS has a leading standalone "-".
+    bare,bare_manifest=actual_make(uuid(12),no_print=False)
+    assert triage(bare,positive)["context_verified"]
+    assert bare_manifest["transactions"]=="17" and (sim/"actual-compiles").read_text().splitlines()==["compile"]
 
     # Alternate rules and environment make overrides really change the worker
     # recipe (as shown by the executable trace) but must not change its E01
@@ -218,6 +226,12 @@ chmod +x uvsim
     unbound(23,expected_recipe="alternate_sim",MAKEFLAGS="-- SIM_EXEC=./alternate_sim")
     unbound(24,expected_recipe="uvsim",SKIP_COMP="1")
     unbound(26,expected_recipe="uvsim",MAKEOVERRIDES="SIM_EXEC=./alternate_sim")
+    # A legacy formatting sentinel/assignment spelling never relaxes the
+    # strict whitelist of flags, variables, or their exported values.
+    unbound(27,MAKEFLAGS="SIM_EXEC=./alternate_sim",MFLAGS="",MAKELEVEL="1",
+            MAKEOVERRIDES="${-*-command-variables-*-}")
+    unbound(28,MAKEFLAGS="MODE=normal",MFLAGS="- --no-print-directory -r",MAKELEVEL="1",
+            MAKEOVERRIDES="${-*-command-variables-*-}")
     # Even a plausible Studio recursion marker cannot certify a stale or
     # missing compile cache. Keep the normal E01 result, not a trusted binding.
     stamp=sim/".uvs-key";saved_stamp=stamp.read_bytes()

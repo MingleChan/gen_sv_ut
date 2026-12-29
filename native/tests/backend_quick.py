@@ -115,10 +115,49 @@ with tempfile.TemporaryDirectory(prefix="e04-中文 空格 ") as td:
         assert pos["backend"]["verified_executable"] and pos["backend"]["capabilities"]["four_state"]=="supported"
         assert pos["judgment"]["smoke_pass"] and pos["judgment"]["status"]=="SMOKE_PASS",pos
         assert pos["audit"]["obligations"] and all(x["required"]>0 and x["checked"]==x["required"] for x in pos["audit"]["obligations"])
-        # Even a detached raw log cannot be upqualified by explicit FULL.
-        log=root/"quick.log";log.write_text(pos["log"])
-        audit=json.loads(run([CLI,"audit",log,"--json","--qualification","FULL"]).stdout)
-        assert audit["judgment"]==pos["judgment"],audit
+        # Equal captured evidence and equal qualification requests must
+        # yield the exact same judgment. A NEW explicit FULL request on
+        # detached bytes is not the originally launched LIMITED context:
+        # preserve precisely that request and its restrictive basis, not
+        # erase those facts or upgrade the original result.
+        log=root/(profile+"-quick.log");log.write_bytes(pos["log"].encode("utf-8"))
+        original=pos["judgment"]
+        assert original["qualification"]=="LIMITED" and "qualification_request" not in original and "qualification_basis" not in original,original
+        manual={**original,"qualification_request":"FULL",
+                "qualification_basis":"Captured evidence restricts the requested FULL qualification"}
+        proof=pos["provenance"]
+        assert proof["schema"]=="svut.backend.provenance.v1" and proof["backend"]==pos["backend"]
+        assert proof["qualification"]=="LIMITED" and proof["smoke"] is True
+        assert hashlib.sha256(log.read_bytes()).hexdigest()==proof["log_sha256"]==pos["log_sha256"]
+        audits={}
+        def check_audit(name,expected,*args):
+            audit=json.loads(run([CLI,"audit",log,"--json",*args]).stdout)
+            assert audit["judgment"]==expected,(name,audit,expected)
+            # All original measured obligations, raw audit facts and sources
+            # are identical; only the documented new human request metadata
+            # differs for FULL. No ignored qualification or result field.
+            assert {k:v for k,v in audit.items() if k!="judgment"}==pos["audit"],(name,audit,pos["audit"])
+            audits[name]=audit
+        # First test truly detached bytes: there is no companion proof yet.
+        check_audit("detached_default",original)
+        check_audit("detached_explicit_limited",original,"--qualification","LIMITED")
+        check_audit("detached_explicit_full",manual,"--qualification","FULL")
+        # Use the actual producer's returned provenance receipt, not a
+        # fabricated authority record. Adjacent and explicitly selected
+        # receipts must preserve the same observed audit and request.
+        sidecar=log.with_name(log.name+".provenance.json")
+        sidecar.write_text(json.dumps(proof,ensure_ascii=False),encoding="utf-8")
+        check_audit("with_provenance_default",original)
+        check_audit("with_provenance_explicit_limited",original,"--qualification","LIMITED","--provenance",sidecar)
+        check_audit("with_provenance_explicit_full",manual,"--qualification","FULL","--provenance",sidecar)
+        if os.environ.get("SVUT_E04_PARITY_EVIDENCE"):
+            saved=Path(os.environ["SVUT_E04_PARITY_EVIDENCE"])/profile
+            saved.mkdir(parents=True,exist_ok=False)
+            shutil.copyfile(log,saved/"simulation.log")
+            shutil.copyfile(sidecar,saved/"simulation.log.provenance.json")
+            (saved/"producer.json").write_text(json.dumps(pos,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+            for name,audit in audits.items():
+                (saved/(name+".json")).write_text(json.dumps(audit,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
         denied=quick(dest,profile,"--require","L3",ok=False)
         assert denied["judgment"]["execution"]=="NOT_STARTED" and denied["actual_level"] is None
         unknown=quick(dest,profile,"--flag","-gno-assertions",ok=False)

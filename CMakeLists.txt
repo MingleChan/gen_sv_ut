@@ -126,6 +126,10 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(embedded_template_bytes_test native/tests/embedded_template_bytes.cpp)
+    target_include_directories(embedded_template_bytes_test PRIVATE native "${CMAKE_CURRENT_BINARY_DIR}")
+    add_test(NAME embedded_template_bytes COMMAND embedded_template_bytes_test "${PROJECT_SOURCE_DIR}/native/templates")
+    set_tests_properties(embedded_template_bytes PROPERTIES TIMEOUT 90)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         add_executable(formal_authority_provider_test native/tests/formal_authority_provider.cpp)
         target_link_libraries(formal_authority_provider_test PRIVATE svut_core)
@@ -218,6 +222,12 @@ if(BUILD_TESTING)
     add_executable(e01_stream_probe native/tests/e01/stream_probe.cpp)
     target_link_libraries(e01_stream_probe PRIVATE svut_sim)
     find_package(Python3 3.12 COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME embedded_template_chunks COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/embedded_template_chunks.py"
+            "${CMAKE_CURRENT_BINARY_DIR}/templates.inc" "${PROJECT_SOURCE_DIR}/native/templates")
+        set_tests_properties(embedded_template_chunks PROPERTIES TIMEOUT 90)
+    endif()
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND Python3_Interpreter_FOUND)
         add_test(NAME formal_authority_provider_namespace COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/formal_authority_provider.py" $<TARGET_FILE:formal_authority_provider_test>)

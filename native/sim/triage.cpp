@@ -328,10 +328,28 @@ std::optional<bool> recursive_request(const std::map<string,string>& expected) {
     const auto overrides=environment_value("MAKEOVERRIDES");
     if(!overrides.empty() && overrides!="${-*-command-variables-*-}")return {};
     const auto mf=recursive_words(environment_value("MFLAGS"));
-    if(!mf || !std::all_of(mf->begin(),mf->end(),printing_flag))return {};
+    if(!mf)return {};
+    auto printing=mf->begin();
+    // GNU Make 3.82 (stock EL7) exports the harmless legacy spelling
+    // MFLAGS="- --no-print-directory". Accept its leading formatting
+    // sentinel only when followed by the exact allowed printing flags.
+    if(printing!=mf->end()&&*printing=="-"){
+        ++printing;
+        if(printing==mf->end())return {};
+    }
+    if(!std::all_of(printing,mf->end(),printing_flag))return {};
     const auto flags=recursive_words(environment_value("MAKEFLAGS"));
     if(!flags)return {};
-    bool assignments=false,skip=false;
+    // Old Make without any options can also export just "VAR=value ..."
+    // rather than the modern "-- VAR=value ..." delimiter. Require the
+    // canonical recursive marker/level and empty MFLAGS, then verify every
+    // argument against the same explicit whitelist and inherited value.
+    const auto level=environment_value("MAKELEVEL");
+    const bool legacy_bare=!flags->empty() && flags->front().find('=')!=string::npos &&
+        overrides=="${-*-command-variables-*-}" && mf->empty() &&
+        !level.empty() && level.find_first_not_of("0123456789")==string::npos &&
+        level.find_first_not_of('0')!=string::npos;
+    bool assignments=legacy_bare,skip=false;
     std::set<string> seen;
     for(const auto& word:*flags) {
         if(!assignments && word=="--"){assignments=true;continue;}
@@ -348,7 +366,7 @@ std::optional<bool> recursive_request(const std::map<string,string>& expected) {
         if(known==expected.end() || value!=known->second)return {};
         // When exported by GNU make, any independently inherited copy must
         // agree as well. (The direct CLI need not define these variables.)
-        if(const auto* inherited=std::getenv(name.c_str());inherited && value!=inherited)return {};
+        if(const auto* inherited=std::getenv(name.c_str());(inherited && value!=inherited)||(!inherited&&legacy_bare))return {};
     }
     if(!overrides.empty() && !assignments)return {};
     if(const auto* inherited=std::getenv("SKIP_COMP"); inherited && *inherited &&

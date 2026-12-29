@@ -1,4 +1,5 @@
 #include "core/generator.hpp"
+#include "core/embedded_templates.hpp"
 #include "core/project.hpp"
 #include "core/sv_text.hpp"
 
@@ -13,10 +14,6 @@ using std::string_view;
 using std::runtime_error;
 namespace fs = std::filesystem;
 
-struct Source { string_view name, text; };
-constexpr Source builtins[] = {
-#include "templates.inc"
-};
 
 enum class Op { literal, value, loop, when, unless, end };
 struct Token {
@@ -205,14 +202,14 @@ std::string render_template(std::string_view source, const DutInfo& dut, const C
 std::string builtin_template_identity() {
     static const auto digest=[] {
         std::string material;
-        for(const auto& source:builtins)material+=sha256(source.name)+sha256(source.text);
+        for(const auto& source:embedded_templates::sources())material+=sha256(source.name)+sha256(source.text);
         return sha256(material);
     }();
     return digest;
 }
 
 std::string builtin_makefile(const std::string& module,bool dpi) {
-    for (const auto& source : builtins)
+    for (const auto& source : embedded_templates::sources())
         if (source.name == "sim/Makefile")
             return render_template(source.text, DutInfo{}, {{"TOP_MODULE", module},{"F09_ENABLED",dpi?"1":""}});
     throw runtime_error("Missing built-in Makefile");
@@ -232,7 +229,7 @@ Files render_templates(const DutInfo& dut, const Context& context, const std::fi
         } catch (const runtime_error& e) { throw runtime_error(key + ".tpl: " + e.what()); }
     };
     if (root.empty()) {
-        for (const auto& source : builtins) render(string(source.name), source.text);
+        for (const auto& source : embedded_templates::sources()) render(string(source.name), source.text);
     } else {
         if (!fs::is_directory(root)) throw runtime_error("Template directory not found: " + sv::utf8(root));
         std::vector<fs::path> paths;

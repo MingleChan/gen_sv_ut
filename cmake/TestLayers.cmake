@@ -244,6 +244,7 @@ set(svut_conditional_catalog
     "audit_contract|A01,A02,A03,A04|python"
     "events_identity|E03|python_unix"
     "e01_contract|E01|python_unix"
+    "embedded_template_chunks|B01|python"
     "manifest_contract|I01,R01,R02|python"
     "triage_contract|D06,D07|python"
     "triage_history|D08|python_unix"

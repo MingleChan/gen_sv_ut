@@ -233,6 +233,29 @@ with tempfile.TemporaryDirectory(prefix="on01-preflight-") as temp:
     # Read-only source is valid with a writable external output location.
     # On POSIX enforce real permissions, not a fake failure string.
     if os.name != "nt":
+        # A privileged installer (including root in the EL7 build image)
+        # can pass access(W_OK|X_OK) despite declared zero write/search
+        # permissions. Inspect must still enforce the parent's declaration.
+        # Freeze a real valid token for this *same* output first, then ensure
+        # newly revoked permission cannot be bypassed during reviewed create.
+        permission_parent = root / "permission-parent"
+        permission_parent.mkdir()
+        permission_target = permission_parent / "new_project"
+        permitted = ready(inspect(target=permission_target))
+        for mode in (0o555, 0o666):
+            permission_parent.chmod(mode)
+            try:
+                print("actual parent mode", oct(mode), "euid", os.geteuid(),
+                      "OS access W+X", os.access(permission_parent, os.W_OK | os.X_OK), flush=True)
+                blocked = inspect(target=permission_target)
+                ready(blocked, False)
+                assert blocked["output"]["status"] == "blocked" and blocked["output"]["reason"], blocked
+                create(permitted,target=permission_target,ok=False)
+            finally:
+                permission_parent.chmod(0o755)
+            assert not permission_target.exists()
+            assert ready(inspect(target=permission_target)) == permitted
+        permission_parent.rmdir()
         source.chmod(0o555); rtl.chmod(0o555); inc.chmod(0o555)
         for path in [top,nested,leaf,main,header,value]:
             path.chmod(0o444)

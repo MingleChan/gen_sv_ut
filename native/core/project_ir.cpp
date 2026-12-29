@@ -637,7 +637,17 @@ J import_output(const fs::path& output) {
         if(handle==INVALID_HANDLE_VALUE)throw std::runtime_error("Output parent is not writable; choose another directory");
         CloseHandle(handle);
 #else
-        if(::access(parent.c_str(),W_OK|X_OK)!=0)throw std::runtime_error("Output parent is not writable; choose another directory");
+        // access() alone is insufficient for a privileged installer: root
+        // may bypass a directory's declared no-write/no-search mode. Keep
+        // the actual access check for identity/ACL/mount restrictions, while
+        // respecting explicitly absent permissions even with DAC override.
+        using Perm=fs::perms;
+        constexpr auto writeBits=Perm::owner_write|Perm::group_write|Perm::others_write;
+        constexpr auto searchBits=Perm::owner_exec|Perm::group_exec|Perm::others_exec;
+        const auto mode=fs::status(parent).permissions();
+        if(mode==Perm::unknown||(mode&writeBits)==Perm::none||(mode&searchBits)==Perm::none||
+           ::access(parent.c_str(),W_OK|X_OK)!=0)
+            throw std::runtime_error("Output parent is not writable; choose another directory");
 #endif
         result["status"]="available";
     } catch(const std::exception& e){result["reason"]=e.what();}
