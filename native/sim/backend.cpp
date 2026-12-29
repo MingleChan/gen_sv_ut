@@ -1,4 +1,5 @@
 #include "sim/backend.hpp"
+#include "sim/table_check.hpp"
 #include "sim/blueprint_profiles.hpp"
 #include "sim/judge.hpp"
 #include "core/project_ir.hpp"
@@ -676,17 +677,18 @@ Json catalog() {
 }
 namespace {
 struct Quick {
-    fs::path project;std::optional<fs::path> scene,evidence;string profile,compiler="iverilog",runtime="vvp",required="L1";
+    fs::path project;std::optional<fs::path> scene,evidence,table;string profile,compiler="iverilog",runtime="vvp",required="L1";
     Args flags=icarus_flags;bool omit=false,blueprint=false;
 };
 Quick parse_quick(const Args& args){
-    if(args.size()<3)bad("Usage: svut backend quick PROJECT --profile alu|rv-echo [--iverilog FILE --vvp FILE] [--require L1] [--flag FLAG]");
+    if(args.size()<3)bad("Usage: svut backend quick PROJECT --profile alu|rv-echo|table [--table FILE] [--iverilog FILE --vvp FILE] [--require L1] [--flag FLAG]");
     Quick q;q.project=fs::absolute(sv::path_from_utf8(args[2]));std::set<string> used;bool explicit_flags=false;
     for(size_t i=3;i<args.size();++i){
         auto opt=args[i];if((opt!="--flag"&&!used.insert(opt).second)||++i==args.size())bad("duplicate or missing backend option "+opt);
         const auto& value=args[i];if(value.empty())bad("empty backend option");
         if(opt=="--profile")q.profile=value;
         else if(opt=="--iverilog")q.compiler=value;else if(opt=="--vvp")q.runtime=value;
+        else if(opt=="--table")q.table=fs::absolute(sv::path_from_utf8(value));
         else if(opt=="--scenario")q.scene=fs::absolute(sv::path_from_utf8(value));
         else if(opt=="--evidence")q.evidence=fs::absolute(sv::path_from_utf8(value));
         else if(opt=="--require"){level(value);q.required=value;}
@@ -694,11 +696,23 @@ Quick parse_quick(const Args& args){
         else if(opt=="--fault"&&value=="omit-check")q.omit=true;
         else bad("unknown backend option "+opt);
     }
-    if(q.profile!="alu"&&q.profile!="rv-echo")bad("explicit alu or rv-echo light oracle profile is required");
+    if(q.profile=="table"){
+        if(!q.table||q.scene||q.omit)bad("table profile requires --table FILE without --scenario or --fault");
+    }else if(q.table|| (q.profile!="alu"&&q.profile!="rv-echo"))
+        bad("explicit alu, rv-echo or table light oracle profile is required");
     return q;
 }
 struct PreparedBench{string text;std::optional<J> scene;};
 PreparedBench prepare_bench(Design& d,const Quick& q){
+    if(q.table){
+        const auto raw=read(*q.table);
+        const auto table=ir::parse(raw,"table");
+        const auto plan=table_check::compile(d.doc,table);
+        J receipt={{"schema","svut.table.receipt.v1"},{"sha256",sha256(raw)},
+                   {"binding",table.at("binding")},{"latency",table.at("latency")},
+                   {"rows",table.at("rows").size()},{"required_per_field",plan.required},{"masks",plan.masks}};
+        return {common(d)+initial(d)+plan.body+finish("errors==0"),receipt};
+    }
     if(q.blueprint){
         if(!q.scene)bad("known Blueprint requires its reviewed scene");
         const auto def=blueprint_profiles::definition(q.profile);
@@ -716,6 +730,11 @@ PreparedBench prepare_bench(Design& d,const Quick& q){
     return {q.profile=="alu"?alu_scene(d,scene,q.omit):rv_fifo_scene(d,scene,q.omit),scene.receipt};
 }
 void recheck_scene(const Design& d,const Quick& q,const PreparedBench& prepared){
+    if(q.table){
+        if(!prepared.scene||prepared.scene->at("sha256")!=sha256(read(*q.table)))
+            bad("table changed during quick run");
+        return;
+    }
     if(!q.scene)return;
     J current;
     if(q.blueprint){
@@ -736,6 +755,7 @@ J result_for(const Quick& q){
                      "ordered untagged echo, independent accepted-word checks and physical stalled-response stability"},
         {"not_checked",{"formal RM","formal class TB","declared SVA","formal coverage","commercial simulator","unconfigured functionality"}},
         {"fault_injection",q.omit?"omit-check":"none"},{"waveform_observed",false},{"log",""},{"audit",nullptr}};
+    if(q.table)r["verification_scope"]="user table, masked fixed-latency data and valid checks; two drain cycles";
     if(q.scene)r["verification_scope"]=q.profile=="alu"?"verified S13 actual scene rows, independent pipeline data/carry/valid oracle":"verified S13 actual scene rows, independent depth-3 FIFO ready/valid/ordering model and physical boundary assertions";
     if(q.blueprint){
         r["verification_scope"]=q.profile=="round-robin-arbiter"?
@@ -802,14 +822,14 @@ J quick(const Quick& q) {
         if(!eligible(backend,q.required)||!eligible(backend,"L1"))bad("requested verification level or exact backend version/flags unavailable; formal signoff denied");
         auto d=load_design(q.project,q.blueprint?q.profile:string{});
         if(q.evidence){
-            if(!q.scene||!fs::is_directory(*q.evidence)||fs::is_symlink(fs::symlink_status(*q.evidence))||
+            if((!q.scene&&!q.table)||!fs::is_directory(*q.evidence)||fs::is_symlink(fs::symlink_status(*q.evidence))||
                fs::canonical(*q.evidence)!=*q.evidence||!fs::is_empty(*q.evidence))
                 bad("scenario evidence export requires an exact new empty directory");
             const auto relative=q.evidence->lexically_relative(d.project);
             if(!relative.empty()&&*relative.begin()!="..")bad("scenario evidence cannot modify the original project");
         }
         const auto prepared=prepare_bench(d,q);const auto& bench=prepared.text;
-        if(prepared.scene)out["scenario"]=*prepared.scene;
+        if(prepared.scene)out[q.table?"table":"scenario"]=*prepared.scene;
         out["project"]={{"id",d.doc.at("project_id")},{"parameter_set_id",d.doc.at("dut").at("parameter_set_id")},
                         {"ir_sha256",d.doc_sha},{"compile_identity",d.doc.at("dut").at("compile_identity")},
                         {"ignored_ports",d.ignored},{"clock",d.clock},{"edge",d.edge},{"reset",d.reset},{"reset_polarity",d.polarity}};
@@ -918,13 +938,17 @@ J quick(const Quick& q) {
                             !a.cancelled&&!a.pending&&!a.errors;
                 }
             }
+        }else if(q.table){
+            masks=prepared.scene->at("masks").get<std::map<string,string>>();
+            for(const auto& item:masks)
+                expected.emplace(item.first,prepared.scene->at("required_per_field").get<unsigned>());
         }else if(q.profile=="alu")expected={{"result_o",12},{"carry_o",12}};
         else expected.emplace(d.by_id(d.doc.at("channels")[0].at("protocol").at("response_payload")[0],"output").name,12);
         bool complete_inventory=audit.obligations.size()==expected.size()&&auxiliary_complete;
         for(const auto& rule:audit.obligations){
             auto it=expected.find(rule.name);
             if(it==expected.end()||rule.channel!=channel||rule.beat!=0||rule.required!=it->second||rule.waived||rule.unreached||
-               (q.blueprint&&rule.mask!=masks.at(rule.name)))
+               ((q.blueprint||q.table)&&rule.mask!=masks.at(rule.name)))
                 complete_inventory=false;
             else expected.erase(it);
         }
@@ -960,7 +984,7 @@ Json quick_preview(const Args& args){
     auto q=parse_quick(args);auto d=load_design(q.project);auto prepared=prepare_bench(d,q);
     auto out=result_for(q);
     out["generated_harness"]=prepared.text;out["generated_harness_sha256"]=sha256(prepared.text);
-    if(prepared.scene)out["scenario"]=*prepared.scene;
+    if(prepared.scene)out[q.table?"table":"scenario"]=*prepared.scene;
     d.recheck();recheck_scene(d,q,prepared);
     return out;
 }
@@ -987,6 +1011,15 @@ Json blueprint_run(const fs::path& project,const fs::path& scene,const string& i
 int cli(const Args& args) {
     if(args.size()==2&&args[1]=="matrix"){std::cout<<catalog().dump(2)<<'\n';return 0;}
     if(args.size()<3)bad("Usage: svut backend declare NAME --version VERSION --flag FLAG | quick PROJECT --profile PROFILE");
+    if(args[1]=="table-layout"&&args.size()==3){
+        const auto d=load_design(sv::path_from_utf8(args[2]));
+        const auto spec=table_check::layout(d.doc);
+        J columns=J::array();
+        for(const auto& c:spec.columns)
+            columns.push_back({{"name",c.name},{"bits",c.bits},{"input",c.input},{"signed",c.is_signed}});
+        std::cout<<J{{"binding",spec.binding},{"columns",columns}}.dump(2)<<'\n';
+        return 0;
+    }
     if(args[1]=="declare"){
         string version="unobserved",required;Args flags;std::set<string> seen;
         for(size_t i=3;i<args.size();++i){

@@ -370,6 +370,11 @@ void publish(const fs::path& path, const string& data) {
 }
 } // namespace
 
+std::string vector_hex(std::string_view text, unsigned width, bool is_signed) {
+    if (!width || width > scenario::max_width) reject("invalid vector width");
+    return hexadecimal(operand(text, width, is_signed), width).substr(2);
+}
+
 int vectors_cli(const std::vector<string>& args) {
     try {
         if (args.size()==2 && (args[1]=="--help" || args[1]=="-h")) {

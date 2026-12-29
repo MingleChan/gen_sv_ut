@@ -64,6 +64,8 @@ constexpr auto usage = R"(Usage: svut -f FILE [options]
        svut blueprint list | generate ID NEW_DIR [--variant normal|fault] | preview DIR | run DIR
        svut backend matrix
        svut backend declare NAME --version VERSION [--flag FLAG] [--require L0|L1|L2|L3]
+       svut backend table-layout PROJECT
+       svut backend quick PROJECT --profile table --table FILE [--evidence EMPTY_DIR]
        svut backend quick PROJECT --profile alu|rv-echo [--iverilog FILE --vvp FILE] [--require L1]
        svut audit LOG [--json|--junit] [--execution STATE] [--qualification LEVEL] [--stale REASON] [--smoke]
        svut scenario INPUT -o MEMH [--width W] [--seed N]

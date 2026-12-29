@@ -19,7 +19,7 @@ set(svut_studio_tests case_form rm_completion condition_isolation quick_config
     dpi_model_panel_ui p06_form_ui p08_studio_untagged p08_studio_tagged event_values_ui
     task_workspace_ui bitfield_ui e01_entry_parity generic_scenario_editor hot_reverify
     blueprint_early_ui validation_tools_ui validation_tools_ui_actual_s05
-    validation_tools_ui_actual_f08 backend_quick_ui backend_quick_studio_parity
+    validation_tools_ui_actual_f08 table_check_ui backend_quick_ui backend_quick_studio_parity
     project_ir_studio project_ir_formal_ui triage_studio_sparse triage_studio_large
     evidence_bundle_panel code_coverage_ui u02_matrix_actual ai_draft_actual
     ai_draft_panel ai_diagnosis_panel ai_coverage_suggestions_ui coverage_gap_panel
@@ -152,6 +152,8 @@ set(svut_conditional_catalog
     "validation_tools_ui|S05,F08|gui_icarus"
     "validation_tools_ui_actual_s05|S05|gui_class_slang_icarus"
     "validation_tools_ui_actual_f08|F08|gui_class_slang_icarus"
+    "table_check_contract|ON02|python_icarus"
+    "table_check_ui|ON02|gui_python_icarus"
     "backend_quick_ui|E04|gui_python_icarus"
     "backend_quick_studio_parity|E04|gui_python_icarus"
     "editor_replay|S08|gui_python_icarus"

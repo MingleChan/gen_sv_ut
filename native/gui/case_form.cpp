@@ -1,6 +1,7 @@
 #include "gui/case_identity.hpp"
 #include "gui/workspace_split.hpp"
 #include "gui/case_form.hpp"
+#include "gui/table_check.hpp"
 #include "gui/editor.hpp"
 #include "gui/quick_values.hpp"
 #include "gui/studio.hpp"
@@ -1168,6 +1169,15 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
     caseListCount=plain();
     caseListCount->setObjectName("caseListCount");
     listHead->addWidget(caseListCount);
+    auto* tableCheck=visualButton("tableCheckOpen","输入与期望","caseLink");
+    tableCheck->setToolTip("按拍输入激励和独立期望，运行固定延迟检查（L1）");
+    listHead->addWidget(tableCheck);
+    connect(tableCheck,&QPushButton::clicked,this,[this]{
+        if(root.isEmpty() || busy || stale || !history->isClean() || caseFormBlocking() ||
+           configPanelEditing() || document.value("gui").toObject().value("draft").toBool())
+            return report("请先完成当前操作，保存或放弃未提交的配置，并刷新工程。");
+        showTableCheck(this,root);
+    });
     caseSearch=visualButton("caseListSearch","筛选","caseLink");
     caseSearch->setToolTip("筛选当前列表  Ctrl+F");
     caseSearch->setAccessibleName("筛选当前列表");

@@ -101,7 +101,7 @@ add_library(svut_sim STATIC
     native/sim/script_process.cpp
     native/sim/script_golden.cpp
     native/sim/fixed_point_cli.cpp
-    native/sim/event_values.cpp native/sim/backend.cpp native/sim/blueprint.cpp native/sim/blueprint_profiles.cpp
+    native/sim/event_values.cpp native/sim/backend.cpp native/sim/table_check.cpp native/sim/blueprint.cpp native/sim/blueprint_profiles.cpp
     native/sim/bitfield.cpp
     native/sim/report.cpp native/sim/manifest.cpp native/sim/triage.cpp)
 target_link_libraries(svut_sim PUBLIC svut_core Threads::Threads ${CMAKE_DL_LIBS})
@@ -192,7 +192,7 @@ if(BUILD_TESTING)
         target_link_options(parser_probe PRIVATE -municode)
         target_link_options(group_graph_probe PRIVATE -municode)
     endif()
-    list(APPEND SVUT_OPTIONAL_PYTHON_TESTS triage_history mini_wave_actual_vcd backend_quick_contract backend_quick_studio_parity)
+    list(APPEND SVUT_OPTIONAL_PYTHON_TESTS triage_history mini_wave_actual_vcd table_check_contract backend_quick_contract backend_quick_studio_parity)
     list(APPEND SVUT_OPTIONAL_UNIX_TESTS triage_history triage_studio_sparse triage_studio_large)
     list(APPEND SVUT_OPTIONAL_GUI_TESTS triage_studio_sparse triage_studio_large trust_hud)
     list(APPEND SVUT_OPTIONAL_UNIX_TESTS trust_hud)
@@ -499,6 +499,9 @@ if(BUILD_TESTING)
                 "${PROJECT_SOURCE_DIR}/native/tests/mini_wave_actual_vcd.py" $<TARGET_FILE:mini_wave_contract_test>
                 "${SVUT_IVERILOG}" "${SVUT_VVP}" "${CMAKE_CURRENT_BINARY_DIR}/d10-actual-vcd")
             set_tests_properties(mini_wave_actual_vcd PROPERTIES TIMEOUT 180)
+            add_test(NAME table_check_contract COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/table_check.py" $<TARGET_FILE:svut> "${SVUT_IVERILOG}" "${SVUT_VVP}")
+            set_tests_properties(table_check_contract PROPERTIES TIMEOUT 180)
             add_test(NAME backend_quick_contract COMMAND "${Python3_EXECUTABLE}" -B
                 "${PROJECT_SOURCE_DIR}/native/tests/backend_quick.py" $<TARGET_FILE:svut> "${SVUT_IVERILOG}" "${SVUT_VVP}")
             set_tests_properties(backend_quick_contract PROPERTIES TIMEOUT 180)
@@ -625,6 +628,7 @@ if(SVUT_GUI)
         native/gui/trust_hud.cpp
         native/gui/wave_context.cpp
         native/gui/backend_quick.cpp
+        native/gui/table_check.cpp
         native/gui/reproduction.cpp
         native/gui/scenario_editor.cpp
         native/gui/scenario_wave.cpp native/gui/parameter_sweep.cpp native/gui/sequence_shrink.cpp
@@ -963,6 +967,12 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
             endif()
         endif()
         if(Python3_Interpreter_FOUND AND SVUT_IVERILOG AND SVUT_VVP)
+            add_executable(table_check_ui_test native/tests/table_check_ui.cpp)
+            target_link_libraries(table_check_ui_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(table_check_ui_test svut)
+            add_test(NAME table_check_ui COMMAND table_check_ui_test $<TARGET_FILE:svut>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
+            set_tests_properties(table_check_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
             add_executable(backend_quick_ui_test native/tests/backend_quick_ui.cpp)
             target_link_libraries(backend_quick_ui_test PRIVATE svut_desktop Qt6::Test)
             add_dependencies(backend_quick_ui_test svut)
