@@ -144,22 +144,32 @@ Record runTable(Window& window, const Fixture& fixture, Evidence& evidence,
     });
     QObject::connect(process, &QProcess::started, dialog, [&] { ++starts; });
     click(run);
-    QStringList appended;
-    ON04_CHECK(QTest::qWaitFor([&] {
-        auto current = fixture.records();
-        for (const auto& id : before)
-            current.removeAll(id);
-        appended = current;
-        return run->isEnabled() && appended.size() == 1 && status->text().contains("应检 4，已检 4");
-    }, 65000));
-    ON04_CHECK(starts == 1 && process->exitStatus() == QProcess::NormalExit &&
+    const auto completed = QTest::qWaitFor([&] { return starts > 0 && process->state() == QProcess::NotRunning; }, 65000);
+    if (!stdoutBytes.isEmpty())
+        write(evidence.path(name + "-child.stdout.json"), stdoutBytes);
+    evidence.event("observe-table-child", {{"case", name}, {"completed", completed}, {"child-starts", starts},
+                   {"exit", process->exitCode()}, {"raw-receipt-bytes", stdoutBytes.size()},
+                   {"gui-status", status->text()}, {"mouse-run-enabled", run->isEnabled()}});
+    evidence.capture(*dialog, name + "-table-result");
+    ON04_CHECK(completed && starts == 1 && process->exitStatus() == QProcess::NormalExit &&
                process->exitCode() == (fault ? 1 : 0));
+    ON04_CHECK(run->isEnabled() && status->text().contains("应检 4，已检 4"));
     if (fault) {
         ON04_CHECK(status->text().contains("事务 2 · 拍 3 · result · DIFF"));
         ON04_CHECK(status->text().contains("期望 4095，实测 -4096"));
     } else {
         ON04_CHECK(status->text().contains("表格冒烟通过"));
     }
+    QStringList appended;
+    const auto archived = QTest::qWaitFor([&] {
+        appended = fixture.records();
+        for (const auto& id : before)
+            appended.removeAll(id);
+        return appended.size() == 1;
+    }, 3500);
+    evidence.event("observe-table-archive", {{"case", name}, {"previous-records", before.size()},
+                   {"new-records", appended.size()}, {"archived", archived}});
+    ON04_CHECK(archived);
     ON04_CHECK(fixture.records().size() == before.size() + 1);
     Record record{appended.front(), fixture.archive().filePath(appended.front()), stdoutBytes, saved, {}, {}, fault, partial};
     const QDir disk(record.directory);
@@ -179,7 +189,6 @@ Record runTable(Window& window, const Fixture& fixture, Evidence& evidence,
     evidence.event("run-visible-real-icarus", {{"case", name}, {"record", record.id}, {"exit", process->exitCode()},
                    {"same-process-stdout-sha256", sha(stdoutBytes)}, {"raw-log-sha256", sha(record.log)},
                    {"gui-status", status->text()}});
-    evidence.capture(*dialog, name + "-table-result");
     QTest::keyClick(dialog, Qt::Key_Escape);
     ON04_CHECK(QTest::qWaitFor([&] { return dialog.isNull(); }, 4000));
     return record;
