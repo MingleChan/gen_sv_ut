@@ -50,6 +50,10 @@ def capture(build, output, names, folders=(), extra_env=None):
     declared = {v.split("=", 1)[1] for test in json.loads(discovery.read_bytes())["tests"]
                 if test["name"] in needed for prop in test.get("properties", []) if prop["name"] == "ENVIRONMENT"
                 for v in prop["value"] if v.startswith("SVUT_") and "=" in v}
+    # Some standalone tests take their output directory as a positional
+    # argument. Still require an exact build-local path on a selected test.
+    declared.update(arg for test in json.loads(discovery.read_bytes())["tests"] if test["name"] in needed
+                    for arg in test.get("command", [])[1:] if arg.endswith("-evidence"))
     for leaf in folders:
         path = build / leaf
         if not re.fullmatch(r"[A-Za-z0-9_-]+-evidence", leaf) or str(path) not in declared:

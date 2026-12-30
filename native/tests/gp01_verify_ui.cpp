@@ -167,6 +167,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
 }
 
 QMap<QString, QString> exportThree(Window& sender, const Source& source, const QString& inbox, Evidence& evidence) {
+    QElapsedTimer fromResult;
+    fromResult.start();
     nav(sender, History);
     auto* history = field<QTreeWidget>(sender, "runHistoryList");
     ON04_CHECK(QTest::qWaitFor([&] { return history->topLevelItemCount() == 1; }, 5500));
@@ -230,11 +232,17 @@ QMap<QString, QString> exportThree(Window& sender, const Source& source, const Q
         ON04_CHECK(QTest::qWaitFor([&] {
             return QFileInfo::exists(zip) && status->text().contains("已生成本地 ZIP");
         }, 14000));
-        evidence.event("visible-local-export", {{"grade", kind}, {"status", status->text()}, {"sha256", sha(read(zip))}});
+        const auto elapsed=fromResult.nsecsElapsed();
+        evidence.event("visible-local-export", {{"grade", kind}, {"status", status->text()}, {"sha256", sha(read(zip))},
+            {"since-result-ns", elapsed}});
+        ON04_CHECK(elapsed<=120000000000LL);
         evidence.capture(sender, "export-" + kind);
         write(evidence.path(kind + ".zip"), read(zip));
         const auto extracted = inbox + "/extracted-" + kind + " 中文";
+        QElapsedTimer unpack;
+        unpack.start();
         extract(source.python, zip, extracted);
+        evidence.event("extract", {{"grade",kind},{"elapsed-ns",unpack.nsecsElapsed()}});
         write(evidence.path(kind + "-manifest.json"), read(extracted + "/manifest.json"));
         const auto manifest = json(read(extracted + "/manifest.json"));
         ON04_CHECK(manifest["grade"] == kind);
@@ -335,6 +343,8 @@ void compareReceiver(QDialog& dialog, const Source& source, const QString& direc
     if (!expectedScope.isEmpty())
         ON04_CHECK(expected["self_containment"] == expectedScope);
     ON04_CHECK(inventory(directory) == sourceFiles);
+    QElapsedTimer receiving;
+    receiving.start();
     chooseDirectory(dialog, directory);
     ON04_CHECK(QTest::qWaitFor([&] {
         return field<QPushButton>(dialog, "gp01ChooseDirectory")->isEnabled() &&
@@ -364,9 +374,11 @@ void compareReceiver(QDialog& dialog, const Source& source, const QString& direc
     for (const auto* field : {"missing", "invalid", "extra", "blockers"})
         for (const auto& item : expected[field].toArray())
             ON04_CHECK(texts["dependencies"].toString().contains(item.toString()));
+    const auto elapsed=receiving.nsecsElapsed();
     evidence.event("receiver-visible-fields-match-cli",
                    {{"case", name}, {"labels", texts}, {"directory-entries", sourceFiles.size()},
-                    {"unchanged-after-cli", true}});
+                    {"unchanged-after-cli", true},{"picker-to-fields-ns",elapsed}});
+    ON04_CHECK(elapsed<=60000000000LL);
     evidence.capture(dialog, name + "-verification");
 
     auto* disclosure = field<QToolButton>(dialog, "gp01RawToggle");
@@ -513,6 +525,7 @@ int main(int argc, char** argv) {
     ON04_CHECK(!modified.isEmpty());
     modified[0] = modified.at(0) == 'X' ? 'Y' : 'X';
     write(changed, modified);
+    write(evidence.path("changed-byte.ndjson"),modified);
     const auto absent = altered["missing-attachment"] + "/project/tb/env/dut_rm.sv";
     ON04_CHECK(QFile::remove(absent));
     ON04_CHECK(QFile::remove(altered["missing-manifest"] + "/manifest.json"));
@@ -520,6 +533,8 @@ int main(int argc, char** argv) {
     write(lure, "#!/bin/sh\nprintf 'untrusted package executed\\n' >> \"$GP01_RECEIVER_EXECUTION_MARKER\"\n");
     ON04_CHECK(QFile::setPermissions(lure, QFileDevice::ReadOwner | QFileDevice::ExeOwner));
     const auto invalidManifests = manifestCases(source, inbox);
+    for(auto it=invalidManifests.cbegin();it!=invalidManifests.cend();++it)
+        write(evidence.path("metadata/"+it.key()+".json"),read(it.value()+"/manifest.json"));
     ReadOnlyInputs permissions;
     for (const auto& folder : packages)
         permissions.add(folder);

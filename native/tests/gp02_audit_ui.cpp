@@ -171,9 +171,14 @@ struct Driver {
                                 {"sidecar_sha256", sha(sample.manual.isEmpty() ? sample.adjacent : sample.manual)},
                                 {"judgment", judgment}});
         write(evidence.path(sample.name + "/input.log"), sample.log);
+        if (!sample.adjacent.isEmpty()) write(evidence.path(sample.name + "/input.log.provenance.json"), read(adjacent));
+        if (!sample.manual.isEmpty()) write(evidence.path(sample.name + "/manual.json"), read(manual));
 
         const auto xml = reference(args + QStringList{"--junit"}, sample.verdict);
-        if (sample.name == "changed") write(input, "[TIMEOUT] changed after reading\n");
+        if (sample.name == "changed") {
+            write(input, "[TIMEOUT] changed after reading\n");
+            write(evidence.path("changed/after-selection.log"), read(input));
+        }
         for (const bool useXml : {false, true}) {
             const auto ext = useXml ? ".xml" : ".json";
             const auto file = base + "/" + sample.name + ext;
@@ -195,6 +200,7 @@ struct Driver {
                 CHECK(read(file) == "original file\n");
                 CHECK(visibleLabel(dialog, "gp02Message").contains("取消覆盖"));
                 evidence.event("cancel-export", {{"file-preserved", sha(read(file))}, {"cancelled-target-absent", true}});
+                write(evidence.path("collision-preserved.txt"),read(file));
             }
         }
         if (sample.name == "changed") CHECK(read(input) == "[TIMEOUT] changed after reading\n");
