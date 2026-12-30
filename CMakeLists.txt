@@ -1142,6 +1142,13 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
                     "${SVUT_IVERILOG}" "${SVUT_VVP}")
                 set_tests_properties(on04_example_error PROPERTIES ENVIRONMENT
                     "QT_QPA_PLATFORM=offscreen;SVUT_ON04_EXAMPLE_ERROR_EVIDENCE=${CMAKE_CURRENT_BINARY_DIR}/on04-example-error-evidence" TIMEOUT 120)
+                add_executable(on04_table_error_test native/tests/on04_table_error.cpp)
+                target_link_libraries(on04_table_error_test PRIVATE svut_desktop Qt6::Test)
+                add_dependencies(on04_table_error_test svut)
+                add_test(NAME on04_table_error COMMAND on04_table_error_test $<TARGET_FILE:svut>
+                    "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
+                set_tests_properties(on04_table_error PROPERTIES ENVIRONMENT
+                    "QT_QPA_PLATFORM=offscreen;SVUT_ON04_TABLE_ERROR_EVIDENCE=${CMAKE_CURRENT_BINARY_DIR}/on04-table-error-evidence" TIMEOUT 150)
                 add_executable(on02_negative_ui_contract_test native/tests/on02_negative_ui_contract.cpp)
                 target_link_libraries(on02_negative_ui_contract_test PRIVATE svut_desktop Qt6::Test)
                 add_dependencies(on02_negative_ui_contract_test svut)
