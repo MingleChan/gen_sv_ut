@@ -23,6 +23,7 @@
 #include <QFutureWatcher>
 #include <QtConcurrent/QtConcurrentRun>
 #include "gui/event_evidence.hpp"
+#include "gui/history_issue_view.hpp"
 #include "gui/scenario_coverage_panel.hpp"
 #include "gui/code_coverage_panel.hpp"
 #include "gui/coverage_gap_panel.hpp"
@@ -1788,6 +1789,10 @@ bool Window::dismissTaskContext(QWidget* focus){
         if(auto* grid=dynamic_cast<Grid*>(w);grid&&grid->editing())return false;
     }
     if(taskWorkspace->dismissDetails())return true;
+    if(currentPage()==History&&runHistory)
+        if(auto* back=runHistory->findChild<QPushButton*>("on05IssueBack");back&&back->isVisible()){
+            back->click();return true;
+        }
     if(auto* toggle=taskWorkspace->findChild<QPushButton*>("hotReverifyToggle");
        toggle&&toggle->isVisible()&&toggle->isChecked()&&hotReverify&&hotReverify->isVisible()){
         // Closing this presentation does not stop a worker or change the
@@ -2251,6 +2256,8 @@ public:
         evidence=terminal("runHistoryEvidence");
         evidence->setMinimumHeight(62);
         eBox->addWidget(evidence,1);
+        issueView=new HistoryIssueView(eventEvidence,eBox,evidence,historyScroll,firstIssue,this);
+        layout->addWidget(issueView,1);
         // The task list must scroll by its own visible height, not by the
         // minimum size of a potentially very tall log and waveform panel.
         auto* proofScroll=new QScrollArea;
@@ -2523,6 +2530,10 @@ public:
             if(!failureLines.isEmpty())focusOriginalFirstError(failureLines.first(),observedLogDigest);
             return;
         }
+        auto* summary=result->findChild<QLabel*>("on04ResultNext");
+        const auto context=summary&&summary->text().contains("首错")?
+            summary->text().section("首错",1):QString{};
+        issueView->open("原始首错"+context+"  ·  "+selectedPair().first+"  ·  seed "+selectedPair().second);
         first->click();
         const auto serial=trustSelection;
         QTimer::singleShot(0,this,[this,serial]{
@@ -2755,6 +2766,7 @@ private:
     EventEvidencePanel* eventEvidence=nullptr;
     EvidenceBundlePanel* evidenceBundle=nullptr;
     int bundleTab=-1;
+    HistoryIssueView* issueView=nullptr;
     ResultSummary* result=nullptr;
     void updateFirstIssue(){
         const bool selected=canFocusFirst();
@@ -3116,6 +3128,7 @@ private:
         return true;
     }
     void clearEvidence() {
+        if(issueView)issueView->restore();
         firstIssue->hide();
         result->clearTask();
         originalLogRefresh.stop();forceOriginalRefresh=false;

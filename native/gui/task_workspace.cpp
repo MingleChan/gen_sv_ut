@@ -238,10 +238,10 @@ void TaskWorkspace::refresh(){
     if(!get("case").isEmpty())shortText+=" · "+get("case");
     if(!get("seed").isEmpty())shortText+=" · seed "+get("seed");
     if(!get("field").isEmpty())shortText+=" · "+get("field");
-    if(!get("transaction").isEmpty())shortText+=" · 事务 "+get("transaction");
+    if(!get("transaction").isEmpty())shortText+=" · 输入序号 "+get("transaction");
     if(!get("windowFirst").isEmpty())shortText+=" · "+get("windowFirst")+"–"+get("windowLast")+" 拍";
     fullText=project.isEmpty()?"未打开工程；选择工程后共享任务身份与原始事件。":
-        QString("工程 %1 · 参数组 %2 · 参数 %3 · 来源 %4\n用例 %5 · 原始 seed %6 · 运行 %7 · 任务 %8\n域 %9 · epoch %10 · 通道 %11 · 事务 %12 · beat %13 · 字段 %14 · 事件 # %15 · tick %16 · fs %17 · 实际时间窗 %18 – %19 拍")
+        QString("工程 %1 · 参数组 %2 · 参数 %3 · 来源 %4\n用例 %5 · 原始 seed %6 · 运行 %7 · 任务 %8\n域 %9 · epoch %10 · 通道 %11 · 输入序号 %12 · beat %13 · 字段 %14 · 事件 # %15 · tick %16 · fs %17 · 实际时间窗 %18 – %19 拍")
         .arg(QFileInfo(project).fileName(),shown(paramGroup),shown(parameter+(paramValue.isEmpty()?QString{}:"="+paramValue)),origin)
         .arg(shown(get("case")),shown(get("seed")),shown(get("run")),shown(get("task")))
         .arg(shown(get("domain")),shown(get("epoch")),shown(get("channel")),shown(get("transaction")))
