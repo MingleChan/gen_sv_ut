@@ -121,6 +121,12 @@ public:
     void begin(bool writing){
         if(!selection||busy||(!preview->isEnabled()&&!writing)||(writing&&!exporter->isEnabled()))return;
         auto req=*selection;req.grade=s(grade->currentData().toString());req.include=full()?picked():std::vector<std::string>{};
+        auto env=studioRunEnvironment();
+        // Studio fixes this flag at launch. Recheck the same identity even
+        // when the ambient environment has no smoke policy or requests one.
+        env.insert("SVUT_SMOKE","0");
+        req.local_cli=s(env.value("SVUT","svut"));
+        for(const auto& key:env.keys())req.environment[s(key)]=s(env.value(key));
         const auto out=destination->text().trimmed();
         std::string sha;if(writing&&full())sha=draft.at("plan_sha256").get<std::string>();
         const auto epoch=++generation;busy=true;sync();
@@ -159,7 +165,6 @@ EvidenceBundlePanel::EvidenceBundlePanel(QWidget* parent):QWidget(parent),d(new 
 EvidenceBundlePanel::~EvidenceBundlePanel(){delete d;}
 void EvidenceBundlePanel::setHistory(const QString& project,const J& history,const QString& tc,const QString& seed){
     d->reset();eb::Request r;r.project=svut::sv::path_from_utf8(s(project));r.history=history;r.testcase=s(tc);r.seed=s(seed);
-    auto env=studioRunEnvironment();r.local_cli=s(env.value("SVUT","svut"));for(auto& key:env.keys())r.environment[s(key)]=s(env.value(key));
     d->selection=std::move(r);d->identity->setText("原始运行 "+q(history.value("runId",std::string{}))+" · "+tc+" · Seed "+seed);
     d->status->setText("默认脱敏诊断。完整工程仅在逐项授权后写本地 ZIP；不自动共享。");d->sync();
 }

@@ -200,13 +200,28 @@ QMap<QString, QString> exportThree(Window& sender, const Source& source, const Q
             selectFullInputs(field<QTableWidget>(*panel, "evidenceFiles"));
             ON04_CHECK(!exporter->isEnabled() && !approval->isChecked() && !QFileInfo::exists(zip));
             freshPreview();
-            ON04_CHECK(!approval->isChecked() && !exporter->isEnabled() && approval->isEnabled());
-            expose(approval);
-            const auto pos = QPoint(8, approval->rect().center().y());
-            ON04_CHECK(ux02_routes::hit(approval, pos));
+            const auto authorize = [&] {
+                ON04_CHECK(!approval->isChecked() && !exporter->isEnabled() && approval->isEnabled());
+                expose(approval);
+                const auto pos = QPoint(8, approval->rect().center().y());
+                ON04_CHECK(ux02_routes::hit(approval, pos));
+                QTest::mouseClick(approval, Qt::LeftButton, Qt::NoModifier, pos);
+                ON04_CHECK(approval->isChecked() && exporter->isEnabled());
+            };
             evidence.capture(sender, "full-preview-before-explicit-authorization");
-            QTest::mouseClick(approval, Qt::LeftButton, Qt::NoModifier, pos);
-            ON04_CHECK(approval->isChecked() && exporter->isEnabled());
+            authorize();
+            ON04_CHECK(qputenv("SVUT_QUALIFICATION", "FULL"));
+            click(exporter);
+            ON04_CHECK(QTest::qWaitFor([&] {
+                return preview->isEnabled() && status->text().contains("证据操作未完成");
+            }, 14000));
+            ON04_CHECK(!QFileInfo::exists(zip) && !approval->isChecked() && !exporter->isEnabled());
+            evidence.event("changed-authority-environment-rejects-prior-approval",
+                           {{"zip-created", false}, {"new-approval-required", true}, {"status", status->text()}});
+            evidence.capture(sender, "full-stale-environment-approval-rejected");
+            ON04_CHECK(qputenv("SVUT_QUALIFICATION", "LIMITED"));
+            freshPreview();
+            authorize();
             evidence.event("grant-full-local-export-after-file-preview", {{"files-reviewed", true}});
         }
         ON04_CHECK(exporter->isEnabled());
@@ -393,8 +408,10 @@ public:
 private:
     QMap<QString, QFileDevice::Permissions> original;
     void lock(const QString& path, bool directory) {
-        original.insert(path, QFile::permissions(path));
-        const auto perms = QFileDevice::ReadOwner | (directory ? QFileDevice::ExeOwner : QFileDevice::Permissions{});
+        const auto old = QFile::permissions(path);
+        original.insert(path, old);
+        const auto runnable = directory || old.testFlag(QFileDevice::ExeOwner);
+        const auto perms = QFileDevice::ReadOwner | (runnable ? QFileDevice::ExeOwner : QFileDevice::Permissions{});
         ON04_CHECK(QFile::setPermissions(path, perms));
     }
 };
