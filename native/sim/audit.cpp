@@ -1,4 +1,5 @@
 #include "sim/audit.hpp"
+#include "sim/external_audit.hpp"
 #include "sim/judge.hpp"
 #include "sim/backend.hpp"
 #include "core/sv_text.hpp"
@@ -11,6 +12,7 @@
 #include <fstream>
 #include <iostream>
 #include <set>
+#include <sstream>
 #include <tuple>
 #include <stdexcept>
 
@@ -753,11 +755,19 @@ Result Reader::finish() {
     return r;
 }
 
-Result read(std::istream& stream,std::string* exact_digest) {
+namespace {
+Result read_stream(std::istream& stream,string* exact_digest,ExternalAudit* snapshot,std::stop_token cancel) {
     Reader reader;
     std::array<char,65536> chunk;
     picosha2::hash256_one_by_one digest;
     while (stream.read(chunk.data(),chunk.size()) || stream.gcount()) {
+        if (snapshot) {
+            if (cancel.stop_requested()) throw std::runtime_error("audit cancelled");
+            const auto bytes=static_cast<std::size_t>(stream.gcount());
+            const auto keep=std::min(bytes,chunk.size()-snapshot->preview.size());
+            snapshot->preview.append(chunk.data(),keep);
+            snapshot->preview_truncated |= keep<bytes;
+        }
         if (exact_digest) digest.process(chunk.data(),chunk.data()+stream.gcount());
         reader.feed(string_view(chunk.data(),static_cast<std::size_t>(stream.gcount())));
     }
@@ -767,6 +777,10 @@ Result read(std::istream& stream,std::string* exact_digest) {
         *exact_digest=picosha2::get_hash_hex_string(digest);
     }
     return reader.finish();
+}
+} // namespace
+Result read(std::istream& stream,string* exact_digest) {
+    return read_stream(stream,exact_digest,nullptr,{});
 }
 Result read_file(const string& utf8Path) {
     auto path=sv::path_from_utf8(utf8Path);
@@ -869,7 +883,85 @@ void apply_provenance(const std::filesystem::path& provPath,const string& logDig
         fail("malformed backend provenance sidecar","PROVENANCE_INVALID");
     }
 }
+
+// Both callers use the CLI's filename restrictions, adjacent-file policy,
+// exact byte digest and provenance checks. Never infer proof from a project
+// open in another view, nor rediscover files between renderings.
+Result read_detached(const string& name,std::optional<std::filesystem::path> provenancePath,
+                     judge::Context& ctx,bool qualExplicit,events::SourceStamp* source,
+                     ExternalAudit* snapshot=nullptr,std::stop_token cancel={}) {
+    const auto logPath=sv::path_from_utf8(name);
+    if (!std::filesystem::is_regular_file(logPath)) throw std::runtime_error("Not a log file");
+    if (source) *source=events::SourceStamp{events::file_identity(name),{}};
+    std::ifstream file(logPath,std::ios::binary);
+    if (!file) throw std::runtime_error("Cannot open simulation log");
+    string exactDigest;
+    auto r=read_stream(file,&exactDigest,snapshot,cancel);
+    if (source) {
+        source->digest=exactDigest;
+        if (source->identity!=events::file_identity(name))
+            throw std::runtime_error("event log replaced during audit");
+    }
+    if (sv::utf8(logPath.filename()).starts_with("sim_all_") && r.verdict=="COMPLETE") {
+        r.verdict="UNVERIFIED";r.reason="unattributed multi-testcase evidence";
+    }
+    if (!provenancePath) {
+        auto adjacent=logPath;
+        adjacent+=".provenance.json";
+        std::error_code ec;
+        if (std::filesystem::exists(std::filesystem::symlink_status(adjacent,ec)) && !ec)
+            provenancePath=std::move(adjacent);
+    }
+    if (provenancePath) apply_provenance(*provenancePath,exactDigest,qualExplicit,ctx,r);
+    if (snapshot) {
+        snapshot->digest=exactDigest;
+        if (provenancePath) snapshot->provenance=sv::utf8(*provenancePath);
+    }
+    return r;
+}
+
+nlohmann::json machine_report(const Result& r,const judge::Outcome& judged) {
+    auto data=as_json(r);
+    data["judgment"]=nlohmann::json::parse(judged.json());
+    return data;
+}
+
+void write_junit(std::ostream& out,const Result& r,const judge::Outcome& judged) {
+    // Only the verdict, fixed reasons and validated protocol tokens enter XML.
+    const bool ok=r.verdict=="COMPLETE";
+    out<<"<testsuite name=\"svut.audit\" tests=\"1\" failures=\""<<!ok<<"\">"
+             <<"<properties>"
+             <<"<property name=\"execution\" value=\""<<xml_attr(judge::execution_key(judged.context.execution))<<"\"/>"
+             <<"<property name=\"audit\" value=\""<<xml_attr(judged.audit)<<"\"/>"
+             <<"<property name=\"qualification\" value=\""<<xml_attr(judged.context.qualification)<<"\"/>"
+             <<"<property name=\"qualification_request\" value=\""<<xml_attr(judged.context.qualification_request.empty()?judged.context.qualification:judged.context.qualification_request)<<"\"/>"
+             <<"<property name=\"qualification_basis\" value=\""<<xml_attr(judged.context.qualification_basis)<<"\"/>"
+             <<"<property name=\"staleness\" value=\""<<(judged.context.reasons.empty()?"CURRENT":"STALE")<<"\"/>"
+             <<"<property name=\"formal_pass\" value=\""<<(judged.formal_pass()?"true":"false")<<"\"/>"
+             <<"<property name=\"smoke_pass\" value=\""<<(judged.smoke_pass()?"true":"false")<<"\"/>"
+             <<"<property name=\"status\" value=\""<<xml_attr(judged.status())<<"\"/>"
+             <<"</properties><testcase name=\"required_fields\">";
+    if (!ok) out<<"<failure type=\""<<r.verdict<<"\">"<<describe(r)<<"</failure>";
+    out<<"</testcase></testsuite>\n";
+}
 } // namespace
+
+ExternalAudit external_audit(const string& log,const string& provenance,std::stop_token cancel) {
+    ExternalAudit snapshot;
+    judge::Context ctx;
+    ctx.qualification="LIMITED";
+    std::optional<std::filesystem::path> path;
+    if (!provenance.empty()) path=sv::path_from_utf8(provenance);
+    events::SourceStamp source;
+    const auto r=read_detached(log,path,ctx,false,&source,&snapshot,cancel);
+    if (cancel.stop_requested()) throw std::runtime_error("audit cancelled");
+    const auto judged=judge::evaluate(r,ctx);
+    snapshot.json=machine_report(r,judged).dump()+'\n';
+    std::ostringstream xml;
+    write_junit(xml,r,judged);
+    snapshot.junit=std::move(xml).str();
+    return snapshot;
+}
 
 int run(const std::vector<string>& args) {
     if (args.size()<2 || args[1].empty() || args[1].starts_with("--"))
@@ -907,42 +999,16 @@ int run(const std::vector<string>& args) {
     if (eventWindow && mode!="--json") throw std::invalid_argument("Event index requires --json");
     Result r;
     std::optional<events::SourceStamp> source;
-    string exactDigest;
-    std::filesystem::path logPath;
-    bool logReadable=false;
     try {
-        logPath=sv::path_from_utf8(args[1]);
-        if (!std::filesystem::is_regular_file(logPath)) throw std::runtime_error("Not a log file");
-        if (eventWindow) source=events::SourceStamp{events::file_identity(args[1]),{}};
-        std::ifstream file(logPath,std::ios::binary);
-        if (!file) throw std::runtime_error("Cannot open simulation log");
-        r=read(file,&exactDigest);
-        logReadable=true;
-        if (source) {
-            source->digest=exactDigest;
-            if (source->identity!=events::file_identity(args[1]))
-                throw std::runtime_error("event log replaced during audit");
-        }
-        if (sv::utf8(logPath.filename()).starts_with("sim_all_") && r.verdict=="COMPLETE") {
-            r.verdict="UNVERIFIED";r.reason="unattributed multi-testcase evidence";
-        }
+        r=read_detached(args[1],provenancePath,ctx,qual,eventWindow?&source.emplace():nullptr);
     } catch (const std::runtime_error&) {
         source.reset();
         if (mode.empty()) throw;
         r.verdict="UNVERIFIED";
         r.reason="cannot read simulation log";
-    }
-    if (logReadable) {
-        if (!provenancePath) {
-            auto adjacent=logPath;
-            adjacent+=".provenance.json";
-            std::error_code ec;
-            if (std::filesystem::exists(std::filesystem::symlink_status(adjacent,ec)) && !ec)
-                provenancePath=std::move(adjacent);
+        if (provExplicit) {
+            r.verdict="INVALID"; r.reason="cannot verify backend provenance without readable log";
         }
-        if (provenancePath) apply_provenance(*provenancePath,exactDigest,qual,ctx,r);
-    } else if (provExplicit) {
-        r.verdict="INVALID"; r.reason="cannot verify backend provenance without readable log";
     }
     if(projectBound){
         auto bound=judge::evaluate(r,ctx);
@@ -950,8 +1016,7 @@ int run(const std::vector<string>& args) {
     }
     const bool ok=r.verdict=="COMPLETE";
     if (mode=="--json") {
-        auto data=as_json(r);
-        data["judgment"]=nlohmann::json::parse(judge::evaluate(r,ctx).json());
+        auto data=machine_report(r,judge::evaluate(r,ctx));
         if (eventWindow) {
             try {
                 if (!source) throw std::runtime_error("no stable audited event source");
@@ -960,8 +1025,7 @@ int run(const std::vector<string>& args) {
                 data["event_index"]=nlohmann::json::parse(events::json(index));
             } catch (const std::runtime_error& e) {
                 r.verdict="INVALID"; r.reason="cannot bind event index to audited evidence";
-                data=as_json(r);
-                data["judgment"]=nlohmann::json::parse(judge::evaluate(r,ctx).json());
+                data=machine_report(r,judge::evaluate(r,ctx));
                 data["event_index"]={{"available",false},{"reason",e.what()}};
                 std::cout<<data.dump()<<'\n';
                 return 1;
@@ -969,22 +1033,7 @@ int run(const std::vector<string>& args) {
         }
         std::cout<<data.dump()<<'\n';
     } else if (mode=="--junit") {
-        // Only the verdict, fixed reasons and validated protocol tokens enter XML.
-        const auto judged=judge::evaluate(r,ctx);
-        std::cout<<"<testsuite name=\"svut.audit\" tests=\"1\" failures=\""<<!ok<<"\">"
-                 <<"<properties>"
-                 <<"<property name=\"execution\" value=\""<<xml_attr(judge::execution_key(judged.context.execution))<<"\"/>"
-                 <<"<property name=\"audit\" value=\""<<xml_attr(judged.audit)<<"\"/>"
-                 <<"<property name=\"qualification\" value=\""<<xml_attr(judged.context.qualification)<<"\"/>"
-                 <<"<property name=\"qualification_request\" value=\""<<xml_attr(judged.context.qualification_request.empty()?judged.context.qualification:judged.context.qualification_request)<<"\"/>"
-                 <<"<property name=\"qualification_basis\" value=\""<<xml_attr(judged.context.qualification_basis)<<"\"/>"
-                 <<"<property name=\"staleness\" value=\""<<(judged.context.reasons.empty()?"CURRENT":"STALE")<<"\"/>"
-                 <<"<property name=\"formal_pass\" value=\""<<(judged.formal_pass()?"true":"false")<<"\"/>"
-                 <<"<property name=\"smoke_pass\" value=\""<<(judged.smoke_pass()?"true":"false")<<"\"/>"
-                 <<"<property name=\"status\" value=\""<<xml_attr(judged.status())<<"\"/>"
-                 <<"</properties><testcase name=\"required_fields\">";
-        if (!ok) std::cout<<"<failure type=\""<<r.verdict<<"\">"<<describe(r)<<"</failure>";
-        std::cout<<"</testcase></testsuite>\n";
+        write_junit(std::cout,r,judge::evaluate(r,ctx));
     } else {
         std::cout<<describe(r)<<'\n';
         const auto judged=judge::evaluate(r,ctx);
