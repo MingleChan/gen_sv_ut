@@ -111,6 +111,22 @@ Candidate observe(const QString& root,const QString& id,const QString& directory
         const auto& original=tree.bytes(ir::filename);
         ensure(original&&sha256(*original)==frozen.baseIrSha,"工程设置、参数或编译宏已变化");
         auto doc=ir::parse(frozen.irBytes,ir::filename);
+        // A failed child may itself become a parent. Its private project
+        // view may differ from the open project's declaration only in
+        // external implementation fingerprints and the derived identity.
+        // Never inherit paths, tool flags or ownership from an archive.
+        if(*original!=frozen.irBytes){
+            auto declared=ir::parse(*original,ir::filename);
+            auto& sources=declared.at("sources");
+            for(size_t i=0;i<sources.size();++i){
+                auto& source=sources.at(i);
+                if((source.at("kind")=="rtl"||source.at("kind")=="header")&&
+                   declared.at("ownership").at(source.at("id").get<string>()).at("kind")=="external")
+                    source["sha256"]=doc.at("sources").at(i).at("sha256");
+            }
+            declared["dut"]["compile_identity"]=ir::compile_fingerprint(declared);
+            ensure(declared==doc,"归档接口、编译或源文件声明与当前工程不一致");
+        }
         inspectSources(tree,doc,next);
         next.table=std::move(frozen.tableBytes);
         next.ir=next.changes.empty()?std::move(frozen.irBytes):doc.dump(2)+"\n";
