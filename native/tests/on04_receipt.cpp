@@ -2,6 +2,7 @@
 // again after the dialog and its temporary input directory have gone away.
 #include "gui/table_check.hpp"
 #include "gui/table_receipt.hpp"
+#include "sim/audit.hpp"
 #include <QtTest>
 #include <QtWidgets>
 
@@ -142,7 +143,10 @@ int main(int argc,char** argv) {
     CHECK(id.endsWith(digest(readFile(dir+"/receipt.json"))));
     const auto initial=readTableReceipt(root,id);
     CHECK(initial.current()&&initial.verified()&&initial.path==dir+"/result.json");
-    CHECK(initial.parentId.isEmpty()&&initial.seed.isEmpty());
+    CHECK(initial.parentId.isEmpty()&&initial.seed=="1");
+    CHECK(initial.result.at("table").at("seed")=="1"&&initial.result.at("table").at("seed_observed")==true);
+    CHECK(readFile(dir+"/simulation.log").contains("[SVUT_TABLE_V1] SEED=1 RUN=table-"));
+    CHECK(initial.result.at("audit").at("event_evidence").at("complete")==true);
     CHECK(initial.result.at("table").at("sha256")==digest(readFile(dir+"/inputs.json")).toStdString());
     const auto drift=[&](const QString& file,const QString& expected,const QByteArray& changed){
         const auto bytes=readFile(file);
@@ -209,5 +213,32 @@ int main(int argc,char** argv) {
         CHECK(!refused.verified()&&!refused.problem.isEmpty()&&refused.status.isEmpty()&&refused.checked==-1);
     }
     CHECK(readFile(dir+"/result.json")==raw&&readTableReceipt(root,id).current());
+    // The former producer had neither a seed nor E03. Explicitly strip
+    // those additions in a compatibility fixture and rebind its raw digests.
+    {
+        TableRecording old(root,readFile(ir).toStdString(),readFile(dir+"/inputs.json"));
+        for(const auto* name:{"quick.vcd","golden-light.sv"})
+            CHECK(QFile::copy(dir+"/"+name,old.evidencePath()+"/"+name));
+        auto before=initial.result;
+        before.at("table").erase("seed");
+        before.at("table").erase("seed_observed");
+        before.erase("event_identity");
+        QByteArray bytes;
+        for(const auto& line:readFile(dir+"/simulation.log").split('\n'))
+            if(!line.isEmpty()&&!line.startsWith("[SVUT_TABLE")&&!line.startsWith("[SVUT_EVENT"))
+                bytes+=line+'\n';
+        svut::audit::Reader reader;
+        reader.feed(bytes.toStdString());
+        before["audit"]=svut::audit::as_json(reader.finish());
+        before["log"]=bytes.toStdString();
+        before["provenance"]["log_sha256"]=before["log_sha256"]=
+            before["exported_evidence"]["simulation.log"]=digest(bytes).toStdString();
+        const auto sidecar=QByteArray::fromStdString(before["provenance"].dump(2)+"\n");
+        before["exported_evidence"]["simulation.log.provenance.json"]=digest(sidecar).toStdString();
+        writeFile(old.evidencePath()+"/simulation.log",bytes);
+        writeFile(old.evidencePath()+"/simulation.log.provenance.json",sidecar);
+        const auto unseeded=old.finish(QByteArray::fromStdString(before.dump()),0);
+        CHECK(unseeded.verified()&&unseeded.seed.isEmpty()&&unseeded.status=="SMOKE_PASS");
+    }
     qInfo()<<"ON04 exact bytes, drift, damage, rerun, partial masks, failure and missing tools verified";
 }
