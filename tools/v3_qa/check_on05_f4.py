@@ -13,9 +13,12 @@ import re
 import sys
 
 PARENTS = ("A", "B-none", "B-large")
-FAILED = (*PARENTS, "exact")
+REPLAYS = {f"replays/{mode}-{kind}": f"B-{mode}"
+           for mode in ("none", "large") for kind in ("exact", "fixed")}
+EXACT = ("exact", *(name for name in REPLAYS if name.endswith("-exact")))
+FAILED = (*PARENTS, *EXACT)
 STOPPED = ("watchdog", "cancel")
-RUNS = (*FAILED, "warm", *(f"run-{i}" for i in range(1, 11)), *STOPPED)
+RUNS = (*PARENTS, "exact", "warm", *(f"run-{i}" for i in range(1, 11)), *STOPPED, *REPLAYS)
 # Freeze the original fixture, including the deliberate bug. No golden
 # value comes from either the copied DUT output or the E03 expectation.
 ORIGINAL = "9bf0e5c4c52348bfb1a75926b6fc2ebcf9bcbfda86e3b5d71cc1355201f157c3"
@@ -257,11 +260,11 @@ def outcome(h, name, seed):
             and (cancel or pair["status"] == j["status"]), "audit/execution/status")
 
 
-def check_run(root, name, h, project, base):
+def check_run(root, name, h, scenario, project, base):
     folder = root / name
     run = h["runId"]
-    step = 3 if name.startswith("B-") else 1
-    seed = "00057" if name == "B-none" else "00041"
+    step = 3 if scenario != "A" else 1
+    seed = "00057" if scenario == "B-none" else "00041"
     task = "tc_sanity_" + seed
     directory = "run-" + run
     log = f"{directory}/sim_{task}.log"
@@ -272,7 +275,7 @@ def check_run(root, name, h, project, base):
             and h["kind"] == "single" and h["target"] == "all", "request identity")
     if name in PARENTS:
         require(h["parentRun"] == h["retryMode"] == h["retryDifference"] == "", "unexpected parent")
-    elif name == "exact":
+    elif name in EXACT:
         require(h["retryMode"] == "原样复现" and h["retryDifference"] == "输入已核对", "exact diff")
     else:
         require(h["retryMode"] == "热复测" and h["retryDifference"] == "源码、文件列表或仿真工具", "hot diff")
@@ -285,7 +288,7 @@ def check_run(root, name, h, project, base):
     require(dut == source(name, base), "DUT source bytes")
     identity(h, project, step, name, dut)
     outcome(h, name, seed)
-    has_wave = name not in (*STOPPED, "B-none")
+    has_wave = name not in STOPPED and scenario != "B-none"
     candidates = list(folder.glob("wave.vcd*"))
     require(len(candidates) == int(has_wave) and not h["waveFingerprints"], "unexpected/missing VCD")
     full = h.get("fullVcdFingerprints", {})
@@ -306,7 +309,7 @@ def check_run(root, name, h, project, base):
         return 0, 0
     count = verify_log(raw, run, task, step, name in FAILED, wave if has_wave else "", name == "cancel")
     if has_wave:
-        large = name == "B-large"
+        large = scenario == "B-large"
         path, = candidates
         require(path.name in ("wave.vcd", "wave.vcd.gz"), "unknown VCD encoding")
         vcd = read(path, 2*SMALL)
@@ -324,7 +327,8 @@ def check_run(root, name, h, project, base):
 
 
 def check(root):
-    require({p.parent.name for p in root.glob("*/history.json")} == set(RUNS), "expected 17 runs")
+    folders = {p.parent.relative_to(root).as_posix() for p in root.rglob("history.json")}
+    require(folders == set(RUNS), "expected exactly 21 F4 histories including both B replay pairs")
     histories = {name: parse(read(root / name / "history.json")) for name in RUNS}
     require(len({h["runId"] for h in histories.values()}) == len(RUNS), "duplicate run")
     base = read(root / "A/dut.sv")
@@ -333,13 +337,14 @@ def check(root):
     require(projects["B-large"] == projects["B-none"]
             and histories["A"]["projectKey"] != histories["B-none"]["projectKey"], "project split")
     counts = waves = 0
-    fingerprints, rtls = set(), set()
+    sources = {}
     for name, h in histories.items():
         try:
-            count, wave = check_run(root, name, h, projects.get(name, projects["A"]), base)
+            scenario = REPLAYS.get(name, name if name in PARENTS else "A")
+            count, wave = check_run(root, name, h, scenario, projects[scenario], base)
             counts += count
             waves += wave
-            parent = histories["B-none" if name.startswith("B-") else "A"]
+            parent = histories[scenario]
             if name not in PARENTS:
                 require(h["parentRun"] == parent["runId"], "wrong parent")
             before = parent["trustIdentity"]["origin"]
@@ -355,15 +360,21 @@ def check(root):
                 require({key for key in before["categories"]
                          if before["categories"][key] != after["categories"][key]} == {"rtl"},
                         "wrong source differences")
-            if name not in ("B-large", "exact"):
-                require(fingerprint not in fingerprints and rtl not in rtls, "reused changed source")
-                fingerprints.add(fingerprint)
-                rtls.add(rtl)
+            # The two B seeds share a project. Their faulty versions must
+            # agree with each other, as must their two independently fixed
+            # versions. Different projects/saves must not reuse either ID.
+            key = h["projectKey"], sha(source(name, base))
+            if key in sources:
+                require(sources[key] == (fingerprint, after), "same source has different identity")
+            else:
+                require(all(fingerprint != fp and rtl != origin["categories"]["rtl"]
+                            for fp, origin in sources.values()), "reused changed source")
+                sources[key] = fingerprint, after
         except (ValueError, KeyError, TypeError, StopIteration, IndexError) as error:
             raise ValueError(f"{name}: {error}") from error
-    require((counts, waves) == (3003, 14), "incomplete F4 set")
-    print(f"ON05 F4: {len(histories)} unique runs, 3000 complete-run E03 events + 3 before cancel, "
-          f"{waves} Icarus VCDs (1050 sampled ticks, one oversized), B-none events only, "
+    require((counts, waves) == (3803, 16), "incomplete F4 set")
+    print(f"ON05 F4: {len(histories)} unique runs, {counts} E03 events (3800 complete-run + 3 before cancel), "
+          f"{waves} Icarus VCDs (1200 sampled ticks, three oversized), three B-none runs with events only, "
           "watchdog FAIL/TIMEOUT, cancel STOPPED/INVALID/CANCELLED. LIMITED only.")
 
 
