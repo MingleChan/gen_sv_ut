@@ -1,0 +1,27 @@
+{"dpr":1,"logical-height":716,"logical-width":1264,"phase":"physical-qt-profile","profile":"logical-1280x760-scale1-light"}
+{"dpr":1,"height":716,"id":"logical-1280x760-scale1-light-actual-failed-overview","phase":"actual-screenshot","width":1264}
+{"height":17,"phase":"wide-first-error-tail","profile":"logical-1280x760-scale1-light","readable":false,"stage":"end","visible-height":18,"width":26,"x":1178,"y":650}
+UX04 final digits clipped "end" QRect(529,4 1x17) QRect(504,4 26x17) QRegion(0,0 532x18) QWidget(0x562a8e16ac20, name="qt_scrollarea_viewport")
+"qt_scrollarea_viewport" QRect(9,7 532x317) QRegion(0,0 532x18)
+"runHistoryEvidence" QRect(0,170 550x341) QRegion(0,0 550x25)
+"QWidget" QRect(0,0 550x511) QRegion(0,0 550x195)
+"qt_scrollarea_viewport" QRect(0,0 550x511) QRegion(0,0 550x195)
+"runHistoryProofScroll" QRect(427,0 550x511) QRegion(0,0 550x195)
+"historyTaskEvidence" QRect(0,0 977x511) QRegion(0,0 977x195)
+"qt_scrollarea_viewport" QRect(0,0 977x511) QRegion(0,0 977x195)
+"runHistoryTaskScroll" QRect(0,40 977x511) QRegion(0,0 977x195)
+"QWidget" QRect(0,0 977x551) QRegion(0,0 977x235)
+"qt_tabwidget_stackedwidget" QRect(0,34 977x551) QRegion(0,0 977x235)
+"runHistoryTabs" QRect(15,74 977x585) QRegion(0,0 977x269)
+"runCard" QRect(0,288 1007x672) QRegion(0,0 1007x343)
+"historyCards" QRect(0,224 1007x960) QRegion(0,185 1007x446)
+"QWidget" QRect(0,-409 1007x1184) QRegion(0,409 1007x446)
+"qt_scrollarea_viewport" QRect(0,0 1007x446) QRegion(0,0 1007x446)
+"historyContentScroll" QRect(0,43 1017x446) QRegion(0,0 1017x446)
+"runHistory" QRect(24,21 1017x489) QRegion(0,0 1017x489)
+"workspacePane" QRect(199,0 1065x530) QRegion(0,0 1065x530)
+"workspaceNavigationSplit" QRect(0,154 1264x530) QRegion(0,0 1264x530)
+"QWidget" QRect(0,0 1264x716) QRegion(0,0 1264x716)
+"QMainWindow" QRect(4,4 1264x716) QRegion(0,0 1264x716)
+{"dpr":1,"height":716,"id":"logical-1280x760-scale1-light-red-clipped-suffix","phase":"actual-screenshot","width":1264}
+UX04 keyboard line 244: readable

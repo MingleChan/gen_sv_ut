@@ -1,0 +1,29 @@
+compile 1
+sim 1 tc_sanity 00041 50 e5f646d6-2672-462b-a9cc-41d07dfb5aae small
+sim 1 tc_sanity 00041 50 3ecf6de1-8166-46ad-9c1e-e5738002138b small
+compile 1
+sim 1 tc_sanity 00041 50 aa85091a-7ae2-4753-9a7d-9b183d1556df small
+compile 1
+sim 1 tc_sanity 00041 50 2c70928d-50fe-4e7b-beb2-a50591b825cb small
+compile 1
+sim 1 tc_sanity 00041 50 1d87cc2e-e7a4-4c66-a7b2-980c8c20f35c small
+compile 1
+sim 1 tc_sanity 00041 50 cac80a9c-5dc5-42a5-a9a0-088f1f144820 small
+compile 1
+sim 1 tc_sanity 00041 50 73dff491-2477-422c-be36-7eb96e38b44e small
+compile 1
+sim 1 tc_sanity 00041 50 3006e139-c8dc-48ef-85ac-85e67a10008a small
+compile 1
+sim 1 tc_sanity 00041 50 7732f9d4-0203-44bb-8e9c-e5df742845a0 small
+compile 1
+sim 1 tc_sanity 00041 50 dc995fc2-219c-499a-9ab6-a81fa6cbf0de small
+compile 1
+sim 1 tc_sanity 00041 50 47761b9c-cdea-4259-a89f-0a5b3da1255d small
+compile 1
+sim 1 tc_sanity 00041 50 9de9be83-34f8-4985-8387-352868822d31 small
+compile 1
+sim 1 tc_sanity 00041 50 110617ae-36a4-4739-ba56-c64fffd96f0f small
+compile 1
+sim 1 tc_sanity 00041 50 c1522069-1689-471d-bdfc-c6b0d6db77a0 watchdog
+compile 1
+sim 1 tc_sanity 00041 50 a6f1e8e9-303a-464a-bc1f-35c151d39812 cancel

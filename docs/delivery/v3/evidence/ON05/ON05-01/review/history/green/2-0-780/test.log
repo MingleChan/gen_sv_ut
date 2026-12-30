@@ -1,0 +1,82 @@
+[INFO] Written: 23 files
+========================================================================
+[INFO] Successfully generated pure-SV UT environment for 'demo_alu'
+[INFO] Output directory : /tmp/qt_temp-qGjIFK/project-a
+[INFO] Clock signal     : clk (in_dut=True)
+[INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+[INFO] Parsed summary   : 1 param(s), 9 port(s), 22 file(s) generated.
+------------------------------------------------------------------------
+[MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+  - tb/env/dut_protocol.sv:27 -> [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+  - tb/env/dut_protocol.sv:44 -> [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+  - tb/env/dut_protocol.sv:67 -> [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
+  - tb/env/dut_rm.sv:95 -> [必改] 填入 demo_alu 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+  - tb/env/dut_rm.sv:241 -> [必改-多拍] 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
+------------------------------------------------------------------------
+[OPTIONAL 可选项 (20)] 按需扩展的高级钩子:
+  - rtl/rtl.f:5 -> [可选] 若 DUT 依赖外部 package 或子模块 RTL，请按编译依赖顺序在此文件前部补充路径
+  - sim/Makefile:61 -> [可选] 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
+  - tb/env/dut_cov.sv:73 -> [可选] 请根据验证计划在此补充输入模式与数据边界的 cross 交叉覆盖
+  - tb/env/dut_driver.sv:93 -> [可选] 空闲拍默认将所有输入置零；若有低有效空闲控制信号请在此覆盖
+  - tb/env/dut_if.sv:104 -> [可选] 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
+  - tb/env/dut_monitor.sv:315 -> [可选] 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
+  - tb/env/dut_pkg.sv:32 -> [可选] 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
+  - tb/env/dut_pkg.sv:56 -> [可选] 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+  - tb/env/dut_protocol.sv:59 -> [可选] 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+  - tb/env/dut_protocol.sv:73 -> [可选] 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
+  - tb/env/dut_stim_lib.sv:104 -> [可选] 可在此处覆盖定向测试向量表或特定寄存器配置序列
+  - tb/env/dut_txn.sv:51 -> [可选] 请在此补充 demo_alu 输入信号的业务范围或对齐约束
+  - tb/env/dut_txn.sv:66 -> [可选] 可在此处根据上下文动态开关约束模式 (constraint_mode)
+  - tb/env/dut_txn.sv:71 -> [可选] 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+  - tb/env/dut_txn.sv:124 -> [可选] check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
+  - tb/sva/dut_sva.sv:25 -> [可选] 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
+  - tb/sva/dut_sva.sv:49 -> [可选] 请根据 demo_alu 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
+  - tb/sva/dut_sva_bind.sv:22 -> [可选] 若需观测 demo_alu 内部寄存器/FSM 状态，可在此扩展白盒断言绑定
+  - tb/tb_top.sv:50 -> [可选] 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+  - tb/tests/tc_sanity.sv:20 -> [可选] 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
+========================================================================
+[INFO] Written: 23 files
+========================================================================
+[INFO] Successfully generated pure-SV UT environment for 'demo_alu'
+[INFO] Output directory : /tmp/qt_temp-qGjIFK/project-b
+[INFO] Clock signal     : clk (in_dut=True)
+[INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+[INFO] Parsed summary   : 1 param(s), 9 port(s), 22 file(s) generated.
+------------------------------------------------------------------------
+[MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+  - tb/env/dut_protocol.sv:27 -> [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+  - tb/env/dut_protocol.sv:44 -> [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+  - tb/env/dut_protocol.sv:67 -> [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
+  - tb/env/dut_rm.sv:95 -> [必改] 填入 demo_alu 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+  - tb/env/dut_rm.sv:241 -> [必改-多拍] 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
+------------------------------------------------------------------------
+[OPTIONAL 可选项 (20)] 按需扩展的高级钩子:
+  - rtl/rtl.f:5 -> [可选] 若 DUT 依赖外部 package 或子模块 RTL，请按编译依赖顺序在此文件前部补充路径
+  - sim/Makefile:61 -> [可选] 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
+  - tb/env/dut_cov.sv:73 -> [可选] 请根据验证计划在此补充输入模式与数据边界的 cross 交叉覆盖
+  - tb/env/dut_driver.sv:93 -> [可选] 空闲拍默认将所有输入置零；若有低有效空闲控制信号请在此覆盖
+  - tb/env/dut_if.sv:104 -> [可选] 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
+  - tb/env/dut_monitor.sv:315 -> [可选] 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
+  - tb/env/dut_pkg.sv:32 -> [可选] 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
+  - tb/env/dut_pkg.sv:56 -> [可选] 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+  - tb/env/dut_protocol.sv:59 -> [可选] 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+  - tb/env/dut_protocol.sv:73 -> [可选] 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
+  - tb/env/dut_stim_lib.sv:104 -> [可选] 可在此处覆盖定向测试向量表或特定寄存器配置序列
+  - tb/env/dut_txn.sv:51 -> [可选] 请在此补充 demo_alu 输入信号的业务范围或对齐约束
+  - tb/env/dut_txn.sv:66 -> [可选] 可在此处根据上下文动态开关约束模式 (constraint_mode)
+  - tb/env/dut_txn.sv:71 -> [可选] 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+  - tb/env/dut_txn.sv:124 -> [可选] check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
+  - tb/sva/dut_sva.sv:25 -> [可选] 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
+  - tb/sva/dut_sva.sv:49 -> [可选] 请根据 demo_alu 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
+  - tb/sva/dut_sva_bind.sv:22 -> [可选] 若需观测 demo_alu 内部寄存器/FSM 状态，可在此扩展白盒断言绑定
+  - tb/tb_top.sv:50 -> [可选] 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+  - tb/tests/tc_sanity.sv:20 -> [可选] 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
+========================================================================
+history-selected-row 780 QRect(0,195 500x39) QRegion(0,0 429x246) true
+history-selected-row 740 QRect(0,351 500x39) QRegion(0,0 429x391) true
+history-selected-row 780 QRect(0,195 500x39) QRegion(0,0 429x259) true
+R03 actual macro guard, zero preflight or worker: 原样复现已阻止  宏或运行选项
+R03 actual worker 1: all MODE=normal WAVE=0 COV=0 TC=tc_sanity SEED=007 TXN_NUM=17 LOG_DIR=log/run-35799df5-d6b7-47ab-89c7-a8a837677ff6 WAVE_DIR=wave/run-35799df5-d6b7-47ab-89c7-a8a837677ff6
+R03 actual worker 2: all MODE=normal TC=tc_sanity SEED=007 TXN_NUM=17 LOG_DIR=log/run-c5f7c1ec-a97d-41f7-8b12-4ddbf456f25f WAVE_DIR=wave/run-c5f7c1ec-a97d-41f7-8b12-4ddbf456f25f
+R03 original vs current, stale macro, changed filelist, launch guard, parent/child, preserved failure PASS
+S9 UI: 34 records, bad record, 2001 tasks, exact pair, failure-line jump/cycle, *.ddb wave path copy, staged no-launch retry, 2002 compare rows and project isolation

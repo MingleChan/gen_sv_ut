@@ -1,0 +1,644 @@
+{
+  "canonical_ir": {
+    "assertions": [
+      {
+        "activation": "UT_ENABLE_SVA",
+        "clock_id": "clock-68c363dabf7ea65da340a199",
+        "derived": true,
+        "id": "assertion-9b2f4e1d6ce20762f8509e90",
+        "kind": "output_known",
+        "opaque": false,
+        "port_id": "port-719680efc3de12669c2412d6",
+        "reset_id": "reset-d4e84b475a71d98922b9f26a",
+        "source_id": "source-9a145b2ca53433868bd29cba"
+      },
+      {
+        "activation": "UT_ENABLE_SVA",
+        "clock_id": "clock-68c363dabf7ea65da340a199",
+        "derived": true,
+        "id": "assertion-52aaef94dc50fedde58207bc",
+        "kind": "output_known",
+        "opaque": false,
+        "port_id": "port-23d08e1fd065b52e73539eff",
+        "reset_id": "reset-d4e84b475a71d98922b9f26a",
+        "source_id": "source-9a145b2ca53433868bd29cba"
+      },
+      {
+        "activation": "UT_ENABLE_SVA",
+        "clock_id": "clock-68c363dabf7ea65da340a199",
+        "derived": true,
+        "id": "assertion-d7662cd19348b5ec237e583d",
+        "kind": "output_known",
+        "opaque": false,
+        "port_id": "port-ba50a48a51dba3c29115d480",
+        "reset_id": "reset-d4e84b475a71d98922b9f26a",
+        "source_id": "source-9a145b2ca53433868bd29cba"
+      }
+    ],
+    "backends": [],
+    "channels": [
+      {
+        "clock_id": "clock-68c363dabf7ea65da340a199",
+        "id": "channel-ef73acbb1d2b84fe59c50430",
+        "input_condition": "",
+        "instruction_ids": [],
+        "mode": "ordered_untagged",
+        "opaque": false,
+        "output_predicate": {
+          "kind": "elastic_wire_handshake",
+          "opaque": false
+        },
+        "protocol": {
+          "capacity": 3,
+          "mode": "ordered_untagged",
+          "request_payload": [
+            "port-610793798bf5500da52cb4ed"
+          ],
+          "request_ready": "port-719680efc3de12669c2412d6",
+          "request_valid": "port-afc250efb5aea182923ba534",
+          "response_payload": [
+            "port-ba50a48a51dba3c29115d480"
+          ],
+          "response_ready": "port-358be0f1d63babc6da082337",
+          "response_valid": "port-23d08e1fd065b52e73539eff",
+          "wait_available": 20,
+          "wait_consume": 12,
+          "wait_ready": 12
+        },
+        "reset_id": "reset-d4e84b475a71d98922b9f26a",
+        "source_id": "source-cfd8df25faee7269b09045ce"
+      }
+    ],
+    "clock_domains": [
+      {
+        "edge": "posedge",
+        "id": "clock-68c363dabf7ea65da340a199",
+        "name": "clk",
+        "port_id": "port-fffda269179df42b89f8861b",
+        "source": "explicit_or_detected",
+        "virtual": false
+      }
+    ],
+    "coverage": [
+      {
+        "derived": true,
+        "id": "coverage-8cf213f9e1e4ed795d6ed871",
+        "kind": "generated_signal_bins",
+        "opaque": false,
+        "port_id": "port-afc250efb5aea182923ba534",
+        "source_id": "source-8f90e2bc35258af3dcfbef5e"
+      },
+      {
+        "derived": true,
+        "id": "coverage-e5104238339b5f81132cf916",
+        "kind": "generated_signal_bins",
+        "opaque": false,
+        "port_id": "port-719680efc3de12669c2412d6",
+        "source_id": "source-8f90e2bc35258af3dcfbef5e"
+      },
+      {
+        "derived": true,
+        "id": "coverage-06729b716579094816de34f7",
+        "kind": "generated_signal_bins",
+        "opaque": false,
+        "port_id": "port-610793798bf5500da52cb4ed",
+        "source_id": "source-8f90e2bc35258af3dcfbef5e"
+      },
+      {
+        "derived": true,
+        "id": "coverage-836564fd09f76e3594af16c5",
+        "kind": "generated_signal_bins",
+        "opaque": false,
+        "port_id": "port-23d08e1fd065b52e73539eff",
+        "source_id": "source-8f90e2bc35258af3dcfbef5e"
+      },
+      {
+        "derived": true,
+        "id": "coverage-ae9b78deafbbfd76f0ff8617",
+        "kind": "generated_signal_bins",
+        "opaque": false,
+        "port_id": "port-358be0f1d63babc6da082337",
+        "source_id": "source-8f90e2bc35258af3dcfbef5e"
+      },
+      {
+        "derived": true,
+        "id": "coverage-30fe1fcbce351bef753277b5",
+        "kind": "generated_signal_bins",
+        "opaque": false,
+        "port_id": "port-ba50a48a51dba3c29115d480",
+        "source_id": "source-8f90e2bc35258af3dcfbef5e"
+      },
+      {
+        "channel_id": "channel-ef73acbb1d2b84fe59c50430",
+        "derived": true,
+        "id": "coverage-22fea90e4d3d00d6828d34e4",
+        "kind": "elastic_handshake_phases",
+        "opaque": false,
+        "source_id": "source-f7ba946a81bf92eba699343f"
+      }
+    ],
+    "dut": {
+      "compile_identity": "966595df90c0c3a3a3eee9e6ff2c5d706915121c2cb0e3bcc8faceda35b210ae",
+      "defines": [],
+      "include_dirs": [],
+      "input_path": "/workspace/qa/wave4/install-candidate5/rv-fifo-normal/source/dut.sv",
+      "module": "blueprint_rv_fifo",
+      "parameter_set_id": "parameters-8b7ac0417aebbf1339ac02dd",
+      "source_id": "external-7536395219eb3a88acd3fcf6",
+      "source_order": [
+        "external-7536395219eb3a88acd3fcf6"
+      ]
+    },
+    "extensions": {
+      "managed_sampling": ""
+    },
+    "instructions": [],
+    "models": [],
+    "obligations": [
+      {
+        "beat": 0,
+        "channel_id": "channel-ef73acbb1d2b84fe59c50430",
+        "derived": true,
+        "id": "obligation-2bbfe070f9f0cf792bedba36",
+        "independent_obligations": true,
+        "kind": "elastic_accept_output",
+        "opaque": false,
+        "port_id": "port-ba50a48a51dba3c29115d480",
+        "source_id": "source-689b60affe281bb1a7ad6e3c"
+      }
+    ],
+    "ownership": {
+      "external-7536395219eb3a88acd3fcf6": {
+        "kind": "external",
+        "opaque": false,
+        "regions": []
+      },
+      "source-014101781379ca786afbc074": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-04591b4fe1e3611671b2c03a": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-234c3a33732822ad0615f128": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-3ac702e5cca20ebd6e37d7cc": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-49a187d8776ff7881936d566": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-5405ec7da88a58d776e52142": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": [
+          {
+            "kind": "user_owned",
+            "name": "constraints",
+            "sha256": "38227ef2ada959d752ef28bf8135782332a6e901ee3bb1d2aeddcc53f29642fa"
+          },
+          {
+            "kind": "user_owned",
+            "name": "randomize",
+            "sha256": "bb7c74be5d370007ef979e403d7e9ecd21c209284e45e008357df2a1eff03c50"
+          }
+        ]
+      },
+      "source-689b60affe281bb1a7ad6e3c": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": [
+          {
+            "kind": "user_owned",
+            "name": "required_fields",
+            "sha256": "dcfff14303703911e6d1c344ce14b4118f9bff4ff5eefe6822007aa200bc9751"
+          }
+        ]
+      },
+      "source-742d88675fc284e0a6ae4bb3": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-84504502fb6ae78a1015b2a4": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-8f90e2bc35258af3dcfbef5e": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-94c743cf3d15258b620b72cf": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-9a145b2ca53433868bd29cba": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": [
+          {
+            "kind": "user_owned",
+            "name": "assertions",
+            "sha256": "7e7db9e1e0e2c0e3af8b9dac123bffb8ecb7cd4a6d749cfb54b381931f980db2"
+          }
+        ]
+      },
+      "source-9f58884f4bb05ddc8e847c03": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": [
+          {
+            "kind": "user_owned",
+            "name": "rm0",
+            "sha256": "6a615e53999a86896ebb4034434cfd9de1758819312b5542179b15641a97b5c3"
+          },
+          {
+            "kind": "user_owned",
+            "name": "rm1",
+            "sha256": "413c55a8b0b30fd32a86ff72285a297c9c8912ce8e70662d3ab8dd80ed7fb862"
+          }
+        ]
+      },
+      "source-a7c097813e65e424e8eb5fed": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-aa16ee8fc07a24adecf462d5": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-b2ad0dc4cfa1140bd3bcb119": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-b92559854f995c6a4f86645d": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-cfd8df25faee7269b09045ce": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": [
+          {
+            "kind": "user_owned",
+            "name": "protocol0",
+            "sha256": "862f5071c2365aab986ceeda649c19d59feab0c9e3d4c81de4416c6c5dd8bf07"
+          }
+        ]
+      },
+      "source-d616c9312a6f48f5e5466142": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-e3f76cdf60cb9aa747ee805c": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-ef4e6e6ee8bdf2283dc40422": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      },
+      "source-f7ba946a81bf92eba699343f": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": [
+          {
+            "kind": "user_owned",
+            "name": "output_conditions",
+            "sha256": "b026e8814f5432752c27fca08cddce1fc3eacb6cde92880be1c36d9886df6d6e"
+          }
+        ]
+      },
+      "source-ff0cdb214208a54e253e4060": {
+        "kind": "managed",
+        "opaque": false,
+        "regions": []
+      }
+    },
+    "parameter_sets": [
+      {
+        "id": "parameters-8b7ac0417aebbf1339ac02dd",
+        "name": "default",
+        "values": {}
+      }
+    ],
+    "parameters": {},
+    "ports": [
+      {
+        "declaration": "input logic clk",
+        "direction": "input",
+        "id": "port-fffda269179df42b89f8861b",
+        "name": "clk",
+        "width": {
+          "bits": 1,
+          "expression": "input logic clk",
+          "state": "RESOLVED"
+        }
+      },
+      {
+        "declaration": "input logic rst_n",
+        "direction": "input",
+        "id": "port-76f11437b342977c81f26176",
+        "name": "rst_n",
+        "width": {
+          "bits": 1,
+          "expression": "input logic rst_n",
+          "state": "RESOLVED"
+        }
+      },
+      {
+        "declaration": "input logic req_valid",
+        "direction": "input",
+        "id": "port-afc250efb5aea182923ba534",
+        "name": "req_valid",
+        "width": {
+          "bits": 1,
+          "expression": "input logic req_valid",
+          "state": "RESOLVED"
+        }
+      },
+      {
+        "declaration": "output logic req_ready",
+        "direction": "output",
+        "id": "port-719680efc3de12669c2412d6",
+        "name": "req_ready",
+        "width": {
+          "bits": 1,
+          "expression": "output logic req_ready",
+          "state": "RESOLVED"
+        }
+      },
+      {
+        "declaration": "input logic [7:0] req_data",
+        "direction": "input",
+        "id": "port-610793798bf5500da52cb4ed",
+        "name": "req_data",
+        "width": {
+          "bits": 8,
+          "expression": "input logic [7:0] req_data",
+          "state": "RESOLVED"
+        }
+      },
+      {
+        "declaration": "output logic rsp_valid",
+        "direction": "output",
+        "id": "port-23d08e1fd065b52e73539eff",
+        "name": "rsp_valid",
+        "width": {
+          "bits": 1,
+          "expression": "output logic rsp_valid",
+          "state": "RESOLVED"
+        }
+      },
+      {
+        "declaration": "input logic rsp_ready",
+        "direction": "input",
+        "id": "port-358be0f1d63babc6da082337",
+        "name": "rsp_ready",
+        "width": {
+          "bits": 1,
+          "expression": "input logic rsp_ready",
+          "state": "RESOLVED"
+        }
+      },
+      {
+        "declaration": "output logic [7:0] rsp_data",
+        "direction": "output",
+        "id": "port-ba50a48a51dba3c29115d480",
+        "name": "rsp_data",
+        "width": {
+          "bits": 8,
+          "expression": "output logic [7:0] rsp_data",
+          "state": "RESOLVED"
+        }
+      }
+    ],
+    "project_id": "4d0740c188f6f7449a7922757d2390ce",
+    "resets": [
+      {
+        "id": "reset-d4e84b475a71d98922b9f26a",
+        "name": "rst_n",
+        "polarity": "low",
+        "port_id": "port-76f11437b342977c81f26176",
+        "virtual": false
+      }
+    ],
+    "scenarios": [],
+    "schema": "svut.project.v1",
+    "schema_minor": 0,
+    "sources": [
+      {
+        "id": "external-7536395219eb3a88acd3fcf6",
+        "kind": "rtl",
+        "path": "/workspace/qa/wave4/install-candidate5/rv-fifo-normal/source/dut.sv",
+        "sha256": "be1f7742a6f53909a204922d052c476ca2942d5d119b684a18aa652584c5331c"
+      },
+      {
+        "id": "source-e3f76cdf60cb9aa747ee805c",
+        "kind": "project_file",
+        "path": "rtl/rtl.f",
+        "sha256": "01c52edcaaf44b9202db5c06583cccf377bb72618437659e352d93e7691bcdd6"
+      },
+      {
+        "id": "source-94c743cf3d15258b620b72cf",
+        "kind": "project_file",
+        "path": "sim/Makefile",
+        "sha256": "fd608b931718b787edfefca0c5ddd3d659d4e32cbe369cb9a74d72859e10349f"
+      },
+      {
+        "id": "source-8f90e2bc35258af3dcfbef5e",
+        "kind": "project_file",
+        "path": "tb/env/dut_cov.sv",
+        "sha256": "2133e31597d3c3cfb506e90187ac0f09aa53abdd74963ea94afdda4a3d73b800"
+      },
+      {
+        "id": "source-04591b4fe1e3611671b2c03a",
+        "kind": "project_file",
+        "path": "tb/env/dut_driver.sv",
+        "sha256": "149c8de68e6fe831855366b9c53e913e3ce721c597c14e35bd142b87ef543047"
+      },
+      {
+        "id": "source-234c3a33732822ad0615f128",
+        "kind": "project_file",
+        "path": "tb/env/dut_env.sv",
+        "sha256": "0386e738487e7454925a9ccafd7bc543dd48f8dfd27199cf7ab74b0a0b9d2043"
+      },
+      {
+        "id": "source-ff0cdb214208a54e253e4060",
+        "kind": "project_file",
+        "path": "tb/env/dut_if.sv",
+        "sha256": "060925f22c480bac0fdc0b5905dc9b6492e8002db4093ce2cd4b0ce9d973848b"
+      },
+      {
+        "id": "source-aa16ee8fc07a24adecf462d5",
+        "kind": "project_file",
+        "path": "tb/env/dut_logger.sv",
+        "sha256": "5b989ca132433f60498133d8cf7f0d5314651eb03fa3910c0539249b28dd2fa3"
+      },
+      {
+        "id": "source-f7ba946a81bf92eba699343f",
+        "kind": "project_file",
+        "path": "tb/env/dut_monitor.sv",
+        "sha256": "c2e7ed4a8e9d5d329e76b5fdaf3324d446bd193bcd0ed17c913fe1f474e3db7a"
+      },
+      {
+        "id": "source-b2ad0dc4cfa1140bd3bcb119",
+        "kind": "project_file",
+        "path": "tb/env/dut_pkg.sv",
+        "sha256": "83cad68f7a8d9c2e525666da6adf80ae840f06ed7009c757f79c50f7a7a0379a"
+      },
+      {
+        "id": "source-cfd8df25faee7269b09045ce",
+        "kind": "project_file",
+        "path": "tb/env/dut_protocol.sv",
+        "sha256": "77f6b698c62f72676559c3ed5bb4650e9e187c628530e064dcb3ee3bf9ab4704"
+      },
+      {
+        "id": "source-9f58884f4bb05ddc8e847c03",
+        "kind": "project_file",
+        "path": "tb/env/dut_rm.sv",
+        "sha256": "342dd1925fcabee234e5ec789d34180e3d8e57134d0c43f816be8611ddbe46a7"
+      },
+      {
+        "id": "source-689b60affe281bb1a7ad6e3c",
+        "kind": "project_file",
+        "path": "tb/env/dut_scb.sv",
+        "sha256": "898ec76d2d09bff992f4cc41dbd0a5cfcfa4895126ff74ac0b84462e764c2328"
+      },
+      {
+        "id": "source-49a187d8776ff7881936d566",
+        "kind": "project_file",
+        "path": "tb/env/dut_scenario.svh",
+        "sha256": "f3c93facaf318a3a55c1ee08b03c12a450b730373281648c29d12b8bf9c16ad5"
+      },
+      {
+        "id": "source-b92559854f995c6a4f86645d",
+        "kind": "project_file",
+        "path": "tb/env/dut_scenario_events.svh",
+        "sha256": "338519a87684de312ca26beed5a5723ffc176138a27171e8aa6097ed54b6deb3"
+      },
+      {
+        "id": "source-a7c097813e65e424e8eb5fed",
+        "kind": "project_file",
+        "path": "tb/env/dut_stim_lib.sv",
+        "sha256": "8f1ad33225abad85704aae23007b7d6752fb2e50fd720ac8406b7b14bfa1783a"
+      },
+      {
+        "id": "source-5405ec7da88a58d776e52142",
+        "kind": "project_file",
+        "path": "tb/env/dut_txn.sv",
+        "sha256": "5eabee4df268ef3d2882a74208aa14eb6a6adfe934b37952a1e8bf68d43fbc4f"
+      },
+      {
+        "id": "source-9a145b2ca53433868bd29cba",
+        "kind": "project_file",
+        "path": "tb/sva/dut_sva.sv",
+        "sha256": "7d3f29769fe608407cd23aaf9bf76aa2fa943d10f1605628eb46f266a3d0b68a"
+      },
+      {
+        "id": "source-d616c9312a6f48f5e5466142",
+        "kind": "project_file",
+        "path": "tb/sva/dut_sva_bind.sv",
+        "sha256": "c7e6e9f4fd0db6951ba018b9db07f51efda8a1896900f92e3f0f1299cbb993a5"
+      },
+      {
+        "id": "source-ef4e6e6ee8bdf2283dc40422",
+        "kind": "project_file",
+        "path": "tb/tb.f",
+        "sha256": "4be322e96a885d898178df480d323138f01cbeb26640b94d1eeb81c62f522ded"
+      },
+      {
+        "id": "source-014101781379ca786afbc074",
+        "kind": "project_file",
+        "path": "tb/tb_top.sv",
+        "sha256": "62727b6a2d3ea3bc6348103329aecc69f60afb041d75cbd8783c8405ca2ec343"
+      },
+      {
+        "id": "source-742d88675fc284e0a6ae4bb3",
+        "kind": "project_file",
+        "path": "tb/tests/base_test.sv",
+        "sha256": "44f441e4e973f3d5d4c0dc99d7fd46278a5a42e79e042d8d88bc5c36a7ea43f7"
+      },
+      {
+        "id": "source-3ac702e5cca20ebd6e37d7cc",
+        "kind": "project_file",
+        "path": "tb/tests/dut_test_mgr.sv",
+        "sha256": "b087f36dc9793b4c4df45eb923dc95ad8fe5c046dfb761bbe222bd75c49a6a3c"
+      },
+      {
+        "id": "source-84504502fb6ae78a1015b2a4",
+        "kind": "project_file",
+        "path": "tb/tests/tc_sanity.sv",
+        "sha256": "e18d7bfaf176221ae671a8bfdeb512d06a656bb48f1d013374b7d5005100b736"
+      }
+    ]
+  },
+  "fault_mutation": "advance read data address before the accepted pop (wrong queue order)",
+  "files": {
+    "HANDOFF.md": "ffd1a9db5edb4040ac620c2ac0c00af4b6b35ba8604dd0b506ebff61a46261fd",
+    "project/svut.project.json": "2aca8446240867d9b3c086f7a6d89e1d0570e4bdfd0d4662290cabcc5d5259f7",
+    "reference/formal-assertions.sv": "021f77379a8840f45d3303e764524ea9e3a173208f4b0b960f310f4e1117cee0",
+    "reference/golden-light.sv": "06dedb13032aca6dd5aa614d2d3035d5e62e51529e7d4c929f2710189b41a9f3",
+    "reference/obligations.json": "594af940b0bd936db0fdb30d9e00fd5a3e46429c6c6a31759fcf23706c051446",
+    "scenario/scenario.layout.json": "fcd25d7df74c17619ac265929419ee975724b5b965b5261c7857041419e9eb5f",
+    "scenario/scenario.memh": "37739959c69c73f65297db64e700baf968037c6fd2b00e26bfd765e6e794d91b",
+    "scenario/scenario.stim": "b97812f7dad7afb0ecee0c84c89fda7617d7df5872b7dd15342d0d78d2e50a42",
+    "source/dut.sv": "be1f7742a6f53909a204922d052c476ca2942d5d119b684a18aa652584c5331c",
+    "source/elastic.json": "93e8b3fb15f9a8e8c19b3edce932f0ca976297d1e92d281542d491e06441028c"
+  },
+  "formal_signoff": false,
+  "generated_harness_sha256": "06dedb13032aca6dd5aa614d2d3035d5e62e51529e7d4c929f2710189b41a9f3",
+  "id": "rv-fifo",
+  "limitations": "E04 Icarus 12.0 L1 actual procedural golden and assertion checks; not full formal class TB, formal RM/SVA/coverage or commercial signoff.",
+  "obligations": {
+    "assertions": [
+      "independent depth-3 FIFO model predicts ready and valid",
+      "full request blocked",
+      "physical stalled response stable",
+      "full simultaneous push/pop and final empty",
+      "12 independently expected ordered responses"
+    ],
+    "formal_signoff": false,
+    "qualification": "L1",
+    "required": [
+      {
+        "count": 12,
+        "field": "rsp_data",
+        "mask": "ff"
+      }
+    ],
+    "schema": "svut.blueprint.obligations.v1"
+  },
+  "project": "project",
+  "qualification": "L1",
+  "scenario": {
+    "drive": "verified S13 MEMH absolute rows, independent lightweight oracle",
+    "layout_sha256": "f8cc47612b636e0b48bd7a10a39e6c66e9293bfd1f5f71e0337c1302d67ee02a",
+    "memh_sha256": "37739959c69c73f65297db64e700baf968037c6fd2b00e26bfd765e6e794d91b",
+    "rows": 18,
+    "seed": "00042",
+    "source_sha256": "b97812f7dad7afb0ecee0c84c89fda7617d7df5872b7dd15342d0d78d2e50a42"
+  },
+  "schema": "svut.blueprint.preview.v1",
+  "variant": "normal"
+}

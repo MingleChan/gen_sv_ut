@@ -1,0 +1,7 @@
+{
+  "error": "invalid, unsafe or unverifiable evidence inventory",
+  "historical": null,
+  "integrity": "INVALID",
+  "replay_qualification": "BLOCKED",
+  "schema": "svut.evidence.verify.v1"
+}

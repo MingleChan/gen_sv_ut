@@ -1,0 +1,19 @@
+Internal ctest changing into directory: /workspace/build/integration
+Test project /workspace/build/integration
+    Start  88: gp02_audit_ui
+1/5 Test  #88: gp02_audit_ui ....................   Passed   24.90 sec
+    Start 137: run_summary
+2/5 Test #137: run_summary ......................   Passed    0.13 sec
+    Start 147: on05_table_ui
+3/5 Test #147: on05_table_ui ....................   Passed   35.82 sec
+    Start 150: gp01_verify_ui
+4/5 Test #150: gp01_verify_ui ...................   Passed   15.79 sec
+    Start 151: on05_f4_ui
+5/5 Test #151: on05_f4_ui .......................   Passed   33.62 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Label Time Summary:
+studio    = 110.25 sec*proc (5 tests)
+
+Total Test time (real) = 110.27 sec

@@ -1,0 +1,87 @@
+{
+  "candidate4_offscreen": {
+    "exports": {
+      "comparisons": 16,
+      "exports": 32,
+      "expected": {
+        "legacy": "UNCHECKED",
+        "quick": "SMOKE_PASS",
+        "detached": "SMOKE_PASS",
+        "manual": "SMOKE_PASS",
+        "failure": "FAIL",
+        "missed": "UNCHECKED",
+        "timeout": "TIMEOUT",
+        "truncated": "ERROR",
+        "mismatch": "ERROR",
+        "corrupt": "ERROR",
+        "forged": "ERROR",
+        "sim_all_group": "UNCHECKED",
+        "changed": "UNCHECKED",
+        "tail": "FAIL",
+        "literal": "UNCHECKED",
+        "project": "SMOKE_PASS"
+      }
+    },
+    "digest": "f08a647b9f302a66a9f1926ff24a5803ba9f3c8dca598ee220e8fff82e186f3e",
+    "end": {
+      "20261230113635014-6aceec40-69fe-4a60-bd37-b042e153fc89.json": "c2ef4fcf712a858d5c1413c181079057f0fe97ac670c07795c091c9bdf911771"
+    }
+  },
+  "candidate2_xcb": {
+    "exports": {
+      "comparisons": 16,
+      "exports": 32,
+      "expected": {
+        "legacy": "UNCHECKED",
+        "quick": "SMOKE_PASS",
+        "detached": "SMOKE_PASS",
+        "manual": "SMOKE_PASS",
+        "failure": "FAIL",
+        "missed": "UNCHECKED",
+        "timeout": "TIMEOUT",
+        "truncated": "ERROR",
+        "mismatch": "ERROR",
+        "corrupt": "ERROR",
+        "forged": "ERROR",
+        "sim_all_group": "UNCHECKED",
+        "changed": "UNCHECKED",
+        "tail": "FAIL",
+        "literal": "UNCHECKED",
+        "project": "SMOKE_PASS"
+      }
+    },
+    "digest": "504866ef39bac805eab66066e1cddbf3ffe9d80500fa8f815506376697579512",
+    "end": {
+      "20261230110008933-6aceec40-69fe-4a60-bd37-b042e153fc89.json": "08132846c65040202fcf48971977366ccbc087d828de5f2252db2e7172e58819"
+    }
+  },
+  "candidate2_offscreen": {
+    "exports": {
+      "comparisons": 16,
+      "exports": 32,
+      "expected": {
+        "legacy": "UNCHECKED",
+        "quick": "SMOKE_PASS",
+        "detached": "SMOKE_PASS",
+        "manual": "SMOKE_PASS",
+        "failure": "FAIL",
+        "missed": "UNCHECKED",
+        "timeout": "TIMEOUT",
+        "truncated": "ERROR",
+        "mismatch": "ERROR",
+        "corrupt": "ERROR",
+        "forged": "ERROR",
+        "sim_all_group": "UNCHECKED",
+        "changed": "UNCHECKED",
+        "tail": "FAIL",
+        "literal": "UNCHECKED",
+        "project": "SMOKE_PASS"
+      }
+    },
+    "digest": "a38bdbb0891ff18fc04a5e05c8089c46eb7a3ffac57808528b9a9dff374ee222",
+    "end": {
+      "20261230104135664-6aceec40-69fe-4a60-bd37-b042e153fc89.json": "64b780d99e1ff6ca776b47ef88603bcb8da9e87d7778fa91426fc64ef9564250"
+    }
+  },
+  "reports_equal": true
+}

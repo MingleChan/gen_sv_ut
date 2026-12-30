@@ -1,0 +1,9 @@
+VCD info: dumpfile observed.vcd opened for output.
+[SVUT_ISSUE_V1] KIND=DIFF CH=ADD TXN=38 CYCLE=38 FIELD=dout EXP=0x0026 ACT=0x0027
+[SCB MISMATCH][ch=ADD] RM txn_id=38 out_seq=0 (matched)
+[SVUT_FAIL_V1] tc=tc_sanity seed=00041 ch=ADD epoch=0 sample=38 out_seq=0
+[DIFF] dout | EXP: 38 | ACT: 39
+[SVUT_FIELD_V1] CH=ADD FIELD=dout REQUIRED=50 CHECKED=50 MISSED=0 UNKNOWN=0 DIFF=1
+[SVUT_FIELDS_END_V1] COUNT=1
+[TB_TOP] SIMULATION FAIL
+/tmp/qt_temp-KxDKbs/physical-fixture/check.sv:19: $finish called at 100 (1s)

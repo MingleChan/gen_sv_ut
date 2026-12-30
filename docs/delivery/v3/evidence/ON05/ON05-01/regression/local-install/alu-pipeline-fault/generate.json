@@ -1,0 +1,27 @@
+{
+  "assertions": "reference/formal-assertions.sv",
+  "early_only": true,
+  "fault_mutation": "corrupt registered result bit 0 independently of operands",
+  "files": {
+    "HANDOFF.md": "52820f8a1813b85431a53c9a5e1011d12a3c40acfa715f47aa9c6d0474b1257c",
+    "project/svut.project.json": "f3511bc633303e00f45aceab1d4643fc4d7b8355d2011815d6f399c57a1f81db",
+    "reference/formal-assertions.sv": "2dc387b177ff8c8886c2f571c8772a98469578f3b2f8299c839fb531891b4efa",
+    "reference/golden-light.sv": "c72768915663d472f94b9486b218c40b904b60657de70e32ac5a5bf402d5933b",
+    "reference/obligations.json": "25592cbdc5be793fdb5077617477fb6a91c5baca1a95136754b7d0b6ebaf3c58",
+    "scenario/scenario.layout.json": "93b82b28ad750489fe6a23ea97bd21be3c5d191630968d761088e1694f2965ba",
+    "scenario/scenario.memh": "9e65adb07435fadc19daa1d863694478b15cdf9e6dcaa1d168a96477423adf5f",
+    "scenario/scenario.stim": "ac17cc72fc55bd7b64ed20cfd3e308fe0fead72dc899d7027b1aea6bacb3ce8f",
+    "source/dut.sv": "97d3be82cc00690264bf1d1432e0cc31ac6f8912f2e8bd925c7ddcd17ea76144"
+  },
+  "formal_signoff": false,
+  "golden": "reference/golden-light.sv",
+  "handoff": "HANDOFF.md",
+  "id": "alu-pipeline",
+  "obligations": "reference/obligations.json",
+  "project": "project",
+  "qualification": "L1",
+  "rtl": "source/dut.sv",
+  "scenario": "scenario",
+  "schema": "svut.blueprint.v1",
+  "variant": "fault"
+}

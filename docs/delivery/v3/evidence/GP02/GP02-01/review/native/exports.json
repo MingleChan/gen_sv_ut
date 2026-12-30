@@ -1,0 +1,12 @@
+{
+  "json": {
+    "bytes": 1160,
+    "sha256": "059e7ed68cc44739916f4b7c6c028f5cf4c28bf1058fcf2fa90866132e3b9731",
+    "equivalent_cli_exit": 1
+  },
+  "xml": {
+    "bytes": 640,
+    "sha256": "2665efcc64e554f9efbaabb45fa39550fe979310c5225d7aa02a3c30bd32eff4",
+    "equivalent_cli_exit": 1
+  }
+}

@@ -1,3 +1,5 @@
 *.sh text eol=lf
 *.tpl text eol=lf
 *.sv text eol=lf
+# Logged bytes, manifests and their digests must also match on autocrlf checkouts.
+docs/delivery/v3/evidence/** -text

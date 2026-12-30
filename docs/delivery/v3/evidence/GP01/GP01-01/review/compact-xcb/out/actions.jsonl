@@ -1,0 +1,9 @@
+{"action":"visible-file-menu-without-project","actions":["打开工程…","从 DUT 新建工程…","审阅回写…","核验证据包","审计外部日志"],"actual-verify-entry":true}
+{"action":"actual-window","file":"file-menu-without-project.png","height":181,"width":254}
+{"action":"actual-window","file":"empty.png","height":504,"width":776}
+{"action":"compact-window","close-x":729,"close-y":476,"height":504,"left":0,"platform":"xcb","screen-height":560,"screen-width":800,"stage":"empty","top":0,"width":776}
+{"action":"actual-window","file":"verified.png","height":504,"width":776}
+{"action":"compact-window","close-x":729,"close-y":476,"height":504,"left":0,"platform":"xcb","screen-height":560,"screen-width":800,"stage":"verified","top":0,"width":776}
+{"action":"actual-window","file":"expanded.png","height":504,"width":776}
+{"action":"compact-window","close-x":729,"close-y":476,"height":504,"left":0,"platform":"xcb","screen-height":560,"screen-width":800,"stage":"expanded","top":0,"width":776}
+{"action":"compact-receiver","characters":281,"closed":true,"copied-path":true,"copied-report":"3f71bfe62d5e8ea0c4c4349a436348194ed21c92e6cc1590c24756fabe8b9c04","unchanged":true}

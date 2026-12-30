@@ -1,0 +1,157 @@
+{
+  "candidate2": {
+    "keyboard_configurations": 17,
+    "captures": 216,
+    "measured_screens": 18,
+    "themes": 2
+  },
+  "historical_2d5c375_slow_ns": [
+    1019530150
+  ],
+  "separate_runs": {
+    "subject": "ef5398298580c043d7aa1066e7396ab4e5826538",
+    "cli_skips": [
+      "formal_authority_provider_namespace",
+      "regress_policy_mapped_authority"
+    ],
+    "cli_totals": {
+      "PASS": 91,
+      "SKIPPED": 2
+    },
+    "GP02_xcb800": {
+      "cases": {
+        "legacy": [
+          "UNCHECKED",
+          "SUCCESS",
+          "COMPLETE",
+          false,
+          null,
+          "declared field checks complete"
+        ],
+        "missed": [
+          "UNCHECKED",
+          "SUCCESS",
+          "INCOMPLETE",
+          false,
+          null,
+          "missing checks"
+        ],
+        "sim_all_group": [
+          "UNCHECKED",
+          "SUCCESS",
+          "UNVERIFIED",
+          false,
+          null,
+          "unattributed multi-testcase evidence"
+        ],
+        "changed": [
+          "UNCHECKED",
+          "SUCCESS",
+          "COMPLETE",
+          false,
+          null,
+          "declared field checks complete"
+        ],
+        "literal": [
+          "UNCHECKED",
+          "SUCCESS",
+          "COMPLETE",
+          false,
+          null,
+          "declared field checks complete"
+        ],
+        "quick": [
+          "SMOKE_PASS",
+          "SUCCESS",
+          "COMPLETE",
+          true,
+          null,
+          "declared field checks complete"
+        ],
+        "detached": [
+          "SMOKE_PASS",
+          "SUCCESS",
+          "COMPLETE",
+          true,
+          null,
+          "declared field checks complete"
+        ],
+        "manual": [
+          "SMOKE_PASS",
+          "SUCCESS",
+          "COMPLETE",
+          true,
+          null,
+          "declared field checks complete"
+        ],
+        "project": [
+          "SMOKE_PASS",
+          "SUCCESS",
+          "COMPLETE",
+          true,
+          null,
+          "declared field checks complete"
+        ],
+        "failure": [
+          "FAIL",
+          "SUCCESS",
+          "FAIL",
+          false,
+          "DIFF",
+          "simulation or check failure"
+        ],
+        "tail": [
+          "FAIL",
+          "SUCCESS",
+          "FAIL",
+          false,
+          "DIFF",
+          "simulation or check failure"
+        ],
+        "timeout": [
+          "TIMEOUT",
+          "TIMEOUT",
+          "FAIL",
+          false,
+          "FAIL",
+          "simulation or check failure"
+        ],
+        "truncated": [
+          "ERROR",
+          "SUCCESS",
+          "INVALID",
+          false,
+          "MARKER_TRUNCATED",
+          "invalid, duplicate or contradictory evidence"
+        ],
+        "mismatch": [
+          "ERROR",
+          "SUCCESS",
+          "INVALID",
+          false,
+          "PROVENANCE_DIGEST_MISMATCH",
+          "backend provenance log digest mismatch"
+        ],
+        "corrupt": [
+          "ERROR",
+          "SUCCESS",
+          "INVALID",
+          false,
+          "PROVENANCE_INVALID",
+          "malformed backend provenance sidecar"
+        ],
+        "forged": [
+          "ERROR",
+          "SUCCESS",
+          "INVALID",
+          false,
+          "PROVENANCE_FORGED",
+          "forged or unverified backend qualification claim"
+        ]
+      },
+      "comparisons": 16,
+      "exports": 32,
+      "project_files": 24
+    }
+  }
+}

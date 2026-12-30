@@ -1,0 +1,8 @@
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"launched","count":"50","exit":0,"run":"921dd4a2-3d93-46b0-a783-4a7ec2a7a9b4","scope":"A","seed":"00041","status":"执行完成    日志含未通过项"}
+{"action":"actual-window","file":"A-summary.png","height":985,"width":1540}
+{"action":"selected-first-failure","next":"下一步  首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0026，实测 0x0027（原始值）","run":"921dd4a2-3d93-46b0-a783-4a7ec2a7a9b4","selected":true}
+{"action":"summary-wave","mode":"small","run":"921dd4a2-3d93-46b0-a783-4a7ec2a7a9b4","status":"原日志已核对  ·  波形未采集"}
+F4 line 45 native/tests/on05_f4_ui.cpp: mode=="none"?note.contains("波形未采集"): note.contains("VCD")&&note.contains("核验")&&!note.contains("波形未采集")&& (mode=="small"?note.contains("微波形"):note.contains("外部"))

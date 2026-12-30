@@ -1,0 +1,6 @@
+full replay_qualification None CLI 0 VERIFIED BLOCKED invalid, unsafe or unverifiable evidence inventory
+full blockers None CLI 0 VERIFIED INPUTS_VERIFIED_TOOL_REQUIRED invalid, unsafe or unverifiable evidence inventory
+full replay None CLI 0 VERIFIED INPUTS_VERIFIED_TOOL_REQUIRED invalid, unsafe or unverifiable evidence inventory
+diagnostic replay_qualification INPUTS_VERIFIED_TOOL_REQUIRED CLI 0 VERIFIED INPUTS_VERIFIED_TOOL_REQUIRED None
+reproduction replay_qualification INPUTS_VERIFIED_TOOL_REQUIRED CLI 0 VERIFIED INPUTS_VERIFIED_TOOL_REQUIRED None
+full blockers ['SOURCE_REVIEW_REQUIRED'] CLI 0 VERIFIED INPUTS_VERIFIED_TOOL_REQUIRED None

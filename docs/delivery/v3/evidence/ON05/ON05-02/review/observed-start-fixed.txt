@@ -1,0 +1,5 @@
+extended-1 cancel-with-override events=3 override-lines=1 started=1 pair=STOPPED completed=0 stopped=1 unknown=0 audit=INVALID formal=0 exit=0
+extended-1 cancel-without-override events=3 override-lines=1 started=1 pair=STOPPED completed=0 stopped=1 unknown=0 audit=INVALID formal=0 exit=0
+extended-1 complete-50 events=200 override-lines=0 started=1 pair=UNCHECKED completed=1 stopped=0 unknown=0 audit=COMPLETE formal=0 exit=0
+note-green cancel-without-override events=3 override-lines=0 started=1 pair=STOPPED completed=0 stopped=1 unknown=0 audit=INVALID formal=0 exit=0
+note-green complete-50 events=200 override-lines=0 started=1 pair=UNCHECKED completed=1 stopped=0 unknown=0 audit=COMPLETE formal=0 exit=0

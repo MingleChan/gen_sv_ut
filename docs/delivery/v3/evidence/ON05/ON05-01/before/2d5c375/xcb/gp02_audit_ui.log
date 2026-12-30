@@ -1,0 +1,110 @@
+{"action":"open-menu","menu":"fileMenu","visible-audit":true}
+{"action":"actual-window","file":"file-menu.png","height":181,"width":254}
+{"action":"actual-window","file":"legacy.png","height":490,"width":740}
+{"action":"actual-window","file":"log-preview.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"COMPLETE","execution":"SUCCESS","failure_sources":[],"first_cause":null,"formal_pass":false,"qualification":"LIMITED","reason":"declared field checks complete","smoke_pass":false,"staleness":{"reasons":[],"state":"CURRENT"},"status":"UNCHECKED"},"log_sha256":"aea4aa58e80a5a7c4f12674095064d9ac3ef687ae23abfb9cb38c8c39cc1faca","sample":"legacy","sidecar_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","status":"UNCHECKED  ·  执行 SUCCESS  ·  审计 COMPLETE  ·  资格 LIMITED\nformal_pass=false     smoke_pass=false"}
+{"action":"compare-export","sample":"legacy","sha256":"b13b8a3eb24aa6aa1d5498c206eda4a7aed3904ee339d9b14ded947e292b8795","type":".json"}
+{"action":"cancel-export","cancelled-target-absent":true,"file-preserved":"4677a988d10694d46d0de39345d50a3357591af294aa48f289af6c44c48d3509"}
+{"action":"compare-export","sample":"legacy","sha256":"1e2f58ee55dec8cedd7c8b12d372425a88fead7c9341162c46e5959d4af288b3","type":".xml"}
+{"action":"actual-window","file":"quick.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"COMPLETE","execution":"SUCCESS","failure_sources":[],"first_cause":null,"formal_pass":false,"qualification":"LIMITED","reason":"declared field checks complete","smoke_pass":true,"staleness":{"reasons":[],"state":"CURRENT"},"status":"SMOKE_PASS"},"log_sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941","sample":"quick","sidecar_sha256":"300816c70aabcda8577cabfe510aeeb74343bff0bd574b4e139989ec4f9884bf","status":"SMOKE_PASS  ·  执行 SUCCESS  ·  审计 COMPLETE  ·  资格 LIMITED\nformal_pass=false     smoke_pass=true"}
+{"action":"compare-export","sample":"quick","sha256":"21c647411866b172ff9445d501f1882731965dcf6ac7e5efd4310237bcb0ec9b","type":".json"}
+{"action":"compare-export","sample":"quick","sha256":"3d82e7e196ab46d946343ee59dbe19eb8e6cf339deb314794946d0dcc353d853","type":".xml"}
+{"action":"actual-window","file":"detached.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"COMPLETE","execution":"SUCCESS","failure_sources":[],"first_cause":null,"formal_pass":false,"qualification":"LIMITED","reason":"declared field checks complete","smoke_pass":true,"staleness":{"reasons":[],"state":"CURRENT"},"status":"SMOKE_PASS"},"log_sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941","sample":"detached","sidecar_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","status":"SMOKE_PASS  ·  执行 SUCCESS  ·  审计 COMPLETE  ·  资格 LIMITED\nformal_pass=false     smoke_pass=true"}
+{"action":"compare-export","sample":"detached","sha256":"21c647411866b172ff9445d501f1882731965dcf6ac7e5efd4310237bcb0ec9b","type":".json"}
+{"action":"compare-export","sample":"detached","sha256":"3d82e7e196ab46d946343ee59dbe19eb8e6cf339deb314794946d0dcc353d853","type":".xml"}
+{"action":"actual-window","file":"manual.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"COMPLETE","execution":"SUCCESS","failure_sources":[],"first_cause":null,"formal_pass":false,"qualification":"LIMITED","reason":"declared field checks complete","smoke_pass":true,"staleness":{"reasons":[],"state":"CURRENT"},"status":"SMOKE_PASS"},"log_sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941","sample":"manual","sidecar_sha256":"300816c70aabcda8577cabfe510aeeb74343bff0bd574b4e139989ec4f9884bf","status":"SMOKE_PASS  ·  执行 SUCCESS  ·  审计 COMPLETE  ·  资格 LIMITED\nformal_pass=false     smoke_pass=true"}
+{"action":"compare-export","sample":"manual","sha256":"21c647411866b172ff9445d501f1882731965dcf6ac7e5efd4310237bcb0ec9b","type":".json"}
+{"action":"compare-export","sample":"manual","sha256":"3d82e7e196ab46d946343ee59dbe19eb8e6cf339deb314794946d0dcc353d853","type":".xml"}
+{"action":"actual-window","file":"failure.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"FAIL","execution":"SUCCESS","failure_sources":[{"count":3,"kind":"DIFF","line":3,"source":"SCB"},{"count":1,"kind":"SIMULATION_FAIL","line":8,"source":"SCB"},{"count":1,"kind":"ERROR","line":9,"source":"TOOL"}],"first_cause":{"count":3,"kind":"DIFF","line":3,"source":"SCB"},"formal_pass":false,"qualification":"LIMITED","reason":"simulation or check failure","smoke_pass":false,"staleness":{"reasons":[],"state":"CURRENT"},"status":"FAIL"},"log_sha256":"2945ebeb3138f69734280b97d0ed82a4987d74bb96ffe54fd6c67437a857075d","sample":"failure","sidecar_sha256":"7bcdcc5016680fb31c0a5bd20dba83bc6ad33780eb1414f2089d505878321472","status":"FAIL  ·  执行 SUCCESS  ·  审计 FAIL  ·  资格 LIMITED\nformal_pass=false     smoke_pass=false"}
+{"action":"compare-export","sample":"failure","sha256":"059e7ed68cc44739916f4b7c6c028f5cf4c28bf1058fcf2fa90866132e3b9731","type":".json"}
+{"action":"compare-export","sample":"failure","sha256":"2665efcc64e554f9efbaabb45fa39550fe979310c5225d7aa02a3c30bd32eff4","type":".xml"}
+{"action":"actual-window","file":"missed.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"INCOMPLETE","execution":"SUCCESS","failure_sources":[],"first_cause":null,"formal_pass":false,"qualification":"LIMITED","reason":"missing checks","smoke_pass":false,"staleness":{"reasons":[],"state":"CURRENT"},"status":"UNCHECKED"},"log_sha256":"be6b0507c50d0c7aa831d80ee0f58297c99b1d13d5a9a3952c69f469363c7859","sample":"missed","sidecar_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","status":"UNCHECKED  ·  执行 SUCCESS  ·  审计 INCOMPLETE  ·  资格 LIMITED\nformal_pass=false     smoke_pass=false"}
+{"action":"compare-export","sample":"missed","sha256":"117adc546c9c49b0d099cf952424d7b58076624300ca714eddb74d68c707e1d5","type":".json"}
+{"action":"compare-export","sample":"missed","sha256":"149c026a909eb836902aad452fcdaa3e19136c30c4b0bbe9e72a435195760ea2","type":".xml"}
+{"action":"actual-window","file":"timeout.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"FAIL","execution":"TIMEOUT","failure_sources":[{"count":1,"kind":"FAIL","line":1,"source":"SCB"}],"first_cause":{"count":1,"kind":"FAIL","line":1,"source":"SCB"},"formal_pass":false,"qualification":"LIMITED","reason":"simulation or check failure","smoke_pass":false,"staleness":{"reasons":[],"state":"CURRENT"},"status":"TIMEOUT"},"log_sha256":"ee02c91e1ef050af8813a0fca7591c97acebc46e4f428751fe9e49e4c0dccb48","sample":"timeout","sidecar_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","status":"TIMEOUT  ·  执行 TIMEOUT  ·  审计 FAIL  ·  资格 LIMITED\nformal_pass=false     smoke_pass=false"}
+{"action":"compare-export","sample":"timeout","sha256":"483b38a61478483de108153b94a30f42a3a2085ed638b5d04b037ce48c8906b1","type":".json"}
+{"action":"compare-export","sample":"timeout","sha256":"e3db4d98b5d497bf4b27d7eaeaa7d298db0db53df567e843739ea0ef3c31acd0","type":".xml"}
+{"action":"actual-window","file":"truncated.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"INVALID","execution":"SUCCESS","failure_sources":[{"count":1,"kind":"MARKER_TRUNCATED","line":4,"source":"BACKEND"}],"first_cause":{"count":1,"kind":"MARKER_TRUNCATED","line":4,"source":"BACKEND"},"formal_pass":false,"qualification":"LIMITED","reason":"invalid, duplicate or contradictory evidence","smoke_pass":false,"staleness":{"reasons":[],"state":"CURRENT"},"status":"ERROR"},"log_sha256":"0a44bc417110bea7eb108d34227377eccf989bd7a75daca0c1813f62e08df0bd","sample":"truncated","sidecar_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","status":"ERROR  ·  执行 SUCCESS  ·  审计 INVALID  ·  资格 LIMITED\nformal_pass=false     smoke_pass=false"}
+{"action":"compare-export","sample":"truncated","sha256":"e1d19787fefd1ccea72e2a31133a8c2fef00e00cccc43c40cf80733f5d9e6da0","type":".json"}
+{"action":"compare-export","sample":"truncated","sha256":"2fcf718742291410142a722fd8937bd4a53deb5dbd84c70d4e3357d084b85c7d","type":".xml"}
+{"action":"actual-window","file":"mismatch.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"INVALID","execution":"SUCCESS","failure_sources":[{"count":1,"kind":"PROVENANCE_DIGEST_MISMATCH","line":0,"source":"BACKEND"}],"first_cause":{"count":1,"kind":"PROVENANCE_DIGEST_MISMATCH","line":0,"source":"BACKEND"},"formal_pass":false,"qualification":"LIMITED","reason":"backend provenance log digest mismatch","smoke_pass":false,"staleness":{"reasons":[],"state":"CURRENT"},"status":"ERROR"},"log_sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941","sample":"mismatch","sidecar_sha256":"7bcdcc5016680fb31c0a5bd20dba83bc6ad33780eb1414f2089d505878321472","status":"ERROR  ·  执行 SUCCESS  ·  审计 INVALID  ·  资格 LIMITED\nformal_pass=false     smoke_pass=false"}
+{"action":"compare-export","sample":"mismatch","sha256":"65e9ded15305f621a05daf718dbf6db7e2453da661db51d6b30aeb8a97205113","type":".json"}
+{"action":"compare-export","sample":"mismatch","sha256":"8837e58557f7e61da9a274e4230cec96e6fd8c3af5138e4020d5101d25ef61c2","type":".xml"}
+{"action":"actual-window","file":"corrupt.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"INVALID","execution":"SUCCESS","failure_sources":[{"count":1,"kind":"PROVENANCE_INVALID","line":0,"source":"BACKEND"}],"first_cause":{"count":1,"kind":"PROVENANCE_INVALID","line":0,"source":"BACKEND"},"formal_pass":false,"qualification":"LIMITED","reason":"malformed backend provenance sidecar","smoke_pass":false,"staleness":{"reasons":[],"state":"CURRENT"},"status":"ERROR"},"log_sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941","sample":"corrupt","sidecar_sha256":"40b5cafe045b9c9e31a1c3fdcfbc89f934906ff06a6276b55c2a0e517be21655","status":"ERROR  ·  执行 SUCCESS  ·  审计 INVALID  ·  资格 LIMITED\nformal_pass=false     smoke_pass=false"}
+{"action":"compare-export","sample":"corrupt","sha256":"3c3de5fc3f7badffc1fb6a8c3a141bea7466cdf95beceac58a3d24e3f219d2be","type":".json"}
+{"action":"compare-export","sample":"corrupt","sha256":"14c32e7c4d3715ec8a92d13b90f76851415d2a1ec940bd2393f62e1fbd7eb13b","type":".xml"}
+{"action":"actual-window","file":"forged.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"INVALID","execution":"SUCCESS","failure_sources":[{"count":1,"kind":"PROVENANCE_FORGED","line":0,"source":"BACKEND"}],"first_cause":{"count":1,"kind":"PROVENANCE_FORGED","line":0,"source":"BACKEND"},"formal_pass":false,"qualification":"LIMITED","reason":"forged or unverified backend qualification claim","smoke_pass":false,"staleness":{"reasons":[],"state":"CURRENT"},"status":"ERROR"},"log_sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941","sample":"forged","sidecar_sha256":"c9b4c5dfd8611ec873a5576d5ac0acad949734cce247c8e83b019d138ca45c29","status":"ERROR  ·  执行 SUCCESS  ·  审计 INVALID  ·  资格 LIMITED\nformal_pass=false     smoke_pass=false"}
+{"action":"compare-export","sample":"forged","sha256":"e67589661554b742339d3641aef754d492a728977bded9865586c3bad4f67863","type":".json"}
+{"action":"compare-export","sample":"forged","sha256":"c20bb1095f1f9b1e2acf461e798bc3392e5c31497ab8a8b98f614023a0733e7f","type":".xml"}
+{"action":"actual-window","file":"sim_all_group.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"UNVERIFIED","execution":"SUCCESS","failure_sources":[],"first_cause":null,"formal_pass":false,"qualification":"LIMITED","reason":"unattributed multi-testcase evidence","smoke_pass":false,"staleness":{"reasons":[],"state":"CURRENT"},"status":"UNCHECKED"},"log_sha256":"aea4aa58e80a5a7c4f12674095064d9ac3ef687ae23abfb9cb38c8c39cc1faca","sample":"sim_all_group","sidecar_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","status":"UNCHECKED  ·  执行 SUCCESS  ·  审计 UNVERIFIED  ·  资格 LIMITED\nformal_pass=false     smoke_pass=false"}
+{"action":"compare-export","sample":"sim_all_group","sha256":"6e306c0cf99bfa2117854882a3ce2b53ca93625c01c185ddab74b8568d18c174","type":".json"}
+{"action":"compare-export","sample":"sim_all_group","sha256":"8d718068849337026c4813328e7a38995de6e114f3a0166ea38542ecda6d0d6f","type":".xml"}
+{"action":"actual-window","file":"changed.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"COMPLETE","execution":"SUCCESS","failure_sources":[],"first_cause":null,"formal_pass":false,"qualification":"LIMITED","reason":"declared field checks complete","smoke_pass":false,"staleness":{"reasons":[],"state":"CURRENT"},"status":"UNCHECKED"},"log_sha256":"aea4aa58e80a5a7c4f12674095064d9ac3ef687ae23abfb9cb38c8c39cc1faca","sample":"changed","sidecar_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","status":"UNCHECKED  ·  执行 SUCCESS  ·  审计 COMPLETE  ·  资格 LIMITED\nformal_pass=false     smoke_pass=false"}
+{"action":"compare-export","sample":"changed","sha256":"b13b8a3eb24aa6aa1d5498c206eda4a7aed3904ee339d9b14ded947e292b8795","type":".json"}
+{"action":"compare-export","sample":"changed","sha256":"1e2f58ee55dec8cedd7c8b12d372425a88fead7c9341162c46e5959d4af288b3","type":".xml"}
+{"action":"actual-window","file":"tail.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"FAIL","execution":"SUCCESS","failure_sources":[{"count":1,"kind":"DIFF","line":9001,"source":"SCB"}],"first_cause":{"count":1,"kind":"DIFF","line":9001,"source":"SCB"},"formal_pass":false,"qualification":"LIMITED","reason":"simulation or check failure","smoke_pass":false,"staleness":{"reasons":[],"state":"CURRENT"},"status":"FAIL"},"log_sha256":"2ed0a2a1a57ca41cf31d8e39bcf7862c019adb29d1a306466d11b2faa8f25f08","sample":"tail","sidecar_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","status":"FAIL  ·  执行 SUCCESS  ·  审计 FAIL  ·  资格 LIMITED\nformal_pass=false     smoke_pass=false"}
+{"action":"compare-export","sample":"tail","sha256":"20ce43e4f3fce8961e41fba45a178c357ac0c66b069e7e94689b89eb762d27f9","type":".json"}
+{"action":"compare-export","sample":"tail","sha256":"d422192b6db57feb7aca29d5268e853e7d396259f8339006cbf75f8b511f41de","type":".xml"}
+{"action":"actual-window","file":"literal.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"COMPLETE","execution":"SUCCESS","failure_sources":[],"first_cause":null,"formal_pass":false,"qualification":"LIMITED","reason":"declared field checks complete","smoke_pass":false,"staleness":{"reasons":[],"state":"CURRENT"},"status":"UNCHECKED"},"log_sha256":"2a61e375aaf5da570afc676a1a3bd35c84555bf43142753673f5f512074a4dfc","sample":"literal","sidecar_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","status":"UNCHECKED  ·  执行 SUCCESS  ·  审计 COMPLETE  ·  资格 LIMITED\nformal_pass=false     smoke_pass=false"}
+{"action":"compare-export","sample":"literal","sha256":"b13b8a3eb24aa6aa1d5498c206eda4a7aed3904ee339d9b14ded947e292b8795","type":".json"}
+{"action":"compare-export","sample":"literal","sha256":"1e2f58ee55dec8cedd7c8b12d372425a88fead7c9341162c46e5959d4af288b3","type":".xml"}
+{"action":"actual-window","file":"missing.png","height":490,"width":740}
+{"action":"keyboard","tested":"missing, retry, cancel pending read by editing, new verdict, Escape"}
+[INFO] Written: 23 files
+========================================================================
+[INFO] Successfully generated pure-SV UT environment for 'demo_alu'
+[INFO] Output directory : /tmp/qt_temp-FdsFMM/外部 记录/project
+[INFO] Clock signal     : clk (in_dut=True)
+[INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+[INFO] Parsed summary   : 1 param(s), 9 port(s), 22 file(s) generated.
+------------------------------------------------------------------------
+[MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+  - tb/env/dut_protocol.sv:27 -> [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+  - tb/env/dut_protocol.sv:44 -> [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+  - tb/env/dut_protocol.sv:67 -> [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
+  - tb/env/dut_rm.sv:95 -> [必改] 填入 demo_alu 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+  - tb/env/dut_rm.sv:241 -> [必改-多拍] 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
+------------------------------------------------------------------------
+[OPTIONAL 可选项 (20)] 按需扩展的高级钩子:
+  - rtl/rtl.f:5 -> [可选] 若 DUT 依赖外部 package 或子模块 RTL，请按编译依赖顺序在此文件前部补充路径
+  - sim/Makefile:61 -> [可选] 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
+  - tb/env/dut_cov.sv:73 -> [可选] 请根据验证计划在此补充输入模式与数据边界的 cross 交叉覆盖
+  - tb/env/dut_driver.sv:93 -> [可选] 空闲拍默认将所有输入置零；若有低有效空闲控制信号请在此覆盖
+  - tb/env/dut_if.sv:104 -> [可选] 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
+  - tb/env/dut_monitor.sv:315 -> [可选] 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
+  - tb/env/dut_pkg.sv:32 -> [可选] 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
+  - tb/env/dut_pkg.sv:56 -> [可选] 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+  - tb/env/dut_protocol.sv:59 -> [可选] 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+  - tb/env/dut_protocol.sv:73 -> [可选] 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
+  - tb/env/dut_stim_lib.sv:104 -> [可选] 可在此处覆盖定向测试向量表或特定寄存器配置序列
+  - tb/env/dut_txn.sv:51 -> [可选] 请在此补充 demo_alu 输入信号的业务范围或对齐约束
+  - tb/env/dut_txn.sv:66 -> [可选] 可在此处根据上下文动态开关约束模式 (constraint_mode)
+  - tb/env/dut_txn.sv:71 -> [可选] 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+  - tb/env/dut_txn.sv:124 -> [可选] check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
+  - tb/sva/dut_sva.sv:25 -> [可选] 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
+  - tb/sva/dut_sva.sv:49 -> [可选] 请根据 demo_alu 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
+  - tb/sva/dut_sva_bind.sv:22 -> [可选] 若需观测 demo_alu 内部寄存器/FSM 状态，可在此扩展白盒断言绑定
+  - tb/tb_top.sv:50 -> [可选] 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+  - tb/tests/tc_sanity.sv:20 -> [可选] 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
+========================================================================
+{"action":"open-menu","menu":"zoneTaskMenu","visible-audit":true}
+{"action":"actual-window","file":"result-menu.png","height":432,"width":222}
+{"action":"actual-window","file":"project.png","height":490,"width":740}
+{"action":"audit","judgment":{"audit":"COMPLETE","execution":"SUCCESS","failure_sources":[],"first_cause":null,"formal_pass":false,"qualification":"LIMITED","reason":"declared field checks complete","smoke_pass":true,"staleness":{"reasons":[],"state":"CURRENT"},"status":"SMOKE_PASS"},"log_sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941","sample":"project","sidecar_sha256":"300816c70aabcda8577cabfe510aeeb74343bff0bd574b4e139989ec4f9884bf","status":"SMOKE_PASS  ·  执行 SUCCESS  ·  审计 COMPLETE  ·  资格 LIMITED\nformal_pass=false     smoke_pass=true"}
+{"action":"compare-export","sample":"project","sha256":"21c647411866b172ff9445d501f1882731965dcf6ac7e5efd4310237bcb0ec9b","type":".json"}
+{"action":"compare-export","sample":"project","sha256":"3d82e7e196ab46d946343ee59dbe19eb8e6cf339deb314794946d0dcc353d853","type":".xml"}
+{"action":"preserved","files":24,"history-after":{"20261230101304758-6aceec40-69fe-4a60-bd37-b042e153fc89.json":"0ac21db9768561ab55fd34827ea6b43fef0737997e636fcccd24e87cfc3819b1"},"history-before":{"20261230101304758-6aceec40-69fe-4a60-bd37-b042e153fc89.json":"0ac21db9768561ab55fd34827ea6b43fef0737997e636fcccd24e87cfc3819b1"},"project-after":"98af812bc67759850c29f0414d377f6499968a16ee1d240991473220f95d8fbd","project-before":"98af812bc67759850c29f0414d377f6499968a16ee1d240991473220f95d8fbd","task":"FAIL"}

@@ -1,0 +1,12 @@
+{
+  "accepted": 10,
+  "raw_fail_markers": 0,
+  "normal_claimed_diff": 0,
+  "normal_claimed_verdict": "SMOKE_PASS",
+  "actual_saved_log_sha256": "2e623ed260469c5a2d88823889e18fe0d97b44b20894d4bddf1af9e89c58c11d",
+  "unchanged_provenance_log_sha256": "6a71434aa6af67df02de34a920682551805ea0768d0a8f7d32132e8ba4899a9d",
+  "raw_obligations": [
+    "[SVUT_OBLIGATION_V1] CH=quick BEAT=0 FIELD=result_o REQUIRED=12 CHECKED=12 MISSED=0 UNKNOWN=0 DIFF=12 UNREACHED=0 WAIVED=0 MASK=1fff REASON=-",
+    "[SVUT_OBLIGATION_V1] CH=quick BEAT=0 FIELD=carry_o REQUIRED=12 CHECKED=12 MISSED=0 UNKNOWN=0 DIFF=0 UNREACHED=0 WAIVED=0 MASK=1 REASON=-"
+  ]
+}

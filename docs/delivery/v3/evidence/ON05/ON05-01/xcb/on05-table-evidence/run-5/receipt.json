@@ -1,0 +1,25 @@
+{
+  "exit_code": 0,
+  "finished_ms": 1798633475027,
+  "ir_sha256": "4af24ea032d8a6592b21f3ea08da0342c08a8b889dd8d7331c83ffd49c8d9f49",
+  "nonce": "28f5e24d-89a9-43ca-ae3b-8d5205502159",
+  "parent_id": "table-1798633442488-a073e026cf436cb52991aa9d8137968ff1fae05c98b63d3177debf54dd1a3e4b",
+  "project_key": "61abfba1ae250533d2bae541c18e51336eead7c1fd5281f0e67508a8dc8945f6",
+  "result_sha256": "b3f938e8afa1dae56a6ebf412546b66e0b3b12648f8bc7cdb48a112873391a56",
+  "retest": {
+    "base_ir_sha256": "0e34b1de8e8642519f71c2863d1f7cbbaf54bef6d99700a869772bfbe19682d8",
+    "changes": [
+      {
+        "from": "d791413181601aeb9ef2db0f00fc297a1150c2090913f6d153e4105f590027ea",
+        "kind": "rtl",
+        "path": "/tmp/qt_temp-eslPjj/f2/rtl/sat_add13.sv",
+        "to": "e1eb01ab63afd523a59ace9ec58c2db79cce49ee33f2988ff3b3e721f9d65446"
+      }
+    ],
+    "mode": "current",
+    "reason": "implementation_changed",
+    "seed": "1"
+  },
+  "schema": "svut.studio.table.v1",
+  "table_sha256": "6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"
+}

@@ -1,0 +1,34 @@
+test_altered_with_rebuilt_manifest (__main__.Release.test_altered_with_rebuilt_manifest) ... ok
+test_appended_verdict (__main__.Release.test_appended_verdict) ... ok
+test_clipped_row_even_with_true_hit (__main__.Release.test_clipped_row_even_with_true_hit) ... ok
+test_complete (__main__.Release.test_complete) ... ok
+test_different_source (__main__.Release.test_different_source) ... ok
+test_early_or_missing_palette_input (__main__.Release.test_early_or_missing_palette_input) ... ok
+test_false_junit_summary (__main__.Release.test_false_junit_summary) ... ok
+test_golden_value_changed_after_repair (__main__.Release.test_golden_value_changed_after_repair) ... ok
+test_guide_swapped_dut (__main__.Release.test_guide_swapped_dut) ... ok
+test_installed_diagnostic_parity (__main__.Release.test_installed_diagnostic_parity) ... ok
+test_installed_studio_code_changed (__main__.Release.test_installed_studio_code_changed) ... ok
+test_manual_scroll_overridden (__main__.Release.test_manual_scroll_overridden) ... ok
+test_missing_file (__main__.Release.test_missing_file) ... ok
+test_missing_with_rebuilt_manifest (__main__.Release.test_missing_with_rebuilt_manifest) ... ok
+test_new_build (__main__.Release.test_new_build) ... ok
+test_quickstart_paste_matches_the_independent_import (__main__.Release.test_quickstart_paste_matches_the_independent_import) ... ok
+test_real_fault_log_and_sidecar_in_normal_result (__main__.Release.test_real_fault_log_and_sidecar_in_normal_result) ... ok
+test_real_fault_log_in_normal_result (__main__.Release.test_real_fault_log_in_normal_result) ... ok
+test_reassigned_event_identity (__main__.Release.test_reassigned_event_identity) ... ok
+test_relabel_skip_with_matching_counts (__main__.Release.test_relabel_skip_with_matching_counts) ... ok
+test_swapped_actual_and_expected (__main__.Release.test_swapped_actual_and_expected) ... ok
+test_tail_clipped_despite_readable_flag (__main__.Release.test_tail_clipped_despite_readable_flag) ... ok
+test_tail_old_frame_with_passing_trace (__main__.Release.test_tail_old_frame_with_passing_trace) ... ok
+test_tail_settled_trace_missing (__main__.Release.test_tail_settled_trace_missing) ... ok
+test_unrelated_auxiliary_id (__main__.Release.test_unrelated_auxiliary_id) ... ok
+test_wrong_platform_with_rebuilt_manifest (__main__.Release.test_wrong_platform_with_rebuilt_manifest) ... ok
+test_wrong_receipts_with_same_gp02_result (__main__.Release.test_wrong_receipts_with_same_gp02_result) ... ok
+test_wrong_replay_order (__main__.Release.test_wrong_replay_order) ... ok
+test_zero_checks_in_installed_run (__main__.Release.test_zero_checks_in_installed_run) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 6.168s
+
+OK

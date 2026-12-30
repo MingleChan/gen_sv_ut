@@ -1,0 +1,3 @@
+This plugin does not support propagateSizeHints()
+U02 screen actual "logical-1920x1080-scale1.5" QRect(0,0 1920x1080) 96 screen DPR 1.5 window DPR 1.5 widget DPR 1.5
+{"matrix":[{"actualMouseClick":true,"available":{"height":1080,"width":1920,"x":0,"y":0},"geometry":{"height":1080,"width":1920,"x":0,"y":0},"grabHeight":180,"grabWidth":360,"logicalDpi":96,"screen":"logical-1920x1080-scale1.5","screenDpr":1.5,"widgetHeight":120,"widgetWidth":240,"windowDpr":1.5}],"mixed":false,"nativePhysicalMonitors":false,"platform":"offscreen"}

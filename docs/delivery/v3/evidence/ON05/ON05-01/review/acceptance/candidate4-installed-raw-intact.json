@@ -1,0 +1,192 @@
+[
+  {
+    "label": "alu-pipeline-fault",
+    "raw": [
+      24,
+      24,
+      0,
+      0,
+      12
+    ],
+    "report": [
+      24,
+      24,
+      0,
+      0,
+      12
+    ],
+    "all_fields_match": true,
+    "raw_matches_sidecar": true
+  },
+  {
+    "label": "alu-pipeline-normal",
+    "raw": [
+      24,
+      24,
+      0,
+      0,
+      0
+    ],
+    "report": [
+      24,
+      24,
+      0,
+      0,
+      0
+    ],
+    "all_fields_match": true,
+    "raw_matches_sidecar": true
+  },
+  {
+    "label": "csr-datapath-fault",
+    "raw": [
+      3,
+      3,
+      0,
+      0,
+      3
+    ],
+    "report": [
+      3,
+      3,
+      0,
+      0,
+      3
+    ],
+    "all_fields_match": true,
+    "raw_matches_sidecar": true
+  },
+  {
+    "label": "csr-datapath-normal",
+    "raw": [
+      3,
+      3,
+      0,
+      0,
+      0
+    ],
+    "report": [
+      3,
+      3,
+      0,
+      0,
+      0
+    ],
+    "all_fields_match": true,
+    "raw_matches_sidecar": true
+  },
+  {
+    "label": "external-sram-fault",
+    "raw": [
+      5,
+      5,
+      0,
+      0,
+      4
+    ],
+    "report": [
+      5,
+      5,
+      0,
+      0,
+      4
+    ],
+    "all_fields_match": true,
+    "raw_matches_sidecar": true
+  },
+  {
+    "label": "external-sram-normal",
+    "raw": [
+      5,
+      5,
+      0,
+      0,
+      0
+    ],
+    "report": [
+      5,
+      5,
+      0,
+      0,
+      0
+    ],
+    "all_fields_match": true,
+    "raw_matches_sidecar": true
+  },
+  {
+    "label": "round-robin-arbiter-fault",
+    "raw": [
+      29,
+      29,
+      0,
+      0,
+      8
+    ],
+    "report": [
+      29,
+      29,
+      0,
+      0,
+      8
+    ],
+    "all_fields_match": true,
+    "raw_matches_sidecar": true
+  },
+  {
+    "label": "round-robin-arbiter-normal",
+    "raw": [
+      29,
+      29,
+      0,
+      0,
+      0
+    ],
+    "report": [
+      29,
+      29,
+      0,
+      0,
+      0
+    ],
+    "all_fields_match": true,
+    "raw_matches_sidecar": true
+  },
+  {
+    "label": "rv-fifo-fault",
+    "raw": [
+      12,
+      12,
+      0,
+      0,
+      12
+    ],
+    "report": [
+      12,
+      12,
+      0,
+      0,
+      12
+    ],
+    "all_fields_match": true,
+    "raw_matches_sidecar": true
+  },
+  {
+    "label": "rv-fifo-normal",
+    "raw": [
+      12,
+      12,
+      0,
+      0,
+      0
+    ],
+    "report": [
+      12,
+      12,
+      0,
+      0,
+      0
+    ],
+    "all_fields_match": true,
+    "raw_matches_sidecar": true
+  }
+]

@@ -1,0 +1,30 @@
+{
+  "assertions": "reference/formal-assertions.sv",
+  "early_only": false,
+  "fault_mutation": "DUT drives all SRAM byte enables despite requested partial/zero byte mask",
+  "files": {
+    "HANDOFF.md": "f3195abe55874e64fa7e32d57228069bca8accbe1669d8eb42c7beb1d6cb6061",
+    "project/svut.project.json": "0ecbd4135802a3c93664847952d90e06fa2dbe8c2f60eaff5fced10befed12dd",
+    "project/tb/peripheral/svut_responders.sv": "9ef6f9bb29d6ab5f655bed57613bbbdeffacd2911e29354ea962bbab5c7942ab",
+    "reference/formal-assertions.sv": "66c2a5f628b382ab4f619936b0973f6c5a2453526ba9657bc712a42baa6ef1b8",
+    "reference/golden-light.sv": "deaddebac7cb8e40232765ea1e073c6f46f60e9ef679bb6e181f0f4e06be7d4e",
+    "reference/obligations.json": "21c8d3ed08360130d55c8e4271fa908b81619ba3ef5f60ad3a93799f9d8a5312",
+    "scenario/plan.json": "5ab34ab3ed0fa319b9bc3a8036588e74c4cea13f1145b41824a22aaac5ad361c",
+    "scenario/scenario.layout.json": "ea1df72f2c5eea982a4168a0297afcdc6759bd075e22bda50f9d8d88ce02dcc9",
+    "source/dut.sv": "fadb2a889431fcb7dcb3607e7c2971acbbbea628f854a04171a7d7cc64bd7a40",
+    "source/elastic.json": "22f3095a2f71bdc2e24a762d3d3d354d2fc18a7470895dff1814d9003fd4f6dd",
+    "source/responders.json": "7c012ff793ff410c78bc8240542f18617c696162625dc4c4ddab919634028a70"
+  },
+  "formal_signoff": false,
+  "golden": "reference/golden-light.sv",
+  "handoff": "HANDOFF.md",
+  "id": "external-sram",
+  "obligations": "reference/obligations.json",
+  "project": "project",
+  "qualification": "L1",
+  "rtl": "source/dut.sv",
+  "scenario": "scenario",
+  "scene_kind": "reviewed_auxiliary_blueprint",
+  "schema": "svut.blueprint.v1",
+  "variant": "fault"
+}

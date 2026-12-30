@@ -1,0 +1,428 @@
+{
+  "approval_sha256": "ca353fe05a37a72d0376a1e00ec5001c35ef61cd64ca81423d4b6f9bb5e643cc",
+  "authorized_files": [
+    {
+      "exported_sha256": "eeff2f47557eeff406cbdbba82745d3c2fb2669c953a497a9e387f670e79fa68",
+      "group": "rtl",
+      "id": "external-53f6a0e7764eb9ce19e8f238",
+      "included": true,
+      "original_sha256": "eeff2f47557eeff406cbdbba82745d3c2fb2669c953a497a9e387f670e79fa68",
+      "path": "project/portable_inputs/increment.sv"
+    },
+    {
+      "exported_sha256": "006a0549e0aa17a97167822c4034e00332a7c75a59ae2cdcad8d94ec8936e2d7",
+      "group": "config",
+      "id": "source-eb55a881462aac57a9260935",
+      "included": true,
+      "original_sha256": "619a44d5e3d2079c33d5498ee0cb13f599c2a3779de18467984c192bdd5c8b48",
+      "path": "project/rtl/rtl.f"
+    },
+    {
+      "exported_sha256": "3b56a499449048aa70f190e4714e690f03f2a4f1828557a9db09127824d6c0ef",
+      "group": "config",
+      "id": "source-ab801d153515c1343ba770a5",
+      "included": true,
+      "original_sha256": "3b56a499449048aa70f190e4714e690f03f2a4f1828557a9db09127824d6c0ef",
+      "path": "project/sim/Makefile"
+    },
+    {
+      "exported_sha256": "1c3644dd5e55eb1ca1cbe571c5f64d843e527e2e49e62393ee3530485701cd09",
+      "group": "testbench",
+      "id": "source-ec4414f1d95804a915592bc4",
+      "included": true,
+      "original_sha256": "1c3644dd5e55eb1ca1cbe571c5f64d843e527e2e49e62393ee3530485701cd09",
+      "path": "project/tb/env/dut_cov.sv"
+    },
+    {
+      "exported_sha256": "e371fad1db43f72cd5ee6122d7ad423a1dd0266fed3ef538ebbef95ba2f1e02c",
+      "group": "testbench",
+      "id": "source-4ba8213b8e35f7d11cb54af0",
+      "included": true,
+      "original_sha256": "e371fad1db43f72cd5ee6122d7ad423a1dd0266fed3ef538ebbef95ba2f1e02c",
+      "path": "project/tb/env/dut_driver.sv"
+    },
+    {
+      "exported_sha256": "d68c8c1aff66583a568dc7747ffcad2ef2a688335d0f29004f1fbf38aa89148a",
+      "group": "testbench",
+      "id": "source-b3af0221300a76c816a1c52f",
+      "included": true,
+      "original_sha256": "d68c8c1aff66583a568dc7747ffcad2ef2a688335d0f29004f1fbf38aa89148a",
+      "path": "project/tb/env/dut_env.sv"
+    },
+    {
+      "exported_sha256": "ad2e8896b93d4b0d8016ab6369fdb959bc5a8736973d10e0991e8a9b6659a6fe",
+      "group": "testbench",
+      "id": "source-ffceceda21c5dc3fddd5a183",
+      "included": true,
+      "original_sha256": "ad2e8896b93d4b0d8016ab6369fdb959bc5a8736973d10e0991e8a9b6659a6fe",
+      "path": "project/tb/env/dut_if.sv"
+    },
+    {
+      "exported_sha256": "e6b62b0e19f045ea2e6e8e38a72ce2d60cdb0ee5e41100e633058fc13d20f0c5",
+      "group": "testbench",
+      "id": "source-46d700e8f682e6ce239d5376",
+      "included": true,
+      "original_sha256": "e6b62b0e19f045ea2e6e8e38a72ce2d60cdb0ee5e41100e633058fc13d20f0c5",
+      "path": "project/tb/env/dut_logger.sv"
+    },
+    {
+      "exported_sha256": "d72da3a8c6e9db91d7d352d4870423223ec2bc7a7109f3666f62114c3ca3bee3",
+      "group": "testbench",
+      "id": "source-f9bb138d66b3f8970f975bbd",
+      "included": true,
+      "original_sha256": "d72da3a8c6e9db91d7d352d4870423223ec2bc7a7109f3666f62114c3ca3bee3",
+      "path": "project/tb/env/dut_monitor.sv"
+    },
+    {
+      "exported_sha256": "9852fdb12545c231b7bf002e28b11831492da0a4b1fa64fe4bac86ef89dfc76b",
+      "group": "testbench",
+      "id": "source-89939d17081bdc0b5f4b70e8",
+      "included": true,
+      "original_sha256": "9852fdb12545c231b7bf002e28b11831492da0a4b1fa64fe4bac86ef89dfc76b",
+      "path": "project/tb/env/dut_pkg.sv"
+    },
+    {
+      "exported_sha256": "df0bc075dfffca5d4bdf822cc6621a52fcccec469c281185a2d9b3104e64b1f6",
+      "group": "testbench",
+      "id": "source-bcc77ee8aed443e965a1cb90",
+      "included": true,
+      "original_sha256": "df0bc075dfffca5d4bdf822cc6621a52fcccec469c281185a2d9b3104e64b1f6",
+      "path": "project/tb/env/dut_protocol.sv"
+    },
+    {
+      "exported_sha256": "57039664a95959cc4e4968c3f42f0e6f13da65c93e292e097e54d3a83ab8661a",
+      "group": "model",
+      "id": "source-8203b3d95302be9c4a315358",
+      "included": true,
+      "original_sha256": "57039664a95959cc4e4968c3f42f0e6f13da65c93e292e097e54d3a83ab8661a",
+      "path": "project/tb/env/dut_rm.sv"
+    },
+    {
+      "exported_sha256": "3fdece36acd3141c3ea0e9be75db757501be66f574d7c0cf7d47be91213b905c",
+      "group": "testbench",
+      "id": "source-dc7e3cba9b18f9815f18a2a9",
+      "included": true,
+      "original_sha256": "3fdece36acd3141c3ea0e9be75db757501be66f574d7c0cf7d47be91213b905c",
+      "path": "project/tb/env/dut_scb.sv"
+    },
+    {
+      "exported_sha256": "0601d1953be7873c234a97cf0bf565cbfd2f529602db7889a9fe040895e2d260",
+      "group": "testbench",
+      "id": "source-a39cf44257566351a7a2343a",
+      "included": true,
+      "original_sha256": "0601d1953be7873c234a97cf0bf565cbfd2f529602db7889a9fe040895e2d260",
+      "path": "project/tb/env/dut_scenario.svh"
+    },
+    {
+      "exported_sha256": "5cc0d65981415c7020f751aefd094ab133be440cdbe54bd26119048d1c70af4e",
+      "group": "testbench",
+      "id": "source-cbbee7888b0efcfeb2ef65c3",
+      "included": true,
+      "original_sha256": "5cc0d65981415c7020f751aefd094ab133be440cdbe54bd26119048d1c70af4e",
+      "path": "project/tb/env/dut_stim_lib.sv"
+    },
+    {
+      "exported_sha256": "c67228702ffc1e04ebb5db52ab89701f214b91cef35ee77d202b8d90502eb9a5",
+      "group": "testbench",
+      "id": "source-73aa2b2a4708a7c93990ee11",
+      "included": true,
+      "original_sha256": "c67228702ffc1e04ebb5db52ab89701f214b91cef35ee77d202b8d90502eb9a5",
+      "path": "project/tb/env/dut_txn.sv"
+    },
+    {
+      "exported_sha256": "c0c79b2bcf7727b4af64e25dc60c8d3f55f9f4054e38f0aefb52576bfe6cb45b",
+      "group": "testbench",
+      "id": "source-34b13b06001b2d5293bb7d55",
+      "included": true,
+      "original_sha256": "c0c79b2bcf7727b4af64e25dc60c8d3f55f9f4054e38f0aefb52576bfe6cb45b",
+      "path": "project/tb/sva/dut_sva.sv"
+    },
+    {
+      "exported_sha256": "f15820ddb7c1a9d8a78e63dce53cf0d3707124e1099649374b0ed52f1b6d5447",
+      "group": "testbench",
+      "id": "source-1ba06ff20ceb88f16e700e2a",
+      "included": true,
+      "original_sha256": "f15820ddb7c1a9d8a78e63dce53cf0d3707124e1099649374b0ed52f1b6d5447",
+      "path": "project/tb/sva/dut_sva_bind.sv"
+    },
+    {
+      "exported_sha256": "7326f09571fcf29dd842762574d7a7f833c285d045ac3db85a6b89433a2f1fef",
+      "group": "testbench",
+      "id": "source-8a498d84f9654d228056ab88",
+      "included": true,
+      "original_sha256": "7326f09571fcf29dd842762574d7a7f833c285d045ac3db85a6b89433a2f1fef",
+      "path": "project/tb/tb.f"
+    },
+    {
+      "exported_sha256": "4dc576834c648bfe97ee32b9d73e4411af96f50864ce64428069d851f0e8c278",
+      "group": "testbench",
+      "id": "source-899954c306492649e43ed9ab",
+      "included": true,
+      "original_sha256": "4dc576834c648bfe97ee32b9d73e4411af96f50864ce64428069d851f0e8c278",
+      "path": "project/tb/tb_top.sv"
+    },
+    {
+      "exported_sha256": "1857edb0ecb6e9c44d094492278e9f94a485c118f569c267915117263a37def2",
+      "group": "testbench",
+      "id": "source-a76cbc7dad16b850f45f6a6f",
+      "included": true,
+      "original_sha256": "1857edb0ecb6e9c44d094492278e9f94a485c118f569c267915117263a37def2",
+      "path": "project/tb/tests/base_test.sv"
+    },
+    {
+      "exported_sha256": "eb5ada54affcf9ea412745f1bd4e3065b4e009129538b2708f9329a132036cd6",
+      "group": "testbench",
+      "id": "source-ec7cd13ed7d6ef4a1506439d",
+      "included": true,
+      "original_sha256": "eb5ada54affcf9ea412745f1bd4e3065b4e009129538b2708f9329a132036cd6",
+      "path": "project/tb/tests/dut_test_mgr.sv"
+    },
+    {
+      "exported_sha256": "4ceae255a090bacade4c4555bcc3a751bebb2f4d4876635f72695cd0c53c4c06",
+      "group": "testbench",
+      "id": "source-6c2280862ebadc6af6be81f4",
+      "included": true,
+      "original_sha256": "4ceae255a090bacade4c4555bcc3a751bebb2f4d4876635f72695cd0c53c4c06",
+      "path": "project/tb/tests/tc_sanity.sv"
+    },
+    {
+      "exported_sha256": "7eea3ec6ee2783056a351cca7fe9e36a86db7e8d831601f4c2cc2156b139b13d",
+      "group": "config",
+      "id": "project-ir",
+      "included": true,
+      "original_sha256": "37d2339fbcf6fdaff50cae5f385e7fc830d59db64b08a546fd79db5ec2511fe8",
+      "path": "project/svut.project.json"
+    },
+    {
+      "exported_sha256": "a9675d4c8352f3ab33a6ef8a0013d3847907b983a461f51796755e4ca0aa8cd5",
+      "group": "config",
+      "id": "generation-state",
+      "included": true,
+      "original_sha256": "47f5fde6adeec284652da1c297aa9ba25317bd7f8f16e39ec922163d8319bfff",
+      "path": "project/.ut-state.json"
+    }
+  ],
+  "blockers": [],
+  "files": [
+    {
+      "bytes": 1879,
+      "path": "diagnostic/history.json",
+      "sha256": "89f8703c04dcbbb4a9c14cd66eb921b888b624a6ab9b05ebd1a7a4522e3324ca"
+    },
+    {
+      "bytes": 258,
+      "path": "diagnostic/redacted-log.ndjson",
+      "sha256": "5ebd327af0f1a9d963e9486325fe78290356149af00652fb15ac05c21024bd8b"
+    },
+    {
+      "bytes": 3055,
+      "path": "project/.ut-state.json",
+      "sha256": "a9675d4c8352f3ab33a6ef8a0013d3847907b983a461f51796755e4ca0aa8cd5"
+    },
+    {
+      "bytes": 159,
+      "path": "project/portable_inputs/increment.sv",
+      "sha256": "eeff2f47557eeff406cbdbba82745d3c2fb2669c953a497a9e387f670e79fa68"
+    },
+    {
+      "bytes": 407,
+      "path": "project/rtl/rtl.f",
+      "sha256": "006a0549e0aa17a97167822c4034e00332a7c75a59ae2cdcad8d94ec8936e2d7"
+    },
+    {
+      "bytes": 10000,
+      "path": "project/sim/Makefile",
+      "sha256": "3b56a499449048aa70f190e4714e690f03f2a4f1828557a9db09127824d6c0ef"
+    },
+    {
+      "bytes": 13433,
+      "path": "project/svut.project.json",
+      "sha256": "7eea3ec6ee2783056a351cca7fe9e36a86db7e8d831601f4c2cc2156b139b13d"
+    },
+    {
+      "bytes": 6411,
+      "path": "project/tb/env/dut_cov.sv",
+      "sha256": "1c3644dd5e55eb1ca1cbe571c5f64d843e527e2e49e62393ee3530485701cd09"
+    },
+    {
+      "bytes": 3658,
+      "path": "project/tb/env/dut_driver.sv",
+      "sha256": "e371fad1db43f72cd5ee6122d7ad423a1dd0266fed3ef538ebbef95ba2f1e02c"
+    },
+    {
+      "bytes": 7965,
+      "path": "project/tb/env/dut_env.sv",
+      "sha256": "d68c8c1aff66583a568dc7747ffcad2ef2a688335d0f29004f1fbf38aa89148a"
+    },
+    {
+      "bytes": 4433,
+      "path": "project/tb/env/dut_if.sv",
+      "sha256": "ad2e8896b93d4b0d8016ab6369fdb959bc5a8736973d10e0991e8a9b6659a6fe"
+    },
+    {
+      "bytes": 7574,
+      "path": "project/tb/env/dut_logger.sv",
+      "sha256": "e6b62b0e19f045ea2e6e8e38a72ce2d60cdb0ee5e41100e633058fc13d20f0c5"
+    },
+    {
+      "bytes": 17003,
+      "path": "project/tb/env/dut_monitor.sv",
+      "sha256": "d72da3a8c6e9db91d7d352d4870423223ec2bc7a7109f3666f62114c3ca3bee3"
+    },
+    {
+      "bytes": 2481,
+      "path": "project/tb/env/dut_pkg.sv",
+      "sha256": "9852fdb12545c231b7bf002e28b11831492da0a4b1fa64fe4bac86ef89dfc76b"
+    },
+    {
+      "bytes": 7977,
+      "path": "project/tb/env/dut_protocol.sv",
+      "sha256": "df0bc075dfffca5d4bdf822cc6621a52fcccec469c281185a2d9b3104e64b1f6"
+    },
+    {
+      "bytes": 13558,
+      "path": "project/tb/env/dut_rm.sv",
+      "sha256": "57039664a95959cc4e4968c3f42f0e6f13da65c93e292e097e54d3a83ab8661a"
+    },
+    {
+      "bytes": 42133,
+      "path": "project/tb/env/dut_scb.sv",
+      "sha256": "3fdece36acd3141c3ea0e9be75db757501be66f574d7c0cf7d47be91213b905c"
+    },
+    {
+      "bytes": 9698,
+      "path": "project/tb/env/dut_scenario.svh",
+      "sha256": "0601d1953be7873c234a97cf0bf565cbfd2f529602db7889a9fe040895e2d260"
+    },
+    {
+      "bytes": 6602,
+      "path": "project/tb/env/dut_stim_lib.sv",
+      "sha256": "5cc0d65981415c7020f751aefd094ab133be440cdbe54bd26119048d1c70af4e"
+    },
+    {
+      "bytes": 5438,
+      "path": "project/tb/env/dut_txn.sv",
+      "sha256": "c67228702ffc1e04ebb5db52ab89701f214b91cef35ee77d202b8d90502eb9a5"
+    },
+    {
+      "bytes": 1797,
+      "path": "project/tb/sva/dut_sva.sv",
+      "sha256": "c0c79b2bcf7727b4af64e25dc60c8d3f55f9f4054e38f0aefb52576bfe6cb45b"
+    },
+    {
+      "bytes": 674,
+      "path": "project/tb/sva/dut_sva_bind.sv",
+      "sha256": "f15820ddb7c1a9d8a78e63dce53cf0d3707124e1099649374b0ed52f1b6d5447"
+    },
+    {
+      "bytes": 425,
+      "path": "project/tb/tb.f",
+      "sha256": "7326f09571fcf29dd842762574d7a7f833c285d045ac3db85a6b89433a2f1fef"
+    },
+    {
+      "bytes": 4533,
+      "path": "project/tb/tb_top.sv",
+      "sha256": "4dc576834c648bfe97ee32b9d73e4411af96f50864ce64428069d851f0e8c278"
+    },
+    {
+      "bytes": 4753,
+      "path": "project/tb/tests/base_test.sv",
+      "sha256": "1857edb0ecb6e9c44d094492278e9f94a485c118f569c267915117263a37def2"
+    },
+    {
+      "bytes": 6298,
+      "path": "project/tb/tests/dut_test_mgr.sv",
+      "sha256": "eb5ada54affcf9ea412745f1bd4e3065b4e009129538b2708f9329a132036cd6"
+    },
+    {
+      "bytes": 1953,
+      "path": "project/tb/tests/tc_sanity.sv",
+      "sha256": "4ceae255a090bacade4c4555bcc3a751bebb2f4d4876635f72695cd0c53c4c06"
+    },
+    {
+      "bytes": 688,
+      "path": "reproduction/original-run-manifest.json",
+      "sha256": "4465997eac332548d9e565b5ddf3bf5153062c23ec51441ced629811dc1edf35"
+    },
+    {
+      "bytes": 2530,
+      "path": "reproduction/run.json",
+      "sha256": "912e3fc3506fd558902d764e60839330ffb62a1d211e9d9399161516ec586a1d"
+    }
+  ],
+  "grade": "full",
+  "historical": {
+    "backend_identity_sha256": "e793484f5e246a4deee7f568b5237061b5d4f441a9e113902f19a7ee7604dd27",
+    "case": "tc_sanity",
+    "first_issue": {
+      "channel": "ADD",
+      "cycle": "38",
+      "field": "dout",
+      "kind": "DIFF",
+      "txn": "38"
+    },
+    "judgment": {
+      "audit": "FAIL",
+      "execution": "SUCCESS",
+      "failure_sources": [
+        {
+          "count": 2,
+          "kind": "DIFF",
+          "line": 2,
+          "source": "SCB"
+        },
+        {
+          "count": 2,
+          "kind": "MISMATCH",
+          "line": 3,
+          "source": "SCB"
+        },
+        {
+          "count": 1,
+          "kind": "SIMULATION_FAIL",
+          "line": 8,
+          "source": "SCB"
+        }
+      ],
+      "formal_pass": false,
+      "qualification": "LIMITED",
+      "reason": "simulation or check failure",
+      "smoke_pass": false,
+      "staleness": "CURRENT",
+      "status": "FAIL"
+    },
+    "judgment_corroborated": true,
+    "original_trust_sha256": "adf1aaebae49c4eb2eaf1aa2b20ecd29e52fe4a7e89ee5abba77ffede48ece5f",
+    "parent_run": "",
+    "raw_evidence_verified": true,
+    "raw_log_sha256": "01ba63eaeef1778affa77ae362a73e6588e1d15683589c9505fd610ae7d8613d",
+    "record_sha256": "546cd2333e7096fa3ec4ec3c6ce80844058b236d2c7a642f79c80f60dee1538e",
+    "run_id": "8dda1e7b-46a6-4359-8d60-f3d319fac25f",
+    "seed": "00041",
+    "source": "native_history",
+    "source_fingerprint": "73c304e89c56e7dee6417035fb382b2147ee356bb54c832721c9b0ce8cbe8241",
+    "source_make": "3b56a499449048aa70f190e4714e690f03f2a4f1828557a9db09127824d6c0ef",
+    "source_options": "90823727007341e0cee62a41fc7a23d5cd613627f8eec585b0b4ac5ecb3197f7",
+    "source_revision": "47f5fde6adeec284652da1c297aa9ba25317bd7f8f16e39ec922163d8319bfff",
+    "status": "FAIL",
+    "task_id": "tc_sanity_00041",
+    "tool_identity_sha256": "cd389e3afe46a4d0b6589b045f433c01cac436198a3a5c9b991eff326962f978",
+    "tool_version_state": "VERSION_NOT_CAPTURED",
+    "transactions": "50"
+  },
+  "historical_manifest_digest": "546cd2333e7096fa3ec4ec3c6ce80844058b236d2c7a642f79c80f60dee1538e",
+  "manifest_sha256": "099f7193a1808ab5ff15a8b4f74afdc59eb181348be2a0ee5874d886372c2cfc",
+  "portable": {
+    "kind": "native_stock_make",
+    "original_compile_identity": "d0ec6124a3132fc72448d9e5827e20ba67f7341a407a2b400dbbdf8c089805e1",
+    "original_ir_sha256": "37d2339fbcf6fdaff50cae5f385e7fc830d59db64b08a546fd79db5ec2511fe8",
+    "original_project_id": "6831da2cf29050cb1f36a9cae3981a34",
+    "portable_compile_identity": "cbec1fb722197afcd1e378fad493d126f5ac3452ce1f1f2cff430aca83ca7abf",
+    "portable_ir_sha256": "7eea3ec6ee2783056a351cca7fe9e36a86db7e8d831601f4c2cc2156b139b13d",
+    "source_closure_verified": true
+  },
+  "qualification_notice": "Historical outcome is immutable; this inventory is integrity, not a signature or a new formal judgment.",
+  "replay_qualification": "INPUTS_VERIFIED_TOOL_REQUIRED",
+  "schema": "svut.evidence.bundle.v1",
+  "self_containment": "SELF_CONTAINED_INPUTS"
+}

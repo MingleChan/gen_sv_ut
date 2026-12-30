@@ -1,0 +1,149 @@
+Internal ctest changing into directory: /workspace/build/integration
+Test project /workspace/build/integration
+      Start   7: events_contract
+ 1/69 Test   #7: events_contract ..................   Passed   18.03 sec
+      Start   8: event_values_contract
+ 2/69 Test   #8: event_values_contract ............   Passed    0.02 sec
+      Start  11: event_timeline_contract
+ 3/69 Test  #11: event_timeline_contract ..........   Passed    0.44 sec
+      Start  12: mini_wave_contract
+ 4/69 Test  #12: mini_wave_contract ...............   Passed    0.27 sec
+      Start  13: wave_jump_contract
+ 5/69 Test  #13: wave_jump_contract ...............   Passed    0.03 sec
+      Start  22: on01_import_inspector
+ 6/69 Test  #22: on01_import_inspector ............   Passed    0.63 sec
+      Start  28: auxiliary_audit
+ 7/69 Test  #28: auxiliary_audit ..................   Passed    0.24 sec
+      Start  30: wave_jump_tcl
+ 8/69 Test  #30: wave_jump_tcl ....................   Passed    0.14 sec
+      Start  41: audit_contract
+ 9/69 Test  #41: audit_contract ...................   Passed    1.42 sec
+      Start  42: events_identity
+10/69 Test  #42: events_identity ..................   Passed    0.88 sec
+      Start  45: triage_contract
+11/69 Test  #45: triage_contract ..................   Passed    0.16 sec
+      Start  46: triage_history
+12/69 Test  #46: triage_history ...................   Passed    1.01 sec
+      Start  60: mini_wave_actual_vcd
+13/69 Test  #60: mini_wave_actual_vcd .............   Passed    0.23 sec
+      Start  61: table_check_contract
+14/69 Test  #61: table_check_contract .............   Passed    1.44 sec
+      Start  62: backend_quick_contract
+15/69 Test  #62: backend_quick_contract ...........   Passed    1.46 sec
+      Start  63: on01_backend_preflight
+16/69 Test  #63: on01_backend_preflight ...........   Passed    0.22 sec
+      Start  65: triage_diagnostic_physical
+17/69 Test  #65: triage_diagnostic_physical .......   Passed    0.31 sec
+      Start  67: regress_bound_smoke
+18/69 Test  #67: regress_bound_smoke ..............   Passed    0.52 sec
+      Start  69: blueprint_early_contract
+19/69 Test  #69: blueprint_early_contract .........   Passed    1.08 sec
+      Start  80: simulation_parity
+20/69 Test  #80: simulation_parity ................   Passed    4.58 sec
+      Start  88: gp02_audit_ui
+21/69 Test  #88: gp02_audit_ui ....................   Passed   24.37 sec
+      Start  89: event_timeline_ui
+22/69 Test  #89: event_timeline_ui ................   Passed    0.37 sec
+      Start  90: event_timeline_paths
+23/69 Test  #90: event_timeline_paths .............   Passed    2.61 sec
+      Start  91: wave_jump_ui
+24/69 Test  #91: wave_jump_ui .....................   Passed    0.61 sec
+      Start  93: mini_wave_ui
+25/69 Test  #93: mini_wave_ui .....................   Passed    3.91 sec
+      Start 109: parameter_sweep_ui
+26/69 Test #109: parameter_sweep_ui ...............   Passed    6.56 sec
+      Start 125: event_values_ui
+27/69 Test #125: event_values_ui ..................   Passed    0.32 sec
+      Start 126: action_routes
+28/69 Test #126: action_routes ....................   Passed    0.02 sec
+      Start 127: ux01_action_contract
+29/69 Test #127: ux01_action_contract .............   Passed   59.69 sec
+      Start 128: ux02_navigation_contract
+30/69 Test #128: ux02_navigation_contract .........   Passed   13.67 sec
+      Start 129: ux03_overview_contract
+31/69 Test #129: ux03_overview_contract ...........   Passed   17.62 sec
+      Start 130: run_primary_budget
+32/69 Test #130: run_primary_budget ...............   Passed    3.18 sec
+      Start 132: task_workspace_ui
+33/69 Test #132: task_workspace_ui ................   Passed    6.57 sec
+      Start 137: run_summary
+34/69 Test #137: run_summary ......................   Passed    0.15 sec
+      Start 138: run_history
+35/69 Test #138: run_history ......................   Passed    0.13 sec
+      Start 142: hot_reverify
+36/69 Test #142: hot_reverify .....................   Passed    6.80 sec
+      Start 143: hot_diagnostic_cap
+37/69 Test #143: hot_diagnostic_cap ...............   Passed    2.75 sec
+      Start 144: blueprint_early_ui
+38/69 Test #144: blueprint_early_ui ...............   Passed   32.34 sec
+      Start 146: table_check_ui
+39/69 Test #146: table_check_ui ...................   Passed    3.76 sec
+      Start 147: on05_table_ui
+40/69 Test #147: on05_table_ui ....................   Passed   37.37 sec
+      Start 148: on04_receipt
+41/69 Test #148: on04_receipt .....................   Passed    1.00 sec
+      Start 149: on04_f2_ui_contract
+42/69 Test #149: on04_f2_ui_contract ..............   Passed   13.18 sec
+      Start 150: gp01_verify_ui
+43/69 Test #150: gp01_verify_ui ...................   Passed   15.39 sec
+      Start 151: on05_f4_ui
+44/69 Test #151: on05_f4_ui .......................   Passed   32.66 sec
+      Start 152: on04_example_error
+45/69 Test #152: on04_example_error ...............   Passed    5.63 sec
+      Start 153: on04_runtime_error
+46/69 Test #153: on04_runtime_error ...............   Passed   58.44 sec
+      Start 154: on04_link_replacement
+47/69 Test #154: on04_link_replacement ............   Passed    4.73 sec
+      Start 155: on04_table_error
+48/69 Test #155: on04_table_error .................   Passed    5.17 sec
+      Start 156: on02_negative_ui_contract
+49/69 Test #156: on02_negative_ui_contract ........   Passed    7.79 sec
+      Start 157: on02_table_tool_repair
+50/69 Test #157: on02_table_tool_repair ...........   Passed    1.57 sec
+      Start 158: on03_gui_policy_contract
+51/69 Test #158: on03_gui_policy_contract .........   Passed   28.75 sec
+      Start 159: backend_quick_ui
+52/69 Test #159: backend_quick_ui .................   Passed    2.19 sec
+      Start 160: backend_quick_studio_parity
+53/69 Test #160: backend_quick_studio_parity ......   Passed    1.84 sec
+      Start 165: triage_studio_sparse
+54/69 Test #165: triage_studio_sparse .............   Passed    2.13 sec
+      Start 166: triage_studio_large
+55/69 Test #166: triage_studio_large ..............   Passed  179.84 sec
+      Start 167: triage_studio_tamper
+56/69 Test #167: triage_studio_tamper .............   Passed    5.15 sec
+      Start 168: evidence_bundle_panel
+57/69 Test #168: evidence_bundle_panel ............   Passed    1.44 sec
+      Start 170: ux04_bulk_contract
+58/69 Test #170: ux04_bulk_contract ...............   Passed    1.87 sec
+      Start 171: on01_import_ui
+59/69 Test #171: on01_import_ui ...................   Passed    8.31 sec
+      Start 172: on01_import_readonly_ui
+60/69 Test #172: on01_import_readonly_ui ..........   Passed    1.16 sec
+      Start 173: on01_missing_tools_contract
+61/69 Test #173: on01_missing_tools_contract ......   Passed    2.31 sec
+      Start 174: ux04_keyboard_matrix
+62/69 Test #174: ux04_keyboard_matrix .............   Passed  394.33 sec
+      Start 177: run_history_ui
+63/69 Test #177: run_history_ui ...................   Passed    4.94 sec
+      Start 184: trust_hud
+64/69 Test #184: trust_hud ........................   Passed   11.92 sec
+      Start 185: simulation_gui
+65/69 Test #185: simulation_gui ...................   Passed   17.31 sec
+      Start 186: simulation_launch
+66/69 Test #186: simulation_launch ................   Passed    5.81 sec
+      Start 187: simulation_replay
+67/69 Test #187: simulation_replay ................   Passed    4.62 sec
+      Start 189: simulation_reuse
+68/69 Test #189: simulation_reuse .................   Passed   23.65 sec
+      Start 193: test_inventory_contract
+69/69 Test #193: test_inventory_contract ..........   Passed    0.04 sec
+
+100% tests passed, 0 tests failed out of 69
+
+Label Time Summary:
+legacy_compat    =   4.58 sec*proc (1 test)
+native           =  28.59 sec*proc (20 tests)
+studio           = 1065.93 sec*proc (48 tests)
+
+Total Test time (real) = 1099.16 sec

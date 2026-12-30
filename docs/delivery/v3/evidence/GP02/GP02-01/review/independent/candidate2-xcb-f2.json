@@ -1,0 +1,131 @@
+{
+  "editor": {
+    "action": "editor-repair",
+    "after": "3d427bb35ae789b948d84a85531c994a15af01b4b83982d870b02f0dac0e2150",
+    "before": "d791413181601aeb9ef2db0f00fc297a1150c2090913f6d153e4105f590027ea",
+    "file": "/tmp/qt_temp-dRQiFk/f2/rtl/sat_add13.sv",
+    "line": 25,
+    "save": "Ctrl+S",
+    "status": "已保存 · sat_add13.sv"
+  },
+  "records": 14,
+  "separate_physical_run_ids": 14,
+  "returned_to_original_parent": "table-1798628451950-5d7321dc206c61b7662bd8239aafb76fba2c722354f95c26ae7882df5d062b39",
+  "timeout-ns": 25257600897,
+  "outcomes": {
+    "parent": {
+      "audit": "FAIL",
+      "diffs": [
+        [
+          2,
+          3,
+          56000000,
+          4095,
+          -4096
+        ],
+        [
+          3,
+          4,
+          66000000,
+          -4096,
+          4095
+        ]
+      ]
+    },
+    "replay": {
+      "audit": "FAIL",
+      "diffs": [
+        [
+          2,
+          3,
+          56000000,
+          4095,
+          -4096
+        ],
+        [
+          3,
+          4,
+          66000000,
+          -4096,
+          4095
+        ]
+      ]
+    },
+    "timeout": {
+      "status": "TIMEOUT"
+    },
+    "warm": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-1": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-2": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-3": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-4": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-5": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-6": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-7": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-8": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-9": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-10": {
+      "audit": "COMPLETE",
+      "diffs": []
+    }
+  },
+  "timings": {
+    "save": {
+      "max-ns": 180425258,
+      "median-ns": 140578560
+    },
+    "refresh": {
+      "max-ns": 272665691,
+      "median-ns": 162467015
+    }
+  },
+  "relations": {
+    "generation-widths": [
+      13,
+      14
+    ],
+    "rejected-relations": [
+      "different-project",
+      "not-failed",
+      "changed-exact",
+      "same-run",
+      "wrong-difference",
+      "wrong-base"
+    ],
+    "frozen-log-sha256": "5cce94572df0dd32fa2e08da582379194e20b933b2ed8a48c1c6129255330b97",
+    "changed-log-sha256": "8e738560014b522f39a1ad76f8078362597273478fb89e99bcf5f379a3107e46",
+    "restored-log-sha256": "5cce94572df0dd32fa2e08da582379194e20b933b2ed8a48c1c6129255330b97",
+    "controlled-archive-depth": 2,
+    "legacy-link": ""
+  }
+}

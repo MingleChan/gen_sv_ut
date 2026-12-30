@@ -1,0 +1,6 @@
+ M native/gui/task_workspace.cpp
+ M native/tests/fixtures/on05/check.sv
+ M native/tests/on05_f4_ui.cpp
+ M native/tests/on05_table_ui.cpp
+?? native/tests/on05_f4_replay.hpp
+?? native/tests/on05_rtl_editor.hpp

@@ -1,0 +1,7 @@
+sim 3 tc_sanity 00057 50 ac55dd04-3cac-410b-90a6-09382758cc94 none
+compile 3
+sim 3 tc_sanity 00057 50 357b39b9-ba36-4a0f-b5d6-b1036c25a8c0 none
+compile 3
+sim 3 tc_sanity 00041 50 01aeea17-026b-44ac-8ea6-38be276263f7 large
+compile 3
+sim 3 tc_sanity 00041 50 23287f6e-a0ac-4328-a791-db1fff3fbb92 large

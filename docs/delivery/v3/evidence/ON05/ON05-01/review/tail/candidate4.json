@@ -1,0 +1,722 @@
+[
+  {
+    "frame": "logical-1280x760-scale1-dark",
+    "dpr": 1.0,
+    "width": 1264,
+    "height": 716,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      674,
+      367,
+      1203,
+      383
+    ],
+    "visible_height": 17,
+    "logical_height": 17.0,
+    "sha256": "29fd8c923eb27d453b5b0a89557d13de0fe50314c944b597ed1bdf40b7e4b7cd"
+  },
+  {
+    "frame": "logical-1280x760-scale1-light",
+    "dpr": 1.0,
+    "width": 1264,
+    "height": 716,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      674,
+      650,
+      1202,
+      663
+    ],
+    "visible_height": 14,
+    "logical_height": 14.0,
+    "sha256": "a148be08e1c81c15fa974738dccfefb6469bc0d73fb155599ded33e595dc074d"
+  },
+  {
+    "frame": "logical-1280x760-scale1.25-dark",
+    "dpr": 1.25,
+    "width": 1580,
+    "height": 895,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      843,
+      476,
+      1503,
+      497
+    ],
+    "visible_height": 22,
+    "logical_height": 17.6,
+    "sha256": "602505dbd25ccc66573fe3e840e9017df3484b2dc886a583a13282f5e09f06e1"
+  },
+  {
+    "frame": "logical-1280x760-scale1.25-light",
+    "dpr": 1.25,
+    "width": 1580,
+    "height": 895,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      843,
+      813,
+      1503,
+      829
+    ],
+    "visible_height": 17,
+    "logical_height": 13.6,
+    "sha256": "07bdb79a466a71385db378b51aaed7a1bd2ab042684701214b986be3e3e7132f"
+  },
+  {
+    "frame": "logical-1280x760-scale1.5-dark",
+    "dpr": 1.5,
+    "width": 1896,
+    "height": 1074,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      1011,
+      551,
+      1803,
+      575
+    ],
+    "visible_height": 25,
+    "logical_height": 16.666666666666668,
+    "sha256": "8d177fe23e63766dad6df952717ac983e07b51b35e5fa2757b1977e6fdd3aa69"
+  },
+  {
+    "frame": "logical-1280x760-scale1.5-light",
+    "dpr": 1.5,
+    "width": 1896,
+    "height": 1074,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      1011,
+      975,
+      1803,
+      995
+    ],
+    "visible_height": 21,
+    "logical_height": 14.0,
+    "sha256": "761bd627c9740c9e3c1e9b44dbbc76527d67958eb64995fbbc7ee27a11fef64c"
+  },
+  {
+    "frame": "logical-1280x760-scale2-dark",
+    "dpr": 2.0,
+    "width": 2528,
+    "height": 1432,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      1348,
+      734,
+      2407,
+      767
+    ],
+    "visible_height": 34,
+    "logical_height": 17.0,
+    "sha256": "2e0a33634c495bf115d1721fe92de0e3ee8fe57f8a63752a43a92308a78fbddf"
+  },
+  {
+    "frame": "logical-1280x760-scale2-light",
+    "dpr": 2.0,
+    "width": 2528,
+    "height": 1432,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      1348,
+      1300,
+      2405,
+      1327
+    ],
+    "visible_height": 28,
+    "logical_height": 14.0,
+    "sha256": "3c14b1dc80858e5c033fddd6f5c0fa6dbf319f394398b980c12df61d6dc16498"
+  },
+  {
+    "frame": "logical-1920x1080-scale1-dark",
+    "dpr": 1.0,
+    "width": 1904,
+    "height": 1036,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      1250,
+      664,
+      1843,
+      680
+    ],
+    "visible_height": 17,
+    "logical_height": 17.0,
+    "sha256": "85c8a7d9d60cba52e01ebfcc716687fe579d58c533fe9729a925e9969eac0e06"
+  },
+  {
+    "frame": "logical-1920x1080-scale1-light",
+    "dpr": 1.0,
+    "width": 1904,
+    "height": 1036,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      1250,
+      728,
+      1843,
+      744
+    ],
+    "visible_height": 17,
+    "logical_height": 17.0,
+    "sha256": "9022d855734986a51b4ae5f420869fde0b2c421e55044e92e3f409cff428dfd2"
+  },
+  {
+    "frame": "logical-1920x1080-scale1.25-dark",
+    "dpr": 1.25,
+    "width": 2380,
+    "height": 1295,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      1563,
+      830,
+      2303,
+      850
+    ],
+    "visible_height": 21,
+    "logical_height": 16.8,
+    "sha256": "bdc47a0618ff1a64e1130a5016d297d1fb76016e8cfdecfd1e9cdbb2f15252c3"
+  },
+  {
+    "frame": "logical-1920x1080-scale1.25-light",
+    "dpr": 1.25,
+    "width": 2380,
+    "height": 1295,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      1563,
+      910,
+      2303,
+      930
+    ],
+    "visible_height": 21,
+    "logical_height": 16.8,
+    "sha256": "ff64cd354a24245257d958d1e08cfde49911a3ab43276c1e507cb0a274b1e97a"
+  },
+  {
+    "frame": "logical-1920x1080-scale1.5-dark",
+    "dpr": 1.5,
+    "width": 2856,
+    "height": 1554,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      1875,
+      996,
+      2763,
+      1021
+    ],
+    "visible_height": 26,
+    "logical_height": 17.333333333333332,
+    "sha256": "b7fa551920144a28e65abb5cb1ddb80e026842e3dc17a99eb599c7d9bad3381b"
+  },
+  {
+    "frame": "logical-1920x1080-scale1.5-light",
+    "dpr": 1.5,
+    "width": 2856,
+    "height": 1554,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      1875,
+      1092,
+      2763,
+      1117
+    ],
+    "visible_height": 26,
+    "logical_height": 17.333333333333332,
+    "sha256": "dc953bf220a9d10cab206bde3adc596365ad2878054965ec59d84ee8e2e8aa63"
+  },
+  {
+    "frame": "logical-1920x1080-scale2-dark",
+    "dpr": 2.0,
+    "width": 3808,
+    "height": 2072,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      2500,
+      1328,
+      3687,
+      1361
+    ],
+    "visible_height": 34,
+    "logical_height": 17.0,
+    "sha256": "e54e78174f6f5d024a398e21f11947e5b72da34736e1cb745c700df2f9be1cfc"
+  },
+  {
+    "frame": "logical-1920x1080-scale2-light",
+    "dpr": 2.0,
+    "width": 3808,
+    "height": 2072,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      2500,
+      1456,
+      3687,
+      1489
+    ],
+    "visible_height": 34,
+    "logical_height": 17.0,
+    "sha256": "73f52216d71fa41b928b203f16553591d5b73f6b309e93e6f583c6bb23b513e1"
+  },
+  {
+    "frame": "logical-800x560-scale1-dark",
+    "dpr": 1.0,
+    "width": 784,
+    "height": 516,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      40,
+      384,
+      721,
+      400
+    ],
+    "visible_height": 17,
+    "logical_height": 17.0,
+    "sha256": "f64b0761c1bad25b181b1cd10522c4981911f7f5600d93f20f7ece3cca0ae04d"
+  },
+  {
+    "frame": "logical-800x560-scale1-light",
+    "dpr": 1.0,
+    "width": 784,
+    "height": 516,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      40,
+      475,
+      720,
+      475
+    ],
+    "visible_height": 1,
+    "logical_height": 1.0,
+    "sha256": "3d2a204196da1707781a75c37a075fd3394051f3fb69aa4f1c1cde1310237661"
+  },
+  {
+    "frame": "logical-800x560-scale1.25-dark",
+    "dpr": 1.25,
+    "width": 980,
+    "height": 645,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      50,
+      480,
+      902,
+      500
+    ],
+    "visible_height": 21,
+    "logical_height": 16.8,
+    "sha256": "2c18c2856eb7fc2578ce5a0c9ea7dbd7e781c57a0c396cbcba1d9879c53ac254"
+  },
+  {
+    "frame": "logical-800x560-scale1.25-light",
+    "dpr": 1.25,
+    "width": 980,
+    "height": 645,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      50,
+      594,
+      902,
+      594
+    ],
+    "visible_height": 1,
+    "logical_height": 0.8,
+    "sha256": "78c7cf0964fdad64ca4751c2bee67a8e13e32f7664e3142a942cd577520c2156"
+  },
+  {
+    "frame": "logical-800x560-scale1.5-dark",
+    "dpr": 1.5,
+    "width": 1176,
+    "height": 774,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      60,
+      576,
+      1080,
+      601
+    ],
+    "visible_height": 26,
+    "logical_height": 17.333333333333332,
+    "sha256": "6fa6f3e78ccf58fc05a931e18492447a1bf8f3c7a3ff99533cb49bcad09d29ae"
+  },
+  {
+    "frame": "logical-800x560-scale1.5-light",
+    "dpr": 1.5,
+    "width": 1176,
+    "height": 774,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      60,
+      713,
+      1080,
+      713
+    ],
+    "visible_height": 1,
+    "logical_height": 0.6666666666666666,
+    "sha256": "b42bc6ea1e04a55160ef89249bc3e97d19987245315a77475c1776b269e71871"
+  },
+  {
+    "frame": "logical-800x560-scale2-dark",
+    "dpr": 2.0,
+    "width": 1568,
+    "height": 1032,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      80,
+      768,
+      1443,
+      801
+    ],
+    "visible_height": 34,
+    "logical_height": 17.0,
+    "sha256": "9c859a8b05e43487950eb862320bbbf4d97a9bc6a131fc892c5b9ea5ee7acf5a"
+  },
+  {
+    "frame": "logical-800x560-scale2-light",
+    "dpr": 2.0,
+    "width": 1568,
+    "height": 1032,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      80,
+      950,
+      1441,
+      951
+    ],
+    "visible_height": 2,
+    "logical_height": 1.0,
+    "sha256": "2eeaa11c7b284d279c24a908429a1b780c6696d25ef97845034a656c410f3768"
+  },
+  {
+    "frame": "left-100-dark",
+    "dpr": 1,
+    "width": 1264,
+    "height": 716,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      674,
+      381,
+      1203,
+      397
+    ],
+    "visible_height": 17,
+    "logical_height": 17.0,
+    "sha256": "23a33d63d890417a75130379e24dff55c8201ec07b4c735f48a305aa0cee8045"
+  },
+  {
+    "frame": "left-100-light",
+    "dpr": 1,
+    "width": 1264,
+    "height": 716,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      674,
+      650,
+      1202,
+      663
+    ],
+    "visible_height": 14,
+    "logical_height": 14.0,
+    "sha256": "813e2b66b085228021c252d6c60fd67e78a8d22cf7af0c6c405486b602362c64"
+  },
+  {
+    "frame": "right-200-dark",
+    "dpr": 2,
+    "width": 2528,
+    "height": 1432,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      1348,
+      734,
+      2407,
+      767
+    ],
+    "visible_height": 34,
+    "logical_height": 17.0,
+    "sha256": "14a81df1554e5bd5dd4f810576d7187d3c1d8fc078a72ef4055ca47511db4743"
+  },
+  {
+    "frame": "right-200-light",
+    "dpr": 2,
+    "width": 2528,
+    "height": 1432,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      1348,
+      734,
+      2407,
+      767
+    ],
+    "visible_height": 34,
+    "logical_height": 17.0,
+    "sha256": "31d639354527f7bab3b87d749358374c61385f3fd0247d3bf8c23c0b66e18674"
+  },
+  {
+    "frame": "physical-3840x2160-scale1-dark",
+    "dpr": 1.0,
+    "width": 3824,
+    "height": 2116,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      2431,
+      707,
+      3773,
+      723
+    ],
+    "visible_height": 17,
+    "logical_height": 17.0,
+    "sha256": "84351876acdabdb3a8ea600cc4390451af0c8ea7932f41c5ce8075db4d7e9d0a"
+  },
+  {
+    "frame": "physical-3840x2160-scale1-light",
+    "dpr": 1.0,
+    "width": 3824,
+    "height": 2116,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      2431,
+      707,
+      3773,
+      723
+    ],
+    "visible_height": 17,
+    "logical_height": 17.0,
+    "sha256": "c9c025cc2991b4350b42b9b9c5b370dca737fe4ebb8e8986a6cf9167a3e08d33"
+  },
+  {
+    "frame": "physical-3840x2160-scale1.25-dark",
+    "dpr": 1.25,
+    "width": 3820,
+    "height": 2105,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      2448,
+      884,
+      3757,
+      904
+    ],
+    "visible_height": 21,
+    "logical_height": 16.8,
+    "sha256": "ef33f69dc952668c467fc6eaf70550fcebddac7dc106024a5910a3a69cda0d0f"
+  },
+  {
+    "frame": "physical-3840x2160-scale1.25-light",
+    "dpr": 1.25,
+    "width": 3820,
+    "height": 2105,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      2448,
+      884,
+      3757,
+      904
+    ],
+    "visible_height": 21,
+    "logical_height": 16.8,
+    "sha256": "30cdf82d2cb8e93d5ec1ee995aada4ffe91d0706255b6fa35d7554f019349976"
+  },
+  {
+    "frame": "physical-3840x2160-scale1.5-dark",
+    "dpr": 1.5,
+    "width": 3816,
+    "height": 2094,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      2469,
+      1061,
+      3738,
+      1085
+    ],
+    "visible_height": 25,
+    "logical_height": 16.666666666666668,
+    "sha256": "068246208c5c021b37714fa9d3fe2f899859b3c63226683c96411e1769c88488"
+  },
+  {
+    "frame": "physical-3840x2160-scale1.5-light",
+    "dpr": 1.5,
+    "width": 3816,
+    "height": 2094,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      2469,
+      1061,
+      3738,
+      1085
+    ],
+    "visible_height": 25,
+    "logical_height": 16.666666666666668,
+    "sha256": "ee940cce741b76c49e3b56be660c7b3689e09f9d4473870fcc1aa5f2659386d4"
+  },
+  {
+    "frame": "physical-3840x2160-scale2-dark",
+    "dpr": 2.0,
+    "width": 3808,
+    "height": 2072,
+    "rgb": [
+      76,
+      29,
+      36
+    ],
+    "highlight_bounds": [
+      2500,
+      1328,
+      3687,
+      1361
+    ],
+    "visible_height": 34,
+    "logical_height": 17.0,
+    "sha256": "210baebba08d9711f9a7933200e261d3640f694955f0b7902da24d82ffaaa6d2"
+  },
+  {
+    "frame": "physical-3840x2160-scale2-light",
+    "dpr": 2.0,
+    "width": 3808,
+    "height": 2072,
+    "rgb": [
+      254,
+      226,
+      226
+    ],
+    "highlight_bounds": [
+      2500,
+      1456,
+      3687,
+      1489
+    ],
+    "visible_height": 34,
+    "logical_height": 17.0,
+    "sha256": "9a81d734fda5ff7448ec6f0cba6b448c222b69e7f15e6b8d4b12c8458dcefe41"
+  }
+]

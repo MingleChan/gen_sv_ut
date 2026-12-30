@@ -1,0 +1,310 @@
+{
+  "unmodified_c293_records": [
+    {
+      "case": "parent",
+      "record": {
+        "audit": "FAIL",
+        "checked": 4,
+        "current": false,
+        "depth": 0,
+        "diff": 2,
+        "execution": "FAILED",
+        "history": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+        "issue": "首错 · 事务 2 · 拍 3 · result · DIFF · 期望 4095，实测 -4096",
+        "parent": "",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "1",
+        "status": "FAIL",
+        "verified": true
+      }
+    },
+    {
+      "case": "replay",
+      "record": {
+        "audit": "FAIL",
+        "checked": 4,
+        "current": false,
+        "depth": 1,
+        "diff": 2,
+        "execution": "FAILED",
+        "history": "table-1798624042932-e81bcc2e9f2fdf76e0dcfce56a286501428b22fdff5d89344a4c5083c401bc01",
+        "issue": "首错 · 事务 2 · 拍 3 · result · DIFF · 期望 4095，实测 -4096",
+        "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "1",
+        "status": "FAIL",
+        "verified": true
+      }
+    },
+    {
+      "case": "timeout",
+      "record": {
+        "audit": "INVALID",
+        "checked": -1,
+        "current": false,
+        "depth": 1,
+        "diff": -1,
+        "execution": "TIMEOUT",
+        "history": "table-1798624070603-2998959a5c5f1c5c625281e7a7aa647263c56f515af6cb9bd9ff3098c30a4dbe",
+        "issue": "",
+        "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "",
+        "status": "TIMEOUT",
+        "verified": true
+      }
+    },
+    {
+      "case": "warm",
+      "record": {
+        "audit": "COMPLETE",
+        "checked": 4,
+        "current": false,
+        "depth": 1,
+        "diff": 0,
+        "execution": "SUCCESS",
+        "history": "table-1798624072088-974c37a173c1b270c77b1ec413276a8a120c862d8b46b2b50d0ae4e3829dd808",
+        "issue": "",
+        "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "1",
+        "status": "SMOKE_PASS",
+        "verified": true
+      }
+    },
+    {
+      "case": "run-1",
+      "record": {
+        "audit": "COMPLETE",
+        "checked": 4,
+        "current": false,
+        "depth": 1,
+        "diff": 0,
+        "execution": "SUCCESS",
+        "history": "table-1798624072782-2abe6f3b473c92ad9e288351c69c9f8b48e8954f7a84bcf9fc82d3c4b21911f0",
+        "issue": "",
+        "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "1",
+        "status": "SMOKE_PASS",
+        "verified": true
+      }
+    },
+    {
+      "case": "run-2",
+      "record": {
+        "audit": "COMPLETE",
+        "checked": 4,
+        "current": false,
+        "depth": 1,
+        "diff": 0,
+        "execution": "SUCCESS",
+        "history": "table-1798624073517-c149ec22144f75f0bd2713ae0ece525536f41158333ee31fc8a047b29426ee40",
+        "issue": "",
+        "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "1",
+        "status": "SMOKE_PASS",
+        "verified": true
+      }
+    },
+    {
+      "case": "run-3",
+      "record": {
+        "audit": "COMPLETE",
+        "checked": 4,
+        "current": false,
+        "depth": 1,
+        "diff": 0,
+        "execution": "SUCCESS",
+        "history": "table-1798624074391-e0b3adc853b10f9993076db660428c61775a4f22bf875083d8ca201acb5e981e",
+        "issue": "",
+        "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "1",
+        "status": "SMOKE_PASS",
+        "verified": true
+      }
+    },
+    {
+      "case": "run-4",
+      "record": {
+        "audit": "COMPLETE",
+        "checked": 4,
+        "current": false,
+        "depth": 1,
+        "diff": 0,
+        "execution": "SUCCESS",
+        "history": "table-1798624075029-c71d496522999c5d73f7cadf9ea28cff6d6d05af56a99526e3b93af382c99c57",
+        "issue": "",
+        "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "1",
+        "status": "SMOKE_PASS",
+        "verified": true
+      }
+    },
+    {
+      "case": "run-5",
+      "record": {
+        "audit": "COMPLETE",
+        "checked": 4,
+        "current": false,
+        "depth": 1,
+        "diff": 0,
+        "execution": "SUCCESS",
+        "history": "table-1798624075708-020eff76b0fd02fc4470d2f1d5070a74ad65090b784999078235626db0ef7cf9",
+        "issue": "",
+        "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "1",
+        "status": "SMOKE_PASS",
+        "verified": true
+      }
+    },
+    {
+      "case": "run-6",
+      "record": {
+        "audit": "COMPLETE",
+        "checked": 4,
+        "current": false,
+        "depth": 1,
+        "diff": 0,
+        "execution": "SUCCESS",
+        "history": "table-1798624076335-887fcfb8e720a0665e830add6cb20217de6866bdac38406367993d5ba89d7d28",
+        "issue": "",
+        "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "1",
+        "status": "SMOKE_PASS",
+        "verified": true
+      }
+    },
+    {
+      "case": "run-7",
+      "record": {
+        "audit": "COMPLETE",
+        "checked": 4,
+        "current": false,
+        "depth": 1,
+        "diff": 0,
+        "execution": "SUCCESS",
+        "history": "table-1798624076929-6867a98fdb967993457c425bae4f00d51e155c316436a5c657e7da8543a82402",
+        "issue": "",
+        "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "1",
+        "status": "SMOKE_PASS",
+        "verified": true
+      }
+    },
+    {
+      "case": "run-8",
+      "record": {
+        "audit": "COMPLETE",
+        "checked": 4,
+        "current": false,
+        "depth": 1,
+        "diff": 0,
+        "execution": "SUCCESS",
+        "history": "table-1798624077557-dbaea297db629a51b1f69e198a18c3a2fd47910074375cf4b273518688c3d098",
+        "issue": "",
+        "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "1",
+        "status": "SMOKE_PASS",
+        "verified": true
+      }
+    },
+    {
+      "case": "run-9",
+      "record": {
+        "audit": "COMPLETE",
+        "checked": 4,
+        "current": false,
+        "depth": 1,
+        "diff": 0,
+        "execution": "SUCCESS",
+        "history": "table-1798624078221-3d010ed4d3e55b11de4fa241d74c5411fc635777af9cacf2b931633a704856da",
+        "issue": "",
+        "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "1",
+        "status": "SMOKE_PASS",
+        "verified": true
+      }
+    },
+    {
+      "case": "run-10",
+      "record": {
+        "audit": "COMPLETE",
+        "checked": 4,
+        "current": false,
+        "depth": 1,
+        "diff": 0,
+        "execution": "SUCCESS",
+        "history": "table-1798624079157-a047f2af6cbf3b3f8aa6e824a8ad2dc2b7b1044d972592f8132ce24b6ddb8652",
+        "issue": "",
+        "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "1",
+        "status": "SMOKE_PASS",
+        "verified": true
+      }
+    }
+  ],
+  "pre_on05_rewrapped_result_bytes": [
+    {
+      "case": "normal",
+      "record": {
+        "audit": "COMPLETE",
+        "checked": 4,
+        "current": false,
+        "depth": 0,
+        "diff": 0,
+        "execution": "SUCCESS",
+        "history": "table-1798625745481-849cc223e41eae095857eaab432f4cc93c6902ec1b9d96683fa6271001e7b0b6",
+        "issue": "",
+        "parent": "",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "",
+        "status": "SMOKE_PASS",
+        "verified": true
+      }
+    },
+    {
+      "case": "wraparound",
+      "record": {
+        "audit": "FAIL",
+        "checked": 4,
+        "current": false,
+        "depth": 0,
+        "diff": 2,
+        "execution": "FAILED",
+        "history": "table-1798625745724-68fbfbb93e75f06ef29f793293ad5313bb2e333adf2cddfab1bce23f2d543394",
+        "issue": "首错 · 事务 2 · 拍 3 · result · DIFF · 期望 4095，实测 -4096",
+        "parent": "",
+        "problem": "",
+        "qualification": "LIMITED",
+        "seed": "",
+        "status": "FAIL",
+        "verified": true
+      }
+    }
+  ]
+}

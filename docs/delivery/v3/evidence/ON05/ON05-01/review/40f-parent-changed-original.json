@@ -1,0 +1,64 @@
+{
+  "child-receipt-sha": "bc1a62a958839783974851fa7f266d7a2d975cc522567a2f7aeba4e497de09de",
+  "child-actual-sha": "bc1a62a958839783974851fa7f266d7a2d975cc522567a2f7aeba4e497de09de",
+  "before": {
+    "code": 0,
+    "record": {
+      "audit": "COMPLETE",
+      "checked": 4,
+      "current": false,
+      "depth": 1,
+      "diff": 0,
+      "execution": "SUCCESS",
+      "history": "table-1798624079157-a047f2af6cbf3b3f8aa6e824a8ad2dc2b7b1044d972592f8132ce24b6ddb8652",
+      "issue": "",
+      "localReportPresent": true,
+      "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+      "problem": "",
+      "qualification": "LIMITED",
+      "seed": "1",
+      "status": "SMOKE_PASS",
+      "verified": true
+    }
+  },
+  "while-parent-changed": {
+    "code": 1,
+    "record": {
+      "audit": "",
+      "checked": -1,
+      "current": false,
+      "depth": 0,
+      "diff": -1,
+      "execution": "",
+      "history": "table-1798624079157-a047f2af6cbf3b3f8aa6e824a8ad2dc2b7b1044d972592f8132ce24b6ddb8652",
+      "issue": "",
+      "localReportPresent": false,
+      "parent": "",
+      "problem": "表格原始证据未核验 · 复测父失败缺失或无法核对",
+      "qualification": "",
+      "seed": "",
+      "status": "",
+      "verified": false
+    }
+  },
+  "after": {
+    "code": 0,
+    "record": {
+      "audit": "COMPLETE",
+      "checked": 4,
+      "current": false,
+      "depth": 1,
+      "diff": 0,
+      "execution": "SUCCESS",
+      "history": "table-1798624079157-a047f2af6cbf3b3f8aa6e824a8ad2dc2b7b1044d972592f8132ce24b6ddb8652",
+      "issue": "",
+      "localReportPresent": true,
+      "parent": "table-1798624040412-81ce66bce47332fe0af051ca6d394fab7395fb162daeca1ad3bb5396c30d5e49",
+      "problem": "",
+      "qualification": "LIMITED",
+      "seed": "1",
+      "status": "SMOKE_PASS",
+      "verified": true
+    }
+  }
+}

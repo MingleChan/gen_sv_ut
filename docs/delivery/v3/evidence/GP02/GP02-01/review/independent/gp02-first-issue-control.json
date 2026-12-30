@@ -1,0 +1,12 @@
+{
+  "removed_field": "first_issue",
+  "original_txn": "2",
+  "expected": "0fff",
+  "actual": "1000",
+  "after": null,
+  "checker_accepts": true,
+  "verifier_output_unchanged": true,
+  "input_bytes_changed": false,
+  "original_issue_in_junit": true,
+  "unchanged_original_sha256": "059e7ed68cc44739916f4b7c6c028f5cf4c28bf1058fcf2fa90866132e3b9731"
+}

@@ -1,0 +1,10 @@
+{
+  "changes": [],
+  "interface_changed": true,
+  "new_module": "increment",
+  "old_module": "increment",
+  "reviewed_ir_mismatch": true,
+  "schema": "svut.impact.v1",
+  "scope": "current_project_read_only",
+  "unconfigured": []
+}

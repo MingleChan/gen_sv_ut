@@ -1,0 +1,30 @@
+{
+  "assertions": "reference/formal-assertions.sv",
+  "early_only": false,
+  "fault_mutation": "datapath ignores the committed CSR bias while APB readback remains correct",
+  "files": {
+    "HANDOFF.md": "913d6c4816287a508a4b2f10054e96ca3076aca85e79e02128f9480674b7f3a6",
+    "project/svut.project.json": "f14a5e3b608a01633372e9e4d7bfbf1a0741c89ceb5204dc8caeaeb5fb8da9f0",
+    "project/tb/env/dut_csr_agent.sv": "25a4a6ba8770e3e11a2f5658493baf1394faf23840000885fa09f7822d4bba86",
+    "reference/formal-assertions.sv": "bb5766937d15a529fdecd45ae3e65eee84c8a65025ffd5ae74c51356e3049c55",
+    "reference/golden-light.sv": "a182df6d50192b81e708f468ebdb5458bd8eb80a83da6f783f478328f8d5d03d",
+    "reference/obligations.json": "e9b869111965671d6cce3a8537654b0f1f1ce94f5ab34f6798568d5cb9247216",
+    "scenario/plan.json": "c2045cc24df1ccf6a66c0e34a37840c5ae1979c097f6511e3a6bd3aa9a231614",
+    "scenario/scenario.layout.json": "c180ca419377b996dbca2a1251eb6a81a04f4413bd4ced7a0dd0891450f2d1ae",
+    "source/csr.json": "64118490fce9fc0e3a47204b2ca7ab188e7f8bcd0ffb86510b6568d4574749c8",
+    "source/dut.sv": "9ced370594a77180b787eec57ba5b8088d0e31debed07789b816097996b27e79",
+    "source/elastic.json": "15091689af347cd1cecb3de1365a52ad1451182bf90704f29a2937975d92e212"
+  },
+  "formal_signoff": false,
+  "golden": "reference/golden-light.sv",
+  "handoff": "HANDOFF.md",
+  "id": "csr-datapath",
+  "obligations": "reference/obligations.json",
+  "project": "project",
+  "qualification": "L1",
+  "rtl": "source/dut.sv",
+  "scenario": "scenario",
+  "scene_kind": "reviewed_auxiliary_blueprint",
+  "schema": "svut.blueprint.v1",
+  "variant": "fault"
+}

@@ -1,0 +1,208 @@
+$date
+	Wed Dec 30 20:07:37 2026
+$end
+$version
+	Icarus Verilog
+$end
+$timescale
+	1ps
+$end
+$scope module svut_quick_top $end
+$var wire 13 ! q_result [12:0] $end
+$var wire 1 " q_out_valid $end
+$var parameter 32 # N $end
+$var reg 4 $ four_state_probe [3:0] $end
+$var reg 13 % q_a [12:0] $end
+$var reg 13 & q_b [12:0] $end
+$var reg 1 ' q_clk $end
+$var reg 1 ( q_in_valid $end
+$var reg 1 ) q_rst_n $end
+$var integer 32 * cycle [31:0] $end
+$var integer 32 + errors [31:0] $end
+$scope module dut $end
+$var wire 13 , a [12:0] $end
+$var wire 13 - b [12:0] $end
+$var wire 1 ' clk $end
+$var wire 1 ( in_valid $end
+$var wire 1 ) rst_n $end
+$var parameter 32 . REVIEW_TAG $end
+$var reg 1 " out_valid $end
+$var reg 13 / result [12:0] $end
+$var reg 13 0 saturated [12:0] $end
+$var reg 14 1 sum [13:0] $end
+$var reg 1 2 v0 $end
+$var reg 1 3 v1 $end
+$upscope $end
+$scope begin table_case $end
+$var integer 32 4 checked_count [31:0] $end
+$var integer 32 5 diff_result [31:0] $end
+$var integer 32 6 event_seq [31:0] $end
+$var integer 32 7 table_seed [31:0] $end
+$var integer 32 8 unknown_result [31:0] $end
+$upscope $end
+$scope task issue $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+$comment Show the parameter values. $end
+$dumpall
+b0 .
+b1100 #
+$end
+#0
+$dumpvars
+bx 8
+bx 7
+bx 6
+bx 5
+bx 4
+x3
+x2
+bx 1
+bx 0
+bx /
+b0 -
+b0 ,
+b0 +
+b0 *
+1)
+0(
+0'
+b0 &
+b0 %
+b10xz $
+x"
+bx !
+$end
+#1000
+b0 !
+b0 /
+b0 0
+b0 1
+0"
+03
+02
+0)
+#5000
+1'
+#10000
+0'
+#15000
+1'
+#20000
+0'
+#21000
+b10 &
+b10 -
+b1 %
+b1 ,
+1(
+b0 8
+b0 5
+b0 4
+b0 6
+b1 7
+1)
+#25000
+b11 1
+12
+1'
+#26000
+b1 6
+#30000
+0'
+#31000
+b1 &
+b1 -
+b111111111111 %
+b111111111111 ,
+b1 *
+#35000
+b11 0
+b1000000000000 1
+13
+1'
+#36000
+b10 6
+#40000
+0'
+#41000
+b1111111111111 &
+b1111111111111 -
+b1000000000000 %
+b1000000000000 ,
+b10 *
+#45000
+b11 !
+b11 /
+b111111111111 0
+b10111111111111 1
+1"
+1'
+#46000
+b1 4
+b100 6
+#50000
+0'
+#51000
+b10 &
+b10 -
+b1111111111101 %
+b1111111111101 ,
+b11 *
+#55000
+b111111111111 !
+b111111111111 /
+b1000000000000 0
+b11111111111111 1
+1'
+#56000
+b10 4
+b110 6
+#60000
+0'
+#61000
+0(
+b100 *
+#65000
+b1000000000000 !
+b1000000000000 /
+b1111111111111 0
+02
+1'
+#66000
+b11 4
+b1000 6
+#70000
+0'
+#71000
+b101 *
+#75000
+b1111111111111 !
+b1111111111111 /
+03
+1'
+#76000
+b100 4
+b1010 6
+#80000
+0'
+#81000
+b110 *
+#85000
+0"
+1'
+#86000
+b1011 6
+#90000
+0'
+#91000
+b111 *
+#95000
+1'
+#96000
+b1100 6
+#100000
+0'
+#101000
+b1000 *

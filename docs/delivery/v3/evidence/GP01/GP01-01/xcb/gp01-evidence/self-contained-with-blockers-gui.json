@@ -1,0 +1,65 @@
+{
+  "error": "invalid, unsafe or unverifiable evidence inventory",
+  "historical": {
+    "backend_identity_sha256": "570d6f3eeac27039ac2fafb184dafd1fa811d1d70f61b31fafa41fda20668deb",
+    "case": "tc_sanity",
+    "first_issue": {
+      "channel": "ADD",
+      "cycle": "38",
+      "field": "dout",
+      "kind": "DIFF",
+      "txn": "38"
+    },
+    "judgment": {
+      "audit": "FAIL",
+      "execution": "SUCCESS",
+      "failure_sources": [
+        {
+          "count": 2,
+          "kind": "DIFF",
+          "line": 2,
+          "source": "SCB"
+        },
+        {
+          "count": 2,
+          "kind": "MISMATCH",
+          "line": 3,
+          "source": "SCB"
+        },
+        {
+          "count": 1,
+          "kind": "SIMULATION_FAIL",
+          "line": 8,
+          "source": "SCB"
+        }
+      ],
+      "formal_pass": false,
+      "qualification": "LIMITED",
+      "reason": "simulation or check failure",
+      "smoke_pass": false,
+      "staleness": "CURRENT",
+      "status": "FAIL"
+    },
+    "judgment_corroborated": true,
+    "original_trust_sha256": "2a7ece2b4b981b2b809d574231857eaf2e6c195552bf60c01a9f9ad2668b4caf",
+    "parent_run": "",
+    "raw_evidence_verified": true,
+    "raw_log_sha256": "ea742505c53a91736c59442b6e8a483892b3c775e24e233bc7c6eb1ce985053c",
+    "record_sha256": "e0118177f362ad219e41c1568793ac701aa07522ec1e1cfd20fb0630ba35a3a4",
+    "run_id": "927eaef4-eb13-4f93-a397-ad38dcff10eb",
+    "seed": "00041",
+    "source": "native_history",
+    "source_fingerprint": "6aa3257108e5968752e08835943ffec739fc71a9cb4563f9f7af280ad10b25ce",
+    "source_make": "3b56a499449048aa70f190e4714e690f03f2a4f1828557a9db09127824d6c0ef",
+    "source_options": "90823727007341e0cee62a41fc7a23d5cd613627f8eec585b0b4ac5ecb3197f7",
+    "source_revision": "e7d75f7a4ed43be94d86085783d383dec756a4b533ecd6bbbeb078459996b611",
+    "status": "FAIL",
+    "task_id": "tc_sanity_00041",
+    "tool_identity_sha256": "34ec8efc3abee02dfced25bf9579a49d02a8375b24c7b923bfea90d5f4b8a1e0",
+    "tool_version_state": "VERSION_NOT_CAPTURED",
+    "transactions": "50"
+  },
+  "integrity": "INVALID",
+  "replay_qualification": "BLOCKED",
+  "schema": "svut.evidence.verify.v1"
+}

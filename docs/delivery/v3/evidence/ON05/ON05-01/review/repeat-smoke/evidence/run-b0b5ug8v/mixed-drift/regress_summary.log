@@ -1,0 +1,5 @@
+  DUT: increment | UVS 回归开始 (WAVE=0, COV=0, JOBS=1, TASKS=2)
+  判定策略: allow-smoke（逐任务原判与资格独立保留）
+  tc_smoke                 SEED=0007       : UNCHECKED
+  tc_fail                  SEED=0007       : FAIL
+  回归汇总: Total=2, PASS=0, SMOKE_PASS=0, UNCHECKED=1, FAIL=1, ERROR=0, TIMEOUT=0

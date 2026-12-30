@@ -1,0 +1,280 @@
+{
+  "reviewed_git": "ef5398298580c043d7aa1066e7396ab4e5826538",
+  "gp01_development_subject": "7828bee216dc7036bbfd2a3d8ae9157420253be1",
+  "gp01_precommit_modified_sources": true,
+  "red_test_exit": 134,
+  "red": {
+    "stage": "empty",
+    "platform": "offscreen",
+    "screen": [
+      800,
+      560
+    ],
+    "captured_frame": [
+      810,
+      620
+    ],
+    "close_center": [
+      769,
+      592
+    ],
+    "center_on_screen": false,
+    "frame_on_screen": false,
+    "capture_sha256": "77011214275482d3cde6fa5a4f3f81589cbca0b0d837812f2a53178399cddff5"
+  },
+  "gp01_fixed_runs": {
+    "offscreen": {
+      "stages": [
+        {
+          "stage": "empty",
+          "platform": "offscreen",
+          "screen": [
+            800,
+            560
+          ],
+          "captured_frame": [
+            776,
+            504
+          ],
+          "close_center": [
+            739,
+            476
+          ],
+          "center_on_screen": true,
+          "frame_on_screen": true,
+          "capture_sha256": "37e6537b78090a14484fef374418b0753fe14d7d3924c4c021ef8694eb74581b"
+        },
+        {
+          "stage": "verified",
+          "platform": "offscreen",
+          "screen": [
+            800,
+            560
+          ],
+          "captured_frame": [
+            776,
+            504
+          ],
+          "close_center": [
+            739,
+            476
+          ],
+          "center_on_screen": true,
+          "frame_on_screen": true,
+          "capture_sha256": "7e75deec4839a9ad61c3691e7bf74a33a3b50fc618bc80a1806442cd597e1186"
+        },
+        {
+          "stage": "expanded",
+          "platform": "offscreen",
+          "screen": [
+            800,
+            560
+          ],
+          "captured_frame": [
+            776,
+            504
+          ],
+          "close_center": [
+            739,
+            476
+          ],
+          "center_on_screen": true,
+          "frame_on_screen": true,
+          "capture_sha256": "51a3704349677c338992906d17136eef4f15352f44178e63a356efd0293d76e5"
+        }
+      ],
+      "copied_path_characters": 308,
+      "closed_by_click": true,
+      "unchanged": true,
+      "copied_json_sha256": "3f71bfe62d5e8ea0c4c4349a436348194ed21c92e6cc1590c24756fabe8b9c04",
+      "json_value_equal_to_cli": true
+    },
+    "retained-xcb": {
+      "stages": [
+        {
+          "stage": "empty",
+          "platform": "xcb",
+          "screen": [
+            800,
+            560
+          ],
+          "captured_frame": [
+            776,
+            504
+          ],
+          "close_center": [
+            729,
+            476
+          ],
+          "center_on_screen": true,
+          "frame_on_screen": true,
+          "capture_sha256": "ae5d74f3324e9859ca58a208fbb5f5b90f0e47d4b7324a2fbf11709893a798cd"
+        },
+        {
+          "stage": "verified",
+          "platform": "xcb",
+          "screen": [
+            800,
+            560
+          ],
+          "captured_frame": [
+            776,
+            504
+          ],
+          "close_center": [
+            729,
+            476
+          ],
+          "center_on_screen": true,
+          "frame_on_screen": true,
+          "capture_sha256": "b5d5c8d72353b1e866a67486c11b866dfbb9cd617064d4b936ac1012fcfe67ba"
+        },
+        {
+          "stage": "expanded",
+          "platform": "xcb",
+          "screen": [
+            800,
+            560
+          ],
+          "captured_frame": [
+            776,
+            504
+          ],
+          "close_center": [
+            729,
+            476
+          ],
+          "center_on_screen": true,
+          "frame_on_screen": true,
+          "capture_sha256": "53928f48289ea7a53eb51760851a3003b78ad695b682432a9d7e7bf44f00373c"
+        }
+      ],
+      "copied_path_characters": 281,
+      "closed_by_click": true,
+      "unchanged": true,
+      "copied_json_sha256": "3f71bfe62d5e8ea0c4c4349a436348194ed21c92e6cc1590c24756fabe8b9c04",
+      "json_value_equal_to_cli": true
+    },
+    "runner-xcb": {
+      "stages": [
+        {
+          "stage": "empty",
+          "platform": "xcb",
+          "screen": [
+            800,
+            560
+          ],
+          "captured_frame": [
+            776,
+            504
+          ],
+          "close_center": [
+            729,
+            476
+          ],
+          "center_on_screen": true,
+          "frame_on_screen": true,
+          "capture_sha256": "ae5d74f3324e9859ca58a208fbb5f5b90f0e47d4b7324a2fbf11709893a798cd"
+        },
+        {
+          "stage": "verified",
+          "platform": "xcb",
+          "screen": [
+            800,
+            560
+          ],
+          "captured_frame": [
+            776,
+            504
+          ],
+          "close_center": [
+            729,
+            476
+          ],
+          "center_on_screen": true,
+          "frame_on_screen": true,
+          "capture_sha256": "ee3acbf29ac82277aa709b560d90c9998c174fd5d52776795d8401c842a7d650"
+        },
+        {
+          "stage": "expanded",
+          "platform": "xcb",
+          "screen": [
+            800,
+            560
+          ],
+          "captured_frame": [
+            776,
+            504
+          ],
+          "close_center": [
+            729,
+            476
+          ],
+          "center_on_screen": true,
+          "frame_on_screen": true,
+          "capture_sha256": "6409720e72d5051d4245b31dddcf080b523d28d4c2799a1d4191525a03e173eb"
+        }
+      ],
+      "copied_path_characters": 282,
+      "closed_by_click": true,
+      "unchanged": true,
+      "copied_json_sha256": "3f71bfe62d5e8ea0c4c4349a436348194ed21c92e6cc1590c24756fabe8b9c04",
+      "json_value_equal_to_cli": true
+    }
+  },
+  "independent_cli_exit": 0,
+  "preserved_handoff_files": 30,
+  "complete_archive_raw_gui_bytes": 2762,
+  "compact_cli_raw_bytes": 2182,
+  "cli_historical_verdict": {
+    "audit": "FAIL",
+    "execution": "SUCCESS",
+    "failure_sources": [
+      {
+        "count": 2,
+        "kind": "DIFF",
+        "line": 2,
+        "source": "SCB"
+      },
+      {
+        "count": 2,
+        "kind": "MISMATCH",
+        "line": 3,
+        "source": "SCB"
+      },
+      {
+        "count": 1,
+        "kind": "SIMULATION_FAIL",
+        "line": 8,
+        "source": "SCB"
+      }
+    ],
+    "formal_pass": false,
+    "qualification": "LIMITED",
+    "reason": "simulation or check failure",
+    "smoke_pass": false,
+    "staleness": "CURRENT",
+    "status": "FAIL"
+  },
+  "gp01_full_size_receiver_operations_checked": 17,
+  "gp01_binary_zip_cli_digests": {
+    "gp01_verify_ui_test": "19af0da2431a5b7eba1a7f1633be4408d43c7bf8db105779aad1700fc2de03c1",
+    "full.zip": "3b843ae12b3efac437b73c45ca86d692e613e520d6fafcbe754a9bad40e27dad",
+    "full-cli.json": "fd93dc45badc82f332d7dbd9617f383a8b5156f2702e37904b047437d9fb30dd"
+  },
+  "gp02": {
+    "development_subject": "fd336376c196a15f5702afd78b4ba431f450d682",
+    "geometry_from_launcher": [
+      800,
+      560
+    ],
+    "geometry_in_dialog_captures": [
+      740,
+      490
+    ],
+    "audit_cases": 16,
+    "exact_json_and_junit": 32,
+    "unchanged_project_files": 24,
+    "actual_dialog_or_menu_captures": 20
+  }
+}

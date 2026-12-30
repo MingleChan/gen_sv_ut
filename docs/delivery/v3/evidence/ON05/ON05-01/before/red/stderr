@@ -1,0 +1,10 @@
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"f2-import.png","height":440,"width":720}
+{"action":"import-dual-file-list","compiled-rtl":"sat_add13.sv","file-lists":["top.f","inputs.f"],"fixture":"f2","reviewed-header":"limits.svh"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"wraparound.png","height":480,"width":740}
+{"action":"record","case":"parent","id":"table-1798619457178-918164c802855b462092cdf83b873454a95e5ca1e339e96bedef43f5168162f1","manifest":{"exit_code":1,"finished_ms":1798619457178,"ir_sha256":"72c13fd870299bd39dcf903c6874fae4a557c85a159859eaf81a4fad99a4d753","nonce":"be8f7bf9-be01-41c0-84a2-17b84239dc3d","parent_id":"","project_key":"7e11073bb5bdb27a37534eaefe41affb344c5f6d5f654a54a2467c7f37f83882","result_sha256":"a1684adbaefe291286710d426f07991a64c5969e92fe75c900fbb9cac0b15cb6","schema":"svut.studio.table.v1","table_sha256":"6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"}}
+{"action":"actual-window","file":"failure-summary.png","height":970,"width":1480}
+{"action":"open-failure","id":"table-1798619457178-918164c802855b462092cdf83b873454a95e5ca1e339e96bedef43f5168162f1","visible":false}
+ON04 F2 line 48: isExposed(first)&&first->isEnabled()

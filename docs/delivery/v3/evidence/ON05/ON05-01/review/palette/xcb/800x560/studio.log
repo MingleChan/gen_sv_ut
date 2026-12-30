@@ -1,0 +1,47 @@
+{"dpr":1,"logical-height":516,"logical-width":784,"phase":"physical-qt-profile","profile":"screen-light"}
+{"focus":"overviewPrimary","phase":"compact-escape","profile":"screen-light"}
+{"dpr":1,"height":516,"id":"screen-light-actual-failed-overview","phase":"actual-screenshot","width":784}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-light","readable":true,"stage":"end","visible-height":26,"width":26,"x":696,"y":454}
+{"dpr":1,"height":516,"id":"screen-light-129bit-tail-visible","phase":"actual-screenshot","width":784}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-light","readable":true,"stage":"settled","visible-height":26,"width":26,"x":696,"y":454}
+{"dpr":1,"height":516,"id":"screen-light-129bit-selected","phase":"actual-screenshot","width":784}
+{"actual":"0x10000000000000000000000000000002a","actual-line-tail-visible":true,"expected":"0x100000000000000000000000000000029","phase":"wide-first-error-keyboard","profile":"screen-light","raw-sha256":"1c7292a761ae9a2e760d85650b57bb780aa6bcf184cd7ed3eb69f6733efd2c9c","run":"7afe452d-4e24-4887-bcc9-caf74e476ea8","seed":"00042","selected-raw-copy":true,"width":129}
+{"dpr":1,"height":516,"id":"screen-light-complete-path-and-task","phase":"actual-screenshot","width":784}
+{"absolute-path-copy-matched":true,"focus-restored":true,"original-seed-copy-matched":true,"phase":"complete-path-keyboard","profile":"screen-light"}
+palette-ready "xcb" 189 "commandPaletteInput"
+{"focus":"overviewPrimary","phase":"esc-return-context","profile":"screen-light","same-project":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"7afe452d-4e24-4887-bcc9-caf74e476ea8"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"7afe452d-4e24-4887-bcc9-caf74e476ea8"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"7afe452d-4e24-4887-bcc9-caf74e476ea8","seed":"00042"}
+{"actual-focus":"start","phase":"keyboard-staged-current-retry","profile":"screen-light","zero-automatic-run":true}
+{"dpr":1,"height":516,"id":"screen-light-actual-keyboard-stop","phase":"actual-screenshot","width":784}
+{"actual-held-process-stopped":true,"archived-process":"stopped","original-log-preserved":true,"phase":"keyboard-stop","profile":"screen-light","zero-postcancel-dut-execution":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"7afe452d-4e24-4887-bcc9-caf74e476ea8"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"7afe452d-4e24-4887-bcc9-caf74e476ea8"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"7afe452d-4e24-4887-bcc9-caf74e476ea8","seed":"00042"}
+{"dpr":1,"height":516,"id":"screen-light-actual-keyboard-retry","phase":"actual-screenshot","width":784}
+{"child":"eb55fd41-d51d-4033-b85f-b76ff67ebd68","nonformal":true,"parent":"7afe452d-4e24-4887-bcc9-caf74e476ea8","phase":"keyboard-retry","physical-compare":true,"profile":"screen-light","raw-sha256":"1c7292a761ae9a2e760d85650b57bb780aa6bcf184cd7ed3eb69f6733efd2c9c","same-seed":true}
+{"dpr":1,"logical-height":516,"logical-width":784,"phase":"physical-qt-profile","profile":"screen-dark"}
+{"focus":"overviewPrimary","phase":"compact-escape","profile":"screen-dark"}
+{"dpr":1,"height":516,"id":"screen-dark-actual-failed-overview","phase":"actual-screenshot","width":784}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-dark","readable":true,"stage":"end","visible-height":96,"width":26,"x":696,"y":384}
+{"dpr":1,"height":516,"id":"screen-dark-129bit-tail-visible","phase":"actual-screenshot","width":784}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-dark","readable":true,"stage":"settled","visible-height":96,"width":26,"x":696,"y":384}
+{"dpr":1,"height":516,"id":"screen-dark-129bit-selected","phase":"actual-screenshot","width":784}
+{"actual":"0x10000000000000000000000000000002a","actual-line-tail-visible":true,"expected":"0x100000000000000000000000000000029","phase":"wide-first-error-keyboard","profile":"screen-dark","raw-sha256":"1c7292a761ae9a2e760d85650b57bb780aa6bcf184cd7ed3eb69f6733efd2c9c","run":"5ae9d0ff-06b8-4fb0-ba93-cfeaef23bb29","seed":"00042","selected-raw-copy":true,"width":129}
+{"dpr":1,"height":516,"id":"screen-dark-complete-path-and-task","phase":"actual-screenshot","width":784}
+{"absolute-path-copy-matched":true,"focus-restored":true,"original-seed-copy-matched":true,"phase":"complete-path-keyboard","profile":"screen-dark"}
+palette-ready "xcb" 81 "commandPaletteInput"
+{"focus":"overviewPrimary","phase":"esc-return-context","profile":"screen-dark","same-project":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"5ae9d0ff-06b8-4fb0-ba93-cfeaef23bb29"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"5ae9d0ff-06b8-4fb0-ba93-cfeaef23bb29"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"5ae9d0ff-06b8-4fb0-ba93-cfeaef23bb29","seed":"00042"}
+{"actual-focus":"start","phase":"keyboard-staged-current-retry","profile":"screen-dark","zero-automatic-run":true}
+{"dpr":1,"height":516,"id":"screen-dark-actual-keyboard-stop","phase":"actual-screenshot","width":784}
+{"actual-held-process-stopped":true,"archived-process":"stopped","original-log-preserved":true,"phase":"keyboard-stop","profile":"screen-dark","zero-postcancel-dut-execution":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"5ae9d0ff-06b8-4fb0-ba93-cfeaef23bb29"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"5ae9d0ff-06b8-4fb0-ba93-cfeaef23bb29"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"5ae9d0ff-06b8-4fb0-ba93-cfeaef23bb29","seed":"00042"}
+{"dpr":1,"height":516,"id":"screen-dark-actual-keyboard-retry","phase":"actual-screenshot","width":784}
+{"child":"a0050855-e7c4-4ce2-96c6-3cf0852ac0dd","nonformal":true,"parent":"5ae9d0ff-06b8-4fb0-ba93-cfeaef23bb29","phase":"keyboard-retry","physical-compare":true,"profile":"screen-dark","raw-sha256":"1c7292a761ae9a2e760d85650b57bb780aa6bcf184cd7ed3eb69f6733efd2c9c","same-seed":true}
+{"phase":"matrix-keyboard-complete","scope":"virtual Qt monitors and physical Icarus simulation; no native physical-monitor or commercial EDA qualification","theme-screen-combinations":2}

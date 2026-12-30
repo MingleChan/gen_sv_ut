@@ -1,0 +1,115 @@
+{
+  "physical_run": "54b4b31c-de52-48e5-81d8-2ed50d823016",
+  "physical_50_vcd_differences": [
+    [
+      38,
+      38,
+      39
+    ]
+  ],
+  "physical_log_sha256": "75a6001a688ed8dd9649842c021d79bb87b55829194fbe1dbe12c1f4f49debb8",
+  "members": {
+    "diagnostic": {
+      "integrity": "VERIFIED",
+      "replay": "BLOCKED",
+      "exit": 0,
+      "file_count": 3
+    },
+    "reproduction": {
+      "integrity": "VERIFIED",
+      "replay": "BLOCKED",
+      "exit": 0,
+      "file_count": 5
+    },
+    "full": {
+      "integrity": "VERIFIED",
+      "replay": "INPUTS_VERIFIED_TOOL_REQUIRED",
+      "exit": 0,
+      "file_count": 30
+    },
+    "changed-byte": {
+      "integrity": "INVALID",
+      "replay": "BLOCKED",
+      "exit": 1,
+      "file_count": 30
+    },
+    "missing-attachment": {
+      "integrity": "INCOMPLETE",
+      "replay": "BLOCKED",
+      "exit": 1,
+      "file_count": 29
+    },
+    "missing-manifest": {
+      "integrity": "INVALID",
+      "replay": "BLOCKED",
+      "exit": 1,
+      "file_count": 29
+    },
+    "extra-command": {
+      "integrity": "INVALID",
+      "replay": "BLOCKED",
+      "exit": 1,
+      "file_count": 31
+    },
+    "full-from-results": {
+      "integrity": "VERIFIED",
+      "replay": "INPUTS_VERIFIED_TOOL_REQUIRED",
+      "exit": 0,
+      "file_count": 30
+    },
+    "diagnostic-replay-claim": {
+      "integrity": "INVALID",
+      "replay": "BLOCKED",
+      "exit": 1,
+      "file_count": 3
+    },
+    "malformed-blockers": {
+      "integrity": "INVALID",
+      "replay": "BLOCKED",
+      "exit": 1,
+      "file_count": 30
+    },
+    "no-blockers": {
+      "integrity": "INVALID",
+      "replay": "BLOCKED",
+      "exit": 1,
+      "file_count": 30
+    },
+    "no-replay-qualification": {
+      "integrity": "INVALID",
+      "replay": "BLOCKED",
+      "exit": 1,
+      "file_count": 30
+    },
+    "no-replay": {
+      "integrity": "INVALID",
+      "replay": "BLOCKED",
+      "exit": 1,
+      "file_count": 30
+    },
+    "non-contained-full-replay-claim": {
+      "integrity": "INVALID",
+      "replay": "BLOCKED",
+      "exit": 1,
+      "file_count": 30
+    },
+    "reproduction-replay-claim": {
+      "integrity": "INVALID",
+      "replay": "BLOCKED",
+      "exit": 1,
+      "file_count": 5
+    },
+    "self-contained-with-blockers": {
+      "integrity": "INVALID",
+      "replay": "BLOCKED",
+      "exit": 1,
+      "file_count": 30
+    },
+    "wrong-native-replay-directory": {
+      "integrity": "INVALID",
+      "replay": "BLOCKED",
+      "exit": 1,
+      "file_count": 30
+    }
+  }
+}

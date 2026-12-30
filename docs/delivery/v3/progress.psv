@@ -18,12 +18,12 @@ ON03-01|PASS|d4183decf360511eac2c45d9d6bc1ae7ece3a7a0|Debian 13 x86_64 · GCC 14
 ON03-02|PASS|d4183decf360511eac2c45d9d6bc1ae7ece3a7a0|Debian 13 x86_64 · GCC 14.2 · Qt 6.8.2 offscreen · Icarus 12|on03_gui_policy_contract · backend_quick_ui · regress_bound_smoke|六任务中冒烟 1、失败 1、超时 1、错误 1、未检查 2，两策略均拒绝。环境污染、切任务、草稿、双击、无工具和历史损坏均未放宽。|evidence/ON03/ON03-02/acceptance.md|F3 受控判定夹具。未获商用签核，VA02 待现场。映射授权额外负例因 Linux 命名空间限制跳过。
 ON04-01|PASS|b9560aa0a79182cf40abd085a5ca543e676a1a25|Linux x86_64 · GCC 14.2 · Qt 6.8.2 offscreen / xcb · Icarus 12.0|blueprint_early_ui · on03_gui_policy_contract · on04_{receipt,example_error,table_error,f2_ui_contract,runtime_error,link_replacement}|36/36 定向回归。F1 实跑 5 对，F2 4/4 和故障两处差异，F3 九项原判一致。两条路径早退 23、实际超时各两次，检查数未知。缺工具、替换、旁证损坏未放行。|evidence/ON04/ON04-01/acceptance.md|F3 部分为受控协议样本，运行器故障不计功能检查。另跑 CLI 91 通过、2 命名空间受限跳过。未做商用验收。
 ON04-02|PASS|b9560aa0a79182cf40abd085a5ca543e676a1a25|Linux x86_64 · GCC 14.2 · Qt 6.8.2 offscreen / xcb · Icarus 12.0|on04_f2_ui_contract · check_on04_evidence.py · check_on04_f2_evidence.py|两套 Qt 平台各四次 Icarus，四种单项输入变化均标明过期。损坏记录降级，恢复后可重查原判，独立运行不覆盖，局部掩码显示 result[12] 未验。|evidence/ON04/ON04-02/acceptance.md|Xvfb 与离屏实验室操作。历史适用性用独立正常及故障工程验证，同一工程热复测由 ON05 另验。
-ON05-01|RUNNING|-|-|-|-|-|-
-ON05-02|RUNNING|-|-|-|-|-|-
-GP01-01|RUNNING|-|-|-|-|-|-
-GP01-02|RUNNING|-|-|-|-|-|-
-GP02-01|RUNNING|-|-|-|-|-|-
-GP02-02|RUNNING|-|-|-|-|-|-
+ON05-01|PASS|f0642ce0076333cc9507e6a57cdca01d0c1a6b90|Debian 13 x86_64 · GCC 14.2 · Qt 6.8.2 offscreen / Xcb · Icarus 12|on05_table_ui · on05_f4_ui · ux04_keyboard_matrix|两套 Qt 各实跑 F2 14 次和 F4 21 次。一步到首错，修复 F2 后 4/4，父失败可读。四组各 10 次均满足感知 ≤1 秒、刷新 ≤10 秒。|evidence/ON05/ON05-01/acceptance.md|Icarus 与测试适配器只作诊断，未做物理混合屏和现场计时。
+ON05-02|PASS|f0642ce0076333cc9507e6a57cdca01d0c1a6b90|Debian 13 x86_64 · GCC 14.2 · Qt 6.8.2 offscreen / Xcb · Icarus 12|on05_f4_ui · on05_table_ui · check_on05_f4.py|每套 Qt 各 3803 事件、16 份 VCD。缺失和超限可读事务，宏和接口错配拦截，取消及超时原件仍在。|evidence/ON05/ON05-02/acceptance.md|大波形验证到外部查看提示。未验证商用工具。
+GP01-01|PASS|f0642ce0076333cc9507e6a57cdca01d0c1a6b90|Debian 13 x86_64 · GCC 14.2 · Qt 6.8.2 offscreen / Xcb · Icarus 12|gp01_verify_ui · check_wave4.py|真实 F4 三档 ZIP，空工程及结果入口一致。每套 Qt 17 次与 CLI 对照，800×560 亦可复制长路径和原件并关闭。|evidence/GP01/GP01-01/acceptance.md|本地自有示例，未外发，未在商用环境重放。
+GP01-02|PASS|f0642ce0076333cc9507e6a57cdca01d0c1a6b90|Debian 13 x86_64 · GCC 14.2 · Qt 6.8.2 offscreen / Xcb · Icarus 12|gp01_verify_ui · evidence_bundle_panel|单字节改动、缺附件、缺清单、额外命令和九种元数据错误均不放行。取消保留回执，未修改源目录。|evidence/GP01/GP01-02/acceptance.md|测试目录、接收侧只读，未使用真实团队移交材料。
+GP02-01|PASS|f0642ce0076333cc9507e6a57cdca01d0c1a6b90|Debian 13 x86_64 · GCC 14.2 · Qt 6.8.2 offscreen / Xcb · Icarus 12|gp02_audit_ui · audit_contract · check_wave4.py|两套 Qt 每套 16 组、32 份 JSON 和 JUnit 均与 CLI 同字节。快跑非正式，项目和历史未变。|evidence/GP02/GP02-01/acceptance.md|真实快跑存档及受控 F3 样本，无商用资格结论。
+GP02-02|PASS|f0642ce0076333cc9507e6a57cdca01d0c1a6b90|Debian 13 x86_64 · GCC 14.2 · Qt 6.8.2 offscreen / Xcb · Icarus 12|gp02_audit_ui · events_contract|首标记删除报告 MARKER_TRUNCATED，错配和损坏为 ERROR。取消不覆盖，命令样日志仅显示。|evidence/GP02/GP02-02/acceptance.md|仅本地测试材料，没有实际外发或 FULL 授予。
 GP03-01|TODO|-|-|-|-|-|-
 GP03-02|TODO|-|-|-|-|-|-
 VA01-01|TODO|-|-|-|-|-|-

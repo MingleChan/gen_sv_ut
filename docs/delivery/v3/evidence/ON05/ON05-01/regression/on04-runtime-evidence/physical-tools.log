@@ -1,0 +1,20 @@
+iverilog -V
+vvp -V (exit23)
+iverilog -V
+vvp -V (exit23)
+iverilog -g2012 -grelative-include -s svut_quick_top -o quick.vvp -M all=dependencies.txt /tmp/qt_temp-WXUDHA/runtime error/source/dut.sv quick.sv
+vvp quick.vvp (exit23)
+iverilog -V
+vvp -V (timeout)
+iverilog -V
+vvp -V (timeout)
+iverilog -g2012 -grelative-include -s svut_quick_top -o quick.vvp -M all=dependencies.txt /tmp/qt_temp-WXUDHA/runtime error/source/dut.sv quick.sv
+vvp quick.vvp (timeout)
+iverilog -V
+vvp -V (exit23)
+iverilog -g2012 -grelative-include -s svut_quick_top -o quick.vvp -M all=dependencies.txt /tmp/qt_temp-WXUDHA/runtime error/source/dut.sv quick.sv
+vvp quick.vvp (exit23)
+iverilog -V
+vvp -V (timeout)
+iverilog -g2012 -grelative-include -s svut_quick_top -o quick.vvp -M all=dependencies.txt /tmp/qt_temp-WXUDHA/runtime error/source/dut.sv quick.sv
+vvp quick.vvp (timeout)

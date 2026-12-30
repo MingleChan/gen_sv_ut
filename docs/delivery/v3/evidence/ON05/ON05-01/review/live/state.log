@@ -1,0 +1,22 @@
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"f2-import.png","height":440,"width":720}
+{"action":"import-dual-file-list","compiled-rtl":"sat_add13.sv","file-lists":["top.f","inputs.f"],"fixture":"f2","reviewed-header":"limits.svh"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"wraparound.png","height":480,"width":740}
+{"action":"record","case":"parent","id":"table-1798624776293-657551a2cafd5ba6626e22ff5df0d08858296e1cd5ba737b8698711a5e2525d1","manifest":{"exit_code":1,"finished_ms":1798624776293,"ir_sha256":"f5000738955eaccb70e0147c96fd5db3684e24727db8756f9228d039e76989b0","nonce":"082ff612-4a10-4a51-8935-a033b3c358d8","parent_id":"","project_key":"791b4e08e5723c0e834d5b01cb2a2c97eb3ac84d2e99fa35dd8e4e3f62fea32a","result_sha256":"e49a8dbb870edbd59ed0b1e8ae95c7be78224e17d182a6cc6ef52fa9de7408c3","schema":"svut.studio.table.v1","table_sha256":"6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"}}
+{"action":"actual-window","file":"failure-summary.png","height":970,"width":1480}
+{"action":"open-failure","id":"table-1798624776293-657551a2cafd5ba6626e22ff5df0d08858296e1cd5ba737b8698711a5e2525d1","visible":true}
+This plugin does not support propagateSizeHints()
+{"action":"selected","clicks":1,"input":"输入拍 1   ·   a=4095   b=1   in_valid=1   ·   采样 56000000 fs","issue":"首错 · 事务 2 · 拍 3 · result · DIFF · 期望 4095，实测 -4096"}
+{"action":"actual-window","file":"result-widening-alone-refused.png","height":900,"width":1100}
+{"action":"mixed-generation-review","direct-edit-refused":"正在核对保存内容与接口…","fixture-source-result-bits":14,"frozen-canonical-result-bits":13,"mixed-state-run-enabled":true,"status":"已感知保存 · RTL sat_add13.sv  d791413181 → 2336512c21 · 接口一致，仅可按当前版本复测"}
+{"action":"actual-window","file":"mixed-generation-preview.png","height":900,"width":1100}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"action":"refresh","launch-refresh-ns":284800714,"name":"mixed-generation-child","refreshed":true,"result":"ERROR · FAILED · 表格检查未完成 · 应检、已检、漏检未知 · invalid, duplicate or contradictory evidence · 当前复测 · 子记录 17cfa19d13a2","sample":-1,"save-sense-ns":-1,"starts":1,"status":"正在核对保存内容与接口…"}
+{"action":"record","case":"mixed-generation-child","id":"table-1798624778288-07d6a930ac0adcae1714154fd7e3cad31471a2a5bf108289cf9a17cfa19d13a2","manifest":{"exit_code":1,"finished_ms":1798624778288,"ir_sha256":"943d7b311a1d472ddee1d2794343f3944531cda2ab817df0f9556acffaef1570","nonce":"d944ddfa-7195-40af-af65-e96e90ebb1ce","parent_id":"table-1798624776293-657551a2cafd5ba6626e22ff5df0d08858296e1cd5ba737b8698711a5e2525d1","project_key":"791b4e08e5723c0e834d5b01cb2a2c97eb3ac84d2e99fa35dd8e4e3f62fea32a","result_sha256":"f0a5e165ebec9c5b46ab4cf2a37849099e3bed6933b5b42491748d50082e5664","retest":{"base_ir_sha256":"f5000738955eaccb70e0147c96fd5db3684e24727db8756f9228d039e76989b0","changes":[{"from":"d791413181601aeb9ef2db0f00fc297a1150c2090913f6d153e4105f590027ea","kind":"rtl","path":"/tmp/qt_temp-xBhWsm/f2/rtl/sat_add13.sv","to":"2336512c21b9b9af9a511d74edc711ae8b7019d7b6cdeaf9720570d3a0ede6b9"}],"mode":"current","reason":"implementation_changed","seed":"1"},"schema":"svut.studio.table.v1","table_sha256":"6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"}}
+ON04 F2 line 167: report["table"].toObject()["seed"]=="1"&&report["table"].toObject()["seed_observed"]==true&& summary["qualification"]=="LIMITED"&&summary["formal_pass"]==false

@@ -1,0 +1,15 @@
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"visible-file-menu-without-project","actions":["打开工程…","从 DUT 新建工程…","审阅回写…","核验证据包","审计外部日志"],"actual-verify-entry":true}
+{"action":"actual-window","file":"file-menu-without-project.png","height":181,"width":254}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"empty.png","height":504,"width":776}
+{"action":"compact-window","close-x":739,"close-y":476,"height":504,"left":0,"platform":"offscreen","screen-height":560,"screen-width":800,"stage":"empty","top":0,"width":776}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"verified.png","height":504,"width":776}
+{"action":"compact-window","close-x":739,"close-y":476,"height":504,"left":0,"platform":"offscreen","screen-height":560,"screen-width":800,"stage":"verified","top":0,"width":776}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"expanded.png","height":504,"width":776}
+{"action":"compact-window","close-x":739,"close-y":476,"height":504,"left":0,"platform":"offscreen","screen-height":560,"screen-width":800,"stage":"expanded","top":0,"width":776}
+{"action":"compact-receiver","characters":308,"closed":true,"copied-path":true,"copied-report":"73726e3726143d50d7f1d18efead912ce64cbd5e6ccad15437bbdcc71643f4ab","unchanged":true}

@@ -1,0 +1,5 @@
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"visible-file-menu-without-project","actions":["打开工程…","从 DUT 新建工程…","审阅回写…"],"actual-verify-entry":false}
+{"action":"actual-window","file":"file-menu-without-project.png","height":108,"width":254}
+GP01 UI line 27: verify && verify->text().contains("核验证据包") && ux02_routes::selectMenuKey(file, verify)

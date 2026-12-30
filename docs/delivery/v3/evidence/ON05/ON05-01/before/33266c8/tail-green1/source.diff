@@ -1,0 +1,129 @@
+diff --git a/native/gui/history_issue_view.hpp b/native/gui/history_issue_view.hpp
+index e16d437..6a8d976 100644
+--- a/native/gui/history_issue_view.hpp
++++ b/native/gui/history_issue_view.hpp
+@@ -5,6 +5,7 @@
+ #include <QTreeWidget>
+ #include <QLabel>
+ #include <QPlainTextEdit>
++#include <QPointer>
+ #include <QPushButton>
+ #include <QScrollArea>
+ #include <QScrollBar>
+@@ -83,7 +84,7 @@ public:
+         connect(this,&QPlainTextEdit::cursorPositionChanged,this,[this]{scheduleReveal();});
+     }
+     void revealCaret(){
+-        if(!hasFocus()||!isVisible())return;
++        if(!tracking||!hasFocus()||!isVisible())return;
+         ensureCursorVisible();
+         const auto cursor=cursorRect();
+         const int width=viewport()->width();
+@@ -101,12 +102,64 @@ public:
+ protected:
+     void focusInEvent(QFocusEvent* event) override{
+         QPlainTextEdit::focusInEvent(event);
++        // The summary, evidence and splitter sizes settle independently.
++        // Track geometry only while the reader owns keyboard focus. A user
++        // scrolling any enclosing pane deliberately suspends this behavior.
++        stopWatching();
++        tracking=true;
++        for(auto* p=this->parentWidget();p;p=p->parentWidget()){
++            p->installEventFilter(this);
++            watched.push_back(p);
++            if(auto* area=qobject_cast<QScrollArea*>(p)){
++                for(auto* bar:{area->horizontalScrollBar(),area->verticalScrollBar()}){
++                    connections.append(connect(bar,&QScrollBar::actionTriggered,this,[this]{tracking=false;}));
++                    connections.append(connect(bar,&QScrollBar::sliderPressed,this,[this]{tracking=false;}));
++                }
++            }
++            if(p->isWindow())break;
++        }
++        scheduleReveal();
++    }
++    void focusOutEvent(QFocusEvent* event) override{
++        stopWatching();
++        QPlainTextEdit::focusOutEvent(event);
++    }
++    void keyPressEvent(QKeyEvent* event) override{
++        switch(event->key()){
++        case Qt::Key_Home: case Qt::Key_End: case Qt::Key_Left:
++        case Qt::Key_Right: case Qt::Key_Up: case Qt::Key_Down:
++        case Qt::Key_PageUp: case Qt::Key_PageDown:
++            tracking=true;
++            scheduleReveal();
++            break;
++        }
++        QPlainTextEdit::keyPressEvent(event);
++    }
++    void wheelEvent(QWheelEvent* event) override{
++        tracking=false;
++        QPlainTextEdit::wheelEvent(event);
++    }
++    bool eventFilter(QObject* target,QEvent* event) override{
++        if(event->type()==QEvent::Move||event->type()==QEvent::Resize)scheduleReveal();
++        return QPlainTextEdit::eventFilter(target,event);
++    }
++    void moveEvent(QMoveEvent* event) override{
++        QPlainTextEdit::moveEvent(event);
+         scheduleReveal();
+     }
+ private:
+-    bool queued=false;
++    bool queued=false,tracking=false;
++    QList<QPointer<QWidget>> watched;
++    QList<QMetaObject::Connection> connections;
++    void stopWatching(){
++        tracking=false;
++        for(auto& widget:watched)if(widget)widget->removeEventFilter(this);
++        watched.clear();
++        for(const auto& connection:connections)disconnect(connection);
++        connections.clear();
++    }
+     void scheduleReveal(){
+-        if(!hasFocus()||queued)return;
++        if(!tracking||!hasFocus()||queued)return;
+         queued=true;
+         QTimer::singleShot(0,this,[this]{queued=false;revealCaret();});
+     }
+diff --git a/native/tests/ux04_keyboard_contract.cpp b/native/tests/ux04_keyboard_contract.cpp
+index 35daf59..b13f0a9 100644
+--- a/native/tests/ux04_keyboard_contract.cpp
++++ b/native/tests/ux04_keyboard_contract.cpp
+@@ -217,7 +217,36 @@ void verifyOne(Window& w,const Fixture& f,const QString& tag){
+         capture(&w,tag+"-red-129bit-tail");
+     }
+     CHECK(reachableTail);
++    // A sliver of caret above the viewport edge is not a readable value.
++    // Check the end of the actual line again after queued layout work and
++    // after grab() has flushed any pending geometry changes.
++    const auto checkTail=[&](const QString& stage){
++        auto* view=preview->viewport();
++        const auto caret=preview->cursorRect();
++        const auto suffix=QRect(caret.left()-preview->fontMetrics().horizontalAdvance("02a"),caret.top(),
++                                preview->fontMetrics().horizontalAdvance("02a")+caret.width(),caret.height());
++        const auto shown=view->visibleRegion();
++        const auto corner=[&](QPoint point){
++            return shown.contains(point)&&view->screen()->availableGeometry().contains(view->mapToGlobal(point))&&
++                   w.childAt(view->mapTo(&w,point))==view;
++        };
++        const bool readable=preview->hasFocus()&&preview->textCursor().blockNumber()==firstBlock&&
++            preview->textCursor().positionInBlock()==end&&!caret.isEmpty()&&
++            (QRegion(suffix)-shown).isEmpty()&&corner(suffix.topLeft())&&corner(suffix.bottomRight());
++        trace("wide-first-error-tail",{{"profile",tag},{"stage",stage},{"readable",readable},
++            {"x",view->mapTo(&w,suffix.topLeft()).x()},{"y",view->mapTo(&w,suffix.topLeft()).y()},
++            {"width",suffix.width()},{"height",suffix.height()},{"visible-height",shown.boundingRect().height()}});
++        if(!readable){
++            qWarning()<<"UX04 final digits clipped"<<stage<<caret<<suffix<<shown<<w.childAt(view->mapTo(&w,caret.center()));
++            for(auto* p=view;p;p=p->parentWidget())qWarning()<<identity(p)<<p->geometry()<<p->visibleRegion();
++            capture(&w,tag+"-red-clipped-suffix");
++        }
++        CHECK(readable);
++    };
++    checkTail("end");
++    QTest::qWait(240);
+     capture(&w,tag+"-129bit-tail-visible");
++    checkTail("settled");
+     key(Qt::Key_A,Qt::ControlModifier);key(Qt::Key_C,Qt::ControlModifier);
+     const auto copied=QApplication::clipboard()->text();
+     CHECK(copied.contains(QString::fromLatin1(expectedHex))&&copied.contains(QString::fromLatin1(actualHex)));

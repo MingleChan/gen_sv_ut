@@ -1,0 +1,2 @@
++TC=tc_smoke 0007
++TC=tc_fail 0007

@@ -1,0 +1,16 @@
+{
+  "synchronousWindowSystemEvents": true,
+  "windowFrameMargins": false,
+  "screens": [
+    {
+      "name": "logical-1920x1080-scale1",
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "logicalDpi": 96,
+      "logicalBaseDpi": 96,
+      "dpr": 1.0
+    }
+  ]
+}

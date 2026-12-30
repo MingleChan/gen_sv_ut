@@ -1,5 +1,7 @@
 # SVUT v2 快速上手与试用指南
 
+> 使用 `implementation/ut-delivery-v3` 请先看 [Studio v3 快速上手](V3_QUICKSTART.md)。下文保留 v2 交付基线的安装步骤和原始入口，v3 的四区路径见 [界面对比](delivery/v3/UX_COMPARISON.md)。
+
 本文档面向第一次试用 `implementation/ut-delivery-v2-dot` 分支的芯片设计工程师与验证工程师，提供从**编译构建、5 分钟 Blueprint 开箱体验、接入自定义 RTL、核心 v2 命令速查到完整自测**的一站式步骤。
 
 ---

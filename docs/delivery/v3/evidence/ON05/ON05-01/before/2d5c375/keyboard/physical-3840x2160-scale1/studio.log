@@ -1,0 +1,41 @@
+{"dpr":1,"logical-height":2116,"logical-width":3824,"phase":"physical-qt-profile","profile":"physical-3840x2160-scale1-light"}
+{"dpr":1,"height":2116,"id":"physical-3840x2160-scale1-light-actual-failed-overview","phase":"actual-screenshot","width":3824}
+{"dpr":1,"height":2116,"id":"physical-3840x2160-scale1-light-129bit-tail-visible","phase":"actual-screenshot","width":3824}
+{"dpr":1,"height":2116,"id":"physical-3840x2160-scale1-light-129bit-selected","phase":"actual-screenshot","width":3824}
+{"actual":"0x10000000000000000000000000000002a","actual-line-tail-visible":true,"expected":"0x100000000000000000000000000000029","phase":"wide-first-error-keyboard","profile":"physical-3840x2160-scale1-light","raw-sha256":"c40a325682b2d24510a29ec5148ca275537739c23d9fdf172ac1559711ad3277","run":"3393e57d-f6d2-4f21-ae31-0add58ddfd4d","seed":"00042","selected-raw-copy":true,"width":129}
+{"dpr":1,"height":2116,"id":"physical-3840x2160-scale1-light-complete-path-and-task","phase":"actual-screenshot","width":3824}
+{"absolute-path-copy-matched":true,"focus-restored":true,"original-seed-copy-matched":true,"phase":"complete-path-keyboard","profile":"physical-3840x2160-scale1-light"}
+This plugin does not support propagateSizeHints()
+{"focus":"overviewPrimary","phase":"esc-return-context","profile":"physical-3840x2160-scale1-light","same-project":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"3393e57d-f6d2-4f21-ae31-0add58ddfd4d"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"3393e57d-f6d2-4f21-ae31-0add58ddfd4d"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"3393e57d-f6d2-4f21-ae31-0add58ddfd4d","seed":"00042"}
+{"actual-focus":"start","phase":"keyboard-staged-current-retry","profile":"physical-3840x2160-scale1-light","zero-automatic-run":true}
+{"dpr":1,"height":2116,"id":"physical-3840x2160-scale1-light-actual-keyboard-stop","phase":"actual-screenshot","width":3824}
+{"actual-held-process-stopped":true,"archived-process":"stopped","original-log-preserved":true,"phase":"keyboard-stop","profile":"physical-3840x2160-scale1-light","zero-postcancel-dut-execution":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"3393e57d-f6d2-4f21-ae31-0add58ddfd4d"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"3393e57d-f6d2-4f21-ae31-0add58ddfd4d"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"3393e57d-f6d2-4f21-ae31-0add58ddfd4d","seed":"00042"}
+{"dpr":1,"height":2116,"id":"physical-3840x2160-scale1-light-actual-keyboard-retry","phase":"actual-screenshot","width":3824}
+{"child":"38a06a6c-ab77-4ef6-8e2a-1f4575adb5e5","nonformal":true,"parent":"3393e57d-f6d2-4f21-ae31-0add58ddfd4d","phase":"keyboard-retry","physical-compare":true,"profile":"physical-3840x2160-scale1-light","raw-sha256":"c40a325682b2d24510a29ec5148ca275537739c23d9fdf172ac1559711ad3277","same-seed":true}
+{"dpr":1,"logical-height":2116,"logical-width":3824,"phase":"physical-qt-profile","profile":"physical-3840x2160-scale1-dark"}
+{"dpr":1,"height":2116,"id":"physical-3840x2160-scale1-dark-actual-failed-overview","phase":"actual-screenshot","width":3824}
+{"dpr":1,"height":2116,"id":"physical-3840x2160-scale1-dark-129bit-tail-visible","phase":"actual-screenshot","width":3824}
+{"dpr":1,"height":2116,"id":"physical-3840x2160-scale1-dark-129bit-selected","phase":"actual-screenshot","width":3824}
+{"actual":"0x10000000000000000000000000000002a","actual-line-tail-visible":true,"expected":"0x100000000000000000000000000000029","phase":"wide-first-error-keyboard","profile":"physical-3840x2160-scale1-dark","raw-sha256":"c40a325682b2d24510a29ec5148ca275537739c23d9fdf172ac1559711ad3277","run":"8dc5fe37-c925-4024-91c7-8cfecd73e9b8","seed":"00042","selected-raw-copy":true,"width":129}
+{"dpr":1,"height":2116,"id":"physical-3840x2160-scale1-dark-complete-path-and-task","phase":"actual-screenshot","width":3824}
+{"absolute-path-copy-matched":true,"focus-restored":true,"original-seed-copy-matched":true,"phase":"complete-path-keyboard","profile":"physical-3840x2160-scale1-dark"}
+This plugin does not support propagateSizeHints()
+{"focus":"overviewPrimary","phase":"esc-return-context","profile":"physical-3840x2160-scale1-dark","same-project":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"8dc5fe37-c925-4024-91c7-8cfecd73e9b8"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"8dc5fe37-c925-4024-91c7-8cfecd73e9b8"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"8dc5fe37-c925-4024-91c7-8cfecd73e9b8","seed":"00042"}
+{"actual-focus":"start","phase":"keyboard-staged-current-retry","profile":"physical-3840x2160-scale1-dark","zero-automatic-run":true}
+{"dpr":1,"height":2116,"id":"physical-3840x2160-scale1-dark-actual-keyboard-stop","phase":"actual-screenshot","width":3824}
+{"actual-held-process-stopped":true,"archived-process":"stopped","original-log-preserved":true,"phase":"keyboard-stop","profile":"physical-3840x2160-scale1-dark","zero-postcancel-dut-execution":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"8dc5fe37-c925-4024-91c7-8cfecd73e9b8"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"8dc5fe37-c925-4024-91c7-8cfecd73e9b8"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"8dc5fe37-c925-4024-91c7-8cfecd73e9b8","seed":"00042"}
+{"dpr":1,"height":2116,"id":"physical-3840x2160-scale1-dark-actual-keyboard-retry","phase":"actual-screenshot","width":3824}
+{"child":"9fbefca0-0e62-41d4-aac3-3731a99dee66","nonformal":true,"parent":"8dc5fe37-c925-4024-91c7-8cfecd73e9b8","phase":"keyboard-retry","physical-compare":true,"profile":"physical-3840x2160-scale1-dark","raw-sha256":"c40a325682b2d24510a29ec5148ca275537739c23d9fdf172ac1559711ad3277","same-seed":true}
+{"phase":"matrix-keyboard-complete","scope":"virtual Qt monitors and physical Icarus simulation; no native physical-monitor or commercial EDA qualification","theme-screen-combinations":2}

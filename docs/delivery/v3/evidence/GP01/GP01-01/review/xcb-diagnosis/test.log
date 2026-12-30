@@ -1,0 +1,32 @@
+{"action":"created-f4-inputs-only","physical-tool":"Icarus","professional-tool-authority":false}
+{"action":"physical-f4-failure","case":"tc_sanity","expected":38,"log-sha256":"1d48a2130fdec159867186468f558b8bb43c1d3a4a831554e8c734e511446b96","physical-actual":39,"run":"f2fec322-05e8-489c-8c81-af8fce39a508","seed":"00041"}
+{"action":"actual-window","file":"physical-f4-failure.png","height":950,"width":1510}
+{"action":"visible-local-export","grade":"diagnostic","sha256":"5f40f3826898af1bf04378b5ca93142a6cf0b39833ef49fe5b7cdd7b4656c7a1","since-result-ns":2152007942,"status":"诊断包已生成本地 ZIP · DIAGNOSTIC_ONLY · BLOCKED；原历史判定 FAIL 保持不变。未上传或执行。"}
+{"action":"actual-window","file":"export-diagnostic.png","height":950,"width":1510}
+{"action":"extract","elapsed-ns":110390003,"grade":"diagnostic"}
+{"action":"visible-local-export","grade":"reproduction","sha256":"36c612fb2f8cb95c055a343bb0c02e2ad90346ef78934c717ebadcd169affbbd","since-result-ns":3404885067,"status":"复现包已生成本地 ZIP · NEEDS_EXTERNAL · BLOCKED；原历史判定 FAIL 保持不变。未上传或执行。"}
+{"action":"actual-window","file":"export-reproduction.png","height":950,"width":1510}
+{"action":"extract","elapsed-ns":248394277,"grade":"reproduction"}
+{"action":"actual-window","file":"full-preview-before-explicit-authorization.png","height":950,"width":1510}
+{"action":"changed-authority-environment-rejects-prior-approval","new-approval-required":true,"status":"证据操作未完成：请检查原始归档、授权、依赖、私有信息和新文件路径。","zip-created":false}
+{"action":"actual-window","file":"full-stale-environment-approval-rejected.png","height":950,"width":1510}
+{"action":"grant-full-local-export-after-file-preview","files-reviewed":true}
+{"action":"visible-local-export","grade":"full","sha256":"6a976ac5ce6502cb82465a0c71deb3e919f0fce20fd7cb397d59c86bf625c062","since-result-ns":8293299870,"status":"完整工程包已生成本地 ZIP · SELF_CONTAINED_INPUTS · INPUTS_VERIFIED_TOOL_REQUIRED；原历史判定 FAIL 保持不变。未上传或执行。"}
+{"action":"actual-window","file":"export-full.png","height":950,"width":1510}
+{"action":"extract","elapsed-ns":179390728,"grade":"full"}
+{"action":"visible-file-menu-without-project","actions":["打开工程…","从 DUT 新建工程…","审阅回写…","核验证据包","审计外部日志"],"actual-verify-entry":true}
+{"action":"actual-window","file":"file-menu-without-project.png","height":181,"width":254}
+{"action":"receiver-visible-fields-match-cli","case":"diagnostic","directory-entries":4,"labels":{"dependencies":"复现条件 · Missing source/tool/config authorization or historical proof; no Studio-free exact replay claimed.","identity":"f2fec322-05e8-489c-8c81-af8fce39a508 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"已核对 · VERIFIED","replay":"复现条件未满足 · BLOCKED\n诊断包仅供检查历史问题"},"picker-to-fields-ns":413270887,"unchanged-after-cli":true}
+{"action":"actual-window","file":"diagnostic-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"diagnostic-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"reproduction","directory-entries":7,"labels":{"dependencies":"复现条件 · Missing source/tool/config authorization or historical proof; no Studio-free exact replay claimed.","identity":"f2fec322-05e8-489c-8c81-af8fce39a508 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"已核对 · VERIFIED","replay":"复现条件未满足 · BLOCKED\n工程或执行条件需外部补齐"},"picker-to-fields-ns":191409479,"unchanged-after-cli":true}
+{"action":"actual-window","file":"reproduction-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"reproduction-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"full","directory-entries":40,"labels":{"dependencies":"复现条件 · Review stock recipe, install matching local UVS/UVSIM and license, use a clean new directory and explicitly launch. No tool/credential included; no automatic execution.","identity":"f2fec322-05e8-489c-8c81-af8fce39a508 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"已核对 · VERIFIED","replay":"输入已核对，仍需兼容工具与执行条件 · INPUTS_VERIFIED_TOOL_REQUIRED\n已验证自包含输入清单"},"picker-to-fields-ns":450746069,"unchanged-after-cli":true}
+{"action":"actual-window","file":"full-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"full-raw-json.png","height":620,"width":810}
+{"action":"actual-directory-picker-cancel","candidate-directory-unchanged":true,"existing-result-unchanged":true}
+{"action":"actual-window","file":"cancel-kept-previous-result.png","height":620,"width":810}
+F2 input "fileNameEdit" received "changed-byte" expected "/tmp/qt_temp-cecVIQ/receiver-inbox/changed-byte" focus QWidget(0x0) active QWidget(0x0) clipboard matches true
+F2 GUI line 20: input->text()==value
+Aborted

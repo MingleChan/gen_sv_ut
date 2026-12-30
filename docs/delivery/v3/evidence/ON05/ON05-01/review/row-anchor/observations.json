@@ -1,0 +1,91 @@
+{
+  "raw_artifacts": {
+    "row": "b565bf35b644045eca6af6b58b502314215a1506e04461f773097e509b4fce2d",
+    "row-fixed": "437b9a992b7c1aa7ea979f89308fe9c98dbf948e9161bae665b3f0f515e84586",
+    "row-wheel": "f96deea77d58186e4713b1294229dfa6b12fe374544bc2eb42bc0e0007151599",
+    "svut": "a994e90defe3ac9d5d831a6d97dd025ff75cf591ed4a04da8a9444723ab799b7",
+    "row.cpp.o": "de1af64360c10d7a84ba8d3e243765d2d4bcc42b20cedf4e7d70e220d0609f46",
+    "fix.o": "1cde6c5c7c758cedd765ee104d8bcb91c23b7012d36547577f3c5eee81235574",
+    "wheel.cpp.o": "206d4335b473406bddbf349bcd503d3c0e29d96365c6c262316c4395f7faed0b"
+  },
+  "cases": {
+    "original": {
+      "options": "",
+      "exit": 0,
+      "source_log_sha256": "08d3308bb3efc79d68583be456fa9d38a0d9c7dcdebb23924758f2385048d801",
+      "observations_sha256": "825183c1cdd7a2b6e44f0ef4a476953befc6229a9cffd98060174d0fd6b14d9d"
+    },
+    "once": {
+      "options": "ONCE=1 SETTLE=1",
+      "exit": 1,
+      "source_log_sha256": "55c8377b7fb243676e75bf850484317fa51d925d83186dea84bed8cb2c8685d4",
+      "observations_sha256": "d9e057f6a162d3f1773152570f31cd7ce3671d8dc293b79124fa6fad8d15e6d9"
+    },
+    "once2": {
+      "options": "ONCE=1 SETTLE=1",
+      "exit": 1,
+      "source_log_sha256": "0dd708eb82ae2a147f23c1b4d0ed9b950e6799836a62e30a7e21d7ab1e7b18bf",
+      "observations_sha256": "8a2d24faa1eda6acfbd5607adb6fdd8eba6480419a35dcfdf15212a1997923a6"
+    },
+    "once3": {
+      "options": "ONCE=1 SETTLE=1",
+      "exit": 1,
+      "source_log_sha256": "81dd72f7ef8d118e00489611cd876bc98c71dd754912ec7129b5de634ef25157",
+      "observations_sha256": "c678cdd1ddbf02f7974af9733663bd08fb0243921035313389769c9d26770773"
+    },
+    "stable": {
+      "options": "SETTLE=1",
+      "exit": 1,
+      "source_log_sha256": "e509e137ab0a39df4d8ce8bb2ceb6b3b4320f48883c751957c3a3cd0c24539c3",
+      "observations_sha256": "9ee5b4dc2032a87de3a0045bf8d04d8abfbc2f5ac4dc5ba29b714c5fbb8a62dc"
+    },
+    "held": {
+      "options": "HOLD=120 SETTLE=1",
+      "exit": 1,
+      "source_log_sha256": "668fc4e5d71a53936fd1daaa621e23012090b4bff41221668a0e27595c691f79",
+      "observations_sha256": "422fc86eda47add586b2fc15022cace55c3f98cbdf971ed15f2eecd8bb1da235"
+    },
+    "gap": {
+      "options": "GAP=95 SETTLE=1",
+      "exit": 0,
+      "source_log_sha256": "61b261e2b0b2e4d23ca0f153dc7d2e33f951db394e5b1596753368294ab17d2a",
+      "observations_sha256": "20a55d1e50a1c560d2843e63e5e16cdf5f5354c960576dce2593c14ab2f559d4"
+    },
+    "fixed-once": {
+      "options": "ONCE=1 SETTLE=1",
+      "exit": 0,
+      "source_log_sha256": "93640a9616b3aeb86ea1e2278f8a0893070b197d87ea4a24694dbca2816ebd1e",
+      "observations_sha256": "5c1d598f02241dbc68a76a9b716a1dfb78597842b20f17b83b2339f244489995"
+    },
+    "fixed-stable": {
+      "options": "SETTLE=1",
+      "exit": 0,
+      "source_log_sha256": "d15c24220f786dc5688f78226d4cd2f5a8a7447e640bb2f7804af74dac31c32c",
+      "observations_sha256": "8032da515d23026c6324e74bcd40d948391351580e51fc1b44a5a9091393ae27"
+    },
+    "fixed-held": {
+      "options": "HOLD=120 SETTLE=1",
+      "exit": 0,
+      "source_log_sha256": "2436ce3113e009874d858110e3031ea4362182c8a9457ffbf63414fef89fea11",
+      "observations_sha256": "e9cc28944b355872e5344bec67d2da569cda0343f56dd3558373becf03922414"
+    },
+    "fixed-gap": {
+      "options": "GAP=95 SETTLE=1",
+      "exit": 0,
+      "source_log_sha256": "01553b9b91831d6d6c2e439b662931be14de239f2ef9015078950577f0572d14",
+      "observations_sha256": "8e7456e473e81ea8ad0b55991285e24094f3354ea553c6f4958dee2c1af02e0f"
+    },
+    "fixed-wheel": {
+      "options": "ONCE=1 HOLD=1 MANUAL=1",
+      "exit": 0,
+      "source_log_sha256": "1a45f2e44c463a8383614537d534ed1002bb43d278a9eadec02c2c7d18e22c48",
+      "observations_sha256": "791ced2b6b722355d97ebf570baad2c4042b6e4330f9a59d3b8ded59adfe3fd1"
+    },
+    "fixed-wheel2": {
+      "options": "ONCE=1 HOLD=1 MANUAL=1",
+      "exit": 0,
+      "source_log_sha256": "290b2db2fdfb54f0d94acc7adb4feecad3b14ea6c1a14749748c1fd98dfb06ee",
+      "observations_sha256": "8bf67aebf3fde95839820c617f1e030d1861d46f0bfe02c0187aa8d8a7df0f92"
+    }
+  }
+}

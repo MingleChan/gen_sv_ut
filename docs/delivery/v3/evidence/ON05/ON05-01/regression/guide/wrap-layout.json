@@ -1,0 +1,35 @@
+{
+  "binding": "f333621ac0dd023cfb063e6a7a3a3bec1d10078bd8ccee17b209917c274cf28a",
+  "columns": [
+    {
+      "bits": 1,
+      "input": true,
+      "name": "in_valid",
+      "signed": false
+    },
+    {
+      "bits": 13,
+      "input": true,
+      "name": "a",
+      "signed": true
+    },
+    {
+      "bits": 13,
+      "input": true,
+      "name": "b",
+      "signed": true
+    },
+    {
+      "bits": 1,
+      "input": false,
+      "name": "out_valid",
+      "signed": false
+    },
+    {
+      "bits": 13,
+      "input": false,
+      "name": "result",
+      "signed": true
+    }
+  ]
+}

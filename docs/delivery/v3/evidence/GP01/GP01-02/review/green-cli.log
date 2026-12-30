@@ -1,0 +1,11 @@
+full replay_qualification None CLI 1 INVALID BLOCKED
+full blockers None CLI 1 INVALID BLOCKED
+full replay None CLI 1 INVALID BLOCKED
+diagnostic replay_qualification INPUTS_VERIFIED_TOOL_REQUIRED CLI 1 INVALID BLOCKED
+reproduction replay_qualification INPUTS_VERIFIED_TOOL_REQUIRED CLI 1 INVALID BLOCKED
+full blockers ['SOURCE_REVIEW_REQUIRED'] CLI 1 INVALID BLOCKED
+full self_containment NEEDS_EXTERNAL CLI 1 INVALID BLOCKED
+full blockers SOURCE_REVIEW_REQUIRED CLI 1 INVALID BLOCKED
+diagnostic untouched None CLI 0 VERIFIED BLOCKED
+reproduction untouched None CLI 0 VERIFIED BLOCKED
+full untouched None CLI 0 VERIFIED INPUTS_VERIFIED_TOOL_REQUIRED

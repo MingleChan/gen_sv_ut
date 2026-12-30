@@ -1,0 +1,34 @@
+{
+  "visible-values": null,
+  "history-xcb": null,
+  "installed-f1": 10,
+  "installed-elf": null,
+  "cli-count": null,
+  "4-offscreen-raw": {
+    "GP01": [
+      17
+    ],
+    "GP02": [
+      16,
+      32
+    ],
+    "F4": [
+      "save"
+    ],
+    "F2": [
+      "environment"
+    ],
+    "F4-physical": "ok"
+  },
+  "current-history-digests": {
+    "/workspace/build/integration/run_history_ui_test": true,
+    "/workspace/build/integration/svut": true,
+    "/workspace/gen_sv_ut/examples/demo_alu.sv": true
+  },
+  "subjects": {
+    "candidate4": "33266c8420f41e3824dbc2a7ed676ff158e461e3",
+    "cli-candidate4": "33266c8420f41e3824dbc2a7ed676ff158e461e3",
+    "history-xcb-candidate4": "33266c8420f41e3824dbc2a7ed676ff158e461e3",
+    "install-candidate4/logs": "33266c8420f41e3824dbc2a7ed676ff158e461e3"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "actual_level": "L1",
+  "backend": {
+    "capabilities": {
+      "class": "unsupported",
+      "clocking": "unsupported",
+      "coverage": "unverified",
+      "exit_code": "supported",
+      "four_state": "supported",
+      "mailbox": "unsupported",
+      "sva": "unsupported",
+      "virtual_interface": "unsupported",
+      "waveform": "supported"
+    },
+    "compiler": {
+      "path": "/tmp/qt_temp-NOTgfa/isolated-tools/iverilog",
+      "sha256": "b7dc73d068cfdff86a1ffb223fce683aa3ad5915ac0ee7bbca191553a96b6f11",
+      "version": "12.0"
+    },
+    "flags": [
+      "-g2012",
+      "-grelative-include"
+    ],
+    "formal_signoff": false,
+    "level_ceiling": "L1",
+    "levels": {
+      "L0": "static parsing and elaboration only",
+      "L1": "light functional smoke only",
+      "L2": "verified subset of formal generated TB",
+      "L3": "qualified complete four-state and declared assertion execution"
+    },
+    "limitations": [
+      "Icarus 12.0: generated procedural light bench; formal virtual-interface/class TB and declared SVA not executed",
+      "No commercial full-environment signoff; VCD is an actual quick-run artifact, not formal coverage",
+      "Reference matrix is a tested profile, not proof of this machine's executable"
+    ],
+    "name": "icarus",
+    "qualification": "LIMITED",
+    "runtime": {
+      "path": "/tmp/qt_temp-NOTgfa/isolated-tools/vvp",
+      "sha256": "f64f7fec719f247fa5463841f0ea7cee13f2a26ac3d0a71efedfc0698e4b569c",
+      "version": "12.0"
+    },
+    "schema": "svut.backend.v1",
+    "verified_executable": true,
+    "version": "12.0"
+  },
+  "blueprint": false,
+  "level_ceiling": "L1",
+  "log_sha256": "6a71434aa6af67df02de34a920682551805ea0768d0a8f7d32132e8ba4899a9d",
+  "profile": "alu",
+  "qualification": "LIMITED",
+  "schema": "svut.backend.provenance.v1",
+  "smoke": true
+}

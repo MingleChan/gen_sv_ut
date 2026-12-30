@@ -1,0 +1,13 @@
+raw 0 ON05 F4: 21 unique runs, 3803 E03 events (3800 complete-run + 3 before cancel), 16 Icarus VCDs (1200 sampled ticks, three oversized), three B-none runs with events only, watchdog FAIL/TIMEOUT, cancel STOPPED/INVALID/CANCELLED. LIMITED only.
+three gzip -n 0 ON05 F4: 21 unique runs, 3803 E03 events (3800 complete-run + 3 before cancel), 16 Icarus VCDs (1200 sampled ticks, three oversized), three B-none runs with events only, watchdog FAIL/TIMEOUT, cancel STOPPED/INVALID/CANCELLED. LIMITED only.
+wrong B parent (none fixed) 1 ON05 F4 validation failed: replays/none-fixed: wrong parent
+wrong same-seed A parent (large exact) 1 ON05 F4 validation failed: replays/large-exact: wrong parent
+promote to formal 1 ON05 F4 validation failed: replays/none-exact: pair, qualification or pass
+invent absent wave 1 ON05 F4 validation failed: replays/none-fixed: spurious wave linkage
+embed large 1 ON05 F4 validation failed: replays/large-exact: embedded VCD threshold or hash
+divergent B fingerprint 1 ON05 F4 validation failed: replays/large-fixed: same source has different identity
+same ID 1 ON05 F4 validation failed: duplicate run
+DUT as expectation after rehash 1 ON05 F4 validation failed: replays/none-exact: event 114 (tick 38, COMPARE dout)
+rehash wrong dout at 385000 ps 1 ON05 F4 validation failed: replays/large-fixed: check.dout at 385000 ps
+truncated gzip 1 ON05 F4 validation failed: Compressed file ended before the end-of-stream marker was reached
+missing one B record 1 ON05 F4 validation failed: expected exactly 21 F4 histories including both B replay pairs

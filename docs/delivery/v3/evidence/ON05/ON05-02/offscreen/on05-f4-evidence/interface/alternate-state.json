@@ -1,0 +1,76 @@
+{
+  "created": "IR v1",
+  "ports": {
+    "clk": "input logic",
+    "rst_n": "input logic",
+    "in_valid": "input logic",
+    "din": "input logic [15:0]",
+    "dout": "output logic [16:0]"
+  },
+  "dut": {
+    "module": "increment",
+    "dut_file": "/tmp/qt_temp-JnbEuy/A/increment.sv",
+    "clk_name": "clk",
+    "has_clk_port": true,
+    "rst_name": "rst_n",
+    "has_rst_port": true,
+    "params": [
+      {
+        "kind": "parameter",
+        "name": "STEP",
+        "text": "parameter STEP = 1"
+      }
+    ],
+    "ports": [
+      {
+        "name": "clk",
+        "direction": "input",
+        "text": "input logic clk"
+      },
+      {
+        "name": "rst_n",
+        "direction": "input",
+        "text": "input logic rst_n"
+      },
+      {
+        "name": "in_valid",
+        "direction": "input",
+        "text": "input logic in_valid"
+      },
+      {
+        "name": "din",
+        "direction": "input",
+        "text": "input logic [15:0] din"
+      },
+      {
+        "name": "dout",
+        "direction": "output",
+        "text": "output logic [16:0] dout"
+      }
+    ]
+  },
+  "files": {
+    "rtl/rtl.f": "1f989fb59f9abaccd84c03e50d7edd216c8d7c3d429dc03b0b2caf737c934809",
+    "sim/Makefile": "3b56a499449048aa70f190e4714e690f03f2a4f1828557a9db09127824d6c0ef",
+    "tb/env/dut_cov.sv": "1c3644dd5e55eb1ca1cbe571c5f64d843e527e2e49e62393ee3530485701cd09",
+    "tb/env/dut_driver.sv": "e371fad1db43f72cd5ee6122d7ad423a1dd0266fed3ef538ebbef95ba2f1e02c",
+    "tb/env/dut_env.sv": "d68c8c1aff66583a568dc7747ffcad2ef2a688335d0f29004f1fbf38aa89148a",
+    "tb/env/dut_if.sv": "cb9e3d8c90b3156a0f2415803e035d362d8e718c948b19459ea12ee90489746a",
+    "tb/env/dut_logger.sv": "e6b62b0e19f045ea2e6e8e38a72ce2d60cdb0ee5e41100e633058fc13d20f0c5",
+    "tb/env/dut_monitor.sv": "d72da3a8c6e9db91d7d352d4870423223ec2bc7a7109f3666f62114c3ca3bee3",
+    "tb/env/dut_pkg.sv": "52af095785a788144c998ed8849d4c5d6b76ae4fc69b5570c44a50a19c427e30",
+    "tb/env/dut_protocol.sv": "df0bc075dfffca5d4bdf822cc6621a52fcccec469c281185a2d9b3104e64b1f6",
+    "tb/env/dut_rm.sv": "57039664a95959cc4e4968c3f42f0e6f13da65c93e292e097e54d3a83ab8661a",
+    "tb/env/dut_scb.sv": "5d520c41f5461406a9cf62fb597d257e96712990440577d5294defa2052f75d8",
+    "tb/env/dut_scenario.svh": "aa17793a7ba210023eb3d81e6f21e08edd7653eb1cdf925e67efcd981c3375d4",
+    "tb/env/dut_stim_lib.sv": "5cc0d65981415c7020f751aefd094ab133be440cdbe54bd26119048d1c70af4e",
+    "tb/env/dut_txn.sv": "dbc87f9cae6f0938b483c6a1bcb61747cbf425fa74ab1191338bfcacfbb02e9f",
+    "tb/sva/dut_sva.sv": "0ce358321572b9d3e2c61812eb2480380105b1e8537211907847d1beb87636b6",
+    "tb/sva/dut_sva_bind.sv": "033bafefb786244905491b621677560ca06a54dee686415c86e36cce3bd62856",
+    "tb/tb.f": "7326f09571fcf29dd842762574d7a7f833c285d045ac3db85a6b89433a2f1fef",
+    "tb/tb_top.sv": "eb44a64da8836e8e7b79f08cd2f472779cff6c302a438bdfbe7d69a630283bcc",
+    "tb/tests/base_test.sv": "1857edb0ecb6e9c44d094492278e9f94a485c118f569c267915117263a37def2",
+    "tb/tests/dut_test_mgr.sv": "eb5ada54affcf9ea412745f1bd4e3065b4e009129538b2708f9329a132036cd6",
+    "tb/tests/tc_sanity.sv": "4ceae255a090bacade4c4555bcc3a751bebb2f4d4876635f72695cd0c53c4c06"
+  }
+}

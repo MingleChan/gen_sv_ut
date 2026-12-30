@@ -1,0 +1,324 @@
+{
+  "reader_subject": "f577bef7a2e78c81021932db2da1dcda01e42ed1",
+  "scope": "independent Linux Qt / Icarus artifact and production-reader checks",
+  "exit_codes": {
+    "f577-parent-old": 0,
+    "f577-deep-old": 0,
+    "f577-depth-boundaries": 0,
+    "f577-rebuilt-physical": 0,
+    "f577-launch-depth": 0,
+    "f577-f2-gui": 0,
+    "164-f4-mixed": 0,
+    "2d5-gp01-all": 0,
+    "08c-gp01-all": 0,
+    "2d5-xcb-gp02": 0
+  },
+  "old_18_archives": [
+    {
+      "depth": 0,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 1,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 2,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 3,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 4,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 5,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 6,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 7,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 8,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 9,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 10,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 11,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 12,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 13,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 14,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 15,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 16,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    },
+    {
+      "depth": 17,
+      "returncode": 0,
+      "verified": true,
+      "own_raw": true
+    }
+  ],
+  "historical_read_boundary": {
+    "physical_runs": 66,
+    "selected_depths": [
+      {
+        "depth": 0,
+        "verified": true,
+        "own_original": true,
+        "reader_exit": 0,
+        "reason": ""
+      },
+      {
+        "depth": 15,
+        "verified": true,
+        "own_original": true,
+        "reader_exit": 0,
+        "reason": ""
+      },
+      {
+        "depth": 16,
+        "verified": true,
+        "own_original": true,
+        "reader_exit": 0,
+        "reason": ""
+      },
+      {
+        "depth": 17,
+        "verified": true,
+        "own_original": true,
+        "reader_exit": 0,
+        "reason": ""
+      },
+      {
+        "depth": 63,
+        "verified": true,
+        "own_original": true,
+        "reader_exit": 0,
+        "reason": ""
+      },
+      {
+        "depth": 64,
+        "verified": true,
+        "own_original": true,
+        "reader_exit": 0,
+        "reason": ""
+      },
+      {
+        "depth": 65,
+        "verified": false,
+        "own_original": true,
+        "reader_exit": 1,
+        "reason": "表格原始证据未核验 · 复测历史超过只读核验上限，请保留完整父链并单独核对原件"
+      }
+    ]
+  },
+  "historical_launch_boundary": [
+    {
+      "current": true,
+      "depth": 15,
+      "exact": true,
+      "launched": false,
+      "old_record_readable": true,
+      "status": "与原失败输入一致，可原样重放"
+    },
+    {
+      "current": false,
+      "depth": 16,
+      "exact": false,
+      "launched": false,
+      "old_record_readable": true,
+      "status": "已达到复测链上限，请从输入与期望启动新的检查"
+    },
+    {
+      "current": false,
+      "depth": 17,
+      "exact": false,
+      "launched": false,
+      "old_record_readable": true,
+      "status": "已达到复测链上限，请从输入与期望启动新的检查"
+    }
+  ],
+  "intact_and_damaged_originals": {
+    "intact": {
+      "archive_verified": true,
+      "own_original": true,
+      "parent_button_available": true,
+      "checked": 4,
+      "audit": "COMPLETE",
+      "reader_exit": 0
+    },
+    "only-parent-changed": {
+      "archive_verified": false,
+      "own_original": true,
+      "parent_button_available": false,
+      "checked": -1,
+      "audit": "",
+      "reader_exit": 1
+    },
+    "parent-and-child-changed": {
+      "archive_verified": false,
+      "own_original": false,
+      "parent_button_available": false,
+      "checked": -1,
+      "audit": "",
+      "reader_exit": 1
+    },
+    "only-child-changed": {
+      "archive_verified": false,
+      "own_original": false,
+      "parent_button_available": false,
+      "checked": -1,
+      "audit": "",
+      "reader_exit": 1
+    },
+    "both-restored": {
+      "archive_verified": true,
+      "own_original": true,
+      "parent_button_available": true,
+      "checked": 4,
+      "audit": "COMPLETE",
+      "reader_exit": 0
+    }
+  },
+  "f2": {
+    "real_runs": 14,
+    "stable_timing_ns": {
+      "save": {
+        "max-ns": 355851107,
+        "median-ns": 160898201
+      },
+      "refresh": {
+        "max-ns": 614247964,
+        "median-ns": 314035224
+      }
+    },
+    "timeout_ns": 25267083380,
+    "relations": {
+      "generation-widths": [
+        13,
+        14
+      ],
+      "rejected-relations": [
+        "different-project",
+        "not-failed",
+        "changed-exact",
+        "same-run",
+        "wrong-difference",
+        "wrong-base"
+      ],
+      "frozen-log-sha256": "3ccab37901da47c56ba4424e46e677e603fab7e12daaf9380f1faaa584f070e4",
+      "changed-log-sha256": "bbd7c2337f34b1bda083b7a0b3df6622d36f6e03ff128adceaa7c8e6299f7c07",
+      "restored-log-sha256": "3ccab37901da47c56ba4424e46e677e603fab7e12daaf9380f1faaa584f070e4",
+      "controlled-archive-depth": 2,
+      "legacy-link": ""
+    }
+  },
+  "f4": {
+    "real_runs": 21,
+    "events": 3803,
+    "comparisons": 951,
+    "waveforms": 16,
+    "sampled_dut_ticks": 1200,
+    "large_wave_bytes": [
+      22976306,
+      22976306,
+      22976321
+    ],
+    "stable_timing_ns": {
+      "save": {
+        "median-ns": 393414984,
+        "max-ns": 483994112
+      },
+      "refresh": {
+        "median-ns": 1220806134,
+        "max-ns": 1699284183
+      }
+    },
+    "mixed": {
+      "reviewed-width": 16,
+      "new-width": 17,
+      "older-impact-differences": 0,
+      "recorded-ui-rejection": true,
+      "run-count": 21
+    }
+  },
+  "gp01_aggregate": {
+    "2d5-gp01-all": {
+      "cases": 17,
+      "expected_directory_cli_rejections": 13
+    },
+    "08c-gp01-all": {
+      "cases": 17,
+      "expected_directory_cli_rejections": 13
+    }
+  },
+  "gp02_xcb_aggregate": {
+    "cases": 16,
+    "byte_equal_cli_exports": 32
+  }
+}

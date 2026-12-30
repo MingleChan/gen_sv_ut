@@ -1,0 +1,9 @@
+{"action":"replayed","parent":"5c9346c6-b36f-4a09-82b1-3af82bd320d8","parent-log-sha":"8fbbe0ddf14785b504d0193ef000bb78dcd97330062af04a45ef4b7ea4608d6f","parent-sha":"189b1803ec259c3c49fe4b95518e9bd70af3b5b575cbfbc93d406b27858c6db6","parent-wave-sha":"","run":"ac55dd04-3cac-410b-90a6-09382758cc94","scenario":"none-exact","seed":"00057"}
+{"action":"actual-window","file":"none-ready.png","height":985,"width":1540}
+{"action":"replayed","parent":"5c9346c6-b36f-4a09-82b1-3af82bd320d8","parent-log-sha":"8fbbe0ddf14785b504d0193ef000bb78dcd97330062af04a45ef4b7ea4608d6f","parent-sha":"189b1803ec259c3c49fe4b95518e9bd70af3b5b575cbfbc93d406b27858c6db6","parent-wave-sha":"","run":"357b39b9-ba36-4a0f-b5d6-b1036c25a8c0","scenario":"none-fixed","seed":"00057"}
+{"action":"actual-window","file":"none-fixed.png","height":985,"width":1540}
+{"action":"replayed","parent":"cb5f0bca-a350-44d2-ab1f-26524b8cca9a","parent-log-sha":"88417cc121b081762f550dcd495670f252468541f6eee2aa9a6036fc77dd8d89","parent-sha":"faa4c66dd94f133e4fdfcc54b0753f74101463104541639a75bc141968f98f16","parent-wave-sha":"13a6a69d5c005c5b5c6fe901395a54957a78d5edba6e7854b53ee4ea1162ac36","run":"01aeea17-026b-44ac-8ea6-38be276263f7","scenario":"large-exact","seed":"00041"}
+{"action":"actual-window","file":"large-ready.png","height":985,"width":1540}
+{"action":"replayed","parent":"cb5f0bca-a350-44d2-ab1f-26524b8cca9a","parent-log-sha":"88417cc121b081762f550dcd495670f252468541f6eee2aa9a6036fc77dd8d89","parent-sha":"faa4c66dd94f133e4fdfcc54b0753f74101463104541639a75bc141968f98f16","parent-wave-sha":"13a6a69d5c005c5b5c6fe901395a54957a78d5edba6e7854b53ee4ea1162ac36","run":"23287f6e-a0ac-4328-a791-db1fff3fbb92","scenario":"large-fixed","seed":"00041"}
+{"action":"actual-window","file":"large-fixed.png","height":985,"width":1540}
+{"action":"finished","retained-B":6}

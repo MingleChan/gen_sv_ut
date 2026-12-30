@@ -1,0 +1,6 @@
+ON03 evidence /workspace/qa/wave4/cli-smoke/evidence/run-b0b5ug8v
+intact actual Make rc 0
+graph-drift actual Make rc 2
+install-failed actual Make rc 2
+mixed-drift actual Make rc 2
+ON03 scoped actual Icarus smoke: intact allows once; graph drift and blocked manifest never emit accepted smoke; mixed measured FAIL preserved, raw hashes and report parity

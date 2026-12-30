@@ -1,0 +1,6 @@
+{"dpr":1.25,"logical-height":516,"logical-width":784,"phase":"physical-qt-profile","profile":"logical-800x560-scale1.25-light"}
+{"focus":"overviewPrimary","phase":"compact-escape","profile":"logical-800x560-scale1.25-light"}
+{"dpr":1.25,"height":645,"id":"logical-800x560-scale1.25-light-actual-failed-overview","phase":"actual-screenshot","width":980}
+UX04 actual raw first line tail 0 0 137 137 cursor QRect(681,4 1x17) viewport QRect(0,0 684x168) QRegion(null) global QPoint(725,493) screen QRect(0,0 800x560) horizontal 477 477 focus "runHistoryEvidence"
+{"dpr":1.25,"height":645,"id":"logical-800x560-scale1.25-light-red-129bit-tail","phase":"actual-screenshot","width":980}
+UX04 keyboard line 219: reachableTail

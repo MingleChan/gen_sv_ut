@@ -1,0 +1,5 @@
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"open-menu","menu":"fileMenu","visible-audit":true}
+{"action":"actual-window","file":"file-menu.png","height":181,"width":254}
+GP02 line 37: QTest::qWaitFor([&] { return selected && QApplication::activeModalWidget(); })

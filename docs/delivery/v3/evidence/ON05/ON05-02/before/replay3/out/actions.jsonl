@@ -1,0 +1,45 @@
+{"action":"launched","count":"50","exit":0,"run":"7ada59eb-e019-4d4a-acf4-e6a62cbef226","scope":"A","seed":"00041","status":"执行完成    日志含未通过项"}
+{"action":"actual-window","file":"A-summary.png","height":985,"width":1540}
+{"action":"selected-first-failure","next":"下一步  首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0026，实测 0x0027（原始值）","run":"7ada59eb-e019-4d4a-acf4-e6a62cbef226","selected":true}
+{"action":"actual-window","file":"A-issue.png","height":985,"width":1540}
+{"action":"summary-to-first","event":{"actual":"0000000000100111","beat":0,"channel":"ADD","compare_mask":"1111111111111111","domain":"clk","epoch":1,"event":"COMPARE","event_seq":114,"expected":"0000000000100110","field":"dout","input_seq":37,"result":"DIFF","run_id":"7ada59eb-e019-4d4a-acf4-e6a62cbef226","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00041","tick":38,"width":16},"navigation":1,"title":"原始首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0026，实测 0x0027（原始值）  ·  tc_sanity  ·  seed 00041"}
+{"action":"select-original-field","event":{"actual":"0000000000100101","beat":0,"channel":"ADD","compare_mask":null,"domain":"clk","epoch":1,"event":"SAMPLE","event_seq":112,"expected":null,"field":"din","input_seq":37,"result":"OK","run_id":"7ada59eb-e019-4d4a-acf4-e6a62cbef226","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00041","tick":38,"width":16}}
+{"action":"select-original-field","event":{"actual":"0000000000100111","beat":0,"channel":"ADD","compare_mask":"1111111111111111","domain":"clk","epoch":1,"event":"COMPARE","event_seq":114,"expected":"0000000000100110","field":"dout","input_seq":37,"result":"DIFF","run_id":"7ada59eb-e019-4d4a-acf4-e6a62cbef226","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00041","tick":38,"width":16}}
+{"action":"actual-window","file":"A-wave.png","height":985,"width":1540}
+{"action":"micro-wave","first":6,"last":70,"level":"waveform","mode":"small","reason":"真实 VCD 波形切片 · 原始全 SHA 验证 VCD；事件采样与 VCD 变化时刻分别显示 · 有界/部分未采集 · 7ada59eb-e019-4d4a-acf4-e6a62cbef226 / tc_sanity_00041 / clk epoch 1","run":"7ada59eb-e019-4d4a-acf4-e6a62cbef226"}
+{"action":"launched","count":"50","exit":0,"run":"2abc635b-ed4a-4007-9a9e-d1063457fb22","scope":"B-none","seed":"00057","status":"执行完成    日志含未通过项"}
+{"action":"actual-window","file":"B-none-summary.png","height":985,"width":1540}
+{"action":"selected-first-failure","next":"下一步  首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0028，实测 0x0029（原始值）","run":"2abc635b-ed4a-4007-9a9e-d1063457fb22","selected":true}
+{"action":"actual-window","file":"B-none-issue.png","height":985,"width":1540}
+{"action":"summary-to-first","event":{"actual":"0000000000101001","beat":0,"channel":"ADD","compare_mask":"1111111111111111","domain":"clk","epoch":1,"event":"COMPARE","event_seq":114,"expected":"0000000000101000","field":"dout","input_seq":37,"result":"DIFF","run_id":"2abc635b-ed4a-4007-9a9e-d1063457fb22","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00057","tick":38,"width":16},"navigation":1,"title":"原始首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0028，实测 0x0029（原始值）  ·  tc_sanity  ·  seed 00057"}
+{"action":"select-original-field","event":{"actual":"0000000000100101","beat":0,"channel":"ADD","compare_mask":null,"domain":"clk","epoch":1,"event":"SAMPLE","event_seq":112,"expected":null,"field":"din","input_seq":37,"result":"OK","run_id":"2abc635b-ed4a-4007-9a9e-d1063457fb22","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00057","tick":38,"width":16}}
+{"action":"select-original-field","event":{"actual":"0000000000101001","beat":0,"channel":"ADD","compare_mask":"1111111111111111","domain":"clk","epoch":1,"event":"COMPARE","event_seq":114,"expected":"0000000000101000","field":"dout","input_seq":37,"result":"DIFF","run_id":"2abc635b-ed4a-4007-9a9e-d1063457fb22","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00057","tick":38,"width":16}}
+{"action":"actual-window","file":"B-none-wave.png","height":985,"width":1540}
+{"action":"micro-wave","first":6,"last":70,"level":"samples","mode":"none","reason":"真实连续采样片段（非连续电平） · 原始 VCD 缺失、未留下全 SHA-256 或缺少同任务事件指纹；按原始事件降级；仅相邻真实 SAMPLE 采样，不代表其间真实电平 · 有界/部分未采集 · 2abc635b-ed4a-4007-9a9e-d1063457fb22 / tc_sanity_00057 / clk epoch 1","run":"2abc635b-ed4a-4007-9a9e-d1063457fb22"}
+{"action":"sibling-version","group":"parameters-64a4df415446b17a01ab90fe","project":"7351ef2f2e77ad817e0f890106c03798d4736ba6f8259035441ce26ed4fe2cca"}
+{"action":"launched","count":"50","exit":0,"run":"754c0e0b-d746-4cb3-b472-b87916776ec3","scope":"B-large","seed":"00041","status":"执行完成    日志含未通过项"}
+{"action":"large-vcd","bytes":22976306,"run":"754c0e0b-d746-4cb3-b472-b87916776ec3","sha256":"2cf9b7189c5ff6139aa59e33b2130a512631185123450f185f066f445edc44a3"}
+{"action":"actual-window","file":"B-large-summary.png","height":985,"width":1540}
+{"action":"selected-first-failure","next":"下一步  首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0028，实测 0x0029（原始值）","run":"754c0e0b-d746-4cb3-b472-b87916776ec3","selected":true}
+{"action":"actual-window","file":"B-large-issue.png","height":985,"width":1540}
+{"action":"summary-to-first","event":{"actual":"0000000000101001","beat":0,"channel":"ADD","compare_mask":"1111111111111111","domain":"clk","epoch":1,"event":"COMPARE","event_seq":114,"expected":"0000000000101000","field":"dout","input_seq":37,"result":"DIFF","run_id":"754c0e0b-d746-4cb3-b472-b87916776ec3","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00041","tick":38,"width":16},"navigation":1,"title":"原始首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0028，实测 0x0029（原始值）  ·  tc_sanity  ·  seed 00041"}
+{"action":"select-original-field","event":{"actual":"0000000000100101","beat":0,"channel":"ADD","compare_mask":null,"domain":"clk","epoch":1,"event":"SAMPLE","event_seq":112,"expected":null,"field":"din","input_seq":37,"result":"OK","run_id":"754c0e0b-d746-4cb3-b472-b87916776ec3","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00041","tick":38,"width":16}}
+{"action":"select-original-field","event":{"actual":"0000000000101001","beat":0,"channel":"ADD","compare_mask":"1111111111111111","domain":"clk","epoch":1,"event":"COMPARE","event_seq":114,"expected":"0000000000101000","field":"dout","input_seq":37,"result":"DIFF","run_id":"754c0e0b-d746-4cb3-b472-b87916776ec3","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00041","tick":38,"width":16}}
+{"action":"actual-window","file":"B-large-wave.png","height":985,"width":1540}
+{"action":"micro-wave","first":6,"last":70,"level":"samples","mode":"large","reason":"真实连续采样片段（非连续电平） · 原始 VCD 超过 16 MiB，内嵌视图仅显示事件证据。选择“跳转波形”可用外部查看器，打开前将再核对原文件；仅相邻真实 SAMPLE 采样，不代表其间真实电平 · 有界/部分未采集 · 754c0e0b-d746-4cb3-b472-b87916776ec3 / tc_sanity_00041 / clk epoch 1","run":"754c0e0b-d746-4cb3-b472-b87916776ec3"}
+{"action":"sibling-version","group":"parameters-64a4df415446b17a01ab90fe","project":"7351ef2f2e77ad817e0f890106c03798d4736ba6f8259035441ce26ed4fe2cca"}
+{"action":"actual-window","file":"staged-exact.png","height":985,"width":1540}
+{"action":"actual-window","file":"blocked-macro.png","height":985,"width":1540}
+{"action":"macro-rejected","launches":1,"reason":"原样复现已阻止  宏或运行选项"}
+{"action":"child","case":"tc_sanity","count":"50","diff":"输入已核对","kind":"exact","mode":"原样复现","outcome":"执行完成    日志含未通过项","parent":"7ada59eb-e019-4d4a-acf4-e6a62cbef226","process":"success","run":"62397f91-418a-4287-8557-dc7659fb94a8","seed":"00041","state":"FAIL","unchanged":"6a14a5fe0f6601ac27d2500b7a3ce909f2ccc720f20dc1196d49527e4109d4f9"}
+{"action":"actual-window","file":"parent-reselected.png","height":985,"width":1540}
+{"action":"actual-window","file":"interface.png","height":985,"width":1540}
+{"action":"actual-window","file":"interface-review.png","height":985,"width":1540}
+{"action":"interface-review","changed":"dout[15:0] -> dout[16:0]","status":"接口已变化或无法核验；转到 I04 变更影响，禁止热复测。","unchanged":"6a14a5fe0f6601ac27d2500b7a3ce909f2ccc720f20dc1196d49527e4109d4f9"}
+{"action":"actual-window","file":"editor-before.png","height":780,"width":960}
+{"action":"actual-window","file":"editor-pending.png","height":780,"width":960}
+{"action":"actual-window","file":"editor-saved.png","height":780,"width":960}
+{"action":"editor-repair","after":"33c28bfd613ca98ef24a1625229b71f913cb611006084b8a60e7df29049142ee","before":"9bf0e5c4c52348bfb1a75926b6fc2ebcf9bcbfda86e3b5d71cc1355201f157c3","file":"/tmp/qt_temp-rKcXWW/A/increment.sv","line":7,"save":"Ctrl+S","status":"已保存 · increment.sv"}
+{"action":"stable-save","index":0,"input":"33c28bfd613ca98ef24a1625229b71f913cb611006084b8a60e7df29049142ee","ns":532204524,"status":"稳定保存已核对，允许使用当前磁盘复测；编译复用由 E02 实际判定；原失败资格 LIMITED，仅诊断复测，不提高签核资格。"}
+{"action":"actual-window","file":"fixed-before-retest.png","height":985,"width":1540}
+{"action":"actual-window","file":"no-hot-comparison.png","height":985,"width":1540}

@@ -1,0 +1,8 @@
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"visible-file-menu-without-project","actions":["打开工程…","从 DUT 新建工程…","审阅回写…","核验证据包","审计外部日志"],"actual-verify-entry":true}
+{"action":"actual-window","file":"file-menu-without-project.png","height":181,"width":254}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"empty.png","height":620,"width":810}
+{"action":"compact-window","close-x":769,"close-y":592,"height":620,"left":0,"platform":"offscreen","screen-height":560,"screen-width":800,"stage":"empty","top":0,"width":810}
+GP01 UI line 16: bounds.size() == QSize(800,560) && bounds.contains(frame)

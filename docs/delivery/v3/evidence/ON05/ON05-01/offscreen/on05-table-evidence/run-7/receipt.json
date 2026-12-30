@@ -1,0 +1,25 @@
+{
+  "exit_code": 0,
+  "finished_ms": 1798632451978,
+  "ir_sha256": "fa9dfd1645a2e88d1ef8956a125f7dbbd80b702c442175c56f2f16c31a75dc78",
+  "nonce": "c665482d-229b-487b-9b8e-5b4d8cbf23dd",
+  "parent_id": "table-1798632418958-35508037867eeaa16473e8253c85632a948c08e25a7ce2f73e296ac365d45dc8",
+  "project_key": "ee61b39fa624a420f6ce22efa7809abededc1d81cbf0b1025480add42696750b",
+  "result_sha256": "99c1fc4c0cfb3ee48ffa9eecdbc4fcdd78c71b85f6a0f1d3096c895c0221ef9b",
+  "retest": {
+    "base_ir_sha256": "b7e9d17159657021c15011d27709d8395d55423d37b159b6ed034223db40cc1a",
+    "changes": [
+      {
+        "from": "d791413181601aeb9ef2db0f00fc297a1150c2090913f6d153e4105f590027ea",
+        "kind": "rtl",
+        "path": "/tmp/qt_temp-CsKtgT/f2/rtl/sat_add13.sv",
+        "to": "758d66668550b9d1b56cbc07658164c050ced3f7bae7473b6c606c4c20325af6"
+      }
+    ],
+    "mode": "current",
+    "reason": "implementation_changed",
+    "seed": "1"
+  },
+  "schema": "svut.studio.table.v1",
+  "table_sha256": "6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"
+}

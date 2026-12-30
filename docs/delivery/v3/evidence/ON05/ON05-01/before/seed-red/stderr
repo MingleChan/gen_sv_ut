@@ -1,0 +1,5 @@
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0
+persistent table records after dialog close 1
+ON04 receipt line 146: initial.parentId.isEmpty()&&initial.seed=="1"

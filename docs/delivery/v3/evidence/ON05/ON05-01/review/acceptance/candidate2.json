@@ -1,0 +1,682 @@
+{
+  "subject": "fd336376c196a15f5702afd78b4ba431f450d682",
+  "selected": 68,
+  "totals": {
+    "NOT_RUN": 128,
+    "PASS": 68
+  },
+  "xcb_exits": {
+    "gp01_verify_ui": 0,
+    "gp02_audit_ui": 0,
+    "on05_f4_ui": 0,
+    "on05_table_ui": 0
+  },
+  "offscreen": {
+    "F2": {
+      "runs": 14,
+      "first": "首错 · 事务 2 · 拍 3 · result · DIFF · 期望 4095，实测 -4096",
+      "second": "事务 3 · 拍 4 · result · DIFF · 期望 -4096，实测 4095",
+      "relations": [
+        "different-project",
+        "not-failed",
+        "changed-exact",
+        "same-run",
+        "wrong-difference",
+        "wrong-base"
+      ],
+      "timing": {
+        "save": {
+          "warm": 143963804,
+          "ns": [
+            151673960,
+            122347404,
+            134485429,
+            243217181,
+            123319778,
+            114836194,
+            162168904,
+            168363706,
+            139343527,
+            143215427
+          ],
+          "median_ns": 141279477.0,
+          "max_ns": 243217181
+        },
+        "refresh": {
+          "warm": 202688048,
+          "ns": [
+            149330584,
+            162391428,
+            214861432,
+            170847132,
+            149412463,
+            160883928,
+            228917362,
+            146955114,
+            190647252,
+            193908185
+          ],
+          "median_ns": 166619280.0,
+          "max_ns": 228917362
+        }
+      }
+    },
+    "F4": {
+      "runs": 21,
+      "states": {
+        "FAIL": 6,
+        "STOPPED": 1,
+        "UNCHECKED": 13,
+        "TIMEOUT": 1
+      },
+      "totals": {
+        "events": 3803,
+        "vcd": 16,
+        "wave_ticks": 1200,
+        "backed_events": 3200
+      },
+      "first": {
+        "A": "原始首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0026，实测 0x0027（原始值）  ·  tc_sanity  ·  seed 00041",
+        "B-large": "原始首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0028，实测 0x0029（原始值）  ·  tc_sanity  ·  seed 00041",
+        "B-none": "原始首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0028，实测 0x0029（原始值）  ·  tc_sanity  ·  seed 00057"
+      },
+      "timing": {
+        "save": {
+          "warm": 249918572,
+          "ns": [
+            238070743,
+            247597096,
+            248495110,
+            252996256,
+            232476478,
+            252889567,
+            273330987,
+            255387331,
+            240373409,
+            250302391
+          ],
+          "median_ns": 249398750.5,
+          "max_ns": 273330987
+        },
+        "refresh": {
+          "warm": 716291282,
+          "ns": [
+            543969245,
+            573319764,
+            561194418,
+            628105883,
+            566527942,
+            645412284,
+            624115333,
+            695751123,
+            602300928,
+            588764061
+          ],
+          "median_ns": 595532494.5,
+          "max_ns": 695751123
+        }
+      }
+    },
+    "GP01": {
+      "timing": {
+        "diagnostic": {
+          "export_ns": 1145883398,
+          "extract_ns": 44886808,
+          "receiver_ns": 141252246
+        },
+        "reproduction": {
+          "export_ns": 1909809965,
+          "extract_ns": 45908945,
+          "receiver_ns": 126394505
+        },
+        "full": {
+          "export_ns": 4073821711,
+          "extract_ns": 79342656,
+          "receiver_ns": 166998699
+        }
+      },
+      "cases": {
+        "diagnostic": [
+          "VERIFIED",
+          "BLOCKED"
+        ],
+        "reproduction": [
+          "VERIFIED",
+          "BLOCKED"
+        ],
+        "full": [
+          "VERIFIED",
+          "INPUTS_VERIFIED_TOOL_REQUIRED"
+        ],
+        "changed-byte": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "missing-attachment": [
+          "INCOMPLETE",
+          "BLOCKED"
+        ],
+        "missing-manifest": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "extra-command": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "diagnostic-replay-claim": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "malformed-blockers": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "no-blockers": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "no-replay": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "no-replay-qualification": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "non-contained-full-replay-claim": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "reproduction-replay-claim": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "self-contained-with-blockers": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "wrong-native-replay-directory": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "full-from-results": [
+          "VERIFIED",
+          "INPUTS_VERIFIED_TOOL_REQUIRED"
+        ]
+      },
+      "comparisons": 17,
+      "clock_rises": 50,
+      "compact_xcb": false
+    },
+    "GP02": {
+      "cases": {
+        "legacy": [
+          "UNCHECKED",
+          "SUCCESS",
+          "COMPLETE",
+          false,
+          null,
+          "declared field checks complete"
+        ],
+        "missed": [
+          "UNCHECKED",
+          "SUCCESS",
+          "INCOMPLETE",
+          false,
+          null,
+          "missing checks"
+        ],
+        "sim_all_group": [
+          "UNCHECKED",
+          "SUCCESS",
+          "UNVERIFIED",
+          false,
+          null,
+          "unattributed multi-testcase evidence"
+        ],
+        "changed": [
+          "UNCHECKED",
+          "SUCCESS",
+          "COMPLETE",
+          false,
+          null,
+          "declared field checks complete"
+        ],
+        "literal": [
+          "UNCHECKED",
+          "SUCCESS",
+          "COMPLETE",
+          false,
+          null,
+          "declared field checks complete"
+        ],
+        "quick": [
+          "SMOKE_PASS",
+          "SUCCESS",
+          "COMPLETE",
+          true,
+          null,
+          "declared field checks complete"
+        ],
+        "detached": [
+          "SMOKE_PASS",
+          "SUCCESS",
+          "COMPLETE",
+          true,
+          null,
+          "declared field checks complete"
+        ],
+        "manual": [
+          "SMOKE_PASS",
+          "SUCCESS",
+          "COMPLETE",
+          true,
+          null,
+          "declared field checks complete"
+        ],
+        "project": [
+          "SMOKE_PASS",
+          "SUCCESS",
+          "COMPLETE",
+          true,
+          null,
+          "declared field checks complete"
+        ],
+        "failure": [
+          "FAIL",
+          "SUCCESS",
+          "FAIL",
+          false,
+          "DIFF",
+          "simulation or check failure"
+        ],
+        "tail": [
+          "FAIL",
+          "SUCCESS",
+          "FAIL",
+          false,
+          "DIFF",
+          "simulation or check failure"
+        ],
+        "timeout": [
+          "TIMEOUT",
+          "TIMEOUT",
+          "FAIL",
+          false,
+          "FAIL",
+          "simulation or check failure"
+        ],
+        "truncated": [
+          "ERROR",
+          "SUCCESS",
+          "INVALID",
+          false,
+          "MARKER_TRUNCATED",
+          "invalid, duplicate or contradictory evidence"
+        ],
+        "mismatch": [
+          "ERROR",
+          "SUCCESS",
+          "INVALID",
+          false,
+          "PROVENANCE_DIGEST_MISMATCH",
+          "backend provenance log digest mismatch"
+        ],
+        "corrupt": [
+          "ERROR",
+          "SUCCESS",
+          "INVALID",
+          false,
+          "PROVENANCE_INVALID",
+          "malformed backend provenance sidecar"
+        ],
+        "forged": [
+          "ERROR",
+          "SUCCESS",
+          "INVALID",
+          false,
+          "PROVENANCE_FORGED",
+          "forged or unverified backend qualification claim"
+        ]
+      },
+      "comparisons": 16,
+      "exports": 32,
+      "project_files": 24
+    }
+  },
+  "xcb": {
+    "F2": {
+      "runs": 14,
+      "first": "首错 · 事务 2 · 拍 3 · result · DIFF · 期望 4095，实测 -4096",
+      "second": "事务 3 · 拍 4 · result · DIFF · 期望 -4096，实测 4095",
+      "relations": [
+        "different-project",
+        "not-failed",
+        "changed-exact",
+        "same-run",
+        "wrong-difference",
+        "wrong-base"
+      ],
+      "timing": {
+        "save": {
+          "warm": 146075095,
+          "ns": [
+            133084181,
+            139532142,
+            141624978,
+            180425258,
+            146122208,
+            134839814,
+            138594474,
+            143937471,
+            150541503,
+            136408250
+          ],
+          "median_ns": 140578560.0,
+          "max_ns": 180425258
+        },
+        "refresh": {
+          "warm": 195923167,
+          "ns": [
+            159550484,
+            174638728,
+            145593498,
+            150994097,
+            165383546,
+            174371523,
+            272665691,
+            159443334,
+            178260254,
+            156560421
+          ],
+          "median_ns": 162467015.0,
+          "max_ns": 272665691
+        }
+      }
+    },
+    "F4": {
+      "runs": 21,
+      "states": {
+        "FAIL": 6,
+        "STOPPED": 1,
+        "UNCHECKED": 13,
+        "TIMEOUT": 1
+      },
+      "totals": {
+        "events": 3803,
+        "vcd": 16,
+        "wave_ticks": 1200,
+        "backed_events": 3200
+      },
+      "first": {
+        "A": "原始首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0026，实测 0x0027（原始值）  ·  tc_sanity  ·  seed 00041",
+        "B-large": "原始首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0028，实测 0x0029（原始值）  ·  tc_sanity  ·  seed 00041",
+        "B-none": "原始首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0028，实测 0x0029（原始值）  ·  tc_sanity  ·  seed 00057"
+      },
+      "timing": {
+        "save": {
+          "warm": 273707088,
+          "ns": [
+            269530025,
+            276830104,
+            251255133,
+            327872286,
+            262264015,
+            336993602,
+            286287387,
+            261528719,
+            354888282,
+            253727794
+          ],
+          "median_ns": 273180064.5,
+          "max_ns": 354888282
+        },
+        "refresh": {
+          "warm": 588573107,
+          "ns": [
+            564960409,
+            633591721,
+            928759465,
+            847548168,
+            1197139784,
+            1301298282,
+            846098487,
+            1012285267,
+            696430941,
+            687238771
+          ],
+          "median_ns": 846823327.5,
+          "max_ns": 1301298282
+        }
+      }
+    },
+    "GP01": {
+      "timing": {
+        "diagnostic": {
+          "export_ns": 1351175884,
+          "extract_ns": 49435128,
+          "receiver_ns": 173314247
+        },
+        "reproduction": {
+          "export_ns": 2156309119,
+          "extract_ns": 83356246,
+          "receiver_ns": 156707842
+        },
+        "full": {
+          "export_ns": 4496176050,
+          "extract_ns": 51876820,
+          "receiver_ns": 196688117
+        }
+      },
+      "cases": {
+        "diagnostic": [
+          "VERIFIED",
+          "BLOCKED"
+        ],
+        "reproduction": [
+          "VERIFIED",
+          "BLOCKED"
+        ],
+        "full": [
+          "VERIFIED",
+          "INPUTS_VERIFIED_TOOL_REQUIRED"
+        ],
+        "changed-byte": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "missing-attachment": [
+          "INCOMPLETE",
+          "BLOCKED"
+        ],
+        "missing-manifest": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "extra-command": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "diagnostic-replay-claim": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "malformed-blockers": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "no-blockers": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "no-replay": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "no-replay-qualification": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "non-contained-full-replay-claim": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "reproduction-replay-claim": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "self-contained-with-blockers": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "wrong-native-replay-directory": [
+          "INVALID",
+          "BLOCKED"
+        ],
+        "full-from-results": [
+          "VERIFIED",
+          "INPUTS_VERIFIED_TOOL_REQUIRED"
+        ]
+      },
+      "comparisons": 17,
+      "clock_rises": 50,
+      "compact_xcb": false
+    },
+    "GP02": {
+      "cases": {
+        "legacy": [
+          "UNCHECKED",
+          "SUCCESS",
+          "COMPLETE",
+          false,
+          null,
+          "declared field checks complete"
+        ],
+        "missed": [
+          "UNCHECKED",
+          "SUCCESS",
+          "INCOMPLETE",
+          false,
+          null,
+          "missing checks"
+        ],
+        "sim_all_group": [
+          "UNCHECKED",
+          "SUCCESS",
+          "UNVERIFIED",
+          false,
+          null,
+          "unattributed multi-testcase evidence"
+        ],
+        "changed": [
+          "UNCHECKED",
+          "SUCCESS",
+          "COMPLETE",
+          false,
+          null,
+          "declared field checks complete"
+        ],
+        "literal": [
+          "UNCHECKED",
+          "SUCCESS",
+          "COMPLETE",
+          false,
+          null,
+          "declared field checks complete"
+        ],
+        "quick": [
+          "SMOKE_PASS",
+          "SUCCESS",
+          "COMPLETE",
+          true,
+          null,
+          "declared field checks complete"
+        ],
+        "detached": [
+          "SMOKE_PASS",
+          "SUCCESS",
+          "COMPLETE",
+          true,
+          null,
+          "declared field checks complete"
+        ],
+        "manual": [
+          "SMOKE_PASS",
+          "SUCCESS",
+          "COMPLETE",
+          true,
+          null,
+          "declared field checks complete"
+        ],
+        "project": [
+          "SMOKE_PASS",
+          "SUCCESS",
+          "COMPLETE",
+          true,
+          null,
+          "declared field checks complete"
+        ],
+        "failure": [
+          "FAIL",
+          "SUCCESS",
+          "FAIL",
+          false,
+          "DIFF",
+          "simulation or check failure"
+        ],
+        "tail": [
+          "FAIL",
+          "SUCCESS",
+          "FAIL",
+          false,
+          "DIFF",
+          "simulation or check failure"
+        ],
+        "timeout": [
+          "TIMEOUT",
+          "TIMEOUT",
+          "FAIL",
+          false,
+          "FAIL",
+          "simulation or check failure"
+        ],
+        "truncated": [
+          "ERROR",
+          "SUCCESS",
+          "INVALID",
+          false,
+          "MARKER_TRUNCATED",
+          "invalid, duplicate or contradictory evidence"
+        ],
+        "mismatch": [
+          "ERROR",
+          "SUCCESS",
+          "INVALID",
+          false,
+          "PROVENANCE_DIGEST_MISMATCH",
+          "backend provenance log digest mismatch"
+        ],
+        "corrupt": [
+          "ERROR",
+          "SUCCESS",
+          "INVALID",
+          false,
+          "PROVENANCE_INVALID",
+          "malformed backend provenance sidecar"
+        ],
+        "forged": [
+          "ERROR",
+          "SUCCESS",
+          "INVALID",
+          false,
+          "PROVENANCE_FORGED",
+          "forged or unverified backend qualification claim"
+        ]
+      },
+      "comparisons": 16,
+      "exports": 32,
+      "project_files": 24
+    }
+  }
+}

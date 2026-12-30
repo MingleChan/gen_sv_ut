@@ -1,0 +1,82 @@
+[
+  {
+    "model": "alu-pipeline",
+    "variant": "normal",
+    "status": "smoke_pass",
+    "formal_signoff": false,
+    "log": "6a71434aa6af67df02de34a920682551805ea0768d0a8f7d32132e8ba4899a9d",
+    "vcd": "d68a8e677072ccfc79fc4efa8295a7c534f91d7b7b815e1ccd924b09ff26afa7"
+  },
+  {
+    "model": "alu-pipeline",
+    "variant": "fault",
+    "status": "fault_reproduced",
+    "formal_signoff": false,
+    "log": "2e623ed260469c5a2d88823889e18fe0d97b44b20894d4bddf1af9e89c58c11d",
+    "vcd": "75aa1989110316d79d45736ddb477b66dc4f8c66af2fdb78bb618a0f580162f4"
+  },
+  {
+    "model": "rv-fifo",
+    "variant": "normal",
+    "status": "smoke_pass",
+    "formal_signoff": false,
+    "log": "4ee1c05227e10906c0833866dfd78da3bd660f63bfe327848a6535d9f31ec48d",
+    "vcd": "e9c1ac3cf7614f66ddc2f8ae138ae4ced2c3862c74c103de173946be93daea81"
+  },
+  {
+    "model": "rv-fifo",
+    "variant": "fault",
+    "status": "fault_reproduced",
+    "formal_signoff": false,
+    "log": "1f9f176ac8708fc96a048a24b2a619599c6eef15a3fd8efeb5d12cba9ffcaec6",
+    "vcd": "79575be823e9aa8bbd417dd016063801e6e08ab8bd9abf37175de9c1d00ddfd6"
+  },
+  {
+    "model": "csr-datapath",
+    "variant": "normal",
+    "status": "smoke_pass",
+    "formal_signoff": false,
+    "log": "fa70ffafa64db4389a066011fe73737bc3ff85d30f30dc6831c9d18aa4136f6c",
+    "vcd": "1310dc434f5a6161e1890947ae6098b58e84c2a048e65993dad215c0faa36c27"
+  },
+  {
+    "model": "csr-datapath",
+    "variant": "fault",
+    "status": "fault_reproduced",
+    "formal_signoff": false,
+    "log": "3f3e866060a3757da43c0e00b861fc5bbcffe51b658b549661a50997710204c6",
+    "vcd": "12b1ca2667e76f3355e243612d48895295398a2ca232efca60dd1eb7e08a7c89"
+  },
+  {
+    "model": "round-robin-arbiter",
+    "variant": "normal",
+    "status": "smoke_pass",
+    "formal_signoff": false,
+    "log": "da2d4f729f477c4a13f4c1a44a29e7fd73a8955d273d94729991fc6ef9d5a37e",
+    "vcd": "dea79ee29e9d59e5d1329a698713430a4436a31a36be68c3367013088a6941e7"
+  },
+  {
+    "model": "round-robin-arbiter",
+    "variant": "fault",
+    "status": "fault_reproduced",
+    "formal_signoff": false,
+    "log": "bcdc0e83e5f8ee979d264d4be927a96168d083ed51d72ca6fe1f00c32902f85e",
+    "vcd": "8dba435223ae6d83c8be5469da1574cf09a24eb7a87a5b11c6d95ebfd828bea6"
+  },
+  {
+    "model": "external-sram",
+    "variant": "normal",
+    "status": "smoke_pass",
+    "formal_signoff": false,
+    "log": "6670649ee69406f15b5678f87f9540990510d8ca7e6d789ecbf9634f19e3d915",
+    "vcd": "063dd4b8d7ffdf23a81451a83858ba05e32600c379de7d3773dd31254125bb78"
+  },
+  {
+    "model": "external-sram",
+    "variant": "fault",
+    "status": "fault_reproduced",
+    "formal_signoff": false,
+    "log": "9eb2a846a2cd45743139acb1853d2d81b25f288d28352d49ca29a5848113dc4c",
+    "vcd": "3541dd062916b65ef88c98c52b33a983cc53d07bfe55a54f6d39212fbf11d745"
+  }
+]

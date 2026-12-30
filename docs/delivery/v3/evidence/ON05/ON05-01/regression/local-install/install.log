@@ -1,0 +1,6 @@
+-- Install configuration: "Release"
+-- Installing: /workspace/qa/wave4/install-candidate5/apps/bin/svut
+-- Installing: /workspace/qa/wave4/install-candidate5/apps/licenses/PicoSHA2-LICENSE.txt
+-- Installing: /workspace/qa/wave4/install-candidate5/apps/licenses/JSON-LICENSE.txt
+-- Installing: /workspace/qa/wave4/install-candidate5/apps/bin/svut-studio
+-- Set non-toolchain portion of runtime path of "/workspace/qa/wave4/install-candidate5/apps/bin/svut-studio" to ""

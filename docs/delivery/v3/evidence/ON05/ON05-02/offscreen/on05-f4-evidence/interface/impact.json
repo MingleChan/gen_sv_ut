@@ -1,0 +1,63 @@
+{
+  "changes": [
+    {
+      "change": "modified",
+      "kind": "port",
+      "name": "dout",
+      "new": {
+        "direction": "output",
+        "packed": "[16:0]",
+        "signed": false,
+        "type": "logic",
+        "unpacked": "",
+        "width": 17
+      },
+      "old": {
+        "direction": "output",
+        "packed": "[15:0]",
+        "signed": false,
+        "type": "logic",
+        "unpacked": "",
+        "width": 16
+      },
+      "reasons": [
+        "packed",
+        "width"
+      ],
+      "references": [
+        {
+          "category": "assertion",
+          "column": 21,
+          "file": "tb/sva/dut_sva.sv",
+          "line": 24,
+          "role": "read",
+          "side": "old",
+          "symbol": "dout"
+        },
+        {
+          "category": "assertion",
+          "column": 21,
+          "file": "tb/sva/dut_sva.sv",
+          "line": 24,
+          "role": "read",
+          "side": "new",
+          "symbol": "dout"
+        }
+      ]
+    }
+  ],
+  "interface_changed": true,
+  "new_module": "increment",
+  "old_module": "increment",
+  "schema": "svut.impact.v1",
+  "scope": "current_project_read_only",
+  "unconfigured": [
+    {
+      "missing": [
+        "expected_value",
+        "check_enable"
+      ],
+      "name": "dout"
+    }
+  ]
+}

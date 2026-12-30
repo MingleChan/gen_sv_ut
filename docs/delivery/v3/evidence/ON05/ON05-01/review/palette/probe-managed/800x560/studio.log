@@ -1,0 +1,59 @@
+dbus-daemon[270043]: [session uid=1000 pid=270043 pidfd=5] Activating service name='org.a11y.Bus' requested by ':1.0' (uid=1000 pid=270046 comm="xfwm4 --compositor=off --vblank=off --sm-client-di" label="kernel")
+dbus-daemon[270043]: [session uid=1000 pid=270043 pidfd=5] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[270063]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1000 pid=270046 comm="xfwm4 --compositor=off --vblank=off --sm-client-di" label="kernel")
+dbus-daemon[270043]: [session uid=1000 pid=270043 pidfd=5] Activating service name='org.xfce.Xfconf' requested by ':1.2' (uid=1000 pid=270046 comm="xfwm4 --compositor=off --vblank=off --sm-client-di" label="kernel")
+dbus-daemon[270063]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+dbus-daemon[270043]: [session uid=1000 pid=270043 pidfd=5] Successfully activated service 'org.xfce.Xfconf'
+_NET_SUPPORTING_WM_CHECK(WINDOW): window id # 0x200032
+{"dpr":1,"logical-height":516,"logical-width":784,"phase":"physical-qt-profile","profile":"screen-light"}
+{"focus":"overviewPrimary","phase":"compact-escape","profile":"screen-light"}
+{"dpr":1,"height":516,"id":"screen-light-actual-failed-overview","phase":"actual-screenshot","width":784}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-light","readable":true,"stage":"end","visible-height":26,"width":26,"x":696,"y":454}
+{"dpr":1,"height":516,"id":"screen-light-129bit-tail-visible","phase":"actual-screenshot","width":784}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-light","readable":true,"stage":"settled","visible-height":26,"width":26,"x":696,"y":454}
+{"dpr":1,"height":516,"id":"screen-light-129bit-selected","phase":"actual-screenshot","width":784}
+{"actual":"0x10000000000000000000000000000002a","actual-line-tail-visible":true,"expected":"0x100000000000000000000000000000029","phase":"wide-first-error-keyboard","profile":"screen-light","raw-sha256":"6e165666e2b2e03d82e5133b5dac3482c38d5f1ac861c877a06e4a6d5290d947","run":"bb046a91-6251-487d-921f-2f523c336e5a","seed":"00042","selected-raw-copy":true,"width":129}
+{"dpr":1,"height":516,"id":"screen-light-complete-path-and-task","phase":"actual-screenshot","width":784}
+{"absolute-path-copy-matched":true,"focus-restored":true,"original-seed-copy-matched":true,"phase":"complete-path-keyboard","profile":"screen-light"}
+palette-geometry 0 "xcb" "overviewPrimary" "QMainWindow" false QRect(130,109 540x380) true true QRegion(0,0 512x40) QPoint(399,142) true true QRegion(0,0 512x276) QPoint(399,310) QRect(0,0 800x560)
+palette-geometry 11 "xcb" "commandPaletteInput" "commandPalette" true QRect(130,109 540x380) true true QRegion(0,0 512x40) QPoint(399,142) true true QRegion(0,0 512x276) QPoint(399,310) QRect(0,0 800x560)
+{"focus":"overviewPrimary","phase":"esc-return-context","profile":"screen-light","same-project":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"bb046a91-6251-487d-921f-2f523c336e5a"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"bb046a91-6251-487d-921f-2f523c336e5a"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"bb046a91-6251-487d-921f-2f523c336e5a","seed":"00042"}
+{"actual-focus":"start","phase":"keyboard-staged-current-retry","profile":"screen-light","zero-automatic-run":true}
+{"dpr":1,"height":516,"id":"screen-light-actual-keyboard-stop","phase":"actual-screenshot","width":784}
+{"actual-held-process-stopped":true,"archived-process":"stopped","original-log-preserved":true,"phase":"keyboard-stop","profile":"screen-light","zero-postcancel-dut-execution":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"bb046a91-6251-487d-921f-2f523c336e5a"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"bb046a91-6251-487d-921f-2f523c336e5a"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"bb046a91-6251-487d-921f-2f523c336e5a","seed":"00042"}
+{"dpr":1,"height":516,"id":"screen-light-actual-keyboard-retry","phase":"actual-screenshot","width":784}
+{"child":"7c3efe7d-8a07-443a-81cd-ca01b6a3ce03","nonformal":true,"parent":"bb046a91-6251-487d-921f-2f523c336e5a","phase":"keyboard-retry","physical-compare":true,"profile":"screen-light","raw-sha256":"6e165666e2b2e03d82e5133b5dac3482c38d5f1ac861c877a06e4a6d5290d947","same-seed":true}
+{"dpr":1,"logical-height":516,"logical-width":784,"phase":"physical-qt-profile","profile":"screen-dark"}
+{"focus":"overviewPrimary","phase":"compact-escape","profile":"screen-dark"}
+{"dpr":1,"height":516,"id":"screen-dark-actual-failed-overview","phase":"actual-screenshot","width":784}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-dark","readable":true,"stage":"end","visible-height":108,"width":26,"x":696,"y":372}
+{"dpr":1,"height":516,"id":"screen-dark-129bit-tail-visible","phase":"actual-screenshot","width":784}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-dark","readable":true,"stage":"settled","visible-height":108,"width":26,"x":696,"y":372}
+{"dpr":1,"height":516,"id":"screen-dark-129bit-selected","phase":"actual-screenshot","width":784}
+{"actual":"0x10000000000000000000000000000002a","actual-line-tail-visible":true,"expected":"0x100000000000000000000000000000029","phase":"wide-first-error-keyboard","profile":"screen-dark","raw-sha256":"6e165666e2b2e03d82e5133b5dac3482c38d5f1ac861c877a06e4a6d5290d947","run":"9fdaba59-2196-44ac-8612-959ab57d9385","seed":"00042","selected-raw-copy":true,"width":129}
+{"dpr":1,"height":516,"id":"screen-dark-complete-path-and-task","phase":"actual-screenshot","width":784}
+{"absolute-path-copy-matched":true,"focus-restored":true,"original-seed-copy-matched":true,"phase":"complete-path-keyboard","profile":"screen-dark"}
+palette-geometry 0 "xcb" "overviewPrimary" "QMainWindow" false QRect(130,109 540x380) true true QRegion(0,0 512x40) QPoint(399,142) true true QRegion(0,0 512x276) QPoint(399,310) QRect(0,0 800x560)
+palette-geometry 10 "xcb" "commandPaletteInput" "commandPalette" true QRect(130,109 540x380) true true QRegion(0,0 512x40) QPoint(399,142) true true QRegion(0,0 512x276) QPoint(399,310) QRect(0,0 800x560)
+{"focus":"overviewPrimary","phase":"esc-return-context","profile":"screen-dark","same-project":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"9fdaba59-2196-44ac-8612-959ab57d9385"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"9fdaba59-2196-44ac-8612-959ab57d9385"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"9fdaba59-2196-44ac-8612-959ab57d9385","seed":"00042"}
+{"actual-focus":"start","phase":"keyboard-staged-current-retry","profile":"screen-dark","zero-automatic-run":true}
+{"dpr":1,"height":516,"id":"screen-dark-actual-keyboard-stop","phase":"actual-screenshot","width":784}
+{"actual-held-process-stopped":true,"archived-process":"stopped","original-log-preserved":true,"phase":"keyboard-stop","profile":"screen-dark","zero-postcancel-dut-execution":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"9fdaba59-2196-44ac-8612-959ab57d9385"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"9fdaba59-2196-44ac-8612-959ab57d9385"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"9fdaba59-2196-44ac-8612-959ab57d9385","seed":"00042"}
+{"dpr":1,"height":516,"id":"screen-dark-actual-keyboard-retry","phase":"actual-screenshot","width":784}
+{"child":"a52089f3-2af8-4e3c-9c10-af4055fbeaad","nonformal":true,"parent":"9fdaba59-2196-44ac-8612-959ab57d9385","phase":"keyboard-retry","physical-compare":true,"profile":"screen-dark","raw-sha256":"6e165666e2b2e03d82e5133b5dac3482c38d5f1ac861c877a06e4a6d5290d947","same-seed":true}
+{"phase":"matrix-keyboard-complete","scope":"virtual Qt monitors and physical Icarus simulation; no native physical-monitor or commercial EDA qualification","theme-screen-combinations":2}
+
+(xfconfd:270074): xfconfd-WARNING **: 20:14:10.722: Name org.xfce.Xfconf lost on the message dbus, exiting.

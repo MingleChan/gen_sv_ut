@@ -1,0 +1,19 @@
+{
+  "host": {
+    "PASS": 91,
+    "SKIPPED": 2
+  },
+  "skipped": [
+    "formal_authority_provider_namespace",
+    "regress_policy_mapped_authority"
+  ],
+  "guest": {
+    "commit": "fd336376c196a15f5702afd78b4ba431f450d682",
+    "seconds": {
+      "formal_authority_provider_namespace": 13.9376,
+      "regress_policy_mapped_authority": 17.0077
+    },
+    "site_positive": "BLOCKED",
+    "commercial": "BLOCKED"
+  }
+}

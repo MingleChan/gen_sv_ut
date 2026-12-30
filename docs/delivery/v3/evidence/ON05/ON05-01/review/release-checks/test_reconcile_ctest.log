@@ -1,0 +1,11 @@
+test_all (__main__.Check.test_all) ... ok
+test_bad_evidence (__main__.Check.test_bad_evidence) ... ok
+test_empty (__main__.Check.test_empty) ... ok
+test_fail_skip_override_run (__main__.Check.test_fail_skip_override_run) ... ok
+test_missing_inventory_name (__main__.Check.test_missing_inventory_name) ... ok
+test_subset_missing (__main__.Check.test_subset_missing) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.009s
+
+OK

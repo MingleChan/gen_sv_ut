@@ -1,0 +1,6 @@
+ M native/gui/event_evidence.cpp
+ M native/gui/event_timeline.cpp
+ M native/gui/simulation.cpp
+ M native/tests/fixtures/on05/check.sv
+ M native/tests/on05_f4_ui.cpp
+?? native/tests/on05_f4_replay.hpp

@@ -1,0 +1,12 @@
+{"dpr":1,"logical-height":516,"logical-width":784,"phase":"physical-qt-profile","profile":"screen-light"}
+{"focus":"overviewPrimary","phase":"compact-escape","profile":"screen-light"}
+{"dpr":1,"height":516,"id":"screen-light-actual-failed-overview","phase":"actual-screenshot","width":784}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-light","readable":true,"stage":"end","visible-height":26,"width":26,"x":696,"y":454}
+{"dpr":1,"height":516,"id":"screen-light-129bit-tail-visible","phase":"actual-screenshot","width":784}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-light","readable":true,"stage":"settled","visible-height":26,"width":26,"x":696,"y":454}
+{"dpr":1,"height":516,"id":"screen-light-129bit-selected","phase":"actual-screenshot","width":784}
+{"actual":"0x10000000000000000000000000000002a","actual-line-tail-visible":true,"expected":"0x100000000000000000000000000000029","phase":"wide-first-error-keyboard","profile":"screen-light","raw-sha256":"8a2ccb23630237667408387a6e5fc2f0667aab951f567851161d5fbd876d0fc2","run":"5a20d65c-e91f-47bc-9337-2bf54c7e18b9","seed":"00042","selected-raw-copy":true,"width":129}
+{"dpr":1,"height":516,"id":"screen-light-complete-path-and-task","phase":"actual-screenshot","width":784}
+{"absolute-path-copy-matched":true,"focus-restored":true,"original-seed-copy-matched":true,"phase":"complete-path-keyboard","profile":"screen-light"}
+UX04 keyboard: palette did not focus its real input
+Aborted

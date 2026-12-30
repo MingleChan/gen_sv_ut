@@ -1,0 +1,19 @@
+"/workspace/build/cli/svut" uvs compile uvs -sv -top tb_top -timescale 1ns/1ps -filelist ../rtl/rtl.f -filelist ../tb/tb.f -logfile log/run-b0300003-0000-4000-8000-000000000000/comp.log
+UVS inputs unchanged, reusing uvsim
+[SVUT_CACHE_V1] {"decision":"HIT","decision_id":"59ec0ea1865894b12555f2ddc2fd6afa2009f40fc9b3e0327f61aa9dc1e1f5b6","first_change":null,"reason":"UNCHANGED_VERIFIED","schema":"svut.cache.marker.v1"}
+[SVUT_AUTHORITY] Independent site qualification unavailable; raw audit does not grant FULL.
+  DUT: increment | UVS 回归开始 (WAVE=0, COV=0, JOBS=1, TASKS=1)
+  判定策略: allow-smoke（逐任务原判与资格独立保留）
+[SVUT_RUN_V1] b0300003-0000-4000-8000-000000000000 START tc_smoke 0007
+./uvsim -logfile log/run-b0300003-0000-4000-8000-000000000000/sim_tc_smoke_0007.log +VERBOSITY=INFO  +TC=tc_smoke +SVUT_EVENT_RUN="$E03_RUN_ID" +SVUT_EVENT_TASK=tc_smoke_0007 +UT_BIN_FILE=log/run-b0300003-0000-4000-8000-000000000000/regress_tc_smoke_0007.bins +TXN_NUM=17 -fixed_seed 0007
+[SVUT_BACKEND_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1
+[SVUT_OBLIGATION_V1] CH=ADD BEAT=0 FIELD=dout REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0 UNREACHED=0 WAIVED=0 MASK=ffff REASON=-
+[SVUT_OBLIGATIONS_END_V1] COUNT=1
+[SVUT_BACKEND_END_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1
+[TB_TOP] SIMULATION PASS
+/tmp/on03-bound-smoke-vfuwbl1e/check.sv:23: $finish called at 1 (1s)
+[SVUT_REGRESS] tc_smoke_0007 executed; integrity verification pending
+[SVUT_RUN_V1] b0300003-0000-4000-8000-000000000000 END tc_smoke 0007 UNCHECKED
+  tc_smoke                 SEED=0007       : UNCHECKED
+  回归汇总: Total=1, PASS=0, SMOKE_PASS=0, UNCHECKED=1, FAIL=0, ERROR=0, TIMEOUT=0
+  报告路径: log/run-b0300003-0000-4000-8000-000000000000/regress_summary.log

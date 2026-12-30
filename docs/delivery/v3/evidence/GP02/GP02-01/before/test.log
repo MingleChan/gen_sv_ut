@@ -1,0 +1,5 @@
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"open-menu","menu":"fileMenu","visible-audit":false}
+{"action":"actual-window","file":"file-menu.png","height":108,"width":254}
+GP02 line 19: ux02_routes::menuHit(menu, action) && action->isEnabled()

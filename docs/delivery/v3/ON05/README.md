@@ -7,6 +7,10 @@
 3. 在同一时间轴打开 **微波形**。范围默认取首错前后各 32 拍，不跨复位 epoch，也不填补未采集的电平。按 Esc 或点 **返回摘要**，保留所选的运行和事件。数据量超过视图上限时，界面单列未显示条数。
 4. 选择下一步。**原样复现** 核对当时的输入，再将同一用例和原始 seed 带到运行页，需要显式启动。**当前重跑** 允许准备已复核的当前工程配置。已保存兼容的实现修复后，可在 **热复测** 核对父失败和变动范围，点击按当前实现执行。表格任务在首错对话框直接复测，规则见下文。
 
+如果失败任务在列表末尾，点 **定位未通过** 可以加载当前页以外的失败行。加载日志和调整分隔条时，程序会保持定位行可见。要查看附近任务，直接滚动列表或页面即可。手动滚动、更改选择或离开任务表后停止自动跟随，重新点击可继续定位。旧档中未核验的通过声明仍标为未校验。
+
+在旧版日志预览中，按 **End** 查看行末的完整实测值。历史摘要和证据晚于文本加载时，程序仍会将当前光标保持在视野内。想上下浏览时可以手动滚动，按方向键或 **Home**、**End** 恢复定位。按 **Ctrl+A** 和 **Ctrl+C** 可复制整段原文。
+
 ## 证据与资格
 
 - 主动作复用原有的首错路由、事件面板与选中模型。回归历史与首错使用同一个面板实例。详情视图只改变其显示区域，返回时不另造一份记录或再次启动。
@@ -37,3 +41,27 @@ python3 -B tools/v3_qa/check_wave4.py --published docs/delivery/v3/evidence
 ~~~
 
 第一条命令核对选中的 CTest 名称、注册清单、JUnit 和原件。第二条独立重复四条实际 GUI 路径。第三、四条离线重读记录，包括独立解析波形的核验。只读检查支持原始 VCD 与无损 gzip 存档。开发阶段的失败样本与最终候选分目录保留。
+
+安装 Pillow 后，可在仓库根目录复核归档完整性、负例摘录、CLI 跳过和独立虚拟机补测。即使重新生成归档摘要，漏掉取消记录、跨平台错用摘录、用裁切的旧图替换可读画面或将跳过改记为通过都应报错。
+
+~~~sh
+python3 -OB tools/v3_qa/check_wave4_release.py
+python3 -OB tools/v3_qa/test_wave4_release.py -v
+python3 -OB docs/delivery/v3/evidence/ON05/ON05-01/review/row-anchor/check.py
+python3 -OB docs/delivery/v3/evidence/ON05/ON05-01/review/tail/check.py docs/delivery/v3/evidence/ON05/ON05-01/before/33266c8/screens
+~~~
+
+本轮 [键盘和显示回归](../evidence/ON05/ON05-01/regression/keyboard/) 附全部 216 张窗口原图和对应的父子仿真日志。安装 Pillow 后，可在仓库根目录直接核对每张图的物理尺寸、键盘操作与检查结果。
+
+~~~sh
+python3 -IB - <<'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0, "tools/v3_qa")
+from check_ux04_results import verify_matrix
+root = Path("docs/delivery/v3/evidence/ON05/ON05-01/regression")
+if not __debug__ or verify_matrix(root / "keyboard") != 36:
+    raise SystemExit(1)
+print("36 个主题与屏幕组合已核验")
+PY
+~~~

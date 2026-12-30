@@ -1,0 +1,79 @@
+{"action":"created-f4-inputs-only","physical-tool":"Icarus","professional-tool-authority":false}
+{"action":"physical-f4-failure","case":"tc_sanity","expected":38,"log-sha256":"d7aaeb8c239083043ad0fe90990a1cc9fe1ecad598c46ca827dc7599e34bfc15","physical-actual":39,"run":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8","seed":"00041"}
+{"action":"actual-window","file":"physical-f4-failure.png","height":950,"width":1510}
+{"action":"visible-local-export","grade":"diagnostic","sha256":"1256a25586ca9c119332a8b05931e9c73a8ad2e1e073f274f342fb517498ee0e","since-result-ns":1002001087,"status":"诊断包已生成本地 ZIP · DIAGNOSTIC_ONLY · BLOCKED；原历史判定 FAIL 保持不变。未上传或执行。"}
+{"action":"actual-window","file":"export-diagnostic.png","height":950,"width":1510}
+{"action":"extract","elapsed-ns":62506625,"grade":"diagnostic"}
+{"action":"visible-local-export","grade":"reproduction","sha256":"760bee6706aa8e3cca2ddcc833d7a1208dff59e7558f92b87e7f7dcb187f9ed4","since-result-ns":2024055779,"status":"复现包已生成本地 ZIP · NEEDS_EXTERNAL · BLOCKED；原历史判定 FAIL 保持不变。未上传或执行。"}
+{"action":"actual-window","file":"export-reproduction.png","height":950,"width":1510}
+{"action":"extract","elapsed-ns":50749178,"grade":"reproduction"}
+{"action":"actual-window","file":"full-preview-before-explicit-authorization.png","height":950,"width":1510}
+{"action":"changed-authority-environment-rejects-prior-approval","new-approval-required":true,"status":"证据操作未完成：请检查原始归档、授权、依赖、私有信息和新文件路径。","zip-created":false}
+{"action":"actual-window","file":"full-stale-environment-approval-rejected.png","height":950,"width":1510}
+{"action":"grant-full-local-export-after-file-preview","files-reviewed":true}
+{"action":"visible-local-export","grade":"full","sha256":"b9f97b6491d0ff9686bb298f56d091fe485aaea9ead8e69b0ccbe01c793f6eac","since-result-ns":4375757982,"status":"完整工程包已生成本地 ZIP · SELF_CONTAINED_INPUTS · INPUTS_VERIFIED_TOOL_REQUIRED；原历史判定 FAIL 保持不变。未上传或执行。"}
+{"action":"actual-window","file":"export-full.png","height":950,"width":1510}
+{"action":"extract","elapsed-ns":45048010,"grade":"full"}
+{"action":"visible-file-menu-without-project","actions":["打开工程…","从 DUT 新建工程…","审阅回写…","核验证据包","审计外部日志"],"actual-verify-entry":true}
+{"action":"actual-window","file":"file-menu-without-project.png","height":181,"width":254}
+{"action":"receiver-visible-fields-match-cli","case":"diagnostic","directory-entries":4,"labels":{"dependencies":"复现条件 · Missing source/tool/config authorization or historical proof; no Studio-free exact replay claimed.","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"已核对 · VERIFIED","replay":"复现条件未满足 · BLOCKED\n诊断包仅供检查历史问题"},"picker-to-fields-ns":104183620,"unchanged-after-cli":true}
+{"action":"actual-window","file":"diagnostic-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"diagnostic-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"reproduction","directory-entries":7,"labels":{"dependencies":"复现条件 · Missing source/tool/config authorization or historical proof; no Studio-free exact replay claimed.","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"已核对 · VERIFIED","replay":"复现条件未满足 · BLOCKED\n工程或执行条件需外部补齐"},"picker-to-fields-ns":115436285,"unchanged-after-cli":true}
+{"action":"actual-window","file":"reproduction-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"reproduction-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"full","directory-entries":40,"labels":{"dependencies":"复现条件 · Review stock recipe, install matching local UVS/UVSIM and license, use a clean new directory and explicitly launch. No tool/credential included; no automatic execution.","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"已核对 · VERIFIED","replay":"输入已核对，仍需兼容工具与执行条件 · INPUTS_VERIFIED_TOOL_REQUIRED\n已验证自包含输入清单"},"picker-to-fields-ns":193255519,"unchanged-after-cli":true}
+{"action":"actual-window","file":"full-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"full-raw-json.png","height":620,"width":810}
+{"action":"actual-directory-picker-cancel","candidate-directory-unchanged":true,"existing-result-unchanged":true}
+{"action":"actual-window","file":"cancel-kept-previous-result.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"changed-byte","directory-entries":40,"labels":{"dependencies":"校验失败 · diagnostic/redacted-log.ndjson","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"无效 · INVALID","replay":"复现条件未满足 · BLOCKED"},"picker-to-fields-ns":192663861,"unchanged-after-cli":true}
+{"action":"actual-window","file":"changed-byte-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"changed-byte-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"missing-attachment","directory-entries":39,"labels":{"dependencies":"缺失文件 · project/tb/env/dut_rm.sv","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"缺少清单所列文件 · INCOMPLETE","replay":"复现条件未满足 · BLOCKED"},"picker-to-fields-ns":172034181,"unchanged-after-cli":true}
+{"action":"actual-window","file":"missing-attachment-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"missing-attachment-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"missing-manifest","directory-entries":39,"labels":{"dependencies":"缺少必要清单 manifest.json\n核验报告 · invalid, unsafe or unverifiable evidence inventory","identity":"未知 · 未取得可信历史清单","integrity":"无效 · INVALID","replay":"复现条件未满足 · BLOCKED"},"picker-to-fields-ns":118452164,"unchanged-after-cli":true}
+{"action":"actual-window","file":"missing-manifest-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"missing-manifest-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"extra-command","directory-entries":41,"labels":{"dependencies":"额外或不安全文件 · run-untrusted.sh","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"无效 · INVALID","replay":"复现条件未满足 · BLOCKED"},"picker-to-fields-ns":217481029,"unchanged-after-cli":true}
+{"action":"actual-window","file":"extra-command-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"extra-command-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"diagnostic-replay-claim","directory-entries":4,"labels":{"dependencies":"核验报告 · invalid, unsafe or unverifiable evidence inventory","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"无效 · INVALID","replay":"复现条件未满足 · BLOCKED"},"picker-to-fields-ns":130137911,"unchanged-after-cli":true}
+{"action":"actual-window","file":"diagnostic-replay-claim-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"diagnostic-replay-claim-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"malformed-blockers","directory-entries":40,"labels":{"dependencies":"核验报告 · invalid, unsafe or unverifiable evidence inventory","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"无效 · INVALID","replay":"复现条件未满足 · BLOCKED"},"picker-to-fields-ns":127764804,"unchanged-after-cli":true}
+{"action":"actual-window","file":"malformed-blockers-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"malformed-blockers-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"no-blockers","directory-entries":40,"labels":{"dependencies":"核验报告 · invalid, unsafe or unverifiable evidence inventory","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"无效 · INVALID","replay":"复现条件未满足 · BLOCKED"},"picker-to-fields-ns":101286442,"unchanged-after-cli":true}
+{"action":"actual-window","file":"no-blockers-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"no-blockers-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"no-replay","directory-entries":40,"labels":{"dependencies":"核验报告 · invalid, unsafe or unverifiable evidence inventory","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"无效 · INVALID","replay":"复现条件未满足 · BLOCKED"},"picker-to-fields-ns":114494859,"unchanged-after-cli":true}
+{"action":"actual-window","file":"no-replay-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"no-replay-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"no-replay-qualification","directory-entries":40,"labels":{"dependencies":"核验报告 · invalid, unsafe or unverifiable evidence inventory","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"无效 · INVALID","replay":"复现条件未满足 · BLOCKED"},"picker-to-fields-ns":116217468,"unchanged-after-cli":true}
+{"action":"actual-window","file":"no-replay-qualification-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"no-replay-qualification-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"non-contained-full-replay-claim","directory-entries":40,"labels":{"dependencies":"核验报告 · invalid, unsafe or unverifiable evidence inventory","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"无效 · INVALID","replay":"复现条件未满足 · BLOCKED"},"picker-to-fields-ns":118701378,"unchanged-after-cli":true}
+{"action":"actual-window","file":"non-contained-full-replay-claim-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"non-contained-full-replay-claim-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"reproduction-replay-claim","directory-entries":7,"labels":{"dependencies":"核验报告 · invalid, unsafe or unverifiable evidence inventory","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"无效 · INVALID","replay":"复现条件未满足 · BLOCKED"},"picker-to-fields-ns":113087239,"unchanged-after-cli":true}
+{"action":"actual-window","file":"reproduction-replay-claim-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"reproduction-replay-claim-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"self-contained-with-blockers","directory-entries":40,"labels":{"dependencies":"核验报告 · invalid, unsafe or unverifiable evidence inventory","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"无效 · INVALID","replay":"复现条件未满足 · BLOCKED"},"picker-to-fields-ns":122258504,"unchanged-after-cli":true}
+{"action":"actual-window","file":"self-contained-with-blockers-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"self-contained-with-blockers-raw-json.png","height":620,"width":810}
+{"action":"receiver-visible-fields-match-cli","case":"wrong-native-replay-directory","directory-entries":40,"labels":{"dependencies":"核验报告 · invalid, unsafe or unverifiable evidence inventory","identity":"4e2ee4c3-7ef2-4ab3-9b06-9d99c47419a8 · tc_sanity · 00041\n判定 FAIL · 执行 SUCCESS · 审计 FAIL · 资格 LIMITED · 原记录无正式通过","integrity":"无效 · INVALID","replay":"复现条件未满足 · BLOCKED"},"picker-to-fields-ns":133385239,"unchanged-after-cli":true}
+{"action":"actual-window","file":"wrong-native-replay-directory-verification.png","height":620,"width":810}
+{"action":"actual-window","file":"wrong-native-replay-directory-raw-json.png","height":620,"width":810}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"visible-file-menu-without-project","actions":["打开工程…","从 DUT 新建工程…","审阅回写…","核验证据包","审计外部日志"],"actual-verify-entry":true}
+{"action":"actual-window","file":"file-menu-without-project.png","height":181,"width":254}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"empty.png","height":620,"width":810}
+{"action":"compact-window","close-x":769,"close-y":592,"height":620,"left":0,"platform":"offscreen","screen-height":560,"screen-width":800,"stage":"empty","top":0,"width":810}
+GP01 UI line 16: bounds.size() == QSize(800,560) && bounds.contains(frame)
+
+GP01 UI line 68: finished && child.exitStatus()==QProcess::NormalExit && child.exitCode()==0
+Aborted

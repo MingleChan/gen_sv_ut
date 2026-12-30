@@ -1,0 +1,155 @@
+{
+  "old_cli": "4b55e3806ea6f84c938f48e492efccd4315b657b8877ef77c78089f7b13a341a",
+  "candidate_cli": "2029aad559f5a1d7047942b0dbb9a1e4f55331cb768e086d8cb1ed7c627b0345",
+  "receipts": {
+    "old-native-diagnostic": {
+      "archive_sha256": "405a2c7cffafef7797dd4e682f45d6efff212dc0e738bede6fd59bba06fca194",
+      "producer": "native_history",
+      "grade": "diagnostic",
+      "scope": "DIAGNOSTIC_ONLY",
+      "new_and_old_exit": 0,
+      "replay": "BLOCKED",
+      "seed": "00041",
+      "blockers": []
+    },
+    "old-native-reproduction": {
+      "archive_sha256": "75f4c24911d488970f53f07373741f55d1ca25b53b81198f9a65e86081490474",
+      "producer": "native_history",
+      "grade": "reproduction",
+      "scope": "NEEDS_EXTERNAL",
+      "new_and_old_exit": 0,
+      "replay": "BLOCKED",
+      "seed": "00041",
+      "blockers": []
+    },
+    "old-native-full": {
+      "archive_sha256": "55a484a9b9b1d53b5d0461bffff398f613026b74eee447ffe9dd95cde448eb9c",
+      "producer": "native_history",
+      "grade": "full",
+      "scope": "SELF_CONTAINED_INPUTS",
+      "new_and_old_exit": 0,
+      "replay": "INPUTS_VERIFIED_TOOL_REQUIRED",
+      "seed": "00041",
+      "blockers": []
+    },
+    "old-native-partial": {
+      "archive_sha256": "8c134fa750d59fafa60b469ff6f289e966d19966463e9909cdc10eadeae31479",
+      "producer": "native_history",
+      "grade": "full",
+      "scope": "NEEDS_EXTERNAL",
+      "new_and_old_exit": 0,
+      "replay": "BLOCKED",
+      "seed": "00041",
+      "blockers": [
+        "ORIGINAL_SOURCE_OR_TOOL_IDENTITY_UNVERIFIED",
+        "PORTABLE_DEPENDENCY_NOT_AUTHORIZED_OR_AVAILABLE"
+      ]
+    },
+    "old-scenario-diagnostic": {
+      "archive_sha256": "b0d1354eaccb0eb01de309abffcc823d5505c55464df8ed92219df67fb2b9dbf",
+      "producer": "scenario_receipt",
+      "grade": "diagnostic",
+      "scope": "DIAGNOSTIC_ONLY",
+      "new_and_old_exit": 0,
+      "replay": "BLOCKED",
+      "seed": "00042",
+      "blockers": []
+    },
+    "old-scenario-reproduction": {
+      "archive_sha256": "99e74b44a124b8345362b022f7327b953e8fe7bdc0390ceebc273f7e2a5fb2e6",
+      "producer": "scenario_receipt",
+      "grade": "reproduction",
+      "scope": "NEEDS_EXTERNAL",
+      "new_and_old_exit": 0,
+      "replay": "BLOCKED",
+      "seed": "00042",
+      "blockers": [
+        "ORIGINAL_SOURCE_OR_TOOL_IDENTITY_UNVERIFIED"
+      ]
+    },
+    "old-scenario-partial": {
+      "archive_sha256": "b9f3aaaee9717a50aa2387fc237597d2b595a13ddce4af1487b3a95894faba70",
+      "producer": "scenario_receipt",
+      "grade": "full",
+      "scope": "NEEDS_EXTERNAL",
+      "new_and_old_exit": 0,
+      "replay": "BLOCKED",
+      "seed": "00042",
+      "blockers": [
+        "ORIGINAL_SOURCE_OR_TOOL_IDENTITY_UNVERIFIED",
+        "PORTABLE_DEPENDENCY_NOT_AUTHORIZED_OR_AVAILABLE"
+      ]
+    },
+    "old-scenario-physical-full": {
+      "archive_sha256": "964a81eebcf3fcdfa32f74690cc926349a564c94580871948183cfcfd99e95e5",
+      "producer": "scenario_receipt",
+      "grade": "full",
+      "scope": "SELF_CONTAINED_INPUTS",
+      "new_and_old_exit": 0,
+      "replay": "INPUTS_VERIFIED_TOOL_REQUIRED",
+      "seed": "00042",
+      "blockers": []
+    },
+    "old-scenario-unmatched-tool-full": {
+      "archive_sha256": "63dc10700050fdfe6bf6a75df943de6d733977afa0d0ea41a8561bc62d6edce6",
+      "producer": "scenario_receipt",
+      "grade": "full",
+      "scope": "NEEDS_EXTERNAL",
+      "new_and_old_exit": 0,
+      "replay": "BLOCKED",
+      "seed": "00042",
+      "blockers": [
+        "ORIGINAL_SOURCE_OR_TOOL_IDENTITY_UNVERIFIED"
+      ]
+    },
+    "developer-scenario-full": {
+      "archive_sha256": "184969e4138f5c0cbd02fec21562c82adc0dc2e2aea2d0a2747e894d2572f348",
+      "producer": "scenario_receipt",
+      "grade": "full",
+      "scope": "SELF_CONTAINED_INPUTS",
+      "new_and_old_exit": 0,
+      "replay": "INPUTS_VERIFIED_TOOL_REQUIRED",
+      "seed": "00042",
+      "blockers": []
+    },
+    "developer-scenario-private-omitted": {
+      "archive_sha256": "9b2dc263eb3393f31ba06efd183a4a92b859d1935e88b64307d618485b1e4f6d",
+      "producer": "scenario_receipt",
+      "grade": "full",
+      "scope": "NEEDS_EXTERNAL",
+      "new_and_old_exit": 0,
+      "replay": "BLOCKED",
+      "seed": "00042",
+      "blockers": [
+        "PORTABLE_DEPENDENCY_NOT_AUTHORIZED_OR_AVAILABLE"
+      ]
+    },
+    "developer-scenario-macro-omitted": {
+      "archive_sha256": "5bb8f6a8aa1b6a49c3850ce329262b63951f163d9b8c5fff6c14014ef4121001",
+      "producer": "scenario_receipt",
+      "grade": "reproduction",
+      "scope": "NEEDS_EXTERNAL",
+      "new_and_old_exit": 0,
+      "replay": "BLOCKED",
+      "seed": "00042",
+      "blockers": [
+        "CANONICAL_CONFIGURATION_OR_SCENARIO_UNVERIFIED",
+        "PRIVATE_OR_UNSUPPORTED_MACRO_OR_PARAMETER"
+      ]
+    }
+  },
+  "relocated_first_error": {
+    "event": "COMPARE",
+    "field": "rsp_data",
+    "channel": "default",
+    "expected": "10100101",
+    "actual": "10100100",
+    "compare_mask": "11111111",
+    "result": "DIFF",
+    "tick": 13,
+    "input_seq": 12,
+    "task_id": "tc_bad_00042",
+    "width": 8,
+    "sim_time_fs": "145000000"
+  }
+}

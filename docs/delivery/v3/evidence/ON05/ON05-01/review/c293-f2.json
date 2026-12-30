@@ -1,0 +1,112 @@
+{
+  "editor": {
+    "action": "editor-repair",
+    "after": "3d427bb35ae789b948d84a85531c994a15af01b4b83982d870b02f0dac0e2150",
+    "before": "d791413181601aeb9ef2db0f00fc297a1150c2090913f6d153e4105f590027ea",
+    "file": "/workspace/build/results/on05/editor-xcb/tmp/qt_temp-cMrPWF/f2/rtl/sat_add13.sv",
+    "line": 25,
+    "save": "Ctrl+S",
+    "status": "已保存 · sat_add13.sv"
+  },
+  "records": 14,
+  "separate_physical_run_ids": 14,
+  "returned_to_original_parent": "table-1798620875870-2da7383f5917d15ad89de221b741f5e07c136a517f8df5f0e0781a12b64d371a",
+  "timeout-ns": 25738662535,
+  "outcomes": {
+    "parent": {
+      "audit": "FAIL",
+      "diffs": [
+        [
+          2,
+          3,
+          56000000,
+          4095,
+          -4096
+        ],
+        [
+          3,
+          4,
+          66000000,
+          -4096,
+          4095
+        ]
+      ]
+    },
+    "replay": {
+      "audit": "FAIL",
+      "diffs": [
+        [
+          2,
+          3,
+          56000000,
+          4095,
+          -4096
+        ],
+        [
+          3,
+          4,
+          66000000,
+          -4096,
+          4095
+        ]
+      ]
+    },
+    "timeout": {
+      "status": "TIMEOUT"
+    },
+    "warm": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-1": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-2": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-3": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-4": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-5": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-6": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-7": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-8": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-9": {
+      "audit": "COMPLETE",
+      "diffs": []
+    },
+    "run-10": {
+      "audit": "COMPLETE",
+      "diffs": []
+    }
+  },
+  "timings": {
+    "save": {
+      "max-ns": 777782890,
+      "median-ns": 278662705
+    },
+    "refresh": {
+      "max-ns": 1194886063,
+      "median-ns": 685039709
+    }
+  }
+}

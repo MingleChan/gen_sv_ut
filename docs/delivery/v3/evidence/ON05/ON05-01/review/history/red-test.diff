@@ -1,0 +1,35 @@
+diff --git a/native/tests/run_history_ui.cpp b/native/tests/run_history_ui.cpp
+index 64f2325..8cbd318 100644
+--- a/native/tests/run_history_ui.cpp
++++ b/native/tests/run_history_ui.cpp
+@@ -186,9 +186,27 @@ exit 91
+           label("runHistoryEvidenceStatus")->text().contains("错误点 2/3"));
+     CHECK(click(btn("runHistoryNextFailure")) && tasks->currentItem()->text(1)=="02101" &&
+           evidence->textCursor().blockNumber()==2 && !evidence->extraSelections().isEmpty());
+-    CHECK(QTest::qWaitFor([&]{
+-        return tasks->viewport()->visibleRegion().contains(tasks->visualItemRect(tasks->currentItem()).center());
+-    },1200));
++    // The first-issue action appears above the splitters after the log is
++    // classified. A row visible on the first event turn must stay reachable.
++    const auto rowVisible=[&] {
++        auto* item=tasks->currentItem();
++        if(!item||item->text(1)!="02101")return false;
++        const auto center=tasks->visualItemRect(item).center();
++        return tasks->viewport()->visibleRegion().contains(center) &&
++               tasks->itemAt(center)==item && ux02_routes::hit(tasks->viewport(),center);
++    };
++    auto* firstIssue=btn("on05HistoryFirst");
++    CHECK(firstIssue && QTest::qWaitFor([&]{return firstIssue->isVisible();},1200));
++    for(const int height:{780,740,780}){
++        w.resize(1320,height);
++        QTest::qWait(80); // Observe queued split restoration after the size change.
++        const auto visible=QTest::qWaitFor(rowVisible,1200);
++        qInfo()<<"history-selected-row"<<height<<tasks->visualItemRect(tasks->currentItem())
++               <<tasks->viewport()->visibleRegion()<<visible;
++        if(const auto shot=qEnvironmentVariable("SVUT_HISTORY_UI_SHOTS");!shot.isEmpty())
++            CHECK(w.grab().save(shot+QString("/history-selected-%1.png").arg(height)));
++        CHECK(visible && evidence->textCursor().blockNumber()==2 && !evidence->extraSelections().isEmpty());
++    }
+     CHECK(pick(records,1) && pick(records,0) && tasks->topLevelItemCount()==2000);
+     CHECK(click(btn("runHistoryMoreTasks")) && tasks->topLevelItemCount()==2001);
+     CHECK(pick(tasks,2000) && tasks->currentItem()->text(1)=="02101" &&

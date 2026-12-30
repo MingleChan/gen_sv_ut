@@ -1,0 +1,878 @@
+[
+  {
+    "case": "logical-800x560-scale1",
+    "requested": [
+      {
+        "name": "logical-800x560-scale1",
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 560,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 1
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "FAIL",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 560,
+            "width": 800,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 560,
+            "width": 800,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 120,
+          "grabWidth": 240,
+          "logicalDpi": 96,
+          "screen": "logical-800x560-scale1",
+          "screenDpr": 1,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 1
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    },
+    "failure": "actual Studio rc=-6"
+  },
+  {
+    "case": "logical-800x560-scale1.25",
+    "requested": [
+      {
+        "name": "logical-800x560-scale1.25",
+        "x": 0,
+        "y": 0,
+        "width": 1000,
+        "height": 700,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 1.25
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "FAIL",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 560,
+            "width": 800,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 560,
+            "width": 800,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 150,
+          "grabWidth": 300,
+          "logicalDpi": 96,
+          "screen": "logical-800x560-scale1.25",
+          "screenDpr": 1.25,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 1.25
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    },
+    "failure": "actual Studio rc=-6"
+  },
+  {
+    "case": "logical-800x560-scale1.5",
+    "requested": [
+      {
+        "name": "logical-800x560-scale1.5",
+        "x": 0,
+        "y": 0,
+        "width": 1200,
+        "height": 840,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 1.5
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "FAIL",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 560,
+            "width": 800,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 560,
+            "width": 800,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 180,
+          "grabWidth": 360,
+          "logicalDpi": 96,
+          "screen": "logical-800x560-scale1.5",
+          "screenDpr": 1.5,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 1.5
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    },
+    "failure": "actual Studio rc=-6"
+  },
+  {
+    "case": "logical-800x560-scale2",
+    "requested": [
+      {
+        "name": "logical-800x560-scale2",
+        "x": 0,
+        "y": 0,
+        "width": 1600,
+        "height": 1120,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 2
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "FAIL",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 560,
+            "width": 800,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 560,
+            "width": 800,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 240,
+          "grabWidth": 480,
+          "logicalDpi": 96,
+          "screen": "logical-800x560-scale2",
+          "screenDpr": 2,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 2
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    },
+    "failure": "actual Studio rc=-6"
+  },
+  {
+    "case": "logical-1280x760-scale1",
+    "requested": [
+      {
+        "name": "logical-1280x760-scale1",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 760,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 1
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "PASS",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 760,
+            "width": 1280,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 760,
+            "width": 1280,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 120,
+          "grabWidth": 240,
+          "logicalDpi": 96,
+          "screen": "logical-1280x760-scale1",
+          "screenDpr": 1,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 1
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    }
+  },
+  {
+    "case": "logical-1280x760-scale1.25",
+    "requested": [
+      {
+        "name": "logical-1280x760-scale1.25",
+        "x": 0,
+        "y": 0,
+        "width": 1600,
+        "height": 950,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 1.25
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "PASS",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 760,
+            "width": 1280,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 760,
+            "width": 1280,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 150,
+          "grabWidth": 300,
+          "logicalDpi": 96,
+          "screen": "logical-1280x760-scale1.25",
+          "screenDpr": 1.25,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 1.25
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    }
+  },
+  {
+    "case": "logical-1280x760-scale1.5",
+    "requested": [
+      {
+        "name": "logical-1280x760-scale1.5",
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1140,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 1.5
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "PASS",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 760,
+            "width": 1280,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 760,
+            "width": 1280,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 180,
+          "grabWidth": 360,
+          "logicalDpi": 96,
+          "screen": "logical-1280x760-scale1.5",
+          "screenDpr": 1.5,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 1.5
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    }
+  },
+  {
+    "case": "logical-1280x760-scale2",
+    "requested": [
+      {
+        "name": "logical-1280x760-scale2",
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1520,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 2
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "PASS",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 760,
+            "width": 1280,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 760,
+            "width": 1280,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 240,
+          "grabWidth": 480,
+          "logicalDpi": 96,
+          "screen": "logical-1280x760-scale2",
+          "screenDpr": 2,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 2
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    }
+  },
+  {
+    "case": "logical-1920x1080-scale1",
+    "requested": [
+      {
+        "name": "logical-1920x1080-scale1",
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 1
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "FAIL",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 1080,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 1080,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 120,
+          "grabWidth": 240,
+          "logicalDpi": 96,
+          "screen": "logical-1920x1080-scale1",
+          "screenDpr": 1,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 1
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    },
+    "failure": "actual Studio rc=-6"
+  },
+  {
+    "case": "logical-1920x1080-scale1.25",
+    "requested": [
+      {
+        "name": "logical-1920x1080-scale1.25",
+        "x": 0,
+        "y": 0,
+        "width": 2400,
+        "height": 1350,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 1.25
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "FAIL",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 1080,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 1080,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 150,
+          "grabWidth": 300,
+          "logicalDpi": 96,
+          "screen": "logical-1920x1080-scale1.25",
+          "screenDpr": 1.25,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 1.25
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    },
+    "failure": "actual Studio rc=-6"
+  },
+  {
+    "case": "logical-1920x1080-scale1.5",
+    "requested": [
+      {
+        "name": "logical-1920x1080-scale1.5",
+        "x": 0,
+        "y": 0,
+        "width": 2880,
+        "height": 1620,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 1.5
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "FAIL",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 1080,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 1080,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 180,
+          "grabWidth": 360,
+          "logicalDpi": 96,
+          "screen": "logical-1920x1080-scale1.5",
+          "screenDpr": 1.5,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 1.5
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    },
+    "failure": "actual Studio rc=-6"
+  },
+  {
+    "case": "logical-1920x1080-scale2",
+    "requested": [
+      {
+        "name": "logical-1920x1080-scale2",
+        "x": 0,
+        "y": 0,
+        "width": 3840,
+        "height": 2160,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 2
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "FAIL",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 1080,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 1080,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 240,
+          "grabWidth": 480,
+          "logicalDpi": 96,
+          "screen": "logical-1920x1080-scale2",
+          "screenDpr": 2,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 2
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    },
+    "failure": "actual Studio rc=-6"
+  },
+  {
+    "case": "physical-3840x2160-scale1",
+    "requested": [
+      {
+        "name": "physical-3840x2160-scale1",
+        "x": 0,
+        "y": 0,
+        "width": 3840,
+        "height": 2160,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 1
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "PASS",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 2160,
+            "width": 3840,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 2160,
+            "width": 3840,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 120,
+          "grabWidth": 240,
+          "logicalDpi": 96,
+          "screen": "physical-3840x2160-scale1",
+          "screenDpr": 1,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 1
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    }
+  },
+  {
+    "case": "physical-3840x2160-scale1.25",
+    "requested": [
+      {
+        "name": "physical-3840x2160-scale1.25",
+        "x": 0,
+        "y": 0,
+        "width": 3840,
+        "height": 2160,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 1.25
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "PASS",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 1728,
+            "width": 3072,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 1728,
+            "width": 3072,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 150,
+          "grabWidth": 300,
+          "logicalDpi": 96,
+          "screen": "physical-3840x2160-scale1.25",
+          "screenDpr": 1.25,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 1.25
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    }
+  },
+  {
+    "case": "physical-3840x2160-scale1.5",
+    "requested": [
+      {
+        "name": "physical-3840x2160-scale1.5",
+        "x": 0,
+        "y": 0,
+        "width": 3840,
+        "height": 2160,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 1.5
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "PASS",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 1440,
+            "width": 2560,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 1440,
+            "width": 2560,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 180,
+          "grabWidth": 360,
+          "logicalDpi": 96,
+          "screen": "physical-3840x2160-scale1.5",
+          "screenDpr": 1.5,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 1.5
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    }
+  },
+  {
+    "case": "physical-3840x2160-scale2",
+    "requested": [
+      {
+        "name": "physical-3840x2160-scale2",
+        "x": 0,
+        "y": 0,
+        "width": 3840,
+        "height": 2160,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 2
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "FAIL",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 1080,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 1080,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 240,
+          "grabWidth": 480,
+          "logicalDpi": 96,
+          "screen": "physical-3840x2160-scale2",
+          "screenDpr": 2,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 2
+        }
+      ],
+      "mixed": false,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    },
+    "failure": "actual Studio rc=-6"
+  },
+  {
+    "case": "mixed-left100-right200",
+    "requested": [
+      {
+        "name": "left-100",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 760,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 1
+      },
+      {
+        "name": "right-200",
+        "x": 1280,
+        "y": 0,
+        "width": 3840,
+        "height": 2160,
+        "logicalDpi": 96,
+        "logicalBaseDpi": 96,
+        "dpr": 1.0,
+        "scale": 2
+      }
+    ],
+    "native_physical_monitors": false,
+    "probe": "PASS",
+    "studio": "PASS",
+    "measured": {
+      "matrix": [
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 760,
+            "width": 1280,
+            "x": 0,
+            "y": 0
+          },
+          "geometry": {
+            "height": 760,
+            "width": 1280,
+            "x": 0,
+            "y": 0
+          },
+          "grabHeight": 120,
+          "grabWidth": 240,
+          "logicalDpi": 96,
+          "screen": "left-100",
+          "screenDpr": 1,
+          "widgetHeight": 120,
+          "widgetWidth": 240,
+          "windowDpr": 1
+        },
+        {
+          "actualMouseClick": true,
+          "available": {
+            "height": 1080,
+            "width": 1920,
+            "x": 1280,
+            "y": 0
+          },
+          "geometry": {
+            "height": 1080,
+            "width": 1920,
+            "x": 1280,
+            "y": 0
+          },
+          "grabHeight": 120,
+          "grabWidth": 290,
+          "logicalDpi": 96,
+          "screen": "right-200",
+          "screenDpr": 2,
+          "widgetHeight": 60,
+          "widgetWidth": 145,
+          "windowDpr": 2
+        }
+      ],
+      "mixed": true,
+      "nativePhysicalMonitors": false,
+      "platform": "offscreen"
+    }
+  }
+]

@@ -1,0 +1,28 @@
+{"dpr":1,"logical-height":516,"logical-width":784,"phase":"physical-qt-profile","profile":"logical-800x560-scale1-light"}
+{"focus":"overviewPrimary","phase":"compact-escape","profile":"logical-800x560-scale1-light"}
+{"dpr":1,"height":516,"id":"logical-800x560-scale1-light-actual-failed-overview","phase":"actual-screenshot","width":784}
+{"height":17,"phase":"wide-first-error-tail","profile":"logical-800x560-scale1-light","readable":false,"stage":"end","visible-height":5,"width":26,"x":696,"y":475}
+UX04 final digits clipped "end" QRect(681,4 1x17) QRect(656,4 26x17) QRegion(0,0 684x5) QWidget(0x563c82b141c0, name="workspacePane")
+"qt_scrollarea_viewport" QRect(9,7 684x168) QRegion(0,0 684x5)
+"runHistoryEvidence" QRect(0,149 702x192) QRegion(0,0 702x12)
+"QWidget" QRect(0,0 702x341) QRegion(0,0 702x161)
+"qt_scrollarea_viewport" QRect(0,0 702x276) QRegion(0,0 702x161)
+"runHistoryProofScroll" QRect(0,220 712x276) QRegion(0,0 712x161)
+"historyTaskEvidence" QRect(0,0 712x496) QRegion(0,131 712x250)
+"qt_scrollarea_viewport" QRect(0,0 712x496) QRegion(0,131 712x250)
+"runHistoryTaskScroll" QRect(0,40 712x496) QRegion(0,131 712x250)
+"QWidget" QRect(0,0 712x536) QRegion(0,171 712x250)
+"qt_tabwidget_stackedwidget" QRect(0,34 712x536) QRegion(0,171 712x250)
+"runHistoryTabs" QRect(15,74 712x570) QRegion(0,205 712x250)
+"runCard" QRect(0,282 742x657) QRegion(0,279 742x250)
+"historyCards" QRect(0,245 742x939) QRegion(0,561 742x250)
+"QWidget" QRect(0,-806 742x1184) QRegion(0,806 742x250)
+"qt_scrollarea_viewport" QRect(0,0 742x250) QRegion(0,0 742x250)
+"historyContentScroll" QRect(0,43 752x250) QRegion(0,0 752x250)
+"runHistory" QRect(16,12 752x293) QRegion(0,0 752x293)
+"workspacePane" QRect(0,0 784x317) QRegion(0,0 784x317)
+"workspaceNavigationSplit" QRect(0,171 784x317) QRegion(0,0 784x317)
+"QWidget" QRect(0,0 784x516) QRegion(0,0 784x516)
+"QMainWindow" QRect(4,4 784x516) QRegion(0,0 784x516)
+{"dpr":1,"height":516,"id":"logical-800x560-scale1-light-red-clipped-suffix","phase":"actual-screenshot","width":784}
+UX04 keyboard line 244: readable

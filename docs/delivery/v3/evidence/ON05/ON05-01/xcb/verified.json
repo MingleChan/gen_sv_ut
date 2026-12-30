@@ -1,0 +1,237 @@
+{
+  "GP01": {
+    "comparisons": 17,
+    "timings": {
+      "diagnostic": {
+        "export_ns": 1032177631,
+        "extract_ns": 87149995,
+        "receiver_ns": 205095151
+      },
+      "reproduction": {
+        "export_ns": 1920067386,
+        "extract_ns": 64291872,
+        "receiver_ns": 155932480
+      },
+      "full": {
+        "export_ns": 4107843278,
+        "extract_ns": 52711610,
+        "receiver_ns": 196495662
+      }
+    },
+    "compact": {
+      "platform": "offscreen",
+      "states": 3,
+      "characters": 308
+    },
+    "compact-xcb": {
+      "platform": "xcb",
+      "states": 3,
+      "characters": 282
+    }
+  },
+  "GP02": {
+    "comparisons": 16,
+    "exports": 32,
+    "expected": {
+      "legacy": "UNCHECKED",
+      "quick": "SMOKE_PASS",
+      "detached": "SMOKE_PASS",
+      "manual": "SMOKE_PASS",
+      "failure": "FAIL",
+      "missed": "UNCHECKED",
+      "timeout": "TIMEOUT",
+      "truncated": "ERROR",
+      "mismatch": "ERROR",
+      "corrupt": "ERROR",
+      "forged": "ERROR",
+      "sim_all_group": "UNCHECKED",
+      "changed": "UNCHECKED",
+      "tail": "FAIL",
+      "literal": "UNCHECKED",
+      "project": "SMOKE_PASS"
+    }
+  },
+  "F4": {
+    "save": {
+      "median_ns": 252983133.5,
+      "max_ns": 274520195,
+      "values_ns": [
+        235994193,
+        250179294,
+        274520195,
+        255050460,
+        252422794,
+        253543473,
+        260794210,
+        247526433,
+        255171542,
+        245245976
+      ]
+    },
+    "refresh": {
+      "median_ns": 670112067.0,
+      "max_ns": 780388891,
+      "values_ns": [
+        743732340,
+        640850840,
+        675233760,
+        767698604,
+        629328744,
+        618668093,
+        664990374,
+        676339414,
+        780388891,
+        642711186
+      ]
+    }
+  },
+  "F2": {
+    "environment": {
+      "action": "environment",
+      "clock": 1,
+      "cpu": "x86_64",
+      "dpr": 1,
+      "monotonic": true,
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "platform": "xcb",
+      "qt": "6.8.2",
+      "window-height": 970,
+      "window-width": 1480
+    },
+    "measurements": {
+      "save-sense-ns": {
+        "raw": [
+          131321441,
+          148345689,
+          152014488,
+          133638720,
+          131470978,
+          118750806,
+          123473333,
+          124565443,
+          145270817,
+          126653564
+        ],
+        "median": 131396209.5,
+        "slowest": 152014488
+      },
+      "launch-refresh-ns": {
+        "raw": [
+          177405770,
+          160801215,
+          165867475,
+          186034902,
+          176567954,
+          170820349,
+          195867328,
+          182610193,
+          172615039,
+          167606340
+        ],
+        "median": 174591496.5,
+        "slowest": 195867328
+      }
+    },
+    "runs": [
+      {
+        "name": "parent",
+        "id": "table-1798633442488-a073e026cf436cb52991aa9d8137968ff1fae05c98b63d3177debf54dd1a3e4b",
+        "result": "FAIL",
+        "rtl_sha256": "d791413181601aeb9ef2db0f00fc297a1150c2090913f6d153e4105f590027ea",
+        "log_sha256": "31f423749e4517b8c349c1dc823a1fd7b02c9968a051e400f2e3d5cbed5d81a4"
+      },
+      {
+        "name": "replay",
+        "id": "table-1798633443983-587f8c873312e76bcd0776da5b908a43ccc1e6400fd888f3ebcd3816a5cc428e",
+        "result": "FAIL",
+        "rtl_sha256": "d791413181601aeb9ef2db0f00fc297a1150c2090913f6d153e4105f590027ea",
+        "log_sha256": "112f5d4c054882de4643eb72f436070bf0b5989190f4f9cae5f8fa2a10e954d5"
+      },
+      {
+        "name": "timeout",
+        "id": "table-1798633472081-bbd4a48cf2f91079fed0075d6f3487832d9066865e79083af198c0a361b6daeb",
+        "result": "TIMEOUT",
+        "rtl_sha256": "f2425d74f63baf8ee2664b1b3277bed00e37d232598025362c63f902831986d7",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "warm",
+        "id": "table-1798633472817-d65a3951ce4a2e555e3ce9872967b7afadf33496a0e9665d5e22d103daba76c2",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "3d427bb35ae789b948d84a85531c994a15af01b4b83982d870b02f0dac0e2150",
+        "log_sha256": "d7523937d2187ee3dc15b3d713f6c3ed00151f713dc3b3257930456b2391ede8"
+      },
+      {
+        "name": "run-1",
+        "id": "table-1798633473242-c2b4ae70aa1278d66960cad7a5496721cdb38d72db146d5e88ef4a3e99f637fd",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "7451769a32da8f8c7404d53f1534cd888ebc8af4c0bcc1ab2f1418779ee4d741",
+        "log_sha256": "dd893fc8817d0a43a064b0e086cef9beb0f8fe9f0561c240ede7dc08911f729a"
+      },
+      {
+        "name": "run-2",
+        "id": "table-1798633473686-0d32dd1c2313193fa76d4cbc069bb48f82259e719ecd14663728128ac9405ba1",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "2529ff32dfb1cb5dfcd4b2e4e92eee996d183a32e736a05f408b976422856b77",
+        "log_sha256": "3b067481dbb1baa15feab524bffe510cfad8124a9c48045b6d3a494e414ea932"
+      },
+      {
+        "name": "run-3",
+        "id": "table-1798633474132-6a8c5ab405df2d220232d21fae68d4e1d47255a5f099366b4e5185da3fc82d73",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "b014e4788f7b1d2d67ada004c08d6f9466d9b15b4b230c179936660e7d295a88",
+        "log_sha256": "843f6ca8c86fc22450da8e4e0274ec0195a1678b4b2a691ac44c8eabd9c8f087"
+      },
+      {
+        "name": "run-4",
+        "id": "table-1798633474579-dec86af5138c9d291175d632943ba3ccc338e25897c0a381f1ed6e80fca9111d",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "1cba89b657d2d95c1b4e8892700fbfdb38d018e37685dcc4117eb847afbb89a5",
+        "log_sha256": "cd3f229bfbdd1efbe00111437ebd77c386580feaaa31ef753b9f48abcfc9b754"
+      },
+      {
+        "name": "run-5",
+        "id": "table-1798633475027-940b5079f1167c4f4c0f366194e843d4403aa3d290ce1eef40deaed9d08bf51c",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "e1eb01ab63afd523a59ace9ec58c2db79cce49ee33f2988ff3b3e721f9d65446",
+        "log_sha256": "9f84a0765058664ffe2964379659d9c0c640f5ff89ac207a336fc46909625183"
+      },
+      {
+        "name": "run-6",
+        "id": "table-1798633475437-64b5faefcbdf8268b3398625b51b8d3ec446fa4bca4d49f43b550b139612ad33",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "7b71031ef52d6f9e09b691f43f921b4e6db273d20d26632be4f01a32da648696",
+        "log_sha256": "13c9fa10674d431c7fe65fdf124ab34d6fb5b2bfe1bfd0f23814dd02a387cc04"
+      },
+      {
+        "name": "run-7",
+        "id": "table-1798633475887-705ed0b0739a52cf6370ea0a5a482802fac216a31b5c55d46c87d445bc5b2c2e",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "758d66668550b9d1b56cbc07658164c050ced3f7bae7473b6c606c4c20325af6",
+        "log_sha256": "2e6d4e51ebf77a6bdbb652a4389c3ddf4e0f994a6977651284cdbf890cb674b5"
+      },
+      {
+        "name": "run-8",
+        "id": "table-1798633476326-e2c623a456899b9b15d50888de58aa0e9f65c2a66e94eaaccb6fead0d45850a3",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "cc252b98d270e52f9d1e64a95fa43380fc9afd5897a2cecbc18137c1874e0ef2",
+        "log_sha256": "541b3c0df278af0bf765a33255faaadbc417136b18a0f5acc12a909064764a81"
+      },
+      {
+        "name": "run-9",
+        "id": "table-1798633476768-ac5f0a13c709dfa1bffc6f4f47852fa1c133fcc0d16773783bb4adde7797b35a",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "44fd5ca31c741ab0f48c11d011e68365182867dce02ba064add8d118e08424b3",
+        "log_sha256": "5070c7fd30fecf3592ea6829cb17d93f4367eabd33ea5cf72ab028ee0640df75"
+      },
+      {
+        "name": "run-10",
+        "id": "table-1798633477209-51814a67ef88afa7d83ab78965ec28f4b4ac9edb083834bec8c8445a694c04aa",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "fbf6dbfb0782ea086e146646b2a9152a6828627971f29b8833aeefcc37dd9c1f",
+        "log_sha256": "897696263fe2d8968fd157f7ab0b960b9a8391edb0e81b7c7a5be83ca3ee556e"
+      }
+    ]
+  },
+  "F4-physical": "ON05 F4: 21 unique runs, 3803 E03 events (3800 complete-run + 3 before cancel), 16 Icarus VCDs (1200 sampled ticks, three oversized), three B-none runs with events only, watchdog FAIL/TIMEOUT, cancel STOPPED/INVALID/CANCELLED. LIMITED only."
+}

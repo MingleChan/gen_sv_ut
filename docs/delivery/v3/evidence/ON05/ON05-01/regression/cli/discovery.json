@@ -1,0 +1,3524 @@
+{
+  "backtraceGraph" : 
+  {
+    "commands" : 
+    [
+      "add_test",
+      "include"
+    ],
+    "files" : 
+    [
+      "/workspace/gen_sv_ut/CMakeLists.txt",
+      "/workspace/gen_sv_ut/cmake/TestLayers.cmake"
+    ],
+    "nodes" : 
+    [
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 131,
+        "parent" : 0
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 136,
+        "parent" : 2
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 142,
+        "parent" : 4
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 147,
+        "parent" : 6
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 150,
+        "parent" : 8
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 153,
+        "parent" : 10
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 156,
+        "parent" : 12
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 160,
+        "parent" : 14
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 165,
+        "parent" : 16
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 169,
+        "parent" : 18
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 174,
+        "parent" : 20
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 178,
+        "parent" : 22
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 182,
+        "parent" : 24
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 186,
+        "parent" : 26
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 187,
+        "parent" : 28
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 188,
+        "parent" : 30
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 193,
+        "parent" : 32
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 197,
+        "parent" : 34
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 200,
+        "parent" : 36
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 226,
+        "parent" : 38
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 232,
+        "parent" : 40
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 237,
+        "parent" : 42
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 243,
+        "parent" : 44
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 247,
+        "parent" : 46
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 250,
+        "parent" : 48
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 253,
+        "parent" : 50
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 255,
+        "parent" : 52
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 257,
+        "parent" : 54
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 260,
+        "parent" : 56
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 265,
+        "parent" : 58
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 268,
+        "parent" : 60
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 275,
+        "parent" : 62
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 311,
+        "parent" : 64
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 316,
+        "parent" : 66
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 320,
+        "parent" : 68
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 329,
+        "parent" : 70
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 344,
+        "parent" : 72
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 346,
+        "parent" : 74
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 348,
+        "parent" : 76
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 351,
+        "parent" : 78
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 353,
+        "parent" : 80
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 356,
+        "parent" : 82
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 359,
+        "parent" : 84
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 363,
+        "parent" : 86
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 365,
+        "parent" : 88
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 368,
+        "parent" : 90
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 372,
+        "parent" : 92
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 374,
+        "parent" : 94
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 376,
+        "parent" : 96
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 378,
+        "parent" : 98
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 380,
+        "parent" : 100
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 382,
+        "parent" : 102
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 384,
+        "parent" : 104
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 387,
+        "parent" : 106
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 396,
+        "parent" : 108
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 400,
+        "parent" : 110
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 407,
+        "parent" : 112
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 412,
+        "parent" : 114
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 525,
+        "parent" : 116
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 530,
+        "parent" : 118
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 534,
+        "parent" : 120
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 537,
+        "parent" : 122
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 540,
+        "parent" : 124
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 544,
+        "parent" : 126
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 548,
+        "parent" : 128
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 552,
+        "parent" : 130
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 556,
+        "parent" : 132
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 561,
+        "parent" : 134
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 568,
+        "parent" : 136
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 573,
+        "parent" : 138
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 578,
+        "parent" : 140
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 582,
+        "parent" : 142
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 607,
+        "parent" : 144
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 614,
+        "parent" : 146
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 620,
+        "parent" : 148
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 623,
+        "parent" : 150
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 625,
+        "parent" : 152
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 627,
+        "parent" : 154
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 630,
+        "parent" : 156
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 632,
+        "parent" : 158
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 634,
+        "parent" : 160
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 636,
+        "parent" : 162
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 638,
+        "parent" : 164
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 640,
+        "parent" : 166
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 642,
+        "parent" : 168
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 644,
+        "parent" : 170
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 646,
+        "parent" : 172
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1450,
+        "parent" : 174
+      },
+      {
+        "file" : 1,
+        "parent" : 175
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 33,
+        "parent" : 176
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1450,
+        "parent" : 178
+      },
+      {
+        "file" : 1,
+        "parent" : 179
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 41,
+        "parent" : 180
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1450,
+        "parent" : 182
+      },
+      {
+        "file" : 1,
+        "parent" : 183
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 43,
+        "parent" : 184
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1450,
+        "parent" : 186
+      },
+      {
+        "file" : 1,
+        "parent" : 187
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 50,
+        "parent" : 188
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1450,
+        "parent" : 190
+      },
+      {
+        "file" : 1,
+        "parent" : 191
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 50,
+        "parent" : 192
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1450,
+        "parent" : 194
+      },
+      {
+        "file" : 1,
+        "parent" : 195
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 50,
+        "parent" : 196
+      }
+    ]
+  },
+  "kind" : "ctestInfo",
+  "tests" : 
+  [
+    {
+      "backtrace" : 1,
+      "command" : 
+      [
+        "/workspace/build/cli/embedded_template_bytes_test",
+        "/workspace/gen_sv_ut/native/templates"
+      ],
+      "name" : "embedded_template_bytes",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 3,
+      "command" : 
+      [
+        "/workspace/build/cli/formal_authority_provider_test"
+      ],
+      "name" : "formal_authority_provider_unit",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 5,
+      "command" : 
+      [
+        "/workspace/build/cli/commercial_version_probe_test"
+      ],
+      "name" : "commercial_version_probe",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 7,
+      "command" : 
+      [
+        "/workspace/build/cli/auxiliary_scope_persistence_test",
+        "/workspace/build/cli/aux-scope-fixtures"
+      ],
+      "name" : "auxiliary_scope_persistence",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 9,
+      "command" : 
+      [
+        "/workspace/build/cli/auxiliary_judgment_test"
+      ],
+      "name" : "auxiliary_judgment",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 11,
+      "command" : 
+      [
+        "/workspace/build/cli/auxiliary_ownership_test"
+      ],
+      "name" : "auxiliary_ownership",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 13,
+      "command" : 
+      [
+        "/workspace/build/cli/events_contract_test",
+        "/workspace/build/cli/e03-events-test"
+      ],
+      "name" : "events_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 15,
+      "command" : 
+      [
+        "/workspace/build/cli/event_values_test",
+        "/workspace/gen_sv_ut/native/tests/fixtures/event_v2/tagged_replay.txt"
+      ],
+      "name" : "event_values_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 17,
+      "command" : 
+      [
+        "/workspace/build/cli/coverage_raw_scan_contract_test"
+      ],
+      "name" : "coverage_raw_scan_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 19,
+      "command" : 
+      [
+        "/workspace/build/cli/bitfield_test",
+        "/workspace/gen_sv_ut/native/tests/fixtures/event_v2/tagged_replay.txt"
+      ],
+      "name" : "bitfield_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 21,
+      "command" : 
+      [
+        "/workspace/build/cli/event_timeline_contract_test",
+        "/workspace/build/cli/d04-timeline-test"
+      ],
+      "name" : "event_timeline_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 23,
+      "command" : 
+      [
+        "/workspace/build/cli/mini_wave_contract_test",
+        "/workspace/build/cli/d10-wave-test"
+      ],
+      "name" : "mini_wave_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 25,
+      "command" : 
+      [
+        "/workspace/build/cli/wave_jump_contract_test",
+        "/workspace/build/cli/d05-jump-test"
+      ],
+      "name" : "wave_jump_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 27,
+      "command" : 
+      [
+        "/workspace/build/cli/svut",
+        "--help"
+      ],
+      "name" : "cli_help",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 29,
+      "command" : 
+      [
+        "/workspace/build/cli/svut",
+        "--version"
+      ],
+      "name" : "cli_version",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 31,
+      "command" : 
+      [
+        "/workspace/build/cli/svut",
+        "-f",
+        "nonexistent.sv"
+      ],
+      "name" : "cli_reject",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WILL_FAIL",
+          "value" : true
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 33,
+      "command" : 
+      [
+        "/workspace/build/cli/trial_test",
+        "/workspace/build/cli/svut",
+        "/workspace/gen_sv_ut/examples/demo_alu.sv"
+      ],
+      "name" : "draft_trial",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 35,
+      "command" : 
+      [
+        "/workspace/build/cli/project_ir_rollback_test",
+        "/workspace/gen_sv_ut/examples/demo_alu.sv"
+      ],
+      "name" : "project_ir_rollback",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 37,
+      "command" : 
+      [
+        "/workspace/build/cli/transaction_test"
+      ],
+      "name" : "transactions",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 39,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/embedded_template_chunks.py",
+        "/workspace/build/cli/templates.inc",
+        "/workspace/gen_sv_ut/native/templates"
+      ],
+      "name" : "embedded_template_chunks",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 41,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/formal_authority_provider.py",
+        "/workspace/build/cli/formal_authority_provider_test"
+      ],
+      "name" : "formal_authority_provider_namespace",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "SKIP_RETURN_CODE",
+          "value" : 77
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 43,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/import_inspector.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "on01_import_inspector",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 45,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/script_golden_process.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "script_golden_process",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 47,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/timing_drag.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "timing_drag_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 49,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/scenario_event_audit.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "scenario_event_audit",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 51,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/auxiliary_protection.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "auxiliary_protection",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 53,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/auxiliary_ir_integration.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "auxiliary_ir_integration",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 55,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/auxiliary_audit.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "auxiliary_audit",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 57,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "/workspace/gen_sv_ut/native/tests/cache_explain.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "cache_explain_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 59,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "/workspace/gen_sv_ut/native/tests/wave_jump_tcl.py",
+        "/workspace/build/cli/wave_jump_contract_test",
+        "/usr/bin/tclsh"
+      ],
+      "name" : "wave_jump_tcl",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 61,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/project_ir.py",
+        "/workspace/build/cli/svut",
+        "/workspace/gen_sv_ut/examples/demo_alu.sv",
+        "--group-probe",
+        "/workspace/build/cli/group_graph_probe"
+      ],
+      "name" : "project_ir_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 63,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/parameter_variant_contract.py",
+        "/workspace/build/cli/svut",
+        "/workspace/build/cli/parameter_variant_probe"
+      ],
+      "name" : "parameter_variant_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 65,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/project_ir_formal.py",
+        "/workspace/build/cli/svut",
+        "--evidence",
+        "/workspace/build/cli/e06-formal.json"
+      ],
+      "name" : "project_ir_formal",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 540.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 67,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/generic_scenario_test.py",
+        "/workspace/build/cli/svut",
+        "/workspace/gen_sv_ut"
+      ],
+      "name" : "generic_scenario_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 69,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/generic_scenario_build_proof.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "generic_scenario_build_proof",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 71,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/generic_scenario_test.py",
+        "/workspace/build/cli/svut",
+        "/workspace/gen_sv_ut",
+        "--static",
+        "--evidence",
+        "/workspace/build/cli/s13-formal.json"
+      ],
+      "name" : "generic_scenario_formal",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1800.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 73,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/docs/delivery/status.py",
+        "--check"
+      ],
+      "name" : "delivery_index",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 75,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/roadmap_contract/status_contract.py"
+      ],
+      "name" : "delivery_status_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 77,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/p08_protocol.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "p08_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 79,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/native_regress_defaults.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "native_regress_defaults",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 81,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "/workspace/gen_sv_ut/native/tests/audit_contract.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "audit_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 83,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/events_identity.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "events_identity",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 85,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/e01/contract.py",
+        "/workspace/build/cli/svut",
+        "/workspace/build/cli/e01_stream_probe"
+      ],
+      "name" : "e01_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 87,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/manifest_contract.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "manifest_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 89,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/triage_contract.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "triage_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 91,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/triage_history.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "triage_history",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 93,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/field_regression.py",
+        "/workspace/build/cli/svut",
+        "--audit"
+      ],
+      "name" : "field_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 95,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/impact_test.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "impact_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 97,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/import_integration.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "import_integration",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 99,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/bind_test.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "bind_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 101,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/vectors_test.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "vectors_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 103,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/scenario_test.py",
+        "/workspace/build/cli/svut",
+        "S01",
+        "S02",
+        "S03"
+      ],
+      "name" : "scenario_vectors",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 105,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/golden_vectors_contract.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "golden_vectors_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 107,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/sva_receipt_audit.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "sva_receipt_audit",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 109,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/icarus_cache_contract.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl",
+        "/workspace/toolchain/local/usr/bin/vvp"
+      ],
+      "name" : "icarus_cache_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 111,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/parameter_sweep_contract.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp",
+        "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl"
+      ],
+      "name" : "parameter_sweep_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 113,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/csr_control_contract.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp"
+      ],
+      "name" : "csr_control_pure_actual",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 115,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/csr_behavior_actual.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp",
+        "--evidence",
+        "/workspace/build/cli/w51-s11-pure",
+        "--proof-tool",
+        "/workspace/build/cli/csr_behavior_evidence_actual_test"
+      ],
+      "name" : "csr_behavior_pure_actual",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 117,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/p10_responders.py",
+        "/workspace/build/cli/svut",
+        "--iverilog",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "--vvp",
+        "/workspace/toolchain/local/usr/bin/vvp"
+      ],
+      "name" : "peripheral_responders_pure",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 119,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/mini_wave_actual_vcd.py",
+        "/workspace/build/cli/mini_wave_contract_test",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp",
+        "/workspace/build/cli/d10-actual-vcd"
+      ],
+      "name" : "mini_wave_actual_vcd",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 121,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/table_check.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp"
+      ],
+      "name" : "table_check_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 123,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/backend_quick.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp"
+      ],
+      "name" : "backend_quick_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 125,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/on01_backend_preflight.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp"
+      ],
+      "name" : "on01_backend_preflight",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 127,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/formal_authority_physical.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp",
+        "/workspace/build/cli/formal-authority-physical-evidence"
+      ],
+      "name" : "formal_authority_physical",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 129,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/triage_diagnostic_physical.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp",
+        "--evidence",
+        "/workspace/build/cli/triage-diagnostic-physical-evidence"
+      ],
+      "name" : "triage_diagnostic_physical",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 131,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/regress_policy.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp"
+      ],
+      "name" : "regress_policy",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 133,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/regress_bound_smoke.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp",
+        "--evidence",
+        "/workspace/build/cli/regress-bound-smoke-evidence"
+      ],
+      "name" : "regress_bound_smoke",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 135,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/private_authority_namespace.py",
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/regress_policy_authorized.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp"
+      ],
+      "name" : "regress_policy_mapped_authority",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "SKIP_RETURN_CODE",
+          "value" : 77
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 137,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/blueprint_contract.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp"
+      ],
+      "name" : "blueprint_early_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 139,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/blueprint_full_contract.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp"
+      ],
+      "name" : "blueprint_full_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 141,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/fixed_point_contract.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp"
+      ],
+      "name" : "fixed_point_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 143,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/fixed_point_golden_binding.py",
+        "/workspace/build/cli/svut",
+        "/workspace/toolchain/local/usr/bin/iverilog",
+        "/workspace/toolchain/local/usr/bin/vvp"
+      ],
+      "name" : "fixed_point_golden_binding",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 145,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/p08_fourstate.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "p08_fourstate",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 147,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/obligation_regression.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "obligation_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 149,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/observer_regression.py",
+        "/workspace/build/cli/svut",
+        "--audit"
+      ],
+      "name" : "observer_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 151,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/flow_regression.py"
+      ],
+      "name" : "flow_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 153,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/scenario_test.py",
+        "/workspace/build/cli/svut",
+        "S04"
+      ],
+      "name" : "scenario_replay",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 155,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/fault_tests.py",
+        "-v"
+      ],
+      "name" : "fault_lab",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 157,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "/workspace/gen_sv_ut/native/tests/grouped_workbench.py",
+        "/workspace/build/cli/svut",
+        "/workspace/build/cli/group_graph_probe"
+      ],
+      "name" : "grouped_workbench",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 159,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "/workspace/gen_sv_ut/native/tests/simulation.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "simulation_parity",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 161,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "/workspace/gen_sv_ut/native/tests/workbench.py",
+        "/workspace/build/cli/svut",
+        "/workspace/build/cli/group_graph_probe"
+      ],
+      "name" : "workbench_parity",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 163,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "/workspace/gen_sv_ut/native/tests/update.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "update_parity",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 165,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "/workspace/gen_sv_ut/native/tests/cutover.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "cutover",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 167,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "/workspace/gen_sv_ut/native/tests/generation.py",
+        "/workspace/build/cli/svut"
+      ],
+      "name" : "generation_parity",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 169,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "/workspace/gen_sv_ut/native/tests/parser_edges.py",
+        "/workspace/build/cli/parser_probe"
+      ],
+      "name" : "parser_edges",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 171,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "/workspace/gen_sv_ut/native/tests/parser_parity.py",
+        "/workspace/build/cli/parser_probe"
+      ],
+      "name" : "parser_parity",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 173,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "/workspace/gen_sv_ut/native/tests/parity.py",
+        "/workspace/build/cli/model_probe"
+      ],
+      "name" : "model_parity",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 177,
+      "command" : 
+      [
+        "/workspace/toolchain/py/lib/python3.12/site-packages/cmake/data/bin/cmake",
+        "-DBUILD_DIR=/workspace/build/cli",
+        "-DCONFIG=Release",
+        "-DRTL=/workspace/gen_sv_ut/examples/increment.sv",
+        "-DCLI=svut",
+        "-DWITH_STUDIO=OFF",
+        "-DQT_BIN=",
+        "-P",
+        "/workspace/gen_sv_ut/cmake/InstalledNative.cmake"
+      ],
+      "name" : "installed_native",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 110.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 181,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/tools/check_legacy_freeze.py"
+      ],
+      "name" : "legacy_freeze",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 185,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/test_inventory_contract.py",
+        "/workspace/gen_sv_ut",
+        "/workspace/build/cli/svut-test-inventory.txt"
+      ],
+      "name" : "test_inventory_contract",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 189,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/field_regression.py",
+        "/workspace/build/cli/svut",
+        "--legacy-parity"
+      ],
+      "name" : "legacy_field_parity",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 193,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/observer_regression.py",
+        "/workspace/build/cli/svut",
+        "--legacy-parity"
+      ],
+      "name" : "legacy_observer_parity",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 197,
+      "command" : 
+      [
+        "/workspace/toolchain/py/bin/python3",
+        "-B",
+        "/workspace/gen_sv_ut/native/tests/obligation_regression.py",
+        "/workspace/build/cli/svut",
+        "--legacy-parity"
+      ],
+      "name" : "legacy_obligation_parity",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/workspace/build/cli"
+        }
+      ]
+    }
+  ],
+  "version" : 
+  {
+    "major" : 1,
+    "minor" : 0
+  }
+}

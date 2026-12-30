@@ -1,0 +1,168 @@
+Internal ctest changing into directory: /workspace/build/integration
+Test project /workspace/build/integration
+      Start   7: events_contract
+ 1/67 Test   #7: events_contract ..................   Passed   21.36 sec
+      Start   8: event_values_contract
+ 2/67 Test   #8: event_values_contract ............   Passed    0.02 sec
+      Start  11: event_timeline_contract
+ 3/67 Test  #11: event_timeline_contract ..........   Passed    0.96 sec
+      Start  12: mini_wave_contract
+ 4/67 Test  #12: mini_wave_contract ...............   Passed    0.52 sec
+      Start  13: wave_jump_contract
+ 5/67 Test  #13: wave_jump_contract ...............   Passed    0.07 sec
+      Start  22: on01_import_inspector
+ 6/67 Test  #22: on01_import_inspector ............   Passed    0.84 sec
+      Start  28: auxiliary_audit
+ 7/67 Test  #28: auxiliary_audit ..................   Passed    0.29 sec
+      Start  30: wave_jump_tcl
+ 8/67 Test  #30: wave_jump_tcl ....................   Passed    0.20 sec
+      Start  41: audit_contract
+ 9/67 Test  #41: audit_contract ...................   Passed    2.19 sec
+      Start  42: events_identity
+10/67 Test  #42: events_identity ..................   Passed    1.38 sec
+      Start  45: triage_contract
+11/67 Test  #45: triage_contract ..................   Passed    0.21 sec
+      Start  46: triage_history
+12/67 Test  #46: triage_history ...................   Passed    1.40 sec
+      Start  60: mini_wave_actual_vcd
+13/67 Test  #60: mini_wave_actual_vcd .............   Passed    0.27 sec
+      Start  61: table_check_contract
+14/67 Test  #61: table_check_contract .............   Passed    2.85 sec
+      Start  62: backend_quick_contract
+15/67 Test  #62: backend_quick_contract ...........   Passed    2.72 sec
+      Start  63: on01_backend_preflight
+16/67 Test  #63: on01_backend_preflight ...........   Passed    0.48 sec
+      Start  65: triage_diagnostic_physical
+17/67 Test  #65: triage_diagnostic_physical .......   Passed    0.95 sec
+      Start  69: blueprint_early_contract
+18/67 Test  #69: blueprint_early_contract .........   Passed    1.86 sec
+      Start  80: simulation_parity
+19/67 Test  #80: simulation_parity ................   Passed    4.80 sec
+      Start  88: gp02_audit_ui
+20/67 Test  #88: gp02_audit_ui ....................   Passed   24.57 sec
+      Start  89: event_timeline_ui
+21/67 Test  #89: event_timeline_ui ................   Passed    0.53 sec
+      Start  90: event_timeline_paths
+22/67 Test  #90: event_timeline_paths .............   Passed    2.78 sec
+      Start  91: wave_jump_ui
+23/67 Test  #91: wave_jump_ui .....................   Passed    0.75 sec
+      Start  93: mini_wave_ui
+24/67 Test  #93: mini_wave_ui .....................   Passed    4.51 sec
+      Start 125: event_values_ui
+25/67 Test #125: event_values_ui ..................   Passed    0.34 sec
+      Start 126: action_routes
+26/67 Test #126: action_routes ....................   Passed    0.01 sec
+      Start 127: ux01_action_contract
+27/67 Test #127: ux01_action_contract .............   Passed   60.01 sec
+      Start 128: ux02_navigation_contract
+28/67 Test #128: ux02_navigation_contract .........   Passed   12.95 sec
+      Start 129: ux03_overview_contract
+29/67 Test #129: ux03_overview_contract ...........   Passed   19.60 sec
+      Start 130: run_primary_budget
+30/67 Test #130: run_primary_budget ...............   Passed    3.26 sec
+      Start 132: task_workspace_ui
+31/67 Test #132: task_workspace_ui ................   Passed    8.27 sec
+      Start 137: run_summary
+32/67 Test #137: run_summary ......................   Passed    0.15 sec
+      Start 138: run_history
+33/67 Test #138: run_history ......................   Passed    0.20 sec
+      Start 142: hot_reverify
+34/67 Test #142: hot_reverify .....................   Passed    8.17 sec
+      Start 143: hot_diagnostic_cap
+35/67 Test #143: hot_diagnostic_cap ...............   Passed    3.55 sec
+      Start 144: blueprint_early_ui
+36/67 Test #144: blueprint_early_ui ...............   Passed   36.08 sec
+      Start 146: table_check_ui
+37/67 Test #146: table_check_ui ...................   Passed    3.56 sec
+      Start 147: on05_table_ui
+38/67 Test #147: on05_table_ui ....................   Passed   34.95 sec
+      Start 148: on04_receipt
+39/67 Test #148: on04_receipt .....................   Passed    1.00 sec
+      Start 149: on04_f2_ui_contract
+40/67 Test #149: on04_f2_ui_contract ..............   Passed   12.90 sec
+      Start 150: gp01_verify_ui
+41/67 Test #150: gp01_verify_ui ...................   Passed   16.25 sec
+      Start 151: on05_f4_ui
+42/67 Test #151: on05_f4_ui .......................   Passed   44.32 sec
+      Start 152: on04_example_error
+43/67 Test #152: on04_example_error ...............   Passed    6.62 sec
+      Start 153: on04_runtime_error
+44/67 Test #153: on04_runtime_error ...............   Passed   65.86 sec
+      Start 154: on04_link_replacement
+45/67 Test #154: on04_link_replacement ............   Passed    8.95 sec
+      Start 155: on04_table_error
+46/67 Test #155: on04_table_error .................   Passed    9.25 sec
+      Start 156: on02_negative_ui_contract
+47/67 Test #156: on02_negative_ui_contract ........   Passed   12.35 sec
+      Start 157: on02_table_tool_repair
+48/67 Test #157: on02_table_tool_repair ...........   Passed    2.85 sec
+      Start 158: on03_gui_policy_contract
+49/67 Test #158: on03_gui_policy_contract .........   Passed   37.90 sec
+      Start 159: backend_quick_ui
+50/67 Test #159: backend_quick_ui .................   Passed    5.14 sec
+      Start 160: backend_quick_studio_parity
+51/67 Test #160: backend_quick_studio_parity ......   Passed    4.20 sec
+      Start 165: triage_studio_sparse
+52/67 Test #165: triage_studio_sparse .............   Passed    3.11 sec
+      Start 166: triage_studio_large
+53/67 Test #166: triage_studio_large ..............   Passed  262.34 sec
+      Start 167: triage_studio_tamper
+54/67 Test #167: triage_studio_tamper .............   Passed    7.90 sec
+      Start 168: evidence_bundle_panel
+55/67 Test #168: evidence_bundle_panel ............   Passed    2.64 sec
+      Start 170: ux04_bulk_contract
+56/67 Test #170: ux04_bulk_contract ...............   Passed    2.78 sec
+      Start 171: on01_import_ui
+57/67 Test #171: on01_import_ui ...................   Passed    8.44 sec
+      Start 172: on01_import_readonly_ui
+58/67 Test #172: on01_import_readonly_ui ..........   Passed    1.15 sec
+      Start 173: on01_missing_tools_contract
+59/67 Test #173: on01_missing_tools_contract ......   Passed    2.15 sec
+      Start 174: ux04_keyboard_matrix
+60/67 Test #174: ux04_keyboard_matrix .............***Failed  297.65 sec
+logical-800x560-scale1 PASS FAIL actual Studio rc=-6
+logical-800x560-scale1.25 PASS FAIL actual Studio rc=-6
+logical-800x560-scale1.5 PASS FAIL actual Studio rc=-6
+logical-800x560-scale2 PASS FAIL actual Studio rc=-6
+logical-1280x760-scale1 PASS PASS 
+logical-1280x760-scale1.25 PASS PASS 
+logical-1280x760-scale1.5 PASS PASS 
+logical-1280x760-scale2 PASS PASS 
+logical-1920x1080-scale1 PASS FAIL actual Studio rc=-6
+logical-1920x1080-scale1.25 PASS FAIL actual Studio rc=-6
+logical-1920x1080-scale1.5 PASS FAIL actual Studio rc=-6
+logical-1920x1080-scale2 PASS FAIL actual Studio rc=-6
+physical-3840x2160-scale1 PASS PASS 
+physical-3840x2160-scale1.25 PASS PASS 
+physical-3840x2160-scale1.5 PASS PASS 
+physical-3840x2160-scale2 PASS FAIL actual Studio rc=-6
+mixed-left100-right200 PASS PASS 
+U02 matrix failed: [{'case': 'logical-800x560-scale1', 'requested': [{'name': 'logical-800x560-scale1', 'x': 0, 'y': 0, 'width': 800, 'height': 560, 'logicalDpi': 96, 'logicalBaseDpi': 96, 'dpr': 1.0, 'scale': 1}], 'native_physical_monitors': False, 'probe': 'PASS', 'studio': 'FAIL', 'measured': {'matrix': [{'actualMouseClick': True, 'available': {'height': 560, 'width': 800, 'x': 0, 'y': 0}, 'geometry': {'height': 560, 'width': 800, 'x': 0, 'y': 0}, 'grabHeight': 120, 'grabWidth': 240, 'logicalDpi': 96, 'screen': 'logical-800x560-scale1', 'screenDpr': 1, 'widgetHeight': 120, 'widgetWidth': 240, 'windowDpr': 1}], 'mixed': False, 'nativePhysicalMonitors': False, 'platform': 'offscreen'}, 'failure': 'actual Studio rc=-6'}, {'case': 'logical-800x560-scale1.25', 'requested': [{'name': 'logical-800x560-scale1.25', 'x': 0, 'y': 0, 'width': 1000, 'height': 700, 'logicalDpi': 96, 'logicalBaseDpi': 96, 'dpr': 1.0, 'scale': 1.25}], 'native_physical_monitors': False, 'probe': 'PASS', 'studio': 'FAIL', 'measured': {
+
+      Start 177: run_history_ui
+61/67 Test #177: run_history_ui ...................   Passed    3.95 sec
+      Start 184: trust_hud
+62/67 Test #184: trust_hud ........................   Passed   11.84 sec
+      Start 185: simulation_gui
+63/67 Test #185: simulation_gui ...................   Passed   17.86 sec
+      Start 186: simulation_launch
+64/67 Test #186: simulation_launch ................   Passed    9.38 sec
+      Start 187: simulation_replay
+65/67 Test #187: simulation_replay ................   Passed    5.22 sec
+      Start 189: simulation_reuse
+66/67 Test #189: simulation_reuse .................   Passed   24.75 sec
+      Start 193: test_inventory_contract
+67/67 Test #193: test_inventory_contract ..........   Passed    0.04 sec
+
+99% tests passed, 1 tests failed out of 67
+
+Label Time Summary:
+legacy_compat    =   4.80 sec*proc (1 test)
+native           =  38.61 sec*proc (19 tests)
+studio           = 1112.96 sec*proc (47 tests)
+
+Total Test time (real) = 1156.49 sec
+
+The following tests FAILED:
+	174 - ux04_keyboard_matrix (Failed)                     studio
+Errors while running CTest

@@ -1,0 +1,12 @@
+        Start  94: parameter_sweep_ui
+ 94/153 Test  #94: parameter_sweep_ui ...............***Timeout 240.08 sec
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+E07 actual mounted UI group edit, filtered case, preview, physical cancel/resume and 2D limited result
+QProcess: Destroyed while process ("/workspace/build/baseline/svut") is still running.

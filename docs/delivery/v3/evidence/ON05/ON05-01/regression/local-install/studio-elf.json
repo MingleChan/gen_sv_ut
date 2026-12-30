@@ -1,0 +1,64 @@
+{
+  "build": {
+    "sha256": "bfd3a792ea0b5bb92f04e1df2055801e6ee3da0f0d27cdb19769fdcf981f0b85",
+    "build_id": "09b2ed059e0b4e767dd9f3fd15a9c07ee4df6d1c",
+    "size": 17974240,
+    "text_sha256": "8bb0f33f1d51bfc827a3feef637e6cff6d5c05bc865bed609398adb86d41f7dd",
+    "sections": {
+      ".dynstr": [
+        60192,
+        93577
+      ],
+      ".text": [
+        465536,
+        12826745
+      ],
+      ".dynamic": [
+        15985184,
+        576
+      ]
+    },
+    "except_dynamic_and_dynstr": "4d98c5479683b32fecfcd654c2100aaf83cad1737472edab56004a557d86ede8",
+    "runpath": [
+      "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu:"
+    ],
+    "dependencies": [
+      "libQt6Widgets.so.6",
+      "libQt6Gui.so.6",
+      "libQt6Core.so.6",
+      "libstdc++.so.6",
+      "libgcc_s.so.1",
+      "libc.so.6"
+    ]
+  },
+  "installed": {
+    "sha256": "fcbc15504454461afd897593bb4ced04f6ba5cbf23b86b407d68622aef606851",
+    "build_id": "09b2ed059e0b4e767dd9f3fd15a9c07ee4df6d1c",
+    "size": 17974240,
+    "text_sha256": "8bb0f33f1d51bfc827a3feef637e6cff6d5c05bc865bed609398adb86d41f7dd",
+    "sections": {
+      ".dynstr": [
+        60192,
+        93577
+      ],
+      ".text": [
+        465536,
+        12826745
+      ],
+      ".dynamic": [
+        15985184,
+        576
+      ]
+    },
+    "except_dynamic_and_dynstr": "4d98c5479683b32fecfcd654c2100aaf83cad1737472edab56004a557d86ede8",
+    "runpath": [],
+    "dependencies": [
+      "libQt6Widgets.so.6",
+      "libQt6Gui.so.6",
+      "libQt6Core.so.6",
+      "libstdc++.so.6",
+      "libgcc_s.so.1",
+      "libc.so.6"
+    ]
+  }
+}

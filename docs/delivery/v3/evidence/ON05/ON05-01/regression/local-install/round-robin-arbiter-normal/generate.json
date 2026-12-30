@@ -1,0 +1,28 @@
+{
+  "assertions": "reference/formal-assertions.sv",
+  "early_only": false,
+  "fault_mutation": "round robin grant 0 fails to hand priority to competing request 1",
+  "files": {
+    "HANDOFF.md": "3ba11d4a3075951ce35fafb291abd16be1a07445de0669e1e85d9130b9780ba9",
+    "project/svut.project.json": "3786c32d7aba5e7a06dcb585eaf7a32b916086002b45a94a41cb40e395b571f2",
+    "reference/formal-assertions.sv": "44c0ad29f780adfac919d909d1ff6a5cc0c36df90b6c1afacda27532a9f3d87b",
+    "reference/golden-light.sv": "579fdb4cdcf09256ab6a8899c0298fd49f621682619deb9f1c8d20920fc87c6d",
+    "reference/obligations.json": "c6c86bccadd660be5952f608cb623af2f590a8665f995d61390a3c617deb1022",
+    "scenario/scenario.layout.json": "fb167f64b54ce19443f44f1f302295e12a44c1ed0a28f830070446cd0790da91",
+    "scenario/scenario.memh": "ded228f335181e579d612e4797ca7487d7a8bdd7828fd8e62a8c550f521a6af3",
+    "scenario/scenario.stim": "e606e9ba07a5d8262c610200e3787aae68cbd67dfe589112e73ead0151795938",
+    "source/dut.sv": "9987aab8447abd529518379c098ecba684db804071e89b6c2b563c265db3a997"
+  },
+  "formal_signoff": false,
+  "golden": "reference/golden-light.sv",
+  "handoff": "HANDOFF.md",
+  "id": "round-robin-arbiter",
+  "obligations": "reference/obligations.json",
+  "project": "project",
+  "qualification": "L1",
+  "rtl": "source/dut.sv",
+  "scenario": "scenario",
+  "scene_kind": "s13_absolute",
+  "schema": "svut.blueprint.v1",
+  "variant": "normal"
+}

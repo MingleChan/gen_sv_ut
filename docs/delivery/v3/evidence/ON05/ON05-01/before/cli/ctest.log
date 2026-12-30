@@ -1,0 +1,218 @@
+Internal ctest changing into directory: /workspace/build/cli
+Test project /workspace/build/cli
+      Start  1: embedded_template_bytes
+ 1/93 Test  #1: embedded_template_bytes ...............   Passed    0.02 sec
+      Start  2: formal_authority_provider_unit
+ 2/93 Test  #2: formal_authority_provider_unit ........   Passed    0.01 sec
+      Start  3: commercial_version_probe
+ 3/93 Test  #3: commercial_version_probe ..............   Passed    0.07 sec
+      Start  4: auxiliary_scope_persistence
+ 4/93 Test  #4: auxiliary_scope_persistence ...........   Passed    0.02 sec
+      Start  5: auxiliary_judgment
+ 5/93 Test  #5: auxiliary_judgment ....................   Passed    0.01 sec
+      Start  6: auxiliary_ownership
+ 6/93 Test  #6: auxiliary_ownership ...................   Passed    0.01 sec
+      Start  7: events_contract
+ 7/93 Test  #7: events_contract .......................   Passed   40.30 sec
+      Start  8: event_values_contract
+ 8/93 Test  #8: event_values_contract .................   Passed    0.02 sec
+      Start  9: coverage_raw_scan_contract
+ 9/93 Test  #9: coverage_raw_scan_contract ............   Passed    0.01 sec
+      Start 10: bitfield_contract
+10/93 Test #10: bitfield_contract .....................   Passed    0.05 sec
+      Start 11: event_timeline_contract
+11/93 Test #11: event_timeline_contract ...............   Passed    0.90 sec
+      Start 12: mini_wave_contract
+12/93 Test #12: mini_wave_contract ....................   Passed    0.51 sec
+      Start 13: wave_jump_contract
+13/93 Test #13: wave_jump_contract ....................   Passed    0.08 sec
+      Start 14: cli_help
+14/93 Test #14: cli_help ..............................   Passed    0.00 sec
+      Start 15: cli_version
+15/93 Test #15: cli_version ...........................   Passed    0.00 sec
+      Start 16: cli_reject
+16/93 Test #16: cli_reject ............................   Passed    0.01 sec
+      Start 17: draft_trial
+17/93 Test #17: draft_trial ...........................   Passed    0.81 sec
+      Start 18: project_ir_rollback
+18/93 Test #18: project_ir_rollback ...................   Passed    0.10 sec
+      Start 19: transactions
+19/93 Test #19: transactions ..........................   Passed    0.10 sec
+      Start 20: embedded_template_chunks
+20/93 Test #20: embedded_template_chunks ..............   Passed    0.10 sec
+      Start 21: formal_authority_provider_namespace
+21/93 Test #21: formal_authority_provider_namespace ...***Skipped   0.11 sec
+      Start 22: on01_import_inspector
+22/93 Test #22: on01_import_inspector .................   Passed    1.03 sec
+      Start 23: script_golden_process
+23/93 Test #23: script_golden_process .................   Passed   15.40 sec
+      Start 24: timing_drag_contract
+24/93 Test #24: timing_drag_contract ..................   Passed    0.68 sec
+      Start 25: scenario_event_audit
+25/93 Test #25: scenario_event_audit ..................   Passed    0.38 sec
+      Start 26: auxiliary_protection
+26/93 Test #26: auxiliary_protection ..................   Passed    0.50 sec
+      Start 27: auxiliary_ir_integration
+27/93 Test #27: auxiliary_ir_integration ..............   Passed    0.24 sec
+      Start 28: auxiliary_audit
+28/93 Test #28: auxiliary_audit .......................   Passed    0.48 sec
+      Start 29: cache_explain_contract
+29/93 Test #29: cache_explain_contract ................   Passed    4.60 sec
+      Start 30: wave_jump_tcl
+30/93 Test #30: wave_jump_tcl .........................   Passed    0.40 sec
+      Start 31: project_ir_contract
+31/93 Test #31: project_ir_contract ...................   Passed    1.12 sec
+      Start 32: parameter_variant_contract
+32/93 Test #32: parameter_variant_contract ............   Passed    0.39 sec
+      Start 33: project_ir_formal
+33/93 Test #33: project_ir_formal .....................   Passed    0.62 sec
+      Start 34: generic_scenario_contract
+34/93 Test #34: generic_scenario_contract .............   Passed    0.65 sec
+      Start 35: generic_scenario_build_proof
+35/93 Test #35: generic_scenario_build_proof ..........   Passed    4.31 sec
+      Start 36: generic_scenario_formal
+36/93 Test #36: generic_scenario_formal ...............   Passed    0.99 sec
+      Start 37: delivery_index
+37/93 Test #37: delivery_index ........................   Passed    0.04 sec
+      Start 38: delivery_status_contract
+38/93 Test #38: delivery_status_contract ..............   Passed    0.10 sec
+      Start 39: p08_contract
+39/93 Test #39: p08_contract ..........................   Passed    0.38 sec
+      Start 40: native_regress_defaults
+40/93 Test #40: native_regress_defaults ...............   Passed    0.10 sec
+      Start 41: audit_contract
+41/93 Test #41: audit_contract ........................   Passed    2.16 sec
+      Start 42: events_identity
+42/93 Test #42: events_identity .......................   Passed    1.92 sec
+      Start 43: e01_contract
+43/93 Test #43: e01_contract ..........................   Passed    9.29 sec
+      Start 44: manifest_contract
+44/93 Test #44: manifest_contract .....................   Passed    0.58 sec
+      Start 45: triage_contract
+45/93 Test #45: triage_contract .......................   Passed    0.24 sec
+      Start 46: triage_history
+46/93 Test #46: triage_history ........................   Passed    2.30 sec
+      Start 47: field_contract
+47/93 Test #47: field_contract ........................   Passed    1.79 sec
+      Start 48: impact_contract
+48/93 Test #48: impact_contract .......................   Passed    0.20 sec
+      Start 49: import_integration
+49/93 Test #49: import_integration ....................   Passed    0.14 sec
+      Start 50: bind_contract
+50/93 Test #50: bind_contract .........................   Passed    0.90 sec
+      Start 51: vectors_contract
+51/93 Test #51: vectors_contract ......................   Passed    5.36 sec
+      Start 52: scenario_vectors
+52/93 Test #52: scenario_vectors ......................   Passed    3.53 sec
+      Start 53: golden_vectors_contract
+53/93 Test #53: golden_vectors_contract ...............   Passed    0.35 sec
+      Start 54: sva_receipt_audit
+54/93 Test #54: sva_receipt_audit .....................   Passed    0.25 sec
+      Start 55: icarus_cache_contract
+55/93 Test #55: icarus_cache_contract .................   Passed    0.58 sec
+      Start 56: parameter_sweep_contract
+56/93 Test #56: parameter_sweep_contract ..............   Passed   15.32 sec
+      Start 57: csr_control_pure_actual
+57/93 Test #57: csr_control_pure_actual ...............   Passed    2.67 sec
+      Start 58: csr_behavior_pure_actual
+58/93 Test #58: csr_behavior_pure_actual ..............   Passed    5.47 sec
+      Start 59: peripheral_responders_pure
+59/93 Test #59: peripheral_responders_pure ............   Passed    4.92 sec
+      Start 60: mini_wave_actual_vcd
+60/93 Test #60: mini_wave_actual_vcd ..................   Passed    0.48 sec
+      Start 61: table_check_contract
+61/93 Test #61: table_check_contract ..................   Passed    4.80 sec
+      Start 62: backend_quick_contract
+62/93 Test #62: backend_quick_contract ................   Passed    4.65 sec
+      Start 63: on01_backend_preflight
+63/93 Test #63: on01_backend_preflight ................   Passed    0.59 sec
+      Start 64: formal_authority_physical
+64/93 Test #64: formal_authority_physical .............   Passed    1.66 sec
+      Start 65: triage_diagnostic_physical
+65/93 Test #65: triage_diagnostic_physical ............   Passed    1.04 sec
+      Start 66: regress_policy
+66/93 Test #66: regress_policy ........................   Passed    5.17 sec
+      Start 67: regress_bound_smoke
+67/93 Test #67: regress_bound_smoke ...................***Failed    0.75 sec
+intact actual Make rc 0
+Traceback (most recent call last):
+  File "/workspace/gen_sv_ut/native/tests/regress_bound_smoke.py", line 114, in <module>
+    if a.evidence:shutil.copytree(logs,a.evidence/name)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/toolchain-python/lib/python3.12/shutil.py", line 600, in copytree
+    return _copytree(entries=entries, src=src, dst=dst, symlinks=symlinks,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/toolchain-python/lib/python3.12/shutil.py", line 498, in _copytree
+    os.makedirs(dst, exist_ok=dirs_exist_ok)
+  File "<frozen os>", line 225, in makedirs
+FileExistsError: [Errno 17] File exists: '/workspace/build/cli/regress-bound-smoke-evidence/intact'
+
+      Start 68: regress_policy_mapped_authority
+68/93 Test #68: regress_policy_mapped_authority .......***Skipped   0.15 sec
+      Start 69: blueprint_early_contract
+69/93 Test #69: blueprint_early_contract ..............   Passed    2.54 sec
+      Start 70: blueprint_full_contract
+70/93 Test #70: blueprint_full_contract ...............   Passed    7.41 sec
+      Start 71: fixed_point_contract
+71/93 Test #71: fixed_point_contract ..................   Passed   10.38 sec
+      Start 72: fixed_point_golden_binding
+72/93 Test #72: fixed_point_golden_binding ............   Passed    0.77 sec
+      Start 73: p08_fourstate
+73/93 Test #73: p08_fourstate .........................   Passed    0.32 sec
+      Start 74: obligation_contract
+74/93 Test #74: obligation_contract ...................   Passed    1.26 sec
+      Start 75: observer_contract
+75/93 Test #75: observer_contract .....................   Passed    3.25 sec
+      Start 76: flow_contract
+76/93 Test #76: flow_contract .........................   Passed    6.18 sec
+      Start 77: scenario_replay
+77/93 Test #77: scenario_replay .......................   Passed    1.90 sec
+      Start 78: fault_lab
+78/93 Test #78: fault_lab .............................   Passed    5.52 sec
+      Start 79: grouped_workbench
+79/93 Test #79: grouped_workbench .....................   Passed    2.70 sec
+      Start 80: simulation_parity
+80/93 Test #80: simulation_parity .....................   Passed   13.09 sec
+      Start 81: workbench_parity
+81/93 Test #81: workbench_parity ......................   Passed    9.00 sec
+      Start 82: update_parity
+82/93 Test #82: update_parity .........................   Passed    3.08 sec
+      Start 83: cutover
+83/93 Test #83: cutover ...............................   Passed    1.59 sec
+      Start 84: generation_parity
+84/93 Test #84: generation_parity .....................   Passed    4.65 sec
+      Start 85: parser_edges
+85/93 Test #85: parser_edges ..........................   Passed    0.20 sec
+      Start 86: parser_parity
+86/93 Test #86: parser_parity .........................   Passed    2.54 sec
+      Start 87: model_parity
+87/93 Test #87: model_parity ..........................   Passed    0.36 sec
+      Start 88: installed_native
+88/93 Test #88: installed_native ......................   Passed    0.37 sec
+      Start 89: legacy_freeze
+89/93 Test #89: legacy_freeze .........................   Passed    0.17 sec
+      Start 90: test_inventory_contract
+90/93 Test #90: test_inventory_contract ...............   Passed    0.08 sec
+      Start 91: legacy_field_parity
+91/93 Test #91: legacy_field_parity ...................   Passed    5.13 sec
+      Start 92: legacy_observer_parity
+92/93 Test #92: legacy_observer_parity ................   Passed    2.79 sec
+      Start 93: legacy_obligation_parity
+93/93 Test #93: legacy_obligation_parity ..............   Passed    1.25 sec
+
+99% tests passed, 1 tests failed out of 93
+
+Label Time Summary:
+legacy_compat    =  46.36 sec*proc (12 tests)
+native           = 172.84 sec*proc (74 tests)
+sv_component     =  20.21 sec*proc (7 tests)
+
+Total Test time (real) = 239.49 sec
+
+The following tests did not run:
+	 21 - formal_authority_provider_namespace (Skipped)
+	 68 - regress_policy_mapped_authority (Skipped)
+
+The following tests FAILED:
+	 67 - regress_bound_smoke (Failed)                      native
+Errors while running CTest

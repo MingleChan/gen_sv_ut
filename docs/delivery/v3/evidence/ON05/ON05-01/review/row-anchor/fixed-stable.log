@@ -1,0 +1,20 @@
+ROW 0 start focus runHistoryList row  QRect(0,0 0x0) vp QRect(0,0 433x107) vis QRegion(0,0 433x107) hit true inner 0 of 0 outer 0 of 0 center_in_outer QPoint(15,402) outer_dims QSize(1073, 532) first false 480 state idle identity 选择一个具体任务查看原始证据
+FOCUS 0 runHistoryNextFailure
+FOCUS 19 runHistoryTasks
+ROW 20 click1 focus runHistoryTasks row 02101 QRect(0,0 500x39) vp QRect(0,0 433x55) vis QRegion(null) hit false inner 0 of 0 outer 0 of 0 center_in_outer QPoint(264,576) outer_dims QSize(1073, 532) first false 480 state loading identity · 历史原判：失败 · 当前证据核验中
+FOCUS 20 runHistoryNextFailure
+ROW 31 click2 focus runHistoryNextFailure row 02101 QRect(0,0 500x39) vp QRect(0,0 433x55) vis QRegion(null) hit false inner 0 of 0 outer 0 of 0 center_in_outer QPoint(264,576) outer_dims QSize(1073, 532) first false 480 state loading identity · 历史原判：失败 · 当前证据核验中
+ROW 31 click3 focus runHistoryNextFailure row 02101 QRect(0,0 500x39) vp QRect(0,0 433x55) vis QRegion(null) hit false inner 0 of 0 outer 0 of 0 center_in_outer QPoint(264,576) outer_dims QSize(1073, 532) first false 480 state loading identity · 历史原判：失败 · 当前证据核验中
+RANGE 39 outer 105
+SCROLL 46 outer 94
+ROW 46 timer focus runHistoryNextFailure row 02101 QRect(0,0 500x39) vp QRect(0,0 429x55) vis QRegion(0,0 429x38) hit true inner 0 of 0 outer 94 of 105 center_in_outer QPoint(264,511) outer_dims QSize(1063, 532) first true 32 state legacy identity 史原判：失败 · 当前原始证据不可核验
+ROW 58 timer focus runHistoryNextFailure row 02101 QRect(0,0 500x39) vp QRect(0,0 429x55) vis QRegion(0,0 429x38) hit true inner 0 of 0 outer 94 of 105 center_in_outer QPoint(264,511) outer_dims QSize(1063, 532) first true 32 state legacy identity 史原判：失败 · 当前原始证据不可核验
+ROW 59 timer focus runHistoryNextFailure row 02101 QRect(0,0 500x39) vp QRect(0,0 429x55) vis QRegion(0,0 429x38) hit true inner 0 of 0 outer 94 of 105 center_in_outer QPoint(264,511) outer_dims QSize(1063, 532) first true 32 state legacy identity 史原判：失败 · 当前原始证据不可核验
+ROW 85 timer focus runHistoryNextFailure row 02101 QRect(0,0 500x39) vp QRect(0,0 429x55) vis QRegion(0,0 429x35) hit true inner 0 of 0 outer 94 of 105 center_in_outer QPoint(264,516) outer_dims QSize(1063, 532) first true 32 state legacy identity 史原判：失败 · 当前原始证据不可核验
+RANGE 92 outer 347
+SCROLL 109 outer 311
+ROW 139 timer focus runHistoryNextFailure row 02101 QRect(0,195 500x39) vp QRect(0,0 429x259) vis QRegion(0,0 429x246) hit true inner 0 of 0 outer 311 of 347 center_in_outer QPoint(264,500) outer_dims QSize(1063, 532) first true 33 state legacy identity 史原判：失败 · 当前原始证据不可核验
+ROW 172 timer focus runHistoryNextFailure row 02101 QRect(0,195 500x39) vp QRect(0,0 429x259) vis QRegion(0,0 429x246) hit true inner 0 of 0 outer 311 of 347 center_in_outer QPoint(264,500) outer_dims QSize(1063, 532) first true 33 state legacy identity 史原判：失败 · 当前原始证据不可核验
+ROW 259 timer focus runHistoryNextFailure row 02101 QRect(0,195 500x39) vp QRect(0,0 429x259) vis QRegion(0,0 429x246) hit true inner 0 of 0 outer 311 of 347 center_in_outer QPoint(264,500) outer_dims QSize(1063, 532) first true 33 state legacy identity 史原判：失败 · 当前原始证据不可核验
+ROW 439 timer focus runHistoryNextFailure row 02101 QRect(0,195 500x39) vp QRect(0,0 429x259) vis QRegion(0,0 429x246) hit true inner 0 of 0 outer 311 of 347 center_in_outer QPoint(264,500) outer_dims QSize(1063, 532) first true 33 state legacy identity 史原判：失败 · 当前原始证据不可核验
+ROW 452 final focus runHistoryNextFailure row 02101 QRect(0,195 500x39) vp QRect(0,0 429x259) vis QRegion(0,0 429x246) hit true inner 0 of 0 outer 311 of 347 center_in_outer QPoint(264,500) outer_dims QSize(1063, 532) first true 33 state legacy identity 史原判：失败 · 当前原始证据不可核验

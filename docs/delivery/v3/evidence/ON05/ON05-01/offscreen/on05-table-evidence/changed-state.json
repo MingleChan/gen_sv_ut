@@ -1,0 +1,88 @@
+{
+  "created": "IR v1",
+  "ports": {
+    "clk": "input logic",
+    "rst_n": "input logic",
+    "in_valid": "input logic",
+    "a": "input logic signed [12:0]",
+    "b": "input logic signed [12:0]",
+    "out_valid": "output logic",
+    "result": "output logic signed [13:0]"
+  },
+  "dut": {
+    "module": "sat_add13",
+    "dut_file": "/tmp/qt_temp-CsKtgT/f2/rtl/sat_add13.sv",
+    "clk_name": "clk",
+    "has_clk_port": true,
+    "rst_name": "rst_n",
+    "has_rst_port": true,
+    "params": [
+      {
+        "kind": "parameter",
+        "name": "REVIEW_TAG",
+        "text": "parameter integer REVIEW_TAG = 0"
+      }
+    ],
+    "ports": [
+      {
+        "name": "clk",
+        "direction": "input",
+        "text": "input logic clk"
+      },
+      {
+        "name": "rst_n",
+        "direction": "input",
+        "text": "input logic rst_n"
+      },
+      {
+        "name": "in_valid",
+        "direction": "input",
+        "text": "input logic in_valid"
+      },
+      {
+        "name": "a",
+        "direction": "input",
+        "text": "input logic signed [12:0] a"
+      },
+      {
+        "name": "b",
+        "direction": "input",
+        "text": "input logic signed [12:0] b"
+      },
+      {
+        "name": "out_valid",
+        "direction": "output",
+        "text": "output logic out_valid"
+      },
+      {
+        "name": "result",
+        "direction": "output",
+        "text": "output logic signed [13:0] result"
+      }
+    ]
+  },
+  "files": {
+    "rtl/rtl.f": "79bc34e6e024487c3a3fe3e17b42ccdeab2ee0ee6ce8b4d171744d811ff34411",
+    "sim/Makefile": "adb847003b0b50eb7d480c52f0d403c0a756b9995ac62dc9a2dc54dff5e7a2ee",
+    "tb/env/dut_cov.sv": "64e1b15156237abfcf2e34b7a41946674df67a267bf32e0a8badfdea163ee3d5",
+    "tb/env/dut_driver.sv": "9a47681cfac6359fa67ff14574c6a6211774030ef81a2683fcaa76fe795485d8",
+    "tb/env/dut_env.sv": "bb74dec8be0273a0e7069a17b958816235df5b06eaa1b200f54f0a1d03673a71",
+    "tb/env/dut_if.sv": "367658e1adfd5c48362c9e3ab2c057cbb6d562523dcac658c3ad2f56e8981a12",
+    "tb/env/dut_logger.sv": "b2fdcdf99899f471faaa3b6577fa24e279ad8e2b63aae2cbad5caa960fbb3d62",
+    "tb/env/dut_monitor.sv": "1b3fc1dce4d27ac87655b25fd9fa4cd4471802995a13da38789e6e13288b6a6f",
+    "tb/env/dut_pkg.sv": "db4aa892e4d40eb4017dcd5e8b54bf881257d986d7fe9f5c6eabc8ee3cd43b6a",
+    "tb/env/dut_protocol.sv": "fbda12f500390e27deb6233da3646747d49ebb3e797015475cf0693d8934a151",
+    "tb/env/dut_rm.sv": "d0e491732371fd873d6a821fd9f5f7d8ae73a1b659be0d36356a3b135fb149ac",
+    "tb/env/dut_scb.sv": "e12a3a8012dd6880f3c35c355bf86966b08d30c6620c52af52564ccc0d62550d",
+    "tb/env/dut_scenario.svh": "e7fa561b3cffa5d543aa4e2653f2150c690533e68815229ff4abdcfad6eac022",
+    "tb/env/dut_stim_lib.sv": "67ae80e047551d543391f0bb4b4df52ed4c0cfd872b9c4a02e7ec2878546a733",
+    "tb/env/dut_txn.sv": "99aadb1bc59689e7a4ecb585befc2f7f576be7894164f527f4db32ae66169322",
+    "tb/sva/dut_sva.sv": "093f2a4fc04b36341de4d660f437e681ce3ee716c0e0f475eb2a981400feea04",
+    "tb/sva/dut_sva_bind.sv": "b17ed14d7c48dcb63c889945f0ea0da023efad684e0832476917aec3fa3f51e3",
+    "tb/tb.f": "2d897c9090637869201ebdda7a00c1c69ca8409977d01f1448d6a11f33cdb787",
+    "tb/tb_top.sv": "3ce1bb827629c2a21871c9701f8215b11c5a4f8584916e95ec1e141f90fcab5a",
+    "tb/tests/base_test.sv": "fce9d0536347a1284fde2117ae67670f7495516895982143434085918e771c09",
+    "tb/tests/dut_test_mgr.sv": "597de2a79359eb80b95e41fc5ac21c02cedd7ca735cc75fb0b8497fbf72365ed",
+    "tb/tests/tc_sanity.sv": "2bda3490bdaad64e780c21391d1a11b863b15cdf5d57152ae2c45f380d3537f9"
+  }
+}

@@ -1,0 +1,17 @@
+[SVUT_AUTHORITY] Independent site qualification unavailable; raw audit does not grant FULL.
+  DUT: demo_alu | UVS 回归开始 (WAVE=0, COV=0, JOBS=1, TASKS=1)
+  判定策略: allow-smoke（逐任务原判与资格独立保留）
+[SVUT_RUN_V1] 1768c57e-3394-48b1-baf1-444638323ada START tc_sanity 0009
+./uvsim -logfile /tmp/qt_temp-klntxz/F3/parity-allow/sim_tc_sanity_0009.log +VERBOSITY=INFO  +TC=tc_sanity +SVUT_EVENT_RUN="$E03_RUN_ID" +SVUT_EVENT_TASK=tc_sanity_0009 +UT_BIN_FILE=/tmp/qt_temp-klntxz/F3/parity-allow/regress_tc_sanity_0009.bins +TXN_NUM=137 -fixed_seed 0009
+[SVUT_BACKEND_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1
+VCD info: dumpfile quick.vcd opened for output.
+[SVUT_OBLIGATION_V1] CH=quick BEAT=0 FIELD=result_o REQUIRED=12 CHECKED=12 MISSED=0 UNKNOWN=0 DIFF=0 UNREACHED=0 WAIVED=0 MASK=1fff REASON=-
+[SVUT_OBLIGATION_V1] CH=quick BEAT=0 FIELD=carry_o REQUIRED=12 CHECKED=12 MISSED=0 UNKNOWN=0 DIFF=0 UNREACHED=0 WAIVED=0 MASK=1 REASON=-
+[SVUT_OBLIGATIONS_END_V1] COUNT=2
+[SVUT_BACKEND_END_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1
+[TB_TOP] SIMULATION PASS
+quick.sv:60: $finish called at 291000 (1ps)
+[SVUT_RUN_V1] 1768c57e-3394-48b1-baf1-444638323ada END tc_sanity 0009 SMOKE_PASS
+  tc_sanity                SEED=0009       : SMOKE_PASS
+  回归汇总: Total=1, PASS=0, SMOKE_PASS=1, UNCHECKED=0, FAIL=0, ERROR=0, TIMEOUT=0
+  报告路径: /tmp/qt_temp-klntxz/F3/parity-allow/regress_summary.log

@@ -1,0 +1,2 @@
+[TB_TOP] SIMULATION FAIL (WATCHDOG TIMEOUT)
+/tmp/qt_temp-myiPvQ/A/check.sv:48: $finish called at 1000000 (1ps)

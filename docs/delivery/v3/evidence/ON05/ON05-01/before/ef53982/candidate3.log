@@ -1,0 +1,9 @@
+requested=69 passed=68 ctest=8 omitted=46
+Traceback (most recent call last):
+  File "/workspace/gen_sv_ut/tools/v3_qa/run_wave4.py", line 122, in <module>
+    main()
+  File "/workspace/gen_sv_ut/tools/v3_qa/run_wave4.py", line 103, in main
+    capture(build, out, tests, artifacts, {
+  File "/workspace/gen_sv_ut/tools/v3_qa/capture_ctest.py", line 94, in capture
+    raise ValueError(f"not passed: {sorted(needed-passed)}, unexpected: {sorted(passed-needed)}")
+ValueError: not passed: ['run_history_ui'], unexpected: []

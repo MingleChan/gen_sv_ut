@@ -1,0 +1,22 @@
+dbus-daemon[267962]: [session uid=1000 pid=267962 pidfd=5] Activating service name='org.a11y.Bus' requested by ':1.0' (uid=1000 pid=267965 comm="xfwm4 --compositor=off --vblank=off --sm-client-di" label="kernel")
+dbus-daemon[267962]: [session uid=1000 pid=267962 pidfd=5] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[267990]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1000 pid=267965 comm="xfwm4 --compositor=off --vblank=off --sm-client-di" label="kernel")
+dbus-daemon[267962]: [session uid=1000 pid=267962 pidfd=5] Activating service name='org.xfce.Xfconf' requested by ':1.2' (uid=1000 pid=267965 comm="xfwm4 --compositor=off --vblank=off --sm-client-di" label="kernel")
+dbus-daemon[267962]: [session uid=1000 pid=267962 pidfd=5] Successfully activated service 'org.xfce.Xfconf'
+dbus-daemon[267990]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+_NET_SUPPORTING_WM_CHECK(WINDOW): window id # 0x200032
+{"dpr":1,"logical-height":516,"logical-width":784,"phase":"physical-qt-profile","profile":"screen-light"}
+{"focus":"overviewPrimary","phase":"compact-escape","profile":"screen-light"}
+{"dpr":1,"height":516,"id":"screen-light-actual-failed-overview","phase":"actual-screenshot","width":784}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-light","readable":true,"stage":"end","visible-height":26,"width":26,"x":696,"y":454}
+{"dpr":1,"height":516,"id":"screen-light-129bit-tail-visible","phase":"actual-screenshot","width":784}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-light","readable":true,"stage":"settled","visible-height":26,"width":26,"x":696,"y":454}
+{"dpr":1,"height":516,"id":"screen-light-129bit-selected","phase":"actual-screenshot","width":784}
+{"actual":"0x10000000000000000000000000000002a","actual-line-tail-visible":true,"expected":"0x100000000000000000000000000000029","phase":"wide-first-error-keyboard","profile":"screen-light","raw-sha256":"a4969901d6ad77c0242d672cd198a6d3ca70c039843477e3b743baefaf112ce1","run":"16c26346-13d2-4adb-9bfa-5770d1791a00","seed":"00042","selected-raw-copy":true,"width":129}
+{"dpr":1,"height":516,"id":"screen-light-complete-path-and-task","phase":"actual-screenshot","width":784}
+{"absolute-path-copy-matched":true,"focus-restored":true,"original-seed-copy-matched":true,"phase":"complete-path-keyboard","profile":"screen-light"}
+UX04 keyboard: palette did not focus its real input
+/workspace/qa/wave4/keyboard-wm.sh: line 13: 268071 Aborted                 "$@"
+
+(xfconfd:268003): xfconfd-WARNING **: 20:12:51.192: Name org.xfce.Xfconf lost on the message dbus, exiting.

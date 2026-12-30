@@ -1,0 +1,6 @@
+ M native/gui/evidence_verify_dialog.cpp
+ M native/gui/evidence_verify_dialog.hpp
+ M native/tests/gp01_compact.hpp
+ M native/tests/gp01_verify_ui.cpp
+ M tools/v3_qa/check_wave4.py
+ M tools/v3_qa/run_wave4.py

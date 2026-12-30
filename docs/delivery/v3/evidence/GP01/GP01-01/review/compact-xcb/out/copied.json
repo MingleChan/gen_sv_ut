@@ -1,0 +1,83 @@
+{
+  "blockers": [],
+  "extra": [],
+  "historical": {
+    "backend_identity_sha256": "97c233028aeae1bc98f13a4f8334332b2743453571a26ef4b51ace83ae3281e2",
+    "case": "tc_sanity",
+    "first_issue": {
+      "channel": "ADD",
+      "cycle": "38",
+      "field": "dout",
+      "kind": "DIFF",
+      "txn": "38"
+    },
+    "judgment": {
+      "audit": "FAIL",
+      "execution": "SUCCESS",
+      "failure_sources": [
+        {
+          "count": 2,
+          "kind": "DIFF",
+          "line": 2,
+          "source": "SCB"
+        },
+        {
+          "count": 2,
+          "kind": "MISMATCH",
+          "line": 3,
+          "source": "SCB"
+        },
+        {
+          "count": 1,
+          "kind": "SIMULATION_FAIL",
+          "line": 8,
+          "source": "SCB"
+        }
+      ],
+      "formal_pass": false,
+      "qualification": "LIMITED",
+      "reason": "simulation or check failure",
+      "smoke_pass": false,
+      "staleness": "CURRENT",
+      "status": "FAIL"
+    },
+    "judgment_corroborated": true,
+    "original_trust_sha256": "abff5dc921c995ed073ae35c0c0328465d7ac183dfca1c428151ceeb0d6c9743",
+    "parent_run": "",
+    "raw_evidence_verified": true,
+    "raw_log_sha256": "a541243ca58bbbcbbbcb7df9b1e0fcd1f0a5e7f0fd34d308f6a0f74a631ae4fe",
+    "record_sha256": "e40af8f7ed0ce1272446bfeeca2eced6ad31eb20ee6f2a859da73a555abad85c",
+    "run_id": "8fb0607c-84cc-43c3-bf3e-48dcd22ee8dd",
+    "seed": "00041",
+    "source": "native_history",
+    "source_fingerprint": "1d7c88f774a36625b545de9d876028ac6633616123d48a7d0a02673dbfb25f60",
+    "source_make": "3b56a499449048aa70f190e4714e690f03f2a4f1828557a9db09127824d6c0ef",
+    "source_options": "90823727007341e0cee62a41fc7a23d5cd613627f8eec585b0b4ac5ecb3197f7",
+    "source_revision": "c769712a6b9b6c28ee74911898803e891a64a0181d480d728c8522529f6cbc5b",
+    "status": "FAIL",
+    "task_id": "tc_sanity_00041",
+    "tool_identity_sha256": "1ffaecae2a3bbbcdfcf10d8d0adb8067a3cc8ba9eea68efd35b7489aea33a220",
+    "tool_version_state": "VERSION_NOT_CAPTURED",
+    "transactions": "50"
+  },
+  "integrity": "VERIFIED",
+  "invalid": [],
+  "missing": [],
+  "original_manifest_sha256": "60670f2ed897a62b15513c1ba1c9c517f7938ab3fc6498587c721e75cd4b839c",
+  "replay": {
+    "argv": [
+      "make",
+      "all",
+      "MODE=normal",
+      "TC=tc_sanity",
+      "SEED=00041",
+      "TXN_NUM=50"
+    ],
+    "conditions": "Review stock recipe, install matching local UVS/UVSIM and license, use a clean new directory and explicitly launch. No tool/credential included; no automatic execution.",
+    "kind": "native_stock_make",
+    "working_directory": "project/sim"
+  },
+  "replay_qualification": "INPUTS_VERIFIED_TOOL_REQUIRED",
+  "schema": "svut.evidence.verify.v1",
+  "self_containment": "SELF_CONTAINED_INPUTS"
+}

@@ -1,0 +1,232 @@
+{
+  "GP01": {
+    "comparisons": 17,
+    "timings": {
+      "diagnostic": {
+        "export_ns": 1031336588,
+        "extract_ns": 61271714,
+        "receiver_ns": 145512181
+      },
+      "reproduction": {
+        "export_ns": 1787298774,
+        "extract_ns": 44662017,
+        "receiver_ns": 123614610
+      },
+      "full": {
+        "export_ns": 3860917160,
+        "extract_ns": 43393443,
+        "receiver_ns": 164717849
+      }
+    },
+    "compact": {
+      "platform": "offscreen",
+      "states": 3,
+      "characters": 308
+    }
+  },
+  "GP02": {
+    "comparisons": 16,
+    "exports": 32,
+    "expected": {
+      "legacy": "UNCHECKED",
+      "quick": "SMOKE_PASS",
+      "detached": "SMOKE_PASS",
+      "manual": "SMOKE_PASS",
+      "failure": "FAIL",
+      "missed": "UNCHECKED",
+      "timeout": "TIMEOUT",
+      "truncated": "ERROR",
+      "mismatch": "ERROR",
+      "corrupt": "ERROR",
+      "forged": "ERROR",
+      "sim_all_group": "UNCHECKED",
+      "changed": "UNCHECKED",
+      "tail": "FAIL",
+      "literal": "UNCHECKED",
+      "project": "SMOKE_PASS"
+    }
+  },
+  "F4": {
+    "save": {
+      "median_ns": 243755051.5,
+      "max_ns": 256125020,
+      "values_ns": [
+        237397578,
+        236920957,
+        233974467,
+        251136920,
+        247086681,
+        244852413,
+        256125020,
+        247882412,
+        236155211,
+        242657690
+      ]
+    },
+    "refresh": {
+      "median_ns": 584807211.5,
+      "max_ns": 640682940,
+      "values_ns": [
+        619863732,
+        591372126,
+        561350690,
+        570326641,
+        563010407,
+        579363587,
+        560111409,
+        640682940,
+        602048548,
+        590250836
+      ]
+    }
+  },
+  "F2": {
+    "environment": {
+      "action": "environment",
+      "clock": 1,
+      "cpu": "x86_64",
+      "dpr": 1,
+      "monotonic": true,
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "platform": "offscreen",
+      "qt": "6.8.2",
+      "window-height": 970,
+      "window-width": 1480
+    },
+    "measurements": {
+      "save-sense-ns": {
+        "raw": [
+          122070196,
+          134022281,
+          144002873,
+          143646437,
+          124095956,
+          162880452,
+          145507786,
+          137201886,
+          160155535,
+          130973449
+        ],
+        "median": 140424161.5,
+        "slowest": 162880452
+      },
+      "launch-refresh-ns": {
+        "raw": [
+          183288943,
+          166198143,
+          201302558,
+          154661758,
+          153242850,
+          162944101,
+          205157012,
+          207390150,
+          180339444,
+          143703082
+        ],
+        "median": 173268793.5,
+        "slowest": 207390150
+      }
+    },
+    "runs": [
+      {
+        "name": "parent",
+        "id": "table-1798632418958-35508037867eeaa16473e8253c85632a948c08e25a7ce2f73e296ac365d45dc8",
+        "result": "FAIL",
+        "rtl_sha256": "d791413181601aeb9ef2db0f00fc297a1150c2090913f6d153e4105f590027ea",
+        "log_sha256": "71af6c5198021fa67365b60047773c326cd7ed7476cb29b10fca8a22dd4cc670"
+      },
+      {
+        "name": "replay",
+        "id": "table-1798632420164-1da963384e402c5e3c5f8a64d52018c9181c3d6de739e6b0cfcfe72b4e79e31b",
+        "result": "FAIL",
+        "rtl_sha256": "d791413181601aeb9ef2db0f00fc297a1150c2090913f6d153e4105f590027ea",
+        "log_sha256": "e9dad9833a25381f3521c8748328ca79b8473b32396fb5f366439c61279e40ba"
+      },
+      {
+        "name": "timeout",
+        "id": "table-1798632448058-9ffed0737933e28beafdadad00c5cd04df570b94a27af9fa2224af1589a128a3",
+        "result": "TIMEOUT",
+        "rtl_sha256": "f2425d74f63baf8ee2664b1b3277bed00e37d232598025362c63f902831986d7",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "warm",
+        "id": "table-1798632448785-136919a4ef73694ab8a11a3de4b35034d81f857d9a2a3f5b53ea2db92352a5a7",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "3d427bb35ae789b948d84a85531c994a15af01b4b83982d870b02f0dac0e2150",
+        "log_sha256": "72b87364d0d1656f139c2bfc1b58330fcc50021e299e9df362570c10cd078c17"
+      },
+      {
+        "name": "run-1",
+        "id": "table-1798632449235-4bd49e139f810e1b92e5d9d6c0ce2900213be5c7b31752719baf876bf478432b",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "7451769a32da8f8c7404d53f1534cd888ebc8af4c0bcc1ab2f1418779ee4d741",
+        "log_sha256": "57ac16d06b38af47346f7628e8667a2f46281c91b7aa3a769e765b106ed1adb7"
+      },
+      {
+        "name": "run-2",
+        "id": "table-1798632449672-4113daa21ad1f5beedd1a885ae38c22fda95409b367da468c1e8c070ecb2b5de",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "2529ff32dfb1cb5dfcd4b2e4e92eee996d183a32e736a05f408b976422856b77",
+        "log_sha256": "6a8ddc16cb02dc661ef771354a14ab3bd6b43d3ba52be09fa77c08bbefe9c4e3"
+      },
+      {
+        "name": "run-3",
+        "id": "table-1798632450140-ff808ed3f18e816e51afb913cf94bf96f1ef768c1efe84cf8645b6c1134a1c97",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "b014e4788f7b1d2d67ada004c08d6f9466d9b15b4b230c179936660e7d295a88",
+        "log_sha256": "3e917ad1926715d198572e19e7a3cdd165624aeedb2f645156e67ccf9fec89c3"
+      },
+      {
+        "name": "run-4",
+        "id": "table-1798632450579-c1250f56ce1aa83faaaa3aef05d3578c7bd936111ffff42e9104a38f348659cf",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "1cba89b657d2d95c1b4e8892700fbfdb38d018e37685dcc4117eb847afbb89a5",
+        "log_sha256": "e2936ee2c45f93d2bdc839170ac7126647e74d3bb2ab69623c66d9db70594fb3"
+      },
+      {
+        "name": "run-5",
+        "id": "table-1798632450973-60fbd11c3847cbc8edda31722286fb445845211513de207c18091a1998c54b84",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "e1eb01ab63afd523a59ace9ec58c2db79cce49ee33f2988ff3b3e721f9d65446",
+        "log_sha256": "9a6d32ba025262f84c36323b4b368f98b022726cdec9834a5c7ae498753ee34d"
+      },
+      {
+        "name": "run-6",
+        "id": "table-1798632451470-eb012ba879dc4b716a28f73dd2d84eb21689dc1f48c99059d82a26620f8ce109",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "7b71031ef52d6f9e09b691f43f921b4e6db273d20d26632be4f01a32da648696",
+        "log_sha256": "dabd5b860d0a1697e1c8d6cdba8c65ad45421bb80cc4d80792a13e639400ab8f"
+      },
+      {
+        "name": "run-7",
+        "id": "table-1798632451978-f0b40c59748223876357bd96ee3576cd3266a66b273135a0f586cee6bda6d1c1",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "758d66668550b9d1b56cbc07658164c050ced3f7bae7473b6c606c4c20325af6",
+        "log_sha256": "2fc90175154325f5cc8f1fde88d4dc6161cf903fd3ebc86c3af0db8ffb232828"
+      },
+      {
+        "name": "run-8",
+        "id": "table-1798632452450-6c4e9a3007c445b85a45a8a5e9bad0f362ae584c94b356d3d3ddb82694d8bb3b",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "cc252b98d270e52f9d1e64a95fa43380fc9afd5897a2cecbc18137c1874e0ef2",
+        "log_sha256": "aad02a8830ad48c97acd7e8f4c5fdbc9878431123dc8768fa51ddaf9add9dc29"
+      },
+      {
+        "name": "run-9",
+        "id": "table-1798632452931-a497ec5605a65e74e1d7942ac83d166e8462ba45ab84fe4106194e28129dcdde",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "44fd5ca31c741ab0f48c11d011e68365182867dce02ba064add8d118e08424b3",
+        "log_sha256": "3adf3c60f9371685154c9a31fdbc5dc466e3298c76189ea5b4b28328472e74a0"
+      },
+      {
+        "name": "run-10",
+        "id": "table-1798632453373-386bdbade48416127cf09e598e857db5b0e705229a09826844bfd578a3f1f40f",
+        "result": "SMOKE_PASS",
+        "rtl_sha256": "fbf6dbfb0782ea086e146646b2a9152a6828627971f29b8833aeefcc37dd9c1f",
+        "log_sha256": "9b72fc4d68738b9c3f47a31ffd993afa80f958d8eb1d1b0e5fc197de1e62b256"
+      }
+    ]
+  },
+  "F4-physical": "ON05 F4: 21 unique runs, 3803 E03 events (3800 complete-run + 3 before cancel), 16 Icarus VCDs (1200 sampled ticks, three oversized), three B-none runs with events only, watchdog FAIL/TIMEOUT, cancel STOPPED/INVALID/CANCELLED. LIMITED only."
+}

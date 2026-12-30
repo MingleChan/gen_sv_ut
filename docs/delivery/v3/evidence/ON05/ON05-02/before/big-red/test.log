@@ -1,0 +1,25 @@
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"launched","count":"50","exit":0,"run":"3f5228b6-b696-4382-ae7a-d80bc4510acc","scope":"A","seed":"00041","status":"执行完成    日志含未通过项"}
+{"action":"actual-window","file":"A-summary.png","height":985,"width":1540}
+{"action":"selected-first-failure","next":"下一步  首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0026，实测 0x0027（原始值）","run":"3f5228b6-b696-4382-ae7a-d80bc4510acc","selected":true}
+{"action":"actual-window","file":"A-issue.png","height":985,"width":1540}
+{"action":"summary-to-first","event":{"actual":"0000000000100111","beat":0,"channel":"ADD","compare_mask":"1111111111111111","domain":"clk","epoch":1,"event":"COMPARE","event_seq":114,"expected":"0000000000100110","field":"dout","input_seq":37,"result":"DIFF","run_id":"3f5228b6-b696-4382-ae7a-d80bc4510acc","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00041","tick":38,"width":16},"navigation":1,"title":"原始首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0026，实测 0x0027（原始值）  ·  tc_sanity  ·  seed 00041"}
+{"action":"select-original-field","event":{"actual":"0000000000100101","beat":0,"channel":"ADD","compare_mask":null,"domain":"clk","epoch":1,"event":"SAMPLE","event_seq":112,"expected":null,"field":"din","input_seq":37,"result":"OK","run_id":"3f5228b6-b696-4382-ae7a-d80bc4510acc","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00041","tick":38,"width":16}}
+{"action":"select-original-field","event":{"actual":"0000000000100111","beat":0,"channel":"ADD","compare_mask":"1111111111111111","domain":"clk","epoch":1,"event":"COMPARE","event_seq":114,"expected":"0000000000100110","field":"dout","input_seq":37,"result":"DIFF","run_id":"3f5228b6-b696-4382-ae7a-d80bc4510acc","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00041","tick":38,"width":16}}
+{"action":"actual-window","file":"A-wave.png","height":985,"width":1540}
+{"action":"micro-wave","first":6,"last":70,"level":"waveform","mode":"small","reason":"真实 VCD 波形切片 · 原始全 SHA 验证 VCD；事件采样与 VCD 变化时刻分别显示 · 有界/部分未采集 · 3f5228b6-b696-4382-ae7a-d80bc4510acc / tc_sanity_00041 / clk epoch 1","run":"3f5228b6-b696-4382-ae7a-d80bc4510acc"}
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"launched","count":"50","exit":0,"run":"27377e4a-b6e3-4274-84e4-e3e6d9918f14","scope":"B-none","seed":"00057","status":"执行完成    日志含未通过项"}
+{"action":"actual-window","file":"B-none-summary.png","height":985,"width":1540}
+{"action":"selected-first-failure","next":"下一步  首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0028，实测 0x0029（原始值）","run":"27377e4a-b6e3-4274-84e4-e3e6d9918f14","selected":true}
+{"action":"actual-window","file":"B-none-issue.png","height":985,"width":1540}
+{"action":"summary-to-first","event":{"actual":"0000000000101001","beat":0,"channel":"ADD","compare_mask":"1111111111111111","domain":"clk","epoch":1,"event":"COMPARE","event_seq":114,"expected":"0000000000101000","field":"dout","input_seq":37,"result":"DIFF","run_id":"27377e4a-b6e3-4274-84e4-e3e6d9918f14","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00057","tick":38,"width":16},"navigation":1,"title":"原始首错 · 事务 38 · 拍 38 · dout · DIFF · 期望 0x0028，实测 0x0029（原始值）  ·  tc_sanity  ·  seed 00057"}
+{"action":"select-original-field","event":{"actual":"0000000000100101","beat":0,"channel":"ADD","compare_mask":null,"domain":"clk","epoch":1,"event":"SAMPLE","event_seq":112,"expected":null,"field":"din","input_seq":37,"result":"OK","run_id":"27377e4a-b6e3-4274-84e4-e3e6d9918f14","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00057","tick":38,"width":16}}
+{"action":"select-original-field","event":{"actual":"0000000000101001","beat":0,"channel":"ADD","compare_mask":"1111111111111111","domain":"clk","epoch":1,"event":"COMPARE","event_seq":114,"expected":"0000000000101000","field":"dout","input_seq":37,"result":"DIFF","run_id":"27377e4a-b6e3-4274-84e4-e3e6d9918f14","sample_region":"posedge","schema":"svut.event.v2","sim_time_fs":"385000000","task_id":"tc_sanity_00057","tick":38,"width":16}}
+{"action":"actual-window","file":"B-none-wave.png","height":985,"width":1540}
+{"action":"micro-wave","first":6,"last":70,"level":"transactions","mode":"none","reason":"事务轨迹（无连续电平） · 原始 VCD 缺失、未留下全 SHA-256 或缺少同任务事件指纹；按原始事件降级；仅原始事务事件点，未采集连续电平 · 有界/部分未采集 · 27377e4a-b6e3-4274-84e4-e3e6d9918f14 / tc_sanity_00057 / clk epoch 1","run":"27377e4a-b6e3-4274-84e4-e3e6d9918f14"}
+F4 line 91 native/tests/on05_f4_ui.cpp: level==(mode=="small"?"waveform":"samples")

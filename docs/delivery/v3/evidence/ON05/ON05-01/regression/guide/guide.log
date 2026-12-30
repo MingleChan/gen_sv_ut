@@ -1,0 +1,3 @@
+CLI a994e90defe3ac9d5d831a6d97dd025ff75cf591ed4a04da8a9444723ab799b7 guide 20cfdd91e8250bf6063e67cb96d2d23b834925cae8011d3d7344b5d1f479cc87
+normal SMOKE_PASS 4 0 None 6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96
+wrap FAIL 4 2 {'actual': '1000', 'channel': 'quick', 'cycle': '3', 'expected': '0fff', 'field': 'result', 'kind': 'DIFF', 'txn': '2'} 6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96

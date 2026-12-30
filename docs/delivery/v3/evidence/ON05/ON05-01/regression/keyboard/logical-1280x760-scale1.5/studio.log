@@ -1,0 +1,45 @@
+{"dpr":1.5,"logical-height":716,"logical-width":1264,"phase":"physical-qt-profile","profile":"logical-1280x760-scale1.5-light"}
+{"dpr":1.5,"height":1074,"id":"logical-1280x760-scale1.5-light-actual-failed-overview","phase":"actual-screenshot","width":1896}
+{"height":17,"phase":"wide-first-error-tail","profile":"logical-1280x760-scale1.5-light","readable":true,"stage":"end","visible-height":26,"width":26,"x":1178,"y":642}
+{"dpr":1.5,"height":1074,"id":"logical-1280x760-scale1.5-light-129bit-tail-visible","phase":"actual-screenshot","width":1896}
+{"height":17,"phase":"wide-first-error-tail","profile":"logical-1280x760-scale1.5-light","readable":true,"stage":"settled","visible-height":26,"width":26,"x":1178,"y":642}
+{"dpr":1.5,"height":1074,"id":"logical-1280x760-scale1.5-light-129bit-selected","phase":"actual-screenshot","width":1896}
+{"actual":"0x10000000000000000000000000000002a","actual-line-tail-visible":true,"expected":"0x100000000000000000000000000000029","phase":"wide-first-error-keyboard","profile":"logical-1280x760-scale1.5-light","raw-sha256":"411c2ecf8f45346a840a401839ef9ca43ecf01de2f8f8d6c45e2698b2f3dc373","run":"a2780383-d9de-4746-949b-19d6b9edd561","seed":"00042","selected-raw-copy":true,"width":129}
+{"dpr":1.5,"height":1074,"id":"logical-1280x760-scale1.5-light-complete-path-and-task","phase":"actual-screenshot","width":1896}
+{"absolute-path-copy-matched":true,"focus-restored":true,"original-seed-copy-matched":true,"phase":"complete-path-keyboard","profile":"logical-1280x760-scale1.5-light"}
+This plugin does not support propagateSizeHints()
+{"focus":"overviewPrimary","phase":"esc-return-context","profile":"logical-1280x760-scale1.5-light","same-project":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"a2780383-d9de-4746-949b-19d6b9edd561"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"a2780383-d9de-4746-949b-19d6b9edd561"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"a2780383-d9de-4746-949b-19d6b9edd561","seed":"00042"}
+{"actual-focus":"start","phase":"keyboard-staged-current-retry","profile":"logical-1280x760-scale1.5-light","zero-automatic-run":true}
+{"dpr":1.5,"height":1074,"id":"logical-1280x760-scale1.5-light-actual-keyboard-stop","phase":"actual-screenshot","width":1896}
+{"actual-held-process-stopped":true,"archived-process":"stopped","original-log-preserved":true,"phase":"keyboard-stop","profile":"logical-1280x760-scale1.5-light","zero-postcancel-dut-execution":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"a2780383-d9de-4746-949b-19d6b9edd561"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"a2780383-d9de-4746-949b-19d6b9edd561"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"a2780383-d9de-4746-949b-19d6b9edd561","seed":"00042"}
+{"dpr":1.5,"height":1074,"id":"logical-1280x760-scale1.5-light-actual-keyboard-retry","phase":"actual-screenshot","width":1896}
+{"child":"3c47b3a0-d618-4da1-a78d-f2d317e9c64e","nonformal":true,"parent":"a2780383-d9de-4746-949b-19d6b9edd561","phase":"keyboard-retry","physical-compare":true,"profile":"logical-1280x760-scale1.5-light","raw-sha256":"411c2ecf8f45346a840a401839ef9ca43ecf01de2f8f8d6c45e2698b2f3dc373","same-seed":true}
+{"dpr":1.5,"logical-height":716,"logical-width":1264,"phase":"physical-qt-profile","profile":"logical-1280x760-scale1.5-dark"}
+{"dpr":1.5,"height":1074,"id":"logical-1280x760-scale1.5-dark-actual-failed-overview","phase":"actual-screenshot","width":1896}
+{"height":17,"phase":"wide-first-error-tail","profile":"logical-1280x760-scale1.5-dark","readable":true,"stage":"end","visible-height":301,"width":26,"x":1178,"y":367}
+{"dpr":1.5,"height":1074,"id":"logical-1280x760-scale1.5-dark-129bit-tail-visible","phase":"actual-screenshot","width":1896}
+{"height":17,"phase":"wide-first-error-tail","profile":"logical-1280x760-scale1.5-dark","readable":true,"stage":"settled","visible-height":301,"width":26,"x":1178,"y":367}
+{"dpr":1.5,"height":1074,"id":"logical-1280x760-scale1.5-dark-129bit-selected","phase":"actual-screenshot","width":1896}
+{"actual":"0x10000000000000000000000000000002a","actual-line-tail-visible":true,"expected":"0x100000000000000000000000000000029","phase":"wide-first-error-keyboard","profile":"logical-1280x760-scale1.5-dark","raw-sha256":"411c2ecf8f45346a840a401839ef9ca43ecf01de2f8f8d6c45e2698b2f3dc373","run":"8fc3529a-ee23-49fd-888e-8240f2589cb4","seed":"00042","selected-raw-copy":true,"width":129}
+{"dpr":1.5,"height":1074,"id":"logical-1280x760-scale1.5-dark-complete-path-and-task","phase":"actual-screenshot","width":1896}
+{"absolute-path-copy-matched":true,"focus-restored":true,"original-seed-copy-matched":true,"phase":"complete-path-keyboard","profile":"logical-1280x760-scale1.5-dark"}
+This plugin does not support propagateSizeHints()
+{"focus":"overviewPrimary","phase":"esc-return-context","profile":"logical-1280x760-scale1.5-dark","same-project":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"8fc3529a-ee23-49fd-888e-8240f2589cb4"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"8fc3529a-ee23-49fd-888e-8240f2589cb4"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"8fc3529a-ee23-49fd-888e-8240f2589cb4","seed":"00042"}
+{"actual-focus":"start","phase":"keyboard-staged-current-retry","profile":"logical-1280x760-scale1.5-dark","zero-automatic-run":true}
+{"dpr":1.5,"height":1074,"id":"logical-1280x760-scale1.5-dark-actual-keyboard-stop","phase":"actual-screenshot","width":1896}
+{"actual-held-process-stopped":true,"archived-process":"stopped","original-log-preserved":true,"phase":"keyboard-stop","profile":"logical-1280x760-scale1.5-dark","zero-postcancel-dut-execution":true}
+{"actual-focus":"workspaceSelectionDetails","phase":"keyboard-history-route","run":"8fc3529a-ee23-49fd-888e-8240f2589cb4"}
+{"actual-focus":"runHistoryList","phase":"keyboard-history-parent-selected","run":"8fc3529a-ee23-49fd-888e-8240f2589cb4"}
+{"actual-focus":"runHistoryTasks","phase":"keyboard-history-task-selected","run":"8fc3529a-ee23-49fd-888e-8240f2589cb4","seed":"00042"}
+{"dpr":1.5,"height":1074,"id":"logical-1280x760-scale1.5-dark-actual-keyboard-retry","phase":"actual-screenshot","width":1896}
+{"child":"670ad322-3f7f-46b4-acf7-eccd7ecc21c5","nonformal":true,"parent":"8fc3529a-ee23-49fd-888e-8240f2589cb4","phase":"keyboard-retry","physical-compare":true,"profile":"logical-1280x760-scale1.5-dark","raw-sha256":"411c2ecf8f45346a840a401839ef9ca43ecf01de2f8f8d6c45e2698b2f3dc373","same-seed":true}
+{"phase":"matrix-keyboard-complete","scope":"virtual Qt monitors and physical Icarus simulation; no native physical-monitor or commercial EDA qualification","theme-screen-combinations":2}

@@ -1,0 +1,58 @@
+{
+  "blueprints": [
+    {
+      "fault_mutation": "corrupt registered result bit 0 independently of operands",
+      "id": "alu-pipeline",
+      "qualification": "L1",
+      "title": "流水 ALU · 两级 ADD/XOR",
+      "variants": [
+        "normal",
+        "fault"
+      ]
+    },
+    {
+      "fault_mutation": "advance read data address before the accepted pop (wrong queue order)",
+      "id": "rv-fifo",
+      "qualification": "L1",
+      "title": "RV FIFO · 深度3有序队列",
+      "variants": [
+        "normal",
+        "fault"
+      ]
+    },
+    {
+      "fault_mutation": "datapath ignores the committed CSR bias while APB readback remains correct",
+      "id": "csr-datapath",
+      "qualification": "L1",
+      "title": "CSR + Datapath · APB4 配置先行",
+      "variants": [
+        "normal",
+        "fault"
+      ]
+    },
+    {
+      "fault_mutation": "round robin grant 0 fails to hand priority to competing request 1",
+      "id": "round-robin-arbiter",
+      "qualification": "L1",
+      "title": "双请求仲裁 · Round Robin",
+      "variants": [
+        "normal",
+        "fault"
+      ]
+    },
+    {
+      "fault_mutation": "DUT drives all SRAM byte enables despite requested partial/zero byte mask",
+      "id": "external-sram",
+      "qualification": "L1",
+      "title": "外部 SRAM · 字节掩码写回",
+      "variants": [
+        "normal",
+        "fault"
+      ]
+    }
+  ],
+  "early_only": false,
+  "formal_signoff": false,
+  "remaining": [],
+  "schema": "svut.blueprint.catalog.v1"
+}

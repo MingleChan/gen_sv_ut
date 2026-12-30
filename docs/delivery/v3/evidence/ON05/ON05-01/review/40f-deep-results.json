@@ -1,0 +1,185 @@
+{
+  "real_physical_runs": 18,
+  "rows": [
+    {
+      "depth": 0,
+      "run_id": "table-b49018dd9eaf9ca08ba9e975",
+      "record_id": "table-1798625911801-990a1a0dca55354e1fcd9eced06efd28324bcd0dd0c738c67017c0df5e051207",
+      "reader_code": 0,
+      "shown_parent": "",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 1,
+      "run_id": "table-4b411afe4c609e8ebebd8444",
+      "record_id": "table-1798625911986-6f7534c7a6a0b6b975405768953b45175252a639bc0d0921c1cc66b94cfaaa96",
+      "reader_code": 0,
+      "shown_parent": "table-1798625911801-990a1a0dca55354e1fcd9eced06efd28324bcd0dd0c738c67017c0df5e051207",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 2,
+      "run_id": "table-a2ddea96e1e10aed689c32ab",
+      "record_id": "table-1798625912204-fff6ffcdb3023acd8a0cb9029619cc2a7714e76d804ef37e000373f2f0d0e8db",
+      "reader_code": 0,
+      "shown_parent": "table-1798625911986-6f7534c7a6a0b6b975405768953b45175252a639bc0d0921c1cc66b94cfaaa96",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 3,
+      "run_id": "table-7b35789035098f71dd9447c4",
+      "record_id": "table-1798625912426-5d06b6d7d5eefc5ea992acde62ece7220a26a56ba3dc84072c1ed552cd8da14b",
+      "reader_code": 0,
+      "shown_parent": "table-1798625912204-fff6ffcdb3023acd8a0cb9029619cc2a7714e76d804ef37e000373f2f0d0e8db",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 4,
+      "run_id": "table-327443ccfc66c7853847dcb3",
+      "record_id": "table-1798625912770-597647ef03a7845292edd3f55a03ae68d185cfce74b070e9e8e2a8818c88bcc4",
+      "reader_code": 0,
+      "shown_parent": "table-1798625912426-5d06b6d7d5eefc5ea992acde62ece7220a26a56ba3dc84072c1ed552cd8da14b",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 5,
+      "run_id": "table-05b4484617a93cd4ef7edb96",
+      "record_id": "table-1798625913063-329a6ab8faebae1fbb2e6eb0552200254e56e5598bc34eff0548481e495378c0",
+      "reader_code": 0,
+      "shown_parent": "table-1798625912770-597647ef03a7845292edd3f55a03ae68d185cfce74b070e9e8e2a8818c88bcc4",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 6,
+      "run_id": "table-28f09a1d279ffaff3aad8975",
+      "record_id": "table-1798625913382-a83940e15762f996361234399700a170d79d76ad50a1d689fcc592dc6e16ae82",
+      "reader_code": 0,
+      "shown_parent": "table-1798625913063-329a6ab8faebae1fbb2e6eb0552200254e56e5598bc34eff0548481e495378c0",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 7,
+      "run_id": "table-56c0f599544291a812c4b3ee",
+      "record_id": "table-1798625913714-bbfca8ae3092d1cccdaf2c4368b241dab2d4b835cf69d3c79c8e19f9ee3c94b5",
+      "reader_code": 0,
+      "shown_parent": "table-1798625913382-a83940e15762f996361234399700a170d79d76ad50a1d689fcc592dc6e16ae82",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 8,
+      "run_id": "table-1bb652f0d74335f5f4987ecb",
+      "record_id": "table-1798625914024-709cd4bbd220892067f240013e292a47d0327c60758b622f1a46b397202762df",
+      "reader_code": 0,
+      "shown_parent": "table-1798625913714-bbfca8ae3092d1cccdaf2c4368b241dab2d4b835cf69d3c79c8e19f9ee3c94b5",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 9,
+      "run_id": "table-a02bf54ee60f690a42b46cf8",
+      "record_id": "table-1798625914380-4a4c6275ed6b2a48a78393adc952bb67921f2fde46b6efbac03b03761675f280",
+      "reader_code": 0,
+      "shown_parent": "table-1798625914024-709cd4bbd220892067f240013e292a47d0327c60758b622f1a46b397202762df",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 10,
+      "run_id": "table-66948bccce3ee95754bf6697",
+      "record_id": "table-1798625914770-0d488dcebdd68d541bad799192ef3bad35cb86f216a19a57d9f782ad3b22b209",
+      "reader_code": 0,
+      "shown_parent": "table-1798625914380-4a4c6275ed6b2a48a78393adc952bb67921f2fde46b6efbac03b03761675f280",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 11,
+      "run_id": "table-eafd5d35d5fe22adff2eb8fd",
+      "record_id": "table-1798625915212-bab175ba7e47045daba13d00322140cfd91993681c3a74053a0be92a07731120",
+      "reader_code": 0,
+      "shown_parent": "table-1798625914770-0d488dcebdd68d541bad799192ef3bad35cb86f216a19a57d9f782ad3b22b209",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 12,
+      "run_id": "table-de9abb88ce2a5ec4836ec14a",
+      "record_id": "table-1798625915662-02518b7dc2704f9f8f179fd5a04a8e866c83cd324fd7a07b36bcfc0f20be845e",
+      "reader_code": 0,
+      "shown_parent": "table-1798625915212-bab175ba7e47045daba13d00322140cfd91993681c3a74053a0be92a07731120",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 13,
+      "run_id": "table-915f8ff39f77895ad164ed73",
+      "record_id": "table-1798625916166-c608dc885ee1efe76a2850763cf112148b28e9a8ddb797503db9f75d3e4e38f3",
+      "reader_code": 0,
+      "shown_parent": "table-1798625915662-02518b7dc2704f9f8f179fd5a04a8e866c83cd324fd7a07b36bcfc0f20be845e",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 14,
+      "run_id": "table-2b517961f6c8d5907dfa66a2",
+      "record_id": "table-1798625916621-c87482e26456af8394866d477d990d2654c972c877dcb586b465b961b2704ef4",
+      "reader_code": 0,
+      "shown_parent": "table-1798625916166-c608dc885ee1efe76a2850763cf112148b28e9a8ddb797503db9f75d3e4e38f3",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 15,
+      "run_id": "table-b8b3ccee13f4840a48cc8e2e",
+      "record_id": "table-1798625917184-f9d28688ab19ca6bd805a628634b69fb07663401b302f2bb8487917855b582d1",
+      "reader_code": 0,
+      "shown_parent": "table-1798625916621-c87482e26456af8394866d477d990d2654c972c877dcb586b465b961b2704ef4",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 16,
+      "run_id": "table-cebbed6f787374ebafa4b117",
+      "record_id": "table-1798625917685-7e8e0c801c1f72e3170d34f414e2aad523668bb0bd9b8cf972d12e6e8d23a595",
+      "reader_code": 0,
+      "shown_parent": "table-1798625917184-f9d28688ab19ca6bd805a628634b69fb07663401b302f2bb8487917855b582d1",
+      "verified": true,
+      "localReportPresent": true,
+      "reason": ""
+    },
+    {
+      "depth": 17,
+      "run_id": "table-30ce1ccc5ffa0dabf6b7d35f",
+      "record_id": "table-1798625918210-d76352ad34407a25a8d357ba4f9d60460319f0eed3d244e008ef6fc5418aa82a",
+      "reader_code": 1,
+      "shown_parent": "",
+      "verified": false,
+      "localReportPresent": false,
+      "reason": "表格原始证据未核验 · 复测父失败缺失或无法核对"
+    }
+  ]
+}

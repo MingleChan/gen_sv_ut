@@ -1,0 +1,16 @@
+800x560 Qt xcb exit 0
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-light","readable":true,"stage":"end","visible-height":26,"width":26,"x":696,"y":454}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-light","readable":true,"stage":"settled","visible-height":26,"width":26,"x":696,"y":454}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-dark","readable":true,"stage":"end","visible-height":96,"width":26,"x":696,"y":384}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-dark","readable":true,"stage":"settled","visible-height":96,"width":26,"x":696,"y":384}
+{"dpr":1,"height":516,"id":"screen-dark-actual-keyboard-retry","phase":"actual-screenshot","width":784}
+{"child":"a0050855-e7c4-4ce2-96c6-3cf0852ac0dd","nonformal":true,"parent":"5ae9d0ff-06b8-4fb0-ba93-cfeaef23bb29","phase":"keyboard-retry","physical-compare":true,"profile":"sc
+{"phase":"matrix-keyboard-complete","scope":"virtual Qt monitors and physical Icarus simulation; no native physical-monitor or commercial EDA qualification","theme-screen-comb
+1280x760 Qt xcb exit 0
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-light","readable":true,"stage":"end","visible-height":26,"width":26,"x":1178,"y":642}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-light","readable":true,"stage":"settled","visible-height":26,"width":26,"x":1178,"y":642}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-dark","readable":true,"stage":"end","visible-height":301,"width":26,"x":1178,"y":367}
+{"height":17,"phase":"wide-first-error-tail","profile":"screen-dark","readable":true,"stage":"settled","visible-height":301,"width":26,"x":1178,"y":367}
+{"dpr":1,"height":716,"id":"screen-dark-actual-keyboard-retry","phase":"actual-screenshot","width":1264}
+{"child":"bed5e979-f6ae-4b27-a58a-28941b7fa39a","nonformal":true,"parent":"3b012da8-b7fe-40b2-8168-9ba392ed8a14","phase":"keyboard-retry","physical-compare":true,"profile":"sc
+{"phase":"matrix-keyboard-complete","scope":"virtual Qt monitors and physical Icarus simulation; no native physical-monitor or commercial EDA qualification","theme-screen-comb

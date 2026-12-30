@@ -1,0 +1,19 @@
+test_ambiguous_first_issue (__main__.CompleteExports.test_ambiguous_first_issue) ... ok
+test_changed_legacy_counts (__main__.CompleteExports.test_changed_legacy_counts) ... ok
+test_changed_qualified_counts (__main__.CompleteExports.test_changed_qualified_counts) ... ok
+test_changed_sample_value (__main__.CompleteExports.test_changed_sample_value) ... ok
+test_complete (__main__.CompleteExports.test_complete) ... ok
+test_false_formal_pass (__main__.CompleteExports.test_false_formal_pass) ... ok
+test_missing_first_issue_in_both_json (__main__.CompleteExports.test_missing_first_issue_in_both_json) ... ok
+test_missing_json (__main__.CompleteExports.test_missing_json) ... ok
+test_replaced_raw_log (__main__.CompleteExports.test_replaced_raw_log) ... ok
+test_wrong_audit_reason (__main__.CompleteExports.test_wrong_audit_reason) ... ok
+test_wrong_raw_sidecar (__main__.CompleteExports.test_wrong_raw_sidecar) ... ok
+test_wrong_reason_in_matching_xml (__main__.CompleteExports.test_wrong_reason_in_matching_xml) ... ok
+test_wrong_sidecar_cause (__main__.CompleteExports.test_wrong_sidecar_cause) ... ok
+test_wrong_tail_line (__main__.CompleteExports.test_wrong_tail_line) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.254s
+
+OK

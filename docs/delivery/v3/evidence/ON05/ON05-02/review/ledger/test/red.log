@@ -1,0 +1,6 @@
+Conflict observed without duplicating Qt result rows: 6 requested / 0 complete / 0 pass / 0 failed / 0 stopped / 0 cancelled / 1 unknown
+Three cases × two seeds: 6 requested / 6 complete / 5 pass / 1 failed / 0 stopped / 0 cancelled / 0 unknown peak 2
+Stopped regression, authoritative events = true 6 requested / 3 complete / 2 pass / 1 failed / 1 stopped / 2 cancelled / 0 unknown
+Stopped regression, authoritative events = false 6 requested / 3 complete / 2 pass / 1 failed / 1 stopped / 0 cancelled / 2 unknown
+57 live.summary().tasks.first().started && live.summary().tasks.first().state==TaskState::Started
+243 checkObservedEvent(kind)==0

@@ -1,0 +1,291 @@
+{
+  "backend_result": {
+    "actual_level": "L1",
+    "audit": {
+      "auxiliary_receipts": [
+        {
+          "cancelled": 0,
+          "completed": 8,
+          "data": 3,
+          "errors": 0,
+          "id": "p09_f01f46dcd0b34ef155dda0fa",
+          "kind": "APB4",
+          "line": 21,
+          "pending": 0,
+          "started": 8,
+          "ticks": 74
+        }
+      ],
+      "backend_scope": "L1_LIGHTWEIGHT",
+      "elastic": {
+        "accepted": 3,
+        "available": 3,
+        "cancelled": 0,
+        "completed": 3,
+        "errors": 0,
+        "mode": "ordered_untagged",
+        "offered": 3,
+        "pending": 0,
+        "wait_available": 0,
+        "wait_consume": 0,
+        "wait_ready": 0,
+        "wire_identity": "not_observable_for_equal_payload"
+      },
+      "event_evidence": {
+        "available": true,
+        "complete": true,
+        "counts_by_kind": {
+          "ACCEPT": 3,
+          "AVAILABLE": 3,
+          "COMPARE": 3,
+          "COMPLETE": 3,
+          "OFFER": 3
+        },
+        "counts_by_result": {
+          "MATCH": 3,
+          "OK": 12
+        },
+        "event_count": 15,
+        "failure_count": 0,
+        "first_error": null,
+        "invalid": false,
+        "legacy_missing": "V1 does not establish original bits, width, epoch or physical time",
+        "schema": "svut.event.v2"
+      },
+      "fields": [],
+      "first_issue": null,
+      "obligations": [
+        {
+          "beat": 0,
+          "channel": "default",
+          "checked": 3,
+          "diff": 0,
+          "field": "rsp_data",
+          "mask": "ff",
+          "missed": 0,
+          "reason": "",
+          "reason_hex": "-",
+          "required": 3,
+          "unknown": 0,
+          "unreached": 0,
+          "waived": 0
+        }
+      ],
+      "reason": "declared field checks complete",
+      "schema": 1,
+      "verdict": "COMPLETE"
+    },
+    "auxiliary_scope": {
+      "expected_auxiliaries": {
+        "p09_f01f46dcd0b34ef155dda0fa": "APB4"
+      },
+      "expected_csr_counts": {
+        "p09_f01f46dcd0b34ef155dda0fa": [
+          8,
+          3
+        ]
+      }
+    },
+    "backend": {
+      "capabilities": {
+        "class": "unsupported",
+        "clocking": "unsupported",
+        "coverage": "unverified",
+        "exit_code": "supported",
+        "four_state": "supported",
+        "mailbox": "unsupported",
+        "sva": "unsupported",
+        "virtual_interface": "unsupported",
+        "waveform": "supported"
+      },
+      "compiler": {
+        "path": "/workspace/toolchain/local/usr/bin/iverilog",
+        "sha256": "99633b21371b5fc6ddc3156c9402c10e2915a94feb99ddc5eb01ba8f02758462",
+        "version": "12.0"
+      },
+      "flags": [
+        "-g2012",
+        "-grelative-include"
+      ],
+      "formal_signoff": false,
+      "level_ceiling": "L1",
+      "levels": {
+        "L0": "static parsing and elaboration only",
+        "L1": "light functional smoke only",
+        "L2": "verified subset of formal generated TB",
+        "L3": "qualified complete four-state and declared assertion execution"
+      },
+      "limitations": [
+        "Icarus 12.0: generated procedural light bench; formal virtual-interface/class TB and declared SVA not executed",
+        "No commercial full-environment signoff; VCD is an actual quick-run artifact, not formal coverage",
+        "Reference matrix is a tested profile, not proof of this machine's executable"
+      ],
+      "name": "icarus",
+      "qualification": "LIMITED",
+      "runtime": {
+        "path": "/workspace/toolchain/local/usr/bin/vvp",
+        "sha256": "dc287630d71c187dcf258a9d3c7d4aa77d2c3c2c4c7515debe91d000ea40c1df",
+        "version": "12.0"
+      },
+      "schema": "svut.backend.v1",
+      "verified_executable": true,
+      "version": "12.0"
+    },
+    "compile_exit_code": 0,
+    "compiled_sources": [
+      {
+        "path": "/tmp/qt_temp-TaiiXO/csr-datapath normal 中文/project/tb/env/dut_csr_agent.sv",
+        "sha256": "562fea6c4510847b41d0b4e33a29622cd4fccad1363765dc7d445e63f2666aee"
+      },
+      {
+        "path": "/tmp/qt_temp-TaiiXO/csr-datapath normal 中文/source/dut.sv",
+        "sha256": "180a3e474aa947b9e32081e0e81e5e997a6f11ea508fad3a6cf24a672595a6ca"
+      }
+    ],
+    "event_identity": {
+      "run_id": "u05-6aa1aa40d48650c31d62ad1b",
+      "task_id": "task-b2c8c90cfb528c7460025955"
+    },
+    "exported_evidence": {
+      "golden-light.sv": "a182df6d50192b81e708f468ebdb5458bd8eb80a83da6f783f478328f8d5d03d",
+      "quick.vcd": "9e4f0f1ee7f5acbcc73291acfa61644467abdd14d24a63fc2b93a3e0a0b1c43a",
+      "simulation.log": "a3c14d04f28ab810523c437a46c4fdab9aa958ba797411d7ac70f91ae90fca63",
+      "simulation.log.provenance.json": "28584cf067e16ce5b8155c9bad52c98ec457af3cd8912edab1534f0786c3a779"
+    },
+    "fault_injection": "none",
+    "generated_harness_sha256": "a182df6d50192b81e708f468ebdb5458bd8eb80a83da6f783f478328f8d5d03d",
+    "judgment": {
+      "audit": "COMPLETE",
+      "execution": "SUCCESS",
+      "expected_auxiliaries": {
+        "p09_f01f46dcd0b34ef155dda0fa": "APB4"
+      },
+      "expected_csr_counts": {
+        "p09_f01f46dcd0b34ef155dda0fa": [
+          8,
+          3
+        ]
+      },
+      "failure_sources": [],
+      "first_cause": null,
+      "formal_pass": false,
+      "qualification": "LIMITED",
+      "reason": "declared field checks complete",
+      "smoke_pass": true,
+      "staleness": {
+        "reasons": [],
+        "state": "CURRENT"
+      },
+      "status": "SMOKE_PASS"
+    },
+    "log": "[SVUT_P09_BEGIN_V1] ID=p09_f01f46dcd0b34ef155dda0fa KIND=APB4\n[SVUT_BACKEND_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1\nVCD info: dumpfile quick.vcd opened for output.\n[P08_MODE] ordered_untagged; one request/one response; Blueprint known light profile\n[SVUT_EVENTS_BEGIN_V2]\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":1,\"domain\":\"clk\",\"epoch\":1,\"tick\":46,\"sim_time_fs\":\"465000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":null,\"beat\":null,\"event\":\"OFFER\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":2,\"domain\":\"clk\",\"epoch\":1,\"tick\":46,\"sim_time_fs\":\"465000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":46,\"beat\":null,\"event\":\"ACCEPT\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":3,\"domain\":\"clk\",\"epoch\":1,\"tick\":47,\"sim_time_fs\":\"475000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":46,\"beat\":0,\"event\":\"AVAILABLE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":4,\"domain\":\"clk\",\"epoch\":1,\"tick\":49,\"sim_time_fs\":\"495000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":46,\"beat\":0,\"event\":\"COMPLETE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":5,\"domain\":\"clk\",\"epoch\":1,\"tick\":49,\"sim_time_fs\":\"495000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":46,\"beat\":0,\"event\":\"COMPARE\",\"field\":\"rsp_data\",\"width\":8,\"expected\":\"00110111\",\"actual\":\"00110111\",\"compare_mask\":\"11111111\",\"result\":\"MATCH\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":6,\"domain\":\"clk\",\"epoch\":1,\"tick\":50,\"sim_time_fs\":\"505000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":null,\"beat\":null,\"event\":\"OFFER\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":7,\"domain\":\"clk\",\"epoch\":1,\"tick\":50,\"sim_time_fs\":\"505000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":50,\"beat\":null,\"event\":\"ACCEPT\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":8,\"domain\":\"clk\",\"epoch\":1,\"tick\":51,\"sim_time_fs\":\"515000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":50,\"beat\":0,\"event\":\"AVAILABLE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":9,\"domain\":\"clk\",\"epoch\":1,\"tick\":53,\"sim_time_fs\":\"535000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":50,\"beat\":0,\"event\":\"COMPLETE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":10,\"domain\":\"clk\",\"epoch\":1,\"tick\":53,\"sim_time_fs\":\"535000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":50,\"beat\":0,\"event\":\"COMPARE\",\"field\":\"rsp_data\",\"width\":8,\"expected\":\"00111100\",\"actual\":\"00111100\",\"compare_mask\":\"11111111\",\"result\":\"MATCH\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":11,\"domain\":\"clk\",\"epoch\":2,\"tick\":72,\"sim_time_fs\":\"725000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":null,\"beat\":null,\"event\":\"OFFER\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":12,\"domain\":\"clk\",\"epoch\":2,\"tick\":72,\"sim_time_fs\":\"725000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":72,\"beat\":null,\"event\":\"ACCEPT\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":13,\"domain\":\"clk\",\"epoch\":2,\"tick\":73,\"sim_time_fs\":\"735000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":72,\"beat\":0,\"event\":\"AVAILABLE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":14,\"domain\":\"clk\",\"epoch\":2,\"tick\":75,\"sim_time_fs\":\"755000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":72,\"beat\":0,\"event\":\"COMPLETE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-6aa1aa40d48650c31d62ad1b\",\"task_id\":\"task-b2c8c90cfb528c7460025955\",\"event_seq\":15,\"domain\":\"clk\",\"epoch\":2,\"tick\":75,\"sim_time_fs\":\"755000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":72,\"beat\":0,\"event\":\"COMPARE\",\"field\":\"rsp_data\",\"width\":8,\"expected\":\"00001011\",\"actual\":\"00001011\",\"compare_mask\":\"11111111\",\"result\":\"MATCH\"}\n[SVUT_P09_SUMMARY_V1] ID=p09_f01f46dcd0b34ef155dda0fa KIND=APB4 TICKS=74 STARTED=8 COMPLETED=8 CANCELLED=0 PENDING=0 ERRORS=0 DATA=3\nCSR_BLUEPRINT_TRACE accepted=3 complete=3 commands=8\n[SVUT_EVENTS_END_V2] COUNT=15\n[P08_SUMMARY] MODE=ordered_untagged OFFERED=3 ACCEPTED=3 AVAILABLE=3 COMPLETE=3 CANCELLED=0 PENDING=0 WAIT_READY=0 WAIT_AVAILABLE=0 WAIT_CONSUME=0 ERRORS=0\n[SVUT_OBLIGATION_V1] CH=default BEAT=0 FIELD=rsp_data REQUIRED=3 CHECKED=3 MISSED=0 UNKNOWN=0 DIFF=0 UNREACHED=0 WAIVED=0 MASK=ff REASON=-\n[SVUT_OBLIGATIONS_END_V1] COUNT=1\n[SVUT_BACKEND_END_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1\n[TB_TOP] SIMULATION PASS\nquick.sv:24: $finish called at 800000 (1ps)\n",
+    "log_sha256": "a3c14d04f28ab810523c437a46c4fdab9aa958ba797411d7ac70f91ae90fca63",
+    "not_checked": [
+      "formal RM",
+      "formal class TB",
+      "declared SVA",
+      "formal coverage",
+      "commercial simulator",
+      "unconfigured functionality",
+      "L1 is not the full generated production class or formal SVA runtime"
+    ],
+    "profile": "csr-datapath",
+    "project": {
+      "clock": "clk",
+      "compile_identity": "a6fd7f125b2ce6722d21f2f44ff4a3eb5c0b6e3c198afed7c22018c7f1d2265f",
+      "edge": "posedge",
+      "id": "0d6ec4dde3aeeec66330c71a0584dd8a",
+      "ignored_ports": [],
+      "ir_sha256": "722e1115942bfd376f5d0b5bbe3af0077a25b1c92f15c07458e362d36d12423b",
+      "parameter_set_id": "parameters-e7d17a086b45df66159f6943",
+      "reset": "rst_n",
+      "reset_polarity": "low"
+    },
+    "provenance": {
+      "actual_level": "L1",
+      "backend": {
+        "capabilities": {
+          "class": "unsupported",
+          "clocking": "unsupported",
+          "coverage": "unverified",
+          "exit_code": "supported",
+          "four_state": "supported",
+          "mailbox": "unsupported",
+          "sva": "unsupported",
+          "virtual_interface": "unsupported",
+          "waveform": "supported"
+        },
+        "compiler": {
+          "path": "/workspace/toolchain/local/usr/bin/iverilog",
+          "sha256": "99633b21371b5fc6ddc3156c9402c10e2915a94feb99ddc5eb01ba8f02758462",
+          "version": "12.0"
+        },
+        "flags": [
+          "-g2012",
+          "-grelative-include"
+        ],
+        "formal_signoff": false,
+        "level_ceiling": "L1",
+        "levels": {
+          "L0": "static parsing and elaboration only",
+          "L1": "light functional smoke only",
+          "L2": "verified subset of formal generated TB",
+          "L3": "qualified complete four-state and declared assertion execution"
+        },
+        "limitations": [
+          "Icarus 12.0: generated procedural light bench; formal virtual-interface/class TB and declared SVA not executed",
+          "No commercial full-environment signoff; VCD is an actual quick-run artifact, not formal coverage",
+          "Reference matrix is a tested profile, not proof of this machine's executable"
+        ],
+        "name": "icarus",
+        "qualification": "LIMITED",
+        "runtime": {
+          "path": "/workspace/toolchain/local/usr/bin/vvp",
+          "sha256": "dc287630d71c187dcf258a9d3c7d4aa77d2c3c2c4c7515debe91d000ea40c1df",
+          "version": "12.0"
+        },
+        "schema": "svut.backend.v1",
+        "verified_executable": true,
+        "version": "12.0"
+      },
+      "blueprint": true,
+      "level_ceiling": "L1",
+      "log_sha256": "a3c14d04f28ab810523c437a46c4fdab9aa958ba797411d7ac70f91ae90fca63",
+      "profile": "csr-datapath",
+      "qualification": "LIMITED",
+      "schema": "svut.backend.provenance.v1",
+      "smoke": true
+    },
+    "requested_level": "L1",
+    "run_exit_code": 0,
+    "scenario": {
+      "adapter_ids": [
+        "p09_f01f46dcd0b34ef155dda0fa"
+      ],
+      "compile_identity": "a6fd7f125b2ce6722d21f2f44ff4a3eb5c0b6e3c198afed7c22018c7f1d2265f",
+      "drive": "explicit known Blueprint phase/request plan; not generic S13 auxiliary replay",
+      "ir_sha256": "722e1115942bfd376f5d0b5bbe3af0077a25b1c92f15c07458e362d36d12423b",
+      "layout_sha256": "49f20eb473e4a5a33c495f1398fd51825982483c50a6fb64dda57a671f91de9b",
+      "owner": "reviewed_blueprint_primary_and_adapter_plan",
+      "profile": "csr-datapath",
+      "project_id": "0d6ec4dde3aeeec66330c71a0584dd8a",
+      "rows": 3,
+      "schema": "svut.blueprint.aux.layout.v1",
+      "seed": "00042",
+      "source_sha256": "c2045cc24df1ccf6a66c0e34a37840c5ae1979c097f6511e3a6bd3aa9a231614"
+    },
+    "schema": "svut.backend.quick.v1",
+    "verification_scope": "known reviewed auxiliary Blueprint plan; actual generated adapter, physical primary observer and independent architectural data oracle",
+    "waveform_observed": true
+  },
+  "formal_signoff": false,
+  "id": "csr-datapath",
+  "qualification": "L1",
+  "report": "reports/run-1/result.json",
+  "run_handoff": "reports/run-1/HANDOFF.md",
+  "schema": "svut.blueprint.run.v1",
+  "source_verified": true,
+  "status": "smoke_pass",
+  "variant": "normal",
+  "verification_pass": true
+}

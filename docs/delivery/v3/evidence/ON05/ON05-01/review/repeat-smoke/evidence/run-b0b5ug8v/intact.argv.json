@@ -1,0 +1,1 @@
+["/usr/bin/make", "--no-print-directory", "regress", "MODE=normal", "TXN_NUM=17", "REGRESS_TCS=tc_smoke", "REGRESS_SEEDS=0007", "REGRESS_WAVE=0", "REGRESS_COV=0", "REGRESS_JOBS=1", "LOG_DIR=log/run-b0300001-0000-4000-8000-000000000000", "WAVE_DIR=wave/run-b0300001-0000-4000-8000-000000000000"]

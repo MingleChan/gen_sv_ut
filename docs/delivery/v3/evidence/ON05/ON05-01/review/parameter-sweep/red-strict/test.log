@@ -1,0 +1,13 @@
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+E07 actual visible editor QExpandingLineEdit row 1 column 2
+E07 actual visible editor QExpandingLineEdit row 1 column 1
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+E07 closing with active status QList("parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-Wxtmjj/matrix 中文") QProcess::Starting
+QProcess: Destroyed while process ("/workspace/build/audit/e07-exit/red-strict/svut") is still running.
+E07 UI line 167: !dialog && !activeQuery && reaped

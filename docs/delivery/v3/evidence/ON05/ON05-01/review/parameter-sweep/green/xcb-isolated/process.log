@@ -1,0 +1,950 @@
+120127 execve("/workspace/build/audit/e07-exit/green/parameter_sweep_ui_test", ["/workspace/build/audit/e07-exit/green/parameter_sweep_ui_test", "/workspace/toolchain/local/usr/bin/iverilog", "/workspace/toolchain/local/usr/bin/vvp", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl"], 0x7ffef090d380 /* 100 vars */) = 0
+120127 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f548a812990, parent_tid=0x7f548a812990, exit_signal=0, stack=0x7f548a012000, stack_size=0x7ffd00, tls=0x7f548a8126c0}, 88) = -1 ENOSYS (Function not implemented)
+120127 clone(child_stack=0x7f548a811cf0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[120128], tls=0x7f548a8126c0, child_tidptr=0x7f548a812990) = 120128
+120127 clone(child_stack=0x7f548a010cf0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[120129], tls=0x7f548a0116c0, child_tidptr=0x7f548a011990) = 120129
+120127 waitid(P_PIDFD, 2147483647, NULL, WNOHANG|WEXITED, NULL) = -1 EBADF (Bad file descriptor)
+120127 clone(child_stack=0x7fff5e06b930, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120130 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "project-ir", "create", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/param.sv", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/project", "--clk", "clk", "--rst", "rst_n", "--rst_pol", "low"], 0x7fff5e06e9d0 /* 100 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[16]) = 120130
+120130 <... execve resumed>)            = 0
+120130 exit_group(0)                    = ?
+120130 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120130, si_uid=1000, si_status=0, si_utime=0, si_stime=2 /* 0.02 s */} ---
+120127 waitid(P_PIDFD, 16, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120130, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120127 clone(child_stack=0x7f547bffecf0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[120192], tls=0x7f547bfff6c0, child_tidptr=0x7f547bfff990) = 120192
+120127 clone(child_stack=0x7f547b7fdcf0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[120196], tls=0x7f547b7fe6c0, child_tidptr=0x7f547b7fe990) = 120196
+120127 clone(child_stack=0x7f547affccf0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[120197], tls=0x7f547affd6c0, child_tidptr=0x7f547affd990) = 120197
+120127 clone(child_stack=0x7f547a7fbcf0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[120198], tls=0x7f547a7fc6c0, child_tidptr=0x7f547a7fc990) = 120198
+120127 clone(child_stack=0x7f5479ffacf0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[120202], tls=0x7f5479ffb6c0, child_tidptr=0x7f5479ffb990) = 120202
+120127 clone(child_stack=0x7fff5e06ac70, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120267 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "plan", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/project", "/workspace/build/audit/e07-exit/tmp/svut-studio.zVknTn", "--session", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[30]) = 120267
+120267 <... execve resumed>)            = 0
+120267 exit_group(0)                    = ?
+120267 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120267, si_uid=1000, si_status=0, si_utime=6 /* 0.06 s */, si_stime=3 /* 0.03 s */} ---
+120127 waitid(P_PIDFD, 30, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120267, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120127 clone(child_stack=0x7fff5e06ac70, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120305 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "run", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207", "--approve", "2660a3409b5ba29912ea001d8942b43c35f4d273a98a993b7966070172256ab1"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[29]) = 120305
+120305 <... execve resumed>)            = 0
+120305 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f958f28a990, parent_tid=0x7f958f28a990, exit_signal=0, stack=0x7f958ea8a000, stack_size=0x7fff40, tls=0x7f958f28a6c0}, 88) = -1 ENOSYS (Function not implemented)
+120305 clone(child_stack=0x7f958f289f30, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[120306], tls=0x7f958f28a6c0, child_tidptr=0x7f958f28a990) = 120306
+120127 clone(child_stack=0x7fff5e06b1b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120326 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120326
+120326 <... execve resumed>)            = 0
+120326 exit_group(0)                    = ?
+120326 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120326, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120326, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b1b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120328 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120328
+120328 <... execve resumed>)            = 0
+120328 exit_group(0)                    = ?
+120328 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120328, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120328, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120306 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f958f28a990) = 120331
+120306 wait4(120331, 0x7f958f289294, WNOHANG, NULL) = 0
+120331 execve("/workspace/toolchain/local/usr/bin/iverilog", ["/workspace/toolchain/local/usr/bin/iverilog", "-B", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-V"], 0x7fff1d1b2980 /* 101 vars */) = 0
+120331 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7fa5e0149000, stack_size=0x9000}, 88) = -1 ENOSYS (Function not implemented)
+120331 clone(child_stack=0x7fa5e0151ff0, flags=CLONE_VM|CLONE_VFORK|SIGCHLD <unfinished ...>
+120306 wait4(120331, 0x7f958f289294, WNOHANG, NULL) = 0
+120332 execve("/bin/sh", ["sh", "-c", "--", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp -V"], 0x7ffd1a7d2ee0 /* 101 vars */) = 0
+120331 <... clone resumed>)             = 120332
+120331 wait4(120332,  <unfinished ...>
+120306 wait4(120331, 0x7f958f289294, WNOHANG, NULL) = 0
+120332 vfork( <unfinished ...>
+120333 execve("/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp", ["/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp", "-V"], 0x55cffac2d848 /* 101 vars */ <unfinished ...>
+120332 <... vfork resumed>)             = 120333
+120333 <... execve resumed>)            = 0
+120332 wait4(-1,  <unfinished ...>
+120333 exit_group(0 <unfinished ...>
+120306 wait4(120331,  <unfinished ...>
+120333 <... exit_group resumed>)        = ?
+120333 +++ exited with 0 +++
+120332 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120333
+120332 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120333, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120332 wait4(-1, 0x7ffda1233bcc, WNOHANG, NULL) = -1 ECHILD (No child processes)
+120332 exit_group(0)                    = ?
+120332 +++ exited with 0 +++
+120331 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120332
+120306 <... wait4 resumed>0x7f958f289294, WNOHANG, NULL) = 0
+120331 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120332, si_uid=1000, si_status=0, si_utime=0, si_stime=1 /* 0.01 s */} ---
+120331 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7fa5e0149000, stack_size=0x9000}, 88) = -1 ENOSYS (Function not implemented)
+120331 clone(child_stack=0x7fa5e0151ff0, flags=CLONE_VM|CLONE_VFORK|SIGCHLD <unfinished ...>
+120334 execve("/bin/sh", ["sh", "-c", "--", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl -V -C\"/workspace/build/audit/e07-exit/tmp/ivrlh155b643f\" -C\"/workspa"...], 0x7ffd1a7d2ee0 /* 101 vars */ <unfinished ...>
+120331 <... clone resumed>)             = 120334
+120334 <... execve resumed>)            = 0
+120331 wait4(120334,  <unfinished ...>
+120334 vfork( <unfinished ...>
+120306 wait4(120331, 0x7f958f289294, WNOHANG, NULL) = 0
+120335 execve("/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl", ["/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl", "-V", "-C/workspace/build/audit/e07-exit/tmp/ivrlh155b643f", "-C/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/vvp.conf"], 0x5568bd9fca58 /* 101 vars */ <unfinished ...>
+120334 <... vfork resumed>)             = 120335
+120334 wait4(-1,  <unfinished ...>
+120335 <... execve resumed>)            = 0
+120335 exit_group(0)                    = ?
+120335 +++ exited with 0 +++
+120334 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120335
+120334 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120335, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120334 wait4(-1, 0x7ffc31be565c, WNOHANG, NULL) = -1 ECHILD (No child processes)
+120334 exit_group(0)                    = ?
+120334 +++ exited with 0 +++
+120331 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120334
+120331 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120334, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120331 exit_group(0)                    = ?
+120331 +++ exited with 0 +++
+120306 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120331, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120306 wait4(120331, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120331
+120306 kill(-120331, SIGKILL)           = -1 ESRCH (No such process)
+120306 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f958f28a990) = 120336
+120306 wait4(120336, 0x7f958f289294, WNOHANG, NULL) = 0
+120336 execve("/workspace/toolchain/local/usr/bin/vvp", ["/workspace/toolchain/local/usr/bin/vvp", "-M", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-V"], 0x7fff1d1b2980 /* 101 vars */) = 0
+120336 exit_group(0)                    = ?
+120336 +++ exited with 0 +++
+120306 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120336, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120306 wait4(120336, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120336
+120306 kill(-120336, SIGKILL)           = -1 ESRCH (No such process)
+120127 clone(child_stack=0x7fff5e06b1b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120337 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120337
+120337 <... execve resumed>)            = 0
+120306 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f958f28a990) = 120338
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120338 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "uvs", "compile", "/workspace/toolchain/local/usr/bin/iverilog", "-B", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-g2012", "-s", "svut_e07_light", "-o", "uvsim", "-I/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/param.sv", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207/groups/6b25995f8253b2bc4a1f2bf1df3a4705/light-build/harness.sv"], 0x7fff1d1b2980 /* 101 vars */) = 0
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120337 exit_group(0)                    = ?
+120337 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120337, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120337, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120338 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7f4c3da1d000, stack_size=0x9000}, 88) = -1 ENOSYS (Function not implemented)
+120338 clone(child_stack=0x7f4c3da25ff0, flags=CLONE_VM|CLONE_VFORK|SIGCHLD <unfinished ...>
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120342 execve("/workspace/toolchain/local/usr/bin/iverilog", ["/workspace/toolchain/local/usr/bin/iverilog", "-B", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-g2012", "-s", "svut_e07_light", "-o", "uvsim", "-I/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/param.sv", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207/groups/6b25995f8253b2bc4a1f2bf1df3a4705/light-build/harness.sv"], 0x7ffed1725c50 /* 101 vars */ <unfinished ...>
+120338 <... clone resumed>)             = 120342
+120342 <... execve resumed>)            = 0
+120338 wait4(120342,  <unfinished ...>
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120342 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7f53c75d8000, stack_size=0x9000}, 88) = -1 ENOSYS (Function not implemented)
+120342 clone(child_stack=0x7f53c75e0ff0, flags=CLONE_VM|CLONE_VFORK|SIGCHLD <unfinished ...>
+120343 execve("/bin/sh", ["sh", "-c", "--", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp -L -F\"/workspace/build/audit/e07-exit/tmp/ivrlg24de10d64\" -f\"/work"...], 0x7ffef64c39b8 /* 101 vars */ <unfinished ...>
+120342 <... clone resumed>)             = 120343
+120343 <... execve resumed>)            = 0
+120342 wait4(120343,  <unfinished ...>
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120343 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fce9375ca10) = 120344
+120343 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fce9375ca10) = 120345
+120343 wait4(-1,  <unfinished ...>
+120345 execve("/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl", ["/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl", "-C/workspace/build/audit/e07-exit/tmp/ivrlh4de10d64", "-C/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/vvp.conf", "--", "-"], 0x561c14820e68 /* 101 vars */) = 0
+120344 execve("/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp", ["/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp", "-L", "-F/workspace/build/audit/e07-exit/tmp/ivrlg24de10d64", "-f/workspace/build/audit/e07-exit/tmp/ivrlg4de10d64", "-p/workspace/build/audit/e07-exit/tmp/ivrli4de10d64"], 0x561c14820e68 /* 101 vars */) = 0
+120344 exit_group(0)                    = ?
+120344 +++ exited with 0 +++
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120343 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120344
+120343 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120344, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120343 wait4(-1,  <unfinished ...>
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120345 exit_group(0)                    = ?
+120345 +++ exited with 0 +++
+120343 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120345
+120343 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120345, si_uid=1000, si_status=0, si_utime=0, si_stime=1 /* 0.01 s */} ---
+120343 wait4(-1, 0x7ffe6cd054dc, WNOHANG, NULL) = -1 ECHILD (No child processes)
+120343 exit_group(0)                    = ?
+120343 +++ exited with 0 +++
+120342 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120343
+120342 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120343, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120342 exit_group(0)                    = ?
+120342 +++ exited with 0 +++
+120338 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120342
+120338 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120342, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b1b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120346 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120346
+120346 <... execve resumed>)            = 0
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120346 exit_group(0)                    = ?
+120346 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120346, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120306 wait4(120338, 0x7f958f289294, WNOHANG, NULL) = 0
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120346, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120338 exit_group(0)                    = ?
+120338 +++ exited with 0 +++
+120306 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120338, si_uid=1000, si_status=0, si_utime=2 /* 0.02 s */, si_stime=3 /* 0.03 s */} ---
+120306 wait4(120338, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120338
+120306 kill(-120338, SIGKILL)           = -1 ESRCH (No such process)
+120306 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f958f28a990) = 120349
+120306 wait4(120349, 0x7f958f289294, WNOHANG, NULL) = 0
+120349 execve("/workspace/toolchain/local/usr/bin/vvp", ["/workspace/toolchain/local/usr/bin/vvp", "-M", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207/groups/6b25995f8253b2bc4a1f2bf1df3a4705/light-build/uvsim", "+E07_ROWS=rows.txt", "+E07_COUNT=1", "+E07_RUN=f4b8e23bdd905b8828a9a786337e55f7e397e91f3f6777e354290ec3ded847a9"], 0x7fff1d1b2980 /* 101 vars */) = 0
+120306 wait4(120349, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120349, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120349, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120349, 0x7f958f289294, WNOHANG, NULL) = 0
+120349 exit_group(0)                    = ?
+120349 +++ exited with 0 +++
+120306 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120349, si_uid=1000, si_status=0, si_utime=1 /* 0.01 s */, si_stime=1 /* 0.01 s */} ---
+120306 wait4(120349, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120349
+120306 kill(-120349, SIGKILL)           = -1 ESRCH (No such process)
+120127 clone(child_stack=0x7fff5e06b1b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120356 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120356
+120356 <... execve resumed>)            = 0
+120356 exit_group(0)                    = ?
+120356 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120356, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120306 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f958f28a990) = 120358
+120358 execve("/workspace/toolchain/local/usr/bin/iverilog", ["/workspace/toolchain/local/usr/bin/iverilog", "-B", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-V"], 0x7fff1d1b2980 /* 101 vars */ <unfinished ...>
+120306 wait4(120358, 0x7f958f289294, WNOHANG, NULL) = 0
+120358 <... execve resumed>)            = 0
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120356, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120358 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7fd678039000, stack_size=0x9000}, 88) = -1 ENOSYS (Function not implemented)
+120358 clone(child_stack=0x7fd678041ff0, flags=CLONE_VM|CLONE_VFORK|SIGCHLD <unfinished ...>
+120306 wait4(120358, 0x7f958f289294, WNOHANG, NULL) = 0
+120360 execve("/bin/sh", ["sh", "-c", "--", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp -V"], 0x7fffb58f45a0 /* 101 vars */ <unfinished ...>
+120358 <... clone resumed>)             = 120360
+120360 <... execve resumed>)            = 0
+120358 wait4(120360,  <unfinished ...>
+120306 wait4(120358, 0x7f958f289294, WNOHANG, NULL) = 0
+120360 vfork( <unfinished ...>
+120361 execve("/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp", ["/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp", "-V"], 0x55fb90a78848 /* 101 vars */ <unfinished ...>
+120360 <... vfork resumed>)             = 120361
+120361 <... execve resumed>)            = 0
+120360 wait4(-1,  <unfinished ...>
+120361 exit_group(0)                    = ?
+120361 +++ exited with 0 +++
+120360 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120361
+120360 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120361, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120360 wait4(-1, 0x7ffd3d33a9dc, WNOHANG, NULL) = -1 ECHILD (No child processes)
+120360 exit_group(0)                    = ?
+120360 +++ exited with 0 +++
+120358 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120360
+120358 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120360, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120358 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7fd678039000, stack_size=0x9000}, 88) = -1 ENOSYS (Function not implemented)
+120358 clone(child_stack=0x7fd678041ff0, flags=CLONE_VM|CLONE_VFORK|SIGCHLD <unfinished ...>
+120306 wait4(120358, 0x7f958f289294, WNOHANG, NULL) = 0
+120362 execve("/bin/sh", ["sh", "-c", "--", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl -V -C\"/workspace/build/audit/e07-exit/tmp/ivrlh2bedb8b3\" -C\"/workspa"...], 0x7fffb58f45a0 /* 101 vars */) = 0
+120358 <... clone resumed>)             = 120362
+120362 vfork( <unfinished ...>
+120358 wait4(120362,  <unfinished ...>
+120363 execve("/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl", ["/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl", "-V", "-C/workspace/build/audit/e07-exit/tmp/ivrlh2bedb8b3", "-C/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/vvp.conf"], 0x55d244173a58 /* 101 vars */ <unfinished ...>
+120362 <... vfork resumed>)             = 120363
+120362 wait4(-1,  <unfinished ...>
+120363 <... execve resumed>)            = 0
+120306 wait4(120358, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120358, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120358, 0x7f958f289294, WNOHANG, NULL) = 0
+120363 exit_group(0)                    = ?
+120363 +++ exited with 0 +++
+120362 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120363
+120362 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120363, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120362 wait4(-1, 0x7ffe787b6fac, WNOHANG, NULL) = -1 ECHILD (No child processes)
+120362 exit_group(0)                    = ?
+120362 +++ exited with 0 +++
+120358 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120362
+120358 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120362, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120358 exit_group(0)                    = ?
+120358 +++ exited with 0 +++
+120306 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120358, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120306 wait4(120358, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120358
+120306 kill(-120358, SIGKILL)           = -1 ESRCH (No such process)
+120306 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f958f28a990) = 120365
+120306 wait4(120365, 0x7f958f289294, WNOHANG, NULL) = 0
+120365 execve("/workspace/toolchain/local/usr/bin/vvp", ["/workspace/toolchain/local/usr/bin/vvp", "-M", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-V"], 0x7fff1d1b2980 /* 101 vars */) = 0
+120365 exit_group(0)                    = ?
+120365 +++ exited with 0 +++
+120306 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120365, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120306 wait4(120365, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120365
+120306 kill(-120365, SIGKILL)           = -1 ESRCH (No such process)
+120306 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f958f28a990) = 120366
+120306 wait4(120366, 0x7f958f289294, WNOHANG, NULL) = 0
+120366 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "uvs", "compile", "/workspace/toolchain/local/usr/bin/iverilog", "-B", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-g2012", "-s", "svut_e07_light", "-o", "uvsim", "-I/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/param.sv", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207/groups/6b25995f8253b2bc4a1f2bf1df3a4705/light-build/harness.sv"], 0x7fff1d1b2980 /* 101 vars */) = 0
+120306 wait4(120366, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120366, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120366, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120366, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120366, 0x7f958f289294, WNOHANG, NULL) = 0
+120366 exit_group(0)                    = ?
+120366 +++ exited with 0 +++
+120306 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120366, si_uid=1000, si_status=0, si_utime=2 /* 0.02 s */, si_stime=3 /* 0.03 s */} ---
+120306 wait4(120366, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120366
+120306 kill(-120366, SIGKILL)           = -1 ESRCH (No such process)
+120306 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f958f28a990) = 120368
+120306 wait4(120368, 0x7f958f289294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b1b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120369 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120369
+120369 <... execve resumed>)            = 0
+120368 execve("/workspace/toolchain/local/usr/bin/vvp", ["/workspace/toolchain/local/usr/bin/vvp", "-M", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207/groups/6b25995f8253b2bc4a1f2bf1df3a4705/light-build/uvsim", "+E07_ROWS=rows.txt", "+E07_COUNT=60", "+E07_RUN=718c95d4620d5772576e6bc862928130d50a94c8fdd487ffbd9ed3f9e598d19b"], 0x7fff1d1b2980 /* 101 vars */) = 0
+120306 wait4(120368, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120368, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 wait4(120368, 0x7f958f289294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06ae70, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120370 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "cancel", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[37]) = 120370
+120370 <... execve resumed>)            = 0
+120306 wait4(120368, 0x7f958f289294, WNOHANG, NULL) = 0
+120369 exit_group(0)                    = ?
+120369 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120369, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120369, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120306 wait4(120368, 0x7f958f289294, WNOHANG, NULL) = 0
+120370 exit_group(0)                    = ?
+120370 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120370, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120306 wait4(120368, 0x7f958f289294, WNOHANG, NULL) = 0
+120306 kill(-120368, SIGTERM)           = 0
+120368 --- SIGTERM {si_signo=SIGTERM, si_code=SI_USER, si_pid=120305, si_uid=1000} ---
+120127 waitid(P_PIDFD, 37, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120370, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120368 exit_group(0)                    = ?
+120368 +++ exited with 0 +++
+120306 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120368, si_uid=1000, si_status=0, si_utime=2 /* 0.02 s */, si_stime=1 /* 0.01 s */} ---
+120306 kill(-120368, SIGKILL)           = 0
+120306 wait4(120368, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120368
+120306 kill(-120368, SIGKILL)           = -1 ESRCH (No such process)
+120306 exit(0)                          = ?
+120306 +++ exited with 0 +++
+120305 exit_group(1)                    = ?
+120305 +++ exited with 1 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120305, si_uid=1000, si_status=1, si_utime=17 /* 0.17 s */, si_stime=22 /* 0.22 s */} ---
+120127 waitid(P_PIDFD, 29, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120305, si_uid=1000, si_status=1, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120127 clone(child_stack=0x7fff5e06abf0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120380 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[30]) = 120380
+120380 <... execve resumed>)            = 0
+120380 exit_group(0)                    = ?
+120380 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120380, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120127 waitid(P_PIDFD, 30, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120380, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120127 clone(child_stack=0x7fff5e06ac70, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120381 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "resume", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207", "--approve", "2660a3409b5ba29912ea001d8942b43c35f4d273a98a993b7966070172256ab1"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[29]) = 120381
+120381 <... execve resumed>)            = 0
+120381 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f5f5bd15990, parent_tid=0x7f5f5bd15990, exit_signal=0, stack=0x7f5f5b515000, stack_size=0x7fff40, tls=0x7f5f5bd156c0}, 88) = -1 ENOSYS (Function not implemented)
+120381 clone(child_stack=0x7f5f5bd14f30, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[120385], tls=0x7f5f5bd156c0, child_tidptr=0x7f5f5bd15990) = 120385
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120386 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120386
+120386 <... execve resumed>)            = 0
+120386 exit_group(0)                    = ?
+120386 +++ exited with 0 +++
+120192 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120386, si_uid=1000, si_status=0, si_utime=0, si_stime=1 /* 0.01 s */} ---
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120386, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120391 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120391
+120391 <... execve resumed>)            = 0
+120391 exit_group(0)                    = ?
+120391 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120391, si_uid=1000, si_status=0, si_utime=0, si_stime=1 /* 0.01 s */} ---
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120391, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120404 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120404
+120404 <... execve resumed>)            = 0
+120385 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f5f5bd15990) = 120429
+120385 wait4(120429, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120429 execve("/workspace/toolchain/local/usr/bin/iverilog", ["/workspace/toolchain/local/usr/bin/iverilog", "-B", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-V"], 0x7ffc1fb28010 /* 101 vars */) = 0
+120429 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7f298ad5d000, stack_size=0x9000}, 88) = -1 ENOSYS (Function not implemented)
+120429 clone(child_stack=0x7f298ad65ff0, flags=CLONE_VM|CLONE_VFORK|SIGCHLD <unfinished ...>
+120385 wait4(120429, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120430 execve("/bin/sh", ["sh", "-c", "--", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp -V"], 0x7ffd00fa1e90 /* 101 vars */ <unfinished ...>
+120429 <... clone resumed>)             = 120430
+120429 wait4(120430,  <unfinished ...>
+120430 <... execve resumed>)            = 0
+120430 vfork( <unfinished ...>
+120433 execve("/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp", ["/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp", "-V"], 0x559f10c39848 /* 101 vars */ <unfinished ...>
+120430 <... vfork resumed>)             = 120433
+120430 wait4(-1,  <unfinished ...>
+120433 <... execve resumed>)            = 0
+120433 exit_group(0)                    = ?
+120433 +++ exited with 0 +++
+120430 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120433
+120430 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120433, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120430 wait4(-1, 0x7fffaa27b5ec, WNOHANG, NULL) = -1 ECHILD (No child processes)
+120430 exit_group(0)                    = ?
+120430 +++ exited with 0 +++
+120429 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120430
+120429 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120430, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120429 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7f298ad5d000, stack_size=0x9000}, 88) = -1 ENOSYS (Function not implemented)
+120429 clone(child_stack=0x7f298ad65ff0, flags=CLONE_VM|CLONE_VFORK|SIGCHLD <unfinished ...>
+120434 execve("/bin/sh", ["sh", "-c", "--", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl -V -C\"/workspace/build/audit/e07-exit/tmp/ivrlh64a91876\" -C\"/workspa"...], 0x7ffd00fa1e90 /* 101 vars */ <unfinished ...>
+120429 <... clone resumed>)             = 120434
+120429 wait4(120434,  <unfinished ...>
+120434 <... execve resumed>)            = 0
+120404 exit_group(0)                    = ?
+120434 vfork( <unfinished ...>
+120435 execve("/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl", ["/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl", "-V", "-C/workspace/build/audit/e07-exit/tmp/ivrlh64a91876", "-C/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/vvp.conf"], 0x561f823fda58 /* 101 vars */ <unfinished ...>
+120434 <... vfork resumed>)             = 120435
+120404 +++ exited with 0 +++
+120128 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120404, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120435 <... execve resumed>)            = 0
+120434 wait4(-1,  <unfinished ...>
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120404, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120385 wait4(120429, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120429, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120429, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120435 exit_group(0)                    = ?
+120435 +++ exited with 0 +++
+120434 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120435
+120434 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120435, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120434 wait4(-1, 0x7fff0b69ab7c, WNOHANG, NULL) = -1 ECHILD (No child processes)
+120434 exit_group(0 <unfinished ...>
+120385 wait4(120429,  <unfinished ...>
+120434 <... exit_group resumed>)        = ?
+120385 <... wait4 resumed>0x7f5f5bd14294, WNOHANG, NULL) = 0
+120434 +++ exited with 0 +++
+120429 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120434
+120429 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120434, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120429 exit_group(0)                    = ?
+120429 +++ exited with 0 +++
+120381 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120429, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120385 wait4(120429, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120429
+120385 kill(-120429, SIGKILL)           = -1 ESRCH (No such process)
+120385 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f5f5bd15990) = 120436
+120385 wait4(120436, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120436 execve("/workspace/toolchain/local/usr/bin/vvp", ["/workspace/toolchain/local/usr/bin/vvp", "-M", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-V"], 0x7ffc1fb28010 /* 101 vars */) = 0
+120436 exit_group(0)                    = ?
+120436 +++ exited with 0 +++
+120385 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120436, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120385 wait4(120436, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120436
+120385 kill(-120436, SIGKILL)           = -1 ESRCH (No such process)
+120385 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f5f5bd15990) = 120437
+120437 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "uvs", "compile", "/workspace/toolchain/local/usr/bin/iverilog", "-B", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-g2012", "-s", "svut_e07_light", "-o", "uvsim", "-I/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/param.sv", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207/groups/6b25995f8253b2bc4a1f2bf1df3a4705/light-build/harness.sv"], 0x7ffc1fb28010 /* 101 vars */) = 0
+120385 wait4(120437, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120438 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */) = 0
+120385 wait4(120437, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 <... clone resumed>, parent_tid=[33]) = 120438
+120438 exit_group(0)                    = ?
+120438 +++ exited with 0 +++
+120128 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120438, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120385 wait4(120437, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120438, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120385 wait4(120437, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120437, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120437, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120437, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120437, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120437, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120442 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */) = 0
+120127 <... clone resumed>, parent_tid=[34]) = 120442
+120442 exit_group(0)                    = ?
+120442 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120442, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120385 wait4(120437, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 waitid(P_PIDFD, 34, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120442, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120385 wait4(120437, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120437, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120437 exit_group(0)                    = ?
+120437 +++ exited with 0 +++
+120385 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120437, si_uid=1000, si_status=0, si_utime=2 /* 0.02 s */, si_stime=3 /* 0.03 s */} ---
+120385 wait4(120437, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120437
+120385 kill(-120437, SIGKILL)           = -1 ESRCH (No such process)
+120385 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f5f5bd15990) = 120444
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120444 execve("/workspace/toolchain/local/usr/bin/vvp", ["/workspace/toolchain/local/usr/bin/vvp", "-M", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207/groups/6b25995f8253b2bc4a1f2bf1df3a4705/light-build/uvsim", "+E07_ROWS=rows.txt", "+E07_COUNT=60", "+E07_RUN=b6c28604e33f72cfdd1226c76830fe6f91078fc90cf662bf7698386bc94327ce"], 0x7ffc1fb28010 /* 101 vars */) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120445 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120445
+120445 <... execve resumed>)            = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120445 exit_group(0)                    = ?
+120445 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120445, si_uid=1000, si_status=0, si_utime=0, si_stime=1 /* 0.01 s */} ---
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120445, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120454 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120454
+120454 <... execve resumed>)            = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120454 exit_group(0)                    = ?
+120454 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120454, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120454, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120463 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120463
+120463 <... execve resumed>)            = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120463 exit_group(0)                    = ?
+120463 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120463, si_uid=1000, si_status=0, si_utime=0, si_stime=1 /* 0.01 s */} ---
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120463, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120468 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120468
+120468 <... execve resumed>)            = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120468 exit_group(0)                    = ?
+120468 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120468, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120468, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120444, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120444 exit_group(0)                    = ?
+120444 +++ exited with 0 +++
+120385 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120444, si_uid=1000, si_status=0, si_utime=111 /* 1.11 s */, si_stime=6 /* 0.06 s */} ---
+120385 wait4(120444, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120444
+120385 kill(-120444, SIGKILL)           = -1 ESRCH (No such process)
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120477 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120477
+120477 <... execve resumed>)            = 0
+120477 exit_group(0)                    = ?
+120477 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120477, si_uid=1000, si_status=0, si_utime=0, si_stime=1 /* 0.01 s */} ---
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120477, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120385 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f5f5bd15990) = 120478
+120385 wait4(120478, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120478 execve("/workspace/toolchain/local/usr/bin/iverilog", ["/workspace/toolchain/local/usr/bin/iverilog", "-B", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-V"], 0x7ffc1fb28010 /* 101 vars */) = 0
+120478 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7f6c98d62000, stack_size=0x9000}, 88) = -1 ENOSYS (Function not implemented)
+120478 clone(child_stack=0x7f6c98d6aff0, flags=CLONE_VM|CLONE_VFORK|SIGCHLD <unfinished ...>
+120479 execve("/bin/sh", ["sh", "-c", "--", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp -V"], 0x7ffca98fc460 /* 101 vars */ <unfinished ...>
+120478 <... clone resumed>)             = 120479
+120479 <... execve resumed>)            = 0
+120478 wait4(120479,  <unfinished ...>
+120479 vfork( <unfinished ...>
+120385 wait4(120478, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120480 execve("/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp", ["/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp", "-V"], 0x5622ee403848 /* 101 vars */ <unfinished ...>
+120479 <... vfork resumed>)             = 120480
+120479 wait4(-1,  <unfinished ...>
+120480 <... execve resumed>)            = 0
+120480 exit_group(0)                    = ?
+120480 +++ exited with 0 +++
+120479 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120480
+120479 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120480, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120479 wait4(-1, 0x7ffc38db41bc, WNOHANG, NULL) = -1 ECHILD (No child processes)
+120479 exit_group(0)                    = ?
+120479 +++ exited with 0 +++
+120478 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120479
+120478 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120479, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120478 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7f6c98d62000, stack_size=0x9000}, 88) = -1 ENOSYS (Function not implemented)
+120478 clone(child_stack=0x7f6c98d6aff0, flags=CLONE_VM|CLONE_VFORK|SIGCHLD <unfinished ...>
+120481 execve("/bin/sh", ["sh", "-c", "--", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl -V -C\"/workspace/build/audit/e07-exit/tmp/ivrlh6caa140d\" -C\"/workspa"...], 0x7ffca98fc460 /* 101 vars */ <unfinished ...>
+120478 <... clone resumed>)             = 120481
+120481 <... execve resumed>)            = 0
+120478 wait4(120481,  <unfinished ...>
+120481 vfork( <unfinished ...>
+120385 wait4(120478, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120482 execve("/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl", ["/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl", "-V", "-C/workspace/build/audit/e07-exit/tmp/ivrlh6caa140d", "-C/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/vvp.conf"], 0x55a0bb7f3a58 /* 101 vars */ <unfinished ...>
+120481 <... vfork resumed>)             = 120482
+120482 <... execve resumed>)            = 0
+120481 wait4(-1,  <unfinished ...>
+120482 exit_group(0)                    = ?
+120482 +++ exited with 0 +++
+120481 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120482
+120481 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120482, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120481 wait4(-1, 0x7ffe11e6593c, WNOHANG, NULL) = -1 ECHILD (No child processes)
+120481 exit_group(0)                    = ?
+120481 +++ exited with 0 +++
+120478 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120481
+120478 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120481, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120478 exit_group(0)                    = ?
+120478 +++ exited with 0 +++
+120385 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120478, si_uid=1000, si_status=0, si_utime=0, si_stime=1 /* 0.01 s */} ---
+120385 wait4(120478, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120478
+120385 kill(-120478, SIGKILL)           = -1 ESRCH (No such process)
+120385 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f5f5bd15990) = 120483
+120385 wait4(120483, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120483 execve("/workspace/toolchain/local/usr/bin/vvp", ["/workspace/toolchain/local/usr/bin/vvp", "-M", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-V"], 0x7ffc1fb28010 /* 101 vars */) = 0
+120385 wait4(120483, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120483 exit_group(0)                    = ?
+120483 +++ exited with 0 +++
+120385 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120483, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120385 wait4(120483, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120483
+120385 kill(-120483, SIGKILL)           = -1 ESRCH (No such process)
+120385 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f5f5bd15990) = 120484
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120484 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "uvs", "compile", "/workspace/toolchain/local/usr/bin/iverilog", "-B", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-g2012", "-s", "svut_e07_light", "-o", "uvsim", "-I/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/param.sv", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207/groups/fb9513150c67daca57202fbae9f7b31f/light-build/harness.sv"], 0x7ffc1fb28010 /* 101 vars */) = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120485 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120485
+120485 <... execve resumed>)            = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120485 exit_group(0)                    = ?
+120485 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120485, si_uid=1000, si_status=0, si_utime=1 /* 0.01 s */, si_stime=1 /* 0.01 s */} ---
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120485, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120484 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7fe85fe29000, stack_size=0x9000}, 88) = -1 ENOSYS (Function not implemented)
+120484 clone(child_stack=0x7fe85fe31ff0, flags=CLONE_VM|CLONE_VFORK|SIGCHLD <unfinished ...>
+120486 execve("/workspace/toolchain/local/usr/bin/iverilog", ["/workspace/toolchain/local/usr/bin/iverilog", "-B", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-g2012", "-s", "svut_e07_light", "-o", "uvsim", "-I/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/param.sv", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207/groups/fb9513150c67daca57202fbae9f7b31f/light-build/harness.sv"], 0x7ffdfaa97270 /* 101 vars */ <unfinished ...>
+120484 <... clone resumed>)             = 120486
+120486 <... execve resumed>)            = 0
+120484 wait4(120486,  <unfinished ...>
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120486 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7f54b8968000, stack_size=0x9000}, 88) = -1 ENOSYS (Function not implemented)
+120486 clone(child_stack=0x7f54b8970ff0, flags=CLONE_VM|CLONE_VFORK|SIGCHLD <unfinished ...>
+120487 execve("/bin/sh", ["sh", "-c", "--", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp -L -F\"/workspace/build/audit/e07-exit/tmp/ivrlg25b7ab889\" -f\"/work"...], 0x7fffd5150538 /* 101 vars */ <unfinished ...>
+120486 <... clone resumed>)             = 120487
+120487 <... execve resumed>)            = 0
+120486 wait4(120487,  <unfinished ...>
+120487 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f060ea22a10) = 120488
+120487 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f060ea22a10) = 120489
+120487 wait4(-1,  <unfinished ...>
+120489 execve("/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl", ["/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl", "-C/workspace/build/audit/e07-exit/tmp/ivrlh5b7ab889", "-C/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/vvp.conf", "--", "-"], 0x55f983d67e68 /* 101 vars */ <unfinished ...>
+120488 execve("/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp", ["/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp", "-L", "-F/workspace/build/audit/e07-exit/tmp/ivrlg25b7ab889", "-f/workspace/build/audit/e07-exit/tmp/ivrlg5b7ab889", "-p/workspace/build/audit/e07-exit/tmp/ivrli5b7ab889"], 0x55f983d67e68 /* 101 vars */) = 0
+120489 <... execve resumed>)            = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120488 exit_group(0)                    = ?
+120488 +++ exited with 0 +++
+120487 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120488
+120487 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120488, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120487 wait4(-1,  <unfinished ...>
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120489 exit_group(0)                    = ?
+120489 +++ exited with 0 +++
+120487 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120489
+120487 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120489, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120487 wait4(-1, 0x7ffcddc88d1c, WNOHANG, NULL) = -1 ECHILD (No child processes)
+120487 exit_group(0)                    = ?
+120487 +++ exited with 0 +++
+120486 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120487
+120486 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120487, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120486 exit_group(0)                    = ?
+120486 +++ exited with 0 +++
+120484 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120486
+120484 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120486, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120492 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[34]) = 120492
+120492 <... execve resumed>)            = 0
+120385 wait4(120484, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120484 exit_group(0)                    = ?
+120484 +++ exited with 0 +++
+120385 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120484, si_uid=1000, si_status=0, si_utime=2 /* 0.02 s */, si_stime=6 /* 0.06 s */} ---
+120385 wait4(120484, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120484
+120385 kill(-120484, SIGKILL)           = -1 ESRCH (No such process)
+120492 exit_group(0)                    = ?
+120492 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120492, si_uid=1000, si_status=0, si_utime=0, si_stime=1 /* 0.01 s */} ---
+120127 waitid(P_PIDFD, 34, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120492, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120385 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f5f5bd15990) = 120495
+120385 wait4(120495, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120495 execve("/workspace/toolchain/local/usr/bin/vvp", ["/workspace/toolchain/local/usr/bin/vvp", "-M", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207/groups/fb9513150c67daca57202fbae9f7b31f/light-build/uvsim", "+E07_ROWS=rows.txt", "+E07_COUNT=1", "+E07_RUN=af56bce81dd8b88c762de29d6e2362b422f032130dda857e45c61aa8952bd1cc"], 0x7ffc1fb28010 /* 101 vars */) = 0
+120385 wait4(120495, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120495, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120495, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120495 exit_group(0)                    = ?
+120495 +++ exited with 0 +++
+120385 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120495, si_uid=1000, si_status=0, si_utime=2 /* 0.02 s */, si_stime=1 /* 0.01 s */} ---
+120385 wait4(120495, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120495
+120385 kill(-120495, SIGKILL)           = -1 ESRCH (No such process)
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120499 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120499
+120499 <... execve resumed>)            = 0
+120385 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f5f5bd15990) = 120501
+120385 wait4(120501, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120501 execve("/workspace/toolchain/local/usr/bin/iverilog", ["/workspace/toolchain/local/usr/bin/iverilog", "-B", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-V"], 0x7ffc1fb28010 /* 101 vars */) = 0
+120385 wait4(120501, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120501 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7f0ca4ab7000, stack_size=0x9000}, 88) = -1 ENOSYS (Function not implemented)
+120501 clone(child_stack=0x7f0ca4abfff0, flags=CLONE_VM|CLONE_VFORK|SIGCHLD <unfinished ...>
+120503 execve("/bin/sh", ["sh", "-c", "--", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp -V"], 0x7ffccc0aeaa0 /* 101 vars */ <unfinished ...>
+120501 <... clone resumed>)             = 120503
+120503 <... execve resumed>)            = 0
+120501 wait4(120503,  <unfinished ...>
+120385 wait4(120501, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120499 exit_group(0)                    = ?
+120499 +++ exited with 0 +++
+120202 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120499, si_uid=1000, si_status=0, si_utime=0, si_stime=1 /* 0.01 s */} ---
+120503 vfork( <unfinished ...>
+120505 execve("/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp", ["/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivlpp", "-V"], 0x56455adb4848 /* 101 vars */ <unfinished ...>
+120503 <... vfork resumed>)             = 120505
+120505 <... execve resumed>)            = 0
+120503 wait4(-1,  <unfinished ...>
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120499, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120505 exit_group(0)                    = ?
+120505 +++ exited with 0 +++
+120503 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120505
+120503 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120505, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120503 wait4(-1, 0x7ffd6daeb92c, WNOHANG, NULL) = -1 ECHILD (No child processes)
+120503 exit_group(0)                    = ?
+120503 +++ exited with 0 +++
+120501 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120503
+120501 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120503, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120501 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7f0ca4ab7000, stack_size=0x9000}, 88) = -1 ENOSYS (Function not implemented)
+120501 clone(child_stack=0x7f0ca4abfff0, flags=CLONE_VM|CLONE_VFORK|SIGCHLD <unfinished ...>
+120506 execve("/bin/sh", ["sh", "-c", "--", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl -V -C\"/workspace/build/audit/e07-exit/tmp/ivrlh4b50d2c2\" -C\"/workspa"...], 0x7ffccc0aeaa0 /* 101 vars */ <unfinished ...>
+120501 <... clone resumed>)             = 120506
+120506 <... execve resumed>)            = 0
+120501 wait4(120506,  <unfinished ...>
+120385 wait4(120501, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120506 vfork( <unfinished ...>
+120385 wait4(120501, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120507 execve("/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl", ["/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/ivl", "-V", "-C/workspace/build/audit/e07-exit/tmp/ivrlh4b50d2c2", "-C/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl/vvp.conf"], 0x55cec2083a58 /* 101 vars */ <unfinished ...>
+120506 <... vfork resumed>)             = 120507
+120506 wait4(-1,  <unfinished ...>
+120507 <... execve resumed>)            = 0
+120385 wait4(120501, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120501, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120507 exit_group(0)                    = ?
+120507 +++ exited with 0 +++
+120506 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120507
+120506 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120507, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120506 wait4(-1, 0x7ffd88815f1c, WNOHANG, NULL) = -1 ECHILD (No child processes)
+120506 exit_group(0)                    = ?
+120506 +++ exited with 0 +++
+120501 <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 120506
+120501 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120506, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120501 exit_group(0)                    = ?
+120501 +++ exited with 0 +++
+120385 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120501, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120385 wait4(120501, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120501
+120385 kill(-120501, SIGKILL)           = -1 ESRCH (No such process)
+120385 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f5f5bd15990) = 120509
+120385 wait4(120509, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120509 execve("/workspace/toolchain/local/usr/bin/vvp", ["/workspace/toolchain/local/usr/bin/vvp", "-M", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-V"], 0x7ffc1fb28010 /* 101 vars */) = 0
+120385 wait4(120509, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120509, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120509 exit_group(0)                    = ?
+120509 +++ exited with 0 +++
+120385 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120509, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120385 wait4(120509, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120509
+120385 kill(-120509, SIGKILL)           = -1 ESRCH (No such process)
+120385 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f5f5bd15990) = 120513
+120385 wait4(120513, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120513 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "uvs", "compile", "/workspace/toolchain/local/usr/bin/iverilog", "-B", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "-g2012", "-s", "svut_e07_light", "-o", "uvsim", "-I/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/param.sv", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207/groups/fb9513150c67daca57202fbae9f7b31f/light-build/harness.sv"], 0x7ffc1fb28010 /* 101 vars */) = 0
+120385 wait4(120513, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120513, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120515 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120515
+120515 <... execve resumed>)            = 0
+120385 wait4(120513, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120513, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120513, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120513, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120513, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120513, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120515 exit_group(0)                    = ?
+120515 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120515, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120515, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120385 wait4(120513, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120513, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120513 exit_group(0)                    = ?
+120513 +++ exited with 0 +++
+120385 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120513, si_uid=1000, si_status=0, si_utime=1 /* 0.01 s */, si_stime=2 /* 0.02 s */} ---
+120385 wait4(120513, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120513
+120385 kill(-120513, SIGKILL)           = -1 ESRCH (No such process)
+120385 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f5f5bd15990) = 120519
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120519 execve("/workspace/toolchain/local/usr/bin/vvp", ["/workspace/toolchain/local/usr/bin/vvp", "-M", "/workspace/toolchain/local/usr/lib/x86_64-linux-gnu/ivl", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207/groups/fb9513150c67daca57202fbae9f7b31f/light-build/uvsim", "+E07_ROWS=rows.txt", "+E07_COUNT=60", "+E07_RUN=c3e81f7f06b0d0cd354e8b3943a085bdc8bab3d91b8040c5271c8b3a3e81d3d8"], 0x7ffc1fb28010 /* 101 vars */) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120523 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279a80520 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120523
+120523 <... execve resumed>)            = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120523 exit_group(0)                    = ?
+120523 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120523, si_uid=1000, si_status=0, si_utime=1 /* 0.01 s */, si_stime=0} ---
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120523, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120530 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279cee960 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120530
+120530 <... execve resumed>)            = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120530 exit_group(0)                    = ?
+120530 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120530, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120530, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120552 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279cee960 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120552
+120552 <... execve resumed>)            = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120552 exit_group(0)                    = ?
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120552 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120552, si_uid=1000, si_status=0, si_utime=0, si_stime=1 /* 0.01 s */} ---
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120552, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120127 clone(child_stack=0x7fff5e06b0b0, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120568 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279cee960 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[33]) = 120568
+120568 <... execve resumed>)            = 0
+120385 wait4(120519, 0x7f5f5bd14294, WNOHANG, NULL) = 0
+120568 exit_group(0)                    = ?
+120568 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120568, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+120127 waitid(P_PIDFD, 33, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120568, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120519 exit_group(0)                    = ?
+120519 +++ exited with 0 +++
+120385 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120519, si_uid=1000, si_status=0, si_utime=111 /* 1.11 s */, si_stime=4 /* 0.04 s */} ---
+120385 wait4(120519, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 120519
+120385 kill(-120519, SIGKILL)           = -1 ESRCH (No such process)
+120385 exit(0)                          = ?
+120385 +++ exited with 0 +++
+120381 exit_group(0)                    = ?
+120381 +++ exited with 0 +++
+120127 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120381, si_uid=1000, si_status=0, si_utime=29 /* 0.29 s */, si_stime=49 /* 0.49 s */} ---
+120127 waitid(P_PIDFD, 29, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=120381, si_uid=1000, si_status=0, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120127 clone(child_stack=0x7fff5e06ae30, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD <unfinished ...>
+120574 execve("/workspace/build/audit/e07-exit/green/svut", ["/workspace/build/audit/e07-exit/green/svut", "parameter-sweep", "status", "/workspace/build/audit/e07-exit/tmp/qt_temp-TovwZB/matrix \344\270\255\346\226\207"], 0x558279cee960 /* 101 vars */ <unfinished ...>
+120127 <... clone resumed>, parent_tid=[29]) = 120574
+120574 <... execve resumed>)            = 0
+120127 kill(120574, SIGKILL)            = 0
+120574 +++ killed by SIGKILL +++
+120202 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_KILLED, si_pid=120574, si_uid=1000, si_status=SIGKILL, si_utime=0, si_stime=0} ---
+120127 waitid(P_PIDFD, 29, {si_signo=SIGCHLD, si_code=CLD_KILLED, si_pid=120574, si_uid=1000, si_status=SIGKILL, si_utime=18374403900871474942 /* 183744039008714749.42 s */, si_stime=18374403900871474942 /* 183744039008714749.42 s */}, WEXITED, NULL) = 0
+120202 exit(0)                          = ?
+120202 +++ exited with 0 +++
+120192 exit(0)                          = ?
+120192 +++ exited with 0 +++
+120198 exit(0)                          = ?
+120198 +++ exited with 0 +++
+120196 exit(0)                          = ?
+120196 +++ exited with 0 +++
+120197 exit(0)                          = ?
+120197 +++ exited with 0 +++
+120129 exit(0)                          = ?
+120129 +++ exited with 0 +++
+120127 exit_group(0)                    = ?
+120128 +++ exited with 0 +++
+120127 +++ exited with 0 +++
