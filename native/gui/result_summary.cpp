@@ -1,3 +1,4 @@
+#include "gui/check_mask.hpp"
 #include "gui/result_summary.hpp"
 #include "core/project_ir.hpp"
 #include <QtConcurrentRun>
@@ -60,10 +61,20 @@ void addCounts(TableReceipt& dest,const audit::Result& actual,const QString& pro
         if(QFileInfo(path).canonicalFilePath()!=path||!file.open(QIODevice::ReadOnly)||file.size()>16*1024*1024)
             throw std::runtime_error("no port inventory");
         const auto irDoc=ir::parse(file.readAll().toStdString(),ir::filename);
+        QHash<QString,int> widths;
         for(const auto& port:irDoc.at("ports")){
             const auto name=text(port,"name");
-            if(text(port,"direction")=="output"&&!name.isEmpty()&&!measured.contains(name))
-                dest.uncheckedFields<<name;
+            if(text(port,"direction")!="output"||name.isEmpty())continue;
+            if(!measured.contains(name))dest.uncheckedFields<<name;
+            const auto& bits=port.at("width").at("bits");
+            if(bits.is_number_integer()&&bits>0&&bits<=1024)widths.insert(name,bits.get<int>());
+        }
+        for(const auto& o:actual.obligations){
+            const auto name=str(o.name);
+            // Only name bits on an exact mapped DUT port. Logical checker
+            // fields can have a different layout, so report their raw mask.
+            if(widths.contains(name))dest.uncheckedFields<<missingCheckBits(name,widths.value(name),o.mask);
+            else if(!o.mask.empty())dest.uncheckedFields<<name+"（掩码 0x"+str(o.mask)+"，端口范围未知）";
         }
     }catch(const std::exception&){dest.uncheckedFields<<"当前输出清单未核对";}
     dest.uncheckedFields.removeDuplicates();
@@ -333,6 +344,7 @@ void ResultSummary::render(const TableReceipt& r,const QString& title,const QStr
     QStringList gaps=usable?r.uncheckedFields:QStringList{"字段实测未知"};
     gaps<<"覆盖率未由本记录验证";
     if(usable&&r.checked<=0)gaps.prepend("没有可确认的有效比较");
+    if(usable&&r.audit=="INVALID")gaps.prepend("原始审计无效，已记录的次数仅供排查");
     unverified->setText("未验证  "+gaps.join("、"));
     next->setText("下一步  "+howToContinue(r));
     applicability->setText(scope);

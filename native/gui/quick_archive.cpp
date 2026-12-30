@@ -58,6 +58,13 @@ void checkBlueprint(TableReceipt& out,const QString& project,const J& raw) {
     const auto file=base+"/"+report;
     const auto location=QFileInfo(file).absolutePath();
     out.observedPaths<<file;
+    // Keep these exact paths armed even if the preview temporarily fails
+    // (e.g. a replaced scenario or golden file that is later restored).
+    for(const auto* path:{"blueprint.json","HANDOFF.md","scenario/scenario.stim","scenario/scenario.memh",
+                          "scenario/scenario.layout.json","scenario/plan.json","reference/formal-assertions.sv",
+                          "reference/obligations.json","reference/golden-light.sv","source/dut.sv",
+                          "source/elastic.json","source/csr.json","source/responders.json"})
+        out.observedPaths<<base+"/"+path;
     require(ir::parse(read(file,32*MiB).toStdString(),"result.json")==out.result,
             "磁盘上的示例结果与原判不一致");
     require(out.result.at("formal_signoff")==false,"示例运行不能签核");

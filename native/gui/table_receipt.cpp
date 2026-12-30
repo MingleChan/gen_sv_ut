@@ -1,3 +1,4 @@
+#include "gui/check_mask.hpp"
 #include "gui/table_receipt.hpp"
 #include "core/project.hpp"
 #include "core/project_ir.hpp"
@@ -75,26 +76,6 @@ QString displaySample(const Json& issue,const char* key,const table_check::Layou
     return hex=="-" ? hex : "0x"+hex;
 }
 
-QStringList maskedBits(const table_check::Column& col,const string& mask) {
-    QStringList fields;
-    const auto name=str(col.name);
-    int high=-1;
-    for(int bit=int(col.bits)-1;bit>=-1;--bit){
-        if(bit>=0){
-            const auto nibble=mask.at(mask.size()-1-bit/4);
-            const int value=nibble<='9'?nibble-'0':nibble-'a'+10;
-            if(!(value&(1<<(bit%4)))){
-                if(high<0)high=bit;
-                continue;
-            }
-        }
-        if(high>=0){
-            fields<<name+(high==bit+1?QString("[%1]").arg(high):QString("[%1:%2]").arg(high).arg(bit+1));
-            high=-1;
-        }
-    }
-    return fields;
-}
 void summarize(TableReceipt& r,const table_check::Layout& spec,const table_check::Plan& plan) {
     const auto& j=r.result.at("judgment");
     r.execution=str(j.at("execution"));
@@ -122,7 +103,7 @@ void summarize(TableReceipt& r,const table_check::Layout& spec,const table_check
     }
     for(const auto& col:spec.columns){
         if(missing.contains(col.name))r.uncheckedFields<<str(col.name)+"（未采集）";
-        else if(plan.masks.contains(col.name))r.uncheckedFields<<maskedBits(col,plan.masks.at(col.name));
+        else if(plan.masks.contains(col.name))r.uncheckedFields<<missingCheckBits(str(col.name),int(col.bits),plan.masks.at(col.name));
     }
     const bool passed=j.at("smoke_pass").get<bool>();
     require(!passed||(missing.empty()&&required>0&&required==checked&&!missed&&!diff&&!unknown),
