@@ -89,10 +89,20 @@ inline void paste(QWidget* target,const QString& text){
 }
 inline void palette(svut::desktop::Window& w,const QString& text,const QString& exactId={},bool accept=true){
     bool observed=false;QTimer inspect;inspect.setInterval(15);
+    QElapsedTimer elapsed;elapsed.start();
     QObject::connect(&inspect,&QTimer::timeout,&w,[&]{
-        auto* d=w.findChild<QDialog*>("commandPalette");if(!d||!d->isVisible())return;
-        inspect.stop();auto* input=d->findChild<QLineEdit*>("commandPaletteInput");auto* list=d->findChild<QListWidget*>("commandPaletteList");
+        // On X11 isVisible() can be true before the first expose and focus
+        // transfer. Keep observing the real Ctrl+K transition. Never inject
+        // focus or send a key to a background dialog.
+        check(elapsed.elapsed()<2500,"Ctrl+K exposure or keyboard focus timed out");
+        auto* d=w.findChild<QDialog*>("commandPalette");
+        if(!d||!d->isVisible()||!d->windowHandle()||!d->windowHandle()->isExposed())return;
+        auto* input=d->findChild<QLineEdit*>("commandPaletteInput");
+        auto* list=d->findChild<QListWidget*>("commandPaletteList");
+        if(QApplication::activeWindow()!=d||!inside(input,QApplication::focusWidget()))return;
+        inspect.stop();
         check(input&&list&&onScreen(input)&&onScreen(list)&&inside(input,focus()),"palette did not focus its real input");
+        qInfo()<<"palette-ready"<<QApplication::platformName()<<elapsed.elapsed()<<identity(focus());
         paste(input,text);check(input->text()==text,"palette input lost");
         if(!exactId.isEmpty()){
             check(list->currentItem()&&list->currentItem()->data(Qt::UserRole+1).toString()==exactId,
