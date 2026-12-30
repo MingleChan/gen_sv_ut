@@ -67,8 +67,11 @@ QByteArray run(const QString& root,Case variant=Case::Normal) {
         auto* edit=qobject_cast<QLineEdit*>(QApplication::focusWidget());
         CHECK(edit&&grid->isAncestorOf(edit));
         QTest::keyClick(edit,Qt::Key_A,Qt::ControlModifier);
-        QTest::keyClicks(edit,variant==Case::Partial?"0x0ffc":"0x1fff");
+        const auto mask=variant==Case::Partial?"0x0ffc":"0x1fff";
+        QTest::keyClicks(edit,mask);
         QTest::keyClick(edit,Qt::Key_Return);
+        // Qt queues the delegate commit. Let it close before clicking Save.
+        CHECK(QTest::qWaitFor([&]{return QApplication::focusWidget()==grid&&grid->item(0,4)->text()==mask;}));
     }
     click(dialog->findChild<QPushButton*>("tableSave"));
     QByteArray raw;
