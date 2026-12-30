@@ -119,6 +119,12 @@ void visible(QWidget* w) {
     QTest::qWait(15);
 }
 void hit(QWidget* w,QPoint pt) {
+    if(w&&!w->visibleRegion().contains(pt)){
+        qWarning()<<"clipped visible target"<<w->objectName()<<w->geometry()<<pt<<w->visibleRegion();
+        for(auto* p=w->parentWidget();p;p=p->parentWidget())qWarning()<<p->objectName()<<p->geometry();
+        const auto dir=qEnvironmentVariable("SVUT_UX02_SHOTS");
+        if(!dir.isEmpty())w->window()->grab().save(QDir(dir).filePath("clipped-visible-target.png"));
+    }
     CHECK(w&&w->isVisible()&&w->isEnabled()&&w->visibleRegion().contains(pt));
     auto actual=QApplication::widgetAt(w->mapToGlobal(pt));
     if(!actual||(actual!=w&&!w->isAncestorOf(actual)))qWarning()<<"missed visible pointer target"<<w->objectName()<<actual;

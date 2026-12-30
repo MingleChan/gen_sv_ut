@@ -2661,8 +2661,13 @@ protected:
     void resizeEvent(QResizeEvent* e) override {
         QWidget::resizeEvent(e);
         const bool compactHeight=height()<545;
-        split->setMinimumHeight(compactHeight?640:395);
-        split->configure("history/list-details",Qt::Vertical,width()<900,2900);
+        // Keep the selected task next to its run on wide workstations.
+        // Stacking both tall cards below the summary hid all but the
+        // first task and forced a scroll away from the selected verdict.
+        const bool sideBySide=width()>=1190;
+        split->setMinimumHeight(sideBySide?345:compactHeight?640:440);
+        split->configure("history/list-details",sideBySide?Qt::Horizontal:Qt::Vertical,
+                         width()<900,sideBySide?3150:2900);
         const bool narrow=width()<780;
         evidenceSplit->configure("history/tasks-evidence",narrow?Qt::Vertical:Qt::Horizontal,narrow,4300);
     }

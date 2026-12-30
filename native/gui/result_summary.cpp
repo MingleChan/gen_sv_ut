@@ -170,7 +170,13 @@ void ResultSummary::reload(const RunHistoryPage& history) {
         QDateTime::fromString(history.entries.front().at,Qt::ISODateWithMs);
     const auto when=front.section('-',1,1).toLongLong();
     const bool newestIsQuick=!ids.empty()&&(!time.isValid()||when>=time.toMSecsSinceEpoch());
-    {
+    // Revalidating an input must not clear a live popup or invalidate
+    // the item a designer is about to select.
+    bool sameRows=populated&&selection->count()==ids.size()+int(regression);
+    if(sameRows&&regression)sameRows=selection->itemData(0).toString().isEmpty();
+    for(int i=0;sameRows&&i<ids.size();++i)
+        sameRows=selection->itemData(i+int(regression)).toString()==ids.at(i);
+    if(!sameRows){
         QSignalBlocker block(selection);
         selection->clear();
         if(regression)selection->addItem("单例与回归 · 选择下方运行与任务",QString{});
@@ -331,7 +337,7 @@ void ResultSummary::render(const TableReceipt& r,const QString& title,const QStr
     // A file notification or a project poll is not a user selection.
     // Keep an open, read-only document (including its scroll position)
     // when rechecking the same pinned original. Never reuse it across IDs.
-    const auto key=r.id+"\n"+title;
+    const auto key=local()?r.id:r.id+"\n"+title;
     const bool same=more->property("receipt").toString()==key;
     if(!same){
         more->setChecked(false);
