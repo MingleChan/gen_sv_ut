@@ -248,7 +248,18 @@ void RunLedger::observeLine(QStringView line,QStringView rawAudit) {
         return;
     }
     if (value.request.kind==RunKind::Tool) return;
-    if (value.request.requireAudit) reader.line((rawAudit.isEmpty()?line:rawAudit).toString().toUtf8().toStdString());
+    if (value.request.requireAudit) {
+        reader.line((rawAudit.isEmpty()?line:rawAudit).toString().toUtf8().toStdString());
+        // In a combined Make invocation an open E03 stream can establish
+        // dispatch before the first legacy marker. Keep this independent
+        // of error attribution, completion and the eventual audit verdict.
+        const auto& context=value.request.auditContext;
+        if (combined && !protocolDefect && value.tasks.size()==1 && !value.tasks.first().started &&
+            reader.observed_event(context.expected_event_run,context.expected_event_task)) {
+            value.tasks[0].started=true;
+            change(0,TaskState::Started);
+        }
+    }
 
     static const QRegularExpression pass(R"(\A\s*\[TB_TOP\] SIMULATION PASS +\|)");
     constexpr QStringView passToken=u"[TB_TOP] SIMULATION PASS";
