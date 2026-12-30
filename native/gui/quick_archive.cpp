@@ -60,8 +60,16 @@ void checkBlueprint(TableReceipt& out,const QString& project,const J& raw) {
     out.observedPaths<<file;
     require(ir::parse(read(file,32*MiB).toStdString(),"result.json")==out.result,
             "磁盘上的示例结果与原判不一致");
+    require(out.result.at("formal_signoff")==false,"示例运行不能签核");
+    if(raw.contains("error")){
+        require(out.result.at("status")=="error"&&out.result.at("verification_pass")==false,
+                "工具故障与示例判定不一致");
+        return;
+    }
     const auto& evidence=raw.at("exported_evidence");
     for(const auto* name:{"simulation.log","simulation.log.provenance.json","golden-light.sv","quick.vcd"}) {
+        if(std::string_view(name)=="quick.vcd"&&raw.at("waveform_observed")==false&&
+           out.result.at("status")=="error"&&!evidence.contains(name))continue;
         const auto path=location+"/"+name;
         out.observedPaths<<path;
         require(hash(read(path,32*MiB))==string(evidence.at(name)),QString("原始附件已损坏 · ")+name);
@@ -70,7 +78,7 @@ void checkBlueprint(TableReceipt& out,const QString& project,const J& raw) {
             evidence.at("golden-light.sv")==raw.at("generated_harness_sha256")&&
             out.result.at("source_verified")==true&&out.result.at("formal_signoff")==false,
             "实测日志、独立检查台或来源不符");
-    out.wavePath=location+"/quick.vcd";
+    if(raw.at("waveform_observed")==true)out.wavePath=location+"/quick.vcd";
     // Reread only the exact known Blueprint with the existing read-only
     // inspector. Never scan a project's siblings looking for reports.
     try {
@@ -91,8 +99,11 @@ void inspect(TableReceipt& out,const QString& project,int exitCode) {
             (exitCode==0)==smoke&&(!example||out.result.at("verification_pass")==smoke),
             "轻跑记录的运行身份、退出码或资格不符");
     const auto claimed=judge::outcome_from_json(judgment);
+    if(example)checkBlueprint(out,project,raw);
     if(raw.contains("error")) {
-        require(!smoke&&judgment.at("qualification")=="UNSUPPORTED"&&judgment.at("audit")=="UNVERIFIED",
+        require(!smoke&&judgment.at("qualification")=="UNSUPPORTED"&&judgment.at("audit")=="UNVERIFIED"&&
+                raw.at("audit").at("obligations").empty()&&raw.at("actual_level").is_null()&&
+                raw.at("error")==judgment.at("reason"),
                 "工具错误不应产生有效检查结论");
     } else {
         const auto& log=raw.at("log").get_ref<const std::string&>();
@@ -118,7 +129,6 @@ void inspect(TableReceipt& out,const QString& project,int exitCode) {
                 effective.smoke_pass()==smoke&&judgment.at("audit")==effective.audit&&
                 judgment.at("status")==effective.status()&&!effective.formal_pass(),
                 "原始日志与记录的审计结论不一致");
-        if(example)checkBlueprint(out,project,raw);
         for(const auto* toolName:{"compiler","runtime"}){
             const auto& tool=raw.at("backend").at(toolName);
             const auto path=string(tool.at("path"));

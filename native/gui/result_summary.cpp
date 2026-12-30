@@ -170,7 +170,9 @@ void ResultSummary::reload(const RunHistoryPage& history) {
         const auto keep=selection->findData(old);
         if(populated&&front==newest&&keep>=0)selection->setCurrentIndex(keep);
         else if(newestIsQuick)selection->setCurrentIndex(selection->findData(front));
-        selection->setVisible(!ids.isEmpty());
+        selection->setPlaceholderText("尚无运行记录 · 先从输入与期望或运行页完成一次检查");
+        selection->setVisible(!ids.isEmpty()||!regression);
+        selection->setEnabled(!ids.isEmpty());
     }
     populated=true;newest=front;
     if(local())requestLocal();
@@ -255,6 +257,10 @@ void ResultSummary::publishLocal(TableReceipt facts) {
     hud.notice=checking?"正在核对实测证据…":!valid?"原始证据未核验，不能采信":
         r.current()?"历史记录 · 本次输入未发现变化，不作为正式签核":
                     "历史过期 · "+r.staleReasons.join("、");
+    if(valid&&r.qualification=="UNSUPPORTED"){
+        hud.notice="本次工具或启动错误 · 仅保留历史原判，未取得功能检查证据";
+        hud.originalReason=text(raw,"error");
+    }
     const auto profile=text(r.result,"id");
     const auto title=kind(r.id)+(profile.isEmpty()?QString{}:" · "+profile)+" · "+r.id;
     render(r,title,"未请求正式资格",hud.notice,valid?r.path:r.problem);

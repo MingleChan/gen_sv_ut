@@ -227,13 +227,15 @@ void BlueprintPanel::finish(int code,bool normal){
                 phase="smoke_pass";status->setText("实际 L1 冒烟通过（非正式签核）。报告："+qtext(doc.at("report").get<std::string>()));
             }else if(label=="fault_reproduced"&&code!=0&&!pass&&judgment.at("smoke_pass")==false&&judgment.at("audit")=="FAIL"&&boundVariant=="fault"){
                 phase="fault_reproduced";status->setText("已复现内置 RTL 故障：真实验证失败，不算通过。报告："+qtext(doc.at("report").get<std::string>()));
-            }else {
+            }else if(label=="error"&&!pass&&code!=0&&!judgment.at("smoke_pass").get<bool>()){
                 if(judgment.at("execution")=="NOT_STARTED"){
                     toolVerified=false;phase="tool_error";
-                    status->setText("本次实际启动被阻止；请重新核对工具及原始反馈，不会切换后端。");sync();return;
+                    status->setText("本次实际启动被阻止，请重新核对工具及原始反馈。不会切换后端。");
+                }else{
+                    phase="error";
+                    status->setText("首跑未通过，已保留原判。请核对报告和实际工具后重试。");
                 }
-                throw std::runtime_error("未满足实际首跑验收，保留原始结果");
-            }
+            }else throw std::runtime_error("示例报告与退出状态不一致，不能采信");
             QString problem;
             if(archiveQuickRun(boundDestination+"/project",bytes,code,problem).isEmpty())
                 status->setText(status->text()+" · 本机历史未保存："+problem);
