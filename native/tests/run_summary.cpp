@@ -186,6 +186,23 @@ int main(int argc,char** argv) {
               buildError.counts.unknown==1 && buildError.reason.contains("编译失败"));
         CHECK(single(kind,{},P::Stopped,true).tasks.first().state==TaskState::Stopped);
         CHECK(single(kind,{},P::Stopped,false).tasks.first().state==TaskState::Unknown);
+        // A combined Make worker can be stopped in the compiler or after
+        // actual simulator output. These states have different evidence.
+        for(bool running : {false,true}){
+            RunRequest request;
+            request.kind=kind;request.runId=other;request.testcase="tc_sanity";request.seed="00041";
+            request.target="all";request.requireAudit=true;
+            RunLedger monitored;
+            monitored.begin(request);
+            monitored.beginSegment(true,true);
+            if(running)observe(monitored,"[TB_TOP] Runtime override +CANCEL_AFTER_FIRST");
+            monitored.finish(P::Stopped,{},1);
+            const auto& stopped=monitored.summary();
+            CHECK(stopped.judgment&&stopped.judgment->context.execution==svut::judge::Execution::Cancelled);
+            CHECK(!stopped.counts.completed&&!stopped.counts.passed&&!stopped.counts.smokePassed);
+            CHECK(stopped.tasks.first().started==running&&stopped.tasks.first().state==
+                  (running?TaskState::Stopped:TaskState::Unknown));
+        }
         const auto combinedBuild=single(kind,{"[ERROR] compiler rejected input"},P::Nonzero,
                                                true,"tc_add_smoke",true);
         CHECK(combinedBuild.tasks.first().state==TaskState::Unknown && !combinedBuild.tasks.first().started &&

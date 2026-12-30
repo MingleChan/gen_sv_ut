@@ -218,8 +218,12 @@ HotReverify::HotReverify(QWidget* owner,Launch launch,std::function<void()> revi
     auto* shortLayout=new QHBoxLayout(d->compact);shortLayout->setContentsMargins(0,0,0,0);shortLayout->setSpacing(4);
     d->toggle=new QPushButton("热复测",d->compact);d->toggle->setObjectName("hotReverifyToggle");
     d->toggle->setCheckable(true);d->toggle->setAutoDefault(false);
+    d->toggle->setMaximumHeight(27);
     d->badge=new QLabel("未打开工程",d->compact);d->badge->setObjectName("hotBadge");
     d->badge->setTextFormat(Qt::PlainText);
+    // Reserve the longest notice even while checking. This prevents
+    // both clipping and a moving button under the user's pointer.
+    d->badge->setMinimumWidth(d->badge->fontMetrics().horizontalAdvance(QStringLiteral("已检测保存"))+8);
     d->badge->setSizePolicy(QSizePolicy::Minimum,QSizePolicy::Preferred);
     shortLayout->addWidget(d->toggle);shortLayout->addWidget(d->badge,1);
     auto* layout=new QVBoxLayout(this);layout->setContentsMargins(6,4,6,4);layout->setSpacing(3);
@@ -309,6 +313,7 @@ void HotReverify::scan() {
         RunPair pair;
         HotInputs inputs;
         HotEvidence original,child;
+        QString interrupted, difference;
         bool hasChild=false,childChanged=false,verifiedOriginal=false;
     };
     auto* worker=new QFutureWatcher<Result>(this);
@@ -324,11 +329,20 @@ void HotReverify::scan() {
         if((d->busy||!d->childRun.isEmpty())&&!d->launchKey.isEmpty()&&r.inputs.ready()&&r.inputs.key!=d->launchKey)d->changedDuring=true;
         if(r.hasChild){
             d->child=r.child;
-            d->completedText=r.childChanged?"本次运行期间输入变化；不得按最新版本认定修复":"已保存独立子记录";
-            if(d->changedDuring||r.childChanged||!r.child.valid){
-                d->completedText="运行期间保存/输入或编译证据变化，子记录保留，需使用最新稳定版本复测";
+            if(!r.interrupted.isEmpty()){
+                // The archived process disposition is useful even if a
+                // partial log cannot prove a complete diagnostic result.
+                // Never let termination qualify the child as a new anchor.
+                d->child={};
+                d->completedText=r.interrupted+" · 原始失败保留，可重新复测";
                 d->launchKey.clear();
-            }
+            }else if(d->changedDuring||r.childChanged||!r.child.valid){
+                d->completedText=(d->changedDuring||r.childChanged)?
+                    "运行期间保存/输入或编译证据变化，子记录保留，需使用最新稳定版本复测":
+                    "子记录未核验。请检查原始日志后重新复测";
+                d->launchKey.clear();
+            }else d->completedText="已保存独立子记录";
+            if(!r.difference.isEmpty())d->completedText+="\n输入对比 · "+r.difference;
             d->childRun.clear();d->launching=false;
         }else if(!d->busy&&!d->launching&&!childRun.isEmpty()&&childRun==d->childRun){
             d->completedText="未取得本次子记录，未确认复测结果";d->childRun.clear();d->launchKey.clear();
@@ -372,8 +386,15 @@ void HotReverify::scan() {
                 if(r.anchor)break;
             }
             if(!childRun.isEmpty()&&r.anchor)for(const auto& e:history.entries)
-                if(e.summary.request.runId==childRun&&e.summary.request.parentRun==r.anchor->summary.request.runId){
+                if(e.summary.request.runId==childRun&&e.summary.request.parentRun==r.anchor->summary.request.runId&&
+                    e.summary.request.testcase==r.pair.first&&e.summary.request.seed==r.pair.second&&
+                    e.summary.request.transactions==r.anchor->summary.request.transactions&&e.retryMode=="热复测"){
                     r.hasChild=true;r.child=inspectHotEvidence(root,e,r.pair);
+                    r.difference=e.retryDifference;
+                    if(e.summary.process==ProcessDisposition::Stopped)
+                        r.interrupted="已取消 CANCELLED";
+                    else if(e.summary.judgment&&e.summary.judgment->context.execution==judge::Execution::Timeout)
+                        r.interrupted="运行超时 TIMEOUT";
                     r.childChanged=e.source.problem.contains("运行期间输入变化")||
                         (trust::valid_run(e.trustIdentity,utf(childRun))&&!e.trustIdentity.at("finish_reasons").empty());
                     break;
@@ -428,7 +449,8 @@ void HotReverify::render() {
     d->context->setText(d->anchor?QString("父运行 %1  ·  %2  ·  Seed %3  ·  事务 %4  ·  %5").arg(
         d->anchor->summary.request.runId,d->pair.first,d->pair.second,d->anchor->summary.request.transactions,d->anchor->source.profile):QString("监测当前磁盘（未选择历史失败）"));
     d->before->setText("原始失败\n"+(d->original.valid?d->original.summary+"\n"+d->original.first:d->original.error));
-    d->after->setText("热复测子记录\n"+(d->child.valid?d->child.summary+"\n"+d->child.first+"\n":d->child.error)+d->completedText);
+    d->after->setText("热复测子记录\n"+(d->child.valid?d->child.summary+"\n"+d->child.first+"\n":
+        d->child.error.isEmpty()?QString{}:d->child.error+"\n")+d->completedText);
     d->run->setEnabled(state=="READY");
     d->impact->setVisible(state=="INTERFACE");d->impact->setEnabled(state=="INTERFACE"&&!d->busy);
     d->copyImpact->setVisible(state=="INTERFACE");d->copyImpact->setEnabled(state=="INTERFACE"&&d->stable.impact.is_object());

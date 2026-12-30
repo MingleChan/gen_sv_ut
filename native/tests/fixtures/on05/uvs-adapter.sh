@@ -45,7 +45,11 @@ case "$kind" in
     large) set -- "$@" "$wave" +LARGE;;
     none) ;;
     watchdog) set -- "$@" +WATCHDOG;;
-    cancel) sleep 20;;
+    cancel)
+        # Stream the actual simulator's first comparison to Make and write
+        # the same bytes to the scoped log before the user interrupts it.
+        "$F4_VVP" -n -i -l "$log" "$scratch" "$@" +CANCEL_AFTER_FIRST
+        exit 0;;
     *) exit 9;;
 esac
 "$F4_VVP" "$scratch" "$@" > "$log"

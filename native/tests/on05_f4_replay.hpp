@@ -140,8 +140,11 @@ struct Replay {
             write(source,content);
             elapsed.start();
         }
+        auto* badge=field<QLabel>(w,"hotBadge");
         const auto ready=QTest::qWaitFor([&]{
             return hot->property("hotState")=="READY"&&go->isEnabled()&&isExposed(go)&&
+                isExposed(badge)&&badge->text()=="已检测保存"&&
+                badge->fontMetrics().horizontalAdvance(badge->text())<=badge->contentsRect().width()&&
                 !hot->property("hotStableKey").toString().isEmpty()&&hot->property("hotStableKey").toString()!=before;
         },7500);
         if(!ready){
@@ -149,8 +152,6 @@ struct Replay {
             qWarning()<<hot->property("hotState")<<status->text()<<before<<hot->property("hotStableKey");
         }
         F4_CHECK(ready&&read(trace)==prior&&read(source)==content&&status->text().contains("LIMITED"));
-        auto* badge=field<QLabel>(w,"hotBadge");
-        F4_CHECK(isExposed(badge)&&badge->fontMetrics().horizontalAdvance(badge->text())<=badge->contentsRect().width());
     }
     void measurement(){
         QByteArray fixed=original;
@@ -188,6 +189,7 @@ struct Replay {
                 repaired.summary.judgment->context.qualification=="LIMITED"&&repaired.summary.counts.unchecked==1&&
                 !repaired.summary.judgment->formal_pass()&&!repaired.summary.judgment->smoke_pass());
             F4_CHECK(!repaired.retryDifference.isEmpty()&&repaired.retryDifference!="输入已核对");
+            F4_CHECK(after->text().contains(repaired.retryDifference));
             const auto bytes=read(logPath(root,repaired));
             F4_CHECK(bytes.contains("REQUIRED=50 CHECKED=50 MISSED=0 UNKNOWN=0 DIFF=0")&&!bytes.contains("[SVUT_ISSUE_V1]"));
             if(i){saves<<notice;reruns<<refresh;}
@@ -212,7 +214,13 @@ struct Replay {
         click(go);
         if(mode=="cancel"){
             auto* stop=field<QPushButton>(*form,"cancel");
-            F4_CHECK(QTest::qWaitFor([&]{return w.loading()&&read(trace).count("sim ")==n+1&&isExposed(stop)&&stop->isEnabled();},9000));
+            F4_CHECK(QTest::qWaitFor([&]{
+                const auto history=read(trace).trimmed();
+                if(!w.loading()||history.count("sim ")!=n+1||!isExposed(stop)||!stop->isEnabled())return false;
+                const auto run=history.split('\n').last().split(' ').value(5);
+                QFile current(root+"/sim/log/run-"+QString::fromLatin1(run)+"/sim_tc_sanity_00041.log");
+                return current.open(QIODevice::ReadOnly)&&current.readAll().contains("[TB_TOP] Runtime override +CANCEL_AFTER_FIRST");
+            },9000));
             proof.capture(w,"cancel-running");
             click(stop);
         }
@@ -223,13 +231,19 @@ struct Replay {
                 bad.summary.judgment->context.execution==svut::judge::Execution::Timeout&&
                 bad.summary.tasks.first().state==TaskState::Timeout&&read(logPath(root,bad)).contains("WATCHDOG TIMEOUT"));
         }else{
-            F4_CHECK(mode=="cancel"&&bad.summary.process==ProcessDisposition::Stopped&&
-                (bad.summary.tasks.first().state==TaskState::Stopped||bad.summary.tasks.first().state==TaskState::Cancelled));
+            F4_CHECK(mode=="cancel"&&bad.summary.process==ProcessDisposition::Stopped&&bad.summary.judgment&&
+                bad.summary.judgment->context.execution==svut::judge::Execution::Cancelled&&
+                bad.summary.tasks.first().started&&bad.summary.tasks.first().state==TaskState::Stopped&&
+                !bad.summary.counts.completed&&bad.summary.counts.stopped==1);
+            const auto partial=read(logPath(root,bad));
+            F4_CHECK(partial.count("[SVUT_EVENT_V2]")==3&&partial.contains("\"result\":\"MATCH\"")&&
+                !partial.contains("[SVUT_EVENTS_END_V2]")&&!partial.contains("SIMULATION PASS"));
         }
         displayHot();
         F4_CHECK(QTest::qWaitFor([&]{return isExposed(after)&&!after->text().contains("COMPLETE")&&
             hot->property("hotState")!="RUNNING"&&hot->property("hotState")!="CHECKING";},6000));
-        F4_CHECK(visibleLabel(*hot,"hotBefore").contains("FAIL")&&selection(w)["run"]==id);
+        F4_CHECK(visibleLabel(*hot,"hotBefore").contains("FAIL")&&selection(w)["run"]==id&&
+            after->text().contains(mode=="cancel"?"CANCELLED":"TIMEOUT")&&after->text().contains("原始失败保留"));
         proof.event("retained",{{"negative",QString::fromLatin1(mode)},{"before",visibleLabel(*hot,"hotBefore")},
             {"after",after->text()},{"history",sha(read(parentPath))},{"raw",sha(read(initialLog))},{"wave",sha(read(wave))}});
         proof.capture(w,QString::fromLatin1(mode)+"-parent");
