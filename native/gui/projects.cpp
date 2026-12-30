@@ -280,6 +280,22 @@ QString importDiagnosticSummary(const QString& full){
     }
     return lines.join('\n');
 }
+// In read-only mode Qt may scroll to the last wrapped line without
+// moving the text cursor. Keep keyboard navigation and copy/selection
+// anchored to the displayed end of long paths on all supported platforms.
+class ImportDetails final : public QPlainTextEdit {
+protected:
+    void keyPressEvent(QKeyEvent* event) override {
+        const bool first=event->matches(QKeySequence::MoveToStartOfDocument);
+        const bool last=event->matches(QKeySequence::MoveToEndOfDocument);
+        if(!first&&!last){QPlainTextEdit::keyPressEvent(event);return;}
+        moveCursor(first?QTextCursor::Start:QTextCursor::End);
+        auto* bar=verticalScrollBar();
+        bar->setValue(first?bar->minimum():bar->maximum());
+        event->accept();
+    }
+};
+
 class ImportStatusLabel final:public QLabel {
 public:
     using QLabel::QLabel;
@@ -379,7 +395,7 @@ QString generate(QWidget* parent) {
     reviewRow->addWidget(inspectMore);
     auto* recheck=new QPushButton("重新检查");recheck->setObjectName("newProjectRecheck");recheck->setAutoDefault(false);
     reviewRow->addWidget(recheck);reviewRow->addStretch();layout->addRow(reviewRow);
-    auto* details=new QPlainTextEdit;details->setObjectName("newProjectImportDetails");details->setReadOnly(true);
+    auto* details=new ImportDetails;details->setObjectName("newProjectImportDetails");details->setReadOnly(true);
     details->setTextInteractionFlags(Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard);
     details->setLineWrapMode(QPlainTextEdit::WidgetWidth);
     details->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
