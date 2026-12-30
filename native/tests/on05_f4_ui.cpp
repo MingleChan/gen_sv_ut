@@ -140,7 +140,7 @@ int main(int argc,char** argv){
     F4_CHECK(selection(w)["run"]==parent.summary.request.runId&&selection(w)["seed"]=="00041");
     Replay replay{w,parent,proof};
     replay.exactAndMacro();
-    replay.interface();
+    replay.interface(app.arguments()[1]);
     replay.measurement();
     replay.abnormal("watchdog");
     replay.abnormal("cancel");

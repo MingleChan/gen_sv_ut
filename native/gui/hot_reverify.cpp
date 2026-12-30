@@ -1,3 +1,4 @@
+#include "gui/frozen_interface.hpp"
 #include "gui/hot_reverify.hpp"
 #include "gui/trust_hud.hpp"
 #include "core/impact.hpp"
@@ -103,6 +104,16 @@ HotInputs captureHotInputs(const QString& root,const QString& profile) {
         const auto top=ir::elaborate(graph,clock.at("edge").get<string>(),params);
         out.impact=impact_current(project,top);
         out.interfaceChanged=out.impact.at("interface_changed").get<bool>();
+        if(!out.interfaceChanged&&!matchesFrozenInterface(irDoc,top)){
+            // I04 refers to the legacy edit state, which can have been
+            // regenerated independently of the reviewed run declaration.
+            out.interfaceChanged=true;
+            out.impact["interface_changed"]=true;
+            out.impact["reviewed_ir_mismatch"]=true;
+            out.problem="接口与工程冻结声明不符，请核对导入版本";
+            graph.verify();
+            return out;
+        }
         graph.verify();
         out.source=captureSource(root,profile);
         if(!material.at("complete").get<bool>())
@@ -253,6 +264,7 @@ HotReverify::HotReverify(QWidget* owner,Launch launch,std::function<void()> revi
     });
     connect(&d->files,&QFileSystemWatcher::fileChanged,this,[this]{if(d->busy||d->launching)d->changedDuring=true;invalidate();});
     connect(&d->files,&QFileSystemWatcher::directoryChanged,this,[this]{invalidate();});
+    d->timer.setTimerType(Qt::PreciseTimer);
     d->timer.setSingleShot(true);connect(&d->timer,&QTimer::timeout,this,[this]{scan();});
     hide();render();
 }
@@ -297,7 +309,9 @@ void HotReverify::invalidate() {
     d->dirty=true;d->candidateKey.clear();
     ++d->epoch;
     render();
-    d->timer.start(60);
+    // Coalesce a single atomic save, then measure the entire stability
+    // interval between two independent, fully validated content scans.
+    d->timer.start(20);
 }
 void HotReverify::scan() {
     if(d->root.isEmpty()||d->checking)return;
@@ -375,7 +389,7 @@ void HotReverify::scan() {
         }
         render();
         const int cadence=qBound(250,int(d->scanSince.elapsed())*3,3000);
-        d->timer.start(d->dirty?140:cadence);
+        d->timer.start(d->dirty?120:cadence);
     });
     worker->setFuture(QtConcurrent::run([root,anchor,selectedPair,childRun,verifyOriginal,priorEvidence]{
         Result r;r.anchor=anchor;r.pair=selectedPair;

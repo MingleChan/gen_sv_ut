@@ -93,6 +93,18 @@ def check_f4(folder):
     change, = [c for c in impact["changes"] if c["name"] == "dout"]
     require(impact["interface_changed"] and change["old"]["width"] == 16 and change["new"]["width"] == 17
             and len(at("interface-review")) == 1, "missing interface review")
+    mixed, = at("mixed-interface")
+    other = data(folder / "interface/alternate.json")
+    mismatch = data(folder / "interface/mixed-impact.json")
+    def dout_width(project):
+        port, = [p for p in project["ports"] if p["name"] == "dout"]
+        return port["width"]["bits"]
+    require(mixed["parent"] == identity and "冻结声明" in mixed["status"]
+            and mixed["state"] == sha((folder / "interface/alternate-state.json").read_bytes())
+            and mismatch["reviewed_ir_mismatch"] is True and mismatch["interface_changed"] is True
+            and dout_width(data(folder / "A/project.json")) == 16 and dout_width(other) == 17
+            and sha((folder / "interface/changed.sv").read_bytes()) in
+            [s["sha256"] for s in other["sources"] if s["kind"] == "rtl"], "mixed-generation F4 state")
     require(len(at("summary-to-first")) == len(at("micro-wave")) == 3 and len(at("select-original-field")) == 6,
             "missing navigation trace")
     for label, mode in (("A", "small"), ("B-none", "none"), ("B-large", "large")):

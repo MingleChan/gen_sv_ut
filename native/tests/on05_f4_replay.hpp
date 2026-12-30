@@ -110,7 +110,7 @@ struct Replay {
         F4_CHECK(QTest::qWaitFor([&]{return hot->property("hotState")=="UNCHANGED";},6000));
         proof.capture(w,"parent-reselected");
     }
-    void interface(){
+    void interface(const QString& cli){
         const auto prior=read(trace);
         auto changed=original;
         changed.replace("output logic [15:0] dout","output logic [16:0] dout");
@@ -142,9 +142,32 @@ struct Replay {
         proof.capture(w,"interface-review");
         proof.event("interface-review",{{"changed","dout[15:0] -> dout[16:0]"},{"status",status->text()},{"unchanged",sha(receipt)}});
         unchanged();
-        write(source,original);
+        // Import independently as if the designer had replaced their live
+        // state and source together. The frozen parent still describes 16 bits.
+        QProcess reimport;
+        reimport.start(cli,{"project-ir","create",source,base+"/alternate",
+            "--clk","clk","--rst","rst_n","--rst_pol","low","-P","STEP=1"});
+        F4_CHECK(reimport.waitForFinished(20000)&&reimport.exitCode()==0);
+        const auto wider=read(base+"/alternate/.ut-state.json");
+        F4_CHECK(wider!=state);
+        write(proof.path("interface/alternate.json"),read(base+"/alternate/svut.project.json"));
+        write(proof.path("interface/alternate-state.json"),wider);
+        write(root+"/.ut-state.json",wider);
+        write(source,changed+"\n// independently refreshed state\n");
         displayHot();
+        F4_CHECK(QTest::qWaitFor([&]{return hot->property("hotState")=="INTERFACE"&&
+            isExposed(impact)&&status->text().contains("冻结声明")&&!go->isEnabled();},6000));
+        click(field<QPushButton>(*hot,"hotImpactCopy"));
+        const auto mixed=QApplication::clipboard()->text().toUtf8();
+        F4_CHECK(json(mixed)["reviewed_ir_mismatch"]==true&&json(mixed)["interface_changed"]==true);
+        F4_CHECK(read(trace)==prior&&read(root+"/svut.project.json")==ir);
+        proof.capture(w,"mixed-interface");
+        write(proof.path("interface/mixed-impact.json"),mixed);
+        proof.event("mixed-interface",{{"parent",id},{"status",status->text()},{"state",sha(wider)}});
+        write(root+"/.ut-state.json",state);
+        write(source,original);
         F4_CHECK(QTest::qWaitFor([&]{return hot->property("hotState")=="UNCHANGED";},4000));
+        unchanged();
     }
     void readyAfterSave(const QByteArray& content,QElapsedTimer& elapsed,bool edit){
         const auto before=hot->property("hotStableKey").toString();
