@@ -662,6 +662,7 @@ if(SVUT_GUI)
         native/gui/table_receipt.cpp
         native/gui/result_summary.cpp
         native/gui/table_first_error.cpp
+        native/gui/table_retest.cpp
         native/gui/validation_tools_panel.cpp
         native/gui/pages/conditions.cpp
         native/gui/pages/stimulus.cpp
