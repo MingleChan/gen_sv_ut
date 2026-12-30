@@ -5,6 +5,7 @@
 #include <QTreeWidget>
 #include <QLabel>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -83,7 +84,7 @@ public:
         connect(this,&QPlainTextEdit::cursorPositionChanged,this,[this]{scheduleReveal();});
     }
     void revealCaret(){
-        if(!hasFocus()||!isVisible())return;
+        if(!tracking||!hasFocus()||!isVisible())return;
         ensureCursorVisible();
         const auto cursor=cursorRect();
         const int width=viewport()->width();
@@ -101,12 +102,64 @@ public:
 protected:
     void focusInEvent(QFocusEvent* event) override{
         QPlainTextEdit::focusInEvent(event);
+        // The summary, evidence and splitter sizes settle independently.
+        // Track geometry only while the reader owns keyboard focus. A user
+        // scrolling any enclosing pane deliberately suspends this behavior.
+        stopWatching();
+        tracking=true;
+        for(auto* p=this->parentWidget();p;p=p->parentWidget()){
+            p->installEventFilter(this);
+            watched.push_back(p);
+            if(auto* area=qobject_cast<QScrollArea*>(p)){
+                for(auto* bar:{area->horizontalScrollBar(),area->verticalScrollBar()}){
+                    connections.append(connect(bar,&QScrollBar::actionTriggered,this,[this]{tracking=false;}));
+                    connections.append(connect(bar,&QScrollBar::sliderPressed,this,[this]{tracking=false;}));
+                }
+            }
+            if(p->isWindow())break;
+        }
+        scheduleReveal();
+    }
+    void focusOutEvent(QFocusEvent* event) override{
+        stopWatching();
+        QPlainTextEdit::focusOutEvent(event);
+    }
+    void keyPressEvent(QKeyEvent* event) override{
+        switch(event->key()){
+        case Qt::Key_Home: case Qt::Key_End: case Qt::Key_Left:
+        case Qt::Key_Right: case Qt::Key_Up: case Qt::Key_Down:
+        case Qt::Key_PageUp: case Qt::Key_PageDown:
+            tracking=true;
+            scheduleReveal();
+            break;
+        }
+        QPlainTextEdit::keyPressEvent(event);
+    }
+    void wheelEvent(QWheelEvent* event) override{
+        tracking=false;
+        QPlainTextEdit::wheelEvent(event);
+    }
+    bool eventFilter(QObject* target,QEvent* event) override{
+        if(event->type()==QEvent::Move||event->type()==QEvent::Resize)scheduleReveal();
+        return QPlainTextEdit::eventFilter(target,event);
+    }
+    void moveEvent(QMoveEvent* event) override{
+        QPlainTextEdit::moveEvent(event);
         scheduleReveal();
     }
 private:
-    bool queued=false;
+    bool queued=false,tracking=false;
+    QList<QPointer<QWidget>> watched;
+    QList<QMetaObject::Connection> connections;
+    void stopWatching(){
+        tracking=false;
+        for(auto& widget:watched)if(widget)widget->removeEventFilter(this);
+        watched.clear();
+        for(const auto& connection:connections)disconnect(connection);
+        connections.clear();
+    }
     void scheduleReveal(){
-        if(!hasFocus()||queued)return;
+        if(!tracking||!hasFocus()||queued)return;
         queued=true;
         QTimer::singleShot(0,this,[this]{queued=false;revealCaret();});
     }

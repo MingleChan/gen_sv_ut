@@ -217,7 +217,36 @@ void verifyOne(Window& w,const Fixture& f,const QString& tag){
         capture(&w,tag+"-red-129bit-tail");
     }
     CHECK(reachableTail);
+    // A sliver of caret above the viewport edge is not a readable value.
+    // Check the end of the actual line again after queued layout work and
+    // after grab() has flushed any pending geometry changes.
+    const auto checkTail=[&](const QString& stage){
+        auto* view=preview->viewport();
+        const auto caret=preview->cursorRect();
+        const auto suffix=QRect(caret.left()-preview->fontMetrics().horizontalAdvance("02a"),caret.top(),
+                                preview->fontMetrics().horizontalAdvance("02a")+caret.width(),caret.height());
+        const auto shown=view->visibleRegion();
+        const auto corner=[&](QPoint point){
+            return shown.contains(point)&&view->screen()->availableGeometry().contains(view->mapToGlobal(point))&&
+                   w.childAt(view->mapTo(&w,point))==view;
+        };
+        const bool readable=preview->hasFocus()&&preview->textCursor().blockNumber()==firstBlock&&
+            preview->textCursor().positionInBlock()==end&&!caret.isEmpty()&&
+            (QRegion(suffix)-shown).isEmpty()&&corner(suffix.topLeft())&&corner(suffix.bottomRight());
+        trace("wide-first-error-tail",{{"profile",tag},{"stage",stage},{"readable",readable},
+            {"x",view->mapTo(&w,suffix.topLeft()).x()},{"y",view->mapTo(&w,suffix.topLeft()).y()},
+            {"width",suffix.width()},{"height",suffix.height()},{"visible-height",shown.boundingRect().height()}});
+        if(!readable){
+            qWarning()<<"UX04 final digits clipped"<<stage<<caret<<suffix<<shown<<w.childAt(view->mapTo(&w,caret.center()));
+            for(auto* p=view;p;p=p->parentWidget())qWarning()<<identity(p)<<p->geometry()<<p->visibleRegion();
+            capture(&w,tag+"-red-clipped-suffix");
+        }
+        CHECK(readable);
+    };
+    checkTail("end");
+    QTest::qWait(500);
     capture(&w,tag+"-129bit-tail-visible");
+    checkTail("settled");
     key(Qt::Key_A,Qt::ControlModifier);key(Qt::Key_C,Qt::ControlModifier);
     const auto copied=QApplication::clipboard()->text();
     CHECK(copied.contains(QString::fromLatin1(expectedHex))&&copied.contains(QString::fromLatin1(actualHex)));
