@@ -75,6 +75,12 @@ public:
     void feed(std::string_view bytes);
     void line(std::string_view);
     void defect() { bad=true; }
+    // Live progress only. An open stream cannot establish a verdict.
+    bool observed_event(std::string_view run,std::string_view task) const {
+        const auto& stream=eventReader.summary();
+        return !bad && !terminal && stream.began && !stream.invalid && !stream.ended &&
+               stream.count==1 && !run.empty() && !task.empty() && stream.run==run && stream.task==task;
+    }
     Result finish();
 private:
     std::string buffer;
