@@ -101,6 +101,16 @@ endmodule)"));
         auto* status=panel->findChild<QLabel*>("backendQuickStatus");
         auto* show=panel->findChild<QToolButton*>("backendQuickDetailsToggle");
         CHECK(profiles&&run&&detail&&status&&show);
+        auto* page=window.findChild<QWidget*>("runPage");
+        auto* formal=page?page->findChild<QPushButton*>("start"):nullptr;
+        CHECK(formal&&!formal->isVisible()&&!formal->isEnabled());
+        // The formal start normally moves to the shared header in compact mode.
+        const auto original=window.size();
+        window.resize(original.width(),qMin(720,original.height()));
+        CHECK(QTest::qWaitFor([&]{return page->property("runResponsiveCompact").toBool();},2000));
+        CHECK(!formal->isVisible()&&!formal->isEnabled()&&panel->isVisible());
+        window.resize(original);QTest::qWait(100);
+        CHECK(!formal->isVisible()&&!formal->isEnabled()&&panel->isVisible());
         profiles->setFocus();QTest::keyClick(profiles,Qt::Key_Home);
         if(i)QTest::keyClick(profiles,Qt::Key_Down);
         CHECK(profiles->currentData().toString()==profile);
@@ -134,6 +144,7 @@ endmodule)"));
         QTest::keyClick(evidence,Qt::Key_Home);
         CHECK(QJsonDocument::fromJson(detail->toPlainText().toUtf8()).object()==actual);
         CHECK(click(show));CHECK(click(toggle));
+        CHECK(formal->isVisible()&&formal->isEnabled()&&!run->isVisible());
     }
     qInfo()<<"E04 actual Qt mouse: both canonical projects, one-click Icarus and exact CLI parity";
     return 0;

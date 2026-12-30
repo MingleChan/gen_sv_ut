@@ -80,13 +80,14 @@ struct Fixture{
         // executable is a conspicuously labelled controlled log transport.
         executable(base+"/adapter",R"sh(#!/bin/sh
 set -eu
-log= seed= tc= next=
+log= seed= tc= txn= next=
 for arg do
  if [ "$next" = log ];then log=$arg;next=;continue;fi
  if [ "$next" = seed ];then seed=$arg;next=;continue;fi
- case "$arg" in -logfile) next=log;; -fixed_seed) next=seed;; +TC=*) tc=${arg#*=};; esac
+ case "$arg" in -logfile) next=log;; -fixed_seed) next=seed;; +TC=*) tc=${arg#*=};; +TXN_NUM=*) txn=${arg#*=};; esac
 done
 [ -n "$log" ] && [ -n "$seed" ] && [ "$tc" = tc_sanity ]
+case "$PWD" in "$F3_PROJECT/sim") [ "$txn" = 137 ];; *) [ "$txn" = 100 ];; esac
 printf 'sim\t%s\t%s\t%s\t%s\t%s\n' "$tc" "$seed" "${SVUT_REGRESS_POLICY-unset}" "${SVUT_SMOKE-unset}" "$PWD" >> "$F3_TRACE"
 mkdir -p "$(dirname "$log")"
 cp "$F3_RAW/$seed.log" "$log"
@@ -103,7 +104,7 @@ chmod 700 uvsim
 )sh");
         // Use the exact CLI already built alongside the application.
         CHECK(QFile::link(cli,base+"/bin/svut"));
-        qputenv("F3_TRACE",QFile::encodeName(trace));qputenv("F3_RAW",QFile::encodeName(rawDir));
+        qputenv("F3_PROJECT",QFile::encodeName(project));qputenv("F3_TRACE",QFile::encodeName(trace));qputenv("F3_RAW",QFile::encodeName(rawDir));
         qputenv("F3_ADAPTER",QFile::encodeName(base+"/adapter"));
         qputenv("PATH",QFile::encodeName(base+"/bin")+":"+originalPath.toLocal8Bit());
         CHECK(QStandardPaths::findExecutable("uvs")==base+"/bin/uvs");
@@ -141,6 +142,20 @@ QMap<QString,QString> reportRows(const QByteArray& raw){
         auto seed=match.captured(3).trimmed();CHECK(!out.contains(seed));out[seed]=QString::fromStdString(data.at("status").get<std::string>());
     }
     return out;
+}
+void policyReceipt(const QString& dir,const QString& name,const QString& id,const QString& policy,
+                   bool accepted,const QMap<QString,int>& counts){
+    const auto data=read(dir+"/regress_policy.json");
+    const auto receipt=Json::parse(data.toStdString());
+    CHECK(receipt.at("schema")=="svut.regression.policy.v1"&&receipt.at("run_id")==id.toStdString());
+    CHECK(receipt.at("policy")==policy.toStdString()&&receipt.at("accepted")==accepted);
+    int total=0;
+    for(auto it=counts.cbegin();it!=counts.cend();++it){
+        CHECK(receipt.at("counts").at(it.key().toStdString())==it.value());
+        total+=it.value();
+    }
+    CHECK(receipt.at("counts").at("TOTAL")==total);
+    retain(name+"-policy.json",data);
 }
 void rawDirectory(const Fixture& f,const QString& dir,const QStringList& seeds,const QString& name,bool report){
     const auto bins=counts(f,seeds);const auto footer=QString("Total=%1, PASS=%2, SMOKE_PASS=%3, UNCHECKED=%4, FAIL=%5, ERROR=%6, TIMEOUT=%7")
@@ -222,8 +237,30 @@ QWidget* batch(Window& w,const QStringList& seeds){
     input(find<QLineEdit>(*page,"cases"),"tc_sanity");input(find<QLineEdit>(*page,"seeds"),seeds.join(" "));
     input(find<QLineEdit>(*page,"jobs"),"1");
     for(auto* opt:page->findChildren<QCheckBox*>())if(opt->isVisible()&&(opt->text()=="波形"||opt->text()=="覆盖率")&&opt->isChecked())click(opt);
-    if(auto* count=page->findChild<QLineEdit*>("regressionCount");count&&count->isVisible())input(count,"100");
+    input(find<QLineEdit>(*page,"regressionCount"),"137");
     return page;
+}
+void policyShortcut(Window& w,QWidget* page){
+    click(find<QPushButton>(*page,"backendQuickToggle"));
+    auto* quick=find<QWidget>(*page,"backendQuickPanel");
+    CHECK(quick->isVisible());
+    QTimer inspect;inspect.setInterval(25);
+    QObject::connect(&inspect,&QTimer::timeout,&w,[&]{
+        auto* dlg=w.findChild<QDialog*>("commandPalette");if(!dlg||!dlg->isVisible())return;
+        inspect.stop();
+        auto* field=find<QLineEdit>(*dlg,"commandPaletteInput");
+        auto* results=find<QListWidget>(*dlg,"commandPaletteList");
+        input(field,"回归策略");
+        CHECK(results->isVisible()&&results->currentRow()==0);
+        auto* selected=results->currentItem();
+        CHECK(selected->data(Qt::UserRole+1).toString()=="run.policy"&&selected->data(Qt::UserRole+2).toBool());
+        QTest::keyClick(field,Qt::Key_Return);
+    });
+    inspect.start();CHECK(ux02_routes::key(w,Qt::Key_K));
+    auto* choice=find<QComboBox>(*page,"regressionPolicy");
+    CHECK(QTest::qWaitFor([&]{return !inspect.isActive()&&!quick->isVisible()&&choice->hasFocus()&&
+        ux02_routes::hit(choice,choice->rect().center());},3000));
+    CHECK(choice->currentData().toString()=="strict"&&!w.loading());
 }
 RunHistoryEntry actualRun(Window& w,Fixture& f,const QString& name,const QStringList& seeds,const QString& policy,bool accepted,bool doubleClick=false){
     const auto beforeRows=readRunHistory(f.project).entries.size(),before=f.launches().size();
@@ -233,6 +270,16 @@ RunHistoryEntry actualRun(Window& w,Fixture& f,const QString& name,const QString
             CHECK(ux03_routes::runMode(p,mode)&&!w.loading());
             CHECK(!find<QComboBox>(*p,"regressionPolicy")->isVisible()&&!find<QLabel>(*p,"regressionPolicyNote")->isVisible());
         }
+        CHECK(f.launches().size()==before&&readRunHistory(f.project).entries.size()==beforeRows);
+        auto* policyChoice=find<QComboBox>(*p,"regressionPolicy");
+        auto* summary=find<QLabel>(*p,"runExecutionSummary");
+        CHECK(ux03_routes::runMode(p,"regress"));
+        choose(policyChoice,"allow-smoke",true);
+        CHECK(summary->isVisible()&&summary->text().contains("本次策略：允许冒烟（非正式）"));
+        CHECK(ux03_routes::runMode(p,"all")&&ux03_routes::runMode(p,"regress"));
+        CHECK(policyChoice->currentData().toString()=="strict"&&summary->text().contains("本次策略：严格"));
+        choose(policyChoice,"allow-smoke",true);
+        policyShortcut(w,p);
         CHECK(f.launches().size()==before&&readRunHistory(f.project).entries.size()==beforeRows);
         log("actual-policy-task-visibility",{{"single-hidden",true},{"compile-hidden",true},{"zero-launch",true}});
     }
@@ -259,6 +306,7 @@ RunHistoryEntry actualRun(Window& w,Fixture& f,const QString& name,const QString
     CHECK(QTest::qWaitFor([&]{return !w.loading()&&readRunHistory(f.project).entries.size()==beforeRows+1;},30000));
     f.checkLaunches(before,seeds,policy);
     const auto entry=readRunHistory(f.project).entries.first();const auto& sum=entry.summary;const auto bins=counts(f,seeds);
+    CHECK(sum.request.transactions=="137");
     CHECK(sum.request.kind==RunKind::Regression&&sum.request.regressionPolicy&&
         QString::fromUtf8(svut::sim::regression_policy_key(*sum.request.regressionPolicy).data())==policy);
     // Exact machine-readable bucket separation; aggregate acceptance does
@@ -299,6 +347,7 @@ RunHistoryEntry actualRun(Window& w,Fixture& f,const QString& name,const QString
     capture(&w,"ON03-result-"+name);
     const auto dir=f.project+"/sim/log/"+entry.proof.directory;
     rawDirectory(f,dir,seeds,name,false);
+    policyReceipt(dir,name,sum.request.runId,policy,accepted,bins);
     // Use the genuine GUI report route, not a CLI-only export assertion.
     CHECK(ux03_routes::runMode(page,"report")&&!w.loading());
     click(start);CHECK(QTest::qWaitFor([&]{return !w.loading()&&QFileInfo::exists(dir+"/report.html");},12000));
@@ -311,10 +360,11 @@ void cliParity(const Fixture& f,const QString& name,const QStringList& seeds,con
     const auto dir=f.base+"/parity-"+name;const auto before=f.launches().size();
     auto env=QProcessEnvironment::systemEnvironment();const auto id=QUuid::createUuid().toString(QUuid::WithoutBraces);
     env.insert("SVUT_EVENT_RUN",id);env.insert("SVUT_RUN_EVENTS",id);
-    const auto out=realCommand(f.cli,{"uvs","regress",f.make,dir,"demo_alu","1","tc_sanity",seeds.join(" "),"0","0","100","TEST_FAIL","--policy",policy},f.project+"/sim",code,env);
+    const auto out=realCommand(f.cli,{"uvs","regress",f.make,dir,"demo_alu","1","tc_sanity",seeds.join(" "),"0","0","137","TEST_FAIL","--policy",policy},f.project+"/sim",code,env);
     f.checkLaunches(before,seeds,policy);retain("cli-"+name+".stdout",out);
     realCommand(f.cli,{"uvs","report",dir},f.project+"/sim",0,env);
     rawDirectory(f,dir,seeds,"cli-"+name,true);
+    policyReceipt(dir,"cli-"+name,id,policy,code==0,counts(f,seeds));
     log("actual-cli-parity",{{"id",name},{"policy",policy},{"exit",code},{"buckets",jsonCounts(counts(f,seeds))},{"same-seeds",true},{"formal",false}});
 }
 void draftIsolation(Window& w,Fixture& f){
@@ -349,6 +399,7 @@ void draftIsolation(Window& w,Fixture& f){
         auto* start=find<QPushButton>(*page,"start");CHECK(start->isVisible()&&start->isEnabled());
         capture(dialog,"ON03-draft-isolated-before");click(start);
         CHECK(QTest::qWaitFor([&]{return close->isEnabled()&&f.launches().size()==beforeLaunch+1;},30000));
+        f.checkLaunches(beforeLaunch,{"0009"},"strict",true);
         const auto last=f.launches().last();CHECK(last[1]=="tc_sanity"&&last[2]=="0009"&&last[5]==QFile::encodeName(copy+"/sim"));
         CHECK(readRunHistory(copy).entries.isEmpty()&&readRunHistory(f.project).entries.size()==oldRows&&fingerprint(f.project)==before);
         capture(dialog,"ON03-draft-isolated-after");completed=true;click(close);
