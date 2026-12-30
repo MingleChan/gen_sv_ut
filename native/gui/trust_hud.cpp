@@ -350,6 +350,9 @@ void TrustHud::render(){
     // Accessible plain text remains the authoritative indication; the
     // subdued palette for historical/unknown results is only supplemental.
     setText(applicableLabel,notice);
+    // Relayout synchronously when a pending label becomes a longer machine
+    // value; accessibility text and the visible header must agree mid-frame.
+    if(layout())layout()->activate();
     const bool active=state=="CURRENT";
     // Use the Studio theme's actual foreground/muted QSS tokens instead of
     // freezing a local palette PlaceholderText value into an inline style.

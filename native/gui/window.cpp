@@ -730,7 +730,8 @@ Window::Window() {
     logo->setFont(brandFont);
     bar->addWidget(logo);
     auto verPill=label("brandVersion");
-    verPill->setText("v4");
+    verPill->setText("v3");
+    verPill->setToolTip("Studio v3 · 兼容原 v4 工程格式");
     bar->addWidget(verPill,0,Qt::AlignVCenter);
     auto fold=foldNav=new QPushButton("☰");
     fold->setObjectName("navFold");
@@ -2191,7 +2192,7 @@ public:
         // The viewport may shrink in a very short detail tab; its content
         // remains scrollable. Do not compete for minimum height with the
         // fixed task toolbar above (especially with the permanent HUD).
-        taskScroll->setMinimumSize(0,0);
+        taskScroll->setMinimumSize(0,105);
         taskScroll->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
         taskLayout->addWidget(taskScroll,1);
         tasks=grid("runHistoryTasks",{"原始用例","原始种子","任务状态","采集来源"},
@@ -2224,7 +2225,16 @@ public:
         evidence=terminal("runHistoryEvidence");
         evidence->setMinimumHeight(62);
         eBox->addWidget(evidence,1);
-        evidenceSplit->addWidget(evidencePanel);
+        // The task list must scroll by its own visible height, not by the
+        // minimum size of a potentially very tall log and waveform panel.
+        auto* proofScroll=new QScrollArea;
+        proofScroll->setObjectName("runHistoryProofScroll");
+        proofScroll->setFrameShape(QFrame::NoFrame);
+        proofScroll->setWidgetResizable(true);
+        proofScroll->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
+        proofScroll->setMinimumSize(180,105);
+        proofScroll->setWidget(evidencePanel);
+        evidenceSplit->addWidget(proofScroll);
         this->evidenceSplit=evidenceSplit;
         taskScroll->setWidget(evidenceSplit);
         tabs->addTab(detailPage,"任务与证据");
@@ -2652,7 +2662,7 @@ protected:
         QWidget::resizeEvent(e);
         const bool compactHeight=height()<545;
         split->setMinimumHeight(compactHeight?640:395);
-        split->configure("history/list-details",Qt::Vertical,width()<900,3600);
+        split->configure("history/list-details",Qt::Vertical,width()<900,2900);
         const bool narrow=width()<780;
         evidenceSplit->configure("history/tasks-evidence",narrow?Qt::Vertical:Qt::Horizontal,narrow,4300);
     }
@@ -3319,8 +3329,11 @@ void Window::refreshTrustHUD() {
     }
 
     if(hotReverify){
-        hotReverify->setTaskRegionVisible(taskWorkspace&&taskWorkspace->zone()==3);
-        const bool blocked=pending||QApplication::activeModalWidget();
+        const auto* activeHistory=historical&&runHistory&&runRoot==root?
+            static_cast<RunHistoryBoard*>(runHistory)->resultHeader():nullptr;
+        const bool localActive=activeHistory&&!activeHistory->localState.isEmpty();
+        hotReverify->setTaskRegionVisible(taskWorkspace&&taskWorkspace->zone()==3&&!localActive);
+        const bool blocked=pending||QApplication::activeModalWidget()||localActive;
         // A safe implementation-only RTL change can be stale against the
         // old IR; E08 independently checks interface and exact disk source.
         // Never re-copy large history evidence merely on periodic HUD ticks.
@@ -3691,7 +3704,16 @@ void Window::showRunSurface(int page) {
                 if(!f||f->window()!=this||!f->isVisibleTo(this)||!f->isEnabled())
                     restoreTaskFocus(Qt::ShortcutFocusReason);
             },[this]{selectPage(Regression);});
-        static_cast<RunHistoryBoard*>(runHistory)->summaryChanged=[this]{refreshTrustHUD();};
+        static_cast<RunHistoryBoard*>(runHistory)->summaryChanged=[this]{
+            if(runHistory&&runRoot==root&&currentPage()==History&&taskWorkspace){
+                auto* board=static_cast<RunHistoryBoard*>(runHistory);
+                const auto* entry=board->trustEntry();
+                const auto pair=board->trustPair();
+                taskWorkspace->selectTask("history",entry?entry->summary.request.runId:QString{},
+                    pair.first.isEmpty()||pair.second.isEmpty()?QString{}:pair.first+"_"+pair.second,pair.first,pair.second);
+            }
+            refreshTrustHUD();
+        };
         pageLayout->addWidget(runHistory,1);
         if(taskWorkspace)if(auto* evidence=dynamic_cast<EventEvidencePanel*>(runHistory->findChild<QWidget*>("eventEvidencePanel")))
             taskWorkspace->bindEvidence("history",evidence,root);

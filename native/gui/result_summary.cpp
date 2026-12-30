@@ -156,13 +156,13 @@ ResultSummary::ResultSummary(const QString& project,QWidget* parent):QWidget(par
     connect(selection,&QComboBox::currentIndexChanged,this,[this]{switchMode();});
     debounce.setSingleShot(true);
     connect(&debounce,&QTimer::timeout,this,[this]{if(local())requestLocal();});
-    auto dirty=[this]{if(local())debounce.start(65);};
+    auto dirty=[this]{if(local()&&isVisible())debounce.start(65);};
     connect(&files,&QFileSystemWatcher::fileChanged,this,dirty);
     connect(&files,&QFileSystemWatcher::directoryChanged,this,dirty);
 }
 
 void ResultSummary::reload(const RunHistoryPage& history) {
-    const auto ids=quickRunIds(root,1024);
+    const auto ids=quickRunIds(root,std::numeric_limits<int>::max());
     const auto old=selection->currentData().toString();
     const auto front=ids.value(0);
     const bool regression=!history.entries.isEmpty()||history.skipped;
@@ -328,8 +328,22 @@ void ResultSummary::setVersionNotice(const QString& message) {
 void ResultSummary::render(const TableReceipt& r,const QString& title,const QString& declaration,
                            const QString& scope,const QString& source) {
     body->show();
-    more->setChecked(false);original->clear();
-    displayed=r.result;
+    // A file notification or a project poll is not a user selection.
+    // Keep an open, read-only document (including its scroll position)
+    // when rechecking the same pinned original. Never reuse it across IDs.
+    const auto key=r.id+"\n"+title;
+    const bool same=more->property("receipt").toString()==key;
+    if(!same){
+        more->setChecked(false);
+        more->setProperty("receipt",key);
+    }
+    if(!same||(!r.result.is_null()&&displayed!=r.result)||
+       (r.result.is_null()&&hud.localState!="CHECKING")){
+        displayed=r.result;
+        original->clear();
+        if(more->isChecked()&&!displayed.is_null())
+            original->setPlainText(str(displayed.dump(2,' ',false,Json::error_handler_t::replace)));
+    }
     const bool usable=r.verified();
     const auto number=[usable](qint64 n){return usable&&n>=0?QString::number(n):QString("未知");};
     identity->setText(QFileInfo(root).fileName()+" · "+title);
