@@ -129,6 +129,40 @@ int main(int argc,char** argv){
     const auto project=lastRoot+"/project";
     click("blueprintOpen");
     CHECK(QTest::qWaitFor([&]{return !window.loading()&&QFileInfo(window.project()).canonicalFilePath()==QFileInfo(project).canonicalFilePath();},15000));
+    // The same wizard is also reachable from an open, clean project. Its
+    // target must be independent of both the active and the last example.
+    auto* menu=window.findChild<QMenu*>("projectMenu");
+    auto* bar=window.findChild<QMenuBar*>("studioMenu");
+    CHECK(menu&&bar&&!panel->isVisible());
+    const auto active=QFileInfo(project).canonicalFilePath();
+    auto irBytes=[&]{QFile f(project+"/svut.project.json");CHECK(f.open(QIODevice::ReadOnly));return f.readAll();};
+    const auto frozen=irBytes();
+    const auto point=bar->actionGeometry(menu->menuAction()).center();
+    CHECK(ux02_routes::hit(bar,point));
+    QTest::mouseClick(bar,Qt::LeftButton,{},point);
+    CHECK(QTest::qWaitFor([&]{return menu->isVisible();},2000));
+    auto* action=window.findChild<QAction*>("projectExamplesAction");
+    CHECK(ux02_routes::menuHit(menu,action)&&action->isEnabled());
+    QTest::mouseClick(menu,Qt::LeftButton,{},menu->actionGeometry(action).center());
+    CHECK(QTest::qWaitFor([&]{return !menu->isVisible()&&panel->isVisible()&&back->isVisible();},3000));
+    auto inputPath=[&](const QString& path){
+        mouse(dest);QTest::keyClick(dest,Qt::Key_A,Qt::ControlModifier);
+        QApplication::clipboard()->setText(path);QTest::keyClick(dest,Qt::Key_V,Qt::ControlModifier);
+        CHECK(dest->text()==path);
+    };
+    choose(choice,0);choose(variant,0);
+    inputPath(project+"/invalid-child");
+    click("blueprintGenerate");wait("error");
+    CHECK(!QFileInfo::exists(dest->text())&&panel->findChild<QLabel*>("blueprintStatus")->text().contains("当前工程"));
+    inputPath(tmp.filePath("from-open-project"));
+    click("blueprintGenerate");wait("generated");click("blueprintPreview");wait("previewed");
+    click("blueprintRun");wait("smoke_pass");
+    CHECK(QFileInfo(window.project()).canonicalFilePath()==active&&irBytes()==frozen);
+    if(!shot.isEmpty())CHECK(window.grab().save(QFileInfo(shot).absolutePath()+"/ON04-from-project.png"));
+    mouse(back);
+    CHECK(QTest::qWaitFor([&]{return !panel->isVisible()&&window.findChild<QWidget*>("overviewBody")->isVisible();},3000));
+    CHECK(QFileInfo(window.project()).canonicalFilePath()==active&&irBytes()==frozen);
+    qInfo()<<"U05 open project round trip: nested destination blocked, real independent example, original IR unchanged";
     // Read every physical result in a new receiver via the visible file picker.
     window.hide();
     for(const auto& id:ids)for(bool fault:{false,true}) {
