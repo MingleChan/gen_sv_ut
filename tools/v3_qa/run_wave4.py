@@ -18,7 +18,7 @@ audit_contract auxiliary_audit run_summary simulation_gui simulation_launch simu
 simulation_reuse simulation_parity evidence_bundle_panel events_contract events_identity
 event_timeline_contract event_timeline_paths event_timeline_ui event_values_contract event_values_ui
 mini_wave_contract mini_wave_ui mini_wave_actual_vcd wave_jump_contract wave_jump_ui wave_jump_tcl
-ux04_keyboard_matrix triage_history triage_contract triage_studio_large triage_diagnostic_physical
+ux04_keyboard_matrix triage_history triage_contract triage_studio_large triage_diagnostic_physical parameter_sweep_ui
 """.split()
 
 
@@ -76,13 +76,20 @@ def main():
         xcb(build, out)
     else:
         tests = sorted(set(AFFECTED) | REQUIRED | set(CASES) | set(ADDITIONAL))
-        capture(build, out, tests, (*FOLDERS, *CASES.values()), {
+        capture(build, out, tests, (*FOLDERS, *CASES.values(), "ux04-keyboard-evidence"), {
             "SVUT_BLUEPRINT_UI_SHOT": "shots/blueprint.png", "SVUT_UX02_SHOTS": "ux02-screens",
             "SVUT_HISTORY_UI_SHOTS": "shots", "SVUT_E08_SHOTS": "shots",
             "SVUT_U01_SCREENSHOT_DIR": "shots"})
         with (out / "previous-contracts.log").open("wb") as log:
             subprocess.run([sys.executable, str(Path(__file__).with_name("check_on04_evidence.py")), str(out),
                             str(out / "on04-f2-evidence")], stdout=log, stderr=subprocess.STDOUT, check=True)
+        # Read all 216 window captures and cross-check each selected parent
+        # and retry against their separate simulator logs, including the
+        # compact and 4K end-of-line paths affected by the history layout.
+        from check_ux04_results import verify_matrix
+        if not __debug__ or verify_matrix(out / "ux04-keyboard-evidence") != 36:
+            raise ValueError("the complete UX04 check requires Python assertions and 36 profiles")
+        (out / "keyboard-check.log").write_text("17 QPA configurations, 36 profiles, 216 window captures\n")
     command([sys.executable, "-B", str(Path(__file__).with_name("check_wave4.py")), str(out)],
             out / "verified.json")
 

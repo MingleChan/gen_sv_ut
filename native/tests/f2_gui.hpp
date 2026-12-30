@@ -9,10 +9,21 @@ template<class T>T* field(QWidget* parent,const char* id){
 }
 inline void click(QWidget* control){CHECK(ux02_routes::mouse(control));}
 inline void text(QLineEdit* input,const QString& value){
-    CHECK(input&&!input->isReadOnly());click(input);
+    CHECK(input&&!input->isReadOnly());
+    if(auto* dialog=qobject_cast<QFileDialog*>(input->window())){
+        CHECK(QTest::qWaitForWindowExposed(dialog));
+        CHECK(QTest::qWaitForWindowActive(dialog,4000));
+    }
+    click(input);
+    CHECK(QTest::qWaitFor([&]{return input->hasFocus();},1500));
     QTest::keyClick(input,Qt::Key_A,Qt::ControlModifier);
     QApplication::clipboard()->setText(value);
-    QTest::keyClick(input,Qt::Key_V,Qt::ControlModifier);CHECK(input->text()==value);
+    QTest::keyClick(input,Qt::Key_V,Qt::ControlModifier);
+    if(input->text()!=value)
+        qWarning()<<"F2 input"<<input->objectName()<<"received"<<input->text()<<"expected"<<value
+                  <<"focus"<<QApplication::focusWidget()<<"active"<<QApplication::activeWindow()
+                  <<"clipboard matches"<<(QApplication::clipboard()->text()==value);
+    CHECK(input->text()==value);
 }
 inline void driveImport(Window& window,const QString& source,const QString& target,const std::function<void(QDialog*)>& operations){
     window.resize(1360,900);window.show();CHECK(QTest::qWaitForWindowExposed(&window));
@@ -47,7 +58,8 @@ inline void openSaved(Window& window,const QString& target,const QSize& size={79
         if(elapsed.elapsed()>30000)qFatal("F2 actual reopen timeout");
         if(selected)return;
         if(auto* d=qobject_cast<QFileDialog*>(QApplication::activeModalWidget());d&&d->isVisible()){
-            text(field<QLineEdit>(d,"fileNameEdit"),target);selected=true;QTest::keyClick(d->findChild<QLineEdit*>("fileNameEdit"),Qt::Key_Return);
+            selected=true;
+            text(field<QLineEdit>(d,"fileNameEdit"),target);QTest::keyClick(d->findChild<QLineEdit*>("fileNameEdit"),Qt::Key_Return);
         }
     });
     timer.start();click(field<QPushButton>(&window,"overviewOpen"));
