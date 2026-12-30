@@ -8,7 +8,7 @@ namespace svut::desktop {
 // Original CLI facts and current applicability are separate. A missing count
 // is -1, including tool errors where no comparison receipt was collected.
 struct TableReceipt {
-    QString id,path,parentId,seed,wavePath;
+    QString id,path,parentId,seed,wavePath; // parentId is a verified retest link
     QString execution,audit,qualification,status,summary,firstIssue,problem;
     QStringList staleReasons,uncheckedFields,observedPaths;
     QDateTime finished;
@@ -23,7 +23,11 @@ struct TableReceipt {
 struct TableInputs {
     std::string irBytes,tableBytes,baseIrSha;
     nlohmann::json retest;
+    int retestDepth=0;
 };
+inline constexpr int tableRetestDepthLimit=16;
+// Return the exact implementation-only delta, or reject any other change.
+nlohmann::json tableRetestChanges(const nlohmann::json& parent,const nlohmann::json& child);
 TableReceipt inspectTableReceipt(const QString& root,const QString& id,TableInputs& inputs);
 QStringList tableReceiptIds(const QString& root,int limit=32);
 TableReceipt readTableReceipt(const QString& root,const QString& id);

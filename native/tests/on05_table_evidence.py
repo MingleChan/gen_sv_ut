@@ -56,6 +56,25 @@ def inspect(folder):
     assert [r["case"] for r in records] == all_runs and len({r["id"] for r in records}) == len(records)
     parent = records[0]
     origin = load(folder / "parent/project.json")
+    mixed, = by_action("mixed-generation")
+    changed = load(folder / "changed-project.json")
+    result_width = lambda project: next(row["width"]["bits"] for row in project["ports"] if row["name"] == "result")
+    assert mixed["held"] == parent["id"] and "接口" in mixed["reason"] and mixed["records"] == 2
+    assert result_width(origin) == mixed["recorded"] == 13 and result_width(changed) == mixed["new"] == 14
+    assert digest(folder / "changed-state.json") == mixed["state"]
+    assert digest(folder / "changed-interface.sv") in [s["sha256"] for s in changed["sources"] if s["kind"] == "rtl"]
+    altered, = by_action("parent-changed")
+    restored, = by_action("parent-restored")
+    assert altered["parent"] == restored["parent"] == parent["id"]
+    assert altered["child"] == restored["child"] == records[-1]["id"]
+    assert altered["changed"] != altered["original"] == restored["restored"] == digest(folder / "parent/simulation.log")
+    assert "未核验" in altered["reason"]
+    archive, = by_action("archive-only")
+    assert archive["depth"] == 2 and archive["legacy"] and not archive["legacy-link"]
+    rejected = by_action("relation-rejected")
+    assert len(rejected) == 6 and all("未核验" in row["reason"] for row in rejected)
+    assert {row["case"] for row in rejected} == {
+        "different-project", "not-failed", "changed-exact", "same-run", "wrong-base", "wrong-difference"}
     golden = load(folder / "parent/inputs.json")
     assert golden["latency"] == 2 and golden["masks"] == {"result": "0x1fff"}
     assert golden["rows"] == [dict(in_valid="1", a=str(a), b=str(b), result=str(exp))

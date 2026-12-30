@@ -1,6 +1,5 @@
 #include "gui/table_retest.hpp"
 #include "gui/trust_hud.hpp"
-#include "core/impact.hpp"
 #include "core/project.hpp"
 #include "core/project_ir_sources.hpp"
 #include "core/sv_text.hpp"
@@ -23,6 +22,34 @@ struct Candidate {
     QStringList tools;
     bool review=false;
 };
+
+bool matchesFrozenInterface(const Json& doc,const DutInfo& observed) {
+    const auto& dut=doc.at("dut");
+    const auto& clock=doc.at("clock_domains").at(0);
+    const auto& reset=doc.at("resets").at(0);
+    if(dut.at("module")!=observed.module_name||clock.at("name")!=observed.clk_name||
+       clock.at("edge")!=observed.clk_edge||clock.at("port_id").is_null()==observed.has_clk_port||
+       reset.at("name")!=observed.rst_name||reset.at("polarity")!=observed.rst_pol||
+       reset.at("port_id").is_null()==observed.has_rst_port)return false;
+
+    Json parameters=Json::object();
+    for(const auto& parameter:observed.params)
+        parameters[parameter.name]={{"kind",parameter.param_kind},{"declaration",parameter.decl_str(false)}};
+    if(parameters!=doc.at("parameters"))return false;
+
+    const auto& ports=doc.at("ports");
+    if(ports.size()!=observed.ports.size())return false;
+    for(size_t i=0;i<ports.size();++i){
+        const auto& frozen=ports.at(i);
+        const auto& port=observed.ports.at(i);
+        // This is the same canonical declaration used when importing the
+        // IR. Together with the frozen elaborated parameters it preserves
+        // shape, direction and signedness independently of .ut-state.json.
+        if(frozen.at("name")!=port.name||frozen.at("direction")!=port.direction||
+           frozen.at("declaration")!=port.declaration())return false;
+    }
+    return true;
+}
 
 // Build the current implementation from the imported declaration. Preserve
 // every reviewed setting, source name/order and parameter, checking actual
@@ -47,6 +74,7 @@ void inspectSources(ProjectTree& tree,Json& doc,Candidate& next) {
     const auto graph=ir::discover(input,options);
     auto remaining=graph.fingerprints;
     std::map<string,string> changed;
+    std::map<string,fs::path> rtlPaths;
     for(auto& source:doc.at("sources")){
         const auto id=source.at("id").get<string>(),name=source.at("path").get<string>();
         if(doc.at("ownership").at(id).at("kind")!="external")continue;
@@ -56,14 +84,19 @@ void inspectSources(ProjectTree& tree,Json& doc,Candidate& next) {
                "编译输入或依赖已改变 · "+name);
         const auto actual=remaining.at(full);
         remaining.erase(full);
+        if(source.at("kind")=="rtl")rtlPaths.emplace(id,full);
         if(source.at("sha256")==actual)continue;
         ensure(source.at("kind")=="rtl"||source.at("kind")=="header","文件列表或编译宏已变化 · "+name);
         changed.emplace(id,actual);
         next.changes.push_back({{"path",name},{"kind",source.at("kind")},{"from",source.at("sha256")},{"to",actual}});
     }
     ensure(remaining.empty(),"新增未核准编译依赖");
+    std::vector<fs::path> sourceOrder;
+    for(const auto& source:dut.at("source_order"))sourceOrder.push_back(rtlPaths.at(source.get<string>()));
     const auto top=ir::elaborate(graph,clock.at("edge"),parameters);
-    ensure(!impact_current(tree.root(),top).at("interface_changed").get<bool>(),"端口、位宽、参数或时序接口已变化");
+    ensure(graph.sources==sourceOrder&&top.dut_file==rtlPaths.at(dut.at("source_id").get<string>()),
+           "顶层源文件或编译顺序已变化");
+    ensure(matchesFrozenInterface(doc,top),"端口、位宽、符号、参数或时序接口已变化");
     graph.verify();
     ir::check_editor_sources(tree,doc,false,changed);
     for(auto& source:doc.at("sources")){
@@ -101,6 +134,7 @@ Candidate observe(const QString& root,const QString& id,const QString& directory
         TableInputs frozen;
         const auto parent=inspectTableReceipt(root,id,frozen);
         ensure(isTableFailure(parent),"父失败的原始证据已变化，请恢复原件后再核对");
+        ensure(frozen.retestDepth<tableRetestDepthLimit,"已达到复测链上限，请从输入与期望启动新的检查");
         ensure(parent.seed=="1"&&parent.result.at("actual_level")=="L1"&&
                parent.result.at("judgment").at("staleness").at("reasons").empty(),
                "缺少可核对的固定 seed 或实测 L1 证据，请从输入与期望重新运行");
@@ -115,18 +149,7 @@ Candidate observe(const QString& root,const QString& id,const QString& directory
         // view may differ from the open project's declaration only in
         // external implementation fingerprints and the derived identity.
         // Never inherit paths, tool flags or ownership from an archive.
-        if(*original!=frozen.irBytes){
-            auto declared=ir::parse(*original,ir::filename);
-            auto& sources=declared.at("sources");
-            for(size_t i=0;i<sources.size();++i){
-                auto& source=sources.at(i);
-                if((source.at("kind")=="rtl"||source.at("kind")=="header")&&
-                   declared.at("ownership").at(source.at("id").get<string>()).at("kind")=="external")
-                    source["sha256"]=doc.at("sources").at(i).at("sha256");
-            }
-            declared["dut"]["compile_identity"]=ir::compile_fingerprint(declared);
-            ensure(declared==doc,"归档接口、编译或源文件声明与当前工程不一致");
-        }
+        if(*original!=frozen.irBytes)(void)tableRetestChanges(ir::parse(*original,ir::filename),doc);
         inspectSources(tree,doc,next);
         next.table=std::move(frozen.tableBytes);
         next.ir=next.changes.empty()?std::move(frozen.irBytes):doc.dump(2)+"\n";
@@ -182,7 +205,6 @@ TableRetest::TableRetest(QDialog* dialog,QString project,const TableReceipt& par
     :QWidget(dialog),s(std::make_unique<State>()){
     s->root=std::move(project);s->id=parent.id;s->actions=std::move(actions);s->focus=focus;
     s->paths=parent.observedPaths;
-    s->paths<<s->root+"/.ut-state.json";
     for(const auto& path:parent.observedPaths)s->paths<<QFileInfo(path).absolutePath();
     s->paths.removeDuplicates();
     auto* layout=new QVBoxLayout(this);

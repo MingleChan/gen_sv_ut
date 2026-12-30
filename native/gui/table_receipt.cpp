@@ -8,6 +8,7 @@
 #include <QDir>
 #include <QFile>
 #include <QRegularExpression>
+#include <QSet>
 #include <QStandardPaths>
 #include <QUuid>
 #include <stdexcept>
@@ -268,6 +269,29 @@ void applicability(TableReceipt& r,const QString& root,const Json& old,const Jso
 }
 }
 
+Json tableRetestChanges(const Json& parent,const Json& child) {
+    auto expected=parent;
+    auto& sources=expected.at("sources");
+    const auto& observed=child.at("sources");
+    require(sources.size()==observed.size(),"复测源文件清单已变化");
+    auto changes=Json::array();
+    for(size_t i=0;i<sources.size();++i){
+        auto& source=sources.at(i);
+        const auto& replacement=observed.at(i);
+        const auto& digest=replacement.at("sha256");
+        if(source.at("sha256")==digest)continue;
+        require((source.at("kind")=="rtl"||source.at("kind")=="header")&&
+                expected.at("ownership").at(source.at("id").get<string>()).at("kind")=="external",
+                "复测包含未经授权的源文件修改");
+        changes.push_back({{"path",source.at("path")},{"kind",source.at("kind")},
+                           {"from",source.at("sha256")},{"to",digest}});
+        source["sha256"]=digest;
+    }
+    expected["dut"]["compile_identity"]=ir::compile_fingerprint(expected);
+    require(expected==child,"复测接口、参数、编译选项或源文件声明已变化");
+    return changes;
+}
+
 QStringList tableReceiptIds(const QString& root,int limit) try {
     if(limit<=0)return {};
     const auto path=store(canonical(root));
@@ -287,11 +311,18 @@ TableReceipt readTableReceipt(const QString& root,const QString& id) {
     return inspectTableReceipt(root,id,ignored);
 }
 
-TableReceipt inspectTableReceipt(const QString& root,const QString& id,TableInputs& inputs) {
+namespace {
+struct RetestChain {
+    QSet<QString> ids,runs;
+};
+
+TableReceipt inspectReceipt(const QString& root,const QString& id,TableInputs& inputs,RetestChain& chain,int depth) {
     inputs={};
     TableReceipt r;
     r.id=id;
     try{
+        require(depth<=tableRetestDepthLimit&&!chain.ids.contains(id),"复测父链过长或循环");
+        chain.ids.insert(id);
         const auto match=receiptId.match(id);
         require(match.hasMatch(),"表格历史标识无效");
         const auto project=canonical(root);
@@ -307,37 +338,68 @@ TableReceipt inspectTableReceipt(const QString& root,const QString& id,TableInpu
         require(receipt.at("schema")=="svut.studio.table.v1"&&
                 receipt.at("project_key")==sha256(project.toStdString())&&
                 receipt.at("finished_ms")==r.finished.toMSecsSinceEpoch(),"工程或历史身份不符");
-        r.parentId=str(receipt.at("parent_id"));
-        require(r.parentId.isEmpty()||receiptId.match(r.parentId).hasMatch(),"父记录标识无效");
-        r.result=ir::parse(checked(r.path,receipt.at("result_sha256"),32*MiB),"result.json");
-        TableInputs snapshot;
-        snapshot.tableBytes=checked(dir+"/inputs.json",receipt.at("table_sha256"),4*MiB);
-        snapshot.irBytes=checked(dir+"/project.json",receipt.at("ir_sha256"),16*MiB);
-        snapshot.baseIrSha=receipt.at("ir_sha256");
+        const auto claimedParent=str(receipt.at("parent_id"));
+        require(claimedParent.isEmpty()||receiptId.match(claimedParent).hasMatch(),"父记录标识无效");
+        // Walk small manifests first. Load and validate large JSON, tables
+        // and VCD only on the way back, holding at most one direct parent's
+        // snapshots in memory even for a long sequence of failed retests.
+        TableInputs snapshot,original;
+        TableReceipt old;
         if(receipt.contains("retest")){
             const auto& retest=receipt.at("retest");
             snapshot.baseIrSha=retest.at("base_ir_sha256");
-            require(!r.parentId.isEmpty()&&r.parentId!=id&&snapshot.baseIrSha.size()==64&&
+            require(!claimedParent.isEmpty()&&claimedParent!=id&&snapshot.baseIrSha.size()==64&&
                     (retest.at("mode")=="exact"||retest.at("mode")=="current")&&
                     retest.at("changes").is_array()&&retest.at("seed")=="1",
                     "复测记录身份不完整");
             snapshot.retest=retest;
+            r.observedPaths<<store(project)+"/"+claimedParent;
+            old=inspectReceipt(project,claimedParent,original,chain,depth+1);
+            r.observedPaths<<old.observedPaths;
+            require(old.verified()&&old.audit=="FAIL"&&!old.firstIssue.isEmpty()&&old.seed=="1"&&
+                    old.result.at("actual_level")=="L1"&&old.result.at("judgment").at("staleness").at("reasons").empty(),
+                    "复测父失败缺失或无法核对");
         }
+        r.result=ir::parse(checked(r.path,receipt.at("result_sha256"),32*MiB),"result.json");
+        snapshot.tableBytes=checked(dir+"/inputs.json",receipt.at("table_sha256"),4*MiB);
+        snapshot.irBytes=checked(dir+"/project.json",receipt.at("ir_sha256"),16*MiB);
+        if(snapshot.retest.is_null())snapshot.baseIrSha=receipt.at("ir_sha256");
         r.table=ir::parse(snapshot.tableBytes,"inputs.json");
         const auto doc=ir::parse(snapshot.irBytes,"project.json");
         ir::validate(doc,"project.json");
         const auto plan=table_check::compile(doc,r.table);
         verifyRun(r,receipt,doc,plan,dir);
         summarize(r,table_check::layout(doc),plan);
-        applicability(r,project,doc,receipt);
         if(r.result.at("waveform_observed")==true)r.wavePath=dir+"/quick.vcd";
+        if(r.result.contains("event_identity")){
+            const auto run=str(r.result.at("event_identity").at("run_id"));
+            require(!chain.runs.contains(run),"复测重复使用父链的实测运行身份");
+            chain.runs.insert(run);
+        }
         if(!snapshot.retest.is_null()){
             const auto& retry=snapshot.retest;
+            require(r.seed=="1"||r.audit=="INVALID"||r.audit=="UNVERIFIED","复测缺少实际固定 seed");
+            require(snapshot.tableBytes==original.tableBytes&&snapshot.baseIrSha==original.baseIrSha,
+                    "复测父子表格或原始工程身份不一致");
+            const auto oldDoc=ir::parse(original.irBytes,ir::filename);
+            const auto changes=tableRetestChanges(oldDoc,doc);
+            require(retry.at("changes")==changes&&
+                    retry.at("reason")== (changes.empty()?"unchanged":"implementation_changed")&&
+                    (retry.at("mode")!="exact"||(changes.empty()&&snapshot.irBytes==original.irBytes)),
+                    "复测类型或实现差异与父失败不符");
+            const auto& oldTools=old.result.at("backend");
+            const auto& tools=r.result.at("backend");
+            for(const auto* name:{"compiler","runtime"})
+                require(tools.contains(name)?tools.at(name)==oldTools.at(name):r.result.contains("error"),
+                        "复测后端与父失败的工具身份不一致");
+            snapshot.retestDepth=original.retestDepth+1;
+            r.parentId=claimedParent;
             r.summary+=QString(" · %1 · 父失败 %2").arg(retry.at("mode")=="exact"?"原样重放":"当前复测",r.parentId);
             r.summary+=retry.at("changes").empty()?"\n输入及实现与父记录一致":"\n实现内容变化，输入期望、接口和参数不变";
             for(const auto& change:retry.at("changes"))
                 r.summary+="\n"+str(change.at("path"))+"  "+str(change.at("from")).left(10)+" → "+str(change.at("to")).left(10);
         }
+        if(depth==0)applicability(r,project,doc,receipt);
         inputs=std::move(snapshot);
     }catch(const std::exception& e){
         // Keep a digest-checked original for read-only inspection. Never
@@ -350,6 +412,12 @@ TableReceipt inspectTableReceipt(const QString& root,const QString& id,TableInpu
         return damaged;
     }
     return r;
+}
+}
+
+TableReceipt inspectTableReceipt(const QString& root,const QString& id,TableInputs& inputs) {
+    RetestChain chain;
+    return inspectReceipt(root,id,inputs,chain,0);
 }
 
 TableRecording::TableRecording(const QString& root,const std::string& irBytes,QByteArray inputs,QString parentId)

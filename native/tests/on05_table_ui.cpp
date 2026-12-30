@@ -1,4 +1,5 @@
 #include "on05_rtl_editor.hpp"
+#include "gui/table_receipt.hpp"
 
 using namespace on04_f2;
 
@@ -259,6 +260,8 @@ struct Session {
 
 }
 
+#include "on05_table_relations.hpp"
+
 int main(int argc,char** argv) {
     QTemporaryDir temp;
     ON04_CHECK(temp.isValid()&&argc==5&&QElapsedTimer::isMonotonic());
@@ -294,6 +297,7 @@ int main(int argc,char** argv) {
     session.refuse("input",fixture.table,QByteArray(session.table).replace("4095","4094"),"输入场景",false);
     session.refuse("macro",fixture.source,"+define+FEATURE_NEW\n"+read(fixture.source),"宏",true);
     session.refuse("interface",session.rtl,QByteArray(session.fault).replace("[12:0] result","[13:0] result"),"接口",true);
+    mixedRevision(session,args[1],temp.filePath("reimport"));
     session.stopped();
     const auto latest=session.measure();
     QPointer<QDialog> held=dialog;
@@ -314,6 +318,7 @@ int main(int argc,char** argv) {
     ON04_CHECK(lineage.contains(id)&&lineage.contains("当前复测")&&lineage.contains("sat_add13.sv")&&
                lineage.contains(sha(session.fault).left(10))&&lineage.contains(sha(read(session.rtl)).left(10)));
     evidence.event("lineage",{{"visible",lineage},{"parent",id},{"child",latest}});
+    checkLiveParent(window,fixture,id,latest,evidence);
     click(field<QPushButton>(window,"on05TableParentRecord"));
     dialog=openFailure(window,id,evidence);
     ON04_CHECK(QTest::qWaitFor([&]{return field<QLabel>(*dialog,"on05TableStatus")->text().contains("已感知保存");},5500));
@@ -326,5 +331,6 @@ int main(int argc,char** argv) {
     ON04_CHECK(QTest::qWaitFor([&]{return !QApplication::activeModalWidget()&&window.currentPage()==Review;},6000));
     ON04_CHECK(before==fixture.records());
     evidence.capture(window,"review");
+    checkRelations(temp,evidence);
     return 0;
 }
