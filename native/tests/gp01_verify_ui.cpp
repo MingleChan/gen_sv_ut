@@ -1,4 +1,5 @@
 #include "on04_f2_ui_driver.hpp"
+#include "third_party/json.hpp"
 #include "ux03_visible_paths.hpp"
 
 #undef ON04_CHECK
@@ -443,6 +444,43 @@ void installReceiverGuards(const QString& scripts, const QString& marker, const 
     }
     ON04_CHECK(qputenv("PATH", QFile::encodeName(scripts) + QDir::listSeparator().toLatin1() + originalPath));
 }
+struct BrokenManifest {
+    QString name;
+    QString grade;
+    std::function<void(nlohmann::json&)> change;
+};
+
+QMap<QString, QString> manifestCases(const Source& source, const QString& inbox) {
+    const auto promote = [](auto& manifest) {
+        manifest["replay_qualification"] = "INPUTS_VERIFIED_TOOL_REQUIRED";
+    };
+    const QList<BrokenManifest> cases{
+        {"no-replay-qualification", "full", [](auto& m) { m.erase("replay_qualification"); }},
+        {"no-blockers", "full", [](auto& m) { m.erase("blockers"); }},
+        {"no-replay", "full", [](auto& m) { m.erase("replay"); }},
+        {"malformed-blockers", "full", [](auto& m) { m["blockers"] = "SOURCE_REVIEW_REQUIRED"; }},
+        {"diagnostic-replay-claim", "diagnostic", promote},
+        {"reproduction-replay-claim", "reproduction", promote},
+        {"non-contained-full-replay-claim", "full", [](auto& m) { m["self_containment"] = "NEEDS_EXTERNAL"; }},
+        {"self-contained-with-blockers", "full", [](auto& m) { m["blockers"] = {"SOURCE_REVIEW_REQUIRED"}; }},
+        {"wrong-native-replay-directory", "full", [](auto& m) { m["replay"]["working_directory"] = "different"; }},
+    };
+    QMap<QString, QString> changed;
+    for (const auto& test : cases) {
+        const auto folder = inbox + "/" + test.name;
+        extract(source.python, inbox + "/" + test.grade + ".zip", folder);
+        const auto file = folder + "/manifest.json";
+        auto manifest = nlohmann::json::parse(read(file).toStdString());
+        manifest.erase("manifest_sha256");
+        test.change(manifest);
+        // Keep the inventory bytes and its checksum valid so this tests
+        // semantic validation of exported-version metadata.
+        manifest["manifest_sha256"] = sha(QByteArray::fromStdString(manifest.dump())).toStdString();
+        write(file, QByteArray::fromStdString(manifest.dump(2) + "\n"));
+        changed.insert(test.name, folder);
+    }
+    return changed;
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -481,10 +519,13 @@ int main(int argc, char** argv) {
     const auto lure = altered["extra-command"] + "/run-untrusted.sh";
     write(lure, "#!/bin/sh\nprintf 'untrusted package executed\\n' >> \"$GP01_RECEIVER_EXECUTION_MARKER\"\n");
     ON04_CHECK(QFile::setPermissions(lure, QFileDevice::ReadOwner | QFileDevice::ExeOwner));
+    const auto invalidManifests = manifestCases(source, inbox);
     ReadOnlyInputs permissions;
     for (const auto& folder : packages)
         permissions.add(folder);
     for (const auto& folder : std::as_const(altered))
+        permissions.add(folder);
+    for (const auto& folder : invalidManifests)
         permissions.add(folder);
 
     const auto marker = temp.filePath("receiver-executed-command.log");
@@ -502,6 +543,8 @@ int main(int argc, char** argv) {
     compareReceiver(*verifier, source, altered["missing-attachment"], "missing-attachment", "INCOMPLETE", "SELF_CONTAINED_INPUTS", "BLOCKED", evidence);
     compareReceiver(*verifier, source, altered["missing-manifest"], "missing-manifest", "INVALID", {}, "BLOCKED", evidence);
     compareReceiver(*verifier, source, altered["extra-command"], "extra-command", "INVALID", "SELF_CONTAINED_INPUTS", "BLOCKED", evidence);
+    for (auto test = invalidManifests.cbegin(); test != invalidManifests.cend(); ++test)
+        compareReceiver(*verifier, source, test.value(), test.key(), "INVALID", {}, "BLOCKED", evidence);
     ON04_CHECK(!QFileInfo::exists(marker) && receiver.project().isEmpty());
     closeVerifier(verifier);
     receiver.hide();
