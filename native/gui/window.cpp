@@ -34,6 +34,7 @@
 #include "gui/ai_draft_panel.hpp"
 #include "gui/coverage_suggestions_panel.hpp"
 #include "gui/evidence_bundle_panel.hpp"
+#include "gui/evidence_verify_dialog.hpp"
 #include "gui/wave_context.hpp"
 #include "gui/backend_quick.hpp"
 #include "gui/window.hpp"
@@ -1387,6 +1388,14 @@ Window::Window() {
     auto* reviewAction=addTaskAction(nullptr,"project.review","审阅回写…","reviewRouteAction",[this]{requestReview();});
     reviewAction->setShortcut(QKeySequence("Ctrl+Return"));
     addAction(reviewAction);fileMenu->addAction(reviewAction);
+    fileMenu->addSeparator();
+    // File is an alias for recipients without a project. Both menus share
+    // the exact same guarded action and read-only dialog.
+    addTaskAction(fileMenu,"result.verify","核验证据包","verifyBundleAction",[this]{
+        auto* dialog=new EvidenceVerifyDialog(this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->open();
+    });
     addTaskAction(nullptr,"project.filelist","编辑 rtl.f（直接保存）","quickEditRtlf",[this]{editProjectFileDirect("rtl/rtl.f");});
     addTaskAction(nullptr,"project.makefile","编辑 Makefile（直接保存）","quickEditMakefile",[this]{editProjectFileDirect("sim/Makefile");});
     auto refresh=projectMenu->addAction("重新读取工程",reload,&QPushButton::click);

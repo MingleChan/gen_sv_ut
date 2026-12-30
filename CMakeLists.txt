@@ -674,6 +674,7 @@ if(SVUT_GUI)
         native/gui/diagnostics.cpp
         native/gui/event_evidence.cpp
         native/gui/evidence_bundle_panel.cpp
+        native/gui/evidence_verify_dialog.cpp
         native/gui/scenario_coverage_panel.cpp
         native/gui/coverage_gap_panel.cpp
         native/gui/coverage_merge_panel.cpp
