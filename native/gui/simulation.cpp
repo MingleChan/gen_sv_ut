@@ -640,6 +640,18 @@ QHash<QString,nlohmann::json> captureWaveJumpSources(const QString& root,const Q
                 const auto path=scopedVcdPath(root,directory,pair);
                 if(!path.isEmpty())wave=Artifact{path.toUtf8().toStdString(),
                     vcds.value(vcdKey).toHex().toStdString(),ArtifactKind::file,0,0};
+            } else if(!wave&&remaining&&entries) {
+                // Oversized for the inline VCD reader. Only this producer
+                // may attest the original for a separately confirmed jump.
+                // Charge the entire file to the existing viewer budget.
+                const auto path=scopedVcdPath(root,directory,pair);
+                const auto size=path.isEmpty()?0:QFileInfo(path).size();
+                if(size>16*1024*1024&&static_cast<std::uint64_t>(size)<=remaining){
+                    remaining-=static_cast<std::uint64_t>(size);
+                    --entries;
+                    wave=capture_artifact(path.toUtf8().toStdString(),{static_cast<std::uint64_t>(size),1});
+                    if(wave->bytes!=static_cast<std::uint64_t>(size))continue;
+                }
             }
             if(!wave)continue;
             Source source{run.toStdString(),task.toStdString(),directory.toStdString(),

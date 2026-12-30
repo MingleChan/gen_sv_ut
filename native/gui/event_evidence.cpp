@@ -131,6 +131,12 @@ void EventEvidencePanel::setWaveJumpSource(wave_jump::Context context){
         context={};context.reason="原波形不属于当前运行与任务";
     }
     if(selectedDigest.size()==32)context.original_event_sha256=selectedDigest.toHex().toStdString();
+    if(!waveContext.wave&&context.source&&selectedDigest.size()==32&&
+        context.source->event_sha256==context.original_event_sha256&&
+        context.source->wave.bytes>16*1024*1024&&context.source->wave.path.ends_with(".vcd")){
+        waveContext.reason="原始 VCD 超过 16 MiB，内嵌视图仅显示事件证据。选择“跳转波形”可用外部查看器，打开前将再核对原文件";
+        if(data&&waveCenter)wavePanel->bind(data,*waveCenter,waveContext,selectedPath);
+    }
     jumpContext=std::move(context);
     if(data&&waveCenter)jumpPanel->bind(data,*waveCenter,jumpContext,selectedPath);
 }

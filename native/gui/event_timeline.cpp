@@ -19,7 +19,12 @@ QString name(std::string_view s){return s.empty()?QString("未采集"):text(s);}
 QString num(std::uint64_t n){return QString::number(qulonglong(n));}
 QString number(const std::optional<std::uint64_t>& n){return n?num(*n):QString("未采集");}
 QString fieldValue(const std::optional<std::string>& v){
-    return v?QString("已采集 %1 位").arg(v->size()):QString("未采集");
+    if(!v||v->empty())return "未采集";
+    if(v->size()>64)return QString("已采集 %1 位").arg(v->size());
+    const auto bits=QString::fromStdString(*v);
+    // Do not infer signedness or turn X/Z into a numerical value.
+    if(v->size()%4||v->find_first_not_of("01")!=std::string::npos)return "0b"+bits;
+    return "0x"+QString::number(bits.toULongLong(nullptr,2),16).rightJustified(bits.size()/4,'0');
 }
 QString brief(const events::Event& e){
     return QString("run %1 · task %2 · domain %3 · epoch %4 · channel %5 · input %6 · beat %7 · field %8")

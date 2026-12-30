@@ -24,7 +24,10 @@ module check #(parameter STEP=1);
         seq=seq+1;
         $write("[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"%0s\",\"task_id\":\"%0s\",\"event_seq\":%0d,",run_id,task_id,seq);
         $write("\"domain\":\"clk\",\"epoch\":1,\"tick\":%0d,\"sim_time_fs\":\"%0d\",\"sample_region\":\"posedge\",\"channel\":\"ADD\",",tick,$time*1000000);
-        if (in_valid) $write("\"input_seq\":%0d,\"beat\":0,",tick-1);
+        // Keep the raw output pin samples as one physical signal across
+        // cycles. The separate COMPARE and din events link each transfer.
+        if (in_valid && (field_name=="din" || event_name=="COMPARE"))
+            $write("\"input_seq\":%0d,\"beat\":0,",tick-1);
         else $write("\"input_seq\":null,\"beat\":null,");
         $write("\"event\":\"%0s\",\"field\":\"%0s\",\"width\":16,",event_name,field_name);
         if (event_name=="COMPARE") $write("\"expected\":\"%016b\",\"compare_mask\":\"1111111111111111\",",expected);
