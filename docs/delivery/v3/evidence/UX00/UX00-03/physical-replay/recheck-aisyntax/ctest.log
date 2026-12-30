@@ -1,0 +1,13 @@
+Internal ctest changing into directory: {BUILD}
+Test project {BUILD}
+    Start 132: ai_draft_actual
+1/2 Test #132: ai_draft_actual ..................   Passed   15.20 sec
+    Start 133: ai_draft_panel
+2/2 Test #133: ai_draft_panel ...................   Passed    6.45 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Label Time Summary:
+studio    =  21.65 sec*proc (2 tests)
+
+Total Test time (real) =  21.65 sec

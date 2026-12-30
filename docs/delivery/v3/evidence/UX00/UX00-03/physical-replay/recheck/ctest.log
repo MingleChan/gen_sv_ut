@@ -1,0 +1,35 @@
+Internal ctest changing into directory: {BUILD}
+Test project {BUILD}
+    Start  94: parameter_sweep_ui
+1/3 Test  #94: parameter_sweep_ui ...............   Passed   11.61 sec
+    Start 132: ai_draft_actual
+2/3 Test #132: ai_draft_actual ..................***Failed    1.63 sec
+Traceback (most recent call last):
+  File "{SOURCE}/native/tests/ai_draft_actual.py", line 365, in <module>
+    main()
+  File "{SOURCE}/native/tests/ai_draft_actual.py", line 209, in main
+    review=prepare(project,session,p["plan_sha256"],"exact_independent_spec",env=polluted)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "{SOURCE}/native/tests/ai_draft_actual.py", line 157, in prepare
+    p=command(cmd,label+"-prepare",ok,env=env)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "{SOURCE}/native/tests/ai_draft_actual.py", line 105, in command
+    if ok is not None:assert (p.returncode==0)==ok,(label,p.returncode,p.stdout[-5000:],p.stderr[-10000:])
+                             ^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('exact_independent_spec-prepare', 2, '', '[ERROR] ai draft: actual local syntax/trajectory validation failed; see syntax.log\n')
+
+    Start 133: ai_draft_panel
+Failed test dependencies: ai_draft_actual
+3/3 Test #133: ai_draft_panel ...................***Not Run   0.00 sec
+
+33% tests passed, 2 tests failed out of 3
+
+Label Time Summary:
+studio    =  13.24 sec*proc (3 tests)
+
+Total Test time (real) =  13.25 sec
+
+The following tests FAILED:
+	132 - ai_draft_actual (Failed)                          studio
+	133 - ai_draft_panel (Not Run)                          studio
+Errors while running CTest

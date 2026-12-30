@@ -1,0 +1,17 @@
+036e99d4c9c92e133cd784620f70bd04abe78dff | 153 registered, 46 not registered (class disabled)
+Full CTest exit 8 | 150 passed, #94 timeout, #132 failed, #133 not run
+Recheck exit 8 | #94 passed, #132 failed, #133 not run
+Parser recheck exit 0 | only #132 and #133 selected, both passed
+Separate E07 direct probes | offscreen 0, Xcb 134 (editor focus)
+Evidence reconciled. No single all-green full run.
+Verified 38 original files and their public renditions.
+Rejected different commit (recheck source identity)
+Rejected omitted registration (CTest -N vs discovery)
+Rejected renamed testcase (full missing, duplicate or reordered JUnit rows)
+Rejected promoted timeout (full verdict parameter_sweep_ui)
+Rejected promoted blocked fixture (recheck verdict ai_draft_panel)
+Rejected hidden exit code (recheck CTest exit)
+Rejected changed dependency (unexpected discovery/configuration drift)
+Rejected changed parser (parser integrity log mismatch)
+Rejected hidden Xcb failure (E07 direct probe mismatch)
+Rejected merged results (full missing, duplicate or reordered JUnit rows)

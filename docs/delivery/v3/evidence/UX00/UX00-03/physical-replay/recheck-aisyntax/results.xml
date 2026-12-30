@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Linux-c++"
+	tests="2"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="{HOST}"
+	time="21"
+	timestamp="2026-12-30T18:21:37"
+	>
+	<testcase name="ai_draft_actual" classname="ai_draft_actual" time="15.1973" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>M03 actual independent spec / boundary bundle / positive-negative F10 / reviewed I05 PASS {BUILD}/w52-m03/m03-7_khqizi
+</system-out>
+	</testcase>
+	<testcase name="ai_draft_panel" classname="ai_draft_panel" time="6.44893" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+</system-out>
+	</testcase>
+</testsuite>

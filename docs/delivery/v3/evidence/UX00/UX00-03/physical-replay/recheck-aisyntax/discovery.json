@@ -1,0 +1,6228 @@
+{
+  "backtraceGraph" :
+  {
+    "commands" :
+    [
+      "add_test",
+      "include"
+    ],
+    "files" :
+    [
+      "{SOURCE}/CMakeLists.txt",
+      "{SOURCE}/cmake/TestLayers.cmake"
+    ],
+    "nodes" :
+    [
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 131,
+        "parent" : 0
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 134,
+        "parent" : 2
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 137,
+        "parent" : 4
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 140,
+        "parent" : 6
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 144,
+        "parent" : 8
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 149,
+        "parent" : 10
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 153,
+        "parent" : 12
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 158,
+        "parent" : 14
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 162,
+        "parent" : 16
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 166,
+        "parent" : 18
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 170,
+        "parent" : 20
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 171,
+        "parent" : 22
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 172,
+        "parent" : 24
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 177,
+        "parent" : 26
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 181,
+        "parent" : 28
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 184,
+        "parent" : 30
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 211,
+        "parent" : 32
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 215,
+        "parent" : 34
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 218,
+        "parent" : 36
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 221,
+        "parent" : 38
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 223,
+        "parent" : 40
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 225,
+        "parent" : 42
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 228,
+        "parent" : 44
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 233,
+        "parent" : 46
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 236,
+        "parent" : 48
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 243,
+        "parent" : 50
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 279,
+        "parent" : 52
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 284,
+        "parent" : 54
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 288,
+        "parent" : 56
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 297,
+        "parent" : 58
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 312,
+        "parent" : 60
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 314,
+        "parent" : 62
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 316,
+        "parent" : 64
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 319,
+        "parent" : 66
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 321,
+        "parent" : 68
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 324,
+        "parent" : 70
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 327,
+        "parent" : 72
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 331,
+        "parent" : 74
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 333,
+        "parent" : 76
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 336,
+        "parent" : 78
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 340,
+        "parent" : 80
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 342,
+        "parent" : 82
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 344,
+        "parent" : 84
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 346,
+        "parent" : 86
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 348,
+        "parent" : 88
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 350,
+        "parent" : 90
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 352,
+        "parent" : 92
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 355,
+        "parent" : 94
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 364,
+        "parent" : 96
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 368,
+        "parent" : 98
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 375,
+        "parent" : 100
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 380,
+        "parent" : 102
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 493,
+        "parent" : 104
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 498,
+        "parent" : 106
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 502,
+        "parent" : 108
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 505,
+        "parent" : 110
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 510,
+        "parent" : 112
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 515,
+        "parent" : 114
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 519,
+        "parent" : 116
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 544,
+        "parent" : 118
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 551,
+        "parent" : 120
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 557,
+        "parent" : 122
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 560,
+        "parent" : 124
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 562,
+        "parent" : 126
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 564,
+        "parent" : 128
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 567,
+        "parent" : 130
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 569,
+        "parent" : 132
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 571,
+        "parent" : 134
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 573,
+        "parent" : 136
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 575,
+        "parent" : 138
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 577,
+        "parent" : 140
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 579,
+        "parent" : 142
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 581,
+        "parent" : 144
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 583,
+        "parent" : 146
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 645,
+        "parent" : 148
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 650,
+        "parent" : 150
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 655,
+        "parent" : 152
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 660,
+        "parent" : 154
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 664,
+        "parent" : 156
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 672,
+        "parent" : 158
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 677,
+        "parent" : 160
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 681,
+        "parent" : 162
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 686,
+        "parent" : 164
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 701,
+        "parent" : 166
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 709,
+        "parent" : 168
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 714,
+        "parent" : 170
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 714,
+        "parent" : 172
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 723,
+        "parent" : 174
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 726,
+        "parent" : 176
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 732,
+        "parent" : 178
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 738,
+        "parent" : 180
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 744,
+        "parent" : 182
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 749,
+        "parent" : 184
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 756,
+        "parent" : 186
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 771,
+        "parent" : 188
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 785,
+        "parent" : 190
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 790,
+        "parent" : 192
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 795,
+        "parent" : 194
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 802,
+        "parent" : 196
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 812,
+        "parent" : 198
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 818,
+        "parent" : 200
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 824,
+        "parent" : 202
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 828,
+        "parent" : 204
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 833,
+        "parent" : 206
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 843,
+        "parent" : 208
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 855,
+        "parent" : 210
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 875,
+        "parent" : 212
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 880,
+        "parent" : 214
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 881,
+        "parent" : 216
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 885,
+        "parent" : 218
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 891,
+        "parent" : 220
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 897,
+        "parent" : 222
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 906,
+        "parent" : 224
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 913,
+        "parent" : 226
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 916,
+        "parent" : 228
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 921,
+        "parent" : 230
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 928,
+        "parent" : 232
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 933,
+        "parent" : 234
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 939,
+        "parent" : 236
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 947,
+        "parent" : 238
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 952,
+        "parent" : 240
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 969,
+        "parent" : 242
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 972,
+        "parent" : 244
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 976,
+        "parent" : 246
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 982,
+        "parent" : 248
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 991,
+        "parent" : 250
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1000,
+        "parent" : 252
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1007,
+        "parent" : 254
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1007,
+        "parent" : 256
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1016,
+        "parent" : 258
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1022,
+        "parent" : 260
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1046,
+        "parent" : 262
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1050,
+        "parent" : 264
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1102,
+        "parent" : 266
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1107,
+        "parent" : 268
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1112,
+        "parent" : 270
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1120,
+        "parent" : 272
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1123,
+        "parent" : 274
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1124,
+        "parent" : 276
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1128,
+        "parent" : 278
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1134,
+        "parent" : 280
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1139,
+        "parent" : 282
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1144,
+        "parent" : 284
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1150,
+        "parent" : 286
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1151,
+        "parent" : 288
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1156,
+        "parent" : 290
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 1159,
+        "parent" : 292
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1166,
+        "parent" : 294
+      },
+      {
+        "file" : 1,
+        "parent" : 295
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 33,
+        "parent" : 296
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1166,
+        "parent" : 298
+      },
+      {
+        "file" : 1,
+        "parent" : 299
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 41,
+        "parent" : 300
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1166,
+        "parent" : 302
+      },
+      {
+        "file" : 1,
+        "parent" : 303
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 43,
+        "parent" : 304
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1166,
+        "parent" : 306
+      },
+      {
+        "file" : 1,
+        "parent" : 307
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 50,
+        "parent" : 308
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1166,
+        "parent" : 310
+      },
+      {
+        "file" : 1,
+        "parent" : 311
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 50,
+        "parent" : 312
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 1,
+        "file" : 0,
+        "line" : 1166,
+        "parent" : 314
+      },
+      {
+        "file" : 1,
+        "parent" : 315
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 50,
+        "parent" : 316
+      }
+    ]
+  },
+  "kind" : "ctestInfo",
+  "tests" :
+  [
+    {
+      "backtrace" : 1,
+      "command" :
+      [
+        "{BUILD}/auxiliary_scope_persistence_test",
+        "{BUILD}/aux-scope-fixtures"
+      ],
+      "name" : "auxiliary_scope_persistence",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 3,
+      "command" :
+      [
+        "{BUILD}/auxiliary_judgment_test"
+      ],
+      "name" : "auxiliary_judgment",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 5,
+      "command" :
+      [
+        "{BUILD}/auxiliary_ownership_test"
+      ],
+      "name" : "auxiliary_ownership",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 7,
+      "command" :
+      [
+        "{BUILD}/events_contract_test",
+        "{BUILD}/e03-events-test"
+      ],
+      "name" : "events_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 9,
+      "command" :
+      [
+        "{BUILD}/event_values_test",
+        "{SOURCE}/native/tests/fixtures/event_v2/tagged_replay.txt"
+      ],
+      "name" : "event_values_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 11,
+      "command" :
+      [
+        "{BUILD}/coverage_raw_scan_contract_test"
+      ],
+      "name" : "coverage_raw_scan_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 13,
+      "command" :
+      [
+        "{BUILD}/bitfield_test",
+        "{SOURCE}/native/tests/fixtures/event_v2/tagged_replay.txt"
+      ],
+      "name" : "bitfield_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 15,
+      "command" :
+      [
+        "{BUILD}/event_timeline_contract_test",
+        "{BUILD}/d04-timeline-test"
+      ],
+      "name" : "event_timeline_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 17,
+      "command" :
+      [
+        "{BUILD}/mini_wave_contract_test",
+        "{BUILD}/d10-wave-test"
+      ],
+      "name" : "mini_wave_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 19,
+      "command" :
+      [
+        "{BUILD}/wave_jump_contract_test",
+        "{BUILD}/d05-jump-test"
+      ],
+      "name" : "wave_jump_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 21,
+      "command" :
+      [
+        "{BUILD}/svut",
+        "--help"
+      ],
+      "name" : "cli_help",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 23,
+      "command" :
+      [
+        "{BUILD}/svut",
+        "--version"
+      ],
+      "name" : "cli_version",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 25,
+      "command" :
+      [
+        "{BUILD}/svut",
+        "-f",
+        "nonexistent.sv"
+      ],
+      "name" : "cli_reject",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WILL_FAIL",
+          "value" : true
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 27,
+      "command" :
+      [
+        "{BUILD}/trial_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/demo_alu.sv"
+      ],
+      "name" : "draft_trial",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 29,
+      "command" :
+      [
+        "{BUILD}/project_ir_rollback_test",
+        "{SOURCE}/examples/demo_alu.sv"
+      ],
+      "name" : "project_ir_rollback",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 31,
+      "command" :
+      [
+        "{BUILD}/transaction_test"
+      ],
+      "name" : "transactions",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 33,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/script_golden_process.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "script_golden_process",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 35,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/timing_drag.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "timing_drag_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 37,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/scenario_event_audit.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "scenario_event_audit",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 39,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/auxiliary_protection.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "auxiliary_protection",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 41,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/auxiliary_ir_integration.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "auxiliary_ir_integration",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 43,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/auxiliary_audit.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "auxiliary_audit",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 45,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "{SOURCE}/native/tests/cache_explain.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "cache_explain_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 47,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "{SOURCE}/native/tests/wave_jump_tcl.py",
+        "{BUILD}/wave_jump_contract_test",
+        "/usr/bin/tclsh"
+      ],
+      "name" : "wave_jump_tcl",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 49,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/project_ir.py",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/demo_alu.sv",
+        "--group-probe",
+        "{BUILD}/group_graph_probe"
+      ],
+      "name" : "project_ir_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 51,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/parameter_variant_contract.py",
+        "{BUILD}/svut",
+        "{BUILD}/parameter_variant_probe"
+      ],
+      "name" : "parameter_variant_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 53,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/project_ir_formal.py",
+        "{BUILD}/svut",
+        "--evidence",
+        "{BUILD}/e06-formal.json"
+      ],
+      "name" : "project_ir_formal",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 540.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 55,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/generic_scenario_test.py",
+        "{BUILD}/svut",
+        "{SOURCE}"
+      ],
+      "name" : "generic_scenario_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 57,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/generic_scenario_build_proof.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "generic_scenario_build_proof",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 59,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/generic_scenario_test.py",
+        "{BUILD}/svut",
+        "{SOURCE}",
+        "--static",
+        "--evidence",
+        "{BUILD}/s13-formal.json"
+      ],
+      "name" : "generic_scenario_formal",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1800.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 61,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/docs/delivery/status.py",
+        "--check"
+      ],
+      "name" : "delivery_index",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 63,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/roadmap_contract/status_contract.py"
+      ],
+      "name" : "delivery_status_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 65,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/p08_protocol.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "p08_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 67,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/native_regress_defaults.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "native_regress_defaults",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 69,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "{SOURCE}/native/tests/audit_contract.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "audit_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 71,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/events_identity.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "events_identity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 73,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/e01/contract.py",
+        "{BUILD}/svut",
+        "{BUILD}/e01_stream_probe"
+      ],
+      "name" : "e01_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 75,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/manifest_contract.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "manifest_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 77,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/triage_contract.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "triage_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 79,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/triage_history.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "triage_history",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 81,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/field_regression.py",
+        "{BUILD}/svut",
+        "--audit"
+      ],
+      "name" : "field_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 83,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/impact_test.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "impact_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 85,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/import_integration.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "import_integration",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 87,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/bind_test.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "bind_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 89,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/vectors_test.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "vectors_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 91,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/scenario_test.py",
+        "{BUILD}/svut",
+        "S01",
+        "S02",
+        "S03"
+      ],
+      "name" : "scenario_vectors",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 93,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/golden_vectors_contract.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "golden_vectors_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 95,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/sva_receipt_audit.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "sva_receipt_audit",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 97,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/icarus_cache_contract.py",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/lib/x86_64-linux-gnu/ivl",
+        "{TOOLCHAIN}/local/usr/bin/vvp"
+      ],
+      "name" : "icarus_cache_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 99,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/parameter_sweep_contract.py",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp",
+        "{TOOLCHAIN}/local/usr/lib/x86_64-linux-gnu/ivl"
+      ],
+      "name" : "parameter_sweep_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 101,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/csr_control_contract.py",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp"
+      ],
+      "name" : "csr_control_pure_actual",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 103,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/csr_behavior_actual.py",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp",
+        "--evidence",
+        "{BUILD}/w51-s11-pure",
+        "--proof-tool",
+        "{BUILD}/csr_behavior_evidence_actual_test"
+      ],
+      "name" : "csr_behavior_pure_actual",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 105,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/p10_responders.py",
+        "{BUILD}/svut",
+        "--iverilog",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "--vvp",
+        "{TOOLCHAIN}/local/usr/bin/vvp"
+      ],
+      "name" : "peripheral_responders_pure",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 107,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/mini_wave_actual_vcd.py",
+        "{BUILD}/mini_wave_contract_test",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp",
+        "{BUILD}/d10-actual-vcd"
+      ],
+      "name" : "mini_wave_actual_vcd",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 109,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/backend_quick.py",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp"
+      ],
+      "name" : "backend_quick_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 111,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/blueprint_contract.py",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp"
+      ],
+      "name" : "blueprint_early_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 113,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/blueprint_full_contract.py",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp"
+      ],
+      "name" : "blueprint_full_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 115,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/fixed_point_contract.py",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp"
+      ],
+      "name" : "fixed_point_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 117,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/fixed_point_golden_binding.py",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp"
+      ],
+      "name" : "fixed_point_golden_binding",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 119,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/p08_fourstate.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "p08_fourstate",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 121,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/obligation_regression.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "obligation_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 123,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/observer_regression.py",
+        "{BUILD}/svut",
+        "--audit"
+      ],
+      "name" : "observer_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 125,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/flow_regression.py"
+      ],
+      "name" : "flow_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 127,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/scenario_test.py",
+        "{BUILD}/svut",
+        "S04"
+      ],
+      "name" : "scenario_replay",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 129,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/fault_tests.py",
+        "-v"
+      ],
+      "name" : "fault_lab",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "sv_component"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 131,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "{SOURCE}/native/tests/grouped_workbench.py",
+        "{BUILD}/svut",
+        "{BUILD}/group_graph_probe"
+      ],
+      "name" : "grouped_workbench",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 133,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "{SOURCE}/native/tests/simulation.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "simulation_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 135,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "{SOURCE}/native/tests/workbench.py",
+        "{BUILD}/svut",
+        "{BUILD}/group_graph_probe"
+      ],
+      "name" : "workbench_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 137,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "{SOURCE}/native/tests/update.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "update_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 139,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "{SOURCE}/native/tests/cutover.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "cutover",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 141,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "{SOURCE}/native/tests/generation.py",
+        "{BUILD}/svut"
+      ],
+      "name" : "generation_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 143,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "{SOURCE}/native/tests/parser_edges.py",
+        "{BUILD}/parser_probe"
+      ],
+      "name" : "parser_edges",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 145,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "{SOURCE}/native/tests/parser_parity.py",
+        "{BUILD}/parser_probe"
+      ],
+      "name" : "parser_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 147,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "{SOURCE}/native/tests/parity.py",
+        "{BUILD}/model_probe"
+      ],
+      "name" : "model_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 149,
+      "command" :
+      [
+        "{BUILD}/event_timeline_ui_test"
+      ],
+      "name" : "event_timeline_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 151,
+      "command" :
+      [
+        "{BUILD}/event_timeline_paths_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "event_timeline_paths",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 153,
+      "command" :
+      [
+        "{BUILD}/wave_jump_ui_test"
+      ],
+      "name" : "wave_jump_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 155,
+      "command" :
+      [
+        "{BUILD}/w22_paths_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "w22_paths",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 157,
+      "command" :
+      [
+        "{BUILD}/mini_wave_ui_test"
+      ],
+      "name" : "mini_wave_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 159,
+      "command" :
+      [
+        "{BUILD}/case_form_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "case_form",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 35.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 161,
+      "command" :
+      [
+        "{BUILD}/rm_completion_test"
+      ],
+      "name" : "rm_completion",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 25.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 163,
+      "command" :
+      [
+        "{BUILD}/condition_isolation_test"
+      ],
+      "name" : "condition_isolation",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 20.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 165,
+      "command" :
+      [
+        "{BUILD}/quick_config_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "quick_config",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 35.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 167,
+      "command" :
+      [
+        "{BUILD}/stimulus_draft_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/demo_alu.sv",
+        "{BUILD}/stimulus-draft"
+      ],
+      "name" : "stimulus_draft",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen",
+            "QT_SCALE_FACTOR=1"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 40.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 169,
+      "command" :
+      [
+        "{BUILD}/config_visual_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/demo_alu.sv",
+        "{BUILD}/config-visual"
+      ],
+      "name" : "config_visual",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen",
+            "QT_SCALE_FACTOR=1"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 35.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 171,
+      "command" :
+      [
+        "{BUILD}/config_visual_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/demo_alu.sv",
+        "{BUILD}/stimulus-layout-2"
+      ],
+      "name" : "stimulus_layout_2",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen",
+            "QT_SCALE_FACTOR=1",
+            "SVUT_S5_STIM_ROWS=2"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 35.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 173,
+      "command" :
+      [
+        "{BUILD}/config_visual_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/demo_alu.sv",
+        "{BUILD}/stimulus-layout-50"
+      ],
+      "name" : "stimulus_layout_50",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen",
+            "QT_SCALE_FACTOR=1",
+            "SVUT_S5_STIM_ROWS=50"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 35.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 175,
+      "command" :
+      [
+        "{BUILD}/layout_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "studio_layout",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 177,
+      "command" :
+      [
+        "{BUILD}/layout_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv",
+        "--focus"
+      ],
+      "name" : "timing_focus",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen",
+            "QT_SCALE_FACTOR=1"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 179,
+      "command" :
+      [
+        "{BUILD}/layout_responsive_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/demo_alu.sv"
+      ],
+      "name" : "layout_responsive",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen",
+            "QT_SCALE_FACTOR=1"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 181,
+      "command" :
+      [
+        "{BUILD}/view_state_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "view_state",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 40.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 183,
+      "command" :
+      [
+        "{BUILD}/project_tools_test",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "project_tools",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 185,
+      "command" :
+      [
+        "{BUILD}/project_tools_canonical_test"
+      ],
+      "name" : "project_tools_canonical",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 187,
+      "command" :
+      [
+        "{BUILD}/parameter_sweep_ui_test",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp",
+        "{TOOLCHAIN}/local/usr/lib/x86_64-linux-gnu/ivl"
+      ],
+      "name" : "parameter_sweep_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 189,
+      "command" :
+      [
+        "{BUILD}/scenario_wave_ui_test",
+        "{BUILD}/svut"
+      ],
+      "name" : "scenario_wave_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen",
+            "SVUT_S14_SHOTS={BUILD}/s14-shots"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 191,
+      "command" :
+      [
+        "{BUILD}/bulk_table_ui_test",
+        "{BUILD}/svut",
+        "{BUILD}/u03-shots"
+      ],
+      "name" : "bulk_table_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 193,
+      "command" :
+      [
+        "{BUILD}/scenario_events_ui_test",
+        "{BUILD}/svut"
+      ],
+      "name" : "scenario_events_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 195,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/timing_drag.py",
+        "{BUILD}/svut",
+        "--ui",
+        "{BUILD}/timing_drag_ui_test",
+        "--shots",
+        "{BUILD}/p02-shots"
+      ],
+      "name" : "timing_drag_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 197,
+      "command" :
+      [
+        "{BUILD}/script_golden_ui_test",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/py/bin/python3"
+      ],
+      "name" : "script_golden_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 199,
+      "command" :
+      [
+        "{BUILD}/auxiliary_ledger_test"
+      ],
+      "name" : "auxiliary_ledger",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 201,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/auxiliary_ir_integration.py",
+        "{BUILD}/svut",
+        "{BUILD}/auxiliary_studio_test",
+        "{BUILD}/auxiliary-studio-evidence"
+      ],
+      "name" : "auxiliary_studio",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 203,
+      "command" :
+      [
+        "{BUILD}/auxiliary_form_ui_test"
+      ],
+      "name" : "auxiliary_form_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 205,
+      "command" :
+      [
+        "{BUILD}/burst_form_ui_test"
+      ],
+      "name" : "burst_form_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 207,
+      "command" :
+      [
+        "{BUILD}/s12_studio_ui_test"
+      ],
+      "name" : "s12_studio_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 209,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/ai_privacy_actual.py",
+        "{BUILD}/svut",
+        "--evidence",
+        "{BUILD}/w52-m01",
+        "--ui-test",
+        "{BUILD}/ai_privacy_ui_test"
+      ],
+      "name" : "ai_privacy_actual",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 211,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/ai_privacy_tls_actual.py",
+        "{BUILD}/svut",
+        "--evidence",
+        "{BUILD}/w52-m01-tls"
+      ],
+      "name" : "ai_privacy_tls_actual",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 213,
+      "command" :
+      [
+        "{BUILD}/p06_form_ui_test",
+        "{BUILD}/svut"
+      ],
+      "name" : "p06_form_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 215,
+      "command" :
+      [
+        "{BUILD}/p08_studio_test",
+        "ordered_untagged"
+      ],
+      "name" : "p08_studio_untagged",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 217,
+      "command" :
+      [
+        "{BUILD}/p08_studio_test",
+        "ordered_tagged"
+      ],
+      "name" : "p08_studio_tagged",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 219,
+      "command" :
+      [
+        "{BUILD}/event_values_ui_test",
+        "{SOURCE}/native/tests/fixtures/event_v2/tagged_replay.txt"
+      ],
+      "name" : "event_values_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 221,
+      "command" :
+      [
+        "{BUILD}/task_workspace_ui_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "task_workspace_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 80.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 223,
+      "command" :
+      [
+        "{BUILD}/bitfield_ui_test",
+        "{BUILD}/svut",
+        "{SOURCE}/native/tests/fixtures/event_v2/tagged_replay.txt"
+      ],
+      "name" : "bitfield_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 225,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/e01/entry.py",
+        "{BUILD}/svut",
+        "{BUILD}/e01_ledger_probe",
+        "{BUILD}/e01_contradiction_probe"
+      ],
+      "name" : "e01_entry_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 227,
+      "command" :
+      [
+        "{BUILD}/run_summary_test"
+      ],
+      "name" : "run_summary",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 229,
+      "command" :
+      [
+        "{BUILD}/run_history_test"
+      ],
+      "name" : "run_history",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 231,
+      "command" :
+      [
+        "{BUILD}/draft_trial_ui_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/demo_alu.sv"
+      ],
+      "name" : "draft_trial_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 233,
+      "command" :
+      [
+        "{BUILD}/scenario_editor_test",
+        "{BUILD}/svut",
+        "{SOURCE}"
+      ],
+      "name" : "scenario_editor",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 235,
+      "command" :
+      [
+        "{BUILD}/generic_scenario_editor_test",
+        "{BUILD}/svut"
+      ],
+      "name" : "generic_scenario_editor",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 237,
+      "command" :
+      [
+        "{BUILD}/hot_reverify_test",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp"
+      ],
+      "name" : "hot_reverify",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 239,
+      "command" :
+      [
+        "{BUILD}/blueprint_early_ui_test",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp"
+      ],
+      "name" : "blueprint_early_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 240.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 241,
+      "command" :
+      [
+        "{BUILD}/validation_tools_ui_test",
+        "{BUILD}/svut"
+      ],
+      "name" : "validation_tools_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 243,
+      "command" :
+      [
+        "{BUILD}/backend_quick_ui_test",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp",
+        "{SOURCE}/examples/demo_alu.sv"
+      ],
+      "name" : "backend_quick_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 245,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/backend_quick.py",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp",
+        "{BUILD}/svut-studio"
+      ],
+      "name" : "backend_quick_studio_parity",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 247,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/editor_replay.py",
+        "{BUILD}/scenario_editor_test",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp"
+      ],
+      "name" : "editor_replay",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 90.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 249,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/project_ir.py",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/demo_alu.sv",
+        "--studio",
+        "{BUILD}/svut-studio",
+        "--group-probe",
+        "{BUILD}/group_graph_probe"
+      ],
+      "name" : "project_ir_studio",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 251,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/project_ir_formal.py",
+        "{BUILD}/svut",
+        "--studio",
+        "{BUILD}/svut-studio",
+        "--timing-probe",
+        "{BUILD}/project_ir_timing_ui_test",
+        "--evidence",
+        "{BUILD}/e06-formal-ui.json",
+        "--screenshot",
+        "{BUILD}/e06-timing.png"
+      ],
+      "name" : "project_ir_formal_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 253,
+      "command" :
+      [
+        "{BUILD}/timing_preview_test"
+      ],
+      "name" : "timing_preview",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 20.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 255,
+      "command" :
+      [
+        "{BUILD}/triage_studio_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv",
+        "sparse"
+      ],
+      "name" : "triage_studio_sparse",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1000.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 257,
+      "command" :
+      [
+        "{BUILD}/triage_studio_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv",
+        "large"
+      ],
+      "name" : "triage_studio_large",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 1000.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 259,
+      "command" :
+      [
+        "{BUILD}/evidence_bundle_panel_test",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/py/bin/python3"
+      ],
+      "name" : "evidence_bundle_panel",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 261,
+      "command" :
+      [
+        "{BUILD}/code_coverage_ui_test"
+      ],
+      "name" : "code_coverage_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 120.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 263,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/ai_draft_actual.py",
+        "{BUILD}/svut",
+        "{TOOLCHAIN}/local/usr/bin/iverilog",
+        "{TOOLCHAIN}/local/usr/bin/vvp",
+        "--python",
+        "{TOOLCHAIN}/py/bin/python3",
+        "--pyslang-dir",
+        "{TOOLCHAIN}/pyslang-local",
+        "--evidence",
+        "{BUILD}/w52-m03",
+        "--ui-fixture",
+        "{BUILD}/w52-m03-ui-fixture.json"
+      ],
+      "name" : "ai_draft_actual",
+      "properties" :
+      [
+        {
+          "name" : "FIXTURES_SETUP",
+          "value" :
+          [
+            "W52M03Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 265,
+      "command" :
+      [
+        "{BUILD}/ai_draft_panel_test",
+        "{BUILD}/svut",
+        "{BUILD}/w52-m03-ui-fixture.json"
+      ],
+      "name" : "ai_draft_panel",
+      "properties" :
+      [
+        {
+          "name" : "DEPENDS",
+          "value" :
+          [
+            "ai_draft_actual"
+          ]
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "FIXTURES_REQUIRED",
+          "value" :
+          [
+            "W52M03Actual"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 267,
+      "command" :
+      [
+        "{BUILD}/run_history_ui_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/demo_alu.sv"
+      ],
+      "name" : "run_history_ui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 50.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 269,
+      "command" :
+      [
+        "{BUILD}/run_output_test"
+      ],
+      "name" : "run_output",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 271,
+      "command" :
+      [
+        "{BUILD}/review_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "review",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 273,
+      "command" :
+      [
+        "{BUILD}/qt_warnings_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "qt_warnings_acceptance",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen",
+            "LC_ALL=C"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 40.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 275,
+      "command" :
+      [
+        "{BUILD}/svut",
+        "--gui",
+        "--check-gui"
+      ],
+      "name" : "gui_launch",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 40.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 277,
+      "command" :
+      [
+        "{BUILD}/svut",
+        "--gui",
+        "--check-gui",
+        "-o",
+        "{BUILD}/nonexistent project"
+      ],
+      "name" : "gui_invalid_project",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 40.0
+        },
+        {
+          "name" : "WILL_FAIL",
+          "value" : true
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 279,
+      "command" :
+      [
+        "{BUILD}/desktop_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "desktop",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 281,
+      "command" :
+      [
+        "{BUILD}/trust_hud_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "trust_hud",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 180.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 283,
+      "command" :
+      [
+        "{BUILD}/simulation_gui_test",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "simulation_gui",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 285,
+      "command" :
+      [
+        "{BUILD}/simulation_launch_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "simulation_launch",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 287,
+      "command" :
+      [
+        "{BUILD}/simulation_replay_test",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "simulation_replay",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 289,
+      "command" :
+      [
+        "{BUILD}/simulation_replay_test",
+        "--diagnosis"
+      ],
+      "name" : "failure_diagnosis",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 291,
+      "command" :
+      [
+        "{BUILD}/simulation_reuse_test",
+        "{SOURCE}/examples/increment.sv"
+      ],
+      "name" : "simulation_reuse",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 75.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 293,
+      "command" :
+      [
+        "{BUILD}/desktop_test",
+        "{BUILD}/svut",
+        "{SOURCE}/examples/increment.sv",
+        "--rm-identity"
+      ],
+      "name" : "rm_identity",
+      "properties" :
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" :
+          [
+            "QT_QPA_PLATFORM=offscreen"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "studio"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 45.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 297,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/lib/python3.12/site-packages/cmake/data/bin/cmake",
+        "-DBUILD_DIR={BUILD}",
+        "-DCONFIG=Release",
+        "-DRTL={SOURCE}/examples/increment.sv",
+        "-DCLI=svut",
+        "-DWITH_STUDIO=ON",
+        "-DQT_BIN={TOOLCHAIN}/local/usr/lib/x86_64-linux-gnu",
+        "-P",
+        "{SOURCE}/cmake/InstalledNative.cmake"
+      ],
+      "name" : "installed_native",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 110.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 301,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/tools/check_legacy_freeze.py"
+      ],
+      "name" : "legacy_freeze",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 305,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/test_inventory_contract.py",
+        "{SOURCE}",
+        "{BUILD}/svut-test-inventory.txt"
+      ],
+      "name" : "test_inventory_contract",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "native"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 30.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 309,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/field_regression.py",
+        "{BUILD}/svut",
+        "--legacy-parity"
+      ],
+      "name" : "legacy_field_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 313,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/observer_regression.py",
+        "{BUILD}/svut",
+        "--legacy-parity"
+      ],
+      "name" : "legacy_observer_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    },
+    {
+      "backtrace" : 317,
+      "command" :
+      [
+        "{TOOLCHAIN}/py/bin/python3",
+        "-B",
+        "{SOURCE}/native/tests/obligation_regression.py",
+        "{BUILD}/svut",
+        "--legacy-parity"
+      ],
+      "name" : "legacy_obligation_parity",
+      "properties" :
+      [
+        {
+          "name" : "LABELS",
+          "value" :
+          [
+            "legacy_compat"
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 60.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "{BUILD}"
+        }
+      ]
+    }
+  ],
+  "version" :
+  {
+    "major" : 1,
+    "minor" : 0
+  }
+}
