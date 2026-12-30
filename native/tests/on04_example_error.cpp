@@ -69,26 +69,6 @@ private:
     }
 };
 
-void select(QComboBox* combo, const QString& value) {
-    const auto index = combo->findData(value);
-    ON04_CHECK(index >= 0 && !QApplication::activePopupWidget());
-    click(combo);
-    auto* view = combo->view();
-    ON04_CHECK(QTest::qWaitFor([&] { return isExposed(view->viewport()); }, 2500));
-    const auto item = combo->model()->index(index, combo->modelColumn(), combo->rootModelIndex());
-    ON04_CHECK(item.isValid());
-    view->scrollTo(item, QAbstractItemView::EnsureVisible);
-    QTest::qWait(QApplication::doubleClickInterval() + 50);
-    auto* viewport = view->viewport();
-    const auto cell = view->visualRect(item).intersected(viewport->rect());
-    ON04_CHECK(cell.isValid() && view->indexAt(cell.center()) == item && ux02_routes::hit(viewport, cell.center()));
-    QTest::mouseMove(viewport, cell.center());
-    QTest::mouseClick(viewport, Qt::LeftButton, Qt::NoModifier, cell.center());
-    ON04_CHECK(QTest::qWaitFor([&] {
-        return !view->isVisible() && !QApplication::activePopupWidget() && combo->currentData().toString() == value;
-    }, 3000));
-}
-
 void waitState(QWidget& panel, const QString& wanted) {
     if (!QTest::qWaitFor([&] { return panel.property("blueprintState").toString() == wanted; }, 30000)) {
         qFatal("Blueprint state %s, wanted %s. Visible status: %s",
@@ -284,8 +264,8 @@ int main(int argc, char** argv) {
     click(field<QPushButton>(window, "overviewExamples"));
     auto* panel = field<QWidget>(window, "blueprintPanel");
     ON04_CHECK(QTest::qWaitFor([&] { return isExposed(panel); }, 3000));
-    select(field<QComboBox>(*panel, "blueprintChoice"), "alu-pipeline");
-    select(field<QComboBox>(*panel, "blueprintVariant"), "normal");
+    selectRecord(field<QComboBox>(*panel, "blueprintChoice"), "alu-pipeline");
+    selectRecord(field<QComboBox>(*panel, "blueprintVariant"), "normal");
     f2_gui::text(field<QLineEdit>(*panel, "blueprintDestination"), root);
     click(field<QPushButton>(*panel, "blueprintGenerate"));
     waitState(*panel, "generated");
@@ -350,9 +330,9 @@ int main(int argc, char** argv) {
     ON04_CHECK(choices->itemData(0) == archived.error && choices->itemData(1) == archived.success &&
                choices->currentData() == archived.error);
     checkSelected(receiver, failed, archived.error, evidence, "latest-tool-error");
-    select(choices, archived.success);
+    selectRecord(choices, archived.success);
     checkSelected(receiver, successful, archived.success, evidence, "original-success");
-    select(choices, archived.error);
+    selectRecord(choices, archived.error);
     checkSelected(receiver, failed, archived.error, evidence, "reselected-tool-error");
     tools.restoreCompiler();
     ON04_CHECK(tools.observedCalls() == reviewed);

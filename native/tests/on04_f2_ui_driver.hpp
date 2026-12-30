@@ -240,21 +240,24 @@ inline void refresh(Window& window) {
     click(field<QPushButton>(window, "runHistoryRefresh"));
 }
 
-inline void selectRecord(QComboBox* combo, const QString& id) {
-    const auto index = combo->findData(id);
-    ON04_CHECK(index >= 0);
+inline void selectRecord(QComboBox* combo, const QString& value) {
+    const auto index = combo->findData(value);
+    ON04_CHECK(index >= 0 && !QApplication::activePopupWidget());
     click(combo);
     auto* view = combo->view();
-    ON04_CHECK(QTest::qWaitFor([&] { return view && isExposed(view->viewport()); }, 2500));
+    ON04_CHECK(QTest::qWaitFor([&] { return isExposed(view->viewport()); }, 2500));
     const auto item = combo->model()->index(index, combo->modelColumn(), combo->rootModelIndex());
     ON04_CHECK(item.isValid());
     view->scrollTo(item, QAbstractItemView::EnsureVisible);
-    QTest::qWait(35);
-    const auto rect = view->visualRect(item).intersected(view->viewport()->rect());
-    ON04_CHECK(rect.isValid() && view->indexAt(rect.center()) == item &&
-               ux02_routes::hit(view->viewport(), rect.center()));
-    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, rect.center());
-    ON04_CHECK(combo->currentData().toString() == id);
+    QTest::qWait(QApplication::doubleClickInterval() + 50);
+    auto* viewport = view->viewport();
+    const auto cell = view->visualRect(item).intersected(viewport->rect());
+    ON04_CHECK(cell.isValid() && view->indexAt(cell.center()) == item && ux02_routes::hit(viewport, cell.center()));
+    QTest::mouseMove(viewport, cell.center());
+    QTest::mouseClick(viewport, Qt::LeftButton, Qt::NoModifier, cell.center());
+    ON04_CHECK(QTest::qWaitFor([&] {
+        return !view->isVisible() && !QApplication::activePopupWidget() && combo->currentData().toString() == value;
+    }, 3000));
 }
 
 inline void initialize(const QTemporaryDir& temp) {
