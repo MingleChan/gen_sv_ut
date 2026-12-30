@@ -334,8 +334,9 @@ TableReceipt inspectTableReceipt(const QString& root,const QString& id,TableInpu
         if(!snapshot.retest.is_null()){
             const auto& retry=snapshot.retest;
             r.summary+=QString(" · %1 · 父失败 %2").arg(retry.at("mode")=="exact"?"原样重放":"当前复测",r.parentId);
+            r.summary+=retry.at("changes").empty()?"\n输入及实现与父记录一致":"\n实现内容变化，输入期望、接口和参数不变";
             for(const auto& change:retry.at("changes"))
-                r.summary+=" · "+str(change.at("path"))+" "+str(change.at("from")).left(10)+" → "+str(change.at("to")).left(10);
+                r.summary+="\n"+str(change.at("path"))+"  "+str(change.at("from")).left(10)+" → "+str(change.at("to")).left(10);
         }
         inputs=std::move(snapshot);
     }catch(const std::exception& e){

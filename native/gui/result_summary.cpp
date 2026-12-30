@@ -124,12 +124,20 @@ ResultSummary::ResultSummary(const QString& project,QWidget* parent):QWidget(par
     counts=label("Counts",view);
     unverified=label("Unverified",view);
     next=label("Next",view);
+    auto* lineage=new QPlainTextEdit;
+    lineage->setObjectName("on05TableLineage");
+    lineage->setAccessibleName("复测父记录与变更明细，只读");
+    lineage->setReadOnly(true);
+    lineage->setTabChangesFocus(true);
+    lineage->hide();
+    view->addWidget(lineage);
     for(auto* item:{identity,counts}){
         auto font=item->font();font.setBold(true);item->setFont(font);
     }
     auto* line=new QHBoxLayout;
     view->addLayout(line);
     applicability=label("Applicability",line);
+    line->setStretch(0,1);
     tableFirst=new QPushButton("查看首错与波形");
     tableFirst->setObjectName("on05TableFirst");
     tableFirst->hide();
@@ -398,7 +406,13 @@ void ResultSummary::render(const TableReceipt& r,const QString& title,const QStr
     if(usable&&r.checked<=0)gaps.prepend("没有可确认的有效比较");
     if(usable&&r.audit=="INVALID")gaps.prepend("原始审计无效，已记录的次数仅供排查");
     unverified->setText("未验证  "+gaps.join("、"));
-    next->setText((child?r.summary+"\n":QString{})+"下一步  "+howToContinue(r));
+    next->setText("下一步  "+howToContinue(r));
+    auto* lineage=findChild<QPlainTextEdit*>("on05TableLineage");
+    lineage->setVisible(child);
+    if(child){
+        lineage->setFixedHeight(5*lineage->fontMetrics().lineSpacing()+20);
+        if(lineage->toPlainText()!=r.summary)lineage->setPlainText(r.summary);
+    }else lineage->clear();
     applicability->setText(scope);
     const auto originalStatus=text(r.result,"status");
     evidence->setText((originalStatus.isEmpty()?QString{}:"存档原判 "+originalStatus+"（仅供核对） · ")+

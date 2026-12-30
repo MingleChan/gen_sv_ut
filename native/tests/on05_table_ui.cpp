@@ -295,8 +295,15 @@ int main(int argc,char** argv) {
         field<QLabel>(window,"on04ResultCounts")->text().contains("SMOKE_PASS");},7000));
     const auto result=visibleLabel(window,"on04ResultApplicability");
     ON04_CHECK(!result.contains("过期")&&visibleLabel(window,"on04ResultCounts").contains("已检 4"));
+    auto* changes=field<QPlainTextEdit>(window,"on05TableLineage");
+    ON04_CHECK(QTest::qWaitFor([&]{
+        QTextCursor last(changes->document());
+        last.movePosition(QTextCursor::End);
+        return isExposed(changes)&&changes->isReadOnly()&&changes->verticalScrollBar()->maximum()==0&&
+               changes->viewport()->visibleRegion().contains(changes->cursorRect(last).center());
+    },3500));
     evidence.capture(window,"latest-child");
-    const auto lineage=visibleLabel(window,"on04ResultNext");
+    const auto lineage=changes->toPlainText();
     ON04_CHECK(lineage.contains(id)&&lineage.contains("当前复测")&&lineage.contains("sat_add13.sv")&&
                lineage.contains(sha(session.fault).left(10))&&lineage.contains(sha(read(session.rtl)).left(10)));
     evidence.event("lineage",{{"visible",lineage},{"parent",id},{"child",latest}});
