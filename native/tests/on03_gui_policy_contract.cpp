@@ -209,7 +209,21 @@ void history(Window& w,const RunHistoryEntry& e,const Fixture& f){
         auto* row=actual[task.pair.second];CHECK(row->text(2).contains(original));
         if(expected=="SMOKE_PASS")CHECK(row->text(2).contains("原判")&&row->text(2).contains("当前"));
         tasks->scrollToItem(row,QAbstractItemView::EnsureVisible);QTest::qWait(40);
+        // The timeline itself scrolls on short screens. Expose a real row
+        // through each containing viewport before hit-testing its center.
+        for(auto* parent=tasks->parentWidget();parent;parent=parent->parentWidget()){
+            if(auto* scroll=qobject_cast<QScrollArea*>(parent)){
+                const auto r=tasks->visualItemRect(row).intersected(tasks->viewport()->rect());
+                const auto p=tasks->viewport()->mapTo(scroll->widget(),r.center());
+                scroll->ensureVisible(p.x(),p.y(),0,r.height()/2+3);
+            }
+        }
+        QTest::qWait(30);
         const auto hit=tasks->visualItemRect(row).intersected(tasks->viewport()->visibleRegion().boundingRect());
+        if(!hit.isValid()||!ux02_routes::hit(tasks->viewport(),hit.center())){
+            qWarning()<<"not exposed"<<task.pair<<hit<<tasks->visualItemRect(row)<<tasks->viewport()->visibleRegion();
+            capture(&w,"inaccessible-task-"+task.pair.second);
+        }
         CHECK(hit.isValid()&&tasks->itemAt(hit.center())==row&&ux02_routes::hit(tasks->viewport(),hit.center()));
         QTest::mouseClick(tasks->viewport(),Qt::LeftButton,{},hit.center());
         CHECK(QTest::qWaitFor([&]{const auto text=selected->text();return tasks->currentItem()==row&&selected->isVisible()&&!selected->visibleRegion().isEmpty()&&

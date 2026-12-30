@@ -176,7 +176,8 @@ int main(int argc,char** argv){
         const auto original=on04::Json::parse(report.readAll().toStdString());
         const auto& actual=original.at("backend_result");
         svut::desktop::Window receiver;
-        f2_gui::openSaved(receiver,root+"/project",{1260,820});
+        f2_gui::openSaved(receiver,root+"/project",QSize(1260,820).boundedTo(
+            QGuiApplication::primaryScreen()->availableGeometry().size()-QSize(12,20)));
         CHECK(ux02_routes::nav(receiver,svut::desktop::History));
         const auto ok=QTest::qWaitFor([&]{
             return on04::summary(receiver,actual.at("judgment"),actual.at("audit"),id);

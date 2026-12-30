@@ -50,7 +50,7 @@ void enterTable(QDialog& dialog, bool enterRows, bool partial) {
         QTest::keyClick(input, Qt::Key_A, Qt::ControlModifier);
         QTest::keyClicks(input, "0x0fff");
         QTest::keyClick(input, Qt::Key_Return);
-        ON04_CHECK(grid->item(0, result)->text() == "0x0fff");
+        ON04_CHECK(QTest::qWaitFor([&] { return grid->item(0, result)->text() == "0x0fff"; }, 1500));
     }
 }
 
