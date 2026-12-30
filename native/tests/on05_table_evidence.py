@@ -69,6 +69,12 @@ def inspect(folder):
     assert altered["child"] == restored["child"] == records[-1]["id"]
     assert altered["changed"] != altered["original"] == restored["restored"] == digest(folder / "parent/simulation.log")
     assert "未核验" in altered["reason"]
+    latest = folder / all_runs[-1] / "result.json"
+    assert altered["child-original"] == digest(latest) and "待核对" in altered["counts"]
+    assert load(folder / "child-with-changed-parent.json") == load(latest)
+    both, = by_action("child-also-changed")
+    assert both["id"] == altered["child"] and "未核验" in both["reason"]
+    assert both["changed"] == sha256(latest.read_bytes() + b" ").hexdigest()
     archive, = by_action("archive-only")
     assert archive["depth"] == 2 and archive["legacy"] and not archive["legacy-link"]
     rejected = by_action("relation-rejected")

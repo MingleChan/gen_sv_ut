@@ -62,8 +62,34 @@ void checkLiveParent(Window& window,const Fixture& fixture,const QString& origin
                !parent->isVisible()&&selection->currentData()==latest;
     },7000));
     evidence.capture(window,"changed-parent");
+    auto* disclosure=field<QToolButton>(window,"on04ResultDetails");
+    auto* raw=field<QPlainTextEdit>(window,"on04ResultOriginalJson");
+    click(disclosure);
+    ON04_CHECK(QTest::qWaitFor([&]{return isExposed(raw)&&!raw->toPlainText().isEmpty();},3000));
+    const auto resultPath=fixture.archive().filePath(latest+"/result.json");
+    const auto child=read(resultPath);
+    ON04_CHECK(raw->isReadOnly()&&json(raw->toPlainText().toUtf8())==json(child));
+    ON04_CHECK(!parent->isVisible()&&counts->text().contains("待核对")&&
+               !field<QPushButton>(window,"on05TableFirst")->isVisible());
+    write(evidence.path("child-with-changed-parent.json"),raw->toPlainText().toUtf8());
+    evidence.capture(window,"changed-parent-original");
+    // Even a whitespace-only change invalidates the original digest. Never
+    // keep the previously opened JSON on screen once the recheck fails.
+    write(resultPath,child+" ");
+    ON04_CHECK(QTest::qWaitFor([&]{
+        return isExposed(raw)&&raw->toPlainText().isEmpty()&&raw->placeholderText().contains("未采集")&&
+               label->text().contains("未核验")&&!parent->isVisible()&&selection->currentData()==latest;
+    },7000));
+    evidence.event("child-also-changed",{{"id",latest},{"changed",sha(read(resultPath))},{"reason",label->text()}});
+    evidence.capture(window,"both-changed");
+    write(resultPath,child);
+    ON04_CHECK(QTest::qWaitFor([&]{
+        return !raw->toPlainText().isEmpty()&&label->text().contains("未核验")&&!parent->isVisible();
+    },7000));
+    ON04_CHECK(json(raw->toPlainText().toUtf8())==json(child));
+    click(disclosure);
     evidence.event("parent-changed",{{"reason",label->text()},{"original",sha(prior)},{"changed",sha(read(path))},
-        {"child",latest},{"parent",original}});
+        {"child",latest},{"parent",original},{"child-original",sha(child)},{"counts",counts->text()}});
     write(path,prior);
     ON04_CHECK(QTest::qWaitFor([&]{return selection->currentData()==latest&&counts->text().contains("SMOKE_PASS")&&
         isExposed(parent)&&parent->isEnabled()&&parent->toolTip()==original;},7000));
