@@ -1177,7 +1177,9 @@ void Window::initCaseModelPane(QVBoxLayout* layout) {
         if(currentPage()!=Cases||root.isEmpty() || busy || stale || !history->isClean() || caseFormBlocking() ||
            configPanelEditing() || document.value("gui").toObject().value("draft").toBool())
             return report("请先完成当前操作，保存或放弃未提交的配置，并刷新工程。");
-        showTableCheck(this,root);
+        showTableCheck(this,root,[this,project=root](const QString& id){
+            if(root==project&&!id.isEmpty())report("已保留本次检查 · 结果 › 摘要可查看原判与证据");
+        });
     });
     caseSearch=visualButton("caseListSearch","筛选","caseLink");
     caseSearch->setToolTip("筛选当前列表  Ctrl+F");

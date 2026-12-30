@@ -62,6 +62,7 @@ HistoryEvidence verifyHistoryEvidence(const QString& root,const RunHistoryEntry&
 // Explicit selected-task audit of original stable raw bytes, not the writable
 // history claim. Callers displaying a protected current result must use this
 // or the independently verified grouped triage path.
-std::optional<judge::Outcome> revalidateHistoryTask(const QString& root,const RunHistoryEntry&,const RunPair&);
+std::optional<judge::Outcome> revalidateHistoryTask(const QString& root,const RunHistoryEntry&,const RunPair&,
+                                                      audit::Result* observed=nullptr);
 
 }

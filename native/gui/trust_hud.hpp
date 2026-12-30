@@ -16,6 +16,9 @@ struct TrustHudEvidence {
     QString run,execution,audit,qualification,verdict,originalReason;
     nlohmann::json proof;
     bool formal=false;
+    // Local historical runs have no commercial build ticket. They can
+    // only supply a verified LIMITED observation or a downgraded result.
+    QString localBackend,localVersion,localParameter,localState,notice;
 };
 TrustHudEvidence trustHudEvidence(const RunSummary&,const nlohmann::json& proof,const RunPair& pair={});
 class TrustHud final : public QWidget {
@@ -23,6 +26,7 @@ public:
     explicit TrustHud(QWidget* parent=nullptr);
     void setContext(const QString& root,bool draft,bool historical,bool busy,const TrustHudEvidence&);
     void invalidate();
+    QString applicabilityText() const {return applicableLabel->text();}
 private:
     void schedule(int delay=80);
     void check();

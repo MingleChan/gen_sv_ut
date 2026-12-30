@@ -658,6 +658,9 @@ if(SVUT_GUI)
         native/gui/task_workspace.cpp
         native/gui/hot_reverify.cpp
         native/gui/blueprint_panel.cpp
+        native/gui/quick_archive.cpp
+        native/gui/table_receipt.cpp
+        native/gui/result_summary.cpp
         native/gui/validation_tools_panel.cpp
         native/gui/pages/conditions.cpp
         native/gui/pages/stimulus.cpp
@@ -1119,6 +1122,18 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
             add_test(NAME table_check_ui COMMAND table_check_ui_test $<TARGET_FILE:svut>
                 "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
             set_tests_properties(table_check_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+            foreach(on04_target IN ITEMS on04_receipt on04_f2_ui_contract)
+                add_executable(${on04_target}_test native/tests/${on04_target}.cpp)
+                target_link_libraries(${on04_target}_test PRIVATE svut_desktop Qt6::Test)
+                add_dependencies(${on04_target}_test svut)
+            endforeach()
+            add_test(NAME on04_receipt COMMAND on04_receipt_test $<TARGET_FILE:svut>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
+            add_test(NAME on04_f2_ui_contract COMMAND on04_f2_ui_contract_test $<TARGET_FILE:svut>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
+            set_tests_properties(on04_receipt PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+            set_tests_properties(on04_f2_ui_contract PROPERTIES ENVIRONMENT
+                "QT_QPA_PLATFORM=offscreen;SVUT_ON04_F2_EVIDENCE=${CMAKE_CURRENT_BINARY_DIR}/on04-f2-evidence" TIMEOUT 300)
             if(UNIX)
                 add_executable(on02_negative_ui_contract_test native/tests/on02_negative_ui_contract.cpp)
                 target_link_libraries(on02_negative_ui_contract_test PRIVATE svut_desktop Qt6::Test)

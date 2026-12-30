@@ -829,7 +829,7 @@ QString historyEventLogPath(const QString& root,const RunHistoryEntry& e,const R
 }
 
 std::optional<judge::Outcome> revalidateHistoryTask(const QString& root,const RunHistoryEntry& entry,
-        const RunPair& pair)try{
+        const RunPair& pair,audit::Result* observed)try{
     const auto task=std::find_if(entry.summary.tasks.cbegin(),entry.summary.tasks.cend(),
         [&](const auto& item){return item.pair==pair;});
     if(task==entry.summary.tasks.cend())return {};
@@ -839,22 +839,25 @@ std::optional<judge::Outcome> revalidateHistoryTask(const QString& root,const Ru
     const auto rawPath=sv::path_from_utf8(raw.toStdString());
     const auto site=formal_authority::load_site();
     judge::Outcome effective;
+    audit::Result audit;
     std::string actual;
     if(entry.summary.request.kind==RunKind::Regression){
         effective=judge::read_task(rawPath.parent_path(),pair.first.toStdString(),pair.second.toStdString(),
-            entry.summary.request.runId.toStdString(),&actual,nullptr,nullptr,&site);
+            entry.summary.request.runId.toStdString(),&actual,nullptr,observed?&audit:nullptr,&site);
         if(task->recordedJudgment&&nlohmann::json::parse(effective.original_json())!=*task->recordedJudgment)
             return {};
     }else{
         if(!task->judgment)return {};
-        const auto snap=judge::read_log(rawPath);
+        auto snap=judge::read_log(rawPath);
         actual=snap.digest;
         // Single/replay requires a fresh independently approved actual task
         // binding to become FULL. A stored stream claim cannot mint one.
         effective=judge::evaluate(snap.audit,task->judgment->context);
+        if(observed)audit=std::move(snap.audit);
     }
     if(actual!=expected.toHex().toStdString()||
        (effective.formal_pass()&&(!site.available()||!formal_authority::still_current(site))))return {};
+    if(observed)*observed=std::move(audit);
     return effective;
 }catch(const std::exception&){return {};}
 

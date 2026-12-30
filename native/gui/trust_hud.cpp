@@ -199,15 +199,16 @@ void TrustHud::setText(QLabel* label,const QString& value){
 void TrustHud::setContext(const QString& path,bool isDraft,bool isHistory,bool isBusy,const TrustHudEvidence& info){
     const auto key=path+"\n"+QString::number(isDraft)+QString::number(isHistory)+QString::number(isBusy)+"\n"+
         info.run+"\n"+info.execution+"\n"+info.audit+"\n"+info.qualification+"\n"+info.verdict+"\n"+
-        QString::fromStdString(info.proof.dump());
+        info.localBackend+"\n"+info.localVersion+"\n"+info.localParameter+"\n"+info.localState+"\n"+
+        info.notice+"\n"+QString::number(info.formal)+"\n"+QString::fromStdString(info.proof.dump());
     if(key==contextKey)return;
     const bool changedProject=root!=path;
     root=path;contextKey=key;draft=isDraft;historical=isHistory;busy=isBusy;evidence=info;
     ++epoch;current=nullptr;currentBuild=nullptr;debounce.stop();
-    if(changedProject){
+    if(changedProject||!info.localState.isEmpty()){
         const auto existing=files.files()+files.directories();if(!existing.isEmpty())files.removePaths(existing);
     }
-    checking=!root.isEmpty()&&!busy;
+    checking=!root.isEmpty()&&!busy&&evidence.localState.isEmpty();
     if(checking)schedule(0);
     render();
 }
@@ -218,13 +219,13 @@ void TrustHud::invalidate(){
     else render();
 }
 void TrustHud::schedule(int delay){
-    if(root.isEmpty()||busy)return;
+    if(root.isEmpty()||busy||!evidence.localState.isEmpty())return;
     checking=true;render();
     if(working){refreshPending=true;return;}
     debounce.start(delay);
 }
 void TrustHud::check(){
-    if(root.isEmpty()||busy||working)return;
+    if(root.isEmpty()||busy||working||!evidence.localState.isEmpty())return;
     working=true;checking=true;refreshPending=false;render();
     const auto ticket=++epoch;
     const auto before=origin(evidence);
@@ -281,25 +282,32 @@ void TrustHud::render(){
     const bool currentValid=trust::valid(current);
     const QString proj=root.isEmpty()?"未打开":QFileInfo(root).fileName();
     const J& visible=historical&&originalValid?original:current;
-    const QString param=stringValue(visible,"parameter_name","未采集");
+    const bool local=historical&&!evidence.localState.isEmpty();
+    const QString param=local?(evidence.localParameter.isEmpty()?QString("未知"):evidence.localParameter):
+        stringValue(visible,"parameter_name","未采集");
     const auto parameterId=stringValue(visible,"parameter_id");
     const auto oldVersion=stringValue(original,"version"),currentVersion=stringValue(current,"version");
-    const auto backend=stringValue(visible,"backend",root.isEmpty()?"未选择":"UVS");
+    const auto backend=stringValue(visible,"backend",root.isEmpty()?"未选择":"待核验");
     const auto tool=stringValue(visible,"backend_identity");
     setText(projectLabel,"工程 "+proj);
     setText(parameterLabel,"参数 "+param+(parameterId.isEmpty()?QString{}:" · "+parameterId.right(8)));
     setText(sourceLabel,"来源 "+QString(historical?"历史原判":draft?"草稿（未验证）":root.isEmpty()?"未选择":"磁盘")+
             (historical&&draft?" · 当前有草稿":""));
-    setText(backendLabel,"后端 "+backend+(tool.isEmpty()?" · 工具未核验":" · SHA "+tool.left(10)));
+    setText(backendLabel,"后端 "+(local?evidence.localBackend:backend+(tool.isEmpty()?" · 工具未核验":" · SHA "+tool.left(10))));
     setText(executionLabel,"执行 "+(busy&& !historical?QString("RUNNING"):evidence.execution.isEmpty()?QString("未采集"):evidence.execution));
     setText(auditLabel,"审计 "+(evidence.audit.isEmpty()?QString("未采集"):evidence.audit));
     setText(qualificationLabel,"资格 "+(evidence.qualification.isEmpty()?QString("未采集"):evidence.qualification));
-    setText(versionLabel,"版本 "+(currentValid?currentVersion.left(12):QString("未核验"))+
+    if(local)setText(versionLabel,"原版本 "+(evidence.localVersion.isEmpty()?QString("未核验"):evidence.localVersion));
+    else setText(versionLabel,"版本 "+(currentValid?currentVersion.left(12):QString("未核验"))+
         (oldVersion.isEmpty()?QString{}:" · 原 "+oldVersion.left(12)));
     QString state,notice;
     const QString originalText=evidence.verdict.isEmpty()?QString():QString(" · 原判 %1").arg(evidence.verdict);
     if(root.isEmpty()){state="NO_PROJECT";notice="未选择验证工程。";}
     else if(busy&&!historical){state="RUNNING";notice="本次运行尚未完成，不签核当前结果。";}
+    else if(local){state=evidence.localState;notice=evidence.notice;}
+    else if(historical&&!evidence.notice.isEmpty()){
+        state="HISTORICAL_UNVERIFIED";notice=evidence.notice;
+    }
     else if(checking){
         state="CHECKING";notice="正在核对实际输入身份，当前结果暂未确认"+originalText;
         if(originalValid&&currentValid){
@@ -333,7 +341,7 @@ void TrustHud::render(){
         else if(draft){state="DRAFT";notice="草稿未验证；磁盘原判保留"+originalText;}
         else if(evidence.formal){state="CURRENT";notice="当前输入版本已核对 · 原始正式 PASS";}
         else if(evidence.audit=="FAIL"&&evidence.qualification=="FULL") {state="CURRENT";notice="当前版本已核对 · 未通过"+originalText;}
-        else {state="CURRENT_UNQUALIFIED";notice="当前输入已核对，但审计或资格不足，非正式 PASS"+originalText;}
+        else {state="CURRENT_UNQUALIFIED";notice=QString(evidence.verdict=="UNCHECKED"?"未完成有效签核，不构成正式或非正式 PASS":"当前输入已核对，审计或资格不足，不可正式签核")+originalText;}
     }
     if(draft&&state!="DRAFT"&&!historical&&!busy){
         notice+=" · 草稿未验证";if(state=="CURRENT")state="DRAFT";

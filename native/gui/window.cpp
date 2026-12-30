@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include "gui/diagnostics.hpp"
 #include "gui/run_history.hpp"
+#include "gui/result_summary.hpp"
 #include "gui/trust_hud.hpp"
 #include "gui/task_workspace.hpp"
 #include "gui/hot_reverify.hpp"
@@ -2019,7 +2020,7 @@ QString historyResult(const RunHistoryEntry& entry) {
     }
     if (counts.unpassed>0) return "未通过";
     if (counts.unknown>0) return "证据不足";
-    if (counts.tasks>0 && counts.passed==counts.tasks) return "通过";
+    if (counts.tasks>0 && counts.passed==counts.tasks) return "历史记录 · 全部任务通过";
     return entry.state.isEmpty()?"未采集":entry.state;
 }
 
@@ -2072,7 +2073,7 @@ public:
         layout->setContentsMargins(0,0,0,0);
         layout->setSpacing(10);
         auto* head=new QHBoxLayout;
-        head->addWidget(label("回归历史","heading"));
+        head->addWidget(label("结果摘要","heading"));
         head->addWidget(count=label({},"summary"),1);
         count->setObjectName("runHistoryCount");
         // Primary task rerun actions stay outside both history/evidence
@@ -2095,7 +2096,14 @@ public:
         historyScroll=new QScrollArea(this);historyScroll->setObjectName("historyContentScroll");
         historyScroll->setFrameShape(QFrame::NoFrame);historyScroll->setWidgetResizable(true);
         historyScroll->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding);historyScroll->setMinimumSize(0,0);
-        historyScroll->setWidget(split);layout->addWidget(historyScroll,1);
+        auto* sheet=new QWidget;
+        auto* stack=new QVBoxLayout(sheet);
+        stack->setContentsMargins(0,0,0,0);stack->setSpacing(5);
+        result=new ResultSummary(this->project,sheet);
+        stack->addWidget(result);
+        stack->addWidget(split,1);
+        stack->addStretch(0);
+        historyScroll->setWidget(sheet);layout->addWidget(historyScroll,1);
 
         auto* top=card();
         auto* tools=new QHBoxLayout;
@@ -2103,7 +2111,12 @@ public:
         previousPage=button("加载更早记录","runHistoryMore");
         auto refresh=button("刷新","runHistoryRefresh");
         tools->addWidget(previousPage);
-        tools->addWidget(refresh);
+        head->insertWidget(2,refresh);
+        result->selectTask=[this]{taskSelected();};
+        result->changed=[this]{
+            syncResultMode();
+            if(summaryChanged)QTimer::singleShot(0,this,summaryChanged);
+        };
         top->addLayout(tools);
         scope=label({},"summary");
         scope->setObjectName("runHistoryScope");
@@ -2441,8 +2454,11 @@ public:
         clearEvidence();
     }
 
-    const RunHistoryEntry* trustEntry() const {return entry();}
-    RunPair trustPair() const {return selectedPair();}
+    std::function<void()> summaryChanged;
+    const TrustHudEvidence* resultHeader() const {return result->header();}
+    void setVersionNotice(const QString& text) {result->setVersionNotice(text);}
+    const RunHistoryEntry* trustEntry() const {return result->local()?nullptr:entry();}
+    RunPair trustPair() const {return result->local()?RunPair{}:selectedPair();}
     quint64 trustSelectionVersion() const {return trustSelection;}
     bool selectArchivedTask(const QString& run,const RunPair& pair){
         for(int i=0;i<data.entries.size();++i){
@@ -2450,6 +2466,7 @@ public:
             const auto& list=data.entries.at(i).summary.tasks;
             auto found=std::find_if(list.cbegin(),list.cend(),[&](const RunTask& t){return t.pair==pair;});
             if(found==list.cend())return false;
+            result->selectRegression();
             if(table->currentItem()!=table->topLevelItem(i))table->setCurrentItem(table->topLevelItem(i));
             const int index=int(std::distance(list.cbegin(),found));
             if(index>=tasks->topLevelItemCount()){taskLimit=(index/2000+1)*2000;appendTasks();}
@@ -2515,6 +2532,7 @@ public:
     // original evidence is rechecked on its own file notification, or when
     // a cheap exact-file identity check detects replacement/deletion.
     void refreshSelectedOriginal(bool force=false){
+        if(result->local())return;
         const auto* e=entry();const auto pair=selectedPair();
         if(!e||pair.first.isEmpty()||pair.second.isEmpty()||observedLogScope.isEmpty())return;
         const auto scope=e->summary.request.runId+"\n"+pair.first+"\n"+pair.second;
@@ -2580,7 +2598,8 @@ public:
             if (retained || table->topLevelItemCount())
                 table->setCurrentItem(retained?retained:table->topLevelItem(0));
         }
-        count->setText(QString("已显示 %1 / %2 条").arg(data.entries.size()).arg(data.total));
+        result->reload(data);
+        syncResultMode();
         QString description=data.entries.isEmpty()?
             "此项目没有已保存的本机运行记录。只读取当前工程的历史，不扫描工程日志。":
             "只读记录 · 当前工程本机历史";
@@ -2618,7 +2637,7 @@ protected:
     void resizeEvent(QResizeEvent* e) override {
         QWidget::resizeEvent(e);
         const bool compactHeight=height()<545;
-        split->setMinimumHeight(compactHeight?640:0);
+        split->setMinimumHeight(compactHeight?640:395);
         split->configure("history/list-details",Qt::Vertical,width()<900,3600);
         const bool narrow=width()<780;
         evidenceSplit->configure("history/tasks-evidence",narrow?Qt::Vertical:Qt::Horizontal,narrow,4300);
@@ -2650,6 +2669,13 @@ private:
     EventEvidencePanel* eventEvidence=nullptr;
     EvidenceBundlePanel* evidenceBundle=nullptr;
     int bundleTab=-1;
+    ResultSummary* result=nullptr;
+    void syncResultMode() {
+        const bool standalone=result->local();
+        split->setVisible(!standalone);
+        retry->setVisible(!standalone);exact->setVisible(!standalone);
+        count->setText(standalone?"本机历史 · 只读":QString("已显示 %1 / %2 条").arg(data.entries.size()).arg(data.total));
+    }
     WorkspaceSplit *split=nullptr,*evidenceSplit=nullptr;
     QScrollArea* historyScroll=nullptr;
     RunPair preservePair;
@@ -2973,6 +2999,7 @@ private:
         return true;
     }
     void clearEvidence() {
+        result->clearTask();
         originalLogRefresh.stop();forceOriginalRefresh=false;
         observedLogPath.clear();observedLogScope.clear();observedLogStamp.clear();observedLogDigest.clear();observedLogVerified=false;
         armOriginalWatch();
@@ -3008,7 +3035,7 @@ private:
         clearEvidence(); // A new selection can never retain the previous file or evidence.
         auto* e=entry();
         const auto pair=selectedPair();
-        if (!e || pair.first.isEmpty() || pair.second.isEmpty()) return;
+        if (result->local() || !e || pair.first.isEmpty() || pair.second.isEmpty()) return;
         taskIdentity->setText(pair.first+"  ·  原始种子 "+pair.second);
         locateCase->setEnabled(true);
         exportEvidence->setEnabled(true);
@@ -3060,28 +3087,35 @@ private:
             [&](const RunTask& t){return t.pair==pair;});
         if(selected!=e->summary.tasks.cend()&&selected->recordedState){
             const auto original=historyTaskState(*selected->recordedState);
-            if(haveLog){
+            const bool auditable=haveLog||(!eventPath.isEmpty()&&proof.logProblem.contains("文本预览受限"));
+            result->task(*e,*selected,auditable?QString{}:proof.logProblem);
+            if(auditable){
                 const auto generation=trustSelection;
                 const auto expectedLogStamp=observedLogStamp;
                 const auto root=project;
                 const auto archived=*e;
                 taskIdentity->setText(taskIdentity->text()+" · 历史原判："+original+" · 当前证据核验中");
+                auto audit=std::make_shared<svut::audit::Result>();
                 auto* watch=new QFutureWatcher<std::optional<judge::Outcome>>(this);
                 connect(watch,&QFutureWatcher<std::optional<judge::Outcome>>::finished,this,
-                    [this,watch,generation,run,pair,original,expectedLogStamp]{
+                    [this,watch,generation,run,pair,original,expectedLogStamp,audit,task=*selected]{
                     const auto outcome=watch->result();watch->deleteLater();
-                    if(generation!=trustSelection||!entry()||entry()->summary.request.runId!=run||
+                    if(generation!=trustSelection||result->local()||!entry()||entry()->summary.request.runId!=run||
                        selectedPair()!=pair)return;
                     if(expectedLogStamp.empty()||logStamp(observedLogPath)!=expectedLogStamp){refreshSelectedOriginal(true);return;}
                     auto text=taskIdentity->text();text.replace(" · 当前证据核验中",QString{});
-                    if(!outcome){taskIdentity->setText(text+" · 当前原始证据不可核验");return;}
+                    if(!outcome){
+                        result->task(*entry(),task,"日志、任务旁证或授权信息未核验");
+                        taskIdentity->setText(text+" · 当前原始证据不可核验");return;
+                    }
+                    result->task(*entry(),task,{},&*outcome,audit.get());
                     const auto status=QString::fromStdString(outcome->status());
                     const auto qualification=QString::fromStdString(outcome->context.qualification);
                     taskIdentity->setText(text+" · 当前核验："+status+" · 资格 "+qualification);
                     if(auto* item=tasks->currentItem())
                         item->setText(2,"原判 "+original+" · 当前 "+status+" ("+qualification+")");
                 });
-                watch->setFuture(QtConcurrent::run([root,archived,pair]{return revalidateHistoryTask(root,archived,pair);}));
+                watch->setFuture(QtConcurrent::run([root,archived,pair,audit]{return revalidateHistoryTask(root,archived,pair,audit.get());}));
             }else taskIdentity->setText(taskIdentity->text()+" · 历史原判："+original+" · 当前证据未核验");
         }
         const auto logText=haveLog?QString("原日志已核对"):proof.logProblem.contains("已变化")?
@@ -3279,7 +3313,8 @@ void Window::refreshTrustHUD() {
         if(runHistory && runRoot==root){
             auto* board=static_cast<RunHistoryBoard*>(runHistory);
             board->refreshSelectedOriginal();
-            if(const auto* e=board->trustEntry()){
+            if(auto* summary=board->resultHeader())selected=*summary;
+            else if(const auto* e=board->trustEntry()){
                 const auto key=root+"\n"+e->summary.request.runId+"\n"+QString::number(board->trustSelectionVersion());
                 if(!selectedHistoryHud || hudHistoryKey!=key){
                     hudHistoryKey=key;
@@ -3291,6 +3326,8 @@ void Window::refreshTrustHUD() {
     } else if(overviewHistory)selected=overviewFacts->hud;
     else if(liveHud) selected=*liveHud;
     trustHud->setContext(root,pending,historical||overviewHistory,busy&&!backendQuickBusy,selected);
+    if(historical&&runHistory&&runRoot==root)
+        static_cast<RunHistoryBoard*>(runHistory)->setVersionNotice(trustHud->applicabilityText());
     refreshOverviewWhenChanged();
 }
 void Window::resetCoverageSurface(){
@@ -3618,6 +3655,7 @@ void Window::showRunSurface(int page) {
                 if(!f||f->window()!=this||!f->isVisibleTo(this)||!f->isEnabled())
                     restoreTaskFocus(Qt::ShortcutFocusReason);
             },[this]{selectPage(Regression);});
+        static_cast<RunHistoryBoard*>(runHistory)->summaryChanged=[this]{refreshTrustHUD();};
         pageLayout->addWidget(runHistory,1);
         if(taskWorkspace)if(auto* evidence=dynamic_cast<EventEvidencePanel*>(runHistory->findChild<QWidget*>("eventEvidencePanel")))
             taskWorkspace->bindEvidence("history",evidence,root);

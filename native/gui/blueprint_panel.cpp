@@ -1,4 +1,5 @@
 #include "gui/blueprint_panel.hpp"
+#include "gui/quick_archive.hpp"
 #include "gui/icarus_tools.hpp"
 #include "gui/trust_hud.hpp"
 #include "sim/blueprint.hpp"
@@ -218,6 +219,9 @@ void BlueprintPanel::finish(int code,bool normal){
                 }
                 throw std::runtime_error("未满足实际首跑验收，保留原始结果");
             }
+            QString problem;
+            if(archiveQuickRun(boundDestination+"/project",bytes,code,problem).isEmpty())
+                status->setText(status->text()+" · 本机历史未保存："+problem);
         }else throw std::runtime_error("示例操作未完成，核对原始输出");
     }catch(const std::exception& e){
         if(action=="generate"){boundDestination.clear();boundId.clear();boundVariant.clear();}

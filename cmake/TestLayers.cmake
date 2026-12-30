@@ -19,7 +19,7 @@ set(svut_studio_tests case_form rm_completion condition_isolation quick_config
     dpi_model_panel_ui p06_form_ui p08_studio_untagged p08_studio_tagged event_values_ui
     action_routes ux01_action_contract ux02_navigation_contract ux03_overview_contract ux04_bulk_contract ux04_keyboard_matrix regress_policy_ledger regress_policy_mixed_ui on03_gui_policy_contract on02_negative_ui_contract on02_table_tool_repair on01_import_ui on01_import_readonly_ui on01_missing_tools_contract run_primary_budget task_workspace_zones task_workspace_ui bitfield_ui e01_entry_parity generic_scenario_editor hot_reverify hot_diagnostic_cap
     blueprint_early_ui validation_tools_ui validation_tools_ui_actual_s05
-    validation_tools_ui_actual_f08 table_check_ui backend_quick_ui backend_quick_studio_parity
+    validation_tools_ui_actual_f08 table_check_ui on04_receipt on04_f2_ui_contract backend_quick_ui backend_quick_studio_parity
     project_ir_studio project_ir_formal_ui triage_studio_sparse triage_studio_large triage_studio_tamper
     evidence_bundle_panel code_coverage_ui u02_matrix_actual ai_draft_actual
     ai_draft_panel ai_diagnosis_panel ai_coverage_suggestions_ui coverage_gap_panel
@@ -182,6 +182,8 @@ set(svut_conditional_catalog
     "validation_tools_ui_actual_f08|F08|gui_class_slang_icarus"
     "table_check_contract|ON02|python_icarus"
     "table_check_ui|ON02|gui_python_icarus"
+    "on04_receipt|ON04,ON02|gui_python_icarus"
+    "on04_f2_ui_contract|ON04,ON02,U04|gui_python_icarus"
     "backend_quick_ui|E04|gui_python_icarus"
     "backend_quick_studio_parity|E04|gui_python_icarus"
     "editor_replay|S08|gui_python_icarus"

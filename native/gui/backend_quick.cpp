@@ -1,4 +1,5 @@
 #include "gui/backend_quick.hpp"
+#include "gui/quick_archive.hpp"
 #include "gui/icarus_tools.hpp"
 #include "gui/trust_hud.hpp"
 #include "gui/window.hpp"
@@ -166,17 +167,20 @@ QWidget* backendQuickPanel(Window* owner,std::function<bool()> ready,std::functi
             updateDetails(QString::fromUtf8(bytes+err));return;
         }
         updateDetails(QString::fromUtf8(json.toJson(QJsonDocument::Indented)));
+        QString problem;
+        archiveQuickRun(window->project(),bytes,code,problem);
+        const auto warning=problem.isEmpty()?QString{}:" · 未保存至历史："+problem;
         if(judgment.value("execution").toString()=="NOT_STARTED"&&
            !entry.value("backend").toObject().value("verified_executable").toBool()){
             repair(true);
-            status->setText("开源工具未就绪 · 尚未启动 DUT；选择当前工具路径并重新核对。");
+            status->setText("开源工具未就绪 · 尚未启动 DUT；选择当前工具路径并重新核对。"+warning);
             status->setToolTip(judgment.value("reason").toString());run->setEnabled(false);profile->setEnabled(true);return;
         }
         const auto state=judgment.value("status").toString();
         QString explanation=judgment.value("smoke_pass").toBool()?"功能冒烟通过":
             state=="FAIL"?"功能检查失败":state=="TIMEOUT"?"超时":judgment.value("execution").toString()=="NOT_STARTED"?"未启动 · 后端或资格不满足":"未通过或证据不足";
         status->setText(QString("%1 · 执行 %2 · 审计 %3 · 资格 %4 · 不作正式签核")
-            .arg(explanation,judgment.value("execution").toString(),judgment.value("audit").toString(),judgment.value("qualification").toString()));
+            .arg(explanation,judgment.value("execution").toString(),judgment.value("audit").toString(),judgment.value("qualification").toString())+warning);
         status->setToolTip(judgment.value("reason").toString());
         run->setEnabled(projectValid()&&!needsRepair());profile->setEnabled(true);
     });
