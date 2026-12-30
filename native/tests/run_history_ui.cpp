@@ -186,9 +186,53 @@ exit 91
           label("runHistoryEvidenceStatus")->text().contains("错误点 2/3"));
     CHECK(click(btn("runHistoryNextFailure")) && tasks->currentItem()->text(1)=="02101" &&
           evidence->textCursor().blockNumber()==2 && !evidence->extraSelections().isEmpty());
-    CHECK(QTest::qWaitFor([&]{
-        return tasks->viewport()->visibleRegion().contains(tasks->visualItemRect(tasks->currentItem()).center());
+    // The first-issue action appears above the splitters after the log is
+    // classified. A row visible on the first event turn must stay reachable.
+    const auto rowVisible=[&] {
+        auto* item=tasks->currentItem();
+        if(!item||item->text(1)!="02101")return false;
+        const auto center=tasks->visualItemRect(item).center();
+        return tasks->viewport()->visibleRegion().contains(center) &&
+               tasks->itemAt(center)==item && ux02_routes::hit(tasks->viewport(),center);
+    };
+    auto* firstIssue=btn("on05HistoryFirst");
+    CHECK(firstIssue && QTest::qWaitFor([&]{return firstIssue->isVisible();},1200));
+    int frame=0;
+    for(const int height:{780,740,780}){
+        w.resize(1320,height);
+        QTest::qWait(80); // Observe queued split restoration after the size change.
+        const auto visible=QTest::qWaitFor(rowVisible,1200);
+        qInfo()<<"history-selected-row"<<height<<tasks->visualItemRect(tasks->currentItem())
+               <<tasks->viewport()->visibleRegion()<<visible;
+        if(const auto shot=qEnvironmentVariable("SVUT_HISTORY_UI_SHOTS");!shot.isEmpty())
+            CHECK(w.grab().save(shot+QString("/history-selected-%1-%2.png").arg(++frame).arg(height)));
+        CHECK(visible && evidence->textCursor().blockNumber()==2 && !evidence->extraSelections().isEmpty());
+    }
+    CHECK(pick(records,1) && pick(records,0) && tasks->topLevelItemCount()==2000);
+    // A single click must suffice, even if the first-issue link appears
+    // later. Exercise the normal path again, independently of rapid clicks.
+    CHECK(click(btn("runHistoryNextFailure")));
+    auto* events=board->findChild<QWidget*>("eventEvidencePanel");
+    CHECK(events && QTest::qWaitFor([&]{
+        return events->property("eventState")=="legacy" && firstIssue->isVisible();
     },1200));
+    QTest::qWait(80);
+    CHECK(QTest::qWaitFor(rowVisible,1200) && evidence->textCursor().blockNumber()==0 &&
+          evidence->toPlainText()==QString::fromUtf8(log));
+    auto* content=board->findChild<QScrollArea*>("historyContentScroll");
+    CHECK(content && content->verticalScrollBar()->value()>0);
+    auto* outerBar=content->verticalScrollBar();
+    const int previous=outerBar->value();
+    const QPoint up(outerBar->width()/2,outerBar->height()/8);
+    CHECK(ux02_routes::hit(outerBar,up));
+    QTest::mouseClick(outerBar,Qt::LeftButton,{},up);
+    CHECK(QTest::qWaitFor([&]{return outerBar->value()<previous;},1200));
+    const int manual=outerBar->value();
+    w.resize(1320,740);
+    QTest::qWait(120);
+    qInfo()<<"history-manual-scroll"<<previous<<manual<<outerBar->value();
+    CHECK(outerBar->value()==manual && tasks->currentItem()->text(1)=="02101");
+    w.resize(1320,780);
     CHECK(pick(records,1) && pick(records,0) && tasks->topLevelItemCount()==2000);
     CHECK(click(btn("runHistoryMoreTasks")) && tasks->topLevelItemCount()==2001);
     CHECK(pick(tasks,2000) && tasks->currentItem()->text(1)=="02101" &&

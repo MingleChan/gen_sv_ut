@@ -1,6 +1,8 @@
 #pragma once
 
 #include "gui/event_evidence.hpp"
+#include <QApplication>
+#include <QTreeWidget>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -10,6 +12,67 @@
 #include <QVBoxLayout>
 
 namespace svut::desktop {
+// Loading a log or restoring a splitter can push the selected failure out of
+// either enclosing viewport. Follow only an explicit "next failure" request
+// and release it on manual scrolling or a change of selection or focus.
+class HistoryTaskReveal final : public QObject {
+public:
+    HistoryTaskReveal(QTreeWidget* tree, QPushButton* source, QScrollArea* detail, QScrollArea* page)
+        : QObject(tree), tasks(tree), inner(detail), outer(page) {
+        tasks->viewport()->installEventFilter(this);
+        connect(tasks,&QTreeWidget::currentItemChanged,this,[this]{release();});
+        connect(qApp,&QApplication::focusChanged,this,[this,source](QWidget*,QWidget* now){
+            if(now!=tasks && now!=source)release();
+        });
+        QAbstractScrollArea* areas[]={tree,detail,page};
+        for(auto* area:areas){
+            for(auto* bar:{area->horizontalScrollBar(),area->verticalScrollBar()}){
+                connect(bar,&QScrollBar::rangeChanged,this,[this]{schedule();});
+                connect(bar,&QScrollBar::actionTriggered,this,[this]{release();});
+                connect(bar,&QScrollBar::sliderPressed,this,[this]{release();});
+            }
+        }
+    }
+    void reveal(){
+        target=tasks->currentIndex();
+        schedule();
+    }
+protected:
+    bool eventFilter(QObject*,QEvent* event) override {
+        switch(event->type()){
+        case QEvent::Resize: schedule();break;
+        case QEvent::Hide:
+        case QEvent::MouseButtonPress:
+        case QEvent::Wheel: release();break;
+        default: break;
+        }
+        return false;
+    }
+private:
+    QTreeWidget* tasks;
+    QScrollArea *inner,*outer;
+    QPersistentModelIndex target;
+    bool queued=false;
+    void release(){target=QPersistentModelIndex();}
+    void schedule(){
+        if(queued || !target.isValid())return;
+        queued=true;
+        QTimer::singleShot(0,this,[this]{
+            queued=false;
+            if(!target.isValid() || target!=tasks->currentIndex() || !tasks->isVisible())return;
+            auto* row=tasks->currentItem();
+            if(!row)return;
+            tasks->scrollToItem(row,QAbstractItemView::PositionAtCenter);
+            const auto rect=tasks->visualItemRect(row).intersected(tasks->viewport()->rect());
+            if(rect.isEmpty())return;
+            for(auto* scroll:{inner,outer}){
+                const auto pt=tasks->viewport()->mapTo(scroll->widget(),rect.center());
+                scroll->ensureVisible(pt.x(),pt.y(),0,rect.height()/2+2);
+            }
+        });
+    }
+};
+
 // A read-only QPlainTextEdit may scroll the last character into view
 // while its one-pixel caret is still at viewport.width(). Also, on short
 // screens the proof pane can itself be clipped by two outer scroll areas.

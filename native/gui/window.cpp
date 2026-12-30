@@ -2389,18 +2389,7 @@ public:
             stageGroup(std::move(intent));
         });
 
-        const auto revealTask=[this,taskScroll]{
-            QTimer::singleShot(0,taskScroll,[this,taskScroll]{
-                if (!tasks->isVisible() || !tasks->currentItem()) return;
-                tasks->scrollToItem(tasks->currentItem(),QAbstractItemView::PositionAtCenter);
-                const auto rect=tasks->visualItemRect(tasks->currentItem()).intersected(tasks->viewport()->rect());
-                if(rect.isEmpty())return;
-                for(auto* scroll:{taskScroll,historyScroll}){
-                    const auto pt=tasks->viewport()->mapTo(scroll->widget(),rect.center());
-                    scroll->ensureVisible(pt.x(),pt.y(),0,rect.height()/2+2);
-                }
-            });
-        };
+        auto* revealTask=new HistoryTaskReveal(tasks,nextFailure,taskScroll,historyScroll);
         connect(nextFailure,&QPushButton::clicked,this,[this,revealTask]{
             const auto* current=entry();
             if (!current || !current->summary.counts.collected) return;
@@ -2423,7 +2412,7 @@ public:
                 auto* row=tasks->topLevelItem(currentIdx);
                 if (row) {
                     tasks->scrollToItem(row,QAbstractItemView::PositionAtCenter);
-                    revealTask();
+                    revealTask->reveal();
                 }
                 if (!failureLines.isEmpty() && jumpToFailureLine(failureLineIndex+1)) {
                     const auto note=QString("已定位未通过（第 1/1 项 · 错误点 %1/%2，第 %3 行）")
@@ -2451,7 +2440,7 @@ public:
             else tasks->setCurrentItem(row);
             tasks->scrollToItem(row,QAbstractItemView::PositionAtCenter);
             tasks->setFocus();
-            revealTask();
+            revealTask->reveal();
             QString note=QString("已定位未通过（第 %1/%2 项").arg(nextOrder+1).arg(failIndices.size());
             if (!failureLines.isEmpty() && jumpToFailureLine(0)) {
                 note+=QString(" · 第 %1 行").arg(failureLines.at(0)+1);
