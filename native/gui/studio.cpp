@@ -250,8 +250,8 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #welcomeTitle { color:%1; font-size:24px; font-weight:750 }
         #overviewOpen, #overviewCreate, #overviewExamples { padding:8px 14px; font-weight:600 }
         #recentProject { text-align:left; font-weight:600 }
-        #overviewCreate, #overviewPrimary { background:%6; color:white; border-color:%6; font-weight:600 }
-        #overviewCreate:hover, #overviewPrimary:hover { background:#1E40AF; border-color:#1E40AF; color:white }
+        #overviewCreate, #overviewPrimary, #on05HistoryFirst:enabled { background:%6; color:white; border-color:%6; font-weight:600 }
+        #overviewCreate:hover, #overviewPrimary:hover, #on05HistoryFirst:enabled:hover { background:#1E40AF; border-color:#1E40AF; color:white }
         #side QPushButton[fileLink="true"] { text-align:left; padding-left:10px; font-size:%9px }
         #side #group { font-size:%9px; padding-left:9px }
         QListWidget::item { padding:7px 8px; margin:1px 0; border-radius:7px }

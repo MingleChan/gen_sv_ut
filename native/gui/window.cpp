@@ -2134,6 +2134,7 @@ public:
         result=new ResultSummary(this->project,sheet);
         stack->addWidget(result);
         firstIssue=button("查看首错与波形","on05HistoryFirst");
+        firstIssue->setProperty("taskPrimary",true);
         firstIssue->setAccessibleName("定位这次失败的首笔异常、字段和原始值");
         firstIssue->setToolTip("只定位当前任务，不运行或修改工程");
         firstIssue->hide();
@@ -3197,10 +3198,17 @@ private:
         eventEvidence->load(eventPath,run,task,digest);
         eventEvidence->setDecodeContext(project,e->trustIdentity,run);
         const auto vcdKey=scopedVcdRelative(e->proof.directory,pair);
-        eventEvidence->setWaveSource(waveContext(project,e->trustIdentity,run,task,
-            historyVcdPath(project,*e,pair),e->proof.fullVcds.value(vcdKey),digest));
-        eventEvidence->setWaveJumpSource(waveJumpContext(project,e->trustIdentity,run,task,e->proof.directory,
-            historyVcdPath(project,*e,pair),e->proof.fullVcds.value(vcdKey),digest,e->proof.waveJumpSources.value(relative)));
+        const auto vcd=historyVcdPath(project,*e,pair);
+        const auto full=e->proof.fullVcds.value(vcdKey);
+        eventEvidence->setWaveSource(waveContext(project,e->trustIdentity,run,task,vcd,full,digest));
+        auto jump=waveJumpContext(project,e->trustIdentity,run,task,e->proof.directory,
+            vcd,full,digest,e->proof.waveJumpSources.value(relative));
+        // The path-copy action below checks the simulator's USDB. D10/D05
+        // carry separate full VCD receipts. Never imply that selecting
+        // history verified today's bytes, or relabel a missing USDB as a
+        // missing VCD when one of those receipts is available.
+        const bool externalVcd=full.isEmpty()&&jump.source&&jump.source->wave.path.ends_with(".vcd");
+        eventEvidence->setWaveJumpSource(std::move(jump));
         auto proof=verifyHistoryEvidence(project,*e,pair,true);
         observedLogStamp=logStamp(observedLogPath);
         if(beforeLog!=observedLogStamp){proof.logPath.clear();proof.bytes.clear();proof.logProblem="原始日志在核对期间已变化。";}
@@ -3213,7 +3221,8 @@ private:
         openLog->setToolTip(haveLog?proof.logPath.toHtmlEscaped():proof.logProblem.toHtmlEscaped());
         wave->setEnabled(haveWave);
         wave->setToolTip(haveWave?("复制已核对的波形路径："+proof.wavePath).toHtmlEscaped():
-                                             proof.waveProblem.toHtmlEscaped());
+            (!vcd.isEmpty()||externalVcd?QString("无可复制的已核验 USDB 路径。请在首错中查看或跳转 VCD。"):
+                                         proof.waveProblem.toHtmlEscaped()));
         if (haveLog) {
             const auto text=QString::fromUtf8(proof.bytes).replace("\r\n","\n").replace('\r','\n');
             evidence->setPlainText(text);
@@ -3264,10 +3273,12 @@ private:
                                QString("原始日志缺失或已变化"):proof.logProblem.contains("文本预览受限")?
                                QString("原日志文本预览受限"):QString("原日志未采集");
         const auto waveText=haveWave?QString("波形已核对"):proof.waveProblem.contains("已经变化")?
-                                QString("波形已变化"):QString("波形未采集");
+            QString("USDB 波形已变化"):!vcd.isEmpty()?QString("VCD 在打开微波形时核验"):
+            externalVcd?QString("VCD 在跳转外部查看器时核验"):
+            !full.isEmpty()?QString("VCD 原件缺失或路径已变化"):QString("波形未采集");
         evidenceNote->setText(QStringList{logText,waveText}.join("  ·  "));
         evidenceNote->setToolTip(QStringList{haveLog?logText:proof.logProblem,
-                                            haveWave?waveText:proof.waveProblem}.join("  ·  ").toHtmlEscaped());
+                                            haveWave||!vcd.isEmpty()||externalVcd||!full.isEmpty()?waveText:proof.waveProblem}.join("  ·  ").toHtmlEscaped());
     }
     void renderComparison() {
         comparisonPending=false;
