@@ -1,6 +1,7 @@
 #include "gui/external_audit_dialog.hpp"
 #include "sim/external_audit.hpp"
 
+#include <QApplication>
 #include <QComboBox>
 #include <QFileDialog>
 #include <QFutureWatcher>
@@ -16,11 +17,20 @@
 #include <QScreen>
 #include <QTabWidget>
 #include <QTemporaryFile>
+#include <QTimer>
 #include <QtConcurrentRun>
 #include <stdexcept>
 
 namespace svut::desktop {
 namespace {
+// A native file picker or menu can leave the dialog inactive after
+// returning. Only restore the still-frontmost modal, never a sibling.
+void resume(QDialog* owner, QWidget* field) {
+    if (QApplication::activeModalWidget() != owner || QApplication::activePopupWidget()) return;
+    if (!owner->isActiveWindow()) owner->activateWindow();
+    field->setFocus(Qt::OtherFocusReason);
+}
+
 struct Display {
     std::shared_ptr<const audit::ExternalAudit> report;
     QString status, details, preview, error;
@@ -55,6 +65,12 @@ Display inspect(const QString& log, const QString& sidecar, std::stop_token toke
                      first["txn"].toString(), first["cycle"].toString(), first["expected"].toString(),
                      first["actual"].toString());
         }
+        if (result["audit"] == "INVALID")
+            rows << "请核对原始日志与同次运行的旁证，缺失标记时重新采集完整日志。";
+        else if (result["audit"] == "UNVERIFIED" || result["audit"] == "INCOMPLETE")
+            rows << "请检查是否漏检或缺少终态，并重新采集单个用例的完整记录。";
+        else if (result["execution"] == "TIMEOUT")
+            rows << "请检查超时前的最后一次事务及工具退出状态。";
         if (root.contains("backend_scope")) rows << "后端  " + root["backend_scope"].toString();
         if (result.contains("qualification_basis"))
             rows << "资格依据  " + result["qualification_basis"].toString();
@@ -123,6 +139,7 @@ ExternalAuditDialog::ExternalAuditDialog(QWidget* parent) : QDialog(parent) {
             const auto file = QFileDialog::getOpenFileName(this, "选择" + title, input->text(), filter, nullptr,
                                                           QFileDialog::DontResolveSymlinks);
             if (!file.isEmpty()) input->setText(file);
+            resume(this, input);
         });
         connect(input, &QLineEdit::textChanged, this, &ExternalAuditDialog::reset);
         return input;
@@ -156,6 +173,7 @@ ExternalAuditDialog::ExternalAuditDialog(QWidget* parent) : QDialog(parent) {
     auditButton = new QPushButton("开始审计", this);
     auditButton->setObjectName("gp02Run");
     auditButton->setDefault(true);
+    auditButton->setStyleSheet("QPushButton:enabled { background:palette(highlight); color:palette(highlighted-text); font-weight:600; }");
     actions->addWidget(auditButton);
     actions->addStretch();
     format = new QComboBox(this);
@@ -176,6 +194,7 @@ ExternalAuditDialog::ExternalAuditDialog(QWidget* parent) : QDialog(parent) {
     reset();
     resize(QSize(740, 490).boundedTo(screen()->availableGeometry().size() - QSize(24, 48)));
     logPath->setFocus();
+    QTimer::singleShot(0, this, [this] { resume(this, logPath); });
 }
 
 ExternalAuditDialog::~ExternalAuditDialog() { stop.request_stop(); }
@@ -232,12 +251,14 @@ void ExternalAuditDialog::save() {
     const auto& bytes = xml ? snapshot->junit : snapshot->json;
     const auto file = QFileDialog::getSaveFileName(this, "导出到新文件", xml ? "audit.xml" : "audit.json",
         xml ? "JUnit XML (*.xml)" : "JSON (*.json)", nullptr, QFileDialog::DontConfirmOverwrite);
+    resume(this, exportButton);
     if (file.isEmpty() || report != snapshot) return;
     // A fresh destination is mandatory, including for symlinks and aliases
     // of the source, sidecar or a live project file. Never truncate a target.
     const auto info = QFileInfo(file);
     if (info.exists() || info.isSymLink()) {
         QMessageBox::warning(this, "取消覆盖", "目标已存在，不能覆盖。请重新导出到新文件。", QMessageBox::Cancel);
+        resume(this, exportButton);
         message->setText("已取消覆盖，目标文件保持不变。");
         return;
     }
