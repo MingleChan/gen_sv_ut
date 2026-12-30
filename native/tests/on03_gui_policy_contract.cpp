@@ -3,6 +3,7 @@
 // stock Make/native regression and controlled transport exercise the
 // product; no commercial tool or site authorization is impersonated.
 #include "ux03_visible_paths.hpp"
+#include "ux04_keyboard_driver.hpp"
 #include "ux03_acceptance_fixture.hpp"
 #include "sim/regression_policy.hpp"
 #include <QtTest>
@@ -32,6 +33,7 @@ void choose(QComboBox* combo,const QString& key,bool byData){
     const auto model=combo->model()->index(index,combo->modelColumn(),combo->rootModelIndex());CHECK(model.isValid());
     view->scrollTo(model);QTest::qWait(QApplication::doubleClickInterval()+40);
     const auto center=view->visualRect(model).center();CHECK(view->indexAt(center)==model&&ux02_routes::hit(view->viewport(),center));
+    QTest::mouseMove(view->viewport(),center);
     QTest::mouseClick(view->viewport(),Qt::LeftButton,{},center);
     CHECK(QTest::qWaitFor([&]{return !view->isVisible()&&combo->currentIndex()==index;},2000));
 }
@@ -244,21 +246,9 @@ void policyShortcut(Window& w,QWidget* page){
     click(find<QPushButton>(*page,"backendQuickToggle"));
     auto* quick=find<QWidget>(*page,"backendQuickPanel");
     CHECK(quick->isVisible());
-    QTimer inspect;inspect.setInterval(25);
-    QObject::connect(&inspect,&QTimer::timeout,&w,[&]{
-        auto* dlg=w.findChild<QDialog*>("commandPalette");if(!dlg||!dlg->isVisible())return;
-        inspect.stop();
-        auto* field=find<QLineEdit>(*dlg,"commandPaletteInput");
-        auto* results=find<QListWidget>(*dlg,"commandPaletteList");
-        input(field,"回归策略");
-        CHECK(results->isVisible()&&results->currentRow()==0);
-        auto* selected=results->currentItem();
-        CHECK(selected->data(Qt::UserRole+1).toString()=="run.policy"&&selected->data(Qt::UserRole+2).toBool());
-        QTest::keyClick(field,Qt::Key_Return);
-    });
-    inspect.start();CHECK(ux02_routes::key(w,Qt::Key_K));
+    ux04_keys::palette(w,"回归策略","run.policy");
     auto* choice=find<QComboBox>(*page,"regressionPolicy");
-    CHECK(QTest::qWaitFor([&]{return !inspect.isActive()&&!quick->isVisible()&&choice->hasFocus()&&
+    CHECK(QTest::qWaitFor([&]{return !quick->isVisible()&&choice->hasFocus()&&
         ux02_routes::hit(choice,choice->rect().center());},3000));
     CHECK(choice->currentData().toString()=="strict"&&!w.loading());
 }
@@ -280,6 +270,10 @@ RunHistoryEntry actualRun(Window& w,Fixture& f,const QString& name,const QString
         CHECK(policyChoice->currentData().toString()=="strict"&&summary->text().contains("本次策略：严格"));
         choose(policyChoice,"allow-smoke",true);
         policyShortcut(w,p);
+        CHECK(ux03_routes::runMode(p,"comp")&&ux02_routes::action(w,-1,"regressionPolicyRouteAction"));
+        CHECK(QTest::qWaitFor([&]{return policyChoice->hasFocus()&&ux02_routes::hit(policyChoice,policyChoice->rect().center());},2000));
+        CHECK(policyChoice->currentData().toString()=="strict"&&!w.loading());
+        log("actual-regression-navigation",{{"mode-reset",true},{"quick-reset",true},{"palette",true},{"menu",true}});
         CHECK(f.launches().size()==before&&readRunHistory(f.project).entries.size()==beforeRows);
         log("actual-policy-task-visibility",{{"single-hidden",true},{"compile-hidden",true},{"zero-launch",true}});
     }
@@ -343,7 +337,7 @@ RunHistoryEntry actualRun(Window& w,Fixture& f,const QString& name,const QString
         CHECK(finished->text().contains(caption+" "+QString::number(bins[key])));
     const auto text=find<QLabel>(*page,"runStatus")->text();CHECK(!text.isEmpty()&&!text.contains("正式通过全部"));
     log("actual-gui-regression",{{"id",name},{"run",sum.request.runId},{"policy",policy},{"aggregate-accepted",accepted},{"exit",entry.exitCode},
-        {"buckets",jsonCounts(bins)},{"status",text},{"one-history-record",true},{"exact-child-launches",seeds.size()},{"next-strict",true},{"formal",false}});
+        {"buckets",jsonCounts(bins)},{"transactions",sum.request.transactions},{"status",text},{"one-history-record",true},{"exact-child-launches",seeds.size()},{"next-strict",true},{"formal",false}});
     capture(&w,"ON03-result-"+name);
     const auto dir=f.project+"/sim/log/"+entry.proof.directory;
     rawDirectory(f,dir,seeds,name,false);
@@ -365,7 +359,7 @@ void cliParity(const Fixture& f,const QString& name,const QStringList& seeds,con
     realCommand(f.cli,{"uvs","report",dir},f.project+"/sim",0,env);
     rawDirectory(f,dir,seeds,"cli-"+name,true);
     policyReceipt(dir,"cli-"+name,id,policy,code==0,counts(f,seeds));
-    log("actual-cli-parity",{{"id",name},{"policy",policy},{"exit",code},{"buckets",jsonCounts(counts(f,seeds))},{"same-seeds",true},{"formal",false}});
+    log("actual-cli-parity",{{"id",name},{"run",id},{"policy",policy},{"exit",code},{"buckets",jsonCounts(counts(f,seeds))},{"same-seeds",true},{"formal",false}});
 }
 void draftIsolation(Window& w,Fixture& f){
     // Genuine designer-side staged stimulus, not programmatic IR changes.

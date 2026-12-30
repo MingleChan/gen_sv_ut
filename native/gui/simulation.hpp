@@ -27,6 +27,7 @@ QWidget* createRunPage(QWidget* owner,const QString& root,std::shared_ptr<RunRec
 QString showDraftTrial(QWidget* owner,const QString& root,const QJsonObject& document,
                        const RunRecord* previous);
 void refreshRunPage(QWidget* page,const RunSnapshot& snapshot);
+void setRunQuickMode(QWidget* page,bool quick);
 void setRunResponsive(QWidget* page,bool compact);
 void selectRunFailures(QWidget* page,bool failedOnly);
 void dispatchRunPage(QWidget* page,const QStringList& names,bool regression,bool launch=true);

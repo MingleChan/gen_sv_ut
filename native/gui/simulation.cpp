@@ -287,6 +287,7 @@ public:
     explicit Session(QWidget* parent) : QWidget(parent) {}
     mutable bool strict=false;
     bool inFlight=false;
+    bool quickMode=false;
     bool finalizing=false;
     std::shared_ptr<RunRecord> record;
     std::function<void()> runNext;
@@ -336,7 +337,7 @@ public:
     QElapsedTimer executionClock;
     qint64 executionDuration=-1;
     bool canLeave() const {
-        return !checking && process.state()==QProcess::NotRunning && !stopping && !inFlight;
+        return !quickMode && !checking && process.state()==QProcess::NotRunning && !stopping && !inFlight;
     }
     QProcess process;
     QObject* checking=nullptr;
@@ -1342,9 +1343,12 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         // Avoid a second source of transaction-count truth: the two cards
         // edit exactly the same canonical field.
         auto localCount=new QLineEdit(count->text());
+        localCount->setObjectName("regressionCount");
+        localCount->setAccessibleName("回归事务数");
         localCount->setPlaceholderText(count->placeholderText());
         auto localCountTitle=new QLabel("事务数");
         localCountTitle->setObjectName("runField");
+        localCountTitle->setBuddy(localCount);
         regFields->addWidget(localCountTitle,3,2);
         regFields->addWidget(localCount,3,3);
         regressionPolicyLabel=new QLabel("判定要求");
@@ -1529,7 +1533,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         if(launchButtons->more)launchButtons->more->setEnabled(idle);
     };
     const auto updateExecution=[=,&dialog,&last] {
-        if (!strict) return;
+        if (!strict || dialog.quickMode) return;
         const bool active=dialog.inFlight;
         const bool recorded=!dialog.requestTarget.isEmpty() || !last.command.isEmpty();
         const auto selected=recorded?dialog.requestTarget:target->currentText();
@@ -1546,8 +1550,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         if(selected=="regress"){
             const auto policy=recorded&&last.ledger.active()?last.ledger.summary().request.regressionPolicy:
                 sim::parse_regression_policy(regressionPolicy->currentData().toString().toStdString());
-            summary<< (policy==sim::RegressionPolicy::AllowSmoke?
-                QString("本次策略：允许冒烟（非正式）"):QString("本次策略：严格"));
+            const auto prefix=recorded&&!active?QString("上次策略："):QString("本次策略：");
+            summary<<prefix+(policy==sim::RegressionPolicy::AllowSmoke?
+                QString("允许冒烟（非正式）"):QString("严格"));
         }
         if (single) {
             const auto name=recorded?last.testcase:tc->currentText().simplified();
@@ -1672,6 +1677,16 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         auto inspectResults=std::make_shared<bool>(false);
         auto stagedSettings=std::make_shared<bool>(false);
         dialog.updatePrimary=[=,&dialog,&last]{
+            // Compact layouts put the formal launch button in the shared
+            // header. Hiding only the form would leave a second launch path.
+            state->setVisible(!dialog.quickMode);
+            if(dialog.quickMode){
+                regressionPolicy->setCurrentIndex(0);
+                start->hide();
+                start->setEnabled(false);
+                trialButton->hide();
+                return;
+            }
             const bool busy=dialog.inFlight, guarded=isPending();
             if (busy) *inspectResults=false;
             const bool guardVisible=guarded && !*stagedSettings && !busy;
@@ -1779,7 +1794,10 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     QObject::connect(ack,&QCheckBox::toggled,output,&Diagnostics::allowReplay);
     if (strict) {
         const auto resetAck=[=]{ if (ack->isChecked()) ack->setChecked(false); updateRecipe();updateStart();updateExecution(); };
-        for (auto combo:{target,mode,tc}) QObject::connect(combo,&QComboBox::currentTextChanged,&dialog,resetAck);
+        for (auto combo:{target,mode,tc,regressionPolicy}) QObject::connect(combo,&QComboBox::currentTextChanged,&dialog,resetAck);
+        QObject::connect(target,&QComboBox::currentTextChanged,&dialog,[=](const QString& choice){
+            if(choice!="regress")regressionPolicy->setCurrentIndex(0);
+        });
         for (auto field:{seed,count,cases,seeds,rawJobs}) QObject::connect(field,&QLineEdit::textChanged,&dialog,resetAck);
         for (auto field:{wave,cov}) QObject::connect(field,&QCheckBox::toggled,&dialog,resetAck);
     }
@@ -3199,6 +3217,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         const bool changed=gateKey(current)!=gateKey(dialog.view);
         if (changed) {
             dialog.view=current;
+            regressionPolicy->setCurrentIndex(0);
             // The list is presentation only. Confirm registration against disk at start.
             const auto next=configuredCases(current.document);
             if (next!=availableCases) {
@@ -3252,6 +3271,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     dialog.dispatch=[=,&dialog](const QStringList& names,bool regression,bool launchNow) {
         if (!dialog.canLeave() || names.empty() || (!regression && names.size()!=1)) return;
         resetRetry();
+        regressionPolicy->setCurrentIndex(0);
         if (snapshot) dialog.refresh(snapshot());
         if (regression) {
             target->setCurrentText("regress");
@@ -3399,6 +3419,12 @@ QWidget* createRunPage(QWidget* owner,const QString& root,std::shared_ptr<RunRec
 
 void refreshRunPage(QWidget* page,const RunSnapshot& snapshot) {
     if (auto p=dynamic_cast<Session*>(page)) p->refresh(snapshot);
+}
+void setRunQuickMode(QWidget* page,bool quick){
+    if(auto* p=dynamic_cast<Session*>(page)){
+        p->quickMode=quick;
+        if(p->updatePrimary)p->updatePrimary();
+    }
 }
 void setRunResponsive(QWidget* page,bool compact){
     if(auto* p=dynamic_cast<Session*>(page)){

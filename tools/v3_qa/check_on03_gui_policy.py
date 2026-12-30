@@ -45,6 +45,7 @@ def main():
     assert len({x["run"] for x in runs})==5
     for row in runs:
         policy,accepted,bins=expected[row["id"]]
+        assert row["transactions"]=="137"
         assert row["policy"]==policy and row["buckets"]==bins and row["aggregate-accepted"] is accepted
         assert (row["exit"]==0) is accepted and row["one-history-record"] and row["next-strict"] and not row["formal"]
         assert row["exact-child-launches"]==sum(bins.values())
@@ -56,6 +57,8 @@ def main():
     assert all(x["run"] in {r["run"] for r in runs} and "原始种子 "+x["seed"] in x["actual-label"] and "历史原判："+x["original"] in x["actual-label"] and "当前核验："+x["current"] in x["actual-label"] for x in selected)
     assert all("资格 LIMITED" in x["actual-label"] for x in selected if x["current"]=="SMOKE_PASS")
     assert len(groups["actual-policy-task-visibility"])==1 and all(groups["actual-policy-task-visibility"][0][k] for k in ("single-hidden","compile-hidden","zero-launch"))
+    assert groups["actual-regression-navigation"]==[{"phase":"actual-regression-navigation","mode-reset":True,
+        "quick-reset":True,"palette":True,"menu":True}]
     active=groups["actual-frozen-active-policy"];assert len(active)==5 and {x["id"] for x in active}==set(expected)
     assert all(x["next-strict"] and x["selector-hidden"] and ("本次策略：严格" if expected[x["id"]][0]=="strict" else "本次策略：允许冒烟（非正式）") in x["active"] for x in active)
     tamper=groups["actual-smoke-history-tamper-restore"];assert len(tamper)==1 and all(tamper[0][k] for k in ("old-current-proof-revoked","same-raw-restored","original-record-preserved","zero-launch"))
@@ -68,6 +71,14 @@ def main():
     physical=groups["real-input-physical"];assert len(physical)==2 and {x["seed"] for x in physical}=={"0009","0010"}
     controlled=groups["controlled-input-negative"];assert len(controlled)==4 and {x["seed"] for x in controlled}=={"0011","0012","0013","0014"} and all(x["not-physical"] for x in controlled)
     receipts=groups["actual-raw-sha256"];assert len(receipts)==len({x["id"] for x in receipts})
+    retained={r["id"] for r in receipts}
+    for row in runs+cli:
+        name=("" if row in runs else "cli-")+row["id"]+"-policy.json"
+        assert name in retained
+        data=json.loads((a.evidence/name).read_text())
+        assert data["schema"]=="svut.regression.policy.v1" and data["run_id"]==row["run"]
+        assert data["policy"]==row["policy"] and data["accepted"] is (row["exit"]==0)
+        assert data["counts"]==dict(row["buckets"],TOTAL=sum(row["buckets"].values()))
     source={}
     for row in physical:
         seed=row["seed"];report=json.loads((a.evidence/f"physical-{seed}.json").read_text())
@@ -98,6 +109,7 @@ def main():
     trace=(a.evidence/"actual-adapter-launches.log").read_text().splitlines()
     sim=[x.split("\t") for x in trace if x.startswith("sim\t")];assert len(sim)==24 and all(len(x)==6 and x[1]=="tc_sanity" for x in sim)
     assert all(row[3] in ("strict","allow-smoke") and row[4]=="0" for row in sim[:-1])
+    assert sim[-1][2:5]==["0009","strict","0"] and sim[-1][5]!=sim[0][5]
     assert len(groups["actual-draft-isolation"])==1 and all(groups["actual-draft-isolation"][0][k] for k in ("one-copy-execution","official-bytes-and-history-preserved","copy-cleaned","no-formal-history"))
     missing=groups["actual-no-commercial-backend"];assert len(missing)==1 and missing[0]["zero-controlled-adapter-launch"] and missing[0]["zero-accepted-history"]
     assert missing[0]["not-started-hud"] and missing[0]["visible-reason-source"] in ("visible-diagnostics-cell","visible-explicit-label") and re.search(r"\buvs\b",missing[0]["actual-reason"],re.I)

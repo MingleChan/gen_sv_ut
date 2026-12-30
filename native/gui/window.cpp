@@ -1494,6 +1494,16 @@ Window::Window() {
         invokeAction("run.open");
         if(runPage)if(auto* b=runPage->findChild<QPushButton*>("backendQuickToggle");b&&b->isEnabled()&&!b->isChecked())b->click();
     });
+    addTaskAction(nullptr,"run.policy","选择回归判定要求","regressionPolicyRouteAction",[this]{
+        if(!invokeAction("run.open")||currentPage()!=Regression||!runPage||!runPage->isVisibleTo(this))return;
+        if(auto* quick=runPage->findChild<QPushButton*>("backendQuickToggle");quick&&quick->isChecked())quick->click();
+        if(auto* batch=runPage->findChild<QPushButton*>("launchBatch");batch&&batch->isEnabled()&&!batch->isChecked())batch->click();
+        auto* policy=runPage->findChild<QComboBox*>("regressionPolicy");
+        if(!policy||!policy->isVisible()||!policy->isEnabled())return;
+        policy->setFocus(Qt::ShortcutFocusReason);
+        for(auto* p=policy->parentWidget();p&&p!=runPage;p=p->parentWidget())
+            if(auto* scroll=qobject_cast<QScrollArea*>(p))scroll->ensureWidgetVisible(policy);
+    });
     bindAction("run.source",nav,[this]{
         invokeAction("run.open");
         if(runPage)if(auto* b=runPage->findChild<QPushButton*>("draftTrial");b&&b->isEnabled()){
@@ -3570,6 +3580,7 @@ void Window::showRunSurface(int page) {
                 }
                 stack->insertWidget(1,quick,1);quick->hide();
                 connect(quickToggle,&QPushButton::toggled,runPage,[this,quickToggle,quick,normal,visibleNormal](bool open){
+                    setRunQuickMode(runPage,open);
                     if(open){
                         visibleNormal->clear();
                         for(const auto& w:normal)if(w&&!w->isHidden()){visibleNormal->append(w);w->hide();}
@@ -3653,6 +3664,7 @@ void Window::dispatchRun(const QStringList& registeredNames,bool regression,bool
     if(currentPage()!=Regression)return;
     if(!runPage||runRoot!=root||!runPage->isVisibleTo(this))showRunSurface(Regression);
     if(!runPage||runRoot!=root||!runPage->isVisibleTo(this))return;
+    if(auto* quick=runPage->findChild<QPushButton*>("backendQuickToggle");quick&&quick->isChecked())quick->click();
     dispatchRunPage(runPage,registeredNames,regression,launch);
     // A keyboard-activated historical row or case action just hid the old
     // focused control. Keep focus on the actual current run surface; this
