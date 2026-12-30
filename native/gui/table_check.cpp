@@ -1,4 +1,5 @@
 #include "gui/table_check.hpp"
+#include "gui/table_receipt.hpp"
 #include "gui/icarus_tools.hpp"
 #include "gui/trust_hud.hpp"
 #include "sim/table_check.hpp"
@@ -26,21 +27,6 @@ std::string openIr(const std::filesystem::path& path) {
     return *raw;
 }
 
-// Audit samples are raw hex, including X/Z. Small signed values are easier
-// to compare in the same decimal notation used to enter their expectations.
-QString displaySample(const Json& issue,const char* key,const Layout& spec) {
-    const auto hex=str(issue.at(key).get<std::string>());
-    for(const auto& c:spec.columns) if(c.name==issue.at("field").get<std::string>() && c.bits<64){
-        bool ok=false;
-        auto n=hex.toULongLong(&ok,16);
-        if(!ok) break;
-        if(c.is_signed && (n & (1ULL<<(c.bits-1))))
-            return "-"+QString::number((1ULL<<c.bits)-n);
-        return QString::number(n);
-    }
-    return hex=="-" ? hex : "0x"+hex;
-}
-
 class Editor final : public QDialog {
     const QString root;
     const std::filesystem::path path;
@@ -56,6 +42,8 @@ class Editor final : public QDialog {
     IcarusToolsPane* tools=nullptr;
     QProcess process{this};
     QTemporaryDir scratch;
+    const TableRecorded onRecorded;
+    std::unique_ptr<TableRecording> recording;
     QFileSystemWatcher sources;
     QTimer watchDebounce;
     QStringList watchedFiles,watchedDirs;
@@ -265,10 +253,12 @@ class Editor final : public QDialog {
             const auto bytes=snapshot.toUtf8();
             if(!f.open(QIODevice::WriteOnly)||f.write(bytes)!=bytes.size()||!f.commit())
                 throw std::runtime_error("无法写入临时表格");
+            recording=std::make_unique<TableRecording>(root,irRaw,bytes);
             probing=false;setRunning(true);
             showStatus("正在编译并检查当前表格…");
             process.setProcessEnvironment(studioRunEnvironment());
-            process.start(cliPath(),QStringList{"backend","quick",root,"--profile","table","--table",file}+tools->arguments());
+            process.start(cliPath(),QStringList{"backend","quick",root,"--profile","table","--table",file,
+                                                 "--evidence",recording->evidencePath()}+tools->arguments());
         } catch(const std::exception& e) {revoke(QString::fromUtf8(e.what()));}
     }
     void finish(int code,QProcess::ExitStatus exit) {
@@ -276,12 +266,12 @@ class Editor final : public QDialog {
         const auto data=process.readAllStandardOutput();
         const auto error=process.readAllStandardError();
         setRunning(false);
-        if(!currentInputs())return;
         try {
-            if(exit!=QProcess::NormalExit||data.isEmpty())
-                throw std::runtime_error(("轻跑进程异常，未取得结果。"+QString::fromUtf8(error)).toStdString());
-            const auto r=ir::parse(data.toStdString(),"table run");
             if(wasProbe){
+                if(!currentInputs())return;
+                if(exit!=QProcess::NormalExit||data.isEmpty())
+                    throw std::runtime_error(("工具核对异常 · "+QString::fromUtf8(error)).toStdString());
+                const auto r=ir::parse(data.toStdString(),"table probe");
                 const bool valid=r.at("schema")=="svut.backend.probe.v1"&&r.at("execution")=="NOT_STARTED"&&
                     r.at("formal_signoff")==false;
                 const bool ready=valid&&code==0&&r.at("ready")==true&&r.at("backend").at("qualification")=="LIMITED";
@@ -290,56 +280,33 @@ class Editor final : public QDialog {
                     "工具未就绪，尚未启动 DUT · "+(valid?str(r.at("reason").get<std::string>()):QString("核对证据异常")));
                 return;
             }
-            if(r.at("schema")!="svut.backend.quick.v1"||r.at("profile")!="table")
-                throw std::runtime_error("不是本次表格轻跑结果");
-            const auto& j=r.at("judgment");
-            if(j.at("execution")=="NOT_STARTED"&&!r.at("backend").value("verified_executable",false)){
-                repairTools=true;
-                revoke("开源工具未就绪 · 尚未启动 DUT；选择当前工具路径并重新核对。\n"+
-                    str(r.value("error",j.value("reason",std::string{}))));
+            // The immutable input belongs to this launch, even if the
+            // watcher revoked the editable preview while the CLI was busy.
+            auto run=std::move(recording);
+            if(!run)throw std::runtime_error("本次表格输入快照丢失");
+            const auto receipt=run->finish(data,exit==QProcess::NormalExit?code:-1);
+            if(onRecorded)onRecorded(receipt.id);
+            if(!currentInputs())return;
+            if(!receipt.verified()){
+                revoke(receipt.problem+(error.isEmpty()?QString{}:"\n"+QString::fromUtf8(error)));
                 return;
             }
-            if(r.contains("error"))throw std::runtime_error(r.at("error").get<std::string>());
-            if(r.at("table").at("sha256")!=snapshotSha||r.at("table").at("binding")!=spec.binding||
-               r.at("table").at("required_per_field")!=snapshotRequired||
-               r.at("table").at("masks")!=Json(snapshotMasks)||
-               r.at("project").at("ir_sha256")!=irSha||
-               r.at("project").at("id")!=doc.at("project_id")||
-               r.at("log_sha256")!=sha256(r.at("log").get<std::string>())||
-               j.at("formal_pass")!=false||j.at("qualification")!="LIMITED"||
-               (code==0)!=j.at("smoke_pass").get<bool>())
-                throw std::runtime_error("结果与本次表格、工程或验证资格不匹配");
-            const auto& audit=r.at("audit");
-            int required=0,checked=0,missed=0,diff=0,unknown=0;
-            auto expected=snapshotMasks;
-            bool inventory=true;
-            for(const auto& field:audit.at("obligations")) {
-                const auto it=expected.find(field.at("field").get<std::string>());
-                if(it==expected.end()||field.at("required")!=snapshotRequired||field.at("mask")!=it->second||
-                   field.at("channel")!="quick"||field.at("beat")!=0||field.at("unreached")!=0||field.at("waived")!=0)
-                    inventory=false;
-                else expected.erase(it);
-                required+=field.at("required").get<int>();checked+=field.at("checked").get<int>();
-                missed+=field.at("missed").get<int>();diff+=field.at("diff").get<int>();unknown+=field.at("unknown").get<int>();
+            if(receipt.execution=="NOT_STARTED"&&!receipt.result.at("backend").value("verified_executable",false)){
+                repairTools=true;
+                revoke("开源工具未就绪 · 尚未启动 DUT；选择当前工具路径并重新核对。\n"+receipt.summary);
+                return;
             }
-            if(code==0&&(!snapshotRequired||!required||required!=checked||missed||diff||unknown||
-                         !inventory||!expected.empty()||audit.at("verdict")!="COMPLETE"||r.at("actual_level")!="L1"||
-                         audit.value("backend_scope",std::string{})!="L1_LIGHTWEIGHT"||
-                         !r.at("backend").value("verified_executable",false)||
-                         j.at("execution")!="SUCCESS"||j.at("audit")!="COMPLETE"||j.at("status")!="SMOKE_PASS"||
-                         j.at("staleness").at("state")!="CURRENT"||!j.at("staleness").at("reasons").empty()))
-                throw std::runtime_error("未完成有效检查");
-            auto text=QString("%1 · 应检 %2，已检 %3 · 差异 %4，漏检 %5，未知 %6")
-                .arg(code==0?"表格冒烟通过":"未通过").arg(required).arg(checked).arg(diff).arg(missed).arg(unknown);
-            const auto& issue=audit.at("first_issue");
-            if(!issue.is_null()){
-                text+=QString("\n首错 · 事务 %1 · 拍 %2 · %3 · %4 · 期望 %5，实测 %6")
-                    .arg(str(issue.at("txn")),str(issue.at("cycle")),str(issue.at("field")),
-                         str(issue.at("kind")),displaySample(issue,"expected",spec),displaySample(issue,"actual",spec));
+            auto text=receipt.summary;
+            if(!receipt.firstIssue.isEmpty()){
+                text+="\n"+receipt.firstIssue;
+                const auto& issue=receipt.result.at("audit").at("first_issue");
                 bool ok=false;
-                int input=str(issue.at("cycle")).toInt(&ok)-delay->value();
-                if(ok && input>=0 && input+1<grid->rowCount()) grid->selectRow(input+1);
-            } else if(code!=0) text+=" · "+str(j.at("reason"));
+                const int input=str(issue.at("cycle")).toInt(&ok)-delay->value();
+                if(ok && input>=0 && input+1<grid->rowCount())grid->selectRow(input+1);
+            }
+            if(!receipt.uncheckedFields.isEmpty())
+                text+="\n未检查完整 · "+receipt.uncheckedFields.join("、");
+            if(!receipt.current())text+="\n仅原始记录 · "+receipt.staleReasons.join("、");
             showStatus(text);
         } catch(const std::exception& e){revoke("未核验 · "+QString::fromUtf8(e.what()));}
     }
@@ -350,9 +317,10 @@ class Editor final : public QDialog {
         QDialog::reject();
     }
 public:
-    Editor(QWidget* parent,const QString& project)
+    Editor(QWidget* parent,const QString& project,TableRecorded callback)
         :QDialog(parent),root(project),path(sv::path_from_utf8(project.toStdString())),
-         irRaw(openIr(path)),irSha(sha256(irRaw)),doc(ir::parse(irRaw,ir::filename)),spec(table_check::layout(doc)) {
+         irRaw(openIr(path)),irSha(sha256(irRaw)),doc(ir::parse(irRaw,ir::filename)),spec(table_check::layout(doc)),
+         onRecorded(std::move(callback)) {
         ProjectTree tree(path);
         const auto raw=tree.bytes(ir::filename);
         if(!raw||sha256(*raw)!=irSha)throw std::runtime_error("工程已改变，请重新打开输入与期望");
@@ -465,16 +433,16 @@ public:
             connect(edit,&QLineEdit::textChanged,this,[this]{if(repairTools)revoke("工具路径已变更，请重新核对；不沿用旧结果。");});
         connect(&process,&QProcess::finished,this,&Editor::finish);
         connect(&process,&QProcess::errorOccurred,this,[this](QProcess::ProcessError error){
-            if(error==QProcess::FailedToStart){probing=false;setRunning(false);revoke("找不到同目录的 svut 可执行文件");}
+            if(error==QProcess::FailedToStart){recording.reset();probing=false;setRunning(false);revoke("找不到同目录的 svut 可执行文件");}
         });
         watchSources();
     }
 };
 }
 
-void showTableCheck(QWidget* owner,const QString& project) {
+void showTableCheck(QWidget* owner,const QString& project,TableRecorded callback) {
     try {
-        auto* dialog=new Editor(owner,project);
+        auto* dialog=new Editor(owner,project,std::move(callback));
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->open();
     }
