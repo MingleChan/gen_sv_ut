@@ -49,6 +49,7 @@ class OverviewPane final : public QScrollArea {
     WorkspaceSplit* lower;
     QVBoxLayout *homeLayout=nullptr,*bannerCaptions=nullptr;
     bool wasLoaded=true;
+    QString currentProject;
     QFrame* banner;
     QLabel *leadTitle,*leadDetail,*bannerMark;
     QPushButton *primary,*openHistory,*secondary,*backToStart;
@@ -62,7 +63,7 @@ class OverviewPane final : public QScrollArea {
     }
 public:
     struct Data {
-        QString state,title,note,action,secondaryAction,projectFile,projectWarning,risk;
+        QString state,title,note,action,secondaryAction,projectFile,projectWarning,risk,root;
         std::array<QString,4> counts,countDetails,states,badges;
         std::array<QString,4> project;
         bool loaded=false,failed=false,history=false,primaryEnabled=true,startEnabled=true;
@@ -255,6 +256,10 @@ public:
     void setExampleMode(bool on){
         if(exampleBusy&&!on)return;
         exampleMode=on;
+        empty->setVisible(!wasLoaded||on);
+        body->setVisible(wasLoaded&&!on);
+        backToStart->setText(wasLoaded?"← 返回当前工程":"← 返回起步选择");
+        verticalScrollBar()->setValue(0);
         startCard->setVisible(!on);
         exampleFlow->setVisible(on);
         setProperty("exampleMode",on);
@@ -286,7 +291,8 @@ public:
         lower->configure("overview/cards",narrow?Qt::Vertical:Qt::Horizontal,narrow,narrow?5400:6500);
     }
     void updateSession(const Data& d) {
-        if(d.loaded&&exampleMode)setExampleMode(false);
+        if(d.root!=currentProject&&exampleMode)setExampleMode(false);
+        currentProject=d.root;
         if(wasLoaded!=d.loaded){
             // This is the same accessible risk label on both forms. It is
             // moved, not cloned into a second status that can disagree.
@@ -294,8 +300,8 @@ public:
             else homeLayout->insertWidget(0,leadDetail);
             wasLoaded=d.loaded;
         }
-        empty->setVisible(!d.loaded);
-        body->setVisible(d.loaded);
+        empty->setVisible(!d.loaded||exampleMode);
+        body->setVisible(d.loaded&&!exampleMode);
         createButton->setEnabled(d.startEnabled);
         openButton->setEnabled(d.startEnabled);
         examplesButton->setEnabled(d.startEnabled);

@@ -76,7 +76,7 @@ void Window::updateOverview() {
     const auto responders=auxiliary["p10_responders"].toObject()["responders"].toArray();
     const auto phases=control["phases"].toArray().size();
     OverviewPane::Data d;
-    d.loaded=!root.isEmpty();
+    d.loaded=!root.isEmpty();d.root=root;
     d.startEnabled=!busy;
     const auto totalPorts=dut["ports"].toArray().size();
     qsizetype inputs=0, outputs=0, inouts=0;

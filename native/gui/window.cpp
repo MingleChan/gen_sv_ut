@@ -1087,7 +1087,10 @@ Window::Window() {
 
     overview=new OverviewPane;
     blueprintPanel=new BlueprintPanel(overview,[this](const QString& path){
-        if(!busy&&root.isEmpty())openProject(path);
+        if(!busy){
+            overview->setExampleMode(false);
+            openProject(path);
+        }
     });
     overview->mountBlueprint(blueprintPanel);
     blueprintPanel->setBusyHandler([this](bool active){
@@ -1096,10 +1099,14 @@ Window::Window() {
         overview->setExampleBusy(active);
         refreshReviewActions();refreshTrustHUD();updateOverview();
     });
-    bindAction("project.examples",overview->examplesButton,[this]{
+    addTaskAction(projectMenu,"project.examples","体验示例…","projectExamplesAction",[this]{
         selectPage(Overview);
-        if(currentPage()==Overview&&root.isEmpty())overview->setExampleMode(true);
-    },true,"工程概览 / 体验示例");
+        if(currentPage()!=Overview)return;
+        blueprintPanel->protectProject(root);
+        overview->setExampleMode(true);
+    });
+    connect(projectMenu,&QMenu::aboutToShow,this,&Window::refreshActionRoutes);
+    connect(overview->examplesButton,&QPushButton::clicked,this,[this]{invokeAction("project.examples");});
     overviewWatcher=new QFileSystemWatcher(this);
     connect(overviewWatcher,&QFileSystemWatcher::fileChanged,this,[this]{invalidateOverviewFacts();});
     connect(overviewWatcher,&QFileSystemWatcher::directoryChanged,this,[this]{invalidateOverviewFacts();});

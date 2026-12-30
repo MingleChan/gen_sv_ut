@@ -88,6 +88,13 @@ BlueprintPanel::BlueprintPanel(QWidget* parent,std::function<void(const QString&
     sync();
 }
 BlueprintPanel::~BlueprintPanel()=default;
+void BlueprintPanel::protectProject(const QString& root) {
+    if(protectedProject==root||isWorking())return;
+    protectedProject=root;
+    // Never reuse the previous project's choice of destination or result.
+    resetSelection();
+    destination->setText(QDir::homePath()+"/svut-blueprint-"+QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss-zzz"));
+}
 void BlueprintPanel::setTools(const QString& cc,const QString& vvp){
     if(!cc.isEmpty())toolsPane->compiler->setText(cc);
     if(!vvp.isEmpty())toolsPane->runtime->setText(vvp);
@@ -143,6 +150,14 @@ void BlueprintPanel::start(const QString& op){
     const auto dir=QDir::cleanPath(QFileInfo(destination->text().trimmed()).absoluteFilePath());
     if(op=="generate"){
         previewVerified=false;toolVerified=false;
+        if(!protectedProject.isEmpty()){
+            const auto active=QFileInfo(protectedProject).canonicalFilePath();
+            const auto parent=QFileInfo(dir).canonicalPath();
+            if(active.isEmpty()||parent.isEmpty()||parent==active||parent.startsWith(active+"/")){
+                phase="error";status->setText("请在当前工程以外选择已有的父目录，示例不会写入当前工程。");
+                sync();return;
+            }
+        }
         if(QFileInfo::exists(dir)){phase="error";status->setText("示例目录必须尚未创建；不会覆盖现有项目。");sync();return;}
         boundDestination=dir;boundId=choice->currentData().toString();boundVariant=variant->currentData().toString();
         changing=true;destination->setText(dir);changing=false;

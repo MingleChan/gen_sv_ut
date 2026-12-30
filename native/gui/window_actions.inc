@@ -74,7 +74,10 @@ QString Window::actionBlockedReason(const QString& id) const {
     if(busy&&id!="run.open")return "当前任务正在运行或读取工程";
     const bool noProjectAllowed=id=="case.scene"||id=="project.examples"||id=="project.import";
     if(root.isEmpty()&&!noProjectAllowed)return "尚未打开适用工程";
-    if(id=="project.examples"&&!root.isEmpty())return "经典示例当前仅从空工作台创建";
+    if(id=="project.examples"&&!root.isEmpty()&&
+       (!history||!history->isClean()||configPanelEditing()||pendingCaseInput()||
+        document.value("gui").toObject().value("draft").toBool()))
+        return "存在未保存或未应用的配置，请先处理草稿再切换示例";
     if(id=="run.source"&&history&&history->isClean()&&!stale&&!configPanelEditing()&&!pendingCaseInput()&&
        !document.value("gui").toObject().value("draft").toBool())return "当前没有可试跑的草稿或磁盘差异";
     if(id=="result.shrink"){
@@ -123,7 +126,6 @@ QString Window::actionNextStep(const QString& id) const {
     if(reason.contains("尚未完成"))return "待相应实施包落实真实 GUI 主路径；不要把 CLI 当成 GUI 已交付。";
     if(reason.contains("正在运行"))return "等待当前操作结束，或在运行区明确停止后重试。";
     if(reason.contains("尚未打开"))return "通过文件菜单或工程概览打开工程，再选择相应对象。";
-    if(reason.contains("空工作台"))return "另开 Studio 空窗口体验经典示例，不关闭当前工程。";
     if(reason.contains("没有可试跑"))return "先配置用例或激励，再从运行页面明确选择草稿试跑。";
     if(reason.contains("源文件"))return "重新读取工程，核实磁盘变更和草稿，再重试。";
     if(reason.contains("仅支持固定延迟"))return "当前握手工程从激励场景和握手黄金模型配置检查。";
