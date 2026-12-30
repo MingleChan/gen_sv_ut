@@ -1,0 +1,10 @@
+test_complete (__main__.Check.test_complete) ... ok
+test_mapped_regression_must_fail (__main__.Check.test_mapped_regression_must_fail) ... ok
+test_mismatched_junit (__main__.Check.test_mismatched_junit) ... ok
+test_missing_case (__main__.Check.test_missing_case) ... ok
+test_other_cli (__main__.Check.test_other_cli) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.170s
+
+OK

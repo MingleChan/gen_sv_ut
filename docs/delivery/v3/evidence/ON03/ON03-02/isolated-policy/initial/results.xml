@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="(empty)"
+	tests="2"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname=""
+	time="73"
+	timestamp="2026-12-30T10:31:41"
+	>
+	<testcase name="formal_authority_provider_namespace" classname="formal_authority_provider_namespace" time="41.0704" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>DENIED missing fixed registry site registry is unavailable
+DENIED explicit FULL and environment alternate provider path do not grant site registry is unavailable
+DENIED valid empty registry no grant no exact protected site run authorization
+MATCH controlled file/matching mechanism ONLY; PRODUCT DENIED mapped user namespace
+DENIED actual genuine procfs bind overlay uid_map
+DENIED actual genuine procfs bind overlay ns
+DENIED one changed binding project no exact protected site run authorization
+DENIED one changed binding log no exact protected site run authorization
+DENIED one changed binding run_id no exact protected site run authorization
+DENIED one changed binding testcase no exact protected site run authorization
+DENIED one changed binding seed no exact protected site run authorization
+DENIED one changed binding backend no exact protected site run authorization
+DENIED one changed binding version no exact protected site run authorization
+DENIED one changed binding profile no exact protected site run authoriza...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="regress_policy_mapped_authority" classname="regress_policy_mapped_authority" time="32.0085" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>project-create rc 0
+actual-icarus-smoke rc 0
+actual-stock-comp rc 0
+actual-cache-receipt rc 0
+not-enrolled-regress rc 1
+not-enrolled-report rc 0
+mapped-strict-regress rc 1
+mapped-strict-report rc 0
+mapped-explicit-allow-regress rc 1
+mapped-explicit-allow-report rc 0
+mapped-next-strict-regress rc 1
+mapped-next-strict-report rc 0
+mapped-inherited-env-regress rc 1
+mapped-inherited-env-report rc 0
+mapped-gui-env-allow-regress rc 1
+mapped-gui-env-allow-report rc 0
+Mapped user namespace F3 refused FULL, actual LIMITED smoke preserved; protected positive BLOCKED, no VA02
+</system-out>
+	</testcase>
+</testsuite>
