@@ -124,6 +124,8 @@ QString Window::actionBlockedReason(const QString& id) const {
         if(c.value("run").toString().isEmpty()||c.value("task").toString().isEmpty())return "尚未选择具体的原始运行和任务";
         if(id=="result.export"&&origin!="history")return "尚未在回归历史选定具体任务";
         if(id=="result.first"){
+            if(origin=="history"&&activeResultSummary()&&
+               static_cast<RunHistoryBoard*>(runHistory)->canFocusFirst())return {};
             auto* pane=origin=="history"?runHistory:runPage;
             auto* first=pane?pane->findChild<QPushButton*>("eventTimelineFirst"):nullptr;
             if(!first||!first->isEnabled())return "所选任务没有可用的原始首错事件";

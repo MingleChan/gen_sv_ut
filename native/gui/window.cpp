@@ -674,6 +674,7 @@ public:
     }
 };
 
+static void focusSelectedHistoryFailure(QWidget*);
 Window::Window() {
     setWindowTitle("SVUT Studio  ·  验证工作台[*]");
     new StudioMouseActivation(this);
@@ -1553,14 +1554,13 @@ Window::Window() {
         const auto context=taskWorkspace->selection();
         const bool historical=context.value("origin").toString()=="history";
         if(historical){
-            selectWorkspaceStage(4);
-            if(runHistory)if(auto* tabs=runHistory->findChild<QTabWidget*>("runHistoryTabs"))tabs->setCurrentIndex(0);
+            if(currentPage()!=History)selectWorkspaceStage(4);
         }else invokeAction("run.open");
         const auto current=taskWorkspace->selection();
         if(current.value("run")!=context.value("run")||current.value("task")!=context.value("task"))
             return report("当前首错身份已变化；请重新选定原任务。");
-        auto* panel=historical?runHistory:runPage;
-        if(panel)if(auto* first=panel->findChild<QPushButton*>("eventTimelineFirst");first&&first->isEnabled())first->click();
+        if(historical&&activeResultSummary())return focusSelectedHistoryFailure(runHistory);
+        if(runPage)if(auto* first=runPage->findChild<QPushButton*>("eventTimelineFirst");first&&first->isEnabled())first->click();
     });
     if(auto* toggle=taskWorkspace->findChild<QPushButton*>("hotReverifyToggle");toggle)
         bindAction("result.retest",toggle,[this,toggle]{
@@ -2128,6 +2128,11 @@ public:
         stack->setContentsMargins(0,0,0,0);stack->setSpacing(5);
         result=new ResultSummary(this->project,sheet);
         stack->addWidget(result);
+        firstIssue=button("查看首错与波形","on05HistoryFirst");
+        firstIssue->setAccessibleName("定位这次失败的首笔异常、字段和原始值");
+        firstIssue->setToolTip("只定位当前任务，不运行或修改工程");
+        firstIssue->hide();
+        stack->addWidget(firstIssue,0,Qt::AlignLeft);
         stack->addWidget(split,1);
         stack->addStretch(0);
         historyScroll->setWidget(sheet);layout->addWidget(historyScroll,1);
@@ -2241,6 +2246,7 @@ public:
         exportEvidence->setToolTip("按所选历史任务生成本地证据包；默认脱敏，不自动上传或执行。");
         eBox->addWidget(exportEvidence);
         eventEvidence=new EventEvidencePanel(evidencePanel);
+        eventEvidence->setStateHandler([this]{updateFirstIssue();});
         eBox->addWidget(eventEvidence);
         evidence=terminal("runHistoryEvidence");
         evidence->setMinimumHeight(62);
@@ -2499,6 +2505,32 @@ public:
     }
 
     std::function<void()> summaryChanged;
+    QPushButton* firstIssue=nullptr;
+    bool canFocusFirst() const {
+        if(result->local()||!entry()||!observedLogVerified||selectedPair().first.isEmpty())return false;
+        auto* first=eventEvidence->findChild<QPushButton*>("eventTimelineFirst");
+        return (first&&first->isEnabled())||(!failureLines.isEmpty()&&
+            eventEvidence->property("eventState")=="legacy");
+    }
+    void focusFirst(){
+        if(!canFocusFirst())return;
+        if(logStamp(observedLogPath)!=observedLogStamp||observedContextStamp!=contextStamp()){
+            refreshSelectedOriginal(true);return;
+        }
+        tabs->setCurrentIndex(0);
+        auto* first=eventEvidence->findChild<QPushButton*>("eventTimelineFirst");
+        if(!first||!first->isEnabled()){
+            if(!failureLines.isEmpty())focusOriginalFirstError(failureLines.first(),observedLogDigest);
+            return;
+        }
+        first->click();
+        const auto serial=trustSelection;
+        QTimer::singleShot(0,this,[this,serial]{
+            if(serial!=trustSelection||!canFocusFirst()||!isVisible())return;
+            auto* detail=eventEvidence->findChild<QLabel*>("eventTimelineDetail");
+            if(detail&&!detail->text().isEmpty())exposeTaskControl(detail);
+        });
+    }
     ResultSummary* summaryView() const {return result;}
     const TrustHudEvidence* resultHeader() const {return result->header();}
     void setVersionNotice(const QString& text) {result->setVersionNotice(text);}
@@ -2724,7 +2756,14 @@ private:
     EvidenceBundlePanel* evidenceBundle=nullptr;
     int bundleTab=-1;
     ResultSummary* result=nullptr;
+    void updateFirstIssue(){
+        const bool selected=canFocusFirst();
+        firstIssue->setVisible(selected);
+        firstIssue->setText(selected&&eventEvidence->property("eventState")=="legacy"?
+            "定位原日志首错":"查看首错与波形");
+    }
     void syncResultMode() {
+        updateFirstIssue();
         const bool standalone=result->local();
         split->setVisible(!standalone);
         retry->setVisible(!standalone);exact->setVisible(!standalone);
@@ -2899,6 +2938,18 @@ private:
                 if (RunPair{row->text(0),row->text(1)}==preservePair) {tasks->setCurrentItem(row);break;}
             }
         }
+        // Preserve an explicit choice on refresh. Never infer an identity
+        // from terminal text or load thousands of hidden tasks on entry.
+        if(!result->local()&&e&&!tasks->currentItem()&&e->summary.counts.collected){
+            const auto& list=e->summary.tasks;
+            for(int i=0;i<tasks->topLevelItemCount()&&i<list.size();++i){
+                const auto& task=list.at(i);
+                if(task.judgment&&(list.size()==1||task.state==TaskState::Failed)){
+                    tasks->setCurrentItem(tasks->topLevelItem(i));
+                    break;
+                }
+            }
+        }
         preservePair={};
         {
             QSignalBlocker block(baseline);
@@ -3065,6 +3116,7 @@ private:
         return true;
     }
     void clearEvidence() {
+        firstIssue->hide();
         result->clearTask();
         originalLogRefresh.stop();forceOriginalRefresh=false;
         observedContext.clear();observedContextStamp.clear();
@@ -3141,6 +3193,7 @@ private:
         if(beforeLog!=observedLogStamp){proof.logPath.clear();proof.bytes.clear();proof.logProblem="原始日志在核对期间已变化。";}
         const bool haveLog=!proof.logPath.isEmpty() && proof.logProblem.isEmpty();
         observedLogVerified=haveLog;
+        updateFirstIssue();
         armOriginalWatch();
         const bool haveWave=!proof.wavePath.isEmpty() && proof.waveProblem.isEmpty();
         openLog->setEnabled(haveLog);
@@ -3737,6 +3790,9 @@ void Window::showRunSurface(int page) {
         auto* board=static_cast<RunHistoryBoard*>(runHistory);
         const auto project=root;
         auto* summary=board->summaryView();
+        connect(board->firstIssue,&QPushButton::clicked,this,[this,board]{
+            if(board==runHistory&&currentPage()==History)invokeAction("result.first");
+        });
         summary->tableExecutionBlock=[this,project,board]() -> QString {
             if(root.isEmpty()||root!=project||runRoot!=project||board!=runHistory||currentPage()!=History)
                 return "所选工程或结果已变化，请重新选择原失败。";
@@ -5330,6 +5386,9 @@ void Window::showShortcutsDialog() {
     dialog.exec();
 }
 
+static void focusSelectedHistoryFailure(QWidget* board){
+    static_cast<RunHistoryBoard*>(board)->focusFirst();
+}
 #include "gui/window_actions.inc"
 
 void Window::openCommandPalette() {
