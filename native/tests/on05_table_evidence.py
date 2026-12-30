@@ -61,6 +61,17 @@ def inspect(folder):
     assert golden["rows"] == [dict(in_valid="1", a=str(a), b=str(b), result=str(exp))
                               for a, b, exp in [(1, 2, 3), (4095, 1, 4095), (-4096, -1, -4096), (-3, 2, -1)]]
     original = folder / "sat_add13.original.sv"
+    editor, = by_action("editor-repair")
+    assert editor["save"] == "Ctrl+S" and "已保存" in editor["status"]
+    assert Path(editor["file"]).name == "sat_add13.sv"
+    assert editor["before"] == digest(original) and editor["after"] == digest(folder / "warm/sat_add13.sv")
+    assert editor["before"] != editor["after"]
+    assert {"editor-before.png", "editor-pending.png", "editor-saved.png"}.issubset(
+        {e["file"] for e in by_action("actual-window")})
+    target_line = editor["line"] - 1
+    assert "ON04_SATURATE_(sum)" in original.read_text().splitlines()[target_line]
+    assert "sum > 4095 ? 4095 : sum < -4096 ? -4096 : sum" in (
+        folder / "warm/sat_add13.sv").read_text().splitlines()[target_line]
     event_runs = set()
     facts = []
     for record in records:
@@ -92,7 +103,7 @@ def inspect(folder):
         normal = name in warm_and_samples
         source = root / "sat_add13.sv" if normal else folder / "stalled.sv" if name == "timeout" else original
         actual_rtl, = [s for s in report["compiled_sources"] if s["path"].endswith("/sat_add13.sv")]
-        assert digest(source) == actual_rtl["sha256"]
+        assert digest(source) == actual_rtl["sha256"] and actual_rtl["path"] == editor["file"]
         if name != "parent":
             retest = manifest["retest"]
             assert manifest["parent_id"] == parent["id"]
