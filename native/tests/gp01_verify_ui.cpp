@@ -495,14 +495,21 @@ QMap<QString, QString> manifestCases(const Source& source, const QString& inbox)
 }
 } // namespace
 
+#include "gp01_compact.hpp"
+
 int main(int argc, char** argv) {
     QTemporaryDir temp;
-    ON04_CHECK(temp.isValid() && argc == 6);
+    const bool compact = argc == 4 && QByteArray(argv[1]) == "--compact-receiver";
+    ON04_CHECK(temp.isValid() && (argc == 6 || compact));
     initialize(temp);
     QApplication app(argc, argv);
     app.setApplicationName("svut-studio");
     Evidence evidence(qEnvironmentVariable("SVUT_GP01_EVIDENCE", QDir::current().filePath("gp01-evidence")));
     const auto args = app.arguments();
+    if (compact) {
+        compactReceiver(args[2],args[3],evidence);
+        return 0;
+    }
     Source source(temp.filePath("physical-fixture"), args, evidence);
     Window sender;
     source.run(sender, evidence);
@@ -533,9 +540,12 @@ int main(int argc, char** argv) {
     write(lure, "#!/bin/sh\nprintf 'untrusted package executed\\n' >> \"$GP01_RECEIVER_EXECUTION_MARKER\"\n");
     ON04_CHECK(QFile::setPermissions(lure, QFileDevice::ReadOwner | QFileDevice::ExeOwner));
     const auto invalidManifests = manifestCases(source, inbox);
+    const auto longPath = inbox + QString("/review folder/%1").arg(QString(122,'d')).repeated(2);
+    extract(source.python, inbox + "/full.zip", longPath);
     for(auto it=invalidManifests.cbegin();it!=invalidManifests.cend();++it)
         write(evidence.path("metadata/"+it.key()+".json"),read(it.value()+"/manifest.json"));
     ReadOnlyInputs permissions;
+    permissions.add(longPath);
     for (const auto& folder : packages)
         permissions.add(folder);
     for (const auto& folder : std::as_const(altered))
@@ -563,6 +573,7 @@ int main(int argc, char** argv) {
     ON04_CHECK(!QFileInfo::exists(marker) && receiver.project().isEmpty());
     closeVerifier(verifier);
     receiver.hide();
+    runCompactReceiver(longPath,temp,evidence);
 
     sender.show();
     ON04_CHECK(QTest::qWaitForWindowExposed(&sender));
