@@ -54,7 +54,7 @@ class Editor final : public QDialog {
     QLabel *status=new QLabel(this);
     QPushButton *preview, *save, *run;
     IcarusToolsPane* tools=nullptr;
-    QProcess process;
+    QProcess process{this};
     QTemporaryDir scratch;
     QFileSystemWatcher sources;
     QTimer watchDebounce;

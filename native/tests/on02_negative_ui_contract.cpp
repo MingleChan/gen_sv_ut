@@ -175,7 +175,8 @@ void widthNegative(Window& w,QPointer<QDialog> d,Dialog& a,const Fixture& f,cons
     // cannot stand for the stale source/IR, even when the user does not
     // proactively refresh. A 14-bit sign-extended DUT could still agree on
     // low 13 bits if silently truncated.
-    const QStringList staleReasons={"工程已改变","位宽","接口","源文件","RTL","核对"};
+    const QStringList staleReasons=sourceFirst?QStringList{"sat_add13.sv"}:
+        QStringList{"svut.project.json 已改变"};
     const auto preparedBeforeRequest=a.run->isEnabled();
     actualRequest(a.run);
     const bool staleBlocked=QTest::qWaitFor([&]{const auto text=a.status->text();return !a.run->isEnabled()&&

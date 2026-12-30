@@ -1,3 +1,4 @@
+#include "f2_gui.hpp"
 #include "on01_review_path.hpp"
 #include "gui/window.hpp"
 #include <QtWidgets>
@@ -39,16 +40,9 @@ void save(const QString& name,QWidget* surface){
 void saveJson(const QString& name,const QJsonObject& doc){
     if(!evidence.isEmpty())write(QDir(evidence).filePath(name+".json"),QJsonDocument(doc).toJson(QJsonDocument::Indented));
 }
-template<class T>T* field(QWidget* parent,const char* id){
-    auto* found=parent->findChild<T*>(id);CHECK(found);return found;
-}
-void click(QWidget* control){CHECK(ux02_routes::mouse(control));}
-void text(QLineEdit* input,const QString& value){
-    CHECK(input&&!input->isReadOnly());click(input);
-    QTest::keyClick(input,Qt::Key_A,Qt::ControlModifier);
-    QApplication::clipboard()->setText(value);
-    QTest::keyClick(input,Qt::Key_V,Qt::ControlModifier);CHECK(input->text()==value);
-}
+using f2_gui::field;
+using f2_gui::click;
+using f2_gui::text;
 QString status(QWidget* form){
     QStringList text;
     for(const auto& key:{"newProjectStatus","newProjectImportSummary"})
@@ -213,44 +207,9 @@ QJsonObject checkDisk(const QString& project,const Fixture& source,const QString
     CHECK(QFileInfo::exists(project+"/.ut-state.json"));return ir;
 }
 
-void driveImport(Window& window,const QString& source,const QString& target,const std::function<void(QDialog*)>& operations){
-    window.resize(1360,900);window.show();CHECK(QTest::qWaitForWindowExposed(&window));
-    bool chooser=false,form=false,driving=false;
-    QTimer timer;timer.setInterval(35);QElapsedTimer elapsed;elapsed.start();
-    QObject::connect(&timer,&QTimer::timeout,&window,[&]{
-        if(driving)return;
-        QScopedValueRollback<bool> guard(driving,true);
-        auto* modal=QApplication::activeModalWidget();
-        if(elapsed.elapsed()>35000)qFatal("ON01 timed out import %s",qPrintable(source));
-        if(!chooser){
-            if(auto* picker=qobject_cast<QFileDialog*>(modal);picker&&picker->isVisible()){
-                text(field<QLineEdit>(picker,"fileNameEdit"),source);chooser=true;QTest::keyClick(picker->findChild<QLineEdit*>("fileNameEdit"),Qt::Key_Return);
-            }return;
-        }
-        if(!form&&modal&&modal->objectName()=="newProjectSetup"){
-            form=true;auto* dialog=qobject_cast<QDialog*>(modal);CHECK(dialog);CHECK(QTest::qWaitForWindowExposed(dialog));
-            operations(dialog);return;
-        }
-        if(auto* warning=qobject_cast<QMessageBox*>(modal))
-            qFatal("ON01 unexpected modal instead of preserving input: %s",qPrintable(warning->text()));
-    });
-    timer.start();click(field<QPushButton>(&window,"overviewCreate"));
-    CHECK(chooser&&form);
-    CHECK(QTest::qWaitFor([&]{return !window.loading()&&window.project()==target;},18000));
-    timer.stop();
-}
+using f2_gui::driveImport;
 void reopen(const QString& target,const QByteArray& before,const QString& shot){
-    Window window;window.resize(1360,900);window.show();CHECK(QTest::qWaitForWindowExposed(&window));
-    bool selected=false;QTimer timer;timer.setInterval(30);QElapsedTimer elapsed;elapsed.start();
-    QObject::connect(&timer,&QTimer::timeout,&window,[&]{
-        if(elapsed.elapsed()>30000)qFatal("ON01 actual reopen timeout");
-        if(selected)return;
-        if(auto* d=qobject_cast<QFileDialog*>(QApplication::activeModalWidget());d&&d->isVisible()){
-            text(field<QLineEdit>(d,"fileNameEdit"),target);selected=true;QTest::keyClick(d->findChild<QLineEdit*>("fileNameEdit"),Qt::Key_Return);
-        }
-    });
-    timer.start();click(field<QPushButton>(&window,"overviewOpen"));
-    CHECK(selected&&QTest::qWaitFor([&]{return !window.loading()&&window.project()==target;},15000));timer.stop();
+    Window window;f2_gui::openSaved(window,target,{1360,900});
     CHECK(read(target+"/svut.project.json")==before);
     save(shot,&window);
 }
