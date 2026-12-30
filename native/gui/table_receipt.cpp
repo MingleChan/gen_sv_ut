@@ -314,14 +314,21 @@ TableReceipt readTableReceipt(const QString& root,const QString& id) {
 namespace {
 struct RetestChain {
     QSet<QString> ids,runs;
+    bool tooDeep=false;
 };
+
+// Older Studio archives can be deeper than today's launch limit. Keep
+// reads bounded independently, without mislabelling an intact parent as
+// missing when only the verification budget was exceeded.
+constexpr int historyDepthLimit=64;
 
 TableReceipt inspectReceipt(const QString& root,const QString& id,TableInputs& inputs,RetestChain& chain,int depth) {
     inputs={};
     TableReceipt r;
     r.id=id;
     try{
-        require(depth<=tableRetestDepthLimit&&!chain.ids.contains(id),"复测父链过长或循环");
+        if(depth>historyDepthLimit)chain.tooDeep=true;
+        require(!chain.tooDeep&&!chain.ids.contains(id),"复测父链过长或循环");
         chain.ids.insert(id);
         const auto match=receiptId.match(id);
         require(match.hasMatch(),"表格历史标识无效");
@@ -356,11 +363,17 @@ TableReceipt inspectReceipt(const QString& root,const QString& id,TableInputs& i
             r.observedPaths<<store(project)+"/"+claimedParent;
             old=inspectReceipt(project,claimedParent,original,chain,depth+1);
             r.observedPaths<<old.observedPaths;
+        }
+        // Keep only the selected record's own digest-checked original on a
+        // broken chain. No parent claims, summaries or links survive below.
+        if(depth==0||snapshot.retest.is_null()||old.verified())
+            r.result=ir::parse(checked(r.path,receipt.at("result_sha256"),32*MiB),"result.json");
+        if(!snapshot.retest.is_null()){
+            require(!chain.tooDeep,"复测历史超过只读核验上限，请保留完整父链并单独核对原件");
             require(old.verified()&&old.audit=="FAIL"&&!old.firstIssue.isEmpty()&&old.seed=="1"&&
                     old.result.at("actual_level")=="L1"&&old.result.at("judgment").at("staleness").at("reasons").empty(),
                     "复测父失败缺失或无法核对");
         }
-        r.result=ir::parse(checked(r.path,receipt.at("result_sha256"),32*MiB),"result.json");
         snapshot.tableBytes=checked(dir+"/inputs.json",receipt.at("table_sha256"),4*MiB);
         snapshot.irBytes=checked(dir+"/project.json",receipt.at("ir_sha256"),16*MiB);
         if(snapshot.retest.is_null())snapshot.baseIrSha=receipt.at("ir_sha256");
