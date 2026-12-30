@@ -246,6 +246,32 @@ void history(Window& w,const RunHistoryEntry& e,const Fixture& f){
             evidence->text().contains("原日志已核对");},5000));
         CHECK(read(source)==original&&read(record)==receipt&&f.launches().size()==children&&readRunHistory(f.project).entries.size()==rowsBefore);
         capture(&w,"ON03-smoke-history-exact-restored");
+        // An unchanged log is insufficient when its actual judgment or
+        // parent manifest has been replaced. Do not manually refresh.
+        const auto dir=QFileInfo(source).absolutePath();
+        for(const auto& group:QStringList{"judgment_"+pair.first+"_"+pair.second+".json","triage_run.json"}){
+            const auto path=dir+"/"+group;
+            const auto before=read(path);CHECK(before.size()>10);
+            auto broken=before;broken[0]='!';
+            write(path,broken);
+            CHECK(QTest::qWaitFor([&]{
+                return on04::text(w,"on04ResultApplicability").contains("未核验")&&
+                    on04::text(w,"trustApplicability").contains("未核验")&&
+                    on04::text(w,"trustAudit").contains("UNVERIFIED")&&
+                    on04::text(w,"on04ResultCounts").contains("已检 未知");
+            },5000));
+            CHECK(read(source)==original&&read(record)==receipt&&read(path)==broken);
+            capture(&w,"ON04-damaged-"+group);
+            write(path,before);
+            CHECK(QTest::qWaitFor([&]{
+                return on04::text(w,"trustAudit").contains("COMPLETE")&&
+                       on04::text(w,"on04ResultCounts").contains("已检 24")&&
+                       selected->text().contains("当前核验：SMOKE_PASS");
+            },5000));
+            CHECK(read(source)==original&&read(record)==receipt&&f.launches().size()==children&&read(path)==before);
+            log("ON04-isolated-proof-tamper-and-restore",{{"changed",group},{"sha256",digest(before)},
+                {"broken-sha256",digest(broken)},{"raw-log-identical",true},{"no-rerun",true}});
+        }
         log("actual-smoke-history-tamper-restore",{{"run",e.summary.request.runId},{"sha256",digest(original)},
             {"old-current-proof-revoked",true},{"same-raw-restored",true},{"original-record-preserved",true},{"zero-launch",true}});
     }
