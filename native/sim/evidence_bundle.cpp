@@ -550,6 +550,83 @@ J portable(Prepared& p,Images& files){
         {"source_closure_verified",true},{"kind","scenario"}};
 }
 bool legal_grade(V s){return s=="diagnostic"||s=="reproduction"||s=="full";}
+
+void verify_historical_metadata(const J& manifest) {
+    const auto& historical=manifest.at("historical");
+    const auto& outcome=historical.at("judgment");
+    if(!hash(manifest.at("historical_manifest_digest").get_ref<const string&>())||
+       historical.at("record_sha256")!=manifest.at("historical_manifest_digest")||
+       !historical.at("raw_evidence_verified").is_boolean()||!historical.at("judgment_corroborated").is_boolean()||
+       !outcome.at("formal_pass").is_boolean()||!outcome.at("smoke_pass").is_boolean())
+        bad("invalid historical metadata");
+    for(const auto* key:{"run_id","task_id","case","seed","source"})
+        if(historical.at(key).get_ref<const string&>().empty())bad("missing historical identity");
+    for(const auto* key:{"execution","audit","qualification","status","reason"})
+        if(outcome.at(key).get_ref<const string&>().empty())bad("missing historical judgment field");
+}
+
+bool verify_replay_metadata(const J& manifest) {
+    const auto& grade=manifest.at("grade").get_ref<const string&>();
+    const auto& scope=manifest.at("self_containment").get_ref<const string&>();
+    const auto& qualification=manifest.at("replay_qualification").get_ref<const string&>();
+    const auto& blockers=manifest.at("blockers");
+    const auto& portable=manifest.at("portable");
+    const auto& replay=manifest.at("replay");
+    const auto& kind=replay.at("kind").get_ref<const string&>();
+    const auto& approval=manifest.at("approval_sha256");
+    if(!blockers.is_array()||!std::all_of(blockers.begin(),blockers.end(),[](const J& item){
+        return item.is_string()&&id(item.get_ref<const string&>());
+    })||replay.at("conditions").get_ref<const string&>().empty()||
+       manifest.at("qualification_notice").get_ref<const string&>().empty())
+        bad("invalid replay metadata");
+    const bool full=grade=="full";
+    if(full){
+        const auto& authorized=manifest.at("authorized_files");
+        if(!hash(approval.get_ref<const string&>())||!authorized.is_array()||authorized.empty())
+            bad("missing full package approval");
+    }else if(!approval.is_null()||manifest.contains("authorized_files"))
+        bad("unexpected full package approval");
+
+    const bool self=scope=="SELF_CONTAINED_INPUTS";
+    const bool validScope=grade=="diagnostic"?scope=="DIAGNOSTIC_ONLY":scope=="NEEDS_EXTERNAL"||(full&&self);
+    if(!validScope)
+        bad("inconsistent package grade and containment");
+    if(!self){
+        if(qualification!="BLOCKED"||!portable.is_null()||kind!="none"||replay.size()!=2||
+           (full&&blockers.empty()))bad("blocked package claims replay readiness");
+        return false;
+    }
+
+    const auto& original=manifest.at("historical");
+    if(qualification!="INPUTS_VERIFIED_TOOL_REQUIRED"||!blockers.empty()||
+       original.at("raw_evidence_verified")!=true||original.at("judgment_corroborated")!=true||
+       portable.at("kind")!=kind||portable.at("source_closure_verified")!=true||
+       !id(portable.at("original_project_id").get_ref<const string&>()))
+        bad("inconsistent portable replay qualification");
+    for(const auto* key:{"original_ir_sha256","portable_ir_sha256","original_compile_identity","portable_compile_identity"})
+        if(!hash(portable.at(key).get_ref<const string&>()))bad("invalid portable identity digest");
+    const auto tc=original.at("case").get<string>();
+    const auto seed=original.at("seed").get<string>();
+    if(!id(tc)||!digits(seed))bad("invalid replay case or seed");
+    const auto& argv=replay.at("argv");
+    if(kind=="scenario"){
+        if(original.at("source")!="scenario_receipt"||replay.size()!=3||
+           argv!=J::array({"svut","scenario","run","project","scene","--case",tc,"--sim","USER_REVIEWED_SIMULATOR","--audit","NEW_RECEIPT.json"})||
+           portable.at("source_memh_program_equal")!=true||
+           !hash(portable.at("original_layout_sha256").get_ref<const string&>())||
+           !hash(portable.at("portable_layout_sha256").get_ref<const string&>()))
+            bad("invalid portable scenario recipe");
+    }else if(kind=="native_stock_make"){
+        const auto count=original.at("transactions").get<string>();
+        const auto mode=argv.at(2).get<string>();
+        if(original.at("source")!="native_history"||replay.size()!=4||
+           replay.at("working_directory")!="project/sim"||!digits(count)||
+           (mode!="MODE=normal"&&mode!="MODE=debug"&&mode!="MODE=coverage")||
+           argv!=J::array({"make","all",mode,"TC="+tc,"SEED="+seed,"TXN_NUM="+count}))
+            bad("invalid portable native recipe");
+    }else bad("unsupported portable replay kind");
+    return true;
+}
 }
 Json plan(const Request& r){return prepare(r).preview;}
 Json export_bundle(const Request& r,const fs::path& output,V approval){
@@ -629,22 +706,38 @@ Json verify(const fs::path& extracted){
         auto check=m;check.erase("manifest_sha256");
         if(m.at("schema")!="svut.evidence.bundle.v1"||!legal_grade(m.at("grade").get<string>())||
             m.at("manifest_sha256")!=sha256(check.dump())||!safe_json(m))bad("invalid manifest identity");
-        out["historical"]=m.at("historical");out["self_containment"]=m.at("self_containment");out["original_manifest_sha256"]=m["manifest_sha256"];
+        verify_historical_metadata(m);
+        out["historical"]=m.at("historical");
+        const bool portable=verify_replay_metadata(m);
+        out["self_containment"]=m.at("self_containment");out["original_manifest_sha256"]=m.at("manifest_sha256");
         J missing=J::array(),invalid=J::array(),extra=J::array();std::set<string> names{"manifest.json"},folded{"manifest.json"};std::uint64_t total=0;
         const auto& entries=m.at("files");
         if(!entries.is_array()||entries.empty()||entries.size()>=entry_limit)bad("invalid manifest entries");
         for(const auto& e:entries){
             auto n=e.at("path").get<string>();auto size=e.at("bytes").get<std::uint64_t>();auto sha=e.at("sha256").get<string>();
-            if(e.size()!=3||!safe_name(n)||!names.insert(n).second||!folded.insert(low(n)).second||!hash(sha)||size>archive_limit-total)bad("invalid manifest path/size/hash");
+            if(e.size()!=3||!e.at("bytes").is_number_unsigned()||!safe_name(n)||!names.insert(n).second||
+               !folded.insert(low(n)).second||!hash(sha)||size>archive_limit-total)bad("invalid manifest path/size/hash");
             total+=size;auto p=root/sv::path_from_utf8(n);
             const auto state=beneath_status(root,n);
             if(state==PathState::Missing){missing.push_back(n);continue;}
             if(state!=PathState::Regular){invalid.push_back(n);continue;}
             try{
                 auto exact=regular_beneath(root,n);auto bytes=bounded_read(exact,std::size_t(size));
-                if(bytes.size()!=size||sha256(bytes)!=sha||!safe_text(bytes)||(n.ends_with(".json")&&!safe_json(ir::parse(bytes,"verified payload"))))invalid.push_back(n);
+                if(bytes.size()!=size||sha256(bytes)!=sha||!safe_text(bytes)){
+                    invalid.push_back(n);
+                    continue;
+                }
+                if(n.ends_with(".json")){
+                    const auto payload=ir::parse(bytes,"verified payload");
+                    if(!safe_json(payload)||(n=="diagnostic/history.json"&&payload!=m.at("historical"))||
+                       (n=="reproduction/run.json"&&payload.at("historical")!=m.at("historical")))
+                        invalid.push_back(n);
+                }
             }catch(...){invalid.push_back(n);}
         }
+        if(!names.contains("diagnostic/history.json")||!names.contains("diagnostic/redacted-log.ndjson")||
+           (m.at("grade")=="diagnostic"?names.size()!=3:!names.contains("reproduction/run.json")))
+            bad("manifest missing required inventory");
         std::set<string> directories;
         for(const auto& n:names)for(auto at=n.find('/');at!=string::npos;at=n.find('/',at+1)){
             auto prefix=n.substr(0,at);if(names.contains(prefix)||folded.contains(low(prefix)))bad("manifest file/directory collision");
@@ -663,25 +756,33 @@ Json verify(const fs::path& extracted){
         out["missing"]=missing;out["invalid"]=invalid;out["extra"]=extra;
         if(!invalid.empty()||!extra.empty())return out;
         if(!missing.empty()){out["integrity"]="INCOMPLETE";return out;}
-        if(m.at("self_containment")=="SELF_CONTAINED_INPUTS"){
+        if(portable){
             auto project=root/"project";auto doc=load(regular_beneath(root,"project/svut.project.json"));
             ir::validate(doc,"portable inventory");
+            const auto& identity=m.at("portable");
+            if(doc.at("project_id")!=identity.at("original_project_id")||
+               doc.at("dut").at("compile_identity")!=identity.at("portable_compile_identity")||
+               sha256_file(project/ir::filename)!=identity.at("portable_ir_sha256").get<string>()||
+               ir::compile_fingerprint(doc)!=identity.at("portable_compile_identity").get<string>())
+                bad("portable project identity differs");
             for(const auto& s:doc.at("sources")){
                 auto n=s.at("path").get<string>();if(!safe_name(n)||!names.contains("project/"+n))bad("portable source escapes inventory");
                 (void)regular_beneath(project,n);
             }
             if(m.at("portable").at("kind")=="scenario"){
                 auto product=scenarios::verify(project,root/"scene");
-                if(product.layout.at("layout_sha256")!=m.at("portable").at("portable_layout_sha256")||
-                    product.layout.at("project_id")!=m.at("portable").at("original_project_id"))bad("portable identity differs");
-            }else if(m.at("portable").at("kind")=="native_stock_make"){
+                if(product.layout.at("layout_sha256")!=identity.at("portable_layout_sha256")||
+                    product.layout.at("project_id")!=identity.at("original_project_id"))bad("portable scenario identity differs");
+            }else{
+                if(bounded_read(regular_beneath(root,"project/sim/Makefile"),source_limit)!=
+                   builtin_makefile(doc.at("dut").at("module").get<string>()))bad("portable recipe not stock");
                 ProjectTree tree(project);ir::check_editor_sources(tree,doc,false);tree.verify();
-                if(sha256_file(project/ir::filename)!=m.at("portable").at("portable_ir_sha256").get<string>()||
-                   doc.at("project_id")!=m.at("portable").at("original_project_id"))bad("portable native identity differs");
-            }else bad("unsupported portable replay kind");
+            }
         }
-        out["integrity"]="VERIFIED";out["replay_qualification"]=m.at("replay_qualification");out["blockers"]=m.at("blockers");
-        out["replay"]=m.at("replay");return out;
+        auto verified=out;
+        verified.update(J{{"integrity","VERIFIED"},{"replay_qualification",m.at("replay_qualification")},
+                          {"blockers",m.at("blockers")},{"replay",m.at("replay")}});
+        return verified;
     }catch(...){out["error"]="invalid, unsafe or unverifiable evidence inventory";return out;}
 }
 int cli(const std::vector<string>& args)try{
