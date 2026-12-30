@@ -11,7 +11,7 @@ from check_on04_f2_evidence import verify as verify_table
 
 DUTS = ("alu-pipeline", "rv-fifo", "csr-datapath", "round-robin-arbiter", "external-sram")
 REQUIRED = {"blueprint_early_ui", "on04_example_error", "on04_receipt", "on04_f2_ui_contract",
-            "on03_gui_policy_contract", "table_check_ui", "test_inventory_contract"}
+            "on04_runtime_error", "on04_table_error", "on03_gui_policy_contract", "table_check_ui", "test_inventory_contract"}
 
 
 def require(ok, what):
@@ -120,6 +120,86 @@ def verify_history(folder, text):
         print(f"F3 {seed} {msg}")
 
 
+def actions(folder):
+    rows = [json.loads(x) for x in (folder / "actions.jsonl").read_text().splitlines()]
+    require(rows and rows[-1]["action"] == "finished", f"{folder.name}: missing terminal action")
+    for row in rows:
+        if row["action"] == "actual-window":
+            png = (folder / row["file"]).read_bytes()
+            require(png.startswith(b"\x89PNG\r\n\x1a\n") and len(png) > 5000, row["file"])
+    return rows
+
+
+def no_checks(labels, execution, audit, qualification):
+    for label, word in (("Execution", execution), ("Audit", audit), ("Qualification", qualification)):
+        for prefix in ("on04Result", "trust"):
+            require(word in labels[prefix + label], f"missing {prefix}{label}={word}")
+    counts = labels["on04ResultCounts"]
+    require(all(k + " 未知" in counts for k in ("应检", "已检", "漏检")), counts)
+
+
+def verify_runtime(base):
+    folder = base / "on04-runtime-evidence"
+    rows = actions(folder)
+    require(rows[-1] == {"action": "finished", "expected": 4, "matched": 4, "new-processes": False},
+            "runtime faults: unexpected processes or missing rows")
+    identities = set()
+    for route in ("example", "quick"):
+        for mode in ("exit23", "timeout"):
+            name = f"{route}-{mode}"
+            path = folder / name
+            receipt = data(path / "receipt.json")
+            child = data(path / "child.stdout.json")
+            require(receipt["result"] == child and receipt["exit_code"] == 1, name + ": changed original")
+            report = child.get("backend_result", child)
+            j = report["judgment"]
+            execution, status, code = ("TIMEOUT", "TIMEOUT", -1) if mode == "timeout" else ("FAILED", "ERROR", 23)
+            require(report["compile_exit_code"] == 0 and report["run_exit_code"] == code and
+                    j["execution"] == execution and j["audit"] == "INVALID" and j["status"] == status and
+                    j["qualification"] == "LIMITED" and not j["formal_pass"] and not j["smoke_pass"] and
+                    not report["audit"]["obligations"] and not report["audit"]["fields"], name)
+            require(hashlib.sha256(report["log"].encode()).hexdigest() == report["log_sha256"],
+                    name + ": child output digest")
+            if route == "example":
+                require(data(path / "result.json") == child, name + ": changed on disk")
+                for file, digest in report["exported_evidence"].items():
+                    require(sha(path / file) == digest, name + ": changed " + file)
+            started, = [r for r in rows if r["action"] == "visible-launch" and r["record"] == name]
+            shown, = [r for r in rows if r["action"] == "visible-history" and r["record"] == name]
+            require(started["controlled-before-dut"] and started["actual-compile"] and started["cli-exit"] == 1
+                    and shown["same-record"] and shown["id"] not in identities, name + ": missing GUI action")
+            identities.add(shown["id"])
+            no_checks(shown["labels"], execution, "INVALID", "LIMITED")
+            print(f"{name} execution={execution} checked=unknown elapsed={started['elapsed-ms']}ms")
+
+
+def verify_missing_table_tool(base):
+    folder = base / "on04-table-error-evidence"
+    rows = actions(folder)
+    require(rows[-1] == {"action": "finished", "original-results-preserved": True,
+                         "physical-simulations": 1, "records": 2}, "missing tool: incomplete run")
+    good = data(folder / "success/result.json")
+    error = data(folder / "missing/result.json")
+    for name in ("success", "missing"):
+        path = folder / name
+        require((folder / f"{name}-child.stdout.json").read_bytes() == (path / "result.json").read_bytes() and
+                sha(path / "result.json") == data(path / "receipt.json")["result_sha256"], name)
+    successful = good["audit"]["obligations"][0]
+    require(successful["checked"] == successful["required"] == 4 and good["judgment"]["smoke_pass"] and
+            not good["judgment"]["formal_pass"], "wrong initial check")
+    require(error["judgment"]["execution"] == "NOT_STARTED" and not error["judgment"]["formal_pass"] and
+            not error["judgment"]["smoke_pass"], "missing compiler: execution promoted")
+    selected = [row for row in rows if row["action"] == "selected-summary"]
+    require(len(selected) == 3 and selected[0]["id"] == selected[2]["id"] != selected[1]["id"],
+            "missing compiler: wrong history")
+    for row, expected in zip(selected, (error, good, error)):
+        require(data(folder / (row["stage"] + "-gui-original.json")) == expected, "changed GUI original")
+        if expected is error:
+            no_checks(row["labels"], "NOT_STARTED", "UNVERIFIED", "UNSUPPORTED")
+    print("F2 compiler missing: one physical simulation, two records, current error retained")
+
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("summary", type=Path, help="ON04-01 or the original test bundle")
@@ -129,6 +209,8 @@ if __name__ == "__main__":
         tests = actual_tests(args.summary / "results.xml")
         verify_examples(args.summary, tests["blueprint_early_ui"])
         verify_history(args.summary, tests["on03_gui_policy_contract"])
+        verify_runtime(args.summary)
+        verify_missing_table_tool(args.summary)
         verify_table(args.table)
     except (ValueError, OSError, KeyError, TypeError, ET.ParseError) as error:
         parser.exit(1, f"ON04 evidence mismatch: {error}\n")
