@@ -243,7 +243,25 @@ def check_gp01(folder):
             and cancel["candidate-directory-unchanged"] and menu["actual-verify-entry"] and again["same-action"]
             and finished["no-recipient-tool-or-transfer-command"] and finished["source-project-and-history-unchanged"],
             "handoff approval, identity, cancellation or read-only guard")
-    return {"comparisons": len(actions), "timings": times}
+    return {"comparisons": len(actions), "timings": times,
+            "compact": check_compact(folder / "compact", data(folder / "full-cli.json"))}
+
+
+def check_compact(directory, expected):
+    at = trace(directory)
+    stages = at("compact-window")
+    require([row["stage"] for row in stages] == ["empty", "verified", "expanded"], "missing compact frame")
+    for row in stages:
+        require((row["screen-width"], row["screen-height"]) == (800, 560)
+                and 0 <= row["left"] < row["close-x"] < row["left"] + row["width"] <= 800
+                and 0 <= row["top"] < row["close-y"] < row["top"] + row["height"] <= 560,
+                f"cannot close compact receiver in {row['stage']}")
+    menu, = at("visible-file-menu-without-project")
+    end, = at("compact-receiver")
+    require(menu["actual-verify-entry"] and end["closed"] and end["unchanged"] and end["copied-path"]
+            and end["characters"] > 240 and end["copied-report"] == sha((directory / "copied.json").read_bytes())
+            and data(directory / "copied.json") == expected, "incomplete read-only keyboard copy or mismatched report")
+    return {"platform": stages[0]["platform"], "states": len(stages), "characters": end["characters"]}
 
 
 def check_gp02(folder):
@@ -319,6 +337,12 @@ def verify(directory, platform=None):
         result = subprocess.run([sys.executable, "-I", "-B", str(script), str(evidence(path))],
                                 stdout=subprocess.PIPE, check=True)
         output[key] = json.loads(result.stdout) if key == "F2" else result.stdout.decode().strip()
+    if output["F2"]["environment"]["platform"] == "xcb":
+        handoff = evidence("gp01-evidence")
+        outcome = check_compact(handoff / "compact-xcb", data(handoff / "full-cli.json"))
+        require((handoff / "compact-xcb.exit").read_text().strip() == "0" and outcome["platform"] == "xcb",
+                "missing compact X11 receiver")
+        output["GP01"]["compact-xcb"] = outcome
     return output
 
 

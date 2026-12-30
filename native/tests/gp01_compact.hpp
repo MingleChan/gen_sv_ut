@@ -7,6 +7,7 @@ void onScreen(QDialog& dialog, Evidence& evidence, const QString& stage) {
     const auto bounds = dialog.screen()->availableGeometry();
     const auto frame = dialog.frameGeometry();
     auto* close = field<QPushButton>(dialog, "gp01Close");
+    ON04_CHECK(close->text()=="关闭");
     const auto point = close->mapToGlobal(close->rect().center());
     evidence.capture(dialog, stage);
     evidence.event("compact-window", {{"stage",stage},{"width",frame.width()},{"height",frame.height()},
@@ -33,14 +34,21 @@ void compactReceiver(const QString& directory, const QString& expected, Evidence
     ON04_CHECK(QTest::qWaitFor([&]{return expand->isEnabled();},9000));
     ON04_CHECK(visibleLabel(*dialog,"gp01Integrity").contains("VERIFIED"));
     ON04_CHECK(visibleLabel(*dialog,"gp01ReplayQualification").contains("INPUTS_VERIFIED_TOOL_REQUIRED"));
-    auto* path = field<QLabel>(*dialog,"gp01Directory");
-    ON04_CHECK(path->text() == directory && isExposed(path));
+    auto* path = field<QLineEdit>(*dialog,"gp01Directory");
+    ON04_CHECK(path->text() == directory && path->isReadOnly() && isExposed(path));
+    click(path);
+    QApplication::clipboard()->clear();
+    QTest::keyClick(path,Qt::Key_A,Qt::ControlModifier);
+    ON04_CHECK(path->selectedText()==directory);
+    QTest::keyClick(path,Qt::Key_C,Qt::ControlModifier);
+    ON04_CHECK(QApplication::clipboard()->text()==directory);
     onScreen(*dialog,evidence,"verified");
     click(expand);
     onScreen(*dialog,evidence,"expanded");
     auto* raw = field<QPlainTextEdit>(*dialog,"gp01OriginalJson");
     ON04_CHECK(isExposed(raw) && raw->isReadOnly());
     click(raw->viewport());
+    QApplication::clipboard()->clear();
     QTest::keyClick(raw,Qt::Key_A,Qt::ControlModifier);
     QTest::keyClick(raw,Qt::Key_C,Qt::ControlModifier);
     const auto shown = QApplication::clipboard()->text().toUtf8();
@@ -48,7 +56,8 @@ void compactReceiver(const QString& directory, const QString& expected, Evidence
     write(evidence.path("copied.json"),shown);
     closeVerifier(dialog);
     ON04_CHECK(initial == inventory(directory) && receiver.project().isEmpty());
-    evidence.event("compact-receiver", {{"characters",directory.size()},{"closed",true},{"unchanged",true}});
+    evidence.event("compact-receiver", {{"characters",directory.size()},{"closed",true},{"unchanged",true},
+                                        {"copied-path",true},{"copied-report",sha(shown)}});
 }
 
 void runCompactReceiver(const QString& directory, const QTemporaryDir& temp, Evidence& evidence) {

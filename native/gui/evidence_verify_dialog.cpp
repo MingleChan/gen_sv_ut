@@ -9,8 +9,10 @@
 #include <QFutureWatcher>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScreen>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QtConcurrentRun>
@@ -75,7 +77,8 @@ struct Verification {
 EvidenceVerifyDialog::EvidenceVerifyDialog(QWidget* parent) : QDialog(parent) {
     setObjectName("gp01VerifyDialog");
     setWindowTitle("核验证据包");
-    resize(810, 620);
+    const auto space = (parent ? parent->screen() : screen())->availableGeometry().size();
+    resize(QSize(810, 620).boundedTo(space - QSize(24, 56)));
     auto* layout = new QVBoxLayout(this);
     auto* instructions = new QLabel("选择已解压的证据包目录，核对其中的文件和历史原判。");
     instructions->setWordWrap(true);
@@ -93,7 +96,13 @@ EvidenceVerifyDialog::EvidenceVerifyDialog(QWidget* parent) : QDialog(parent) {
     };
 
     auto* selection = new QHBoxLayout;
-    directory = label("gp01Directory", "尚未选择");
+    // Keep long package paths selectable without expanding the form
+    // beyond the screen or pushing the verification controls off it.
+    directory = new QLineEdit;
+    directory->setObjectName("gp01Directory");
+    directory->setAccessibleName("已选择的证据目录，只读");
+    directory->setReadOnly(true);
+    directory->setPlaceholderText("尚未选择");
     choose = new QPushButton("选择目录…");
     choose->setObjectName("gp01ChooseDirectory");
     selection->addWidget(directory, 1);
@@ -112,7 +121,7 @@ EvidenceVerifyDialog::EvidenceVerifyDialog(QWidget* parent) : QDialog(parent) {
     dependencies->setObjectName("gp01Dependencies");
     dependencies->setReadOnly(true);
     dependencies->setPlaceholderText("核验后列出缺失、修改或额外的文件，以及复现条件。");
-    dependencies->setMinimumHeight(92);
+    dependencies->setMinimumHeight(4 * dependencies->fontMetrics().lineSpacing() + 8);
     missingLabel->setBuddy(dependencies);
     layout->addWidget(missingLabel);
     layout->addWidget(dependencies, 1);
@@ -130,13 +139,14 @@ EvidenceVerifyDialog::EvidenceVerifyDialog(QWidget* parent) : QDialog(parent) {
     original->setAccessibleName("原始核验 JSON，只读");
     original->setReadOnly(true);
     original->setLineWrapMode(QPlainTextEdit::NoWrap);
-    original->setMinimumHeight(118);
+    original->setMinimumHeight(4 * original->fontMetrics().lineSpacing() + 8);
     original->hide();
     layout->addWidget(original, 1);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close);
     auto* close = buttons->button(QDialogButtonBox::Close);
     close->setObjectName("gp01Close");
+    close->setText("关闭");
     close->setAutoDefault(false);
     layout->addWidget(buttons);
 

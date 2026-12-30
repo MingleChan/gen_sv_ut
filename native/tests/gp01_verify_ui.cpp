@@ -348,7 +348,7 @@ void compareReceiver(QDialog& dialog, const Source& source, const QString& direc
     chooseDirectory(dialog, directory);
     ON04_CHECK(QTest::qWaitFor([&] {
         return field<QPushButton>(dialog, "gp01ChooseDirectory")->isEnabled() &&
-               field<QLabel>(dialog, "gp01Directory")->text() == directory &&
+               field<QLineEdit>(dialog, "gp01Directory")->text() == directory &&
                field<QLabel>(dialog, "gp01Integrity")->text().contains(integrity);
     }, 10000));
     QJsonObject texts{
@@ -431,7 +431,7 @@ private:
 
 void testCancel(QDialog& dialog, const QString& otherPath, Evidence& evidence) {
     const auto before = inventory(otherPath);
-    auto* source = field<QLabel>(dialog, "gp01Directory");
+    auto* source = field<QLineEdit>(dialog, "gp01Directory");
     auto* integrity = field<QLabel>(dialog, "gp01Integrity");
     auto* original = field<QPlainTextEdit>(dialog, "gp01OriginalJson");
     auto* toggle = field<QToolButton>(dialog, "gp01RawToggle");

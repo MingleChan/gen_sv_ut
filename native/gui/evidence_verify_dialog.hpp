@@ -3,6 +3,7 @@
 #include <QDialog>
 
 class QLabel;
+class QLineEdit;
 class QPlainTextEdit;
 class QPushButton;
 class QToolButton;
@@ -18,7 +19,7 @@ private:
 
     QString selectedDirectory;
     QPushButton* choose;
-    QLabel* directory;
+    QLineEdit* directory;
     QLabel* historical;
     QLabel* integrity;
     QLabel* replay;

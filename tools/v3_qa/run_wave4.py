@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from zipfile import ZipFile
 
 from capture_ctest import capture, command
 from run_on04 import AFFECTED, FOLDERS, REQUIRED
@@ -18,7 +19,8 @@ audit_contract auxiliary_audit run_summary simulation_gui simulation_launch simu
 simulation_reuse simulation_parity evidence_bundle_panel events_contract events_identity
 event_timeline_contract event_timeline_paths event_timeline_ui event_values_contract event_values_ui
 mini_wave_contract mini_wave_ui mini_wave_actual_vcd wave_jump_contract wave_jump_ui wave_jump_tcl
-ux04_keyboard_matrix triage_history triage_contract triage_studio_large triage_diagnostic_physical parameter_sweep_ui
+ux04_keyboard_matrix triage_history triage_contract triage_studio_large triage_diagnostic_physical
+parameter_sweep_ui regress_bound_smoke
 """.split()
 
 
@@ -62,6 +64,27 @@ def xcb(build, out):
             print("xcb", name, code, flush=True)
     if any(results.values()):
         raise ValueError("X11 failures: " + str(results))
+    compact_xcb(build, out / "gp01-evidence")
+
+
+def compact_xcb(build, report):
+    """Repeat receipt of our just-exported public F4 fixture on a small X display."""
+    with tempfile.TemporaryDirectory(prefix="svut-gp01-") as tmp:
+        folder = Path(tmp) / ("read only " + "d" * 114) / ("rtl evidence " + "b" * 120)
+        with ZipFile(report / "full.zip") as bundle:
+            for name in bundle.namelist():
+                if not name or Path(name).is_absolute() or ".." in Path(name).parts or "\\" in name:
+                    raise ValueError("unsafe fixture member")
+            bundle.extractall(folder)
+        env = dict(os.environ, QT_QPA_PLATFORM="xcb", SVUT_GP01_EVIDENCE=str(report / "compact-xcb"))
+        argv = ["xvfb-run", "-a", "-s", "-screen 0 800x560x24 -dpi 96",
+                str(build / "gp01_verify_ui_test"), "--compact-receiver", str(folder), str(report / "full-cli.json")]
+        with (report / "compact-xcb.log").open("wb") as log:
+            code = subprocess.run(argv, cwd=build, env=env, timeout=60,
+                                  stdout=log, stderr=subprocess.STDOUT).returncode
+        (report / "compact-xcb.exit").write_text(str(code) + "\n")
+        if code:
+            raise ValueError(f"X11 compact receiver exit {code}")
 
 
 def main():
@@ -76,7 +99,8 @@ def main():
         xcb(build, out)
     else:
         tests = sorted(set(AFFECTED) | REQUIRED | set(CASES) | set(ADDITIONAL))
-        capture(build, out, tests, (*FOLDERS, *CASES.values(), "ux04-keyboard-evidence"), {
+        artifacts = (*FOLDERS, *CASES.values(), "ux04-keyboard-evidence", "regress-bound-smoke-evidence")
+        capture(build, out, tests, artifacts, {
             "SVUT_BLUEPRINT_UI_SHOT": "shots/blueprint.png", "SVUT_UX02_SHOTS": "ux02-screens",
             "SVUT_HISTORY_UI_SHOTS": "shots", "SVUT_E08_SHOTS": "shots",
             "SVUT_U01_SCREENSHOT_DIR": "shots"})
