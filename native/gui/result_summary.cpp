@@ -29,8 +29,8 @@ QString howToContinue(const TableReceipt& r) {
     return "核对原始日志与漏检字段，补齐独立期望后重试。";
 }
 void addCounts(TableReceipt& dest,const audit::Result& actual,const QString& project) {
-    // A legacy fields receipt and the per-beat obligations can encode the
-    // same checks. Never sum them together or fill missing rows with zero.
+    // The reader rejects duplicate (channel,field) across both formats.
+    // Independent legacy fields and per-beat obligations may coexist.
     QSet<QString> measured;
     qint64 required=0,checked=0,missed=0,diff=0,unknown=0;
     bool valid=true;
@@ -44,11 +44,11 @@ void addCounts(TableReceipt& dest,const audit::Result& actual,const QString& pro
         if(f.checked)measured.insert(str(f.name));
         if(f.missed||f.unknown)dest.uncheckedFields<<str(f.name);
     };
-    if(!actual.obligations.empty())for(const auto& o:actual.obligations){
+    for(const auto& o:actual.obligations){
         add(o);
         if(o.unreached||o.waived)dest.uncheckedFields<<str(o.name);
     }
-    else for(const auto& f:actual.fields)add(f);
+    for(const auto& f:actual.fields)add(f);
     if(valid&&(!actual.obligations.empty()||!actual.fields.empty())){
         dest.required=required;dest.checked=checked;dest.missed=missed;dest.different=diff;dest.unknown=unknown;
     }
