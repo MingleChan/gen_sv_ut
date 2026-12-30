@@ -1,0 +1,26 @@
+F1 alu-pipeline         normal checked= 24
+F1 alu-pipeline         fault  checked= 24
+F1 rv-fifo              normal checked= 12
+F1 rv-fifo              fault  checked= 12
+F1 csr-datapath         normal checked=  3
+F1 csr-datapath         fault  checked=  3
+F1 round-robin-arbiter  normal checked= 29
+F1 round-robin-arbiter  fault  checked= 29
+F1 external-sram        normal checked=  5
+F1 external-sram        fault  checked=  5
+F3 0009 SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0
+F3 0010 FAIL     应检 24   ·   已检 24   ·   漏检 0   ·   差异 12   ·   未知 0
+F3 0011 UNCHECKED     应检 1   ·   已检 1   ·   漏检 0   ·   差异 0   ·   未知 0
+F3 0012 ERROR     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0
+F3 0013 TIMEOUT     应检 未知   ·   已检 未知   ·   漏检 未知   ·   差异 未知   ·   未知 未知
+F3 0014 UNCHECKED     应检 未知   ·   已检 未知   ·   漏检 未知   ·   差异 未知   ·   未知 未知
+F3 0015 SMOKE_PASS     应检 27   ·   已检 27   ·   漏检 0   ·   差异 0   ·   未知 0
+F3 0016 UNCHECKED     应检 3   ·   已检 2   ·   漏检 1   ·   差异 0   ·   未知 0
+F3 0017 SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0
+F1 quick history: linked record remains selected and untrusted until restoration
+example-exit23 execution=FAILED checked=unknown elapsed=157ms
+example-timeout execution=TIMEOUT checked=unknown elapsed=25166ms
+quick-exit23 execution=FAILED checked=unknown elapsed=259ms
+quick-timeout execution=TIMEOUT checked=unknown elapsed=25144ms
+F2 compiler missing: one physical simulation, two records, current error retained
+ON04 F2 evidence verified: 4 real receipts, 4 stale inputs, 1 bad log, 33 PNG

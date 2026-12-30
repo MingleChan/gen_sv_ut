@@ -1,0 +1,5 @@
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0
+persistent table records after dialog close 0
+ON04 receipt line 92: entries.size()==1

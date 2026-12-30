@@ -1,0 +1,164 @@
+Internal ctest changing into directory: /workspace/build/integration
+Test project /workspace/build/integration
+      Start 127: ux02_navigation_contract
+ 1/13 Test #127: ux02_navigation_contract .........   Passed   17.18 sec
+      Start 143: blueprint_early_ui
+ 2/13 Test #143: blueprint_early_ui ...............   Passed   32.72 sec
+      Start 145: table_check_ui
+ 3/13 Test #145: table_check_ui ...................   Passed    3.89 sec
+      Start 146: on04_receipt
+ 4/13 Test #146: on04_receipt .....................   Passed    1.18 sec
+      Start 147: on04_f2_ui_contract
+ 5/13 Test #147: on04_f2_ui_contract ..............   Passed   12.95 sec
+      Start 148: on04_example_error
+ 6/13 Test #148: on04_example_error ...............   Passed    5.47 sec
+      Start 149: on04_runtime_error
+ 7/13 Test #149: on04_runtime_error ...............   Passed   59.10 sec
+      Start 150: on04_link_replacement
+ 8/13 Test #150: on04_link_replacement ............   Passed    4.34 sec
+      Start 151: on04_table_error
+ 9/13 Test #151: on04_table_error .................   Passed    4.17 sec
+      Start 154: on03_gui_policy_contract
+10/13 Test #154: on03_gui_policy_contract .........Subprocess aborted***Exception:   4.59 sec
+{"id":"physical-0009.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"physical-0009.json","phase":"actual-raw-sha256","sha256":"5933930f270f18be9283da6a87f8fe6b82ce0fbeb4bcbb16ddecb879af5d815c"}
+{"actual-status":"SMOKE_PASS","phase":"real-input-physical","qualification":"LIMITED","seed":"0009","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"physical-0010.log","phase":"actual-raw-sha256","sha256":"157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id":"physical-0010.json","phase":"actual-raw-sha256","sha256":"b80efaf6b121b4093202d48f3c43534d227aedbc6073571b2af33f0b876fc0d8"}
+{"actual-status":"FAIL","phase":"real-input-physical","qualification":"LIMITED","seed":"0010","sha256":"157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id":"controlled-0011.log","phase":"actual-raw-sha256","sha256":"46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"expected-class":"UNCHECKED","not-physical":true,"phase":"controlled-input-negative","seed":"0011","sha256":"46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"id":"controlled-0012.log","phase":"actual-raw-sha256","sha256":"13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"expected-class":"ERROR","not-physical":true,"phase":"controlled-input-negative","seed":"0012","sha256":"13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"id":"controlled-0013.log","phase":"actual-raw-sha256","sha256":"45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"expected-class":"TIMEOUT","not-physical":true,"phase":"controlled-input-negative","seed":"0013","sha256":"45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"id":"controlled-0014.log","phase":"actual-raw-sha256","sha256":"b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+{"expected-class":"UNCHECKED","not-physical":true,"phase":"controlled-input-negative","seed":"0014","sha256":"b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+{"id":"controlled-0015.log","phase":"actual-raw-sha256","sha256":"d6e06c5c81e621242323d94ed79038a7ce53dce513e824624d3b992261d95175"}
+{"expected-class":"SMOKE_PASS","not-physical":true,"phase":"controlled-input-negative","seed":"0015","sha256":"d6e06c5c81e621242323d94ed79038a7ce53dce513e824624d3b992261d95175"}
+{"id":"controlled-0016.log","phase":"actual-raw-sha256","sha256":"2938543adf20526cfaaa479a560f40dca138808cf82d3420a3f4cb9b1e8d7930"}
+{"expected-class":"UNCHECKED","not-physical":true,"phase":"controlled-input-negative","seed":"0016","sha256":"2938543adf20526cfaaa479a560f40dca138808cf82d3420a3f4cb9b1e8d7930"}
+{"id":"controlled-0017.log","phase":"actual-raw-sha256","sha256":"0c41358fd284b9f5eead48d42cfcf211b56b016253b3f149f37910fcfe1fe94e"}
+{"expected-class":"SMOKE_PASS","not-physical":true,"phase":"controlled-input-negative","seed":"0017","sha256":"0c41358fd284b9f5eead48d42cfcf211b56b016253b3f149f37910fcfe1fe94e"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"menu":true,"mode-reset":true,"palette":true,"phase":"actual-regression-navigation","quick-reset":true}
+{"compile-hidden":true,"phase":"actual-policy-task-visibility","single-hidden":true,"zero-launch":true}
+{"id":"ON03-policy-default-strict-poisoned-env","phase":"actual-screenshot"}
+{"active":"目标 regress  ·  本次策略：严格  ·  开始 16:16:35  ·  耗时 0.0 s  ·  准备启动","id":"default-strict-poisoned-env","next-strict":true,"phase":"actual-frozen-active-policy","selector-hidden":true}
+{"effective":"SMOKE_PASS","formal":false,"id":"default-strict-poisoned-env","original":"SMOKE_PASS","phase":"actual-history-raw-revalidated","seed":"0009"}
+{"aggregate-accepted":false,"buckets":{"ERROR":0,"FAIL":0,"PASS":0,"SMOKE_PASS":1,"TIMEOUT":0,"UNCHECKED":0},"exact-child-launches":1,"exit":2,"formal":false,"id":"default-strict-poisoned-env","next-strict":true,"one-history-record":true,"phase":"actual-gui-regression","policy":"strict","run":"261bad29-ae22-4cf5-97ae-5e68647a9b42","status":"执行失败    返回码 2","transactions":"137"}
+{"id":"ON03-result-default-strict-poisoned-env","phase":"actual-screenshot"}
+{"id":"default-strict-poisoned-env-summary.log","phase":"actual-raw-sha256","sha256":"1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id":"default-strict-poisoned-env-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"default-strict-poisoned-env-0009-proof.json","phase":"actual-raw-sha256","sha256":"4bd47152cf962f9e0657c8f882aa167c1b4b774dbdc9de3bac1e81d306d17178"}
+{"id":"default-strict-poisoned-env-policy.json","phase":"actual-raw-sha256","sha256":"cdf2c0f4411f56eb9cda401bba0dd21a07c11589c101abb454d419c1e84a43d9"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"id":"default-strict-poisoned-env-gui-export-summary.log","phase":"actual-raw-sha256","sha256":"1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id":"default-strict-poisoned-env-gui-export-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"default-strict-poisoned-env-gui-export-0009-proof.json","phase":"actual-raw-sha256","sha256":"4bd47152cf962f9e0657c8f882aa167c1b4b774dbdc9de3bac1e81d306d17178"}
+{"id":"default-strict-poisoned-env-gui-export-report.html","phase":"actual-raw-sha256","sha256":"216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+ON03 independent line 198: rect.isValid()&&rows->itemAt(rect.center())==want&&ux02_routes::hit(rows->viewport(),rect.center())
+
+      Start 173: run_history_ui
+11/13 Test #173: run_history_ui ...................***Failed    1.38 sec
+[INFO] Written: 23 files
+========================================================================
+[INFO] Successfully generated pure-SV UT environment for 'demo_alu'
+[INFO] Output directory : /tmp/qt_temp-hKVWNL/project-a
+[INFO] Clock signal     : clk (in_dut=True)
+[INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+[INFO] Parsed summary   : 1 param(s), 9 port(s), 22 file(s) generated.
+------------------------------------------------------------------------
+[MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+  - tb/env/dut_protocol.sv:27 -> [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+  - tb/env/dut_protocol.sv:44 -> [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+  - tb/env/dut_protocol.sv:67 -> [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
+  - tb/env/dut_rm.sv:95 -> [必改] 填入 demo_alu 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+  - tb/env/dut_rm.sv:241 -> [必改-多拍] 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
+------------------------------------------------------------------------
+[OPTIONAL 可选项 (20)] 按需扩展的高级钩子:
+  - rtl/rtl.f:5 -> [可选] 若 DUT 依赖外部 package 或子模块 RTL，请按编译依赖顺序在此文件前部补充路径
+  - sim/Makefile:61 -> [可选] 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
+  - tb/env/dut_cov.sv:73 -> [可选] 请根据验证计划在此补充输入模式与数据边界的 cross 交叉覆盖
+  - tb/env/dut_driver.sv:93 -> [可选] 空闲拍默认将所有输入置零；若有低有效空闲控制信号请在此覆盖
+  - tb/env/dut_if.sv:104 -> [可选] 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
+  - tb/env/dut_monitor.sv:315 -> [可选] 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
+  - tb/env/dut_pkg.sv:32 -> [可选] 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
+  - tb/env/dut_pkg.sv:56 -> [可选] 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+  - tb/env/dut_protocol.sv:59 -> [可选] 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+  - tb/env/dut_protocol.sv:73 -> [可选] 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
+  - tb/env/dut_stim_lib.sv:104 -> [可选] 可在此处覆盖定向测试向量表或特定寄存器配置序列
+  - tb/env/dut_txn.sv:51 -> [可选] 请在此补充 demo_alu 输入信号的业务范围或对齐约束
+  - tb/env/dut_txn.sv:66 -> [可选] 可在此处根据上下文动态开关约束模式 (constraint_mode)
+  - tb/env/dut_txn.sv:71 -> [可选] 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+  - tb/env/dut_txn.sv:124 -> [可选] check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
+  - tb/sva/dut_sva.sv:25 -> [可选] 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
+  - tb/sva/dut_sva.sv:49 -> [可选] 请根据 demo_alu 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
+  - tb/sva/dut_sva_bind.sv:22 -> [可选] 若需观测 demo_alu 内部寄存器/FSM 状态，可在此扩展白盒断言绑定
+  - tb/tb_top.sv:50 -> [可选] 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+  - tb/tests/tc_sanity.sv:20 -> [可选] 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
+========================================================================
+[INFO] Written: 23 files
+========================================================================
+[INFO] Successfully generated pure-SV UT environment for 'demo_alu'
+[INFO] Output directory : /tmp/qt_temp-hKVWNL/project-b
+[INFO] Clock signal     : clk (in_dut=True)
+[INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+[INFO] Parsed summary   : 1 param(s), 9 port(s), 22 file(s) generated.
+------------------------------------------------------------------------
+[MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+  - tb/env/dut_protocol.sv:27 -> [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+  - tb/env/dut_protocol.sv:44 -> [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+  - tb/env/dut_protocol.sv:67 -> [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
+  - tb/env/dut_rm.sv:95 -> [必改] 填入 demo_alu 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+  - tb/env/dut_rm.sv:241 -> [必改-多拍] 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
+------------------------------------------------------------------------
+[OPTIONAL 可选项 (20)] 按需扩展的高级钩子:
+  - rtl/rtl.f:5 -> [可选] 若 DUT 依赖外部 package 或子模块 RTL，请按编译依赖顺序在此文件前部补充路径
+  - sim/Makefile:61 -> [可选] 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
+  - tb/env/dut_cov.sv:73 -> [可选] 请根据验证计划在此补充输入模式与数据边界的 cross 交叉覆盖
+  - tb/env/dut_driver.sv:93 -> [可选] 空闲拍默认将所有输入置零；若有低有效空闲控制信号请在此覆盖
+  - tb/env/dut_if.sv:104 -> [可选] 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
+  - tb/env/dut_monitor.sv:315 -> [可选] 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
+  - tb/env/dut_pkg.sv:32 -> [可选] 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
+  - tb/env/dut_pkg.sv:56 -> [可选] 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+  - tb/env/dut_protocol.sv:59 -> [可选] 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+  - tb/env/dut_protocol.sv:73 -> [可选] 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
+  - tb/env/dut_stim_lib.sv:104 -> [可选] 可在此处覆盖定向测试向量表或特定寄存器配置序列
+  - tb/env/dut_txn.sv:51 -> [可选] 请在此补充 demo_alu 输入信号的业务范围或对齐约束
+  - tb/env/dut_txn.sv:66 -> [可选] 可在此处根据上下文动态开关约束模式 (constraint_mode)
+  - tb/env/dut_txn.sv:71 -> [可选] 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+  - tb/env/dut_txn.sv:124 -> [可选] check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
+  - tb/sva/dut_sva.sv:25 -> [可选] 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
+  - tb/sva/dut_sva.sv:49 -> [可选] 请根据 demo_alu 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
+  - tb/sva/dut_sva_bind.sv:22 -> [可选] 若需观测 demo_alu 内部寄存器/FSM 状态，可在此扩展白盒断言绑定
+  - tb/tb_top.sv:50 -> [可选] 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+  - tb/tests/tc_sanity.sv:20 -> [可选] 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
+========================================================================
+188 pick(tasks,2000) && tasks->currentItem()->text(1)=="02101" && tasks->currentItem()->text(2)=="失败" && evidence->toPlainText()==QString::fromUtf8(log)
+
+      Start 180: trust_hud
+12/13 Test #180: trust_hud ........................   Passed   11.54 sec
+      Start 189: test_inventory_contract
+13/13 Test #189: test_inventory_contract ..........   Passed    0.06 sec
+
+85% tests passed, 2 tests failed out of 13
+
+Label Time Summary:
+native    =   0.06 sec*proc (1 test)
+studio    = 158.50 sec*proc (12 tests)
+
+Total Test time (real) = 158.57 sec
+
+The following tests FAILED:
+	154 - on03_gui_policy_contract (Subprocess aborted)     studio
+	173 - run_history_ui (Failed)                           studio
+Errors while running CTest

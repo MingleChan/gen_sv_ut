@@ -1,0 +1,11 @@
+{
+  "exit_code": 0,
+  "finished_ms": 1798619016356,
+  "ir_sha256": "ea106252ebb074a4ec6fa42c2052ec857fc69d84edf54ee16b84199f79f03652",
+  "nonce": "011b8cb9-fdc6-485e-9f05-a35cdb891a4a",
+  "parent_id": "",
+  "project_key": "f52e4f3cc5ca4174410583aa82494b63ced346e340712707798dedc0a35d8ded",
+  "result_sha256": "18b3863b35c673cb43653c0eff879206e96f120d02eecfc1275dc629da406b94",
+  "schema": "svut.studio.table.v1",
+  "table_sha256": "6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"
+}

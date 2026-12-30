@@ -1,0 +1,10 @@
+{"action":"actual-window","file":"success-preview.png","height":950,"width":1510}
+{"action":"visible-blueprint-run","cli-exit":0,"stage":"success","status":"实际 L1 冒烟通过（非正式签核）。报告：reports/run-1/result.json","stdout-sha256":"268fa92efb3bb04a0d9c9576db54c686b65684203a5db3ddd8864735ef3b2aa1"}
+{"action":"actual-window","file":"success-wizard-result.png","height":950,"width":1510}
+{"action":"actual-window","file":"tool-error-preview.png","height":950,"width":1510}
+{"action":"remove-test-compiler-after-second-real-probe","compiler-sha256":"b7dc73d068cfdff86a1ffb223fce683aa3ad5915ac0ee7bbca191553a96b6f11","runtime-still-available":true}
+{"action":"visible-blueprint-run","cli-exit":1,"stage":"tool-error","status":"本次实际启动被阻止；请重新核对工具及原始反馈，不会切换后端。","stdout-sha256":"a3a571d9279dad2a29f106b409be9b48d87762587cb0e5022bce8e3f8ddc8960"}
+{"action":"actual-window","file":"tool-error-wizard-result.png","height":950,"width":1510}
+{"action":"missing-compiler-no-physical-launch","new-tool-invocations":0}
+{"action":"actual-window","file":"reopened-project-history.png","height":950,"width":1510}
+{"action":"reopen-project-using-visible-picker","error-archive":"","hud-execution":"执行 SUCCESS","successful-archive":"example-1798616681911-036a4575f9a67936b21ba64812c88aa23b9c047de994923daf838b75358ed152","summary-counts":"SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0","summary-execution":"执行  SUCCESS","visible-history-rows":1}

@@ -1,0 +1,9 @@
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"visible-quick-launch","child-sha256":"5dee2edd856140172c544fd1859acaa7f378ca923f37ebed28e39bb2488328ec","exit":0,"id":"quick-1798618191611-ec289f9fb450f9d46d63c602ddc288b664a9b1dc8a0efd7b2be592a087d0e07a","status":"功能冒烟通过 · 执行 SUCCESS · 审计 COMPLETE · 资格 LIMITED · 不作正式签核"}
+{"action":"visible-quick-launch","child-sha256":"0c0de8add8106fa022e11f6772f46fb3ae0cbd251aba47ae7bf3212d1f3f1728","exit":1,"id":"quick-1798618191674-10f6449d54ffe5a61004ee874f6bd19c981e6fdd3518bbb64b2f2d6979d15b02","status":"开源工具未就绪 · 尚未启动 DUT；选择当前工具路径并重新核对。"}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"replaced-latest.png","height":950,"width":1510}
+{"action":"link-instead-of-newest","applicability":"历史记录 · 本次输入未发现变化，不作为正式签核","count":1,"execution":"执行 SUCCESS","newest":"quick-1798618191674-10f6449d54ffe5a61004ee874f6bd19c981e6fdd3518bbb64b2f2d6979d15b02","prior":"quick-1798618191611-ec289f9fb450f9d46d63c602ddc288b664a9b1dc8a0efd7b2be592a087d0e07a","selected":"quick-1798618191611-ec289f9fb450f9d46d63c602ddc288b664a9b1dc8a0efd7b2be592a087d0e07a","summary":"SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0"}
+ON04 link line 90: choices->count()==2&&choices->currentData()==latest.id

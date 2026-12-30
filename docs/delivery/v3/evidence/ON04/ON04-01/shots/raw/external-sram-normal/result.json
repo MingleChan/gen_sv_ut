@@ -1,0 +1,279 @@
+{
+  "backend_result": {
+    "actual_level": "L1",
+    "audit": {
+      "auxiliary_receipts": [
+        {
+          "cancelled": 0,
+          "completed": 10,
+          "data": 0,
+          "errors": 0,
+          "id": "p10_4c3f5b444f6ea7e17d36cb08",
+          "kind": "SRAM",
+          "line": 41,
+          "pending": 0,
+          "started": 10,
+          "ticks": 40
+        }
+      ],
+      "backend_scope": "L1_LIGHTWEIGHT",
+      "elastic": {
+        "accepted": 5,
+        "available": 5,
+        "cancelled": 0,
+        "completed": 5,
+        "errors": 0,
+        "mode": "ordered_untagged",
+        "offered": 5,
+        "pending": 0,
+        "wait_available": 0,
+        "wait_consume": 0,
+        "wait_ready": 0,
+        "wire_identity": "not_observable_for_equal_payload"
+      },
+      "event_evidence": {
+        "available": true,
+        "complete": true,
+        "counts_by_kind": {
+          "ACCEPT": 5,
+          "AVAILABLE": 5,
+          "COMPARE": 5,
+          "COMPLETE": 5,
+          "OFFER": 5
+        },
+        "counts_by_result": {
+          "MATCH": 5,
+          "OK": 20
+        },
+        "event_count": 25,
+        "failure_count": 0,
+        "first_error": null,
+        "invalid": false,
+        "legacy_missing": "V1 does not establish original bits, width, epoch or physical time",
+        "schema": "svut.event.v2"
+      },
+      "fields": [],
+      "first_issue": null,
+      "obligations": [
+        {
+          "beat": 0,
+          "channel": "default",
+          "checked": 5,
+          "diff": 0,
+          "field": "rsp_data",
+          "mask": "ffff",
+          "missed": 0,
+          "reason": "",
+          "reason_hex": "-",
+          "required": 5,
+          "unknown": 0,
+          "unreached": 0,
+          "waived": 0
+        }
+      ],
+      "reason": "declared field checks complete",
+      "schema": 1,
+      "verdict": "COMPLETE"
+    },
+    "auxiliary_scope": {
+      "expected_auxiliaries": {
+        "p10_4c3f5b444f6ea7e17d36cb08": "SRAM"
+      }
+    },
+    "backend": {
+      "capabilities": {
+        "class": "unsupported",
+        "clocking": "unsupported",
+        "coverage": "unverified",
+        "exit_code": "supported",
+        "four_state": "supported",
+        "mailbox": "unsupported",
+        "sva": "unsupported",
+        "virtual_interface": "unsupported",
+        "waveform": "supported"
+      },
+      "compiler": {
+        "path": "/workspace/toolchain/local/usr/bin/iverilog",
+        "sha256": "99633b21371b5fc6ddc3156c9402c10e2915a94feb99ddc5eb01ba8f02758462",
+        "version": "12.0"
+      },
+      "flags": [
+        "-g2012",
+        "-grelative-include"
+      ],
+      "formal_signoff": false,
+      "level_ceiling": "L1",
+      "levels": {
+        "L0": "static parsing and elaboration only",
+        "L1": "light functional smoke only",
+        "L2": "verified subset of formal generated TB",
+        "L3": "qualified complete four-state and declared assertion execution"
+      },
+      "limitations": [
+        "Icarus 12.0: generated procedural light bench; formal virtual-interface/class TB and declared SVA not executed",
+        "No commercial full-environment signoff; VCD is an actual quick-run artifact, not formal coverage",
+        "Reference matrix is a tested profile, not proof of this machine's executable"
+      ],
+      "name": "icarus",
+      "qualification": "LIMITED",
+      "runtime": {
+        "path": "/workspace/toolchain/local/usr/bin/vvp",
+        "sha256": "dc287630d71c187dcf258a9d3c7d4aa77d2c3c2c4c7515debe91d000ea40c1df",
+        "version": "12.0"
+      },
+      "schema": "svut.backend.v1",
+      "verified_executable": true,
+      "version": "12.0"
+    },
+    "compile_exit_code": 0,
+    "compiled_sources": [
+      {
+        "path": "/tmp/qt_temp-KtXiAS/external-sram normal 中文/project/tb/peripheral/svut_responders.sv",
+        "sha256": "9ef6f9bb29d6ab5f655bed57613bbbdeffacd2911e29354ea962bbab5c7942ab"
+      },
+      {
+        "path": "/tmp/qt_temp-KtXiAS/external-sram normal 中文/source/dut.sv",
+        "sha256": "93f8917428660421749c3448f950f1da14cba5557f36fd3be32e1d017152d2d7"
+      }
+    ],
+    "event_identity": {
+      "run_id": "u05-5ba553dd33dd6ffc8211d8f1",
+      "task_id": "task-90c8ba7fc0ae5b31bcee8b46"
+    },
+    "exported_evidence": {
+      "golden-light.sv": "6b49ad2d87bd4aed05eeef701cb52dde6a494906a5dfe4b5fa5dcfd0f33c2f34",
+      "quick.vcd": "32a79b2011e795b5164dfe635114fa019bdc7ef9f19f39455817eda3fa80a3a5",
+      "simulation.log": "26c8d1bf3bf5181f19ca824ea4fc2f9edd7316aee55c9faa95019caaee88e8f9",
+      "simulation.log.provenance.json": "b4f0cae458446074d68ebaa2d3416026d0ba2c5f7d0d27b180544623ebed588b"
+    },
+    "fault_injection": "none",
+    "generated_harness_sha256": "6b49ad2d87bd4aed05eeef701cb52dde6a494906a5dfe4b5fa5dcfd0f33c2f34",
+    "judgment": {
+      "audit": "COMPLETE",
+      "execution": "SUCCESS",
+      "expected_auxiliaries": {
+        "p10_4c3f5b444f6ea7e17d36cb08": "SRAM"
+      },
+      "failure_sources": [],
+      "first_cause": null,
+      "formal_pass": false,
+      "qualification": "LIMITED",
+      "reason": "declared field checks complete",
+      "smoke_pass": true,
+      "staleness": {
+        "reasons": [],
+        "state": "CURRENT"
+      },
+      "status": "SMOKE_PASS"
+    },
+    "log": "[SVUT_P10_BEGIN_V1] ID=p10_4c3f5b444f6ea7e17d36cb08 KIND=SRAM\n[SVUT_BACKEND_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1\nVCD info: dumpfile quick.vcd opened for output.\n[P08_MODE] ordered_untagged; one request/one response; Blueprint known light profile\n[SVUT_EVENTS_BEGIN_V2]\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":1,\"domain\":\"clk\",\"epoch\":1,\"tick\":4,\"sim_time_fs\":\"45000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":null,\"beat\":null,\"event\":\"OFFER\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":2,\"domain\":\"clk\",\"epoch\":1,\"tick\":4,\"sim_time_fs\":\"45000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":4,\"beat\":null,\"event\":\"ACCEPT\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_P10_TXN_V1] ID=p10_4c3f5b444f6ea7e17d36cb08 TICK=3 OP=WRITE PORT=A ADDR=000 MASK=01 DATA=1010000110110010 STATUS=OK\n[SVUT_P10_TXN_V1] ID=p10_4c3f5b444f6ea7e17d36cb08 TICK=4 OP=READ PORT=A ADDR=000 MASK=- DATA=0001001010110010 STATUS=OK\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":3,\"domain\":\"clk\",\"epoch\":1,\"tick\":8,\"sim_time_fs\":\"85000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":4,\"beat\":0,\"event\":\"AVAILABLE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":4,\"domain\":\"clk\",\"epoch\":1,\"tick\":10,\"sim_time_fs\":\"105000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":4,\"beat\":0,\"event\":\"COMPLETE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":5,\"domain\":\"clk\",\"epoch\":1,\"tick\":10,\"sim_time_fs\":\"105000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":4,\"beat\":0,\"event\":\"COMPARE\",\"field\":\"rsp_data\",\"width\":16,\"expected\":\"0001001010110010\",\"actual\":\"0001001010110010\",\"compare_mask\":\"1111111111111111\",\"result\":\"MATCH\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":6,\"domain\":\"clk\",\"epoch\":1,\"tick\":11,\"sim_time_fs\":\"115000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":null,\"beat\":null,\"event\":\"OFFER\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":7,\"domain\":\"clk\",\"epoch\":1,\"tick\":11,\"sim_time_fs\":\"115000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":11,\"beat\":null,\"event\":\"ACCEPT\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_P10_TXN_V1] ID=p10_4c3f5b444f6ea7e17d36cb08 TICK=10 OP=WRITE PORT=A ADDR=000 MASK=10 DATA=1100001111010100 STATUS=OK\n[SVUT_P10_TXN_V1] ID=p10_4c3f5b444f6ea7e17d36cb08 TICK=11 OP=READ PORT=A ADDR=000 MASK=- DATA=1100001110110010 STATUS=OK\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":8,\"domain\":\"clk\",\"epoch\":1,\"tick\":15,\"sim_time_fs\":\"155000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":11,\"beat\":0,\"event\":\"AVAILABLE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":9,\"domain\":\"clk\",\"epoch\":1,\"tick\":17,\"sim_time_fs\":\"175000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":11,\"beat\":0,\"event\":\"COMPLETE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":10,\"domain\":\"clk\",\"epoch\":1,\"tick\":17,\"sim_time_fs\":\"175000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":11,\"beat\":0,\"event\":\"COMPARE\",\"field\":\"rsp_data\",\"width\":16,\"expected\":\"1100001110110010\",\"actual\":\"1100001110110010\",\"compare_mask\":\"1111111111111111\",\"result\":\"MATCH\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":11,\"domain\":\"clk\",\"epoch\":1,\"tick\":18,\"sim_time_fs\":\"185000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":null,\"beat\":null,\"event\":\"OFFER\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":12,\"domain\":\"clk\",\"epoch\":1,\"tick\":18,\"sim_time_fs\":\"185000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":18,\"beat\":null,\"event\":\"ACCEPT\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_P10_TXN_V1] ID=p10_4c3f5b444f6ea7e17d36cb08 TICK=17 OP=WRITE PORT=A ADDR=100 MASK=01 DATA=0111011110001000 STATUS=OK\n[SVUT_P10_TXN_V1] ID=p10_4c3f5b444f6ea7e17d36cb08 TICK=18 OP=READ PORT=A ADDR=100 MASK=- DATA=0001001010001000 STATUS=OK\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":13,\"domain\":\"clk\",\"epoch\":1,\"tick\":22,\"sim_time_fs\":\"225000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":18,\"beat\":0,\"event\":\"AVAILABLE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":14,\"domain\":\"clk\",\"epoch\":1,\"tick\":24,\"sim_time_fs\":\"245000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":18,\"beat\":0,\"event\":\"COMPLETE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":15,\"domain\":\"clk\",\"epoch\":1,\"tick\":24,\"sim_time_fs\":\"245000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":18,\"beat\":0,\"event\":\"COMPARE\",\"field\":\"rsp_data\",\"width\":16,\"expected\":\"0001001010001000\",\"actual\":\"0001001010001000\",\"compare_mask\":\"1111111111111111\",\"result\":\"MATCH\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":16,\"domain\":\"clk\",\"epoch\":1,\"tick\":25,\"sim_time_fs\":\"255000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":null,\"beat\":null,\"event\":\"OFFER\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":17,\"domain\":\"clk\",\"epoch\":1,\"tick\":25,\"sim_time_fs\":\"255000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":25,\"beat\":null,\"event\":\"ACCEPT\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_P10_TXN_V1] ID=p10_4c3f5b444f6ea7e17d36cb08 TICK=24 OP=WRITE PORT=A ADDR=010 MASK=11 DATA=1000100110101011 STATUS=OK\n[SVUT_P10_TXN_V1] ID=p10_4c3f5b444f6ea7e17d36cb08 TICK=25 OP=READ PORT=A ADDR=010 MASK=- DATA=1000100110101011 STATUS=OK\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":18,\"domain\":\"clk\",\"epoch\":1,\"tick\":29,\"sim_time_fs\":\"295000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":25,\"beat\":0,\"event\":\"AVAILABLE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":19,\"domain\":\"clk\",\"epoch\":1,\"tick\":31,\"sim_time_fs\":\"315000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":25,\"beat\":0,\"event\":\"COMPLETE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":20,\"domain\":\"clk\",\"epoch\":1,\"tick\":31,\"sim_time_fs\":\"315000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":25,\"beat\":0,\"event\":\"COMPARE\",\"field\":\"rsp_data\",\"width\":16,\"expected\":\"1000100110101011\",\"actual\":\"1000100110101011\",\"compare_mask\":\"1111111111111111\",\"result\":\"MATCH\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":21,\"domain\":\"clk\",\"epoch\":1,\"tick\":32,\"sim_time_fs\":\"325000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":null,\"beat\":null,\"event\":\"OFFER\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":22,\"domain\":\"clk\",\"epoch\":1,\"tick\":32,\"sim_time_fs\":\"325000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":32,\"beat\":null,\"event\":\"ACCEPT\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_P10_TXN_V1] ID=p10_4c3f5b444f6ea7e17d36cb08 TICK=31 OP=WRITE PORT=A ADDR=100 MASK=00 DATA=0101010111111111 STATUS=OK\n[SVUT_P10_TXN_V1] ID=p10_4c3f5b444f6ea7e17d36cb08 TICK=32 OP=READ PORT=A ADDR=100 MASK=- DATA=0001001010001000 STATUS=OK\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":23,\"domain\":\"clk\",\"epoch\":1,\"tick\":36,\"sim_time_fs\":\"365000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":32,\"beat\":0,\"event\":\"AVAILABLE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":24,\"domain\":\"clk\",\"epoch\":1,\"tick\":38,\"sim_time_fs\":\"385000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":32,\"beat\":0,\"event\":\"COMPLETE\",\"field\":null,\"width\":null,\"expected\":null,\"actual\":null,\"compare_mask\":null,\"result\":\"OK\"}\n[SVUT_EVENT_V2] {\"schema\":\"svut.event.v2\",\"run_id\":\"u05-5ba553dd33dd6ffc8211d8f1\",\"task_id\":\"task-90c8ba7fc0ae5b31bcee8b46\",\"event_seq\":25,\"domain\":\"clk\",\"epoch\":1,\"tick\":38,\"sim_time_fs\":\"385000000\",\"sample_region\":\"pre_nba_edge\",\"channel\":\"default\",\"input_seq\":32,\"beat\":0,\"event\":\"COMPARE\",\"field\":\"rsp_data\",\"width\":16,\"expected\":\"0001001010001000\",\"actual\":\"0001001010001000\",\"compare_mask\":\"1111111111111111\",\"result\":\"MATCH\"}\n[SVUT_P10_SUMMARY_V1] ID=p10_4c3f5b444f6ea7e17d36cb08 KIND=SRAM TICKS=40 STARTED=10 COMPLETED=10 CANCELLED=0 PENDING=0 ERRORS=0\nSRAM_BLUEPRINT_TRACE accepted=5 complete=5 writes=5 reads=5\n[SVUT_EVENTS_END_V2] COUNT=25\n[P08_SUMMARY] MODE=ordered_untagged OFFERED=5 ACCEPTED=5 AVAILABLE=5 COMPLETE=5 CANCELLED=0 PENDING=0 WAIT_READY=0 WAIT_AVAILABLE=0 WAIT_CONSUME=0 ERRORS=0\n[SVUT_OBLIGATION_V1] CH=default BEAT=0 FIELD=rsp_data REQUIRED=5 CHECKED=5 MISSED=0 UNKNOWN=0 DIFF=0 UNREACHED=0 WAIVED=0 MASK=ffff REASON=-\n[SVUT_OBLIGATIONS_END_V1] COUNT=1\n[SVUT_BACKEND_END_V1] LEVEL=L1 QUALIFICATION=LIMITED SMOKE=1\n[TB_TOP] SIMULATION PASS\nquick.sv:24: $finish called at 430000 (1ps)\n",
+    "log_sha256": "26c8d1bf3bf5181f19ca824ea4fc2f9edd7316aee55c9faa95019caaee88e8f9",
+    "not_checked": [
+      "formal RM",
+      "formal class TB",
+      "declared SVA",
+      "formal coverage",
+      "commercial simulator",
+      "unconfigured functionality",
+      "L1 is not the full generated production class or formal SVA runtime"
+    ],
+    "profile": "external-sram",
+    "project": {
+      "clock": "clk",
+      "compile_identity": "2b606fa3a88bfec64208bdb78b093fdd358609ffde18fc8f5002a36a3ef215c6",
+      "edge": "posedge",
+      "id": "16164a14f599a92c83895ab6eaa286d5",
+      "ignored_ports": [],
+      "ir_sha256": "b8a722a8a2b63f58293d0760c02f71069f6b32b8747acbbbe8da94de11e64a20",
+      "parameter_set_id": "parameters-9e42f90519e3e64061f0e01d",
+      "reset": "rst_n",
+      "reset_polarity": "low"
+    },
+    "provenance": {
+      "actual_level": "L1",
+      "backend": {
+        "capabilities": {
+          "class": "unsupported",
+          "clocking": "unsupported",
+          "coverage": "unverified",
+          "exit_code": "supported",
+          "four_state": "supported",
+          "mailbox": "unsupported",
+          "sva": "unsupported",
+          "virtual_interface": "unsupported",
+          "waveform": "supported"
+        },
+        "compiler": {
+          "path": "/workspace/toolchain/local/usr/bin/iverilog",
+          "sha256": "99633b21371b5fc6ddc3156c9402c10e2915a94feb99ddc5eb01ba8f02758462",
+          "version": "12.0"
+        },
+        "flags": [
+          "-g2012",
+          "-grelative-include"
+        ],
+        "formal_signoff": false,
+        "level_ceiling": "L1",
+        "levels": {
+          "L0": "static parsing and elaboration only",
+          "L1": "light functional smoke only",
+          "L2": "verified subset of formal generated TB",
+          "L3": "qualified complete four-state and declared assertion execution"
+        },
+        "limitations": [
+          "Icarus 12.0: generated procedural light bench; formal virtual-interface/class TB and declared SVA not executed",
+          "No commercial full-environment signoff; VCD is an actual quick-run artifact, not formal coverage",
+          "Reference matrix is a tested profile, not proof of this machine's executable"
+        ],
+        "name": "icarus",
+        "qualification": "LIMITED",
+        "runtime": {
+          "path": "/workspace/toolchain/local/usr/bin/vvp",
+          "sha256": "dc287630d71c187dcf258a9d3c7d4aa77d2c3c2c4c7515debe91d000ea40c1df",
+          "version": "12.0"
+        },
+        "schema": "svut.backend.v1",
+        "verified_executable": true,
+        "version": "12.0"
+      },
+      "blueprint": true,
+      "level_ceiling": "L1",
+      "log_sha256": "26c8d1bf3bf5181f19ca824ea4fc2f9edd7316aee55c9faa95019caaee88e8f9",
+      "profile": "external-sram",
+      "qualification": "LIMITED",
+      "schema": "svut.backend.provenance.v1",
+      "smoke": true
+    },
+    "requested_level": "L1",
+    "run_exit_code": 0,
+    "scenario": {
+      "adapter_ids": [
+        "p10_4c3f5b444f6ea7e17d36cb08"
+      ],
+      "compile_identity": "2b606fa3a88bfec64208bdb78b093fdd358609ffde18fc8f5002a36a3ef215c6",
+      "drive": "explicit known Blueprint phase/request plan; not generic S13 auxiliary replay",
+      "ir_sha256": "b8a722a8a2b63f58293d0760c02f71069f6b32b8747acbbbe8da94de11e64a20",
+      "layout_sha256": "b35f0ae4ed8b33c65430500d01334a1e3dd7bacbc21518f29070713fbff9aaf3",
+      "owner": "reviewed_blueprint_primary_and_adapter_plan",
+      "profile": "external-sram",
+      "project_id": "16164a14f599a92c83895ab6eaa286d5",
+      "rows": 5,
+      "schema": "svut.blueprint.aux.layout.v1",
+      "seed": "00042",
+      "source_sha256": "5ab34ab3ed0fa319b9bc3a8036588e74c4cea13f1145b41824a22aaac5ad361c"
+    },
+    "schema": "svut.backend.quick.v1",
+    "verification_scope": "known reviewed auxiliary Blueprint plan; actual generated adapter, physical primary observer and independent architectural data oracle",
+    "waveform_observed": true
+  },
+  "formal_signoff": false,
+  "id": "external-sram",
+  "qualification": "L1",
+  "report": "reports/run-1/result.json",
+  "run_handoff": "reports/run-1/HANDOFF.md",
+  "schema": "svut.blueprint.run.v1",
+  "source_verified": true,
+  "status": "smoke_pass",
+  "variant": "normal",
+  "verification_pass": true
+}

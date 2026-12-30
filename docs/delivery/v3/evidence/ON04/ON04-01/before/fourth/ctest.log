@@ -1,0 +1,331 @@
+Internal ctest changing into directory: /workspace/build/integration
+Test project /workspace/build/integration
+    Start 143: blueprint_early_ui
+1/7 Test #143: blueprint_early_ui ...............   Passed   33.56 sec
+    Start 145: table_check_ui
+2/7 Test #145: table_check_ui ...................   Passed    4.03 sec
+    Start 146: on04_receipt
+3/7 Test #146: on04_receipt .....................   Passed    1.12 sec
+    Start 147: on04_f2_ui_contract
+4/7 Test #147: on04_f2_ui_contract ..............Subprocess aborted***Exception:  10.33 sec
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"normal-import.png","height":440,"width":720}
+{"action":"import-dual-file-list","compiled-rtl":"sat_add13.sv","file-lists":["top.f","inputs.f"],"fixture":"normal","reviewed-header":"limits.svh"}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"normal-table-preview.png","height":480,"width":740}
+{"action":"preview-and-save-independent-golden-table","case":"normal","mask":"0x1fff","table-sha256":"6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"}
+{"action":"observe-table-child","case":"normal","child-starts":1,"completed":true,"exit":0,"gui-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","mouse-run-enabled":true,"raw-receipt-bytes":7384}
+{"action":"actual-window","file":"normal-table-result.png","height":480,"width":740}
+{"action":"observe-table-archive","archived":true,"case":"normal","new-records":1,"previous-records":0}
+{"action":"run-visible-real-icarus","case":"normal","exit":0,"gui-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","raw-log-sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941","record":"table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655","same-process-stdout-sha256":"a84a1dc066151ddbec487306892c996fb9627a24e65d4e29d505803fed17566c"}
+{"action":"summary-and-hud-match-original","case":"normal","labels":{"Applicability":"历史记录 · 本次输入未发现变化，不作为正式签核","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655","Next":"下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史记录 · 本次输入未发现变化，不作为正式签核","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655"}
+{"action":"actual-window","file":"normal-summary.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"normal","evidence":"/tmp/qt_temp-OKwMGF/XDG_DATA_HOME/svut-studio/table-runs/79fe2dc15121e0d79aa7cb5fdcfea97563cfe8e7df9f741e5109fe9320a4b4ef/table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655/result.json","matches-same-process":true,"record":"table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655"}
+{"action":"actual-window","file":"normal-original-detail.png","height":970,"width":1480}
+{"action":"change-test-owned-input","case":"header","changed-sha256":"67c37032ae023f0480fb49a17e1de18dd4c8da2453d7f43a55eba80c66959f3e","file":"limits.svh","old-sha256":"5fde4f3d9ff1d9ed2fd512f4eca4c5102f1b72c434eee2da412d40aaa56f7a30"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"stale-original-preserved","case":"header","labels":{"Applicability":"历史过期 · 头文件 已变化或缺失 · /tmp/qt_temp-OKwMGF/normal/rtl/limits.svh","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655","Next":"下一步  按当前版本复测，原记录将保留。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史过期 · 头文件 已变化或缺失 · /tmp/qt_temp-OKwMGF/normal/rtl/limits.svh","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655"}
+{"action":"actual-window","file":"header-stale.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"header","evidence":"/tmp/qt_temp-OKwMGF/XDG_DATA_HOME/svut-studio/table-runs/79fe2dc15121e0d79aa7cb5fdcfea97563cfe8e7df9f741e5109fe9320a4b4ef/table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655/result.json","matches-same-process":true,"record":"table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655"}
+{"action":"actual-window","file":"header-original-detail.png","height":970,"width":1480}
+{"action":"actual-window","file":"header-back-to-current-project.png","height":970,"width":1480}
+{"action":"change-test-owned-input","case":"model","changed-sha256":"1dc92ee3f5bbbfacfb47ea42a1d780d3689cd688137759e61cc1b4f2d1bd1f4e","file":"dut_rm.sv","old-sha256":"d0e491732371fd873d6a821fd9f5f7d8ae73a1b659be0d36356a3b135fb149ac"}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"stale-original-preserved","case":"model","labels":{"Applicability":"历史过期 · 参考模型 RM 已变化或缺失 · tb/env/dut_rm.sv","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655","Next":"下一步  按当前版本复测，原记录将保留。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史过期 · 参考模型 RM 已变化或缺失 · tb/env/dut_rm.sv","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655"}
+{"action":"actual-window","file":"model-stale.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"model","evidence":"/tmp/qt_temp-OKwMGF/XDG_DATA_HOME/svut-studio/table-runs/79fe2dc15121e0d79aa7cb5fdcfea97563cfe8e7df9f741e5109fe9320a4b4ef/table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655/result.json","matches-same-process":true,"record":"table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655"}
+{"action":"actual-window","file":"model-original-detail.png","height":970,"width":1480}
+{"action":"actual-window","file":"model-back-to-current-project.png","height":970,"width":1480}
+{"action":"change-test-owned-input","case":"scenario","changed-sha256":"3c1f530a9378c5dbacf230b3a9b4a796c44d4eefda237b70cf7f8d8ecbd83725","file":"svut.table.json","old-sha256":"6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"stale-original-preserved","case":"scenario","labels":{"Applicability":"历史过期 · 输入场景已变化或未保存 · svut.table.json","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655","Next":"下一步  按当前版本复测，原记录将保留。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史过期 · 输入场景已变化或未保存 · svut.table.json","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655"}
+{"action":"actual-window","file":"scenario-stale.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"scenario","evidence":"/tmp/qt_temp-OKwMGF/XDG_DATA_HOME/svut-studio/table-runs/79fe2dc15121e0d79aa7cb5fdcfea97563cfe8e7df9f741e5109fe9320a4b4ef/table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655/result.json","matches-same-process":true,"record":"table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655"}
+{"action":"actual-window","file":"scenario-original-detail.png","height":970,"width":1480}
+{"action":"actual-window","file":"scenario-back-to-current-project.png","height":970,"width":1480}
+{"action":"change-test-owned-input","case":"parameter","changed-sha256":"0205f97e67a7c0589a2d3bb5fe4b16d95dfaba57cd5d25a010b31e7531e83e47","file":"svut.project.json","old-sha256":"61def449e24d7846dd27248a627adae7c2e3f5eb650025486b2eb3d6d2f22f8d"}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"stale-original-preserved","case":"parameter","labels":{"Applicability":"历史过期 · 工程 IR 已变化或缺失 · svut.project.json、参数组已变化","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655","Next":"下一步  按当前版本复测，原记录将保留。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史过期 · 工程 IR 已变化或缺失 · svut.project.json、参数组已变化","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655"}
+{"action":"actual-window","file":"parameter-stale.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"parameter","evidence":"/tmp/qt_temp-OKwMGF/XDG_DATA_HOME/svut-studio/table-runs/79fe2dc15121e0d79aa7cb5fdcfea97563cfe8e7df9f741e5109fe9320a4b4ef/table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655/result.json","matches-same-process":true,"record":"table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655"}
+{"action":"actual-window","file":"parameter-original-detail.png","height":970,"width":1480}
+{"action":"actual-window","file":"parameter-back-to-current-project.png","height":970,"width":1480}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"damaged-log-cannot-be-promoted","damaged-log-sha256":"5721ad6c36a09cd4672fa1d692a30e9601bf2f62e7951a11a3a2cd12c0e1b7a1","evidence":"表格原始证据未核验 · 原始证据摘要不符 · simulation.log","labels":{"Applicability":"原始证据未核验，不能采信","Audit":"审计  UNVERIFIED","Counts":"待核对     应检 未知   ·   已检 未知   ·   漏检 未知   ·   差异 未知   ·   未知 未知","Execution":"执行  未知","Identity":"normal project · 独立期望表 · table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655","Next":"下一步  请在原始证据中查看缺项，恢复原件后刷新。","Qualification":"实测资格  未知（暂不采信）  ·  声明  未请求正式资格","Unverified":"未验证  字段实测未知、覆盖率未由本记录验证","trustApplicability":"原始证据未核验，不能采信","trustAudit":"审计 UNVERIFIED","trustBackend":"后端 Icarus · 待核验","trustExecution":"执行 未知","trustProject":"工程 normal project","trustQualification":"资格 未知","trustSource":"来源 历史原判"},"original-log-sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941","record":"table-1798617431877-50d892c9ec932fc70422aa320c46d192abc23818c214049b27d91d7fab845655"}
+{"action":"actual-window","file":"damaged-evidence.png","height":970,"width":1480}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"wraparound-import.png","height":440,"width":720}
+{"action":"import-dual-file-list","compiled-rtl":"sat_add13.sv","file-lists":["top.f","inputs.f"],"fixture":"wraparound","reviewed-header":"limits.svh"}
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+{"action":"switch-project-using-open-picker","current-window":true,"fixture":"wraparound"}
+{"action":"actual-window","file":"switched-project-no-prior-result.png","height":970,"width":1480}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"wraparound-table-preview.png","height":480,"width":740}
+{"action":"preview-and-save-independent-golden-table","case":"wraparound","mask":"0x1fff","table-sha256":"6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"}
+{"action":"observe-table-child","case":"wraparound","child-starts":1,"completed":true,"exit":1,"gui-status":"未通过 · 应检 4，已检 4 · 差异 2，漏检 0，未知 0\n首错 · 事务 2 · 拍 3 · result · DIFF · 期望 4095，实测 -4096","mouse-run-enabled":true,"raw-receipt-bytes":8139}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"wraparound-table-result.png","height":480,"width":740}
+{"action":"observe-table-archive","archived":true,"case":"wraparound","new-records":1,"previous-records":0}
+{"action":"run-visible-real-icarus","case":"wraparound","exit":1,"gui-status":"未通过 · 应检 4，已检 4 · 差异 2，漏检 0，未知 0\n首错 · 事务 2 · 拍 3 · result · DIFF · 期望 4095，实测 -4096","raw-log-sha256":"2945ebeb3138f69734280b97d0ed82a4987d74bb96ffe54fd6c67437a857075d","record":"table-1798617437990-f791f38d59fd1bb7066db09c99b04260b81d46a83c0c1e1313857573309fd2b5","same-process-stdout-sha256":"fe016f22e2008dd1ea312e15e31a1e0c955de063a229fa9faba5ef0b3c2bc375"}
+{"action":"summary-and-hud-match-original","case":"wraparound","labels":{"Applicability":"历史记录 · 本次输入未发现变化，不作为正式签核","Audit":"审计  FAIL","Counts":"FAIL     应检 4   ·   已检 4   ·   漏检 0   ·   差异 2   ·   未知 0","Execution":"执行  FAILED","Identity":"wraparound project · 独立期望表 · table-1798617437990-f791f38d59fd1bb7066db09c99b04260b81d46a83c0c1e1313857573309fd2b5","Next":"下一步  首错 · 事务 2 · 拍 3 · result · DIFF · 期望 4095，实测 -4096","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史记录 · 本次输入未发现变化，不作为正式签核","trustAudit":"审计 FAIL","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 FAILED","trustProject":"工程 wraparound project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798617437990-f791f38d59fd1bb7066db09c99b04260b81d46a83c0c1e1313857573309fd2b5"}
+{"action":"actual-window","file":"wraparound-summary.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"wraparound","evidence":"/tmp/qt_temp-OKwMGF/XDG_DATA_HOME/svut-studio/table-runs/96a9a9a1d60c481c9fed9716ba5b532c37c69032570ea01619fe3799be5ba1c8/table-1798617437990-f791f38d59fd1bb7066db09c99b04260b81d46a83c0c1e1313857573309fd2b5/result.json","matches-same-process":true,"record":"table-1798617437990-f791f38d59fd1bb7066db09c99b04260b81d46a83c0c1e1313857573309fd2b5"}
+{"action":"actual-window","file":"wraparound-original-detail.png","height":970,"width":1480}
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+{"action":"switch-project-using-open-picker","current-window":true,"fixture":"normal"}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"restored-table-preview.png","height":480,"width":740}
+{"action":"preview-and-save-independent-golden-table","case":"restored","mask":"0x1fff","table-sha256":"6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"}
+{"action":"observe-table-child","case":"restored","child-starts":1,"completed":true,"exit":0,"gui-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","mouse-run-enabled":true,"raw-receipt-bytes":7384}
+{"action":"actual-window","file":"restored-table-result.png","height":480,"width":740}
+{"action":"observe-table-archive","archived":true,"case":"restored","new-records":1,"previous-records":1}
+{"action":"run-visible-real-icarus","case":"restored","exit":0,"gui-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","raw-log-sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941","record":"table-1798617439397-9f3ed3b4bc1c35d789c7c85d7d2cf5c669354d47b42075515645f8adeb4fb05d","same-process-stdout-sha256":"f44d98c540f2a97158d418ecfec56c3d203e391c5d52aec25a3bfe15e7b6dd3b"}
+{"action":"summary-and-hud-match-original","case":"restored","labels":{"Applicability":"历史记录 · 本次输入未发现变化，不作为正式签核","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798617439397-9f3ed3b4bc1c35d789c7c85d7d2cf5c669354d47b42075515645f8adeb4fb05d","Next":"下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史记录 · 本次输入未发现变化，不作为正式签核","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798617439397-9f3ed3b4bc1c35d789c7c85d7d2cf5c669354d47b42075515645f8adeb4fb05d"}
+{"action":"actual-window","file":"restored-summary.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"restored","evidence":"/tmp/qt_temp-OKwMGF/XDG_DATA_HOME/svut-studio/table-runs/79fe2dc15121e0d79aa7cb5fdcfea97563cfe8e7df9f741e5109fe9320a4b4ef/table-1798617439397-9f3ed3b4bc1c35d789c7c85d7d2cf5c669354d47b42075515645f8adeb4fb05d/result.json","matches-same-process":true,"record":"table-1798617439397-9f3ed3b4bc1c35d789c7c85d7d2cf5c669354d47b42075515645f8adeb4fb05d"}
+{"action":"actual-window","file":"restored-original-detail.png","height":970,"width":1480}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"partial-mask-table-preview.png","height":480,"width":740}
+{"action":"preview-and-save-independent-golden-table","case":"partial-mask","mask":"0x0fff","table-sha256":"68601cb06d305a6518e8af9edb19f1ce8fe58ad978dc4e5957b4743f1f1ac8d4"}
+{"action":"observe-table-child","case":"partial-mask","child-starts":1,"completed":true,"exit":0,"gui-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0\n未检查完整 · result[12]","mouse-run-enabled":true,"raw-receipt-bytes":7384}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"partial-mask-table-result.png","height":480,"width":740}
+{"action":"observe-table-archive","archived":true,"case":"partial-mask","new-records":1,"previous-records":2}
+{"action":"run-visible-real-icarus","case":"partial-mask","exit":0,"gui-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0\n未检查完整 · result[12]","raw-log-sha256":"e42776d15bfb03c4389d20d3f376910d65b0c52cc601f254ebdf966ae6e79618","record":"table-1798617440212-ae85c4bbbdcbb8a2a94c5f8c64e793b185191919597e4a5d233a95446c4ca230","same-process-stdout-sha256":"a58a8e91f5e1950634304f60dedeaa3142128c37b004e8c10e5c50016d556b0c"}
+{"action":"summary-and-hud-match-original","case":"partial-mask","labels":{"Applicability":"历史记录 · 本次输入未发现变化，不作为正式签核","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798617440212-ae85c4bbbdcbb8a2a94c5f8c64e793b185191919597e4a5d233a95446c4ca230","Next":"下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  result[12]、覆盖率未由本记录验证","trustApplicability":"历史记录 · 本次输入未发现变化，不作为正式签核","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798617440212-ae85c4bbbdcbb8a2a94c5f8c64e793b185191919597e4a5d233a95446c4ca230"}
+{"action":"actual-window","file":"partial-mask-summary.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"partial-mask","evidence":"/tmp/qt_temp-OKwMGF/XDG_DATA_HOME/svut-studio/table-runs/79fe2dc15121e0d79aa7cb5fdcfea97563cfe8e7df9f741e5109fe9320a4b4ef/table-1798617440212-ae85c4bbbdcbb8a2a94c5f8c64e793b185191919597e4a5d233a95446c4ca230/result.json","matches-same-process":true,"record":"table-1798617440212-ae85c4bbbdcbb8a2a94c5f8c64e793b185191919597e4a5d233a95446c4ca230"}
+{"action":"actual-window","file":"partial-mask-original-detail.png","height":970,"width":1480}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+ON04 F2 line 257: combo->currentData().toString() == id
+
+    Start 148: on04_example_error
+5/7 Test #148: on04_example_error ...............   Passed    5.43 sec
+    Start 151: on03_gui_policy_contract
+6/7 Test #151: on03_gui_policy_contract .........Subprocess aborted***Exception:  21.12 sec
+{"id":"physical-0009.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"physical-0009.json","phase":"actual-raw-sha256","sha256":"df903d88c199331faf83007bbfb8d343e32ccf40c972f02a426046a8f4f84834"}
+{"actual-status":"SMOKE_PASS","phase":"real-input-physical","qualification":"LIMITED","seed":"0009","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"physical-0010.log","phase":"actual-raw-sha256","sha256":"157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id":"physical-0010.json","phase":"actual-raw-sha256","sha256":"26756339b4f3eb88aa0a77fdf7ccdbf60ad75112d9a1ae0b0b70437bf6984465"}
+{"actual-status":"FAIL","phase":"real-input-physical","qualification":"LIMITED","seed":"0010","sha256":"157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id":"controlled-0011.log","phase":"actual-raw-sha256","sha256":"46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"expected-class":"UNCHECKED","not-physical":true,"phase":"controlled-input-negative","seed":"0011","sha256":"46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"id":"controlled-0012.log","phase":"actual-raw-sha256","sha256":"13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"expected-class":"ERROR","not-physical":true,"phase":"controlled-input-negative","seed":"0012","sha256":"13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"id":"controlled-0013.log","phase":"actual-raw-sha256","sha256":"45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"expected-class":"TIMEOUT","not-physical":true,"phase":"controlled-input-negative","seed":"0013","sha256":"45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"id":"controlled-0014.log","phase":"actual-raw-sha256","sha256":"b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+{"expected-class":"UNCHECKED","not-physical":true,"phase":"controlled-input-negative","seed":"0014","sha256":"b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+{"id":"controlled-0015.log","phase":"actual-raw-sha256","sha256":"d6e06c5c81e621242323d94ed79038a7ce53dce513e824624d3b992261d95175"}
+{"expected-class":"SMOKE_PASS","not-physical":true,"phase":"controlled-input-negative","seed":"0015","sha256":"d6e06c5c81e621242323d94ed79038a7ce53dce513e824624d3b992261d95175"}
+{"id":"controlled-0016.log","phase":"actual-raw-sha256","sha256":"2938543adf20526cfaaa479a560f40dca138808cf82d3420a3f4cb9b1e8d7930"}
+{"expected-class":"UNCHECKED","not-physical":true,"phase":"controlled-input-negative","seed":"0016","sha256":"2938543adf20526cfaaa479a560f40dca138808cf82d3420a3f4cb9b1e8d7930"}
+{"id":"controlled-0017.log","phase":"actual-raw-sha256","sha256":"0c41358fd284b9f5eead48d42cfcf211b56b016253b3f149f37910fcfe1fe94e"}
+{"expected-class":"SMOKE_PASS","not-physical":true,"phase":"controlled-input-negative","seed":"0017","sha256":"0c41358fd284b9f5eead48d42cfcf211b56b016253b3f149f37910fcfe1fe94e"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"menu":true,"mode-reset":true,"palette":true,"phase":"actual-regression-navigation","quick-reset":true}
+{"compile-hidden":true,"phase":"actual-policy-task-visibility","single-hidden":true,"zero-launch":true}
+{"id":"ON03-policy-default-strict-poisoned-env","phase":"actual-screenshot"}
+{"active":"目标 regress  ·  本次策略：严格  ·  开始 15:57:29  ·  耗时 0.0 s  ·  准备启动","id":"default-strict-poisoned-env","next-strict":true,"phase":"actual-frozen-active-policy","selector-hidden":true}
+{"effective":"SMOKE_PASS","formal":false,"id":"default-strict-poisoned-env","original":"SMOKE_PASS","phase":"actual-history-raw-revalidated","seed":"0009"}
+{"aggregate-accepted":false,"buckets":{"ERROR":0,"FAIL":0,"PASS":0,"SMOKE_PASS":1,"TIMEOUT":0,"UNCHECKED":0},"exact-child-launches":1,"exit":2,"formal":false,"id":"default-strict-poisoned-env","next-strict":true,"one-history-record":true,"phase":"actual-gui-regression","policy":"strict","run":"91571184-69b2-4d65-ae3b-96bdb1ea2bd5","status":"执行失败    返回码 2","transactions":"137"}
+{"id":"ON03-result-default-strict-poisoned-env","phase":"actual-screenshot"}
+{"id":"default-strict-poisoned-env-summary.log","phase":"actual-raw-sha256","sha256":"1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id":"default-strict-poisoned-env-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"default-strict-poisoned-env-0009-proof.json","phase":"actual-raw-sha256","sha256":"bef1fc15de8f642f614c37f28d48ad5d4acb6fe27920875b4969accefcb3b838"}
+{"id":"default-strict-poisoned-env-policy.json","phase":"actual-raw-sha256","sha256":"b818ac9e9c8e36d9ae9339cde1e5cf1f21ca010122ab8999830c97a07a912550"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"id":"default-strict-poisoned-env-gui-export-summary.log","phase":"actual-raw-sha256","sha256":"1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id":"default-strict-poisoned-env-gui-export-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"default-strict-poisoned-env-gui-export-0009-proof.json","phase":"actual-raw-sha256","sha256":"bef1fc15de8f642f614c37f28d48ad5d4acb6fe27920875b4969accefcb3b838"}
+{"id":"default-strict-poisoned-env-gui-export-report.html","phase":"actual-raw-sha256","sha256":"216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+on04ResultIdentity canonical · tc_sanity · seed 0009 · 91571184-69b2-4d65-ae3b-96bdb1ea2bd5
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  COMPLETE
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  FULL
+on04ResultCounts SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0
+on04ResultUnverified 未验证  valid_o、覆盖率未由本记录验证
+on04ResultNext 下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。
+on04ResultApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+trustExecution 执行 SUCCESS
+trustAudit 审计 COMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+{"current":"SMOKE_PASS","phase":"ON04-same-receipt","run":"91571184-69b2-4d65-ae3b-96bdb1ea2bd5","seed":"0009","summary":"SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0","unverified":"未验证  valid_o、覆盖率未由本记录验证"}
+{"actual-label":"tc_sanity  ·  原始种子 0009  ·  输入已核对 · 历史原判：冒烟通过（非正式） · 当前核验：SMOKE_PASS · 资格 LIMITED","current":"SMOKE_PASS","original":"冒烟通过（非正式）","phase":"actual-ui-history-selected","run":"91571184-69b2-4d65-ae3b-96bdb1ea2bd5","seed":"0009"}
+{"id":"ON03-history-91571184","phase":"actual-screenshot"}
+{"id":"cli-strict.stdout","phase":"actual-raw-sha256","sha256":"9f6e8dceaa797f12b2a56c4f8faa8c7c283e2d5bda55abcf367d9a015cad0e34"}
+{"id":"cli-strict-summary.log","phase":"actual-raw-sha256","sha256":"1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id":"cli-strict-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"cli-strict-0009-proof.json","phase":"actual-raw-sha256","sha256":"4f48e7fbfcb73f854816b2223274a3ac12dccf1650a9e3abe4c80f2e6ce92906"}
+{"id":"cli-strict-report.html","phase":"actual-raw-sha256","sha256":"216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+{"id":"cli-strict-policy.json","phase":"actual-raw-sha256","sha256":"a5c7ce9cfef1dbc38ebfe8056708f86c54aeca5e9decd7bb16553488a4766441"}
+{"buckets":{"ERROR":0,"FAIL":0,"PASS":0,"SMOKE_PASS":1,"TIMEOUT":0,"UNCHECKED":0},"exit":1,"formal":false,"id":"strict","phase":"actual-cli-parity","policy":"strict","run":"8022b30a-2882-455b-95e9-d7a1496a889b","same-seeds":true}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"id":"ON03-policy-explicit-allow-smoke-once","phase":"actual-screenshot"}
+{"active":"目标 regress  ·  本次策略：允许冒烟（非正式）  ·  开始 15:57:32  ·  耗时 0.0 s  ·  准备启动","id":"explicit-allow-smoke-once","next-strict":true,"phase":"actual-frozen-active-policy","selector-hidden":true}
+{"effective":"SMOKE_PASS","formal":false,"id":"explicit-allow-smoke-once","original":"SMOKE_PASS","phase":"actual-history-raw-revalidated","seed":"0009"}
+{"aggregate-accepted":true,"buckets":{"ERROR":0,"FAIL":0,"PASS":0,"SMOKE_PASS":1,"TIMEOUT":0,"UNCHECKED":0},"exact-child-launches":1,"exit":0,"formal":false,"id":"explicit-allow-smoke-once","next-strict":true,"one-history-record":true,"phase":"actual-gui-regression","policy":"allow-smoke","run":"bb9af8bf-dedf-41ba-b93a-dc67eba3cae2","status":"执行完成    本次允许冒烟策略满足（非正式签核）","transactions":"137"}
+{"id":"ON03-result-explicit-allow-smoke-once","phase":"actual-screenshot"}
+{"id":"explicit-allow-smoke-once-summary.log","phase":"actual-raw-sha256","sha256":"3b768f7495c5c5a2290c0294edeff6715543c82fdfc145e60c719dd2b0f8e695"}
+{"id":"explicit-allow-smoke-once-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"explicit-allow-smoke-once-0009-proof.json","phase":"actual-raw-sha256","sha256":"f13bd2234fa491ebc2b1d011cf383897810039f104d9a42bfb080dfa2d2f3594"}
+{"id":"explicit-allow-smoke-once-policy.json","phase":"actual-raw-sha256","sha256":"81fc0859ffbbbede3b3da10f7429d9f79634cfea459a15fee373cb86fcd5a6c8"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"id":"explicit-allow-smoke-once-gui-export-summary.log","phase":"actual-raw-sha256","sha256":"3b768f7495c5c5a2290c0294edeff6715543c82fdfc145e60c719dd2b0f8e695"}
+{"id":"explicit-allow-smoke-once-gui-export-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"explicit-allow-smoke-once-gui-export-0009-proof.json","phase":"actual-raw-sha256","sha256":"f13bd2234fa491ebc2b1d011cf383897810039f104d9a42bfb080dfa2d2f3594"}
+{"id":"explicit-allow-smoke-once-gui-export-report.html","phase":"actual-raw-sha256","sha256":"216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+on04ResultIdentity canonical · tc_sanity · seed 0009 · bb9af8bf-dedf-41ba-b93a-dc67eba3cae2
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  COMPLETE
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  FULL
+on04ResultCounts SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0
+on04ResultUnverified 未验证  valid_o、覆盖率未由本记录验证
+on04ResultNext 下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。
+on04ResultApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+trustExecution 执行 SUCCESS
+trustAudit 审计 COMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+{"current":"SMOKE_PASS","phase":"ON04-same-receipt","run":"bb9af8bf-dedf-41ba-b93a-dc67eba3cae2","seed":"0009","summary":"SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0","unverified":"未验证  valid_o、覆盖率未由本记录验证"}
+{"actual-label":"tc_sanity  ·  原始种子 0009  ·  输入已核对 · 历史原判：冒烟通过（非正式） · 当前核验：SMOKE_PASS · 资格 LIMITED","current":"SMOKE_PASS","original":"冒烟通过（非正式）","phase":"actual-ui-history-selected","run":"bb9af8bf-dedf-41ba-b93a-dc67eba3cae2","seed":"0009"}
+{"id":"ON03-history-bb9af8bf","phase":"actual-screenshot"}
+{"id":"ON03-smoke-history-tampered","phase":"actual-screenshot"}
+{"id":"ON03-smoke-history-exact-restored","phase":"actual-screenshot"}
+{"id":"ON04-damaged-judgment_tc_sanity_0009.json","phase":"actual-screenshot"}
+{"broken-sha256":"ea07b856f5d35e646670af3bb3b88a6e90583994f7d53ac85c9b07f77a3795cd","changed":"judgment_tc_sanity_0009.json","no-rerun":true,"phase":"ON04-isolated-proof-tamper-and-restore","raw-log-identical":true,"sha256":"f13bd2234fa491ebc2b1d011cf383897810039f104d9a42bfb080dfa2d2f3594"}
+{"id":"ON04-damaged-triage_run.json","phase":"actual-screenshot"}
+{"broken-sha256":"d35b8365da2fffee69e003ad649c9f07cceed2a72607e5e714f94f8a4240a945","changed":"triage_run.json","no-rerun":true,"phase":"ON04-isolated-proof-tamper-and-restore","raw-log-identical":true,"sha256":"74f30594755ed3ac6a6fd8c3c3d690826e1f4fb23799da6e111e60a95efe8a6f"}
+{"old-current-proof-revoked":true,"original-record-preserved":true,"phase":"actual-smoke-history-tamper-restore","run":"bb9af8bf-dedf-41ba-b93a-dc67eba3cae2","same-raw-restored":true,"sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2","zero-launch":true}
+{"id":"cli-allow.stdout","phase":"actual-raw-sha256","sha256":"78cbc98224a2a7a15fac1da6fbf031f9f443360e42ae8fa31c9885b0e6a4147d"}
+{"id":"cli-allow-summary.log","phase":"actual-raw-sha256","sha256":"3b768f7495c5c5a2290c0294edeff6715543c82fdfc145e60c719dd2b0f8e695"}
+{"id":"cli-allow-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"cli-allow-0009-proof.json","phase":"actual-raw-sha256","sha256":"48aff36cc3f6ba178c2d7d4dd1b744352c2f283e05aad872e9869fe6ee93096b"}
+{"id":"cli-allow-report.html","phase":"actual-raw-sha256","sha256":"216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+{"id":"cli-allow-policy.json","phase":"actual-raw-sha256","sha256":"721cb7c8a93f3bd32317c3352fc787f2ddd3dac98be606cbaadc20b1b9066d35"}
+{"buckets":{"ERROR":0,"FAIL":0,"PASS":0,"SMOKE_PASS":1,"TIMEOUT":0,"UNCHECKED":0},"exit":0,"formal":false,"id":"allow","phase":"actual-cli-parity","policy":"allow-smoke","run":"18792368-45c2-4605-91d9-8506f2a70cf9","same-seeds":true}
+{"id":"ON03-policy-next-default-strict","phase":"actual-screenshot"}
+{"active":"目标 regress  ·  本次策略：严格  ·  开始 15:57:36  ·  耗时 0.0 s  ·  准备启动","id":"next-default-strict","next-strict":true,"phase":"actual-frozen-active-policy","selector-hidden":true}
+{"effective":"SMOKE_PASS","formal":false,"id":"next-default-strict","original":"SMOKE_PASS","phase":"actual-history-raw-revalidated","seed":"0009"}
+{"aggregate-accepted":false,"buckets":{"ERROR":0,"FAIL":0,"PASS":0,"SMOKE_PASS":1,"TIMEOUT":0,"UNCHECKED":0},"exact-child-launches":1,"exit":2,"formal":false,"id":"next-default-strict","next-strict":true,"one-history-record":true,"phase":"actual-gui-regression","policy":"strict","run":"906c0d4a-9d83-40b3-8400-2524a28de71f","status":"执行失败    返回码 2","transactions":"137"}
+{"id":"ON03-result-next-default-strict","phase":"actual-screenshot"}
+{"id":"next-default-strict-summary.log","phase":"actual-raw-sha256","sha256":"1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id":"next-default-strict-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"next-default-strict-0009-proof.json","phase":"actual-raw-sha256","sha256":"eafbd24a368fd3486db3f16416309c497ab3844e1ea9daf823228cf6314a78e3"}
+{"id":"next-default-strict-policy.json","phase":"actual-raw-sha256","sha256":"939f5764498460a0170da3a0274b9e9002aced6cee6f12701f36afdc7879f87c"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"id":"next-default-strict-gui-export-summary.log","phase":"actual-raw-sha256","sha256":"1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id":"next-default-strict-gui-export-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"next-default-strict-gui-export-0009-proof.json","phase":"actual-raw-sha256","sha256":"eafbd24a368fd3486db3f16416309c497ab3844e1ea9daf823228cf6314a78e3"}
+{"id":"next-default-strict-gui-export-report.html","phase":"actual-raw-sha256","sha256":"216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+on04ResultIdentity canonical · tc_sanity · seed 0009 · 906c0d4a-9d83-40b3-8400-2524a28de71f
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  COMPLETE
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  FULL
+on04ResultCounts SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0
+on04ResultUnverified 未验证  valid_o、覆盖率未由本记录验证
+on04ResultNext 下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。
+on04ResultApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+trustExecution 执行 SUCCESS
+trustAudit 审计 COMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+{"current":"SMOKE_PASS","phase":"ON04-same-receipt","run":"906c0d4a-9d83-40b3-8400-2524a28de71f","seed":"0009","summary":"SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0","unverified":"未验证  valid_o、覆盖率未由本记录验证"}
+{"actual-label":"tc_sanity  ·  原始种子 0009  ·  输入已核对 · 历史原判：冒烟通过（非正式） · 当前核验：SMOKE_PASS · 资格 LIMITED","current":"SMOKE_PASS","original":"冒烟通过（非正式）","phase":"actual-ui-history-selected","run":"906c0d4a-9d83-40b3-8400-2524a28de71f","seed":"0009"}
+{"id":"ON03-history-906c0d4a","phase":"actual-screenshot"}
+{"id":"ON03-policy-disjoint-and-missed","phase":"actual-screenshot"}
+{"active":"目标 regress  ·  本次策略：严格  ·  开始 15:57:38  ·  耗时 0.0 s  ·  准备启动","id":"disjoint-and-missed","next-strict":true,"phase":"actual-frozen-active-policy","selector-hidden":true}
+{"effective":"SMOKE_PASS","formal":false,"id":"disjoint-and-missed","original":"SMOKE_PASS","phase":"actual-history-raw-revalidated","seed":"0015"}
+{"effective":"UNCHECKED","formal":false,"id":"disjoint-and-missed","original":"UNCHECKED","phase":"actual-history-raw-revalidated","seed":"0016"}
+{"effective":"SMOKE_PASS","formal":false,"id":"disjoint-and-missed","original":"SMOKE_PASS","phase":"actual-history-raw-revalidated","seed":"0017"}
+{"aggregate-accepted":false,"buckets":{"ERROR":0,"FAIL":0,"PASS":0,"SMOKE_PASS":2,"TIMEOUT":0,"UNCHECKED":1},"exact-child-launches":3,"exit":2,"formal":false,"id":"disjoint-and-missed","next-strict":true,"one-history-record":true,"phase":"actual-gui-regression","policy":"strict","run":"8f677332-64c7-4127-a0c5-d1a38f6dc574","status":"执行失败    返回码 2","transactions":"137"}
+{"id":"ON03-result-disjoint-and-missed","phase":"actual-screenshot"}
+{"id":"disjoint-and-missed-summary.log","phase":"actual-raw-sha256","sha256":"96a880ec20c7ffa271c0655feff31c72675044ea4a7ecb08dd4bc5769e750f1e"}
+{"id":"disjoint-and-missed-0015-raw.log","phase":"actual-raw-sha256","sha256":"d6e06c5c81e621242323d94ed79038a7ce53dce513e824624d3b992261d95175"}
+{"id":"disjoint-and-missed-0015-proof.json","phase":"actual-raw-sha256","sha256":"43938eb8837ae0a4b4a59c7ce214048899626df23363c45256b7f463adb0c8bf"}
+{"id":"disjoint-and-missed-0016-raw.log","phase":"actual-raw-sha256","sha256":"2938543adf20526cfaaa479a560f40dca138808cf82d3420a3f4cb9b1e8d7930"}
+{"id":"disjoint-and-missed-0016-proof.json","phase":"actual-raw-sha256","sha256":"f5a9b3fc7dd45bb3767e4c21fa8e644f9403acb0ef25513eafd410b48a0cc842"}
+{"id":"disjoint-and-missed-0017-raw.log","phase":"actual-raw-sha256","sha256":"0c41358fd284b9f5eead48d42cfcf211b56b016253b3f149f37910fcfe1fe94e"}
+{"id":"disjoint-and-missed-0017-proof.json","phase":"actual-raw-sha256","sha256":"a845a32a61d65fb6de1436d0ba225cbad7bf9c1766d3e8a0601e2454e7cb4aee"}
+{"id":"disjoint-and-missed-policy.json","phase":"actual-raw-sha256","sha256":"c8aff9181905fd38b7889a7a9b660dfaee6ad2b01c4fdb79a161ca8662940550"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"id":"disjoint-and-missed-gui-export-summary.log","phase":"actual-raw-sha256","sha256":"96a880ec20c7ffa271c0655feff31c72675044ea4a7ecb08dd4bc5769e750f1e"}
+{"id":"disjoint-and-missed-gui-export-0015-raw.log","phase":"actual-raw-sha256","sha256":"d6e06c5c81e621242323d94ed79038a7ce53dce513e824624d3b992261d95175"}
+{"id":"disjoint-and-missed-gui-export-0015-proof.json","phase":"actual-raw-sha256","sha256":"43938eb8837ae0a4b4a59c7ce214048899626df23363c45256b7f463adb0c8bf"}
+{"id":"disjoint-and-missed-gui-export-0016-raw.log","phase":"actual-raw-sha256","sha256":"2938543adf20526cfaaa479a560f40dca138808cf82d3420a3f4cb9b1e8d7930"}
+{"id":"disjoint-and-missed-gui-export-0016-proof.json","phase":"actual-raw-sha256","sha256":"f5a9b3fc7dd45bb3767e4c21fa8e644f9403acb0ef25513eafd410b48a0cc842"}
+{"id":"disjoint-and-missed-gui-export-0017-raw.log","phase":"actual-raw-sha256","sha256":"0c41358fd284b9f5eead48d42cfcf211b56b016253b3f149f37910fcfe1fe94e"}
+{"id":"disjoint-and-missed-gui-export-0017-proof.json","phase":"actual-raw-sha256","sha256":"a845a32a61d65fb6de1436d0ba225cbad7bf9c1766d3e8a0601e2454e7cb4aee"}
+{"id":"disjoint-and-missed-gui-export-report.html","phase":"actual-raw-sha256","sha256":"fc80c14528577f86e41431cb08b2626105d061b372877c2a00ad4364e8394fd8"}
+on04ResultIdentity canonical · tc_sanity · seed 0015 · 8f677332-64c7-4127-a0c5-d1a38f6dc574
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  COMPLETE
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  FULL
+on04ResultCounts SMOKE_PASS     应检 27   ·   已检 27   ·   漏检 0   ·   差异 0   ·   未知 0
+on04ResultUnverified 未验证  valid_o、覆盖率未由本记录验证
+on04ResultNext 下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。
+on04ResultApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+trustExecution 执行 SUCCESS
+trustAudit 审计 COMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+{"current":"SMOKE_PASS","phase":"ON04-same-receipt","run":"8f677332-64c7-4127-a0c5-d1a38f6dc574","seed":"0015","summary":"SMOKE_PASS     应检 27   ·   已检 27   ·   漏检 0   ·   差异 0   ·   未知 0","unverified":"未验证  valid_o、覆盖率未由本记录验证"}
+{"actual-label":"tc_sanity  ·  原始种子 0015  ·  输入已核对 · 历史原判：冒烟通过（非正式） · 当前核验：SMOKE_PASS · 资格 LIMITED","current":"SMOKE_PASS","original":"冒烟通过（非正式）","phase":"actual-ui-history-selected","run":"8f677332-64c7-4127-a0c5-d1a38f6dc574","seed":"0015"}
+on04ResultIdentity 
+on04ResultExecution 
+on04ResultAudit 
+on04ResultQualification 
+on04ResultCounts UNCHECKED     应检 3   ·   已检 2   ·   漏检 1   ·   差异 0   ·   未知 0
+on04ResultUnverified 未验证  carry_o、valid_o、result_o、覆盖率未由本记录验证
+on04ResultNext 下一步  核对原始日志与漏检字段，补齐独立期望后重试。
+on04ResultApplicability 历史过期 · 原判 UNCHECKED · 编译宏/选项 已变化
+trustExecution 执行 SUCCESS
+trustAudit 审计 INCOMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 历史过期 · 原判 UNCHECKED · 编译宏/选项 已变化
+ON03 independent line 239: shown
+
+    Start 186: test_inventory_contract
+7/7 Test #186: test_inventory_contract ..........   Passed    0.03 sec
+
+71% tests passed, 2 tests failed out of 7
+
+Label Time Summary:
+native    =   0.03 sec*proc (1 test)
+studio    =  75.59 sec*proc (6 tests)
+
+Total Test time (real) =  75.63 sec
+
+The following tests FAILED:
+	147 - on04_f2_ui_contract (Subprocess aborted)          studio
+	151 - on03_gui_policy_contract (Subprocess aborted)     studio
+Errors while running CTest

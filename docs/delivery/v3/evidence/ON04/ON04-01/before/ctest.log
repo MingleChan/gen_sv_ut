@@ -1,0 +1,178 @@
+Internal ctest changing into directory: /workspace/build/integration
+Test project /workspace/build/integration
+    Start 143: blueprint_early_ui
+1/3 Test #143: blueprint_early_ui ...............Subprocess aborted***Exception:  30.99 sec
+U05 example entry and return are actual navigation, no project generated
+UX03 blueprint discard "cancelled" "reports/run-1/result.json" real record QJsonValue(string, "smoke_pass")
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 0 QRect(0,0 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,353) QWidget
+U05 actual mounted Overview three mouse actions "alu-pipeline" normal ms 903
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 0 QRect(0,0 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "alu-pipeline" fault ms 790
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 1 QRect(0,28 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "rv-fifo" normal ms 1046
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 1 QRect(0,28 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "rv-fifo" fault ms 1464
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 2 QRect(0,56 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "csr-datapath" normal ms 849
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 2 QRect(0,56 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "csr-datapath" fault ms 649
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 3 QRect(0,84 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "round-robin-arbiter" normal ms 596
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 3 QRect(0,84 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "round-robin-arbiter" fault ms 654
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 4 QRect(0,112 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "external-sram" normal ms 816
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 4 QRect(0,112 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "external-sram" fault ms 727
+This plugin does not support propagateSizeHints()
+on04ResultIdentity 
+on04ResultExecution 
+on04ResultAudit 
+on04ResultQualification 
+on04ResultCounts 
+on04ResultUnverified 
+on04ResultNext 
+on04ResultApplicability 
+trustExecution 执行 未采集
+trustAudit 审计 未采集
+trustQualification 资格 未采集
+trustApplicability 尚未采集本工程运行结果 · uvs 工具未找到
+U05 UI line 146: ok&&on04::text(receiver,"on04ResultQualification").contains("LIMITED")
+
+    Start 145: table_check_ui
+2/3 Test #145: table_check_ui ...................   Passed    9.14 sec
+    Start 148: on03_gui_policy_contract
+3/3 Test #148: on03_gui_policy_contract .........Subprocess aborted***Exception:  13.99 sec
+{"id":"physical-0009.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"physical-0009.json","phase":"actual-raw-sha256","sha256":"47235d2375dffb8a8c28ffbd911938609e9efd9ad89be63a85f77573baca3d8e"}
+{"actual-status":"SMOKE_PASS","phase":"real-input-physical","qualification":"LIMITED","seed":"0009","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"physical-0010.log","phase":"actual-raw-sha256","sha256":"157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id":"physical-0010.json","phase":"actual-raw-sha256","sha256":"d0b80a93b4831d94ef434dbcfaf1864290531c38693855c6c76bd96006bc37c9"}
+{"actual-status":"FAIL","phase":"real-input-physical","qualification":"LIMITED","seed":"0010","sha256":"157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id":"controlled-0011.log","phase":"actual-raw-sha256","sha256":"46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"expected-class":"UNCHECKED","not-physical":true,"phase":"controlled-input-negative","seed":"0011","sha256":"46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"id":"controlled-0012.log","phase":"actual-raw-sha256","sha256":"13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"expected-class":"ERROR","not-physical":true,"phase":"controlled-input-negative","seed":"0012","sha256":"13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"id":"controlled-0013.log","phase":"actual-raw-sha256","sha256":"45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"expected-class":"TIMEOUT","not-physical":true,"phase":"controlled-input-negative","seed":"0013","sha256":"45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"id":"controlled-0014.log","phase":"actual-raw-sha256","sha256":"b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+{"expected-class":"UNCHECKED","not-physical":true,"phase":"controlled-input-negative","seed":"0014","sha256":"b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"menu":true,"mode-reset":true,"palette":true,"phase":"actual-regression-navigation","quick-reset":true}
+{"compile-hidden":true,"phase":"actual-policy-task-visibility","single-hidden":true,"zero-launch":true}
+{"id":"ON03-policy-default-strict-poisoned-env","phase":"actual-screenshot"}
+{"active":"目标 regress  ·  本次策略：严格  ·  开始 15:35:22  ·  耗时 0.0 s  ·  准备启动","id":"default-strict-poisoned-env","next-strict":true,"phase":"actual-frozen-active-policy","selector-hidden":true}
+{"effective":"SMOKE_PASS","formal":false,"id":"default-strict-poisoned-env","original":"SMOKE_PASS","phase":"actual-history-raw-revalidated","seed":"0009"}
+{"aggregate-accepted":false,"buckets":{"ERROR":0,"FAIL":0,"PASS":0,"SMOKE_PASS":1,"TIMEOUT":0,"UNCHECKED":0},"exact-child-launches":1,"exit":2,"formal":false,"id":"default-strict-poisoned-env","next-strict":true,"one-history-record":true,"phase":"actual-gui-regression","policy":"strict","run":"69bbbd41-682e-4e42-b578-a3a85e64850f","status":"执行失败    返回码 2","transactions":"137"}
+{"id":"ON03-result-default-strict-poisoned-env","phase":"actual-screenshot"}
+{"id":"default-strict-poisoned-env-summary.log","phase":"actual-raw-sha256","sha256":"1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id":"default-strict-poisoned-env-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"default-strict-poisoned-env-0009-proof.json","phase":"actual-raw-sha256","sha256":"d6728fda3f20fa19358d2e0df59f52ceb83f2e4b2bfd4cce43922fed5a5a0831"}
+{"id":"default-strict-poisoned-env-policy.json","phase":"actual-raw-sha256","sha256":"17dcaab704ef4691b8193e949cb1c48b6471740b0b70adbd8bfe4ad3cb2c0f1f"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"id":"default-strict-poisoned-env-gui-export-summary.log","phase":"actual-raw-sha256","sha256":"1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id":"default-strict-poisoned-env-gui-export-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"default-strict-poisoned-env-gui-export-0009-proof.json","phase":"actual-raw-sha256","sha256":"d6728fda3f20fa19358d2e0df59f52ceb83f2e4b2bfd4cce43922fed5a5a0831"}
+{"id":"default-strict-poisoned-env-gui-export-report.html","phase":"actual-raw-sha256","sha256":"216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+on04ResultIdentity 
+on04ResultExecution 
+on04ResultAudit 
+on04ResultQualification 
+on04ResultCounts 
+on04ResultUnverified 
+on04ResultNext 
+on04ResultApplicability 
+trustExecution 执行 SUCCESS
+trustAudit 审计 COMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 UNCHECKED · 上一次核对：编译宏/选项 已变化
+ON03 independent line 217: shown
+
+
+33% tests passed, 2 tests failed out of 3
+
+Label Time Summary:
+studio    =  54.13 sec*proc (3 tests)
+
+Total Test time (real) =  54.16 sec
+
+The following tests FAILED:
+	143 - blueprint_early_ui (Subprocess aborted)           studio
+	148 - on03_gui_policy_contract (Subprocess aborted)     studio
+Errors while running CTest

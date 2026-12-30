@@ -1,0 +1,29 @@
+compile	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0009	strict	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0009	strict	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0009	allow-smoke	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0009	allow-smoke	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0009	strict	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0015	strict	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0016	strict	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0017	strict	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0009	strict	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0010	strict	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0011	strict	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0012	strict	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0013	strict	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0014	strict	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0009	allow-smoke	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0010	allow-smoke	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0011	allow-smoke	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0012	allow-smoke	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0013	allow-smoke	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0014	allow-smoke	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0009	allow-smoke	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0010	allow-smoke	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0011	allow-smoke	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0012	allow-smoke	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0013	allow-smoke	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+sim	tc_sanity	0014	allow-smoke	0	/tmp/qt_temp-xpaSPB/F3/canonical/sim
+compile	/tmp/svut-trial-AZgdEu/project/sim
+sim	tc_sanity	0009	strict	0	/tmp/svut-trial-AZgdEu/project/sim

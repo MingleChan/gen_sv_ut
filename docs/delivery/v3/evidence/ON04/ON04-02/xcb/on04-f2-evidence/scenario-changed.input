@@ -1,0 +1,36 @@
+{
+    "binding": "f333621ac0dd023cfb063e6a7a3a3bec1d10078bd8ccee17b209917c274cf28a",
+    "input_valid": "in_valid",
+    "latency": 2,
+    "masks": {
+        "result": "0x1fff"
+    },
+    "output_valid": "out_valid",
+    "rows": [
+        {
+            "a": "2",
+            "b": "2",
+            "in_valid": "1",
+            "result": "4"
+        },
+        {
+            "a": "4095",
+            "b": "1",
+            "in_valid": "1",
+            "result": "4095"
+        },
+        {
+            "a": "-4096",
+            "b": "-1",
+            "in_valid": "1",
+            "result": "-4096"
+        },
+        {
+            "a": "-3",
+            "b": "2",
+            "in_valid": "1",
+            "result": "-1"
+        }
+    ],
+    "schema": "svut.table.v1"
+}

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Linux-c++"
+	tests="2"
+	failures="0"
+	disabled="0"
+	skipped="2"
+	hostname="a4b35d463ae5"
+	time="0"
+	timestamp="2026-12-30T16:15:46"
+	>
+	<testcase name="formal_authority_provider_namespace" classname="formal_authority_provider_namespace" time="0.208094" status="notrun">
+		<skipped message="SKIP_RETURN_CODE=77"/>
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>private Linux user/mount namespace BLOCKED: mount: /: permission denied.
+       dmesg(1) may have more information after failed mount system call.
+</system-out>
+	</testcase>
+	<testcase name="regress_policy_mapped_authority" classname="regress_policy_mapped_authority" time="0.170072" status="notrun">
+		<skipped message="SKIP_RETURN_CODE=77"/>
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>private Linux user/mount namespace unavailable: 
+</system-out>
+	</testcase>
+</testsuite>

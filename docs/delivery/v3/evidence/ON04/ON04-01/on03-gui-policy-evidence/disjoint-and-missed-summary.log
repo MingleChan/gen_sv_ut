@@ -1,0 +1,6 @@
+  DUT: demo_alu | UVS 回归开始 (WAVE=0, COV=0, JOBS=1, TASKS=3)
+  判定策略: strict（逐任务原判与资格独立保留）
+  tc_sanity                SEED=0015       : SMOKE_PASS
+  tc_sanity                SEED=0016       : UNCHECKED
+  tc_sanity                SEED=0017       : SMOKE_PASS
+  回归汇总: Total=3, PASS=0, SMOKE_PASS=2, UNCHECKED=1, FAIL=0, ERROR=0, TIMEOUT=0

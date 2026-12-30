@@ -1,0 +1,9 @@
+  DUT: demo_alu | UVS 回归开始 (WAVE=0, COV=0, JOBS=1, TASKS=6)
+  判定策略: allow-smoke（逐任务原判与资格独立保留）
+  tc_sanity                SEED=0009       : SMOKE_PASS
+  tc_sanity                SEED=0010       : FAIL
+  tc_sanity                SEED=0011       : UNCHECKED
+  tc_sanity                SEED=0012       : ERROR
+  tc_sanity                SEED=0013       : TIMEOUT
+  tc_sanity                SEED=0014       : UNCHECKED
+  回归汇总: Total=6, PASS=0, SMOKE_PASS=1, UNCHECKED=2, FAIL=1, ERROR=1, TIMEOUT=1

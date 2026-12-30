@@ -1,0 +1,508 @@
+{
+  "subject": "b9560aa0a79182cf40abd085a5ca543e676a1a25",
+  "junit": {
+    "on01_import_inspector": 0.404868,
+    "table_check_contract": 2.74916,
+    "backend_quick_contract": 1.87082,
+    "on01_backend_preflight": 0.298486,
+    "blueprint_early_contract": 0.910092,
+    "action_routes": 0.0131911,
+    "ux01_action_contract": 59.4678,
+    "ux02_navigation_contract": 12.4057,
+    "ux03_overview_contract": 17.5031,
+    "run_primary_budget": 3.11153,
+    "task_workspace_ui": 6.61748,
+    "run_history": 0.15116,
+    "hot_reverify": 6.19354,
+    "hot_diagnostic_cap": 2.29129,
+    "blueprint_early_ui": 30.6622,
+    "table_check_ui": 3.54622,
+    "on04_receipt": 0.951239,
+    "on04_f2_ui_contract": 12.741,
+    "on04_example_error": 5.59079,
+    "on04_runtime_error": 58.4604,
+    "on04_link_replacement": 4.47458,
+    "on04_table_error": 4.37133,
+    "on02_negative_ui_contract": 7.87872,
+    "on02_table_tool_repair": 1.41749,
+    "on03_gui_policy_contract": 28.572,
+    "backend_quick_ui": 2.61379,
+    "backend_quick_studio_parity": 1.96926,
+    "triage_studio_sparse": 2.0481,
+    "triage_studio_tamper": 4.69932,
+    "ux04_bulk_contract": 1.85199,
+    "on01_import_ui": 7.97066,
+    "on01_import_readonly_ui": 1.03148,
+    "on01_missing_tools_contract": 2.23384,
+    "run_history_ui": 4.48252,
+    "trust_hud": 11.576,
+    "test_inventory_contract": 0.0385349
+  },
+  "failed_junit": [],
+  "unobserved": [],
+  "f1": {
+    "alu-pipeline-normal": {
+      "REQUIRED": 24,
+      "CHECKED": 24,
+      "MISSED": 0,
+      "DIFF": 0,
+      "UNKNOWN": 0
+    },
+    "alu-pipeline-fault": {
+      "REQUIRED": 24,
+      "CHECKED": 24,
+      "MISSED": 0,
+      "DIFF": 12,
+      "UNKNOWN": 0
+    },
+    "rv-fifo-normal": {
+      "REQUIRED": 12,
+      "CHECKED": 12,
+      "MISSED": 0,
+      "DIFF": 0,
+      "UNKNOWN": 0
+    },
+    "rv-fifo-fault": {
+      "REQUIRED": 12,
+      "CHECKED": 12,
+      "MISSED": 0,
+      "DIFF": 12,
+      "UNKNOWN": 0
+    },
+    "csr-datapath-normal": {
+      "REQUIRED": 3,
+      "CHECKED": 3,
+      "MISSED": 0,
+      "DIFF": 0,
+      "UNKNOWN": 0
+    },
+    "csr-datapath-fault": {
+      "REQUIRED": 3,
+      "CHECKED": 3,
+      "MISSED": 0,
+      "DIFF": 3,
+      "UNKNOWN": 0
+    },
+    "round-robin-arbiter-normal": {
+      "REQUIRED": 29,
+      "CHECKED": 29,
+      "MISSED": 0,
+      "DIFF": 0,
+      "UNKNOWN": 0
+    },
+    "round-robin-arbiter-fault": {
+      "REQUIRED": 29,
+      "CHECKED": 29,
+      "MISSED": 0,
+      "DIFF": 8,
+      "UNKNOWN": 0
+    },
+    "external-sram-normal": {
+      "REQUIRED": 5,
+      "CHECKED": 5,
+      "MISSED": 0,
+      "DIFF": 0,
+      "UNKNOWN": 0
+    },
+    "external-sram-fault": {
+      "REQUIRED": 5,
+      "CHECKED": 5,
+      "MISSED": 0,
+      "DIFF": 4,
+      "UNKNOWN": 0
+    }
+  },
+  "f2": {
+    "normal": {
+      "inputs": [
+        [
+          1,
+          2
+        ],
+        [
+          4095,
+          1
+        ],
+        [
+          -4096,
+          -1
+        ],
+        [
+          -3,
+          2
+        ]
+      ],
+      "expected": [
+        3,
+        4095,
+        -4096,
+        -1
+      ],
+      "sampled_signed_dut": [
+        3,
+        4095,
+        -4096,
+        -1
+      ],
+      "physical_differences": 0
+    },
+    "wraparound": {
+      "inputs": [
+        [
+          1,
+          2
+        ],
+        [
+          4095,
+          1
+        ],
+        [
+          -4096,
+          -1
+        ],
+        [
+          -3,
+          2
+        ]
+      ],
+      "expected": [
+        3,
+        4095,
+        -4096,
+        -1
+      ],
+      "sampled_signed_dut": [
+        3,
+        -4096,
+        4095,
+        -1
+      ],
+      "physical_differences": 2
+    },
+    "restored": {
+      "inputs": [
+        [
+          1,
+          2
+        ],
+        [
+          4095,
+          1
+        ],
+        [
+          -4096,
+          -1
+        ],
+        [
+          -3,
+          2
+        ]
+      ],
+      "expected": [
+        3,
+        4095,
+        -4096,
+        -1
+      ],
+      "sampled_signed_dut": [
+        3,
+        4095,
+        -4096,
+        -1
+      ],
+      "physical_differences": 0
+    },
+    "partial-mask": {
+      "inputs": [
+        [
+          1,
+          2
+        ],
+        [
+          4095,
+          1
+        ],
+        [
+          -4096,
+          -1
+        ],
+        [
+          -3,
+          2
+        ]
+      ],
+      "expected": [
+        3,
+        4095,
+        -4096,
+        -1
+      ],
+      "sampled_signed_dut": [
+        3,
+        4095,
+        -4096,
+        -1
+      ],
+      "physical_differences": 0
+    }
+  },
+  "f3": {
+    "0009": {
+      "current": "SMOKE_PASS",
+      "counts": {
+        "REQUIRED": 24,
+        "CHECKED": 24,
+        "MISSED": 0,
+        "DIFF": 0,
+        "UNKNOWN": 0
+      },
+      "run": "42cf7a75-922f-427e-9ed9-0db8e487ba6a",
+      "raw_sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"
+    },
+    "0010": {
+      "current": "FAIL",
+      "counts": {
+        "REQUIRED": 24,
+        "CHECKED": 24,
+        "MISSED": 0,
+        "DIFF": 12,
+        "UNKNOWN": 0
+      },
+      "run": "42cf7a75-922f-427e-9ed9-0db8e487ba6a",
+      "raw_sha256": "157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"
+    },
+    "0011": {
+      "current": "UNCHECKED",
+      "counts": {
+        "REQUIRED": 1,
+        "CHECKED": 1,
+        "MISSED": 0,
+        "DIFF": 0,
+        "UNKNOWN": 0
+      },
+      "run": "42cf7a75-922f-427e-9ed9-0db8e487ba6a",
+      "raw_sha256": "46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"
+    },
+    "0012": {
+      "current": "ERROR",
+      "counts": {
+        "REQUIRED": 24,
+        "CHECKED": 24,
+        "MISSED": 0,
+        "DIFF": 0,
+        "UNKNOWN": 0
+      },
+      "run": "42cf7a75-922f-427e-9ed9-0db8e487ba6a",
+      "raw_sha256": "13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"
+    },
+    "0013": {
+      "current": "TIMEOUT",
+      "counts": {
+        "REQUIRED": null,
+        "CHECKED": null,
+        "MISSED": null,
+        "DIFF": null,
+        "UNKNOWN": null
+      },
+      "run": "42cf7a75-922f-427e-9ed9-0db8e487ba6a",
+      "raw_sha256": "45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"
+    },
+    "0014": {
+      "current": "UNCHECKED",
+      "counts": {
+        "REQUIRED": null,
+        "CHECKED": null,
+        "MISSED": null,
+        "DIFF": null,
+        "UNKNOWN": null
+      },
+      "run": "42cf7a75-922f-427e-9ed9-0db8e487ba6a",
+      "raw_sha256": "b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"
+    },
+    "0015": {
+      "current": "SMOKE_PASS",
+      "counts": {
+        "REQUIRED": 27,
+        "CHECKED": 27,
+        "MISSED": 0,
+        "DIFF": 0,
+        "UNKNOWN": 0
+      },
+      "run": "1fdb5f7d-8538-4cc9-8c1f-54401783d7fc",
+      "raw_sha256": "d6e06c5c81e621242323d94ed79038a7ce53dce513e824624d3b992261d95175"
+    },
+    "0016": {
+      "current": "UNCHECKED",
+      "counts": {
+        "REQUIRED": 3,
+        "CHECKED": 2,
+        "MISSED": 1,
+        "DIFF": 0,
+        "UNKNOWN": 0
+      },
+      "run": "1fdb5f7d-8538-4cc9-8c1f-54401783d7fc",
+      "raw_sha256": "2938543adf20526cfaaa479a560f40dca138808cf82d3420a3f4cb9b1e8d7930"
+    },
+    "0017": {
+      "current": "SMOKE_PASS",
+      "counts": {
+        "REQUIRED": 24,
+        "CHECKED": 24,
+        "MISSED": 0,
+        "DIFF": 0,
+        "UNKNOWN": 0
+      },
+      "run": "1fdb5f7d-8538-4cc9-8c1f-54401783d7fc",
+      "raw_sha256": "0c41358fd284b9f5eead48d42cfcf211b56b016253b3f149f37910fcfe1fe94e"
+    }
+  },
+  "f1_own_error": {
+    "same_error_selections": 2,
+    "old_success_id": "example-1798618957797-2783067917df935e97d8ba4714301ed2ed6cd500e0174835ff00cc7c44a1d96e",
+    "latest_error_id": "example-1798618958154-f2785f360cde6b820796e0dc8e685f2a71f07b358ea8326a26643df349c5ba38",
+    "counts": "unknown",
+    "real_simulations": 1
+  },
+  "f3_isolated_damage": [
+    {
+      "broken-sha256": "a2de520a0ae2f66aede8f4cb4d809fa6146ee4506746267c0faa727eda997859",
+      "changed": "judgment_tc_sanity_0009.json",
+      "no-rerun": true,
+      "phase": "ON04-isolated-proof-tamper-and-restore",
+      "raw-log-identical": true,
+      "sha256": "76751610ea3bd1b4e1fc835e02a70255fba47f624a404ec4672eb57415a46820"
+    },
+    {
+      "broken-sha256": "67a0e9cddfa8e976ceeb3f4f4652b1bd51b4aff90ab608f1f151c35be25d9a4f",
+      "changed": "triage_run.json",
+      "no-rerun": true,
+      "phase": "ON04-isolated-proof-tamper-and-restore",
+      "raw-log-identical": true,
+      "sha256": "c7bb09be7701aa457a216cf053a77168f4a991754a14f717effa1aeb6e0971db"
+    }
+  ],
+  "f1_own_variants": {
+    "alu-pipeline-normal": {
+      "record": "example-1798618964331-1077761cdd0043b5f22bab51a8005a1260b2aa6e7ba876760bac05ff1537f936",
+      "counts": {
+        "REQUIRED": 24,
+        "CHECKED": 24,
+        "MISSED": 0,
+        "DIFF": 0,
+        "UNKNOWN": 0
+      },
+      "execution": "SUCCESS",
+      "audit": "COMPLETE"
+    },
+    "alu-pipeline-fault": {
+      "record": "example-1798618965937-ef9b477b3d8d7a13477996b5e55795c64a8a893bc981083075342d672b9c473e",
+      "counts": {
+        "REQUIRED": 24,
+        "CHECKED": 24,
+        "MISSED": 0,
+        "DIFF": 12,
+        "UNKNOWN": 0
+      },
+      "execution": "FAILED",
+      "audit": "FAIL"
+    },
+    "rv-fifo-normal": {
+      "record": "example-1798618967518-ff3695cc7827fab64a2cdd7dd45d6546fd1e49200ba8b409546b4b5f276b5d1d",
+      "counts": {
+        "REQUIRED": 12,
+        "CHECKED": 12,
+        "MISSED": 0,
+        "DIFF": 0,
+        "UNKNOWN": 0
+      },
+      "execution": "SUCCESS",
+      "audit": "COMPLETE"
+    },
+    "rv-fifo-fault": {
+      "record": "example-1798618969177-ef57f123e3d34e5599008800751cd20f84416dc1bfc8f5f3cd22b22122f9d069",
+      "counts": {
+        "REQUIRED": 12,
+        "CHECKED": 12,
+        "MISSED": 0,
+        "DIFF": 12,
+        "UNKNOWN": 0
+      },
+      "execution": "FAILED",
+      "audit": "FAIL"
+    },
+    "csr-datapath-normal": {
+      "record": "example-1798618970732-40e6456cb5afea91d2dc2391f7b4c9dd7cda8bdcd4b7f712ec07e178a9e8a70a",
+      "counts": {
+        "REQUIRED": 3,
+        "CHECKED": 3,
+        "MISSED": 0,
+        "DIFF": 0,
+        "UNKNOWN": 0
+      },
+      "execution": "SUCCESS",
+      "audit": "COMPLETE"
+    },
+    "csr-datapath-fault": {
+      "record": "example-1798618972239-7539e7ed0835b57503b8cc965a8324ba1fbc23772e38ba58b36bf1746faf5aee",
+      "counts": {
+        "REQUIRED": 3,
+        "CHECKED": 3,
+        "MISSED": 0,
+        "DIFF": 3,
+        "UNKNOWN": 0
+      },
+      "execution": "SUCCESS",
+      "audit": "FAIL"
+    },
+    "round-robin-arbiter-normal": {
+      "record": "example-1798618973744-4cc4dd03b7e78c96f9e00944955dce8ac42f5fb34b7ee07a81620a1f789ac701",
+      "counts": {
+        "REQUIRED": 29,
+        "CHECKED": 29,
+        "MISSED": 0,
+        "DIFF": 0,
+        "UNKNOWN": 0
+      },
+      "execution": "SUCCESS",
+      "audit": "COMPLETE"
+    },
+    "round-robin-arbiter-fault": {
+      "record": "example-1798618975208-52bfba7da15b27febdd6570b80c842ae7b9ae52ff580e522e2f02ac7f5f92254",
+      "counts": {
+        "REQUIRED": 29,
+        "CHECKED": 29,
+        "MISSED": 0,
+        "DIFF": 8,
+        "UNKNOWN": 0
+      },
+      "execution": "SUCCESS",
+      "audit": "FAIL"
+    },
+    "external-sram-normal": {
+      "record": "example-1798618976736-ada97329e5f97b2078d91c2dff71694ec343b2d7786249fba119bd70dd041f90",
+      "counts": {
+        "REQUIRED": 5,
+        "CHECKED": 5,
+        "MISSED": 0,
+        "DIFF": 0,
+        "UNKNOWN": 0
+      },
+      "execution": "SUCCESS",
+      "audit": "COMPLETE"
+    },
+    "external-sram-fault": {
+      "record": "example-1798618978237-4619cb621cb846960903745af195982cb16fc42d9fe5fb578c83e8ed5b6fe2dd",
+      "counts": {
+        "REQUIRED": 5,
+        "CHECKED": 5,
+        "MISSED": 0,
+        "DIFF": 4,
+        "UNKNOWN": 0
+      },
+      "execution": "SUCCESS",
+      "audit": "FAIL"
+    }
+  },
+  "f1_scene_watcher": true,
+  "f1_scene_watcher_own_run": true
+}

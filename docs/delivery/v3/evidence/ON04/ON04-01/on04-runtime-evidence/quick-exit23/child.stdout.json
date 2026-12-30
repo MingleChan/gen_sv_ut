@@ -1,0 +1,176 @@
+{
+  "actual_level": null,
+  "audit": {
+    "event_evidence": {
+      "available": false,
+      "complete": false,
+      "counts_by_kind": {},
+      "counts_by_result": {},
+      "event_count": 0,
+      "failure_count": 0,
+      "first_error": null,
+      "invalid": false,
+      "legacy_missing": "V1 does not establish original bits, width, epoch or physical time",
+      "schema": "svut.event.v2"
+    },
+    "fields": [],
+    "first_issue": null,
+    "obligations": [],
+    "reason": "missing generated light-profile identity, obligation inventory or waveform",
+    "schema": 1,
+    "verdict": "INVALID"
+  },
+  "backend": {
+    "capabilities": {
+      "class": "unsupported",
+      "clocking": "unsupported",
+      "coverage": "unverified",
+      "exit_code": "supported",
+      "four_state": "supported",
+      "mailbox": "unsupported",
+      "sva": "unsupported",
+      "virtual_interface": "unsupported",
+      "waveform": "supported"
+    },
+    "compiler": {
+      "path": "/tmp/qt_temp-xjyipp/tools/iverilog",
+      "sha256": "83e0234b61ef44052fe14673a2278dbea3ed9db18793b2e4402673bc2772215e",
+      "version": "12.0"
+    },
+    "flags": [
+      "-g2012",
+      "-grelative-include"
+    ],
+    "formal_signoff": false,
+    "level_ceiling": "L1",
+    "levels": {
+      "L0": "static parsing and elaboration only",
+      "L1": "light functional smoke only",
+      "L2": "verified subset of formal generated TB",
+      "L3": "qualified complete four-state and declared assertion execution"
+    },
+    "limitations": [
+      "Icarus 12.0: generated procedural light bench; formal virtual-interface/class TB and declared SVA not executed",
+      "No commercial full-environment signoff; VCD is an actual quick-run artifact, not formal coverage",
+      "Reference matrix is a tested profile, not proof of this machine's executable"
+    ],
+    "name": "icarus",
+    "qualification": "LIMITED",
+    "runtime": {
+      "path": "/tmp/qt_temp-xjyipp/tools/vvp",
+      "sha256": "4fc9b84cc2d11e45593c2e78b792d80543bbc45a25d4c5afd0757f3ed55caba5",
+      "version": "12.0"
+    },
+    "schema": "svut.backend.v1",
+    "verified_executable": true,
+    "version": "12.0"
+  },
+  "compile_exit_code": 0,
+  "compiled_sources": [
+    {
+      "path": "/tmp/qt_temp-xjyipp/runtime error/source/dut.sv",
+      "sha256": "cf4ed8fe6db8bd678e5b3505b51daa9443dfed43c8b1277d665b26c42e8cc9ca"
+    }
+  ],
+  "fault_injection": "none",
+  "generated_harness_sha256": "680d71703ed77eb9a8fa987af05a6b0d03a374ffaea0f518a374634467422f69",
+  "judgment": {
+    "audit": "INVALID",
+    "execution": "FAILED",
+    "failure_sources": [],
+    "first_cause": null,
+    "formal_pass": false,
+    "qualification": "LIMITED",
+    "qualification_basis": "SMOKE requires actual complete lightweight backend and obligation receipts",
+    "qualification_request": "LIMITED",
+    "reason": "missing generated light-profile identity, obligation inventory or waveform",
+    "smoke_pass": false,
+    "staleness": {
+      "reasons": [],
+      "state": "CURRENT"
+    },
+    "status": "ERROR"
+  },
+  "log": "controlled runtime exit23 before DUT entry\n",
+  "log_sha256": "4d6226f4886675b3e305892a70a8b1b030e167bd9a999625cb5006baca2d0417",
+  "not_checked": [
+    "formal RM",
+    "formal class TB",
+    "declared SVA",
+    "formal coverage",
+    "commercial simulator",
+    "unconfigured functionality"
+  ],
+  "profile": "alu",
+  "project": {
+    "clock": "clk",
+    "compile_identity": "9b7fe59114b04104bed0a7541502a3d43ff414bdb1a1fc913e2916153fd62720",
+    "edge": "posedge",
+    "id": "921d091b7f2e89bc98459fd86df7731c",
+    "ignored_ports": [],
+    "ir_sha256": "305abb0324bf076afdfc50171aef945e364b692808eca82c95f4376d6d87553b",
+    "parameter_set_id": "parameters-025064fee9b2729455380ef5",
+    "reset": "rst_n",
+    "reset_polarity": "low"
+  },
+  "provenance": {
+    "actual_level": null,
+    "backend": {
+      "capabilities": {
+        "class": "unsupported",
+        "clocking": "unsupported",
+        "coverage": "unverified",
+        "exit_code": "supported",
+        "four_state": "supported",
+        "mailbox": "unsupported",
+        "sva": "unsupported",
+        "virtual_interface": "unsupported",
+        "waveform": "supported"
+      },
+      "compiler": {
+        "path": "/tmp/qt_temp-xjyipp/tools/iverilog",
+        "sha256": "83e0234b61ef44052fe14673a2278dbea3ed9db18793b2e4402673bc2772215e",
+        "version": "12.0"
+      },
+      "flags": [
+        "-g2012",
+        "-grelative-include"
+      ],
+      "formal_signoff": false,
+      "level_ceiling": "L1",
+      "levels": {
+        "L0": "static parsing and elaboration only",
+        "L1": "light functional smoke only",
+        "L2": "verified subset of formal generated TB",
+        "L3": "qualified complete four-state and declared assertion execution"
+      },
+      "limitations": [
+        "Icarus 12.0: generated procedural light bench; formal virtual-interface/class TB and declared SVA not executed",
+        "No commercial full-environment signoff; VCD is an actual quick-run artifact, not formal coverage",
+        "Reference matrix is a tested profile, not proof of this machine's executable"
+      ],
+      "name": "icarus",
+      "qualification": "LIMITED",
+      "runtime": {
+        "path": "/tmp/qt_temp-xjyipp/tools/vvp",
+        "sha256": "4fc9b84cc2d11e45593c2e78b792d80543bbc45a25d4c5afd0757f3ed55caba5",
+        "version": "12.0"
+      },
+      "schema": "svut.backend.v1",
+      "verified_executable": true,
+      "version": "12.0"
+    },
+    "blueprint": false,
+    "level_ceiling": "L1",
+    "log_sha256": "4d6226f4886675b3e305892a70a8b1b030e167bd9a999625cb5006baca2d0417",
+    "profile": "alu",
+    "qualification": "LIMITED",
+    "schema": "svut.backend.provenance.v1",
+    "smoke": true
+  },
+  "requested_level": "L1",
+  "run_exit_code": 23,
+  "schema": "svut.backend.quick.v1",
+  "verification_scope": "explicit two-register-stage ADD/XOR data/carry and valid oracle",
+  "waveform_observed": false
+}

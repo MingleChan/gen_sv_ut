@@ -1,0 +1,37 @@
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"visible-launch","actual-compile":true,"cli-exit":1,"controlled-before-dut":true,"elapsed-ms":374,"record":"example-exit23","status":"首跑未通过，已保留原判。请核对报告和实际工具后重试。","stdout-sha256":"a2329e418a677a623762c222ebd29fa4c64540f708e83a36813bc816ef13cd4c","tool-exit":23}
+{"action":"actual-window","file":"example-exit23-launch.png","height":950,"width":1510}
+{"action":"visible-launch","actual-compile":true,"cli-exit":1,"controlled-before-dut":true,"elapsed-ms":25299,"record":"example-timeout","status":"首跑未通过，已保留原判。请核对报告和实际工具后重试。","stdout-sha256":"15b29c73dc3835292bbb808e27f7f457d0f7a7da73e1a4575e1f2399913e6433","tool-exit":-1}
+{"action":"actual-window","file":"example-timeout-launch.png","height":950,"width":1510}
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"visible-launch","actual-compile":true,"cli-exit":1,"controlled-before-dut":true,"elapsed-ms":156,"record":"quick-exit23","status":"未通过或证据不足 · 执行 FAILED · 审计 INVALID · 资格 LIMITED · 不作正式签核","stdout-sha256":"25e5d24b56fca7c9ecc31fec77365c17150a90298af802de626bf0965c8be150","tool-exit":23}
+{"action":"actual-window","file":"quick-exit23-launch.png","height":950,"width":1510}
+{"action":"visible-launch","actual-compile":true,"cli-exit":1,"controlled-before-dut":true,"elapsed-ms":25178,"record":"quick-timeout","status":"超时 · 执行 TIMEOUT · 审计 INVALID · 资格 LIMITED · 不作正式签核","stdout-sha256":"fe6131bd49487e7387b14dd4f703b017f0e086b13ece4394d5a37fc48fe49a69","tool-exit":-1}
+{"action":"actual-window","file":"quick-timeout-launch.png","height":950,"width":1510}
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"visible-history","id":"example-1798617931580-eb9e308cbad22d8efd6e56ae25d92e1df3efea941d47818d8df1c9ae316a8eaf","labels":{"on04ResultAudit":"审计  UNVERIFIED","on04ResultCounts":"待核对     应检 未知   ·   已检 未知   ·   漏检 未知   ·   差异 未知   ·   未知 未知","on04ResultExecution":"执行  未知","on04ResultNext":"下一步  请在原始证据中查看缺项，恢复原件后刷新。","on04ResultQualification":"实测资格  未知（暂不采信）  ·  声明  未请求正式资格","on04ResultUnverified":"未验证  字段实测未知、覆盖率未由本记录验证","trustAudit":"审计 UNVERIFIED","trustExecution":"执行 未知","trustQualification":"资格 未知"},"record":"example-exit23","same-record":false}
+{"action":"actual-window","file":"example-exit23-history.png","height":950,"width":1510}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"visible-history","id":"example-1798617957368-a1c8361e174033444b7a9fff42cebe293911c9ff40f0e02d3e7647ca0a949cc8","labels":{"on04ResultAudit":"审计  UNVERIFIED","on04ResultCounts":"待核对     应检 未知   ·   已检 未知   ·   漏检 未知   ·   差异 未知   ·   未知 未知","on04ResultExecution":"执行  未知","on04ResultNext":"下一步  请在原始证据中查看缺项，恢复原件后刷新。","on04ResultQualification":"实测资格  未知（暂不采信）  ·  声明  未请求正式资格","on04ResultUnverified":"未验证  字段实测未知、覆盖率未由本记录验证","trustAudit":"审计 UNVERIFIED","trustExecution":"执行 未知","trustQualification":"资格 未知"},"record":"example-timeout","same-record":false}
+{"action":"actual-window","file":"example-timeout-history.png","height":950,"width":1510}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"visible-history","id":"quick-1798617959254-c24d596ee415a0ce42945cc65857c59dc6041c6fbe140615847c96bde6cd003f","labels":{"on04ResultAudit":"审计  UNVERIFIED","on04ResultCounts":"待核对     应检 未知   ·   已检 未知   ·   漏检 未知   ·   差异 未知   ·   未知 未知","on04ResultExecution":"执行  未知","on04ResultNext":"下一步  请在原始证据中查看缺项，恢复原件后刷新。","on04ResultQualification":"实测资格  未知（暂不采信）  ·  声明  未请求正式资格","on04ResultUnverified":"未验证  字段实测未知、覆盖率未由本记录验证","trustAudit":"审计 UNVERIFIED","trustExecution":"执行 未知","trustQualification":"资格 未知"},"record":"quick-exit23","same-record":false}
+{"action":"actual-window","file":"quick-exit23-history.png","height":950,"width":1510}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"visible-history","id":"quick-1798617984561-50b75455dc96aa83149197c42a1108d031b76b68ff14e8bd372aacdbd3be8542","labels":{"on04ResultAudit":"审计  UNVERIFIED","on04ResultCounts":"待核对     应检 未知   ·   已检 未知   ·   漏检 未知   ·   差异 未知   ·   未知 未知","on04ResultExecution":"执行  未知","on04ResultNext":"下一步  请在原始证据中查看缺项，恢复原件后刷新。","on04ResultQualification":"实测资格  未知（暂不采信）  ·  声明  未请求正式资格","on04ResultUnverified":"未验证  字段实测未知、覆盖率未由本记录验证","trustAudit":"审计 UNVERIFIED","trustExecution":"执行 未知","trustQualification":"资格 未知"},"record":"quick-timeout","same-record":false}
+{"action":"actual-window","file":"quick-timeout-history.png","height":950,"width":1510}
+{"action":"finished","expected":4,"matched":0,"new-processes":false}
+ON04 runtime line 196: matched==4&&read(tools+"/calls.log")==calls

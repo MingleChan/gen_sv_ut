@@ -1,0 +1,10 @@
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"normal-import.png","height":440,"width":720}
+{"action":"import-dual-file-list","compiled-rtl":"sat_add13.sv","file-lists":["top.f","inputs.f"],"fixture":"normal","reviewed-header":"limits.svh"}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"normal-table-preview.png","height":480,"width":740}
+{"action":"preview-and-save-independent-golden-table","case":"normal","mask":"0x1fff","table-sha256":"6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"}
+{"action":"observe-table-child","case":"normal","child-starts":1,"completed":true,"exit":0,"gui-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","mouse-run-enabled":true,"raw-receipt-bytes":6983}
+{"action":"actual-window","file":"normal-table-result.png","height":480,"width":740}
+{"action":"observe-table-archive","archived":false,"case":"normal","new-records":0,"previous-records":0}
+ON04 F2 line 172: archived

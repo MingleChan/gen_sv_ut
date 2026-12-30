@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Linux-c++"
+	tests="7"
+	failures="3"
+	disabled="0"
+	skipped="0"
+	hostname="a4b35d463ae5"
+	time="167"
+	timestamp="2026-12-30T15:46:19"
+	>
+	<testcase name="blueprint_early_ui" classname="blueprint_early_ui" time="118.571" status="fail">
+		<failure message="Subprocess aborted"/>
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>U05 example entry and return are actual navigation, no project generated
+UX03 blueprint discard "cancelled" "reports/run-1/result.json" real record QJsonValue(string, "smoke_pass")
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 0 QRect(0,0 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,353) QWidget
+U05 actual mounted Overview three mouse actions "alu-pipeline" normal ms 529
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 0 QRect(0,0 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "alu-pipeline" fault ms 853
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 1 QRect(0,28 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "rv-fifo" normal ms 415
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 1 QRect(0,28 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "rv-fifo" fault ms 495
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 2 QRect(0,56 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "csr-datapath" normal ms 517
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 2 QRect(0,56 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "csr-datapath" fault ms 766
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 3 QRect(0,84 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "round-robin-arbiter" normal ms 464
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 3 QRect(0,84 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "round-robin-arbiter" fault ms 524
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 4 QRect(0,112 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "external-sram" normal ms 490
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 4 QRect(0,112 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "external-sram" fault ms 890
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 0 QRect(0,0 532x28) QPoint(314,241) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,347) QWidget
+U05 UI line 101: QTest::qWaitFor([&amp;]{return panel-&gt;property("blueprintState").toString()==state;},100000)
+</system-out>
+	</testcase>
+	<testcase name="table_check_ui" classname="table_check_ui" time="7.53417" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0 LIMITED formal_pass=false
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+未通过 · 应检 4，已检 4 · 差异 2，漏检 0，未知 0
+首错 · 事务 2 · 拍 3 · result · DIFF · 期望 4095，实测 -4096 LIMITED formal_pass=false
+</system-out>
+	</testcase>
+	<testcase name="on04_receipt" classname="on04_receipt" time="1.70282" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0
+persistent table records after dialog close 1
+input change 头文件 QList(头文件 已变化或缺失 · /tmp/qt_temp-WZKLWC/F2 evidence/rtl/limits.svh)
+input change 模型 QList(参考模型 RM 已变化或缺失 · tb/env/dut_rm.sv)
+input change RTL QList(RTL 已变化或缺失 · /tmp/qt_temp-WZKLWC/F2 evidence/rtl/sat_add13.sv)
+input change 场景 QList(输入场景已变化或未保存 · svut.table.json)
+input change 参数 QList(工程 IR 已变化或缺失 · svut.project.json, 参数组已变化)
+changed one byte simulation.log 表格原始证据未核验 · 原始证据摘要不符 · simulation.log
+changed one byte simulation.log.provenance.json 表格原始证据未核验 · 原始证据摘要不符 · simulation.log.provenance.json
+changed one byte quick.vcd 表格原始证据未核验 · 原始证据摘要不符 · quick...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="on04_f2_ui_contract" classname="on04_f2_ui_contract" time="9.81921" status="fail">
+		<failure message="Subprocess aborted"/>
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"normal-import.png","height":440,"width":720}
+{"action":"import-dual-file-list","compiled-rtl":"sat_add13.sv","file-lists":["top.f","inputs.f"],"fixture":"normal","reviewed-header":"limits.svh"}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"normal-table-preview.png","height":480,"width":740}
+{"action":"preview-and-save-independent-golden-table","case":"normal","mask":"0x1fff","table-sha256":"6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"}
+{"action":"observe-table-child","case":"normal","child-starts":1,"completed":true,"exit":0,"gui-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","mouse-run-enabled":true,"raw-receipt-bytes":7384}
+{"action":"actual-window","file":"normal-table-result.png","height":480,"width":740}
+{"action":"observe-table-archive","archived":true,"case":"normal","new-records":1,"previous-records":0}
+{"action":"run-visible-real-icarus","case":"normal","exit":0,"gui-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","raw-log-sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941","record":"table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419","same-process-stdout-sha256":"2d3086b8b594c151bcb13d21952c08718cee8163e5e7be02f3fb725498f3424c"}
+{"action":"summary-and-hud-match-original","case":"normal","labels":{"Applicability":"历史记录 · 本次输入未发现变化，不作为正式签核","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419","Next":"下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史记录 · 本次输入未发现变化，不作为正式签核","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419"}
+{"action":"actual-window","file":"normal-summary.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"normal","evidence":"/tmp/qt_temp-SZTTMp/XDG_DATA_HOME/svut-studio/table-runs/d713310433201da631e18f05f369e0cd69a7de9e79320152e8b0c8335b365685/table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419/result.json","matches-same-process":true,"record":"table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419"}
+{"action":"actual-window","file":"normal-original-detail.png","height":970,"width":1480}
+{"action":"change-test-owned-input","case":"header","changed-sha256":"67c37032ae023f0480fb49a17e1de18dd4c8da2453d7f43a55eba80c66959f3e","file":"limits.svh","old-sha256":"5fde4f3d9ff1d9ed2fd512f4eca4c5102f1b72c434eee2da412d40aaa56f7a30"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"stale-original-preserved","case":"header","labels":{"Applicability":"历史过期 · 头文件 已变化或缺失 · /tmp/qt_temp-SZTTMp/normal/rtl/limits.svh","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419","Next":"下一步  按当前版本复测，原记录将保留。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史过期 · 头文件 已变化或缺失 · /tmp/qt_temp-SZTTMp/normal/rtl/limits.svh","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419"}
+{"action":"actual-window","file":"header-stale.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"header","evidence":"/tmp/qt_temp-SZTTMp/XDG_DATA_HOME/svut-studio/table-runs/d713310433201da631e18f05f369e0cd69a7de9e79320152e8b0c8335b365685/table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419/result.json","matches-same-process":true,"record":"table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419"}
+{"action":"actual-window","file":"header-original-detail.png","height":970,"width":1480}
+{"action":"actual-window","file":"header-back-to-current-project.png","height":970,"width":1480}
+{"action":"change-test-owned-input","case":"model","changed-sha256":"1dc92ee3f5bbbfacfb47ea42a1d780d3689cd688137759e61cc1b4f2d1bd1f4e","file":"dut_rm.sv","old-sha256":"d0e491732371fd873d6a821fd9f5f7d8ae73a1b659be0d36356a3b135fb149ac"}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"stale-original-preserved","case":"model","labels":{"Applicability":"历史过期 · 参考模型 RM 已变化或缺失 · tb/env/dut_rm.sv","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419","Next":"下一步  按当前版本复测，原记录将保留。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史过期 · 参考模型 RM 已变化或缺失 · tb/env/dut_rm.sv","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419"}
+{"action":"actual-window","file":"model-stale.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"model","evidence":"/tmp/qt_temp-SZTTMp/XDG_DATA_HOME/svut-studio/table-runs/d713310433201da631e18f05f369e0cd69a7de9e79320152e8b0c8335b365685/table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419/result.json","matches-same-process":true,"record":"table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419"}
+{"action":"actual-window","file":"model-original-detail.png","height":970,"width":1480}
+{"action":"actual-window","file":"model-back-to-current-project.png","height":970,"width":1480}
+{"action":"change-test-owned-input","case":"scenario","changed-sha256":"3c1f530a9378c5dbacf230b3a9b4a796c44d4eefda237b70cf7f8d8ecbd83725","file":"svut.table.json","old-sha256":"6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"stale-original-preserved","case":"scenario","labels":{"Applicability":"历史过期 · 输入场景已变化或未保存 · svut.table.json","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419","Next":"下一步  按当前版本复测，原记录将保留。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史过期 · 输入场景已变化或未保存 · svut.table.json","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419"}
+{"action":"actual-window","file":"scenario-stale.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"scenario","evidence":"/tmp/qt_temp-SZTTMp/XDG_DATA_HOME/svut-studio/table-runs/d713310433201da631e18f05f369e0cd69a7de9e79320152e8b0c8335b365685/table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419/result.json","matches-same-process":true,"record":"table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419"}
+{"action":"actual-window","file":"scenario-original-detail.png","height":970,"width":1480}
+{"action":"actual-window","file":"scenario-back-to-current-project.png","height":970,"width":1480}
+{"action":"change-test-owned-input","case":"parameter","changed-sha256":"2a823330822bcdb19999e01c11f5dc5029f39d36fc1eb8faf1abeb7c839d59e7","file":"svut.project.json","old-sha256":"032a9e47fba1220deec167e00d2910a8e3e317f4beb618fbf27b32d316a228a7"}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"stale-original-preserved","case":"parameter","labels":{"Applicability":"历史过期 · 工程 IR 已变化或缺失 · svut.project.json、参数组已变化","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419","Next":"下一步  按当前版本复测，原记录将保留。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史过期 · 工程 IR 已变化或缺失 · svut.project.json、参数组已变化","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419"}
+{"action":"actual-window","file":"parameter-stale.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"parameter","evidence":"/tmp/qt_temp-SZTTMp/XDG_DATA_HOME/svut-studio/table-runs/d713310433201da631e18f05f369e0cd69a7de9e79320152e8b0c8335b365685/table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419/result.json","matches-same-process":true,"record":"table-1798616909268-49deea457d8a2a4211dbe0abd55936d590694ac13fcba289821c28aa5d812419"}
+{"action":"actual-window","file":"parameter-original-detail.png","height":970,"width":1480}
+ON04 F2 line 244: QTest::qWaitFor([&amp;] { return !original-&gt;isVisible(); }, 3000)
+</system-out>
+	</testcase>
+	<testcase name="on04_example_error" classname="on04_example_error" time="10.1322" status="run">
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"actual-window","file":"success-preview.png","height":950,"width":1510}
+{"action":"visible-blueprint-run","cli-exit":0,"stage":"success","status":"实际 L1 冒烟通过（非正式签核）。报告：reports/run-1/result.json","stdout-sha256":"012827bbc062cec44ad4f7efebce04e2f326c02c6f924befe7062462e05222ac"}
+{"action":"actual-window","file":"success-wizard-result.png","height":950,"width":1510}
+{"action":"actual-window","file":"tool-error-preview.png","height":950,"width":1510}
+{"action":"remove-test-compiler-after-second-real-probe","compiler-sha256":"b7dc73d068cfdff86a1ffb223fce683aa3ad5915ac0ee7bbca191553a96b6f11","runtime-still-available":true}
+{"action":"visible-blueprint-run","cli-exit":1,"stage":"tool-error","status":"本次实际启动被阻止，请重新核对工具及原始反馈。不会切换后端。","stdout-...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="on03_gui_policy_contract" classname="on03_gui_policy_contract" time="19.3703" status="fail">
+		<failure message="Subprocess aborted"/>
+		<properties>
+			<property name="cmake_labels" value="studio"/>
+		</properties>
+		<system-out>{"id":"physical-0009.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"physical-0009.json","phase":"actual-raw-sha256","sha256":"1a44c5cad808baf20c0b6ded374e6b48e66ba8b1027f0efa5c1cbff67f32ab2c"}
+{"actual-status":"SMOKE_PASS","phase":"real-input-physical","qualification":"LIMITED","seed":"0009","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"physical-0010.log","phase":"actual-raw-sha256","sha256":"157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id":"physical-0010.json","phase":"actual-raw-sha256","sha256":"295f4d8514a3c64fe31145584a738bc4d25f9880f2b0a1618b3fed55db505cc0"}
+{"actual-status":"FAIL","phase":"real-input-physical","qualification":"LIMITED","seed":"0010","sha256":"157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id":"controlled-0011.log","phase":"actual-raw-sha256","sha256":"46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"expected-class":"UNCHECKED","not-physical":true,"phase":"controlled-input-negative","seed":"0011","sha256":"46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"id":"controlled-0012.log","phase":"actual-raw-sha256","sha256":"13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"expected-class":"ERROR","not-physical":true,"phase":"controlled-input-negative","seed":"0012","sha256":"13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"id":"controlled-0013.log","phase":"actual-raw-sha256","sha256":"45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"expected-class":"TIMEOUT","not-physical":true,"phase":"controlled-input-negative","seed":"0013","sha256":"45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"id":"controlled-0014.log","phase":"actual-raw-sha256","sha256":"b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+{"expected-class":"UNCHECKED","not-physical":true,"phase":"controlled-input-negative","seed":"0014","sha256":"b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+{"id":"controlled-0015.log","phase":"actual-raw-sha256","sha256":"d6e06c5c81e621242323d94ed79038a7ce53dce513e824624d3b992261d95175"}
+{"expected-class":"SMOKE_PASS","not-physical":true,"phase":"controlled-input-negative","seed":"0015","sha256":"d6e06c5c81e621242323d94ed79038a7ce53dce513e824624d3b992261d95175"}
+{"id":"controlled-0016.log","phase":"actual-raw-sha256","sha256":"2938543adf20526cfaaa479a560f40dca138808cf82d3420a3f4cb9b1e8d7930"}
+{"expected-class":"UNCHECKED","not-physical":true,"phase":"controlled-input-negative","seed":"0016","sha256":"2938543adf20526cfaaa479a560f40dca138808cf82d3420a3f4cb9b1e8d7930"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"menu":true,"mode-reset":true,"palette":true,"phase":"actual-regression-navigation","quick-reset":true}
+{"compile-hidden":true,"phase":"actual-policy-task-visibility","single-hidden":true,"zero-launch":true}
+{"id":"ON03-policy-default-strict-poisoned-env","phase":"actual-screenshot"}
+{"active":"目标 regress  ·  本次策略：严格  ·  开始 15:48:52  ·  耗时 0.0 s  ·  准备启动","id":"default-strict-poisoned-env","next-strict":true,"phase":"actual-frozen-active-policy","selector-hidden":true}
+{"effective":"SMOKE_PASS","formal":false,"id":"default-strict-poisoned-env","original":"SMOKE_PASS","phase":"actual-history-raw-revalidated","seed":"0009"}
+{"aggregate-accepted":false,"buckets":{"ERROR":0,"FAIL":0,"PASS":0,"SMOKE_PASS":1,"TIMEOUT":0,"UNCHECKED":0},"exact-child-launches":1,"exit":2,"formal":false,"id":"default-strict-poisoned-env","next-strict":true,"one-history-record":true,"phase":"actual-gui-regression","policy":"strict","run":"516bc5ef-0cf7-4b71-9e96-71dcd56cbfa2","status":"执行失败    返回码 2","transactions":"137"}
+{"id":"ON03-result-default-strict-poisoned-env","phase":"actual-screenshot"}
+{"id":"default-strict-poisoned-env-summary.log","phase":"actual-raw-sha256","sha256":"1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id":"default-strict-poisoned-env-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"default-strict-poisoned-env-0009-proof.json","phase":"actual-raw-sha256","sha256":"b6ce69c0f1b95959200f0eb0a5122d6d6631d1ec31eaafcb734d695f7f190ceb"}
+{"id":"default-strict-poisoned-env-policy.json","phase":"actual-raw-sha256","sha256":"de046b6890c4c3c59227a267ed9d0879b31d369b71d41a2ef9f42c6d82f7a118"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"id":"default-strict-poisoned-env-gui-export-summary.log","phase":"actual-raw-sha256","sha256":"1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id":"default-strict-poisoned-env-gui-export-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"default-strict-poisoned-env-gui-export-0009-proof.json","phase":"actual-raw-sha256","sha256":"b6ce69c0f1b95959200f0eb0a5122d6d6631d1ec31eaafcb734d695f7f190ceb"}
+{"id":"default-strict-poisoned-env-gui-export-report.html","phase":"actual-raw-sha256","sha256":"216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+on04ResultIdentity canonical · tc_sanity · seed 0009 · 516bc5ef-0cf7-4b71-9e96-71dcd56cbfa2
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  COMPLETE
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  FULL
+on04ResultCounts SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0
+on04ResultUnverified 未验证  valid_o、覆盖率未由本记录验证
+on04ResultNext 下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。
+on04ResultApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+trustExecution 执行 SUCCESS
+trustAudit 审计 COMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+{"current":"SMOKE_PASS","phase":"ON04-same-receipt","run":"516bc5ef-0cf7-4b71-9e96-71dcd56cbfa2","seed":"0009","summary":"SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0","unverified":"未验证  valid_o、覆盖率未由本记录验证"}
+{"actual-label":"tc_sanity  ·  原始种子 0009  ·  输入已核对 · 历史原判：冒烟通过（非正式） · 当前核验：SMOKE_PASS · 资格 LIMITED","current":"SMOKE_PASS","original":"冒烟通过（非正式）","phase":"actual-ui-history-selected","run":"516bc5ef-0cf7-4b71-9e96-71dcd56cbfa2","seed":"0009"}
+{"id":"ON03-history-516bc5ef","phase":"actual-screenshot"}
+{"id":"cli-strict.stdout","phase":"actual-raw-sha256","sha256":"f3a6eeb704398293987932f014201ffd06d8715a914a9ed42ed5dfa45fff2fd6"}
+{"id":"cli-strict-summary.log","phase":"actual-raw-sha256","sha256":"1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id":"cli-strict-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"cli-strict-0009-proof.json","phase":"actual-raw-sha256","sha256":"1b64db2bb25aefc03ea99346eb512d6afb4a534a80702d191433b55b6773b4c6"}
+{"id":"cli-strict-report.html","phase":"actual-raw-sha256","sha256":"216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+{"id":"cli-strict-policy.json","phase":"actual-raw-sha256","sha256":"6801ef2193a4f697a14dddcd9523a932818eb4705b664e04d6a4eabeaef2b5da"}
+{"buckets":{"ERROR":0,"FAIL":0,"PASS":0,"SMOKE_PASS":1,"TIMEOUT":0,"UNCHECKED":0},"exit":1,"formal":false,"id":"strict","phase":"actual-cli-parity","policy":"strict","run":"ff8d527d-0f1f-4a6f-9a2b-98613b9047b2","same-seeds":true}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"id":"ON03-policy-explicit-allow-smoke-once","phase":"actual-screenshot"}
+{"active":"目标 regress  ·  本次策略：允许冒烟（非正式）  ·  开始 15:48:56  ·  耗时 0.0 s  ·  准备启动","id":"explicit-allow-smoke-once","next-strict":true,"phase":"actual-frozen-active-policy","selector-hidden":true}
+{"effective":"SMOKE_PASS","formal":false,"id":"explicit-allow-smoke-once","original":"SMOKE_PASS","phase":"actual-history-raw-revalidated","seed":"0009"}
+{"aggregate-accepted":true,"buckets":{"ERROR":0,"FAIL":0,"PASS":0,"SMOKE_PASS":1,"TIMEOUT":0,"UNCHECKED":0},"exact-child-launches":1,"exit":0,"formal":false,"id":"explicit-allow-smoke-once","next-strict":true,"one-history-record":true,"phase":"actual-gui-regression","policy":"allow-smoke","run":"0144f63f-65b2-4cc7-a419-93b77ca4f7d6","status":"执行完成    本次允许冒烟策略满足（非正式签核）","transactions":"137"}
+{"id":"ON03-result-explicit-allow-smoke-once","phase":"actual-screenshot"}
+{"id":"explicit-allow-smoke-once-summary.log","phase":"actual-raw-sha256","sha256":"3b768f7495c5c5a2290c0294edeff6715543c82fdfc145e60c719dd2b0f8e695"}
+{"id":"explicit-allow-smoke-once-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"explicit-allow-smoke-once-0009-proof.json","phase":"actual-raw-sha256","sha256":"516bd5a22a5a6d6764c24e09bae521c4f7fe2b7f3e5d075908dc7e89742188e3"}
+{"id":"explicit-allow-smoke-once-policy.json","phase":"actual-raw-sha256","sha256":"55d1b50ad4fc55709ae34a4b05b78796da743db39541e71517ec63f280bd4e77"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"id":"explicit-allow-smoke-once-gui-export-summary.log","phase":"actual-raw-sha256","sha256":"3b768f7495c5c5a2290c0294edeff6715543c82fdfc145e60c719dd2b0f8e695"}
+{"id":"explicit-allow-smoke-once-gui-export-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"explicit-allow-smoke-once-gui-export-0009-proof.json","phase":"actual-raw-sha256","sha256":"516bd5a22a5a6d6764c24e09bae521c4f7fe2b7f3e5d075908dc7e89742188e3"}
+{"id":"explicit-allow-smoke-once-gui-export-report.html","phase":"actual-raw-sha256","sha256":"216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+on04ResultIdentity canonical · tc_sanity · seed 0009 · 0144f63f-65b2-4cc7-a419-93b77ca4f7d6
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  COMPLETE
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  FULL
+on04ResultCounts SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0
+on04ResultUnverified 未验证  valid_o、覆盖率未由本记录验证
+on04ResultNext 下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。
+on04ResultApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+trustExecution 执行 SUCCESS
+trustAudit 审计 COMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+{"current":"SMOKE_PASS","phase":"ON04-same-receipt","run":"0144f63f-65b2-4cc7-a419-93b77ca4f7d6","seed":"0009","summary":"SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0","unverified":"未验证  valid_o、覆盖率未由本记录验证"}
+{"actual-label":"tc_sanity  ·  原始种子 0009  ·  输入已核对 · 历史原判：冒烟通过（非正式） · 当前核验：SMOKE_PASS · 资格 LIMITED","current":"SMOKE_PASS","original":"冒烟通过（非正式）","phase":"actual-ui-history-selected","run":"0144f63f-65b2-4cc7-a419-93b77ca4f7d6","seed":"0009"}
+{"id":"ON03-history-0144f63f","phase":"actual-screenshot"}
+{"id":"ON03-smoke-history-tampered","phase":"actual-screenshot"}
+{"id":"ON03-smoke-history-exact-restored","phase":"actual-screenshot"}
+{"id":"ON04-damaged-judgment_tc_sanity_0009.json","phase":"actual-screenshot"}
+{"broken-sha256":"2d743fc5f12176316ad1f4f55e881d11cda7908ef2ad87731908089fbfb43032","changed":"judgment_tc_sanity_0009.json","no-rerun":true,"phase":"ON04-isolated-proof-tamper-and-restore","raw-log-identical":true,"sha256":"516bd5a22a5a6d6764c24e09bae521c4f7fe2b7f3e5d075908dc7e89742188e3"}
+{"id":"ON04-damaged-triage_run.json","phase":"actual-screenshot"}
+{"broken-sha256":"41a8825dca685f1c7293dbbfd5648a2b2e5596baf24b42aba77f0babcc245c98","changed":"triage_run.json","no-rerun":true,"phase":"ON04-isolated-proof-tamper-and-restore","raw-log-identical":true,"sha256":"b9f53c65715e72771df9a68c361a02e1c4976f93b58438e185a180f7da859b70"}
+{"old-current-proof-revoked":true,"original-record-preserved":true,"phase":"actual-smoke-history-tamper-restore","run":"0144f63f-65b2-4cc7-a419-93b77ca4f7d6","same-raw-restored":true,"sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2","zero-launch":true}
+{"id":"cli-allow.stdout","phase":"actual-raw-sha256","sha256":"da43d33605e055da1cd1c12b8a88c92f77c16ae21666f98e64e92770799743ec"}
+{"id":"cli-allow-summary.log","phase":"actual-raw-sha256","sha256":"3b768f7495c5c5a2290c0294edeff6715543c82fdfc145e60c719dd2b0f8e695"}
+{"id":"cli-allow-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"cli-allow-0009-proof.json","phase":"actual-raw-sha256","sha256":"dbe4d6f8ede976b903ee1c5b3616428dc540a8c5ae6303d79561ac56238538a9"}
+{"id":"cli-allow-report.html","phase":"actual-raw-sha256","sha256":"216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+{"id":"cli-allow-policy.json","phase":"actual-raw-sha256","sha256":"70cafd4662daf335c53337730fb33e47325b7341db64cc5e4526651b70f51d2e"}
+{"buckets":{"ERROR":0,"FAIL":0,"PASS":0,"SMOKE_PASS":1,"TIMEOUT":0,"UNCHECKED":0},"exit":0,"formal":false,"id":"allow","phase":"actual-cli-parity","policy":"allow-smoke","run":"99e3d1b7-3a67-4017-b85f-d95aa8e6716f","same-seeds":true}
+{"id":"ON03-policy-next-default-strict","phase":"actual-screenshot"}
+{"active":"目标 regress  ·  本次策略：严格  ·  开始 15:49:00  ·  耗时 0.0 s  ·  准备启动","id":"next-default-strict","next-strict":true,"phase":"actual-frozen-active-policy","selector-hidden":true}
+{"effective":"SMOKE_PASS","formal":false,"id":"next-default-strict","original":"SMOKE_PASS","phase":"actual-history-raw-revalidated","seed":"0009"}
+{"aggregate-accepted":false,"buckets":{"ERROR":0,"FAIL":0,"PASS":0,"SMOKE_PASS":1,"TIMEOUT":0,"UNCHECKED":0},"exact-child-launches":1,"exit":2,"formal":false,"id":"next-default-strict","next-strict":true,"one-history-record":true,"phase":"actual-gui-regression","policy":"strict","run":"3e9378d0-4944-4ef2-954b-2cbf2a5101db","status":"执行失败    返回码 2","transactions":"137"}
+{"id":"ON03-result-next-default-strict","phase":"actual-screenshot"}
+{"id":"next-default-strict-summary.log","phase":"actual-raw-sha256","sha256":"1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id":"next-default-strict-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"next-default-strict-0009-proof.json","phase":"actual-raw-sha256","sha256":"b31faeaf4735937502c30d2211683d16eec987fc5a14c64adef0340d296fb8c2"}
+{"id":"next-default-strict-policy.json","phase":"actual-raw-sha256","sha256":"cfc52008396bf071867a868df54c5057272e3e4c29832ad1c61d4d5b41926e89"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"id":"next-default-strict-gui-export-summary.log","phase":"actual-raw-sha256","sha256":"1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id":"next-default-strict-gui-export-0009-raw.log","phase":"actual-raw-sha256","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id":"next-default-strict-gui-export-0009-proof.json","phase":"actual-raw-sha256","sha256":"b31faeaf4735937502c30d2211683d16eec987fc5a14c64adef0340d296fb8c2"}
+{"id":"next-default-strict-gui-export-report.html","phase":"actual-raw-sha256","sha256":"216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+on04ResultIdentity canonical · tc_sanity · seed 0009 · 3e9378d0-4944-4ef2-954b-2cbf2a5101db
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  COMPLETE
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  FULL
+on04ResultCounts SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0
+on04ResultUnverified 未验证  valid_o、覆盖率未由本记录验证
+on04ResultNext 下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。
+on04ResultApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+trustExecution 执行 SUCCESS
+trustAudit 审计 COMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+{"current":"SMOKE_PASS","phase":"ON04-same-receipt","run":"3e9378d0-4944-4ef2-954b-2cbf2a5101db","seed":"0009","summary":"SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0","unverified":"未验证  valid_o、覆盖率未由本记录验证"}
+{"actual-label":"tc_sanity  ·  原始种子 0009  ·  输入已核对 · 历史原判：冒烟通过（非正式） · 当前核验：SMOKE_PASS · 资格 LIMITED","current":"SMOKE_PASS","original":"冒烟通过（非正式）","phase":"actual-ui-history-selected","run":"3e9378d0-4944-4ef2-954b-2cbf2a5101db","seed":"0009"}
+{"id":"ON03-history-3e9378d0","phase":"actual-screenshot"}
+{"id":"ON03-policy-disjoint-and-missed","phase":"actual-screenshot"}
+{"active":"目标 regress  ·  本次策略：严格  ·  开始 15:49:03  ·  耗时 0.1 s  ·  准备启动","id":"disjoint-and-missed","next-strict":true,"phase":"actual-frozen-active-policy","selector-hidden":true}
+{"effective":"SMOKE_PASS","formal":false,"id":"disjoint-and-missed","original":"SMOKE_PASS","phase":"actual-history-raw-revalidated","seed":"0015"}
+{"effective":"UNCHECKED","formal":false,"id":"disjoint-and-missed","original":"UNCHECKED","phase":"actual-history-raw-revalidated","seed":"0016"}
+{"aggregate-accepted":false,"buckets":{"ERROR":0,"FAIL":0,"PASS":0,"SMOKE_PASS":1,"TIMEOUT":0,"UNCHECKED":1},"exact-child-launches":2,"exit":2,"formal":false,"id":"disjoint-and-missed","next-strict":true,"one-history-record":true,"phase":"actual-gui-regression","policy":"strict","run":"76e2c852-5a52-40ce-b571-4bb4ef8205a8","status":"执行失败    返回码 2","transactions":"137"}
+{"id":"ON03-result-disjoint-and-missed","phase":"actual-screenshot"}
+{"id":"disjoint-and-missed-summary.log","phase":"actual-raw-sha256","sha256":"8f01632ca112d246addac5c13828235c1abcddf8696a0e951b150f43677f3337"}
+{"id":"disjoint-and-missed-0015-raw.log","phase":"actual-raw-sha256","sha256":"d6e06c5c81e621242323d94ed79038a7ce53dce513e824624d3b992261d95175"}
+{"id":"disjoint-and-missed-0015-proof.json","phase":"actual-raw-sha256","sha256":"39e7ed18b8cfaf41dae401c22c1d1e7864a16e6b0d50928c661dc523e3c7d457"}
+{"id":"disjoint-and-missed-0016-raw.log","phase":"actual-raw-sha256","sha256":"2938543adf20526cfaaa479a560f40dca138808cf82d3420a3f4cb9b1e8d7930"}
+{"id":"disjoint-and-missed-0016-proof.json","phase":"actual-raw-sha256","sha256":"8c28666f1b693962d203af67f6a2c57a279fa5f3f42751c559d7fc22f882dec9"}
+{"id":"disjoint-and-missed-policy.json","phase":"actual-raw-sha256","sha256":"9845d53ef022b3d7f11ebc136bf139a795f59d6675d0b3c6022ab245fefac392"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"id":"disjoint-and-missed-gui-export-summary.log","phase":"actual-raw-sha256","sha256":"8f01632ca112d246addac5c13828235c1abcddf8696a0e951b150f43677f3337"}
+{"id":"disjoint-and-missed-gui-export-0015-raw.log","phase":"actual-raw-sha256","sha256":"d6e06c5c81e621242323d94ed79038a7ce53dce513e824624d3b992261d95175"}
+{"id":"disjoint-and-missed-gui-export-0015-proof.json","phase":"actual-raw-sha256","sha256":"39e7ed18b8cfaf41dae401c22c1d1e7864a16e6b0d50928c661dc523e3c7d457"}
+{"id":"disjoint-and-missed-gui-export-0016-raw.log","phase":"actual-raw-sha256","sha256":"2938543adf20526cfaaa479a560f40dca138808cf82d3420a3f4cb9b1e8d7930"}
+{"id":"disjoint-and-missed-gui-export-0016-proof.json","phase":"actual-raw-sha256","sha256":"8c28666f1b693962d203af67f6a2c57a279fa5f3f42751c559d7fc22f882dec9"}
+{"id":"disjoint-and-missed-gui-export-report.html","phase":"actual-raw-sha256","sha256":"1b5ea21790c802669ff52a16515b7a2b8e57bdb4a932311586558efda69faa14"}
+on04ResultIdentity canonical · tc_sanity · seed 0015 · 76e2c852-5a52-40ce-b571-4bb4ef8205a8
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  COMPLETE
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  FULL
+on04ResultCounts SMOKE_PASS     应检 27   ·   已检 27   ·   漏检 0   ·   差异 0   ·   未知 0
+on04ResultUnverified 未验证  valid_o、覆盖率未由本记录验证
+on04ResultNext 下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。
+on04ResultApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+trustExecution 执行 SUCCESS
+trustAudit 审计 COMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 正在核对实际输入身份，当前结果暂未确认 · 原判 SMOKE_PASS
+{"current":"SMOKE_PASS","phase":"ON04-same-receipt","run":"76e2c852-5a52-40ce-b571-4bb4ef8205a8","seed":"0015","summary":"SMOKE_PASS     应检 27   ·   已检 27   ·   漏检 0   ·   差异 0   ·   未知 0","unverified":"未验证  valid_o、覆盖率未由本记录验证"}
+{"actual-label":"tc_sanity  ·  原始种子 0015  ·  输入已核对 · 历史原判：冒烟通过（非正式） · 当前核验：SMOKE_PASS · 资格 LIMITED","current":"SMOKE_PASS","original":"冒烟通过（非正式）","phase":"actual-ui-history-selected","run":"76e2c852-5a52-40ce-b571-4bb4ef8205a8","seed":"0015"}
+ON03 independent line 211: hit.isValid()&amp;&amp;tasks-&gt;itemAt(hit.center())==row&amp;&amp;ux02_routes::hit(tasks-&gt;viewport(),hit.center())
+</system-out>
+	</testcase>
+	<testcase name="test_inventory_contract" classname="test_inventory_contract" time="0.304439" status="run">
+		<properties>
+			<property name="cmake_labels" value="native"/>
+		</properties>
+		<system-out>test_inventory_contract: 189 registered, 46 omitted with reasons, 5 coverage-mode entries; 0 unexplained gaps across 228 CMake tests
+</system-out>
+	</testcase>
+</testsuite>

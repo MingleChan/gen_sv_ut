@@ -1,0 +1,148 @@
+Internal ctest changing into directory: /workspace/build/integration
+Test project /workspace/build/integration
+      Start 127: ux02_navigation_contract
+ 1/10 Test #127: ux02_navigation_contract .........Subprocess aborted***Exception:   9.42 sec
+{"detail":"工程 | 用例与检查 | 运行 | 结果; 9 pages/10 distinct leaves; no old stage-button objects; run/coverage distinct","phase":"topology"}
+{"detail":"UX02-F1-four-zones","phase":"actual-screenshot"}
+actual invalid shortcut 1 true "" 2 2
+actual invalid mouse nav 1 true "" 2 2
+{"detail":"invalid empty name preserved on Ctrl+3 and actual mouse navigation; Esc cancels without business file/launch/undo changes","phase":"invalid-active-edit"}
+{"detail":"Ctrl+3 while actual F2 editor active: original record preserved, exactly one undo entry","phase":"cell-edit"}
+{"detail":"UX02-F1-retained-cell","phase":"actual-screenshot"}
+{"detail":"UX02-F1-coverage","phase":"actual-screenshot"}
+{"detail":"Ctrl+1 -> page 5 stage 0","phase":"old-shortcut"}
+{"detail":"Ctrl+2 -> page 1 stage 1","phase":"old-shortcut"}
+{"detail":"Ctrl+3 -> page 2 stage 2","phase":"old-shortcut"}
+{"detail":"Ctrl+4 -> page 4 stage 3","phase":"old-shortcut"}
+{"detail":"Ctrl+5 -> page 7 stage 4","phase":"old-shortcut"}
+{"detail":"Ctrl+6 -> page 4 stage 5","phase":"old-shortcut"}
+{"detail":"Ctrl+J -> actual run, Ctrl+Enter -> review only","phase":"old-shortcut"}
+This plugin does not support propagateSizeHints()
+{"detail":"DUT 端口 => DUT 端口    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"指令与采样 => 指令与采样    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"随机激励 => 随机激励    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"测试用例 => 测试用例    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"运行与结果 => 查看运行任务    [运行 › 任务]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"工程概览 => 工程概览    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"参数 => 参数    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"回归历史 => 回归历史    [页面]","phase":"old-page-search"}
+This plugin does not support propagateSizeHints()
+{"detail":"回写审阅 => 回写审阅    [页面]","phase":"old-page-search"}
+{"detail":"all 4 zones,9 old pages,6 shortcuts+Ctrl+J/Enter; active-cell change undone once; source/IR/Make/history files unchanged; no product launch","phase":"single-undo"}
+{"detail":"工程 | 用例与检查 | 运行 | 结果; 9 pages/10 distinct leaves; no old stage-button objects; run/coverage distinct","phase":"topology"}
+clipped visible target "miniWaveZoomIn" QRect(102,115 50x32) QPoint(24,15) QRegion(null)
+"miniWavePanel" QRect(0,518 516x367)
+"eventEvidencePanel" QRect(0,145 516x885)
+"" QRect(0,-365 516x1226)
+"qt_scrollarea_viewport" QRect(0,0 446x390)
+"runHistoryProofScroll" QRect(356,0 456x400)
+"historyTaskEvidence" QRect(0,0 812x400)
+"qt_scrollarea_viewport" QRect(0,0 812x400)
+"runHistoryTaskScroll" QRect(0,40 812x400)
+"" QRect(0,0 812x440)
+"qt_tabwidget_stackedwidget" QRect(0,34 812x440)
+"runHistoryTabs" QRect(15,74 812x474)
+"runCard" QRect(401,0 842x561)
+"historyCards" QRect(0,165 1243x561)
+"" QRect(0,-51 1243x726)
+"qt_scrollarea_viewport" QRect(0,0 1243x652)
+"historyContentScroll" QRect(0,43 1253x652)
+"runHistory" QRect(24,21 1253x695)
+"workspacePane" QRect(199,0 1301x736)
+"workspaceNavigationSplit" QRect(0,132 1500x736)
+"" QRect(0,0 1500x900)
+"" QRect(17,17 1500x900)
+UX02 independent line 128: w&&w->isVisible()&&w->isEnabled()&&w->visibleRegion().contains(pt)
+
+      Start 143: blueprint_early_ui
+ 2/10 Test #143: blueprint_early_ui ...............   Passed   47.86 sec
+      Start 145: table_check_ui
+ 3/10 Test #145: table_check_ui ...................   Passed    4.62 sec
+      Start 146: on04_receipt
+ 4/10 Test #146: on04_receipt .....................   Passed    1.18 sec
+      Start 147: on04_f2_ui_contract
+ 5/10 Test #147: on04_f2_ui_contract ..............Subprocess aborted***Exception:   6.26 sec
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"normal-import.png","height":440,"width":720}
+{"action":"import-dual-file-list","compiled-rtl":"sat_add13.sv","file-lists":["top.f","inputs.f"],"fixture":"normal","reviewed-header":"limits.svh"}
+This plugin does not support propagateSizeHints()
+{"action":"actual-window","file":"normal-table-preview.png","height":480,"width":740}
+{"action":"preview-and-save-independent-golden-table","case":"normal","mask":"0x1fff","table-sha256":"6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"}
+{"action":"observe-table-child","case":"normal","child-starts":1,"completed":true,"exit":0,"gui-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","mouse-run-enabled":true,"raw-receipt-bytes":7384}
+{"action":"actual-window","file":"normal-table-result.png","height":480,"width":740}
+{"action":"observe-table-archive","archived":true,"case":"normal","new-records":1,"previous-records":0}
+{"action":"run-visible-real-icarus","case":"normal","exit":0,"gui-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","raw-log-sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941","record":"table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af","same-process-stdout-sha256":"d709be69f64458d7b9cdfeaccee32cbf84e37d042d2e7ac800d7056b3363f719"}
+{"action":"summary-and-hud-match-original","case":"normal","labels":{"Applicability":"历史记录 · 本次输入未发现变化，不作为正式签核","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af","Next":"下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史记录 · 本次输入未发现变化，不作为正式签核","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af"}
+{"action":"actual-window","file":"normal-summary.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"normal","evidence":"/tmp/qt_temp-CThqtY/XDG_DATA_HOME/svut-studio/table-runs/49b0859dd18105ed7c5aaa05738f46a4770446e067bd918c02c05d0d49575077/table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af/result.json","matches-same-process":true,"record":"table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af"}
+{"action":"actual-window","file":"normal-original-detail.png","height":970,"width":1480}
+{"action":"change-test-owned-input","case":"header","changed-sha256":"67c37032ae023f0480fb49a17e1de18dd4c8da2453d7f43a55eba80c66959f3e","file":"limits.svh","old-sha256":"5fde4f3d9ff1d9ed2fd512f4eca4c5102f1b72c434eee2da412d40aaa56f7a30"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"stale-original-preserved","case":"header","labels":{"Applicability":"历史过期 · 头文件 已变化或缺失 · /tmp/qt_temp-CThqtY/normal/rtl/limits.svh","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af","Next":"下一步  按当前版本复测，原记录将保留。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史过期 · 头文件 已变化或缺失 · /tmp/qt_temp-CThqtY/normal/rtl/limits.svh","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af"}
+{"action":"actual-window","file":"header-stale.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"header","evidence":"/tmp/qt_temp-CThqtY/XDG_DATA_HOME/svut-studio/table-runs/49b0859dd18105ed7c5aaa05738f46a4770446e067bd918c02c05d0d49575077/table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af/result.json","matches-same-process":true,"record":"table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af"}
+{"action":"actual-window","file":"header-original-detail.png","height":970,"width":1480}
+{"action":"actual-window","file":"header-back-to-current-project.png","height":970,"width":1480}
+{"action":"change-test-owned-input","case":"model","changed-sha256":"1dc92ee3f5bbbfacfb47ea42a1d780d3689cd688137759e61cc1b4f2d1bd1f4e","file":"dut_rm.sv","old-sha256":"d0e491732371fd873d6a821fd9f5f7d8ae73a1b659be0d36356a3b135fb149ac"}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"stale-original-preserved","case":"model","labels":{"Applicability":"历史过期 · 参考模型 RM 已变化或缺失 · tb/env/dut_rm.sv","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af","Next":"下一步  按当前版本复测，原记录将保留。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史过期 · 参考模型 RM 已变化或缺失 · tb/env/dut_rm.sv","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af"}
+{"action":"actual-window","file":"model-stale.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"model","evidence":"/tmp/qt_temp-CThqtY/XDG_DATA_HOME/svut-studio/table-runs/49b0859dd18105ed7c5aaa05738f46a4770446e067bd918c02c05d0d49575077/table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af/result.json","matches-same-process":true,"record":"table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af"}
+{"action":"actual-window","file":"model-original-detail.png","height":970,"width":1480}
+{"action":"actual-window","file":"model-back-to-current-project.png","height":970,"width":1480}
+{"action":"change-test-owned-input","case":"scenario","changed-sha256":"3c1f530a9378c5dbacf230b3a9b4a796c44d4eefda237b70cf7f8d8ecbd83725","file":"svut.table.json","old-sha256":"6dc03c5fdfcdb6bb499e3842bb00614a73373b4983d679a13461602bf39d6c96"}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+{"action":"stale-original-preserved","case":"scenario","labels":{"Applicability":"历史过期 · 输入场景已变化或未保存 · svut.table.json","Audit":"审计  COMPLETE","Counts":"SMOKE_PASS     应检 4   ·   已检 4   ·   漏检 0   ·   差异 0   ·   未知 0","Execution":"执行  SUCCESS","Identity":"normal project · 独立期望表 · table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af","Next":"下一步  按当前版本复测，原记录将保留。","Qualification":"实测资格  LIMITED（非正式）  ·  声明  未请求正式资格","Unverified":"未验证  覆盖率未由本记录验证","trustApplicability":"历史过期 · 输入场景已变化或未保存 · svut.table.json","trustAudit":"审计 COMPLETE","trustBackend":"后端 Icarus · SHA 99633b2137","trustExecution":"执行 SUCCESS","trustProject":"工程 normal project","trustQualification":"资格 LIMITED","trustSource":"来源 历史原判"},"record":"table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af"}
+{"action":"actual-window","file":"scenario-stale.png","height":970,"width":1480}
+{"action":"open-read-only-original-result","case":"scenario","evidence":"/tmp/qt_temp-CThqtY/XDG_DATA_HOME/svut-studio/table-runs/49b0859dd18105ed7c5aaa05738f46a4770446e067bd918c02c05d0d49575077/table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af/result.json","matches-same-process":true,"record":"table-1798618017436-333cde7b464a54a5c532e20ff40c6e5efbf55b4e887984bbe40cc8892cabe5af"}
+{"action":"actual-window","file":"scenario-original-detail.png","height":970,"width":1480}
+{"action":"actual-window","file":"scenario-back-to-current-project.png","height":970,"width":1480}
+{"action":"change-test-owned-input","case":"parameter","changed-sha256":"715a7d3d65bcb894f7f1e1072b3267a778354b8554110e8d93e8090fe75fb992","file":"svut.project.json","old-sha256":"2bd04a5114d2c6c0a44f869db67f8b33a9961f53c73ac75152038a5597857310"}
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+Combo target "on04ResultSelection" 0 QRect(0,0 1219x28) true false QRegion(null) QPoint(854,230) QComboBox(0x55b9ad1d7740, name="on04ResultSelection") QWidget(0x0) QWidget(0x0) QPushButton(0x55b9aa004770, name="workspaceSelectionDetails")
+ON04 F2 line 264: cell.isValid() && view->indexAt(cell.center()) == item && ux02_routes::hit(viewport, cell.center())
+
+      Start 148: on04_example_error
+ 6/10 Test #148: on04_example_error ...............   Passed    6.73 sec
+      Start 151: on03_gui_policy_contract
+ 7/10 Test #151: on03_gui_policy_contract .........   Passed   32.15 sec
+      Start 170: run_history_ui
+ 8/10 Test #170: run_history_ui ...................   Passed    5.42 sec
+      Start 177: trust_hud
+ 9/10 Test #177: trust_hud ........................   Passed   12.03 sec
+      Start 186: test_inventory_contract
+10/10 Test #186: test_inventory_contract ..........***Failed    0.03 sec
+Traceback (most recent call last):
+  File "/workspace/gen_sv_ut/native/tests/test_inventory_contract.py", line 43, in <module>
+    assert not missing, f"CMake tests missing from svut-test-inventory.txt ({len(missing)}): {sorted(missing)}"
+           ^^^^^^^^^^^
+AssertionError: CMake tests missing from svut-test-inventory.txt (1): ['on04_table_error']
+
+
+70% tests passed, 3 tests failed out of 10
+
+Label Time Summary:
+native    =   0.03 sec*proc (1 test)
+studio    = 125.66 sec*proc (9 tests)
+
+Total Test time (real) = 125.71 sec
+
+The following tests FAILED:
+	127 - ux02_navigation_contract (Subprocess aborted)     studio
+	147 - on04_f2_ui_contract (Subprocess aborted)          studio
+	186 - test_inventory_contract (Failed)                  native
+Errors while running CTest

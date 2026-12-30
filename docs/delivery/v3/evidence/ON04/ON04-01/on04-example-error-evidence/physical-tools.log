@@ -1,0 +1,8 @@
+iverilog -V
+vvp -V
+iverilog -V
+vvp -V
+iverilog -g2012 -grelative-include -s svut_quick_top -o quick.vvp -M all=dependencies.txt /tmp/qt_temp-atHoLB/ALU tool history 中文/source/dut.sv quick.sv
+vvp quick.vvp
+iverilog -V
+vvp -V

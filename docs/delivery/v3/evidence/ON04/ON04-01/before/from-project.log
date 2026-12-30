@@ -1,0 +1,93 @@
+U05 example entry and return are actual navigation, no project generated
+UX03 blueprint discard "cancelled" "reports/run-1/result.json" real record QJsonValue(string, "smoke_pass")
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 0 QRect(0,0 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,353) QWidget
+U05 actual mounted Overview three mouse actions "alu-pipeline" normal ms 782
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 0 QRect(0,0 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "alu-pipeline" fault ms 811
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 1 QRect(0,28 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "rv-fifo" normal ms 815
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 1 QRect(0,28 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "rv-fifo" fault ms 757
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 2 QRect(0,56 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "csr-datapath" normal ms 701
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 2 QRect(0,56 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "csr-datapath" fault ms 812
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 3 QRect(0,84 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "round-robin-arbiter" normal ms 554
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 3 QRect(0,84 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "round-robin-arbiter" fault ms 684
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 4 QRect(0,112 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "external-sram" normal ms 587
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 4 QRect(0,112 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "external-sram" fault ms 569
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 UI line 145: ux02_routes::menuHit(menu,action)&&action->isEnabled()

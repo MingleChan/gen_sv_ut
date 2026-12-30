@@ -1,0 +1,4 @@
+iverilog -V
+vvp -V
+iverilog -g2012 -grelative-include -s svut_quick_top -o quick.vvp -M all=dependencies.txt /tmp/qt_temp-NiLoJJ/F2 tool removal/rtl/sat_add13.sv quick.sv
+vvp quick.vvp

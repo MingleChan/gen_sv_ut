@@ -1,0 +1,232 @@
+U05 example entry and return are actual navigation, no project generated
+UX03 blueprint discard "cancelled" "reports/run-1/result.json" real record QJsonValue(string, "smoke_pass")
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 0 QRect(0,0 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,353) QWidget
+U05 actual mounted Overview three mouse actions "alu-pipeline" normal ms 671
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 0 QRect(0,0 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "alu-pipeline" fault ms 530
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 1 QRect(0,28 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "rv-fifo" normal ms 579
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 1 QRect(0,28 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "rv-fifo" fault ms 595
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 2 QRect(0,56 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "csr-datapath" normal ms 507
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 2 QRect(0,56 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "csr-datapath" fault ms 498
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 3 QRect(0,84 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "round-robin-arbiter" normal ms 484
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 3 QRect(0,84 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "round-robin-arbiter" fault ms 442
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 4 QRect(0,112 532x28) QPoint(314,381) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,325) QWidget
+U05 actual mounted Overview three mouse actions "external-sram" normal ms 519
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 4 QRect(0,112 532x28) QPoint(314,353) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 1 QRect(0,28 298x28) QPoint(672,381) QWidget
+U05 actual mounted Overview three mouse actions "external-sram" fault ms 476
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintChoice" 0 QRect(0,0 532x28) QPoint(314,263) QWidget
+This plugin does not support raise()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+U05 real popup item "blueprintVariant" 0 QRect(0,0 298x28) QPoint(672,347) QWidget
+U05 open project round trip: nested destination blocked, real independent example, original IR unchanged
+This plugin does not support propagateSizeHints()
+on04ResultIdentity project · 示例 · alu-pipeline · example-1798618964331-1077761cdd0043b5f22bab51a8005a1260b2aa6e7ba876760bac05ff1537f936
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  COMPLETE
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  未请求正式资格
+on04ResultCounts SMOKE_PASS     应检 24   ·   已检 24   ·   漏检 0   ·   差异 0   ·   未知 0
+on04ResultUnverified 未验证  覆盖率未由本记录验证
+on04ResultNext 下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。
+on04ResultApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+trustExecution 执行 SUCCESS
+trustAudit 审计 COMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+ON04 F1 external scenario changed then restored, original report retained
+This plugin does not support propagateSizeHints()
+on04ResultIdentity project · 示例 · alu-pipeline · example-1798618965937-ef9b477b3d8d7a13477996b5e55795c64a8a893bc981083075342d672b9c473e
+on04ResultExecution 执行  FAILED
+on04ResultAudit 审计  FAIL
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  未请求正式资格
+on04ResultCounts FAIL     应检 24   ·   已检 24   ·   漏检 0   ·   差异 12   ·   未知 0
+on04ResultUnverified 未验证  覆盖率未由本记录验证
+on04ResultNext 下一步  定位首错并核对输入与期望。
+on04ResultApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+trustExecution 执行 FAILED
+trustAudit 审计 FAIL
+trustQualification 资格 LIMITED
+trustApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+This plugin does not support propagateSizeHints()
+on04ResultIdentity project · 示例 · rv-fifo · example-1798618967518-ff3695cc7827fab64a2cdd7dd45d6546fd1e49200ba8b409546b4b5f276b5d1d
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  COMPLETE
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  未请求正式资格
+on04ResultCounts SMOKE_PASS     应检 12   ·   已检 12   ·   漏检 0   ·   差异 0   ·   未知 0
+on04ResultUnverified 未验证  覆盖率未由本记录验证
+on04ResultNext 下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。
+on04ResultApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+trustExecution 执行 SUCCESS
+trustAudit 审计 COMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+This plugin does not support propagateSizeHints()
+on04ResultIdentity project · 示例 · rv-fifo · example-1798618969177-ef57f123e3d34e5599008800751cd20f84416dc1bfc8f5f3cd22b22122f9d069
+on04ResultExecution 执行  FAILED
+on04ResultAudit 审计  FAIL
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  未请求正式资格
+on04ResultCounts FAIL     应检 12   ·   已检 12   ·   漏检 0   ·   差异 12   ·   未知 0
+on04ResultUnverified 未验证  覆盖率未由本记录验证
+on04ResultNext 下一步  定位首错并核对输入与期望。
+on04ResultApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+trustExecution 执行 FAILED
+trustAudit 审计 FAIL
+trustQualification 资格 LIMITED
+trustApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+This plugin does not support propagateSizeHints()
+on04ResultIdentity project · 示例 · csr-datapath · example-1798618970732-40e6456cb5afea91d2dc2391f7b4c9dd7cda8bdcd4b7f712ec07e178a9e8a70a
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  COMPLETE
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  未请求正式资格
+on04ResultCounts SMOKE_PASS     应检 3   ·   已检 3   ·   漏检 0   ·   差异 0   ·   未知 0
+on04ResultUnverified 未验证  覆盖率未由本记录验证
+on04ResultNext 下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。
+on04ResultApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+trustExecution 执行 SUCCESS
+trustAudit 审计 COMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+This plugin does not support propagateSizeHints()
+on04ResultIdentity project · 示例 · csr-datapath · example-1798618972239-7539e7ed0835b57503b8cc965a8324ba1fbc23772e38ba58b36bf1746faf5aee
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  FAIL
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  未请求正式资格
+on04ResultCounts FAIL     应检 3   ·   已检 3   ·   漏检 0   ·   差异 3   ·   未知 0
+on04ResultUnverified 未验证  覆盖率未由本记录验证
+on04ResultNext 下一步  定位首错并核对输入与期望。
+on04ResultApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+trustExecution 执行 SUCCESS
+trustAudit 审计 FAIL
+trustQualification 资格 LIMITED
+trustApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+This plugin does not support propagateSizeHints()
+on04ResultIdentity project · 示例 · round-robin-arbiter · example-1798618973744-4cc4dd03b7e78c96f9e00944955dce8ac42f5fb34b7ee07a81620a1f789ac701
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  COMPLETE
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  未请求正式资格
+on04ResultCounts SMOKE_PASS     应检 29   ·   已检 29   ·   漏检 0   ·   差异 0   ·   未知 0
+on04ResultUnverified 未验证  覆盖率未由本记录验证
+on04ResultNext 下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。
+on04ResultApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+trustExecution 执行 SUCCESS
+trustAudit 审计 COMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+This plugin does not support propagateSizeHints()
+on04ResultIdentity project · 示例 · round-robin-arbiter · example-1798618975208-52bfba7da15b27febdd6570b80c842ae7b9ae52ff580e522e2f02ac7f5f92254
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  FAIL
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  未请求正式资格
+on04ResultCounts FAIL     应检 29   ·   已检 29   ·   漏检 0   ·   差异 8   ·   未知 0
+on04ResultUnverified 未验证  覆盖率未由本记录验证
+on04ResultNext 下一步  定位首错并核对输入与期望。
+on04ResultApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+trustExecution 执行 SUCCESS
+trustAudit 审计 FAIL
+trustQualification 资格 LIMITED
+trustApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+This plugin does not support propagateSizeHints()
+on04ResultIdentity project · 示例 · external-sram · example-1798618976736-ada97329e5f97b2078d91c2dff71694ec343b2d7786249fba119bd70dd041f90
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  COMPLETE
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  未请求正式资格
+on04ResultCounts SMOKE_PASS     应检 5   ·   已检 5   ·   漏检 0   ·   差异 0   ·   未知 0
+on04ResultUnverified 未验证  覆盖率未由本记录验证
+on04ResultNext 下一步  本次仅完成冒烟检查。签核前请补齐验证范围并进行正式回归。
+on04ResultApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+trustExecution 执行 SUCCESS
+trustAudit 审计 COMPLETE
+trustQualification 资格 LIMITED
+trustApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+This plugin does not support propagateSizeHints()
+on04ResultIdentity project · 示例 · external-sram · example-1798618978237-4619cb621cb846960903745af195982cb16fc42d9fe5fb578c83e8ed5b6fe2dd
+on04ResultExecution 执行  SUCCESS
+on04ResultAudit 审计  FAIL
+on04ResultQualification 实测资格  LIMITED（非正式）  ·  声明  未请求正式资格
+on04ResultCounts FAIL     应检 5   ·   已检 5   ·   漏检 0   ·   差异 4   ·   未知 0
+on04ResultUnverified 未验证  覆盖率未由本记录验证
+on04ResultNext 下一步  定位首错并核对输入与期望。
+on04ResultApplicability 历史记录 · 本次输入未发现变化，不作为正式签核
+trustExecution 执行 SUCCESS
+trustAudit 审计 FAIL
+trustQualification 资格 LIMITED
+trustApplicability 历史记录 · 本次输入未发现变化，不作为正式签核

@@ -1,0 +1,6 @@
+{"action":"visible-quick-launch","child-sha256":"ce59446baee70c243de0e89656d238bea6a7b87af407ca5fe1aba6242e40758c","exit":0,"id":"quick-1798619012276-2bd1ba3f00d8c72d9862dc2df84de0bb0d3c31bc16a943bc152609ce529ad849","status":"功能冒烟通过 · 执行 SUCCESS · 审计 COMPLETE · 资格 LIMITED · 不作正式签核"}
+{"action":"visible-quick-launch","child-sha256":"0c0de8add8106fa022e11f6772f46fb3ae0cbd251aba47ae7bf3212d1f3f1728","exit":1,"id":"quick-1798619012325-48903576eec9811e906eaa6ba7e88da28bc479dc0d531b0c64252d705673f5c6","status":"开源工具未就绪 · 尚未启动 DUT；选择当前工具路径并重新核对。"}
+{"action":"actual-window","file":"replaced-latest.png","height":950,"width":1510}
+{"action":"link-instead-of-newest","applicability":"原始证据未核验，不能采信","count":2,"execution":"执行 未知","newest":"quick-1798619012325-48903576eec9811e906eaa6ba7e88da28bc479dc0d531b0c64252d705673f5c6","prior":"quick-1798619012276-2bd1ba3f00d8c72d9862dc2df84de0bb0d3c31bc16a943bc152609ce529ad849","selected":"quick-1798619012325-48903576eec9811e906eaa6ba7e88da28bc479dc0d531b0c64252d705673f5c6","summary":"待核对     应检 未知   ·   已检 未知   ·   漏检 未知   ·   差异 未知   ·   未知 未知"}
+{"action":"actual-window","file":"restored-latest.png","height":950,"width":1510}
+{"action":"restored","execution":"执行 NOT_STARTED","originals-match":true,"selected":"quick-1798619012325-48903576eec9811e906eaa6ba7e88da28bc479dc0d531b0c64252d705673f5c6"}

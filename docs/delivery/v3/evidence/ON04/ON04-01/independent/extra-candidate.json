@@ -1,0 +1,59 @@
+{
+  "example-exit23": {
+    "archive": "example-1798618953994-134b272e7b574c3048d4bc4f9b77c54d40a087dfe4d7754cf990e2827e5c7005",
+    "elapsed_ms": 157,
+    "stdout_sha256": "73996df5622f53cf7565c67e47d3e086c629bacfe7507c0f5cddf9f1b81172c6",
+    "shown": [
+      "FAILED",
+      "INVALID",
+      "LIMITED",
+      "ERROR"
+    ],
+    "counts": null
+  },
+  "example-timeout": {
+    "archive": "example-1798618979379-3bdb32fac07be6bc37af084d81cadcdd0f85ce77e468c9a9b6743084fa60d9ec",
+    "elapsed_ms": 25166,
+    "stdout_sha256": "23ad8f04a5405577e33efcc511c009c560647b874a717e8b38213d41136df24c",
+    "shown": [
+      "TIMEOUT",
+      "INVALID",
+      "LIMITED",
+      "TIMEOUT"
+    ],
+    "counts": null
+  },
+  "quick-exit23": {
+    "archive": "quick-1798618981311-6b4790d95e6e80ec36a11c027ee68f26449717a836a261d3da9ec73c227b5afe",
+    "elapsed_ms": 259,
+    "stdout_sha256": "8b83a7ebdfcfb5e3d02ec43c5d41e3f9c547a5e8a9f7b557308d94e103f757e9",
+    "shown": [
+      "FAILED",
+      "INVALID",
+      "LIMITED",
+      "ERROR"
+    ],
+    "counts": null
+  },
+  "quick-timeout": {
+    "archive": "quick-1798619006671-c3d87292219e60a88166ce556f9ab5db9effd029daf749bf386fa15970230302",
+    "elapsed_ms": 25144,
+    "stdout_sha256": "d5a5308d1d706171297d30028275b468cab4c31d8e20cbe7d6726214be1a2986",
+    "shown": [
+      "TIMEOUT",
+      "INVALID",
+      "LIMITED",
+      "TIMEOUT"
+    ],
+    "counts": null
+  },
+  "link": {
+    "selected": "quick-1798619012325-48903576eec9811e906eaa6ba7e88da28bc479dc0d531b0c64252d705673f5c6",
+    "older": "quick-1798619012276-2bd1ba3f00d8c72d9862dc2df84de0bb0d3c31bc16a943bc152609ce529ad849",
+    "restored_execution": "执行 NOT_STARTED"
+  },
+  "f2_missing": {
+    "actual": "UNCHECKED",
+    "selected_twice": true
+  }
+}

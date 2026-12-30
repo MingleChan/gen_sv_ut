@@ -1,0 +1,1 @@
+`define ON04_SATURATE_(sum) (sum > 4095 ? 4095 : sum < -4096 ? -4096 : sum)

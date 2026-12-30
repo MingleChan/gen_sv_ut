@@ -1,0 +1,248 @@
+{
+    "binding": {
+        "bindings": {
+            "module": "sat_add13",
+            "ports": {
+            },
+            "schema": 1
+        },
+        "channels": [
+            {
+                "direction": "input",
+                "name": "in",
+                "opcode": [
+                ],
+                "payload": [
+                ],
+                "ready": null,
+                "valid": "in_valid"
+            },
+            {
+                "direction": "output",
+                "name": "out",
+                "opcode": [
+                ],
+                "payload": [
+                ],
+                "ready": null,
+                "valid": "out_valid"
+            },
+            {
+                "direction": "output",
+                "name": "output",
+                "opcode": [
+                ],
+                "payload": [
+                    "result"
+                ],
+                "ready": null,
+                "valid": null
+            }
+        ],
+        "clock": {
+            "candidates": [
+                {
+                    "edge": "posedge",
+                    "edge_source": "template_default",
+                    "name_match": true,
+                    "port": "clk",
+                    "source": "state",
+                    "state_hint": true
+                }
+            ],
+            "requires_confirmation": false,
+            "selected": {
+                "edge": "posedge",
+                "edge_source": "template_default",
+                "name_match": true,
+                "port": "clk",
+                "source": "state",
+                "state_hint": true
+            },
+            "status": "suggested"
+        },
+        "module": "sat_add13",
+        "ports": [
+            {
+                "channel": null,
+                "channel_source": "none",
+                "direction": "input",
+                "name": "a",
+                "role": "unknown",
+                "source": "unrecognized",
+                "text": "input logic signed [12:0] a",
+                "width": 13,
+                "width_source": "declaration"
+            },
+            {
+                "channel": null,
+                "channel_source": "none",
+                "direction": "input",
+                "name": "b",
+                "role": "unknown",
+                "source": "unrecognized",
+                "text": "input logic signed [12:0] b",
+                "width": 13,
+                "width_source": "declaration"
+            },
+            {
+                "channel": null,
+                "channel_source": "none",
+                "direction": "input",
+                "name": "clk",
+                "role": "clock",
+                "source": "state",
+                "text": "input logic clk",
+                "width": 1,
+                "width_source": "declaration"
+            },
+            {
+                "channel": "in",
+                "channel_source": "name+direction",
+                "direction": "input",
+                "name": "in_valid",
+                "role": "valid",
+                "source": "name+direction",
+                "text": "input logic in_valid",
+                "width": 1,
+                "width_source": "declaration"
+            },
+            {
+                "channel": "out",
+                "channel_source": "name+direction",
+                "direction": "output",
+                "name": "out_valid",
+                "role": "valid",
+                "source": "name+direction",
+                "text": "output logic out_valid",
+                "width": 1,
+                "width_source": "declaration"
+            },
+            {
+                "channel": "output",
+                "channel_source": "name+direction",
+                "direction": "output",
+                "name": "result",
+                "role": "payload",
+                "source": "name+direction",
+                "text": "output logic signed [12:0] result",
+                "width": 13,
+                "width_source": "declaration"
+            },
+            {
+                "channel": null,
+                "channel_source": "none",
+                "direction": "input",
+                "name": "rst_n",
+                "role": "reset",
+                "source": "state",
+                "text": "input logic rst_n",
+                "width": 1,
+                "width_source": "declaration"
+            }
+        ],
+        "report": "svut.bind.v1",
+        "reset": {
+            "candidates": [
+                {
+                    "name_match": true,
+                    "polarity": "low",
+                    "polarity_source": "name",
+                    "port": "rst_n",
+                    "source": "state",
+                    "state_hint": true
+                }
+            ],
+            "requires_confirmation": false,
+            "selected": {
+                "name_match": true,
+                "polarity": "low",
+                "polarity_source": "name",
+                "port": "rst_n",
+                "source": "state",
+                "state_hint": true
+            },
+            "status": "suggested"
+        }
+    },
+    "defines": [
+    ],
+    "effective": {
+        "clock": "clk",
+        "clock_virtual": false,
+        "edge": "posedge",
+        "module": "sat_add13",
+        "polarity": "low",
+        "reset": "rst_n",
+        "reset_virtual": false
+    },
+    "include_dirs": [
+    ],
+    "inputs": [
+        {
+            "kind": "rtl",
+            "origin": {
+                "file": "/tmp/qt_temp-zFoTCz/wrap/rtl/inputs.f",
+                "line": 1
+            },
+            "path": "/tmp/qt_temp-zFoTCz/wrap/rtl/sat_add13.sv",
+            "sha256": "d791413181601aeb9ef2db0f00fc297a1150c2090913f6d153e4105f590027ea"
+        },
+        {
+            "kind": "filelist",
+            "origin": null,
+            "path": "/tmp/qt_temp-zFoTCz/wrap/top.f",
+            "sha256": "222821962d805a4877bb6ed2505d677f274a3cadf9c24a95639f1dca9b31ee8d"
+        },
+        {
+            "kind": "filelist",
+            "origin": {
+                "file": "/tmp/qt_temp-zFoTCz/wrap/top.f",
+                "line": 1
+            },
+            "path": "/tmp/qt_temp-zFoTCz/wrap/rtl/inputs.f",
+            "sha256": "58c3ccf0ead0fd85016172c37a08fcd5277afcf8fe9bdc097f5eb5e1497dd92b"
+        },
+        {
+            "kind": "header",
+            "origin": null,
+            "path": "/tmp/qt_temp-zFoTCz/wrap/rtl/limits.svh",
+            "sha256": "67c37032ae023f0480fb49a17e1de18dd4c8da2453d7f43a55eba80c66959f3e"
+        }
+    ],
+    "output": {
+        "path": "/tmp/qt_temp-zFoTCz/wrap/wraparound project",
+        "reason": "",
+        "status": "available"
+    },
+    "ready": true,
+    "review_digest": "3473208556070b7fe806e127bb4793b7b5989186dae51987a8b00343fa5289be",
+    "schema": "svut.import.v1",
+    "source_order": [
+        "/tmp/qt_temp-zFoTCz/wrap/rtl/sat_add13.sv"
+    ],
+    "top": {
+        "candidates": [
+            {
+                "module": "sat_add13",
+                "path": "/tmp/qt_temp-zFoTCz/wrap/rtl/sat_add13.sv",
+                "reason": "No recognized instance reference in ordered RTL",
+                "referenced": false
+            }
+        ],
+        "modules": [
+            {
+                "module": "sat_add13",
+                "path": "/tmp/qt_temp-zFoTCz/wrap/rtl/sat_add13.sv",
+                "reason": "No recognized instance reference in ordered RTL",
+                "referenced": false
+            }
+        ],
+        "reason": "Unique statically unreferenced module; not simulator elaboration",
+        "requires_confirmation": false,
+        "selected": "sat_add13",
+        "status": "suggested"
+    },
+    "warnings": [
+    ]
+}
