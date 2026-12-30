@@ -1,4 +1,6 @@
 #include "ux03_blueprint_cancel.hpp"
+#include "f2_gui.hpp"
+#include "on04_result_checks.hpp"
 #include "gui/blueprint_panel.hpp"
 #include "gui/window.hpp"
 #include <QApplication>
@@ -19,6 +21,7 @@
 #include <QElapsedTimer>
 #define CHECK(x) do{if(!(x))qFatal("U05 UI line %d: %s",__LINE__,#x);}while(false)
 int main(int argc,char** argv){
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QTemporaryDir tmp;CHECK(tmp.isValid()&&argc==3);
 #ifdef Q_OS_UNIX
     qputenv("XDG_CONFIG_HOME",QFile::encodeName(tmp.filePath("config")));
@@ -126,4 +129,32 @@ int main(int argc,char** argv){
     const auto project=lastRoot+"/project";
     click("blueprintOpen");
     CHECK(QTest::qWaitFor([&]{return !window.loading()&&QFileInfo(window.project()).canonicalFilePath()==QFileInfo(project).canonicalFilePath();},15000));
+    // Read every physical result in a new receiver via the visible file picker.
+    window.hide();
+    for(const auto& id:ids)for(bool fault:{false,true}) {
+        const auto root=tmp.filePath(id+(fault?" fault 中文":" normal 中文"));
+        QFile report(root+"/reports/run-1/result.json");CHECK(report.open(QIODevice::ReadOnly));
+        const auto original=on04::Json::parse(report.readAll().toStdString());
+        const auto& actual=original.at("backend_result");
+        svut::desktop::Window receiver;
+        f2_gui::openSaved(receiver,root+"/project",{1260,820});
+        CHECK(ux02_routes::nav(receiver,svut::desktop::History));
+        const auto ok=QTest::qWaitFor([&]{
+            return on04::summary(receiver,actual.at("judgment"),actual.at("audit"),id);
+        },8000);
+        on04::report(receiver);
+        CHECK(ok&&on04::text(receiver,"on04ResultQualification").contains("LIMITED"));
+        CHECK(on04::details(receiver,original));
+        if(!shot.isEmpty())CHECK(receiver.grab().save(QFileInfo(shot).absolutePath()+"/ON04-"+id+(fault?"-fault.png":"-normal.png")));
+        if(id=="alu-pipeline"&&fault){
+            QFile log(root+"/reports/run-1/simulation.log");CHECK(log.open(QIODevice::Append));
+            CHECK(log.write("x",1)==1);log.close();
+            CHECK(ux02_routes::mouse(receiver.findChild<QPushButton*>("runHistoryRefresh")));
+            CHECK(QTest::qWaitFor([&]{return on04::text(receiver,"on04ResultApplicability").contains("未核验")
+                &&on04::text(receiver,"trustApplicability").contains("未核验")
+                &&on04::text(receiver,"on04ResultCounts").contains("已检 未知");},4000));
+            CHECK(on04::details(receiver,original));
+        }
+        receiver.hide();
+    }
 }

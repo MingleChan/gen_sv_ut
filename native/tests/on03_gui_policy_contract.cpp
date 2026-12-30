@@ -3,6 +3,7 @@
 // stock Make/native regression and controlled transport exercise the
 // product; no commercial tool or site authorization is impersonated.
 #include "ux03_visible_paths.hpp"
+#include "on04_result_checks.hpp"
 #include "ux04_keyboard_driver.hpp"
 #include "ux03_acceptance_fixture.hpp"
 #include "sim/regression_policy.hpp"
@@ -207,6 +208,18 @@ void history(Window& w,const RunHistoryEntry& e,const Fixture& f){
             text.contains("原始种子 "+task.pair.second)&&text.contains("历史原判："+original)&&text.contains("当前核验："+expected)&&text.contains("资格 ");},5000));
         CHECK(row->text(2).contains("原判 "+original)&&row->text(2).contains("当前 "+expected));
         const auto text=selected->text();if(expected=="SMOKE_PASS")CHECK(text.contains("资格 LIMITED"));
+        std::istringstream raw(read(f.rawDir+"/"+task.pair.second+".log").toStdString());
+        const auto observed=svut::audit::as_json(svut::audit::read(raw));
+        auto effective=revalidateHistoryTask(f.project,e,task.pair);
+        CHECK(effective&&effective->status()==expected.toStdString());
+        const auto judge=Json::parse(effective->json());
+        const auto shown=QTest::qWaitFor([&]{return on04::summary(w,judge,observed,task.pair.second);},6000);
+        on04::report(w);CHECK(shown);
+        CHECK(on04::text(w,"on04ResultQualification").contains("声明"));
+        CHECK(on04::text(w,"on04ResultQualification").contains("实测"));
+        if(task.pair.second=="0011")CHECK(on04::text(w,"on04ResultUnverified").contains("carry_o"));
+        log("ON04-same-receipt",{{"run",e.summary.request.runId},{"seed",task.pair.second},
+            {"summary",on04::text(w,"on04ResultCounts")},{"current",expected},{"unverified",on04::text(w,"on04ResultUnverified")}});
         log("actual-ui-history-selected",{{"run",e.summary.request.runId},{"seed",task.pair.second},{"original",original},{"current",expected},{"actual-label",text}});
     }
     capture(&w,"ON03-history-"+e.summary.request.runId.left(8));
@@ -224,6 +237,9 @@ void history(Window& w,const RunHistoryEntry& e,const Fixture& f){
         CHECK(QTest::qWaitFor([&]{const auto text=selected->text();return text.contains("历史原判：冒烟通过（非正式）")&&
             !text.contains("当前核验：SMOKE_PASS")&&evidence->text().contains("原始日志缺失或已变化");},5000));
         CHECK(read(record)==receipt&&f.launches().size()==children&&readRunHistory(f.project).entries.size()==rowsBefore);
+        CHECK(QTest::qWaitFor([&]{return on04::text(w,"on04ResultApplicability").contains("未核验")&&
+            !on04::text(w,"on04ResultAudit").contains("COMPLETE")&&
+            !on04::text(w,"trustAudit").contains("COMPLETE");},5000));
         capture(&w,"ON03-smoke-history-tampered");
         write(source,original);
         CHECK(QTest::qWaitFor([&]{return selected->text().contains("当前核验：SMOKE_PASS")&&selected->text().contains("资格 LIMITED")&&
