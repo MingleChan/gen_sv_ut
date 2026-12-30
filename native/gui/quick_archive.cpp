@@ -41,7 +41,7 @@ QByteArray read(const QString& path,qint64 limit) {
     const QFileInfo before(path);
     QFile in(path);
     auto error="缺失、损坏或不可读取的证据 · "+before.fileName();
-    require(before.isFile()&&!before.isSymLink()&&before.canonicalFilePath()==path&&before.size()<=limit&&
+    require(!before.isSymLink()&&before.isFile()&&before.canonicalFilePath()==path&&before.size()<=limit&&
             in.open(QIODevice::ReadOnly),error);
     auto bytes=in.read(limit+1);
     const QFileInfo after(path);
@@ -233,7 +233,10 @@ QStringList quickRunIds(const QString& project,int limit) try {
     const auto folder=directory(home);
     QStringList ids=tableReceiptIds(home,limit);
     if(QFileInfo(folder).canonicalFilePath()==folder) {
-        for(const auto& name:QDir(folder).entryList({"*.json"},QDir::Files|QDir::NoSymLinks)) {
+        // Keep damaged IDs visible, including links and dangling links. The
+        // exact reader rejects them before opening anything. Hiding a bad
+        // latest record would select a potentially successful older one.
+        for(const auto& name:QDir(folder).entryList({"*.json"},QDir::AllEntries|QDir::System)) {
             auto id=name.chopped(5);
             if(idPattern.match(id).hasMatch())ids<<id;
         }
