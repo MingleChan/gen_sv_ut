@@ -131,9 +131,29 @@ void inspect(TableReceipt& out,const QString& project,int exitCode) {
             context.expected_event_run=raw.at("event_identity").at("run_id");
             context.expected_event_task=raw.at("event_identity").at("task_id");
         }
-        auto effective=judge::evaluate(observed,context);
-        require(observed.lightweight_backend&&audit::as_json(observed)==raw.at("audit")&&
-                effective.smoke_pass()==smoke&&judgment.at("audit")==effective.audit&&
+        const auto effective=judge::evaluate(observed,context);
+        auto recorded=raw.at("audit");
+        if(!observed.lightweight_backend){
+            // A failed runtime may never enter the harness. The detached
+            // reader sees no terminal result, while quick rejects the
+            // missing L1 proof as INVALID. Keep that stricter original
+            // rejection only for an evidenced failure/timeout, never a pass.
+            const auto& rc=raw.at("run_exit_code");
+            require(!smoke&&exitCode==1&&raw.at("compile_exit_code")==0&&
+                    raw.at("actual_level").is_null()&&raw.at("waveform_observed")==false&&
+                    rc.is_number_integer()&&((rc>0&&judgment.at("execution")=="FAILED")||
+                                              (rc==-1&&judgment.at("execution")=="TIMEOUT"))&&
+                    observed.verdict=="UNVERIFIED"&&!observed.saw_terminal&&!observed.first&&
+                    observed.fields.empty()&&observed.obligations.empty()&&
+                    judgment.at("audit")=="INVALID"&&recorded.at("verdict")=="INVALID"&&
+                    recorded.at("reason")==judgment.at("reason"),
+                    "缺少后端标记，无法确认运行器退出或超时");
+            // Compare all underlying observations without changing the
+            // published report or assigning eligibility to an unmarked log.
+            recorded["verdict"]=observed.verdict;
+            recorded["reason"]=observed.reason;
+        }else require(judgment.at("audit")==effective.audit,"原始审计与判定不一致");
+        require(audit::as_json(observed)==recorded&&effective.smoke_pass()==smoke&&
                 judgment.at("status")==effective.status()&&!effective.formal_pass(),
                 "原始日志与记录的审计结论不一致");
         for(const auto* toolName:{"compiler","runtime"}){
