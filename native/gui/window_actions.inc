@@ -68,6 +68,10 @@ ShrinkSelection Window::selectedShrinkTask() const {
     // A matching current file, task name, or seed alone is not provenance.
     return selection;
 }
+ResultSummary* Window::activeResultSummary() const {
+    return currentPage()==History&&runRoot==root&&runHistory?
+        static_cast<RunHistoryBoard*>(runHistory)->summaryView():nullptr;
+}
 QString Window::actionBlockedReason(const QString& id) const {
     const auto found=actionBindings.constFind(id);
     if(found==actionBindings.cend()||!found->surface||!found->dispatch)return "此入口尚未完成 GUI 迁移";
@@ -105,6 +109,12 @@ QString Window::actionBlockedReason(const QString& id) const {
             const auto pin=r.siblingAtColumn(0).data().toString();
             if(!eligibleInput(dut,pin))return "选择包含不可驱动的输出、时钟或复位信号";
             if(id=="input.drive"&&external.contains(pin))return "选择包含受保护的手写激励约束";
+        }
+    }
+    if(id=="result.first"||id=="result.retest"){
+        if(auto* summary=activeResultSummary();summary&&summary->local()){
+            if(summary->hasTableFailure())return {};
+            return "请选择可核验的表格失败记录或失败的单例与回归任务";
         }
     }
     if(id=="result.export"||id=="result.first"){
@@ -180,6 +190,9 @@ QByteArray Window::actionContextStamp() const {
                   {"editEpoch",QString::number(editEpoch)},{"revision",document.value("_revision")},
                   {"dirty",history&&!history->isClean()},{"stale",stale},{"busy",busy},{"page",currentPage()}};
     if(taskWorkspace)c["selection"]=QJsonObject::fromVariantMap(taskWorkspace->selection());
+    if(auto* summary=activeResultSummary();summary&&summary->local())
+        if(auto* view=summary->findChild<QComboBox*>("on04ResultSelection"))
+            c["localReceipt"]=view->currentData().toString();
     QJsonArray selected;
     if(table&&table->selectionModel())for(const auto& index:table->selectionModel()->selectedRows())
         selected.append(index.siblingAtColumn(0).data().toString());

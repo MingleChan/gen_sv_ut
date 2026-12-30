@@ -65,6 +65,7 @@ class AiDiagnosisPanel;
 class AiDraftPanel;
 class CoverageSuggestionsPanel;
 class HotReverify;
+class ResultSummary;
 class ValidationToolsPanel;
 struct ShrinkSelection;
 struct TrustHudEvidence;
@@ -254,6 +255,7 @@ private:
     QPointer<TrustHud> trustHud;
     TaskWorkspace* taskWorkspace=nullptr;
     HotReverify* hotReverify=nullptr;
+    ResultSummary* activeResultSummary() const;
     QString hotContextKey;
     ValidationToolsPanel* validationTools=nullptr;
     DpiModelPanel* dpiModel=nullptr;

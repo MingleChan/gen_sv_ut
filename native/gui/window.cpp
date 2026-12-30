@@ -1542,6 +1542,8 @@ Window::Window() {
         else report("请先选择历史记录与具体用例、种子，再预览证据包。");
     });
     addTaskAction(nullptr,"result.first","查看首错与波形","firstErrorRouteAction",[this]{
+        if(auto* summary=activeResultSummary();summary&&summary->hasTableFailure())
+            return summary->openTableFailure();
         const auto context=taskWorkspace->selection();
         const bool historical=context.value("origin").toString()=="history";
         if(historical){
@@ -1556,6 +1558,8 @@ Window::Window() {
     });
     if(auto* toggle=taskWorkspace->findChild<QPushButton*>("hotReverifyToggle");toggle)
         bindAction("result.retest",toggle,[this,toggle]{
+            if(auto* summary=activeResultSummary();summary&&summary->hasTableFailure())
+                return summary->openTableFailure(true);
             selectWorkspaceStage(4);
             if(currentPage()==History&&toggle->isVisible()&&!toggle->isChecked())toggle->click();
         },false,"结果 / 热复测");
@@ -2489,6 +2493,7 @@ public:
     }
 
     std::function<void()> summaryChanged;
+    ResultSummary* summaryView() const {return result;}
     const TrustHudEvidence* resultHeader() const {return result->header();}
     void setVersionNotice(const QString& text) {result->setVersionNotice(text);}
     const RunHistoryEntry* trustEntry() const {return result->local()?nullptr:entry();}
@@ -3723,7 +3728,27 @@ void Window::showRunSurface(int page) {
                 if(!f||f->window()!=this||!f->isVisibleTo(this)||!f->isEnabled())
                     restoreTaskFocus(Qt::ShortcutFocusReason);
             },[this]{selectPage(Regression);});
-        static_cast<RunHistoryBoard*>(runHistory)->summaryChanged=[this]{
+        auto* board=static_cast<RunHistoryBoard*>(runHistory);
+        const auto project=root;
+        auto* summary=board->summaryView();
+        summary->tableExecutionBlock=[this,project,board]() -> QString {
+            if(root.isEmpty()||root!=project||runRoot!=project||board!=runHistory||currentPage()!=History)
+                return "所选工程或结果已变化，请重新选择原失败。";
+            if(busy)return "工程正在读取或运行，请等待任务结束。";
+            if(!history||!history->isClean()||configPanelEditing()||pendingCaseInput()||
+               document.value("gui").toObject().value("draft").toBool())
+                return "存在未提交的配置或草稿，请先处理后复测。";
+            // The retest independently re-reads current inputs and checks
+            // the interface before a source-only change can run.
+            return {};
+        };
+        summary->tableReview=[this,project,board]{
+            if(root==project&&board==runHistory&&!busy)selectPage(Review);
+        };
+        summary->tableRecorded=[this,project,board]{
+            if(root==project&&runRoot==project&&board==runHistory)board->reload();
+        };
+        board->summaryChanged=[this]{
             if(runHistory&&runRoot==root&&currentPage()==History&&taskWorkspace){
                 auto* board=static_cast<RunHistoryBoard*>(runHistory);
                 const auto* entry=board->trustEntry();

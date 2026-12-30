@@ -661,6 +661,7 @@ if(SVUT_GUI)
         native/gui/quick_archive.cpp
         native/gui/table_receipt.cpp
         native/gui/result_summary.cpp
+        native/gui/table_first_error.cpp
         native/gui/validation_tools_panel.cpp
         native/gui/pages/conditions.cpp
         native/gui/pages/stimulus.cpp
@@ -1123,6 +1124,13 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
             add_test(NAME table_check_ui COMMAND table_check_ui_test $<TARGET_FILE:svut>
                 "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
             set_tests_properties(table_check_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+            add_executable(on05_table_ui_test native/tests/on05_table_ui.cpp)
+            target_link_libraries(on05_table_ui_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(on05_table_ui_test svut)
+            add_test(NAME on05_table_ui COMMAND on05_table_ui_test $<TARGET_FILE:svut>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
+            set_tests_properties(on05_table_ui PROPERTIES ENVIRONMENT
+                "QT_QPA_PLATFORM=offscreen;SVUT_ON05_TABLE_EVIDENCE=${CMAKE_CURRENT_BINARY_DIR}/on05-table-evidence" TIMEOUT 240)
             foreach(on04_target IN ITEMS on04_receipt on04_f2_ui_contract)
                 add_executable(${on04_target}_test native/tests/${on04_target}.cpp)
                 target_link_libraries(${on04_target}_test PRIVATE svut_desktop Qt6::Test)
