@@ -2,6 +2,7 @@
 #include "gui/window.hpp"
 #include "gui/editor.hpp"
 #include "ux02_visible_routes.hpp"
+#include "history_visible_rows.hpp"
 #include <QCryptographicHash>
 #include <QTest>
 #include <QtWidgets>
@@ -48,19 +49,10 @@ RunHistoryEntry record(int n,const QString& at,bool large=false,bool failed=fals
     return e;
 }
 bool click(QWidget* control) {
-    if (!control || !control->isVisible() || !control->isEnabled() || control->width()<1) return false;
-    QTest::mouseClick(control,Qt::LeftButton,Qt::NoModifier,control->rect().center());
-    return true;
+    return ux02_routes::mouse(control);
 }
 bool pick(QTreeWidget* tree,int row) {
-    auto* item=tree?tree->topLevelItem(row):nullptr;
-    if (!item || !tree->isVisible()) return false;
-    tree->scrollToItem(item,QAbstractItemView::PositionAtCenter);
-    QTest::qWait(25);
-    const auto hit=tree->visualItemRect(item).intersected(tree->viewport()->rect());
-    if (hit.isEmpty() || tree->itemAt(hit.center())!=item) return false;
-    QTest::mouseClick(tree->viewport(),Qt::LeftButton,Qt::NoModifier,hit.center());
-    return tree->currentItem()==item;
+    return tree&&history_ui::pick(tree,tree->topLevelItem(row));
 }
 QString value(QTreeWidget* tree,int row,const QString& column) {
     if (auto* item=tree->topLevelItem(row))
@@ -137,7 +129,7 @@ exit 91
     w.show();
     w.openProject(a);
     CHECK(QTest::qWaitFor([&]{return !w.loading() && w.project()==a;},10000));
-    w.selectPage(History);
+    CHECK(ux02_routes::nav(w,History));
     QTest::qWait(65);
     auto* board=w.findChild<QWidget*>("runHistory");
     CHECK(board && board->isVisible());
@@ -204,7 +196,7 @@ exit 91
     if(const auto shot=qEnvironmentVariable("SVUT_HISTORY_UI_SHOTS");!shot.isEmpty()) CHECK(w.grab().save(shot+"/run-history-evidence-bundle.png"));
     auto* evidenceTabs=board->findChild<QTabWidget*>("runHistoryTabs");
     CHECK(evidenceTabs && evidenceTabs->currentIndex()==4);
-    QTest::mouseClick(evidenceTabs->tabBar(),Qt::LeftButton,Qt::NoModifier,evidenceTabs->tabBar()->tabRect(0).center());
+    CHECK(history_ui::tab(evidenceTabs,0));
     QTest::qWait(60);
     if(auto* sc=board->findChild<QScrollArea*>("runHistoryTaskScroll")) sc->ensureWidgetVisible(tasks,2,2);
     CHECK(pick(tasks,0) && !bundle->isVisible() && !bundleWrite->isEnabled());
@@ -228,11 +220,11 @@ exit 91
     QTest::qWait(60);
     CHECK(!QFileInfo::exists(a+"/sim/spawned-by-history") && !QFileInfo::exists(a+"/spawned-by-history"));
 
-    w.selectPage(History);
+    CHECK(ux02_routes::nav(w,History));
     QTest::qWait(45);
     auto* tabs=board->findChild<QTabWidget*>("runHistoryTabs");
     CHECK(tabs);
-    QTest::mouseClick(tabs->tabBar(),Qt::LeftButton,Qt::NoModifier,tabs->tabBar()->tabRect(1).center());
+    CHECK(history_ui::tab(tabs,1));
     auto* compare=tree("historyComparison");
     const auto summary=label("runHistoryCompareSummary")->text();
     CHECK(compare && compare->isVisible() && compare->topLevelItemCount()==2000 &&
@@ -280,7 +272,7 @@ exit 91
         CHECK(click(btn("runHistoryRefresh")));
         QTest::qWait(40);
         CHECK(pick(records,0));
-        tabs->setCurrentIndex(0);
+        CHECK(history_ui::tab(tabs,0));
         QTest::qWait(30);
         CHECK(click(btn("runHistoryNextFailure")) && tasks->currentItem() &&
               tasks->currentItem()->text(1)=="777" &&
@@ -331,7 +323,7 @@ exit 91
     CHECK(failure.source.difference(captureSource(a,failure.source.profile)).isEmpty());
     failure.at=QDateTime::currentDateTimeUtc().addDays(5000).toString(Qt::ISODateWithMs);
     CHECK(persistRunHistory(a,failure));
-    tabs->setCurrentIndex(0);
+    CHECK(history_ui::tab(tabs,0));
     auto chooseFailure=[&] {
         return click(btn("runHistoryRefresh")) && pick(records,0) && pick(tasks,0)
             && tasks->currentItem()->text(1)=="007";
@@ -390,7 +382,7 @@ exit 91
     };
     CHECK(child("原样复现")=="输入已核对");
     qputenv("DEFINES","W=9");
-    w.selectPage(History);
+    CHECK(ux02_routes::nav(w,History));
     CHECK(chooseFailure() && ux02_routes::mouse(btn("runHistoryStageRetry")));
     CHECK(intent->text().contains("宏") && intent->text().contains("当前工程重跑"));
     CHECK(launches().size()==1&&ux02_routes::mouse(start));
@@ -402,7 +394,7 @@ exit 91
     qInfo().noquote()<<"R03 actual worker 2:"<<currentArgs.join(' ');
     CHECK(!QFileInfo::exists(a+"/sim/MUST_NOT_EXECUTE") && !QFileInfo::exists(a+"/MUST_NOT_EXECUTE"));
     qunsetenv("DEFINES");
-    w.selectPage(History);
+    CHECK(ux02_routes::nav(w,History));
     CHECK(chooseFailure() && tasks->currentItem()->text(2)=="失败");
     qInfo()<<"R03 original vs current, stale macro, changed filelist, launch guard, parent/child, preserved failure PASS";
 #endif
@@ -412,7 +404,7 @@ exit 91
     if (!screenshots.isEmpty()) CHECK(w.grab().save(screenshots+"/run-history-compact.png"));
     w.openProject(b);
     CHECK(QTest::qWaitFor([&]{return !w.loading() && w.project()==b;},10000));
-    w.selectPage(History);
+    CHECK(ux02_routes::nav(w,History));
     CHECK(w.findChild<QTreeWidget*>("runHistoryList")->topLevelItemCount()==0);
     qInfo()<<"S9 UI: 34 records, bad record, 2001 tasks, exact pair, failure-line jump/cycle, *.ddb wave path copy, staged no-launch retry, 2002 compare rows and project isolation";
 }

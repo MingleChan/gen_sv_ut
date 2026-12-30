@@ -4,6 +4,7 @@
 // product; no commercial tool or site authorization is impersonated.
 #include "ux03_visible_paths.hpp"
 #include "on04_result_checks.hpp"
+#include "history_visible_rows.hpp"
 #include "ux04_keyboard_driver.hpp"
 #include "ux03_acceptance_fixture.hpp"
 #include "sim/regression_policy.hpp"
@@ -194,9 +195,7 @@ void history(Window& w,const RunHistoryEntry& e,const Fixture& f){
     auto all=readRunHistory(f.project);QTreeWidgetItem* want=nullptr;
     for(int i=0;i<rows->topLevelItemCount();++i){auto* r=rows->topLevelItem(i);const auto idx=r->data(0,Qt::UserRole).toInt();
         if(idx>=0&&idx<all.entries.size()&&all.entries[idx].summary.request.runId==e.summary.request.runId){want=r;break;}}
-    CHECK(want);rows->scrollToItem(want);QTest::qWait(40);
-    const auto rect=rows->visualItemRect(want);CHECK(rect.isValid()&&rows->itemAt(rect.center())==want&&ux02_routes::hit(rows->viewport(),rect.center()));
-    QTest::mouseClick(rows->viewport(),Qt::LeftButton,{},rect.center());
+    CHECK(want&&history_ui::pick(rows,want));
     auto* label=find<QLabel>(w,"runHistoryIdentity");auto* tasks=find<QTreeWidget>(w,"runHistoryTasks");
     CHECK(QTest::qWaitFor([&]{return label->text().startsWith(e.summary.request.runId)&&tasks->topLevelItemCount()==e.summary.tasks.size();},5000));
     const QMap<QString,QString> historyLabels{{"SMOKE_PASS","冒烟通过（非正式）"},{"FAIL","失败"},{"UNCHECKED","未校验"},{"ERROR","执行异常"},{"TIMEOUT","超时"}};
@@ -208,24 +207,7 @@ void history(Window& w,const RunHistoryEntry& e,const Fixture& f){
         const auto expected=f.status[task.pair.second],original=historyLabels.value(expected);CHECK(!original.isEmpty()&&actual.contains(task.pair.second));
         auto* row=actual[task.pair.second];CHECK(row->text(2).contains(original));
         if(expected=="SMOKE_PASS")CHECK(row->text(2).contains("原判")&&row->text(2).contains("当前"));
-        tasks->scrollToItem(row,QAbstractItemView::EnsureVisible);QTest::qWait(40);
-        // The timeline itself scrolls on short screens. Expose a real row
-        // through each containing viewport before hit-testing its center.
-        for(auto* parent=tasks->parentWidget();parent;parent=parent->parentWidget()){
-            if(auto* scroll=qobject_cast<QScrollArea*>(parent)){
-                const auto r=tasks->visualItemRect(row).intersected(tasks->viewport()->rect());
-                const auto p=tasks->viewport()->mapTo(scroll->widget(),r.center());
-                scroll->ensureVisible(p.x(),p.y(),0,r.height()/2+3);
-            }
-        }
-        QTest::qWait(30);
-        const auto hit=tasks->visualItemRect(row).intersected(tasks->viewport()->visibleRegion().boundingRect());
-        if(!hit.isValid()||!ux02_routes::hit(tasks->viewport(),hit.center())){
-            qWarning()<<"not exposed"<<task.pair<<hit<<tasks->visualItemRect(row)<<tasks->viewport()->visibleRegion();
-            capture(&w,"inaccessible-task-"+task.pair.second);
-        }
-        CHECK(hit.isValid()&&tasks->itemAt(hit.center())==row&&ux02_routes::hit(tasks->viewport(),hit.center()));
-        QTest::mouseClick(tasks->viewport(),Qt::LeftButton,{},hit.center());
+        CHECK(history_ui::pick(tasks,row));
         CHECK(QTest::qWaitFor([&]{const auto text=selected->text();return tasks->currentItem()==row&&selected->isVisible()&&!selected->visibleRegion().isEmpty()&&
             text.contains("原始种子 "+task.pair.second)&&text.contains("历史原判："+original)&&text.contains("当前核验："+expected)&&text.contains("资格 ");},5000));
         CHECK(row->text(2).contains("原判 "+original)&&row->text(2).contains("当前 "+expected));
