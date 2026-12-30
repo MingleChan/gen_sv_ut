@@ -124,7 +124,7 @@ void summarize(TableReceipt& r,const table_check::Layout& spec,const table_check
 // Re-read the actual --evidence products. The shared audit reader and E01
 // engine own all verdicts. A backend may further *reject* raw evidence when
 // its own inventory, waveform or dependency checks fail.
-void verifyRun(const TableReceipt& r,const Json& receipt,const Json& doc,
+void verifyRun(TableReceipt& r,const Json& receipt,const Json& doc,
                const table_check::Plan& plan,const QString& dir) {
     const auto& data=r.result;
     const auto& j=data.at("judgment");
@@ -179,6 +179,21 @@ void verifyRun(const TableReceipt& r,const Json& receipt,const Json& doc,
     context.smoke=true;
     context.execution=original.context.execution;
     context.reasons=original.context.reasons;
+    if(t.contains("seed")){
+        const auto& identity=data.at("event_identity");
+        context.expected_event_run=identity.at("run_id");
+        context.expected_event_task=identity.at("task_id");
+        const auto seed="\n[SVUT_TABLE_V1] SEED=1 RUN="+context.expected_event_run+"\n";
+        const auto pos=log.find(seed);
+        const bool observed=pos!=string::npos&&log.find(seed,pos+1)==string::npos;
+        const bool bound=observed&&raw.events.complete()&&raw.events.run==context.expected_event_run&&
+                         raw.events.task==context.expected_event_task;
+        require(t.at("seed")=="1"&&t.at("seed_observed")==observed&&
+                context.expected_event_task=="table_1"&&(bound||j.at("audit")=="INVALID"),
+                "表格 seed、采样或运行身份不符");
+        if(bound)r.seed="1";
+    }else require(!t.contains("seed_observed")&&!data.contains("event_identity")&&
+                  log.find("[SVUT_TABLE_V1]")==string::npos,"表格运行身份不完整");
     if(j.at("audit")!="INVALID")
         require(audit==evidence&&Json::parse(judge::evaluate(raw,context).json())==j,
                 "原始日志与独立审计不符");
@@ -216,7 +231,8 @@ void applicability(TableReceipt& r,const QString& root,const Json& old,const Jso
         if(!inputs||receipt.at("table_sha256")!=sha256(*inputs))
             r.staleReasons<<"输入场景已变化或未保存 · svut.table.json";
         const auto& irBytes=tree.bytes(ir::filename);
-        if(!irBytes||receipt.at("ir_sha256")!=sha256(*irBytes)){
+        const auto& expected=receipt.contains("retest")?receipt.at("retest").at("base_ir_sha256"):receipt.at("ir_sha256");
+        if(!irBytes||expected!=sha256(*irBytes)){
             r.staleReasons<<"工程 IR 已变化或缺失 · svut.project.json";
             if(irBytes){
                 const auto doc=ir::parse(*irBytes,ir::filename);
@@ -267,6 +283,12 @@ QStringList tableReceiptIds(const QString& root,int limit) try {
 }catch(const std::exception&){return {};}
 
 TableReceipt readTableReceipt(const QString& root,const QString& id) {
+    TableInputs ignored;
+    return inspectTableReceipt(root,id,ignored);
+}
+
+TableReceipt inspectTableReceipt(const QString& root,const QString& id,TableInputs& inputs) {
+    inputs={};
     TableReceipt r;
     r.id=id;
     try{
@@ -288,14 +310,34 @@ TableReceipt readTableReceipt(const QString& root,const QString& id) {
         r.parentId=str(receipt.at("parent_id"));
         require(r.parentId.isEmpty()||receiptId.match(r.parentId).hasMatch(),"父记录标识无效");
         r.result=ir::parse(checked(r.path,receipt.at("result_sha256"),32*MiB),"result.json");
-        r.table=ir::parse(checked(dir+"/inputs.json",receipt.at("table_sha256"),4*MiB),"inputs.json");
-        const auto doc=ir::parse(checked(dir+"/project.json",receipt.at("ir_sha256"),16*MiB),"project.json");
+        TableInputs snapshot;
+        snapshot.tableBytes=checked(dir+"/inputs.json",receipt.at("table_sha256"),4*MiB);
+        snapshot.irBytes=checked(dir+"/project.json",receipt.at("ir_sha256"),16*MiB);
+        snapshot.baseIrSha=receipt.at("ir_sha256");
+        if(receipt.contains("retest")){
+            const auto& retest=receipt.at("retest");
+            snapshot.baseIrSha=retest.at("base_ir_sha256");
+            require(!r.parentId.isEmpty()&&r.parentId!=id&&snapshot.baseIrSha.size()==64&&
+                    (retest.at("mode")=="exact"||retest.at("mode")=="current")&&
+                    retest.at("changes").is_array()&&retest.at("seed")=="1",
+                    "复测记录身份不完整");
+            snapshot.retest=retest;
+        }
+        r.table=ir::parse(snapshot.tableBytes,"inputs.json");
+        const auto doc=ir::parse(snapshot.irBytes,"project.json");
         ir::validate(doc,"project.json");
         const auto plan=table_check::compile(doc,r.table);
         verifyRun(r,receipt,doc,plan,dir);
         summarize(r,table_check::layout(doc),plan);
         applicability(r,project,doc,receipt);
         if(r.result.at("waveform_observed")==true)r.wavePath=dir+"/quick.vcd";
+        if(!snapshot.retest.is_null()){
+            const auto& retry=snapshot.retest;
+            r.summary+=QString(" · %1 · 父失败 %2").arg(retry.at("mode")=="exact"?"原样重放":"当前复测",r.parentId);
+            for(const auto& change:retry.at("changes"))
+                r.summary+=" · "+str(change.at("path"))+" "+str(change.at("from")).left(10)+" → "+str(change.at("to")).left(10);
+        }
+        inputs=std::move(snapshot);
     }catch(const std::exception& e){
         // Keep a digest-checked original for read-only inspection. Never
         // expose findings or counts from a partially verified history.
@@ -316,14 +358,19 @@ TableRecording::TableRecording(const QString& root,const std::string& irBytes,QB
 }
 
 TableReceipt TableRecording::finish(const QByteArray& output,int exitCode) {
+    return finish(output,exitCode,nullptr);
+}
+
+TableReceipt TableRecording::finish(const QByteArray& output,int exitCode,const Json& retest) {
     const auto dir=staging.path();
     require(QFileInfo(dir).canonicalFilePath()==dir&&QFileInfo(dir).absolutePath()==store(project),
             "表格证据暂存目录已改变");
     const auto ms=QDateTime::currentMSecsSinceEpoch();
-    const Json manifest={{"schema","svut.studio.table.v1"},{"finished_ms",ms},{"exit_code",exitCode},
+    Json manifest={{"schema","svut.studio.table.v1"},{"finished_ms",ms},{"exit_code",exitCode},
         {"nonce",QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString()},{"parent_id",parent.toStdString()},
         {"project_key",sha256(project.toStdString())},{"ir_sha256",sha256(irRaw)},
         {"table_sha256",sha256(tableRaw.toStdString())},{"result_sha256",sha256(output.toStdString())}};
+    if(!retest.is_null())manifest["retest"]=retest;
     const auto bytes=manifest.dump(2)+"\n";
     const auto id="table-"+QString::number(ms)+"-"+str(sha256(bytes));
     writeNew(dir+"/inputs.json",tableRaw);

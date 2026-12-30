@@ -18,6 +18,13 @@ struct TableReceipt {
     bool current() const {return verified()&&staleReasons.isEmpty();}
 };
 
+// Optional, exact byte snapshots for a pinned retest. The project IR on
+// disk may legitimately predate an implementation-only private snapshot.
+struct TableInputs {
+    std::string irBytes,tableBytes,baseIrSha;
+    nlohmann::json retest;
+};
+TableReceipt inspectTableReceipt(const QString& root,const QString& id,TableInputs& inputs);
 QStringList tableReceiptIds(const QString& root,int limit=32);
 TableReceipt readTableReceipt(const QString& root,const QString& id);
 
@@ -28,6 +35,7 @@ public:
     TableRecording(const QString& root,const std::string& irBytes,QByteArray inputs,QString parentId={});
     QString evidencePath() const {return staging.path();}
     TableReceipt finish(const QByteArray& output,int exitCode);
+    TableReceipt finish(const QByteArray& output,int exitCode,const nlohmann::json& retest);
 private:
     const QString project,parent;
     const std::string irRaw;
