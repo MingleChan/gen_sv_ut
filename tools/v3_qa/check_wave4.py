@@ -11,6 +11,8 @@ import sys
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
+from wave4_gp02_checks import check_exports
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -265,6 +267,7 @@ def check_compact(directory, expected):
 
 
 def check_gp02(folder):
+    check_exports(folder)
     at = trace(folder)
     samples = {
         "legacy": "UNCHECKED", "quick": "SMOKE_PASS", "detached": "SMOKE_PASS",
