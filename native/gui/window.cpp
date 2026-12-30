@@ -2450,7 +2450,10 @@ public:
             }
         });
         originalLogRefresh.setSingleShot(true);
-        connect(&originalLogWatch,&QFileSystemWatcher::fileChanged,this,[this]{
+        connect(&originalLogWatch,&QFileSystemWatcher::fileChanged,this,[this](const QString& path){
+            // Replacing a receipt alone revokes the task even if its raw
+            // bytes were not touched. Coalesce a save/rename sequence.
+            if(path!=observedLogPath)observedContextStamp.clear();
             forceOriginalRefresh=true;originalLogRefresh.start(25);
         });
         connect(&originalLogWatch,&QFileSystemWatcher::directoryChanged,this,[this]{originalLogRefresh.start(25);});
@@ -2547,6 +2550,10 @@ public:
         const auto actualPath=historyEventLogPath(project,*e,pair);
         const auto path=actualPath.isEmpty()?observedLogPath:actualPath;
         const auto stamp=logStamp(path);
+        if(observedContextStamp!=contextStamp()){
+            taskSelected();
+            return;
+        }
         const auto digest=e->proof.logs.value(e->proof.directory+"/sim_"+pair.first+"_"+pair.second+".log");
         if(!force&&path==observedLogPath&&stamp==observedLogStamp&&digest==observedLogDigest)return;
         const auto proof=verifyHistoryEvidence(project,*e,pair,false);
@@ -2693,7 +2700,8 @@ private:
     QFileSystemWatcher originalLogWatch;
     QTimer originalLogRefresh;
     QString observedLogPath,observedLogScope;
-    std::string observedLogStamp;
+    std::string observedLogStamp,observedContextStamp;
+    QStringList observedContext;
     QByteArray observedLogDigest;
     bool observedLogVerified=false,forceOriginalRefresh=false;
 
@@ -2703,8 +2711,18 @@ private:
         try{return events::file_identity(path.toStdString());}
         catch(const std::exception&){return {};}
     }
+    std::string contextStamp() const {
+        std::string out="task";
+        for(const auto& file:observedContext)out+="\n"+logStamp(file);
+        return out;
+    }
     void armOriginalWatch(){
         QStringList wanted;
+        for(const auto& file:observedContext){
+            const QFileInfo info(file);
+            if(info.isFile()&&!info.isSymLink()&&info.canonicalFilePath()==file)wanted<<file;
+            if(info.absoluteDir().exists()&&info.absoluteDir().canonicalPath()==info.absolutePath())wanted<<info.absolutePath();
+        }
         if(!observedLogPath.isEmpty()){
             const QFileInfo info(observedLogPath);
             // The path came from a previously validated exact task log.
@@ -2712,6 +2730,7 @@ private:
             if(info.isFile()&&!info.isSymLink()&&info.canonicalFilePath()==observedLogPath)wanted<<observedLogPath;
             if(info.absoluteDir().exists()&&info.absoluteDir().canonicalPath()==info.absolutePath())wanted<<info.absolutePath();
         }
+        wanted.removeDuplicates();
         const auto current=originalLogWatch.files()+originalLogWatch.directories();
         QStringList remove,add;
         for(const auto& path:current)if(!wanted.contains(path))remove<<path;
@@ -3008,6 +3027,7 @@ private:
     void clearEvidence() {
         result->clearTask();
         originalLogRefresh.stop();forceOriginalRefresh=false;
+        observedContext.clear();observedContextStamp.clear();
         observedLogPath.clear();observedLogScope.clear();observedLogStamp.clear();observedLogDigest.clear();observedLogVerified=false;
         armOriginalWatch();
         if (eventEvidence) eventEvidence->reset();
@@ -3060,6 +3080,14 @@ private:
         observedLogScope=run+"\n"+pair.first+"\n"+pair.second;
         observedLogPath=eventPath.isEmpty()&&observedLogScope==previousScope?previousPath:eventPath;
         observedLogDigest=digest;
+        if(!observedLogPath.isEmpty()&&e->summary.request.kind==RunKind::Regression){
+            const auto dir=QFileInfo(observedLogPath).absolutePath();
+            observedContext<<dir+"/judgment_"+task+".json"<<dir+"/triage_run.json";
+#ifdef Q_OS_LINUX
+            observedContext<<"/etc/svut/qualified-runs.v1.json";
+#endif
+        }
+        observedContextStamp=contextStamp();
         const auto beforeLog=logStamp(observedLogPath);
         eventEvidence->load(eventPath,run,task,digest);
         eventEvidence->setDecodeContext(project,e->trustIdentity,run);
@@ -3109,7 +3137,8 @@ private:
                     const auto outcome=watch->result();watch->deleteLater();
                     if(generation!=trustSelection||result->local()||!entry()||entry()->summary.request.runId!=run||
                        selectedPair()!=pair)return;
-                    if(expectedLogStamp.empty()||logStamp(observedLogPath)!=expectedLogStamp){refreshSelectedOriginal(true);return;}
+                    if(expectedLogStamp.empty()||logStamp(observedLogPath)!=expectedLogStamp||
+                       observedContextStamp!=contextStamp()){refreshSelectedOriginal(true);return;}
                     auto text=taskIdentity->text();text.replace(" · 当前证据核验中",QString{});
                     if(!outcome){
                         result->task(*entry(),task,"日志、任务旁证或授权信息未核验");
