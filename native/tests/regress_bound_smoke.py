@@ -21,7 +21,12 @@ class Judgments(html.parser.HTMLParser):
     def handle_starttag(self,t,attrs):
         at=dict(attrs)
         if t=='tr' and 'data-judgment' in at:self.rows.append(json.loads(at['data-judgment']))
-if a.evidence:a.evidence.mkdir(parents=True,exist_ok=True)
+if a.evidence:
+    # Each invocation owns its complete artifact set. Running CTest twice
+    # in the same build must neither overwrite nor mix earlier raw logs.
+    a.evidence.mkdir(parents=True,exist_ok=True)
+    a.evidence=Path(tempfile.mkdtemp(prefix="run-",dir=a.evidence))
+    print("ON03 evidence",a.evidence,flush=True)
 with tempfile.TemporaryDirectory(prefix='on03-bound-smoke-') as temp:
     root=Path(temp);project=root/'project';sim=project/'sim';rtl=root/'increment.sv';bindir=root/'bin';bindir.mkdir()
     rtl_bytes=(Path(__file__).resolve().parents[2]/'examples/increment.sv').read_bytes();rtl.write_bytes(rtl_bytes)
