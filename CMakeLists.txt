@@ -1151,6 +1151,20 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
             set_tests_properties(on04_f2_ui_contract PROPERTIES ENVIRONMENT
                 "QT_QPA_PLATFORM=offscreen;SVUT_ON04_F2_EVIDENCE=${CMAKE_CURRENT_BINARY_DIR}/on04-f2-evidence" TIMEOUT 300)
             if(UNIX)
+                foreach(target IN ITEMS gp01_verify_ui on05_f4_ui)
+                    add_executable(${target}_test native/tests/${target}.cpp)
+                    target_link_libraries(${target}_test PRIVATE svut_desktop Qt6::Test)
+                    add_dependencies(${target}_test svut)
+                endforeach()
+                add_test(NAME gp01_verify_ui COMMAND gp01_verify_ui_test $<TARGET_FILE:svut>
+                    "${Python3_EXECUTABLE}" "${SVUT_IVERILOG}" "${SVUT_VVP}"
+                    "${PROJECT_SOURCE_DIR}/docs/delivery/v3/evidence/UX00/UX00-02/f4_fixture.py")
+                set_tests_properties(gp01_verify_ui PROPERTIES ENVIRONMENT
+                    "QT_QPA_PLATFORM=offscreen;SVUT_GP01_EVIDENCE=${CMAKE_CURRENT_BINARY_DIR}/gp01-evidence" TIMEOUT 240)
+                add_test(NAME on05_f4_ui COMMAND on05_f4_ui_test $<TARGET_FILE:svut>
+                    "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on05")
+                set_tests_properties(on05_f4_ui PROPERTIES ENVIRONMENT
+                    "QT_QPA_PLATFORM=offscreen;SVUT_ON05_F4_EVIDENCE=${CMAKE_CURRENT_BINARY_DIR}/on05-f4-evidence" TIMEOUT 240)
                 add_executable(on04_example_error_test native/tests/on04_example_error.cpp)
                 target_link_libraries(on04_example_error_test PRIVATE svut_desktop Qt6::Test)
                 add_dependencies(on04_example_error_test svut)

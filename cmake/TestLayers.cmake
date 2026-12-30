@@ -21,7 +21,7 @@ set(svut_studio_tests case_form rm_completion condition_isolation quick_config
     blueprint_early_ui validation_tools_ui validation_tools_ui_actual_s05
     validation_tools_ui_actual_f08 table_check_ui on05_table_ui on04_receipt on04_f2_ui_contract on04_example_error on04_table_error on04_runtime_error on04_link_replacement backend_quick_ui backend_quick_studio_parity
     project_ir_studio project_ir_formal_ui triage_studio_sparse triage_studio_large triage_studio_tamper
-    gp02_audit_ui evidence_bundle_panel code_coverage_ui u02_matrix_actual ai_draft_actual
+    gp02_audit_ui gp01_verify_ui on05_f4_ui evidence_bundle_panel code_coverage_ui u02_matrix_actual ai_draft_actual
     ai_draft_panel ai_diagnosis_panel ai_coverage_suggestions_ui coverage_gap_panel
     coverage_merge_ui scenario_coverage_panel coverage_workspace_navigation trust_hud
     ${SVUT_OPTIONAL_GUI_TESTS})
@@ -99,6 +99,8 @@ endif()
 set(svut_conditional_catalog
     # GUI-gated tests (also check secondary gates when SVUT_GUI=ON)
     "gp02_audit_ui|GP02,A01,A02,A03,A04|gui"
+    "gp01_verify_ui|GP01,E05,A02|gui_unix_python_icarus"
+    "on05_f4_ui|ON05,D01,D03,D04,D05,E08,R03|gui_unix_python_icarus"
     "event_timeline_ui|D04|gui"
     "event_timeline_paths|D04|gui"
     "wave_jump_ui|D05|gui"
