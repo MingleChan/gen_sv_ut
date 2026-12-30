@@ -287,22 +287,57 @@ def check_gp02(folder):
     return {"comparisons": len(events), "exports": len(exports), "expected": samples}
 
 
-def verify(directory):
-    """Given the four captured evidence subdirectories, recompute the full result."""
-    output = {"GP01": check_gp01(directory / "gp01-evidence"),
-              "GP02": check_gp02(directory / "gp02-evidence"),
-              "F4": check_f4(directory / "on05-f4-evidence")}
+LOCATIONS = {"gp01-evidence": "GP01/GP01-01", "gp02-evidence": "GP02/GP02-01",
+             "on05-table-evidence": "ON05/ON05-01", "on05-f4-evidence": "ON05/ON05-02"}
+
+
+def verify(directory, platform=None):
+    """Read the untouched runner layout or the published per-AC layout."""
+    def evidence(leaf):
+        if platform:
+            return directory / LOCATIONS[leaf] / platform / leaf
+        return directory / leaf
+    output = {"GP01": check_gp01(evidence("gp01-evidence")),
+              "GP02": check_gp02(evidence("gp02-evidence")),
+              "F4": check_f4(evidence("on05-f4-evidence"))}
     for key, script, path in (
             ("F2", ROOT / "native/tests/on05_table_evidence.py", "on05-table-evidence"),
             ("F4-physical", Path(__file__).with_name("check_on05_f4.py"), "on05-f4-evidence")):
-        result = subprocess.run([sys.executable, "-B", str(script), str(directory / path)],
+        # -I also ignores PYTHONOPTIMIZE. F2 uses asserts as test oracles.
+        result = subprocess.run([sys.executable, "-I", "-B", str(script), str(evidence(path))],
                                 stdout=subprocess.PIPE, check=True)
-        output[key] = result.stdout.decode().strip()
+        output[key] = json.loads(result.stdout) if key == "F2" else result.stdout.decode().strip()
     return output
+
+
+def published(root):
+    from run_wave4 import AFFECTED, REQUIRED, ADDITIONAL, CASES
+    from reconcile_ctest import reconcile
+    runs = root / "ON05/ON05-01"
+    regression = runs / "regression"
+    summary = reconcile(regression / "svut-test-inventory.txt", regression / "discovery.json",
+                        regression / "results.xml")
+    expected = set(AFFECTED) | REQUIRED | set(ADDITIONAL) | set(CASES)
+    require(summary == data(regression / "counts.json") and
+            {n for n, v in summary["execution"].items() if v == "PASS"} == expected and
+            set((regression / "requested.txt").read_text().splitlines()) == expected and
+            (regression / "ctest.exit").read_text().strip() == "0", "incomplete CTest rerun")
+    require(data(runs / "xcb/exit.json") == dict.fromkeys(CASES, 0), "missing Xcb runs")
+    require((regression / "subject").read_bytes() == (runs / "xcb/subject").read_bytes(),
+            "different Qt subjects")
+    checked = {}
+    for platform in ("offscreen", "xcb"):
+        actual = verify(root, platform)
+        require(actual == data(runs / platform / "verified.json") and
+                actual["F2"]["environment"]["platform"] == platform, platform + " disagrees with raw data")
+        checked[platform] = actual
+    return checked
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    root = parser.parse_args().directory
-    print(json.dumps(verify(root), ensure_ascii=False, indent=2))
+    parser.add_argument("--published", action="store_true", help="check docs/delivery/v3/evidence and both Qt runs")
+    args = parser.parse_args()
+    result = published(args.directory) if args.published else verify(args.directory)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
