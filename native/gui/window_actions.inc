@@ -77,7 +77,7 @@ QString Window::actionBlockedReason(const QString& id) const {
     if(found==actionBindings.cend()||!found->surface||!found->dispatch)return "此入口尚未完成 GUI 迁移";
     if(busy&&id!="run.open")return "当前任务正在运行或读取工程";
     const bool noProjectAllowed=id=="case.scene"||id=="project.examples"||
-        id=="project.import"||id=="result.verify";
+        id=="project.import"||id=="result.verify"||id=="result.audit";
     if(root.isEmpty()&&!noProjectAllowed)return "尚未打开适用工程";
     if(id=="project.examples"&&!root.isEmpty()&&
        (!history||!history->isClean()||configPanelEditing()||pendingCaseInput()||
@@ -267,6 +267,7 @@ void Window::refreshZoneMenu(){
     section(2,"运行方式",{"run.quick","run.policy","run.sweep"});
     section(3,"首错与历史",{"result.first","result.history","result.shrink"});
     section(3,"覆盖与波形",{"result.scenes","result.rtlcov","result.gap","result.merge","result.clocks"});
+    section(3,"外部日志",{"result.audit"});
     section(3,"移交与辅助",{"result.export","result.verify","result.assist"});
     refreshActionRoutes();
 }

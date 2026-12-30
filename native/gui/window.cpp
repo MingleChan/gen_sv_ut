@@ -35,6 +35,7 @@
 #include "gui/coverage_suggestions_panel.hpp"
 #include "gui/evidence_bundle_panel.hpp"
 #include "gui/evidence_verify_dialog.hpp"
+#include "gui/external_audit_dialog.hpp"
 #include "gui/wave_context.hpp"
 #include "gui/backend_quick.hpp"
 #include "gui/window.hpp"
@@ -1393,6 +1394,11 @@ Window::Window() {
     // the exact same guarded action and read-only dialog.
     addTaskAction(fileMenu,"result.verify","核验证据包","verifyBundleAction",[this]{
         auto* dialog=new EvidenceVerifyDialog(this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->open();
+    });
+    addTaskAction(fileMenu,"result.audit","审计外部日志","auditExternalLogAction",[this]{
+        auto* dialog=new ExternalAuditDialog(this);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->open();
     });

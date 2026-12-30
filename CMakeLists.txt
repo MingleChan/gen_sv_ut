@@ -676,6 +676,7 @@ if(SVUT_GUI)
         native/gui/event_evidence.cpp
         native/gui/evidence_bundle_panel.cpp
         native/gui/evidence_verify_dialog.cpp
+        native/gui/external_audit_dialog.cpp
         native/gui/scenario_coverage_panel.cpp
         native/gui/coverage_gap_panel.cpp
         native/gui/coverage_merge_panel.cpp
@@ -709,6 +710,12 @@ if(SVUT_GUI)
     install(TARGETS svut_studio RUNTIME DESTINATION bin)
     if(BUILD_TESTING)
         find_package(Qt6 REQUIRED COMPONENTS Test)
+        add_executable(gp02_audit_ui_test native/tests/gp02_audit_ui.cpp)
+        target_link_libraries(gp02_audit_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(gp02_audit_ui_test svut)
+        add_test(NAME gp02_audit_ui COMMAND gp02_audit_ui_test $<TARGET_FILE:svut>
+            "${PROJECT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/gp02-evidence")
+        set_tests_properties(gp02_audit_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
         add_executable(event_timeline_ui_test native/tests/event_timeline_ui.cpp)
         target_link_libraries(event_timeline_ui_test PRIVATE svut_desktop Qt6::Test)
         add_test(NAME event_timeline_ui COMMAND event_timeline_ui_test)
