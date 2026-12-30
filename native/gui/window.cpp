@@ -138,6 +138,7 @@ protected:
 // scroll area: otherwise the actual keyboard caret remains off-screen.
 void exposeTaskControl(QWidget* focused){
     if(!focused||!focused->isVisible())return;
+    if(auto* log=dynamic_cast<HistoryLog*>(focused)){log->revealCaret();return;}
     for(auto* p=focused->parentWidget();p;p=p->parentWidget())
         if(auto* scroll=qobject_cast<QScrollArea*>(p);scroll&&scroll->widget()&&
            (scroll->widget()==focused||scroll->widget()->isAncestorOf(focused)))
@@ -2839,7 +2840,7 @@ private:
         return result;
     }
     static QPlainTextEdit* terminal(const char* name) {
-        auto* result=new QPlainTextEdit;
+        auto* result=new HistoryLog;
         result->setObjectName(name);
         result->setReadOnly(true);
         // Read-only must not mean mouse-only. Qt otherwise may scroll

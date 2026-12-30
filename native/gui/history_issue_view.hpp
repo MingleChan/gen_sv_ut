@@ -5,10 +5,50 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QTimer>
 #include <QVBoxLayout>
 
 namespace svut::desktop {
+// A read-only QPlainTextEdit may scroll the last character into view
+// while its one-pixel caret is still at viewport.width(). Also, on short
+// screens the proof pane can itself be clipped by two outer scroll areas.
+// Reveal the actual insertion point, inside out, without changing selection.
+class HistoryLog final : public QPlainTextEdit {
+public:
+    HistoryLog(){
+        connect(this,&QPlainTextEdit::cursorPositionChanged,this,[this]{scheduleReveal();});
+    }
+    void revealCaret(){
+        if(!hasFocus()||!isVisible())return;
+        ensureCursorVisible();
+        const auto cursor=cursorRect();
+        const int width=viewport()->width();
+        auto* bar=horizontalScrollBar();
+        if(cursor.right()>=width-1)bar->setValue(bar->value()+cursor.right()-width+4);
+        else if(cursor.left()<1)bar->setValue(bar->value()+cursor.left()-2);
+        const auto caret=cursorRect();
+        for(auto* p=parentWidget();p;p=p->parentWidget()){
+            auto* area=qobject_cast<QScrollArea*>(p);
+            if(!area||!area->widget()||!area->widget()->isAncestorOf(viewport()))continue;
+            const auto point=viewport()->mapTo(area->widget(),caret.center());
+            area->ensureVisible(point.x(),point.y(),5,caret.height()/2+6);
+        }
+    }
+protected:
+    void focusInEvent(QFocusEvent* event) override{
+        QPlainTextEdit::focusInEvent(event);
+        scheduleReveal();
+    }
+private:
+    bool queued=false;
+    void scheduleReveal(){
+        if(!hasFocus()||queued)return;
+        queued=true;
+        QTimer::singleShot(0,this,[this]{queued=false;revealCaret();});
+    }
+};
+
 // Temporarily give the selected evidence the width of the result area. The
 // original timeline, event index, decode and wave cursor remain the owners.
 // No second index is loaded and no hidden copy of the result is maintained.
