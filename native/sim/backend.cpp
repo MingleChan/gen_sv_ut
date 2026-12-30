@@ -741,7 +741,7 @@ PreparedBench prepare_bench(Design& d,const Quick& q){
         const auto raw=read(*q.table);
         const auto table=ir::parse(raw,"table");
         const auto plan=table_check::compile(d.doc,table);
-        J receipt={{"schema","svut.table.receipt.v1"},{"sha256",sha256(raw)},
+        J receipt={{"schema","svut.table.receipt.v1"},{"sha256",sha256(raw)},{"seed","1"},
                    {"binding",table.at("binding")},{"latency",table.at("latency")},
                    {"rows",table.at("rows").size()},{"required_per_field",plan.required},{"masks",plan.masks}};
         return {common(d)+initial(d)+plan.body+finish("errors==0"),receipt};
@@ -922,6 +922,14 @@ J quick(const Quick& q) {
         d.recheck();recheck_scene(d,q,prepared);
         Args runArgs={sv::utf8(runner),"quick.vvp"};
         string expectedRun,expectedTask;
+        if(q.table){
+            std::random_device random;
+            const auto nonce=std::to_string(random())+":"+std::to_string(random());
+            expectedRun="table-"+sha256(d.doc_sha+binary+nonce).substr(0,24);
+            expectedTask="table_1";
+            runArgs.insert(runArgs.end(),{"+SVUT_TABLE_SEED=1","+SVUT_TABLE_RUN="+expectedRun});
+            out["event_identity"]={{"run_id",expectedRun},{"task_id",expectedTask}};
+        }
         if(q.blueprint&&blueprint_profiles::definition(q.profile).auxiliary()){
             if(!q.evidence)bad("actual auxiliary Blueprint run requires unique report identity");
             std::random_device random;
@@ -941,6 +949,18 @@ J quick(const Quick& q) {
         context.qualification="LIMITED";context.smoke=true;
         context.execution=ran.timeout?judge::Execution::Timeout:ran.rc?judge::Execution::Failed:judge::Execution::Success;
         execution=context.execution;
+        if(q.table){
+            context.expected_event_run=expectedRun;
+            context.expected_event_task=expectedTask;
+            const auto seed="\n[SVUT_TABLE_V1] SEED=1 RUN="+expectedRun+"\n";
+            const auto marker=ran.output.find(seed);
+            const bool confirmed=marker!=string::npos&&ran.output.find(seed,marker+1)==string::npos;
+            out["table"]["seed_observed"]=confirmed;
+            if((!confirmed||!audit.events.complete()||audit.events.run!=expectedRun||
+                audit.events.task!=expectedTask)&&!ran.timeout&&!ran.rc){
+                audit.verdict="INVALID";audit.reason="missing table seed or observed event identity";
+            }
+        }
         // Project-scoped E01 auxiliary identities/counts and physical event
         // closure remain mandatory for the special light route.
         if(q.blueprint){
