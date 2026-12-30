@@ -1,0 +1,4 @@
+iverilog -V
+vvp -V
+iverilog -g2012 -grelative-include -s svut_quick_top -o quick.vvp -M all=dependencies.txt $TMP/source/rtl/sat_add13.sv quick.sv
+vvp quick.vvp

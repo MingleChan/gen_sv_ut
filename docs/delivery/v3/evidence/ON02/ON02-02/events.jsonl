@@ -1,0 +1,62 @@
+{"actual-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","fresh-actual-4-checks":true,"phase":"physical-normal-before-negative"}
+{"id":"ON02-negative-baseline-rows","phase":"actual-screenshot"}
+{"id":"baseline-rows-tools.log","phase":"actual-raw-sha256","sha256":"bd3752d8dc0ab909d1315cf8f5b1c5535256fbc2810155d202649652aacebe9e"}
+{"id":"baseline-rows-physical.log","phase":"actual-raw-sha256","sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941"}
+{"actual-reason":"第 2 行 · result 缺少数值","id":"missing-expected","old-pass-retained":false,"phase":"negative-observed","run-enabled":false}
+{"id":"ON02-negative-missing-expected","phase":"actual-screenshot"}
+{"id":"pre-block-missing-expected-tools.log","phase":"actual-raw-sha256","sha256":"bd3752d8dc0ab909d1315cf8f5b1c5535256fbc2810155d202649652aacebe9e"}
+{"id":"pre-block-missing-expected-physical.log","phase":"actual-raw-sha256","sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941"}
+{"id":"missing-expected","original-table-preserved":true,"phase":"negative-block-confirmed","reason":"第 2 行 · result 缺少数值","zero-new-physical-execution":true}
+{"actual-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","fresh-actual-4-checks":true,"phase":"physical-normal-before-negative"}
+{"actual-reason":"至少需要一笔有效输入和对应的功能检查","id":"zero-obligations","old-pass-retained":false,"phase":"negative-observed","run-enabled":false}
+{"id":"ON02-negative-zero-obligations","phase":"actual-screenshot"}
+{"id":"pre-block-zero-obligations-tools.log","phase":"actual-raw-sha256","sha256":"460f7810327864812c28f16c9660f8ca19065f34bfcd4a07f2e1ff3e9a03dc5a"}
+{"id":"pre-block-zero-obligations-physical.log","phase":"actual-raw-sha256","sha256":"9f95bc356fe6f73c404f1a4dd5dfa09533cd65df0cd8ceb65473c6dacef1f6e1"}
+{"id":"zero-obligations","original-table-preserved":true,"phase":"negative-block-confirmed","reason":"至少需要一笔有效输入和对应的功能检查","zero-new-physical-execution":true}
+{"actual-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","fresh-actual-4-checks":true,"phase":"physical-normal-before-negative"}
+{"actual-reason":"第 2 行 · result 需要 13 位有符号值或 0x 位模式","id":"signed-overflow","old-pass-retained":false,"phase":"negative-observed","run-enabled":false}
+{"id":"ON02-negative-signed-overflow","phase":"actual-screenshot"}
+{"id":"pre-block-signed-overflow-tools.log","phase":"actual-raw-sha256","sha256":"805f9749f18d85fc24df71940a190c0e89c1a4a393d25c81cf3f1eb5eb99134b"}
+{"id":"pre-block-signed-overflow-physical.log","phase":"actual-raw-sha256","sha256":"fd143776b9a79872321adecdbd66b79c0cde7ac0b6fdde78101830a4fee9030e"}
+{"id":"signed-overflow","original-table-preserved":true,"phase":"negative-block-confirmed","reason":"第 2 行 · result 需要 13 位有符号值或 0x 位模式","zero-new-physical-execution":true}
+{"actual-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","fresh-actual-4-checks":true,"phase":"physical-normal-before-negative"}
+{"actual-reason":"result 的掩码不能全为零","id":"zero-mask","old-pass-retained":false,"phase":"negative-observed","run-enabled":false}
+{"id":"ON02-negative-zero-mask","phase":"actual-screenshot"}
+{"id":"pre-block-zero-mask-tools.log","phase":"actual-raw-sha256","sha256":"d7560210a34a2d63f1b6faaa12a8b72c37f438e24adc89211fbab9665f6dcdab"}
+{"id":"pre-block-zero-mask-physical.log","phase":"actual-raw-sha256","sha256":"9afd18f15ca3bfa94dc9cab8916a688427ba073aa5da6856d77e667262e33690"}
+{"id":"zero-mask","original-table-preserved":true,"phase":"negative-block-confirmed","reason":"result 的掩码不能全为零","zero-new-physical-execution":true}
+{"actual-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","fresh-actual-4-checks":true,"phase":"physical-normal-before-negative"}
+{"id":"rows-tools.log","phase":"actual-raw-sha256","sha256":"3a24c69c3be8b5cdf03c2a78d080f3a361ca987cf47ee3e1569c280fc8b898d6"}
+{"id":"rows-physical.log","phase":"actual-raw-sha256","sha256":"866b74a28b73b41eb2ec7eda0d00c9d970c2bedd178a1ad21a37e024c7b0c9e9"}
+{"actual-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","fresh-actual-4-checks":true,"phase":"physical-normal-before-negative"}
+{"id":"ON02-negative-baseline-source","phase":"actual-screenshot"}
+{"id":"baseline-source-tools.log","phase":"actual-raw-sha256","sha256":"4076ce2ff01ba72c822586648d3bc87a2ec5a5bf758e848cad44e57e628de760"}
+{"id":"baseline-source-physical.log","phase":"actual-raw-sha256","sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941"}
+{"branch":"source","old-run-was-enabled":true,"original-table-preserved":true,"phase":"negative-direct-stale-run-blocked","reason":"工程已改变 · 源文件、接口或表格文件需重新核对；请关闭后重新打开输入与期望。\nDraft conflicts with disk: svut.project.json: /sources/external-c312707cb4ceafba7793d91f: fingerprint changed for $TMP/source/rtl/sat_add13.sv","zero-new-physical-execution":true}
+{"actual-reason":"工程已改变 · 源文件、接口或表格文件需重新核对；请关闭后重新打开输入与期望。\nDraft conflicts with disk: svut.project.json: /sources/external-c312707cb4ceafba7793d91f: fingerprint changed for $TMP/source/rtl/sat_add13.sv","id":"rtl-width-changed","old-pass-retained":false,"phase":"negative-observed","run-enabled":false}
+{"id":"ON02-negative-rtl-width-changed","phase":"actual-screenshot"}
+{"id":"pre-block-rtl-width-changed-tools.log","phase":"actual-raw-sha256","sha256":"4076ce2ff01ba72c822586648d3bc87a2ec5a5bf758e848cad44e57e628de760"}
+{"id":"pre-block-rtl-width-changed-physical.log","phase":"actual-raw-sha256","sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941"}
+{"id":"rtl-width-changed","original-table-preserved":true,"phase":"negative-block-confirmed","reason":"工程已改变 · 源文件、接口或表格文件需重新核对；请关闭后重新打开输入与期望。\nDraft conflicts with disk: svut.project.json: /sources/external-c312707cb4ceafba7793d91f: fingerprint changed for $TMP/source/rtl/sat_add13.sv","zero-new-physical-execution":true}
+{"id":"ON02-negative-reopened-binding-source","phase":"actual-screenshot"}
+{"actual-reason":"表格接口或参数不匹配，请重新核对端口和位宽","branch":"source","original-table-preserved":true,"phase":"negative-reopen-binding","zero-new-physical-execution":true}
+{"id":"source-tools.log","phase":"actual-raw-sha256","sha256":"4076ce2ff01ba72c822586648d3bc87a2ec5a5bf758e848cad44e57e628de760"}
+{"id":"source-physical.log","phase":"actual-raw-sha256","sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941"}
+{"actual-status":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","fresh-actual-4-checks":true,"phase":"physical-normal-before-negative"}
+{"id":"ON02-negative-baseline-ir","phase":"actual-screenshot"}
+{"id":"baseline-ir-tools.log","phase":"actual-raw-sha256","sha256":"bfa22acd405fe41b35c5bf3dcb162ffdca94afe56a1b40dff4b5850975fbb5f2"}
+{"id":"baseline-ir-physical.log","phase":"actual-raw-sha256","sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941"}
+{"branch":"ir","old-run-was-enabled":true,"original-table-preserved":true,"phase":"negative-direct-stale-run-blocked","reason":"工程已改变 · 源文件、接口或表格文件需重新核对；请关闭后重新打开输入与期望。\nsvut.project.json 已改变（接口、位宽或参数可能不同）","zero-new-physical-execution":true}
+{"actual-reason":"工程已改变 · 源文件、接口或表格文件需重新核对；请关闭后重新打开输入与期望。\nsvut.project.json 已改变（接口、位宽或参数可能不同）","id":"ir-width-changed","old-pass-retained":false,"phase":"negative-observed","run-enabled":false}
+{"id":"ON02-negative-ir-width-changed","phase":"actual-screenshot"}
+{"id":"pre-block-ir-width-changed-tools.log","phase":"actual-raw-sha256","sha256":"bfa22acd405fe41b35c5bf3dcb162ffdca94afe56a1b40dff4b5850975fbb5f2"}
+{"id":"pre-block-ir-width-changed-physical.log","phase":"actual-raw-sha256","sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941"}
+{"id":"ir-width-changed","original-table-preserved":true,"phase":"negative-block-confirmed","reason":"工程已改变 · 源文件、接口或表格文件需重新核对；请关闭后重新打开输入与期望。\nsvut.project.json 已改变（接口、位宽或参数可能不同）","zero-new-physical-execution":true}
+{"id":"ON02-negative-reopened-binding-ir","phase":"actual-screenshot"}
+{"actual-reason":"表格接口或参数不匹配，请重新核对端口和位宽","branch":"ir","original-table-preserved":true,"phase":"negative-reopen-binding","zero-new-physical-execution":true}
+{"id":"ir-tools.log","phase":"actual-raw-sha256","sha256":"bfa22acd405fe41b35c5bf3dcb162ffdca94afe56a1b40dff4b5850975fbb5f2"}
+{"id":"ir-physical.log","phase":"actual-raw-sha256","sha256":"b7729bea45b7526defb907dfca538335071440fbf99d2a3a0deccff1b6fa0941"}
+{"actual-physical-Icarus":true,"commercial-formal":false,"negative-ui-contract":true,"phase":"boundary"}
+{"actual":"开源工具未就绪 · 尚未启动 DUT；选择当前工具路径并重新核对。\nIcarus compiler (iverilog) and vvp runtime are required; no installation or fallback was attempted","no-comparison":true,"no-table-write":true,"phase":"missing-tool-blocked"}
+{"no-comparison":true,"only-version-probes":true,"phase":"actual-tool-recheck"}
+{"actual":"表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0","formal":false,"path-unchanged":true,"phase":"actual-physical-after-repair","qualification":"LIMITED"}

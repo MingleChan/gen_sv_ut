@@ -1,0 +1,20 @@
+iverilog -V
+vvp -V
+iverilog -g2012 -grelative-include -s svut_quick_top -o quick.vvp -M all=dependencies.txt $TMP/rows/rtl/sat_add13.sv quick.sv
+vvp quick.vvp
+iverilog -V
+vvp -V
+iverilog -g2012 -grelative-include -s svut_quick_top -o quick.vvp -M all=dependencies.txt $TMP/rows/rtl/sat_add13.sv quick.sv
+vvp quick.vvp
+iverilog -V
+vvp -V
+iverilog -g2012 -grelative-include -s svut_quick_top -o quick.vvp -M all=dependencies.txt $TMP/rows/rtl/sat_add13.sv quick.sv
+vvp quick.vvp
+iverilog -V
+vvp -V
+iverilog -g2012 -grelative-include -s svut_quick_top -o quick.vvp -M all=dependencies.txt $TMP/rows/rtl/sat_add13.sv quick.sv
+vvp quick.vvp
+iverilog -V
+vvp -V
+iverilog -g2012 -grelative-include -s svut_quick_top -o quick.vvp -M all=dependencies.txt $TMP/rows/rtl/sat_add13.sv quick.sv
+vvp quick.vvp

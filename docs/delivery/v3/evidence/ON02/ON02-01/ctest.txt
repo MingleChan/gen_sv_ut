@@ -1,0 +1,23 @@
+153: ON01 actual F2 two-layer/two-source create and reopen PASS
+153: ON01 actual dual-clock explicit binding PASS
+153: ON01 actual nested source:line missing/recheck no partial product PASS
+153: ON01 duplicate module rejected, explicit repair/recheck PASS
+1/7 Test #139: on02_negative_ui_contract ........   Passed    8.85 sec
+138: Test command: $BUILD/table_check_ui_test "$BUILD/svut" "$TOOLS/bin/iverilog" "$TOOLS/bin/vvp" "$REPO/native/tests/fixtures/on02"
+138: Working Directory: $BUILD
+138: Environment variables:
+138:  QT_QPA_PLATFORM=offscreen
+138: Test timeout computed to be: 120
+153: ON01 source drift rejected until explicit recheck PASS
+2/7 Test #153: on01_import_ui ...................   Passed    9.40 sec
+138: 表格冒烟通过 · 应检 4，已检 4 · 差异 0，漏检 0，未知 0 LIMITED formal_pass=false
+57: F2 normal {'beat': 0, 'channel': 'quick', 'checked': 4, 'diff': 0, 'field': 'result', 'mask': '1fff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 4, 'unknown': 0, 'unreached': 0, 'waived': 0} wrap {'actual': '1000', 'channel': 'quick', 'cycle': '3', 'expected': '0fff', 'field': 'result', 'kind': 'DIFF', 'txn': '2'}
+57: F2 negative cases, bubble, unknowns, masks, interface identity OK
+3/7 Test  #57: table_check_contract .............   Passed    3.18 sec
+138: 未通过 · 应检 4，已检 4 · 差异 2，漏检 0，未知 0
+138: 首错 · 事务 2 · 拍 3 · result · DIFF · 期望 4095，实测 -4096 LIMITED formal_pass=false
+4/7 Test #138: table_check_ui ...................   Passed    4.47 sec
+5/7 Test #154: on01_import_readonly_ui ..........   Passed    0.87 sec
+6/7 Test  #59: on01_backend_preflight ...........   Passed    0.23 sec
+7/7 Test #140: on02_table_tool_repair ...........   Passed    1.06 sec
+100% tests passed, 0 tests failed out of 7
