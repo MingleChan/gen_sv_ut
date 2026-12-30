@@ -115,8 +115,15 @@ void cli(const QString& exe,const QStringList& args){
 }
 void visible(QWidget* w) {
     CHECK(w&&w->isVisible()&&w->isEnabled());
-    for(auto p=w->parentWidget();p;p=p->parentWidget())if(auto s=qobject_cast<QScrollArea*>(p))s->ensureWidgetVisible(w,8,8);
-    QTest::qWait(15);
+    // Wave indexing can resize its panel after the event row was clicked.
+    // Expose the settled control, preserving the real pointer hit check.
+    auto reveal=[&] {
+        for(auto p=w->parentWidget();p;p=p->parentWidget())
+            if(auto s=qobject_cast<QScrollArea*>(p))s->ensureWidgetVisible(w,8,8);
+        return w->visibleRegion().contains(w->rect().center());
+    };
+    reveal();QTest::qWait(20);
+    if(qobject_cast<QAbstractButton*>(w))QTest::qWaitFor(reveal,2000);
 }
 void hit(QWidget* w,QPoint pt) {
     if(w&&!w->visibleRegion().contains(pt)){
