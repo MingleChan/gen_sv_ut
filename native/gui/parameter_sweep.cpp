@@ -3,6 +3,7 @@
 #include "core/project_ir.hpp"
 #include "core/sv_text.hpp"
 #include <QAbstractItemView>
+#include <QApplication>
 #include <QCloseEvent>
 #include <QCoreApplication>
 #include <QDialog>
@@ -64,10 +65,18 @@ public:
         setObjectName("parameterSweepDialog");setAttribute(Qt::WA_DeleteOnClose);setWindowTitle("参数矩阵扫描");setModal(false);
         auto* l=new QVBoxLayout(this);l->setContentsMargins(0,0,0,0);
         panel=new ParameterSweepPanel(root,cli,this);
+        owner->installEventFilter(this);
         auto* scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setWidget(panel);l->addWidget(scroll);
         const auto screen=QGuiApplication::primaryScreen()->availableGeometry();resize(std::min(1080,screen.width()-20),std::min(790,screen.height()-40));
     }
 protected:
+    bool eventFilter(QObject* watched,QEvent* event)override{
+        // Closing Studio must not silently bypass the live sweep guard.
+        if(watched==parentWidget()&&event->type()==QEvent::Close&&panel->busy()){
+            event->ignore();raise();activateWindow();return true;
+        }
+        return QDialog::eventFilter(watched,event);
+    }
     void closeEvent(QCloseEvent* e)override{if(panel->busy())e->ignore();else QDialog::closeEvent(e);}
     void reject()override{if(!panel->busy())QDialog::reject();}
 private:ParameterSweepPanel* panel;
@@ -153,8 +162,22 @@ ParameterSweepPanel::ParameterSweepPanel(const QString& root,const QString& exec
     });
     sync();
 }
-ParameterSweepPanel::~ParameterSweepPanel()=default;
-bool ParameterSweepPanel::busy()const{return process&&process->state()!=QProcess::NotRunning;}
+ParameterSweepPanel::~ParameterSweepPanel(){
+    timer->stop();
+    // A manual refresh or the last periodic status poll may still be in
+    // Starting/Running after the matrix finished. Reap owned helpers before
+    // destroying either the panel's data or any widget used by their slots.
+    for(auto* worker:{query,canceller,process}){
+        worker->disconnect(this);
+        if(worker->state()!=QProcess::NotRunning){
+            worker->kill();
+            worker->waitForFinished(1000);
+        }
+    }
+}
+bool ParameterSweepPanel::busy()const{
+    return process->state()!=QProcess::NotRunning||canceller->state()!=QProcess::NotRunning;
+}
 void ParameterSweepPanel::showError(const QString& s){summary->setText("未达到本阶段验收："+s);}
 void ParameterSweepPanel::resetApproval(){
     approval.clear();approvedSession.clear();started=false;externalRunning=false;timer->stop();phase="idle";displayed=J();matrix->clear();matrix->setRowCount(0);matrix->setColumnCount(0);
@@ -316,9 +339,14 @@ void showParameterSweep(QWidget* owner,const QString& project,const QString& exe
     // One live dialog per Studio Window. Existing project is always
     // explicitly displayed; switching projects requires closing the idle
     // previous panel, never silently replacing an executing session.
-    if(auto* existing=owner->findChild<QDialog*>("parameterSweepDialog",Qt::FindDirectChildrenOnly)){
-        existing->show();existing->raise();existing->activateWindow();return;
-    }
-    auto* dialog=new SweepDialog(owner,project,executable);dialog->show();dialog->raise();
+    auto* dialog=owner->findChild<QDialog*>("parameterSweepDialog",Qt::FindDirectChildrenOnly);
+    if(!dialog)dialog=new SweepDialog(owner,project,executable);
+    dialog->show();dialog->raise();
+    // A menu can restore focus to the Studio navigation after triggering
+    // its action. Activate the requested modeless window after popup teardown.
+    QTimer::singleShot(0,dialog,[dialog]{
+        if(dialog->isVisible()&&!QApplication::activePopupWidget()&&!QApplication::activeModalWidget())
+            dialog->activateWindow();
+    });
 }
 } // namespace svut::desktop

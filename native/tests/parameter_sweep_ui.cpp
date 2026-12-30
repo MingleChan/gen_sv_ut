@@ -126,6 +126,9 @@ int main(int argc,char** argv){
     CHECK(plan.at("groups")[1].at("values").at("W")=="33");
     auto shot=qEnvironmentVariable("SVUT_E07_UI_SHOT");if(!shot.isEmpty())CHECK(panel->window()->grab().save(QFileInfo(shot).absolutePath()+"/e07-review.png"));
     click("sweepRun");wait("working");
+    // Guard both the dialog and its owner while the real run is live.
+    QTest::keyClick(panel->window(),Qt::Key_Escape);
+    CHECK(panel->busy()&&panel->isVisible()&&!window.close()&&window.isVisible());
     auto taskPath=[&](int n){return session+"/tasks/"+QString::fromStdString(plan.at("tasks")[n].at("task_id").get<std::string>())+"/attempt-0000001";};
     CHECK(QTest::qWaitFor([&]{return QFileInfo::exists(taskPath(0)+"/result.json")&&QFileInfo::exists(taskPath(1)+"/runtime.log")&&!QFileInfo::exists(taskPath(1)+"/result.json");},45000));
     click("sweepCancel");wait("complete",30000);
