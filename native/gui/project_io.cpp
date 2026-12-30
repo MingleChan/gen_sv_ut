@@ -575,6 +575,9 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
     }
     if (poll) {
         if (polling || QApplication::activeModalWidget()) return;
+        // Installing a fresh project snapshot hides and remounts its page.
+        // Keep a live item selection stable until the user closes the popup.
+        if (QApplication::activePopupWidget()) { debounce->start(250); return; }
         polling=true;
     } else {
         ++generation;
@@ -596,6 +599,12 @@ void Window::perform(Operation op,const QString& dir,std::shared_ptr<Pending> pe
                 return;
             }
             invalidateReview("监测到工程源文件或配置版本变化，旧差异不会写入。");
+            if (QApplication::activePopupWidget()) {
+                stale=true;
+                updateVersion();
+                debounce->start(250);
+                return;
+            }
             if (!history->isClean() || table->findChild<QLineEdit*>() || configPanelEditing() || pendingCaseInput() || sample->hasFocus()) {
                 stale=true;
                 updateVersion();
