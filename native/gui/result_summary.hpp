@@ -5,6 +5,7 @@
 #include "gui/trust_hud.hpp"
 #include <QComboBox>
 #include <QPlainTextEdit>
+#include <QPushButton>
 #include <QToolButton>
 #include <functional>
 
@@ -22,6 +23,12 @@ public:
               const judge::Outcome* outcome=nullptr,const audit::Result* observed=nullptr);
     const TrustHudEvidence* header() const {return hud.run.isEmpty()?nullptr:&hud;}
     void setVersionNotice(const QString& text);
+    bool hasTableFailure() const;
+    void openTableFailure(bool focusRetest=false);
+    // Authorize the actual click against the live Window state. An absent
+    // policy permits inspecting the original evidence only.
+    std::function<QString()> tableExecutionBlock;
+    std::function<void()> tableReview,tableRecorded;
     std::function<void()> changed;
     std::function<void()> selectTask;
 private:
@@ -42,6 +49,7 @@ private:
     QLabel *identity,*execution,*auditState,*qualification,*counts,*unverified,*next,*applicability,*evidence;
     QWidget *body;
     QToolButton* more;
+    QPushButton* tableFirst;
     QPlainTextEdit* original;
     nlohmann::json displayed;
 };

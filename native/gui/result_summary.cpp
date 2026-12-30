@@ -1,5 +1,6 @@
 #include "gui/check_mask.hpp"
 #include "gui/result_summary.hpp"
+#include "gui/table_first_error.hpp"
 #include "core/project_ir.hpp"
 #include <QtConcurrentRun>
 #include <QtWidgets>
@@ -129,6 +130,11 @@ ResultSummary::ResultSummary(const QString& project,QWidget* parent):QWidget(par
     auto* line=new QHBoxLayout;
     view->addLayout(line);
     applicability=label("Applicability",line);
+    tableFirst=new QPushButton("查看首错与波形");
+    tableFirst->setObjectName("on05TableFirst");
+    tableFirst->hide();
+    line->addWidget(tableFirst);
+    connect(tableFirst,&QPushButton::clicked,this,[this]{openTableFailure();});
     more=new QToolButton;
     more->setObjectName("on04ResultDetails");
     more->setText("原判与证据");
@@ -194,6 +200,15 @@ void ResultSummary::reload(const RunHistoryPage& history) {
     populated=true;newest=front;
     if(local())requestLocal();
     else if(!old.isEmpty()||!regression)switchMode();
+}
+
+bool ResultSummary::hasTableFailure() const {
+    return local()&&selection->currentData().toString()==receipt.id&&isTableFailure(receipt);
+}
+
+void ResultSummary::openTableFailure(bool focusRetest) {
+    if(!hasTableFailure()||QApplication::activeModalWidget())return;
+    showTableFailure(this,root,receipt.id,focusRetest,{tableExecutionBlock,tableReview,tableRecorded});
 }
 
 void ResultSummary::selectRegression() {
@@ -334,6 +349,7 @@ void ResultSummary::setVersionNotice(const QString& message) {
 void ResultSummary::render(const TableReceipt& r,const QString& title,const QString& declaration,
                            const QString& scope,const QString& source) {
     body->show();
+    tableFirst->setVisible(hasTableFailure());
     // A file notification or a project poll is not a user selection.
     // Keep an open, read-only document (including its scroll position)
     // when rechecking the same pinned original. Never reuse it across IDs.
