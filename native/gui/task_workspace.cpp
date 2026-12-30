@@ -108,6 +108,10 @@ void TaskWorkspace::setStage(int stage,int page){
     setProperty("workspaceStage",stage);
     setProperty("workspaceZone",currentZone);
     coverage->setVisible(page==Regression&&stage==5&&!project.isEmpty());
+    // Mouse navigation can restore an unchanged archived row without
+    // emitting currentItemChanged. Its own task must still regain focus
+    // after a replay, even if the child has the same testcase and seed.
+    if(stage==4)activateSource("history");
     refresh();
 }
 void TaskWorkspace::setCoverageEnabled(bool enabled){coverage->setEnabled(enabled&&!project.isEmpty());}
@@ -179,6 +183,11 @@ void TaskWorkspace::acceptEvent(const QString& owner,const events::Event* event)
 }
 void TaskWorkspace::activateSource(const QString& owner){
     const auto it=sources.constFind(owner);
+    if(owner=="history"&&activeOwner(owner)&&it!=sources.cend()&&
+       !it->run.isEmpty()&&!it->task.isEmpty()){
+        publish(owner);
+        return;
+    }
     // An empty Run form is not newer evidence than the selected historical
     // transaction: keep it shared across non-producing stages.
     if(it!=sources.cend()&&!it->run.isEmpty()&&it->event&&

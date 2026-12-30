@@ -44,7 +44,7 @@ module check #(parameter STEP=1);
         end
         if ($test$plusargs("WATCHDOG")) begin
             repeat(100) @(negedge clk);
-            $display("[TB_TOP] WATCHDOG TIMEOUT");
+            $display("[TB_TOP] SIMULATION FAIL (WATCHDOG TIMEOUT)");
             $finish;
         end
         @(negedge clk);

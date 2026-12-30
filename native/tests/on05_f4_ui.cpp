@@ -1,4 +1,4 @@
-#include "on05_f4_driver.hpp"
+#include "on05_f4_replay.hpp"
 using namespace f4;
 namespace {
 void failAt38(Window& window,const RunHistoryEntry& record,Evidence& proof,const QString& name,const QString& mode="small") {
@@ -125,5 +125,13 @@ int main(int argc,char** argv){
     w.show();w.activateWindow();
     F4_CHECK(QTest::qWaitForWindowActive(&w,4000));
     F4_CHECK(selection(w)["run"]==parent.summary.request.runId&&selection(w)["seed"]=="00041");
-    proof.event("finished");
+    Replay replay{w,parent,proof};
+    replay.exactAndMacro();
+    replay.interface();
+    replay.measurement();
+    replay.abnormal("watchdog");
+    replay.abnormal("cancel");
+    write(proof.path("A/trace.txt"),read(tmp.filePath("A/trace")));
+    write(proof.path("B-trace.txt"),read(tmp.filePath("B/trace")));
+    proof.event("finished",{{"total-A",replay.total},{"total-B",2}});
 }
