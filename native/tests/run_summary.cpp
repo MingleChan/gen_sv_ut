@@ -29,6 +29,83 @@ QString event(const RunPair& pair,const QString& verdict={},const QString& run=i
 }
 
 void observe(RunLedger& ledger,const QString& line) { ledger.observeLine(line); }
+int checkObservedEvent(RunKind kind) {
+    using P=ProcessDisposition;
+    RunRequest request;
+    request.kind=kind;request.runId=other;request.testcase="tc_sanity";request.seed="00041";
+    request.target="all";request.auditContext.qualification="LIMITED";
+    const QString begin="[SVUT_EVENTS_BEGIN_V2]";
+    const QString sample=QStringLiteral(
+        R"([SVUT_EVENT_V2] {"schema":"svut.event.v2","run_id":"%1","task_id":"tc_sanity_00041",)"
+        R"("event_seq":1,"domain":"clk","epoch":1,"tick":1,"sim_time_fs":"15000000",)"
+        R"("sample_region":"posedge","channel":"ADD","input_seq":0,"beat":0,"event":"SAMPLE",)"
+        R"("field":"din","width":16,"expected":null,"compare_mask":null,"actual":"0000000000000000","result":"OK"})"
+    ).arg(other);
+    const QString barePass="[TB_TOP] SIMULATION PASS";
+    auto fresh=[&]{
+        RunLedger ledger;
+        ledger.begin(request);
+        ledger.beginSegment(false);
+        observe(ledger,begin);observe(ledger,sample); // Ignore compiler segment.
+        ledger.beginSegment(true,true);
+        return ledger;
+    };
+    auto live=fresh();
+    observe(live,begin);
+    CHECK(!live.summary().tasks.first().started && live.summary().counts.queued==1);
+    live.observeLine(sample,sample+"\r");
+    CHECK(live.summary().tasks.first().started && live.summary().tasks.first().state==TaskState::Started);
+    CHECK(live.summary().counts.running==1 && !live.summary().counts.queued && !live.singleConfirmedPass());
+    auto stopped=live;
+    stopped.finish(P::Stopped,{},1);
+    const auto& end=stopped.summary();
+    CHECK(end.tasks.first().state==TaskState::Stopped && end.counts.stopped==1 && !end.counts.completed);
+    CHECK(end.judgment && end.judgment->context.execution==svut::judge::Execution::Cancelled &&
+          end.judgment->audit=="INVALID" && !end.judgment->formal_pass() && !end.judgment->smoke_pass());
+
+    auto corrupt=live;
+    observe(corrupt,sample); // A later duplicate corrupts the audit, not historical dispatch.
+    corrupt.finish(P::Success,{},1);
+    CHECK(corrupt.summary().tasks.first().started && corrupt.summary().judgment->audit=="INVALID" &&
+          !corrupt.summary().counts.passed && !corrupt.summary().counts.smokePassed);
+
+    const QStringList complete={"[SVUT_EVENTS_END_V2] COUNT=1",
+        "[SVUT_FIELD_V1] CH=ADD FIELD=dout REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0",
+        "[SVUT_FIELDS_END_V1] COUNT=1",barePass};
+    auto error=live;
+    observe(error,"[ERROR] runtime");
+    for(const auto& line:complete){observe(live,line);observe(error,line);}
+    live.finish(P::Success,{},1);error.finish(P::Success,{},1);
+    CHECK(live.summary().judgment->audit=="COMPLETE" && live.summary().tasks.first().started &&
+          live.summary().tasks.first().state==TaskState::Unchecked && !live.summary().counts.passed &&
+          !live.summary().counts.smokePassed && live.summary().judgment->context.qualification=="LIMITED");
+    CHECK(error.summary().judgment->context.execution==svut::judge::Execution::ToolError);
+
+    for(const auto& lines:QList<QStringList>{{},{begin},{sample},{barePass},{begin,begin,sample},
+             {begin,QString(sample).replace(other,id),sample},
+             {begin,QString(sample).replace("00041","00057")},
+             {begin,QString(sample).replace("tc_sanity","tc_other")},
+             {begin,QString(sample).replace("event_seq\":1","event_seq\":2")},
+             {begin,QString(sample).replace("width\":16","width\":8")},
+             {begin,sample.chopped(1),sample},{begin,"[SVUT_EVENTS_END_V2] COUNT=0",sample},
+             {begin,sample+QString(65536,' '),sample}}) {
+        auto rejected=fresh();
+        for(const auto& line:lines)observe(rejected,line);
+        rejected.finish(P::Stopped,{},1);
+        const auto& result=rejected.summary();
+        CHECK(!result.tasks.first().started && result.tasks.first().state==TaskState::Unknown &&
+              result.counts.unknown==1 && !result.counts.completed && !result.counts.collected);
+    }
+    auto mismatch=fresh();
+    observe(mismatch,begin);
+    mismatch.observeLine(sample,QString(sample).replace(other,id)); // Raw input overrides display text.
+    CHECK(!mismatch.summary().tasks.first().started);
+    auto cut=fresh();
+    observe(cut,begin);cut.incompleteLine();observe(cut,sample);
+    CHECK(!cut.summary().tasks.first().started);
+    return 0;
+}
+
 QString snapshot(const RunCounts& counts) {
     return QString("%1 requested / %2 complete / %3 pass / %4 failed / %5 stopped / %6 cancelled / %7 unknown")
         .arg(counts.tasks).arg(counts.completed).arg(counts.passed).arg(counts.unpassed)
@@ -163,6 +240,7 @@ int main(int argc,char** argv) {
     };
     using P=ProcessDisposition;
     for (const auto kind:{RunKind::Single,RunKind::Replay}) {
+        CHECK(checkObservedEvent(kind)==0);
         CHECK(single(kind,{pass},P::Success,true).counts.passed==1);
         CHECK(single(kind,{pass,pass},P::Success,true).tasks.first().state==TaskState::Unknown);
         CHECK(single(kind,{pass+" "+pass},P::Success,true).tasks.first().state==TaskState::Unknown);
