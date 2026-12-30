@@ -92,6 +92,14 @@ struct Directory {
     ~Directory(){std::error_code ec;if(entered)fs::current_path(old,ec);fs::remove_all(path,ec);}
 };
 struct Process {int rc=-1;bool timeout=false;string output;};
+// The Studio table dialog owns a private launch directory. Honour its
+// stop request in the same place as the process-group timeout, so no
+// compiler/runtime survives an abandoned receipt.
+bool stopped(const fs::path& marker){
+    if(marker.empty())return false;
+    std::error_code error;
+    return fs::exists(marker,error)||error;
+}
 #ifdef _WIN32
 std::wstring quote(const string& a) {
     std::wstring out=L"\"";size_t slashes=0;
@@ -101,7 +109,7 @@ std::wstring quote(const string& a) {
     }
     return out.append(slashes*2,L'\\')+L"\"";
 }
-Process command(const Args& args,const fs::path& capture,int seconds) {
+Process command(const Args& args,const fs::path& capture,int seconds,const fs::path& cancel={}) {
     SECURITY_ATTRIBUTES security{sizeof(SECURITY_ATTRIBUTES),nullptr,TRUE};
     HANDLE file=CreateFileW(capture.c_str(),GENERIC_WRITE,FILE_SHARE_READ,&security,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
     if(file==INVALID_HANDLE_VALUE)bad("cannot open private process transcript");
@@ -131,7 +139,7 @@ Process command(const Args& args,const fs::path& capture,int seconds) {
         if(wait==WAIT_OBJECT_0){DWORD rc=1;GetExitCodeProcess(pi.hProcess,&rc);result.rc=static_cast<int>(rc);break;}
         std::error_code statError;
         const auto capturedSize=fs::file_size(capture,statError);
-        if(wait!=WAIT_TIMEOUT||std::chrono::steady_clock::now()>=end||statError||capturedSize>max_log){
+        if(wait!=WAIT_TIMEOUT||std::chrono::steady_clock::now()>=end||statError||capturedSize>max_log||stopped(cancel)){
             TerminateJobObject(job,1);WaitForSingleObject(pi.hProcess,2000);result.timeout=true;break;
         }
     }
@@ -140,7 +148,7 @@ Process command(const Args& args,const fs::path& capture,int seconds) {
     return result;
 }
 #else
-Process command(const Args& args,const fs::path& capture,int seconds) {
+Process command(const Args& args,const fs::path& capture,int seconds,const fs::path& cancel={}) {
     int fd=open(capture.c_str(),O_WRONLY|O_CREAT|O_EXCL,0600);
     if(fd<0)bad("cannot open private process transcript");
     std::vector<char*> argv;for(const auto& arg:args)argv.push_back(const_cast<char*>(arg.c_str()));argv.push_back(nullptr);
@@ -168,7 +176,7 @@ Process command(const Args& args,const fs::path& capture,int seconds) {
             kill(-child,SIGKILL);break;}
         std::error_code statError;
         const auto capturedSize=fs::file_size(capture,statError);
-        if((poll<0&&errno!=EINTR)||std::chrono::steady_clock::now()>=end||statError||capturedSize>max_log){
+        if((poll<0&&errno!=EINTR)||std::chrono::steady_clock::now()>=end||statError||capturedSize>max_log||stopped(cancel)){
             kill(-child,SIGKILL);while(waitpid(child,&status,0)<0&&errno==EINTR){}
             result.timeout=true;break;
         }
@@ -908,7 +916,10 @@ J quick(const Quick& q) {
         for(const auto& source:d.ordered)compile.push_back(sv::utf8(source));
         compile.push_back("quick.sv");
         d.recheck();recheck_scene(d,q,prepared);execution=judge::Execution::ToolError;
-        auto compiled=command(compile,tmp.path/"compile.log",25);
+        const auto cancel=q.table&&std::getenv("SVUT_TABLE_CANCEL")?q.table->parent_path()/".cancel":fs::path{};
+        if(stopped(cancel))bad("table retest cancelled before compilation");
+        auto compiled=command(compile,tmp.path/"compile.log",25,cancel);
+        if(stopped(cancel))bad("table retest cancelled during compilation");
         out["compile_exit_code"]=compiled.rc;
         if(compiled.timeout){reject(out,"Icarus compilation exceeded bounded budget",judge::Execution::Timeout);return out;}
         if(compiled.rc){out["compile_log"]=compiled.output;reject(out,"Icarus could not compile declared lightweight design",execution);return out;}
@@ -941,7 +952,9 @@ J quick(const Quick& q) {
             runArgs.insert(runArgs.end(),{"+SVUT_BLUEPRINT_RUN="+expectedRun,"+SVUT_BLUEPRINT_TASK="+expectedTask});
             out["event_identity"]={{"run_id",expectedRun},{"task_id",expectedTask}};
         }
-        auto ran=command(runArgs,tmp.path/"run.log",25);
+        if(stopped(cancel))bad("table retest cancelled before simulation");
+        auto ran=command(runArgs,tmp.path/"run.log",25,cancel);
+        if(stopped(cancel))bad("table retest cancelled during simulation");
         out["run_exit_code"]=ran.rc;out["log"]=ran.output;
         out["log_sha256"]=sha256(ran.output);
         auto audit=[&]{std::istringstream log(ran.output);return svut::audit::read(log);}();

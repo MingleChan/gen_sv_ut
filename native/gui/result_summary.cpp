@@ -135,6 +135,15 @@ ResultSummary::ResultSummary(const QString& project,QWidget* parent):QWidget(par
     tableFirst->hide();
     line->addWidget(tableFirst);
     connect(tableFirst,&QPushButton::clicked,this,[this]{openTableFailure();});
+    auto* parentRun=new QPushButton("回看父失败");
+    parentRun->setObjectName("on05TableParentRecord");
+    parentRun->hide();
+    line->addWidget(parentRun);
+    connect(parentRun,&QPushButton::clicked,this,[this]{
+        if(!local()||!receipt.verified()||receipt.parentId.isEmpty())return;
+        const int row=selection->findData(receipt.parentId);
+        if(row>=0)selection->setCurrentIndex(row);
+    });
     more=new QToolButton;
     more->setObjectName("on04ResultDetails");
     more->setText("原判与证据");
@@ -294,7 +303,9 @@ void ResultSummary::publishLocal(TableReceipt facts) {
         hud.originalReason=text(raw,"error");
     }
     const auto profile=text(r.result,"id");
-    const auto title=kind(r.id)+(profile.isEmpty()?QString{}:" · "+profile)+" · "+r.id;
+    const auto seed=r.id.startsWith("table-")&&valid?
+        QString(" · 固定 seed ")+(r.seed.isEmpty()?QString("未采集"):r.seed):QString{};
+    const auto title=kind(r.id)+(profile.isEmpty()?QString{}:" · "+profile)+seed+" · "+r.id;
     render(r,title,"未请求正式资格",hud.notice,valid?r.path:r.problem);
     if(changed)changed();
 }
@@ -350,6 +361,11 @@ void ResultSummary::render(const TableReceipt& r,const QString& title,const QStr
                            const QString& scope,const QString& source) {
     body->show();
     tableFirst->setVisible(hasTableFailure());
+    const bool child=local()&&r.verified()&&!r.parentId.isEmpty();
+    auto* parentRun=findChild<QPushButton*>("on05TableParentRecord");
+    parentRun->setVisible(child);
+    parentRun->setEnabled(child&&selection->findData(r.parentId)>=0);
+    parentRun->setToolTip(parentRun->isEnabled()?r.parentId:"找不到原父记录，请恢复原件后刷新");
     // A file notification or a project poll is not a user selection.
     // Keep an open, read-only document (including its scroll position)
     // when rechecking the same pinned original. Never reuse it across IDs.
@@ -382,7 +398,7 @@ void ResultSummary::render(const TableReceipt& r,const QString& title,const QStr
     if(usable&&r.checked<=0)gaps.prepend("没有可确认的有效比较");
     if(usable&&r.audit=="INVALID")gaps.prepend("原始审计无效，已记录的次数仅供排查");
     unverified->setText("未验证  "+gaps.join("、"));
-    next->setText("下一步  "+howToContinue(r));
+    next->setText((child?r.summary+"\n":QString{})+"下一步  "+howToContinue(r));
     applicability->setText(scope);
     const auto originalStatus=text(r.result,"status");
     evidence->setText((originalStatus.isEmpty()?QString{}:"存档原判 "+originalStatus+"（仅供核对） · ")+
