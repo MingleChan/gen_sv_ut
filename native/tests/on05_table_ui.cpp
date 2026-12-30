@@ -43,7 +43,7 @@ QDialog* openFailure(Window& window,const QString& id,Evidence& evidence) {
             field<QLabel>(window,"on04ResultNext")->text().contains("事务 2 · 拍 3 · result");
     },6000));
     auto* first=window.findChild<QPushButton*>("on05TableFirst");
-    evidence.capture(window,"failure-summary");
+    evidence.capture(window,QFileInfo::exists(evidence.path("failure-summary.png"))?"original-summary":"failure-summary");
     evidence.event("open-failure",{{"id",id},{"visible",isExposed(first)}});
     ON04_CHECK(isExposed(first)&&first->isEnabled());
     click(first);
@@ -183,7 +183,10 @@ struct Session {
     }
     void stopped(){
         const auto before=fixture.records();
+        // Stall after the reset drive. Use a physical zero-time DUT loop
+        // under Icarus's actual deadline; the test injects no fake log.
         const auto hangs=QByteArray("`timescale 1ns/1ps\n")+QByteArray(fault).replace("endmodule","reg stalled; initial begin #4; forever begin #0; stalled = ~stalled; end end\nendmodule");
+        write(evidence.path("stalled.sv"),hangs);
         write(rtl,hangs);waitReady(false);
         click(current);
         ON04_CHECK(QTest::qWaitFor([&]{return isExposed(cancel)&&process->state()==QProcess::Running;},3000));
@@ -193,8 +196,12 @@ struct Session {
         ON04_CHECK(before==fixture.records());
         evidence.event("cancelled",{{"child",child->text()},{"count",before.size()}});
         waitReady(false);checkParent();
+        QElapsedTimer deadline;deadline.start();
         click(current);
         ON04_CHECK(QTest::qWaitFor([&]{return child->text().contains("TIMEOUT")&&process->state()==QProcess::NotRunning;},60000));
+        const auto elapsed=deadline.nsecsElapsed();
+        evidence.event("deadline",{{"elapsed-ns",elapsed},{"visible-child",visibleLabel(dialog,"on05TableChild")}});
+        ON04_CHECK(elapsed>=25000000000ll);
         const auto id=capture(fixture,evidence,"timeout");
         const auto result=json(read(evidence.path("timeout/result.json")));
         ON04_CHECK(!before.contains(id)&&result["judgment"].toObject()["execution"]=="TIMEOUT"&&
@@ -216,6 +223,8 @@ struct Session {
             const auto digest=sha(edited).left(10);
             ON04_CHECK(QTest::qWaitFor([&]{return ready(false)&&status->text().contains(digest);},7000));
             const auto sensed=timer.nsecsElapsed();
+            evidence.event("stable-save",{{"sample",i},{"name",name},{"digest",sha(edited)},
+                {"notice",visibleLabel(dialog,"on05TableStatus")},{"elapsed-ns",sensed}});
             write(evidence.path(name+"/sat_add13.sv"),edited);
             if(!i)evidence.capture(dialog,"implementation-save");
             latest=execute(name,false,i,sensed);
@@ -257,7 +266,15 @@ int main(int argc,char** argv) {
     Fixture fixture(temp.filePath("f2"),args[4],true);
     Window window;
     importProject(window,fixture,evidence,"f2");
+    evidence.event("environment",{{"qt",qVersion()},{"platform",QGuiApplication::platformName()},
+        {"cpu",QSysInfo::currentCpuArchitecture()},{"os",QSysInfo::prettyProductName()},
+        {"clock",int(QElapsedTimer::clockType())},{"monotonic",QElapsedTimer::isMonotonic()},
+        {"window-width",window.width()},{"window-height",window.height()},{"dpr",window.devicePixelRatioF()}});
     const auto id=initial(window,fixture,evidence);
+    const auto parentReport=json(read(evidence.path("parent/result.json")));
+    ON04_CHECK(parentReport["table"].toObject()["seed"]=="1"&&parentReport["table"].toObject()["seed_observed"]==true);
+    ON04_CHECK(parentReport["backend"].toObject()["compiler"].toObject()["sha256"]==sha(read(args[2]))&&
+               parentReport["backend"].toObject()["runtime"].toObject()["sha256"]==sha(read(args[3])));
     auto* dialog=openFailure(window,id,evidence);
     checkWave(*dialog,evidence);
     Session session{fixture,evidence,*dialog,id};
@@ -279,7 +296,11 @@ int main(int argc,char** argv) {
     const auto result=visibleLabel(window,"on04ResultApplicability");
     ON04_CHECK(!result.contains("过期")&&visibleLabel(window,"on04ResultCounts").contains("已检 4"));
     evidence.capture(window,"latest-child");
-    selectRecord(selection,id);
+    const auto lineage=visibleLabel(window,"on04ResultNext");
+    ON04_CHECK(lineage.contains(id)&&lineage.contains("当前复测")&&lineage.contains("sat_add13.sv")&&
+               lineage.contains(sha(session.fault).left(10))&&lineage.contains(sha(read(session.rtl)).left(10)));
+    evidence.event("lineage",{{"visible",lineage},{"parent",id},{"child",latest}});
+    click(field<QPushButton>(window,"on05TableParentRecord"));
     dialog=openFailure(window,id,evidence);
     ON04_CHECK(QTest::qWaitFor([&]{return field<QLabel>(*dialog,"on05TableStatus")->text().contains("已感知保存");},5500));
     evidence.capture(*dialog,"original-after-repair");
