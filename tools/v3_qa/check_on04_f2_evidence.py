@@ -135,7 +135,11 @@ def verify(folder):
         require(change["old-sha256"] == digest((folder / f"{name}-before.input").read_bytes()) and
                 change["changed-sha256"] == digest((folder / f"{name}-changed.input").read_bytes()) and
                 change["old-sha256"] != change["changed-sha256"], f"{name}: mutation not demonstrated")
+        restored = unique(trace, "restored-input-verified", name)
+        require(restored["record"] == normal[1] and "已检 4" in restored["labels"]["Counts"],
+                f"{name}: original not re-audited after restoration")
         for field in ("Applicability", "trustApplicability"):
+            require("未发现变化" in restored["labels"][field], f"{name}: restoration not verified")
             require(reason in case["labels"][field] and "过期" in case["labels"][field],
                     f"{name}: HUD and results page do not agree")
         require(document(folder / f"{name}-gui-original.json") == document(folder / "normal/result.json"),

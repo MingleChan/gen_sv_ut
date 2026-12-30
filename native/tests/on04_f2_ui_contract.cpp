@@ -325,9 +325,14 @@ void externalDrift(Window& window, const Fixture& fixture, const Record& record,
     history(window);
     refresh(window);
     ON04_CHECK(QTest::qWaitFor([&] {
-        return !field<QLabel>(window, "on04ResultApplicability")->text().contains("过期") &&
-               !field<QLabel>(window, "trustApplicability")->text().contains("过期");
+        return field<QLabel>(window, "on04ResultApplicability")->text().contains("未发现变化") &&
+               field<QLabel>(window, "trustApplicability")->text().contains("未发现变化") &&
+               field<QLabel>(window, "on04ResultIdentity")->text().contains(record.id);
     }, 8500));
+    // A pending recheck is not proof that restoring the original worked.
+    checkCounts(visibleLabel(window, "on04ResultCounts"), false);
+    evidence.event("restored-input-verified", {{"case", name}, {"record", record.id},
+                   {"labels", snapshot(window)}});
     ON04_CHECK(fixture.records() == recordIds && read(path) == baseline);
 }
 
@@ -357,6 +362,12 @@ void badEvidence(Window& window, const Fixture& fixture, const Record& record, E
     auto* disclosure = field<QToolButton>(window, "on04ResultDetails");
     if (!field<QLabel>(window, "on04ResultEvidenceStatus")->isVisible())
         click(disclosure);
+    auto* proof = field<QLabel>(window, "on04ResultEvidenceStatus");
+    ON04_CHECK(QTest::qWaitFor([&] {
+        return isExposed(proof) && (proof->text().contains("simulation.log") || proof->text().contains("日志")) &&
+               field<QLabel>(window, "on04ResultApplicability")->text().contains("未核验") &&
+               field<QLabel>(window, "trustApplicability")->text().contains("未核验");
+    }, 8500));
     const auto status = visibleLabel(window, "on04ResultEvidenceStatus");
     ON04_CHECK(status.contains("simulation.log") || status.contains("日志"));
     evidence.event("damaged-log-cannot-be-promoted", {{"record", record.id}, {"evidence", status},
