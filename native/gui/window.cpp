@@ -2205,6 +2205,7 @@ public:
         eBox->setSpacing(4);
         taskIdentity=label({},"summary");
         taskIdentity->setObjectName("runHistoryTaskIdentity");
+        taskIdentity->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Minimum);
         eBox->addWidget(taskIdentity);
         auto actions=new QHBoxLayout;
         locateCase=button("用例","runHistoryLocateCase");
@@ -2357,9 +2358,13 @@ public:
         const auto revealTask=[this,taskScroll]{
             QTimer::singleShot(0,taskScroll,[this,taskScroll]{
                 if (!tasks->isVisible() || !tasks->currentItem()) return;
-                const auto rect=tasks->visualItemRect(tasks->currentItem());
-                const auto pt=tasks->viewport()->mapTo(taskScroll->widget(),rect.center());
-                taskScroll->ensureVisible(pt.x(),pt.y(),0,rect.height()/2+2);
+                tasks->scrollToItem(tasks->currentItem(),QAbstractItemView::PositionAtCenter);
+                const auto rect=tasks->visualItemRect(tasks->currentItem()).intersected(tasks->viewport()->rect());
+                if(rect.isEmpty())return;
+                for(auto* scroll:{taskScroll,historyScroll}){
+                    const auto pt=tasks->viewport()->mapTo(scroll->widget(),rect.center());
+                    scroll->ensureVisible(pt.x(),pt.y(),0,rect.height()/2+2);
+                }
             });
         };
         connect(nextFailure,&QPushButton::clicked,this,[this,revealTask]{

@@ -257,9 +257,8 @@ void Window::updateLayout() {
         if (auto* split=dynamic_cast<WorkspaceSplit*>(runPage->findChild<QSplitter*>("runPresentationCanvas")))
             split->configure("run/results-diagnostics",small?Qt::Vertical:Qt::Horizontal,small,4600);
     }
-    if (runHistory && page==History)
-        if (auto* split=dynamic_cast<WorkspaceSplit*>(runHistory->findChild<QSplitter*>("historyCards")))
-            split->configure("history/list-details",Qt::Vertical,small,4000);
+    // RunHistoryBoard owns both splitter axes. The geometry of that
+    // page can differ substantially from the top-level window.
     if (auto host=findChild<QWidget*>("workspaceTablePane")) {
         if (parameters) {
             // Fit parameter rows dynamically while leaving room for the RTL code card below.

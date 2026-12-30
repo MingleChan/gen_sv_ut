@@ -252,6 +252,15 @@ inline void selectRecord(QComboBox* combo, const QString& value) {
     QTest::qWait(QApplication::doubleClickInterval() + 50);
     auto* viewport = view->viewport();
     const auto cell = view->visualRect(item).intersected(viewport->rect());
+    if (!cell.isValid() || view->indexAt(cell.center()) != item || !ux02_routes::hit(viewport, cell.center())) {
+        const auto pos = viewport->mapToGlobal(cell.center());
+        qWarning() << "Combo target" << combo->objectName() << index << cell << item.isValid()
+                   << view->isVisible() << viewport->visibleRegion() << pos
+                   << QApplication::widgetAt(pos) << QApplication::activePopupWidget()
+                   << QApplication::activeModalWidget() << QApplication::focusWidget();
+        const auto dir = qEnvironmentVariable("SVUT_ON04_F2_EVIDENCE");
+        if (!dir.isEmpty()) combo->window()->grab().save(dir + "/popup-interrupted.png");
+    }
     ON04_CHECK(cell.isValid() && view->indexAt(cell.center()) == item && ux02_routes::hit(viewport, cell.center()));
     QTest::mouseMove(viewport, cell.center());
     QTest::mouseClick(viewport, Qt::LeftButton, Qt::NoModifier, cell.center());
