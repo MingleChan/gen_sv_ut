@@ -14,7 +14,8 @@ inline QString text(Window& w,const char* id) {
     return label && label->isVisible() && !label->visibleRegion().isEmpty()?label->text():QString{};
 }
 inline bool summary(Window& w,const Json& judgment,const Json& audit,const QString& identity) {
-    const auto& rows=audit.at("obligations").empty()?audit.at("fields"):audit.at("obligations");
+    auto rows=audit.at("obligations");
+    for(const auto& field:audit.at("fields"))rows.push_back(field);
     auto matches=[&](const char* key,const char* id,const char* top) {
         const auto wanted=QString::fromStdString(judgment.at(key).get<std::string>());
         return text(w,id).contains(wanted)&&text(w,top).contains(wanted);

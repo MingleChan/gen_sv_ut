@@ -47,7 +47,7 @@ QByteArray realCommand(const QString& cli,const QStringList& args,const QString&
 }
 struct Fixture{
     QString base,project,missing,trace,cli,iv,vvp,rawDir,originalPath,make;
-    QMap<QString,QString> status{{"0009","SMOKE_PASS"},{"0010","FAIL"},{"0011","UNCHECKED"},{"0012","ERROR"},{"0013","TIMEOUT"},{"0014","UNCHECKED"}};
+    QMap<QString,QString> status{{"0009","SMOKE_PASS"},{"0010","FAIL"},{"0011","UNCHECKED"},{"0012","ERROR"},{"0013","TIMEOUT"},{"0014","UNCHECKED"},{"0015","SMOKE_PASS"},{"0016","UNCHECKED"}};
     Fixture(QString b,QString c,QString rtl,QString i,QString v):base(b),project(b+"/canonical"),missing(b+"/no-uvs"),trace(b+"/actual-launches"),cli(c),iv(i),vvp(v),rawDir(b+"/raw"),originalPath(QString::fromLocal8Bit(qgetenv("PATH"))){
         CHECK(QDir().mkpath(base+"/bin")&&QDir().mkpath(rawDir));
         make=QStandardPaths::findExecutable("make");CHECK(!make.isEmpty()&&QFileInfo(iv).isExecutable()&&QFileInfo(vvp).isExecutable());
@@ -75,7 +75,13 @@ struct Fixture{
         auto smoke=read(rawDir+"/0009.log");CHECK(smoke.indexOf('\n')>=0);write(rawDir+"/0012.log",smoke.mid(smoke.indexOf('\n')+1));
         write(rawDir+"/0013.log","[TB_TOP][WATCHDOG] DRAIN TIMEOUT\n[TB_TOP] SIMULATION FAIL (WATCHDOG TIMEOUT)\n");
         write(rawDir+"/0014.log","[TB_TOP] SIMULATION PASS (BYPASS_SCB UNCHECKED)\n");
-        for(const auto& seed:QStringList({"0011","0012","0013","0014"})){
+        auto disjoint=smoke;CHECK(disjoint.count("[SVUT_BACKEND_END_V1]")==1);
+        disjoint.replace("[SVUT_BACKEND_END_V1]","[SVUT_FIELD_V1] CH=STATUS FIELD=status_o REQUIRED=3 CHECKED=3 MISSED=0 UNKNOWN=0 DIFF=0\n"
+            "[SVUT_FIELDS_END_V1] COUNT=1\n[SVUT_BACKEND_END_V1]");
+        write(rawDir+"/0015.log",disjoint);
+        write(rawDir+"/0016.log","[SVUT_FIELD_V1] CH=ADD FIELD=carry_o REQUIRED=3 CHECKED=2 MISSED=1 UNKNOWN=0 DIFF=0\n"
+            "[SVUT_FIELDS_END_V1] COUNT=1\n[TB_TOP] SIMULATION PASS  |  DUT: demo_alu  |  TIME: 100\n");
+        for(const auto& seed:QStringList({"0011","0012","0013","0014","0015","0016"})){
             const auto bytes=read(rawDir+"/"+seed+".log");retain("controlled-"+seed+".log",bytes);
             log("controlled-input-negative",{{"seed",seed},{"expected-class",status[seed]},{"sha256",digest(bytes)},{"not-physical",true}});
         }
@@ -218,6 +224,11 @@ void history(Window& w,const RunHistoryEntry& e,const Fixture& f){
         CHECK(on04::text(w,"on04ResultQualification").contains("声明"));
         CHECK(on04::text(w,"on04ResultQualification").contains("实测"));
         if(task.pair.second=="0011")CHECK(on04::text(w,"on04ResultUnverified").contains("carry_o"));
+        if(task.pair.second=="0015")CHECK(on04::text(w,"on04ResultCounts").contains("已检 27"));
+        if(task.pair.second=="0016"){
+            CHECK(on04::text(w,"on04ResultCounts").contains("漏检 1"));
+            CHECK(on04::text(w,"on04ResultUnverified").contains("carry_o"));
+        }
         log("ON04-same-receipt",{{"run",e.summary.request.runId},{"seed",task.pair.second},
             {"summary",on04::text(w,"on04ResultCounts")},{"current",expected},{"unverified",on04::text(w,"on04ResultUnverified")}});
         log("actual-ui-history-selected",{{"run",e.summary.request.runId},{"seed",task.pair.second},{"original",original},{"current",expected},{"actual-label",text}});
@@ -520,6 +531,7 @@ void launchOfficial(Window& w,Fixture& f){
     actualRun(w,f,"default-strict-poisoned-env",smoke,"strict",false,true);cliParity(f,"strict",smoke,"strict",1);
     actualRun(w,f,"explicit-allow-smoke-once",smoke,"allow-smoke",true);cliParity(f,"allow",smoke,"allow-smoke",0);
     actualRun(w,f,"next-default-strict",smoke,"strict",false);
+    actualRun(w,f,"disjoint-and-missed",{"0015","0016"},"strict",false);
     actualRun(w,f,"negative-strict",mixed,"strict",false);
     actualRun(w,f,"negative-allow-still-rejected",mixed,"allow-smoke",false);cliParity(f,"negative-allow",mixed,"allow-smoke",1);
 }
