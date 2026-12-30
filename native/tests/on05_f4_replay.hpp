@@ -97,6 +97,16 @@ struct Replay {
             log.contains("REQUIRED=50 CHECKED=50 MISSED=0 UNKNOWN=0 DIFF=1"));
         displayHot();
         F4_CHECK(QTest::qWaitFor([&]{return hot->property("hotState")=="UNCHANGED"&&!go->isEnabled();},4000));
+        const auto count=read(trace);
+        qputenv("DEFINES","F4_DEBUG=1");
+        F4_CHECK(QTest::qWaitFor([&]{
+            return !go->isEnabled()&&hot->property("hotState")=="UNVERIFIED"&&isExposed(status);
+        },6000));
+        proof.capture(w,"hot-macro-blocked");
+        proof.event("macro-hot-rejected",{{"message",status->text()},{"parent",id}});
+        F4_CHECK(read(trace)==count);
+        qunsetenv("DEFINES");
+        F4_CHECK(QTest::qWaitFor([&]{return hot->property("hotState")=="UNCHANGED";},6000));
         proof.capture(w,"parent-reselected");
     }
     void interface(){
@@ -108,6 +118,11 @@ struct Replay {
         auto* impact=field<QPushButton>(*hot,"hotImpact");
         F4_CHECK(QTest::qWaitFor([&]{return hot->property("hotState")=="INTERFACE"&&isExposed(impact);},4000));
         F4_CHECK(!go->isEnabled()&&status->text().contains("I04"));
+        // An action staged before the watcher completed still has to
+        // revalidate the exact inputs when activated.
+        if(exact->isEnabled())click(exact);
+        F4_CHECK(w.currentPage()==History&&!exact->isEnabled()&&read(trace)==prior);
+        proof.event("interface-exact-rejected",{{"message",exact->toolTip()},{"parent",id}});
         click(field<QPushButton>(*hot,"hotImpactCopy"));
         const auto raw=QApplication::clipboard()->text().toUtf8();
         const auto report=json(raw);

@@ -1,4 +1,5 @@
 #include "on05_f4_replay.hpp"
+#include "on05_wave_replay.hpp"
 using namespace f4;
 namespace {
 void failAt38(Window& window,const RunHistoryEntry& record,Evidence& proof,const QString& name,const QString& mode="small") {
@@ -140,5 +141,8 @@ int main(int argc,char** argv){
     replay.abnormal("cancel");
     write(proof.path("A/trace.txt"),read(tmp.filePath("A/trace")));
     write(proof.path("B-trace.txt"),read(tmp.filePath("B/trace")));
+    w.hide();
+    Evidence additional(proof.path("replays"));
+    revisitWaves(tmp,b,large,additional);
     proof.event("finished",{{"total-A",replay.total},{"total-B",2}});
 }
