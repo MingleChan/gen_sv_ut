@@ -57,6 +57,190 @@ QDialog* openFailure(Window& window,const QString& id,Evidence& evidence) {
     evidence.event("selected",{{"issue",selected},{"input",input},{"clicks",1}});
     return dialog;
 }
+
+void checkWave(QDialog& dialog,Evidence& evidence){
+    auto* table=field<QTableWidget>(dialog,"on05TableEvents");
+    ON04_CHECK(table->rowCount()==12&&table->item(table->currentRow(),2)->text()=="result");
+    auto* delta=field<QLabel>(dialog,"miniWaveDelta");
+    auto* source=field<QLabel>(dialog,"miniWaveSource");
+    const auto wait=[&](const QString& time){
+        ON04_CHECK(QTest::qWaitFor([&]{return isExposed(source)&&isExposed(delta)&&source->text().contains("真实 VCD")&&
+             delta->text().contains(time);},7500));
+    };
+    wait("A 3 / 56000000 fs");
+    evidence.capture(dialog,"first-wave");
+    int other=-1;
+    for(int row=0;row<table->rowCount();++row)
+        if(table->item(row,0)->text()=="3"&&table->item(row,2)->text()=="result")other=row;
+    ON04_CHECK(other>=0);
+    clickCell(table,other,2);
+    wait("A 4 / 66000000 fs");
+    const auto issue=visibleLabel(dialog,"on05TableIssue");
+    const auto input=visibleLabel(dialog,"on05TableInputs");
+    ON04_CHECK(issue.contains("事务 3")&&issue.contains("期望 -4096，实测 4095")&&input.contains("b=-1"));
+    auto* tabs=field<QTabWidget>(dialog,"on05TableDetail");
+    auto* bar=tabs->tabBar();
+    const auto switchTo=[&](int tab){
+        const auto point=bar->tabRect(tab).center();
+        ON04_CHECK(ux02_routes::hit(bar,point));
+        QTest::mouseClick(bar,Qt::LeftButton,{},point);
+        ON04_CHECK(tabs->currentIndex()==tab);
+    };
+    switchTo(1);
+    evidence.capture(dialog,"field-bits");
+    switchTo(0);
+    wait("A 4 / 66000000 fs");
+    evidence.capture(dialog,"switched-wave");
+    evidence.event("transaction-3",{{"input",input},{"issue",issue},{"cursor",delta->text()},{"source",source->text()}});
+}
+
+struct Session {
+    Fixture& fixture;
+    Evidence& evidence;
+    QDialog& dialog;
+    QString parent;
+    const QByteArray originalIr=read(fixture.ir),table=read(fixture.table);
+    const QString rtl=QFileInfo(fixture.source).absolutePath()+"/rtl/sat_add13.sv";
+    const QByteArray fault=read(rtl);
+    const QByteArray fixed=QByteArray(fault).replace("`ON04_SATURATE_(sum)","sum > 4095 ? 4095 : sum < -4096 ? -4096 : sum");
+    QLabel* status=field<QLabel>(dialog,"on05TableStatus");
+    QLabel* child=field<QLabel>(dialog,"on05TableChild");
+    QPushButton* exact=field<QPushButton>(dialog,"on05TableExact");
+    QPushButton* current=field<QPushButton>(dialog,"on05TableCurrent");
+    QPushButton* cancel=field<QPushButton>(dialog,"on05TableCancel");
+    QPushButton* review=field<QPushButton>(dialog,"on05TableReview");
+    QProcess* process=dialog.findChild<QProcess*>();
+
+    bool ready(bool unchanged) const{
+        return current->isEnabled()&&isExposed(current)&&exact->isEnabled()==unchanged&&
+            (unchanged?status->text().contains("原样重放"):status->text().contains("已感知保存"));
+    }
+    void waitReady(bool unchanged){
+        if(!QTest::qWaitFor([&]{return ready(unchanged);},6000))
+            qFatal("Not ready for table rerun: %s",qPrintable(status->text()));
+    }
+    void checkParent() const{
+        const QDir disk(fixture.archive().filePath(parent));
+        ON04_CHECK(read(fixture.ir)==originalIr&&read(fixture.table)==table);
+        for(const auto& file:QDir(evidence.path("parent")).entryList(QDir::Files))
+            ON04_CHECK(read(evidence.path("parent/"+file))==read(disk.filePath(file)));
+    }
+    void refuse(const QString& name,const QString& file,const QByteArray& bytes,const QString& reason,bool toReview){
+        const auto before=fixture.records();
+        const auto saved=read(file);
+        write(file,bytes);
+        ON04_CHECK(QTest::qWaitFor([&]{return !current->isEnabled()&&!exact->isEnabled()&&
+            isExposed(status)&&status->text().contains(reason)&&review->isVisible()==toReview;},5500));
+        evidence.event("refused",{{"case",name},{"reason",status->text()},{"review",toReview},{"count",before.size()}});
+        evidence.capture(dialog,name);
+        ON04_CHECK(before==fixture.records()&&process->state()==QProcess::NotRunning);
+        write(file,saved);
+        waitReady(true);checkParent();
+    }
+    QString execute(const QString& name,bool replay,int sample=-1,qint64 sense=-1){
+        const auto before=fixture.records();
+        QByteArray raw;
+        int starts=0;
+        QObject observer;
+        QObject::connect(process,&QProcess::readyReadStandardOutput,&observer,[&]{raw=process->peek(process->bytesAvailable());});
+        QObject::connect(process,&QProcess::started,&observer,[&]{++starts;});
+        QElapsedTimer clock;clock.start();
+        click(replay?exact:current);
+        const bool refreshed=QTest::qWaitFor([&]{return starts==1&&process->state()==QProcess::NotRunning&&
+            isExposed(child)&&child->text().contains("子记录");},60000);
+        const auto elapsed=clock.nsecsElapsed();
+        evidence.event("refresh",{{"sample",sample},{"name",name},{"save-sense-ns",sense},{"launch-refresh-ns",elapsed},
+                       {"status",status->text()},{"result",child->text()},{"starts",starts},{"refreshed",refreshed}});
+        if(!refreshed)qFatal("Missing table child %s / %s",qPrintable(child->text()),qPrintable(status->text()));
+        ON04_CHECK(starts==1&&fixture.records().size()==before.size()+1);
+        const auto id=capture(fixture,evidence,name);
+        write(evidence.path(name+"/child.stdout.json"),raw);
+        ON04_CHECK(!before.contains(id)&&!raw.isEmpty()&&raw==read(evidence.path(name+"/result.json")));
+        const auto record=json(read(evidence.path(name+"/receipt.json")));
+        const auto retest=record["retest"].toObject();
+        const auto report=json(raw);
+        const auto summary=report["judgment"].toObject();
+        ON04_CHECK(record["parent_id"]==parent&&record["table_sha256"]==sha(table)&&
+                   record["project_key"]==json(read(evidence.path("parent/receipt.json")))["project_key"]);
+        ON04_CHECK(report["project"].toObject()["id"]==json(originalIr)["project_id"]&&
+                   retest["base_ir_sha256"]==sha(originalIr)&&retest["mode"]==(replay?"exact":"current"));
+        ON04_CHECK(report["table"].toObject()["seed"]=="1"&&report["table"].toObject()["seed_observed"]==true&&
+                   summary["qualification"]=="LIMITED"&&summary["formal_pass"]==false);
+        const auto changes=retest["changes"].toArray();
+        const auto obligation=report["audit"].toObject()["obligations"].toArray().first().toObject();
+        ON04_CHECK(obligation["required"]==4&&obligation["checked"]==4&&obligation["missed"]==0);
+        if(replay){
+            ON04_CHECK(changes.isEmpty()&&summary["audit"]=="FAIL"&&obligation["diff"]==2&&
+                       report["audit"].toObject()["first_issue"]==json(read(evidence.path("parent/result.json")))["audit"].toObject()["first_issue"]);
+        }else{
+            ON04_CHECK(changes.size()==1&&changes.first().toObject()["path"]==rtl&&
+                       changes.first().toObject()["from"]==sha(fault)&&changes.first().toObject()["to"]==sha(read(rtl)));
+            ON04_CHECK(summary["smoke_pass"]==true&&summary["audit"]=="COMPLETE"&&obligation["diff"]==0&&
+                       child->text().contains("应检 4，已检 4")&&!child->text().contains("过期"));
+        }
+        checkParent();
+        return id;
+    }
+    void stopped(){
+        const auto before=fixture.records();
+        const auto hangs=QByteArray("`timescale 1ns/1ps\n")+QByteArray(fault).replace("endmodule","reg stalled; initial begin #4; forever begin #0; stalled = ~stalled; end end\nendmodule");
+        write(rtl,hangs);waitReady(false);
+        click(current);
+        ON04_CHECK(QTest::qWaitFor([&]{return isExposed(cancel)&&process->state()==QProcess::Running;},3000));
+        QTest::qWait(250);
+        click(cancel);
+        ON04_CHECK(QTest::qWaitFor([&]{return child->text().contains("已取消")&&process->state()==QProcess::NotRunning;},5000));
+        ON04_CHECK(before==fixture.records());
+        evidence.event("cancelled",{{"child",child->text()},{"count",before.size()}});
+        waitReady(false);checkParent();
+        click(current);
+        ON04_CHECK(QTest::qWaitFor([&]{return child->text().contains("TIMEOUT")&&process->state()==QProcess::NotRunning;},60000));
+        const auto id=capture(fixture,evidence,"timeout");
+        const auto result=json(read(evidence.path("timeout/result.json")));
+        ON04_CHECK(!before.contains(id)&&result["judgment"].toObject()["execution"]=="TIMEOUT"&&
+                   result["judgment"].toObject()["smoke_pass"]==false);
+        checkParent();
+        evidence.capture(dialog,"timeout-original-held");
+        write(rtl,fault);waitReady(true);
+    }
+    QString measure(){
+        ON04_CHECK(fault!=fixed);
+        QString latest;
+        bool passed=true;
+        QList<qint64> saves,refreshes;
+        for(int i=0;i<=10;++i){
+            const auto name=i?QString("run-%1").arg(i):QString("warm");
+            const auto edited=fixed+"\n// atomic editor save "+QByteArray::number(i)+"\n";
+            write(rtl,edited);
+            QElapsedTimer timer;timer.start();
+            const auto digest=sha(edited).left(10);
+            ON04_CHECK(QTest::qWaitFor([&]{return ready(false)&&status->text().contains(digest);},7000));
+            const auto sensed=timer.nsecsElapsed();
+            write(evidence.path(name+"/sat_add13.sv"),edited);
+            if(!i)evidence.capture(dialog,"implementation-save");
+            latest=execute(name,false,i,sensed);
+            if(!i)evidence.capture(dialog,"child-refreshed");
+            waitReady(false);
+            if(i)saves<<sensed;
+        }
+        QFile log(evidence.path("actions.jsonl"));
+        ON04_CHECK(log.open(QIODevice::ReadOnly));
+        while(!log.atEnd()){
+            const auto row=json(log.readLine());
+            if(row["action"]=="refresh"&&row["sample"].toInt()>0)refreshes<<row["launch-refresh-ns"].toInteger();
+        }
+        ON04_CHECK(saves.size()==10&&refreshes.size()==10);
+        for(auto* list:{&saves,&refreshes}){
+            std::sort(list->begin(),list->end());
+            passed=passed&&list->last()<=(list==&saves?1000000000ll:10000000000ll);
+            evidence.event("timing",{{"kind",list==&saves?"save":"refresh"},
+                           {"median-ns",(list->at(4)+list->at(5))/2},{"max-ns",list->last()}});
+        }
+        ON04_CHECK(passed);
+        return latest;
+    }
+};
+
 }
 
 int main(int argc,char** argv) {
@@ -75,6 +259,37 @@ int main(int argc,char** argv) {
     importProject(window,fixture,evidence,"f2");
     const auto id=initial(window,fixture,evidence);
     auto* dialog=openFailure(window,id,evidence);
-    evidence.capture(*dialog,"selected");
+    checkWave(*dialog,evidence);
+    Session session{fixture,evidence,*dialog,id};
+    auto* selection=field<QComboBox>(window,"on04ResultSelection");
+    write(evidence.path("sat_add13.original.sv"),session.fault);
+    ON04_CHECK(session.process);
+    session.waitReady(true);
+    session.execute("replay",true);
+    session.waitReady(true);
+    session.refuse("input",fixture.table,QByteArray(session.table).replace("4095","4094"),"输入场景",false);
+    session.refuse("macro",fixture.source,"+define+FEATURE_NEW\n"+read(fixture.source),"宏",true);
+    session.refuse("interface",session.rtl,QByteArray(session.fault).replace("[12:0] result","[13:0] result"),"接口",true);
+    session.stopped();
+    const auto latest=session.measure();
+    QPointer<QDialog> held=dialog;
+    QTest::keyClick(dialog,Qt::Key_Escape);
+    ON04_CHECK(QTest::qWaitFor([&]{return !held&&selection->currentData()==latest&&
+        field<QLabel>(window,"on04ResultCounts")->text().contains("SMOKE_PASS");},7000));
+    const auto result=visibleLabel(window,"on04ResultApplicability");
+    ON04_CHECK(!result.contains("过期")&&visibleLabel(window,"on04ResultCounts").contains("已检 4"));
+    evidence.capture(window,"latest-child");
+    selectRecord(selection,id);
+    dialog=openFailure(window,id,evidence);
+    ON04_CHECK(QTest::qWaitFor([&]{return field<QLabel>(*dialog,"on05TableStatus")->text().contains("已感知保存");},5500));
+    evidence.capture(*dialog,"original-after-repair");
+    const auto before=fixture.records();
+    write(session.rtl,QByteArray(session.fault).replace("[12:0] result","[13:0] result"));
+    auto* review=field<QPushButton>(*dialog,"on05TableReview");
+    ON04_CHECK(QTest::qWaitFor([&]{return isExposed(review);},5500));
+    click(review);
+    ON04_CHECK(QTest::qWaitFor([&]{return !QApplication::activeModalWidget()&&window.currentPage()==Review;},6000));
+    ON04_CHECK(before==fixture.records());
+    evidence.capture(window,"review");
     return 0;
 }
