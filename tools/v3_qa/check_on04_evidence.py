@@ -11,7 +11,7 @@ from check_on04_f2_evidence import verify as verify_table
 
 DUTS = ("alu-pipeline", "rv-fifo", "csr-datapath", "round-robin-arbiter", "external-sram")
 REQUIRED = {"blueprint_early_ui", "on04_example_error", "on04_receipt", "on04_f2_ui_contract",
-            "on04_runtime_error", "on04_table_error", "on03_gui_policy_contract", "table_check_ui", "test_inventory_contract"}
+            "on04_runtime_error", "on04_table_error", "on04_link_replacement", "on03_gui_policy_contract", "table_check_ui", "test_inventory_contract"}
 
 
 def require(ok, what):
@@ -200,6 +200,26 @@ def verify_missing_table_tool(base):
 
 
 
+def verify_link_replacement(base):
+    folder = base / "on04-link-evidence"
+    rows = [json.loads(line) for line in (folder / "actions.jsonl").read_text().splitlines()]
+    prior, latest = [row for row in rows if row["action"] == "visible-quick-launch"]
+    for i, (launch, receipt) in enumerate(((prior, "prior-success"), (latest, "latest-error"))):
+        path = folder / (receipt + ".json")
+        original = data(path)
+        require(launch["id"].endswith(sha(path)) and launch["exit"] == original["exit_code"] == i
+                and not original["result"]["judgment"]["formal_pass"], receipt)
+    replaced, = [row for row in rows if row["action"] == "link-instead-of-newest"]
+    require(replaced["selected"] == replaced["newest"] == latest["id"] and replaced["count"] == 2 and
+            replaced["prior"] == prior["id"] and "未核验" in replaced["applicability"] and
+            "未知" in replaced["execution"] and "PASS" not in replaced["summary"], "linked row promoted")
+    restored = rows[-1]
+    require(restored["action"] == "restored" and restored["originals-match"] and
+            restored["selected"] == latest["id"] and "NOT_STARTED" in restored["execution"],
+            "missing restoration of the latest record")
+    print("F1 quick history: linked record remains selected and untrusted until restoration")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("summary", type=Path, help="ON04-01 or the original test bundle")
@@ -209,6 +229,7 @@ if __name__ == "__main__":
         tests = actual_tests(args.summary / "results.xml")
         verify_examples(args.summary, tests["blueprint_early_ui"])
         verify_history(args.summary, tests["on03_gui_policy_contract"])
+        verify_link_replacement(args.summary)
         verify_runtime(args.summary)
         verify_missing_table_tool(args.summary)
         verify_table(args.table)
