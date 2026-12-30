@@ -149,6 +149,8 @@ struct Replay {
             qWarning()<<hot->property("hotState")<<status->text()<<before<<hot->property("hotStableKey");
         }
         F4_CHECK(ready&&read(trace)==prior&&read(source)==content&&status->text().contains("LIMITED"));
+        auto* badge=field<QLabel>(w,"hotBadge");
+        F4_CHECK(isExposed(badge)&&badge->fontMetrics().horizontalAdvance(badge->text())<=badge->contentsRect().width());
     }
     void measurement(){
         QByteArray fixed=original;
@@ -217,7 +219,8 @@ struct Replay {
         const auto bad=child(QString::fromLatin1(mode),"热复测");
         F4_CHECK(read(trace).count("sim ")==n+1);
         if(mode=="watchdog"){
-            F4_CHECK(bad.summary.judgment&&bad.summary.judgment->audit=="TIMEOUT"&&
+            F4_CHECK(bad.summary.judgment&&bad.summary.judgment->audit=="FAIL"&&
+                bad.summary.judgment->context.execution==svut::judge::Execution::Timeout&&
                 bad.summary.tasks.first().state==TaskState::Timeout&&read(logPath(root,bad)).contains("WATCHDOG TIMEOUT"));
         }else{
             F4_CHECK(mode=="cancel"&&bad.summary.process==ProcessDisposition::Stopped&&

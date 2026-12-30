@@ -219,8 +219,8 @@ HotReverify::HotReverify(QWidget* owner,Launch launch,std::function<void()> revi
     d->toggle=new QPushButton("热复测",d->compact);d->toggle->setObjectName("hotReverifyToggle");
     d->toggle->setCheckable(true);d->toggle->setAutoDefault(false);
     d->badge=new QLabel("未打开工程",d->compact);d->badge->setObjectName("hotBadge");
-    d->badge->setTextFormat(Qt::PlainText);d->badge->setMaximumWidth(105);d->badge->setMinimumWidth(60);
-    d->badge->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    d->badge->setTextFormat(Qt::PlainText);
+    d->badge->setSizePolicy(QSizePolicy::Minimum,QSizePolicy::Preferred);
     shortLayout->addWidget(d->toggle);shortLayout->addWidget(d->badge,1);
     auto* layout=new QVBoxLayout(this);layout->setContentsMargins(6,4,6,4);layout->setSpacing(3);
     auto label=[&](const char* name){
@@ -269,6 +269,10 @@ void HotReverify::setContext(const QString& root,bool blocked,bool busy,const st
         const auto paths=d->files.files()+d->files.directories();if(!paths.empty())d->files.removePaths(paths);
         d->timer.stop();d->toggle->setChecked(false);hide();
     }
+    // A scan begun before a launch or during the worker cannot establish
+    // whether a completed child exists. Discard that snapshot and perform
+    // the first read of the child's receipt after finalization.
+    if(activityChanged&&(d->launching||!d->childRun.isEmpty()))++d->epoch;
     d->blocked=blocked;d->busy=busy;
     if(selected&&!d->launching&&!busy&&!hotFailureQualification(*selected,pair).isEmpty()) {
         const auto id=selected->summary.request.runId+"\n"+pair.first+"\n"+pair.second;
@@ -297,7 +301,7 @@ void HotReverify::scan() {
     const auto epoch=d->epoch;const auto root=d->root;
     const auto anchor=d->anchor?d->anchor:d->requested;
     const auto selectedPair=d->anchor?d->pair:d->requestedPair;
-    const auto childRun=d->childRun;
+    const auto childRun=d->busy||d->launching?QString{}:d->childRun;
     const bool verifyOriginal=d->dirty||!anchor||!d->evidenceSince.isValid()||d->evidenceSince.elapsed()>=2000;
     const auto priorEvidence=d->original;
     struct Result {
@@ -308,7 +312,7 @@ void HotReverify::scan() {
         bool hasChild=false,childChanged=false,verifiedOriginal=false;
     };
     auto* worker=new QFutureWatcher<Result>(this);
-    connect(worker,&QFutureWatcher<Result>::finished,this,[this,worker,epoch,root]{
+    connect(worker,&QFutureWatcher<Result>::finished,this,[this,worker,epoch,root,childRun]{
         auto r=worker->result();worker->deleteLater();d->checking=false;
         if(root!=d->root||epoch!=d->epoch){if(!d->root.isEmpty())d->timer.start(0);return;}
         if(r.anchor){
@@ -326,7 +330,7 @@ void HotReverify::scan() {
                 d->launchKey.clear();
             }
             d->childRun.clear();d->launching=false;
-        }else if(!d->busy&&!d->launching&&!d->childRun.isEmpty()){
+        }else if(!d->busy&&!d->launching&&!childRun.isEmpty()&&childRun==d->childRun){
             d->completedText="未取得本次子记录，未确认复测结果";d->childRun.clear();d->launchKey.clear();
         }
         // Re-arm exact files after atomic editor saves. Watch parent dirs
@@ -393,6 +397,7 @@ void HotReverify::render() {
     if(d->root.isEmpty()||!d->regionVisible)hide();
     if(d->root.isEmpty()){}
     else if(d->busy||d->launching){state="RUNNING";message="本次运行尚未完成，连续保存不会启动新任务";}
+    else if(!d->childRun.isEmpty()){state="CHECKING";message="复测已结束，正在核对子记录与原始日志…";}
     else if(d->dirty||d->initializing){state="CHECKING";message="正在核对实际文件内容与稳定保存…";}
     else if(d->stable.interfaceChanged){state="INTERFACE";message="接口已变化或无法核验；转到 I04 变更影响，禁止热复测。"+d->stable.problem;}
     else if(!d->stable.ready()){state="UNVERIFIED";message=d->stable.problem;}

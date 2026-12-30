@@ -41,12 +41,15 @@ void failAt38(Window& window,const RunHistoryEntry& record,Evidence& proof,const
     F4_CHECK(selected);
     auto* first=field<QPushButton>(*board,"on05HistoryFirst");
     F4_CHECK(QTest::qWaitFor([&]{return isExposed(first)&&first->isEnabled();},5000));
+    QElapsedTimer locating;
+    locating.start();
     click(first);
     auto* detail=field<QLabel>(*board,"eventTimelineDetail");
     F4_CHECK(QTest::qWaitFor([&]{
         const auto c=selection(window);
         return isExposed(detail)&&c["seed"]==req.seed&&c["field"]=="dout"&&c["transaction"].toString()=="37";
     },4000));
+    const auto firstNs=locating.nsecsElapsed();
     proof.capture(window,name+"-issue");
     const auto context=visibleLabel(*board,"on05HistoryContext");
     F4_CHECK(context.contains("38")&&context.contains("dout")&&context.contains(req.seed));
@@ -57,8 +60,12 @@ void failAt38(Window& window,const RunHistoryEntry& record,Evidence& proof,const
         receipt["tick"]==38&&receipt["event_seq"]==114&&receipt["field"]=="dout"&&receipt["result"]=="DIFF");
     const int expected=window.project().endsWith("A/project")?38:40;
     F4_CHECK(receipt["expected"].toString().toInt(nullptr,2)==expected&&receipt["actual"].toString().toInt(nullptr,2)==expected+1);
-    proof.event("summary-to-first",{{"navigation",1},{"event",receipt},{"title",context}});
+    proof.event("summary-to-first",{{"navigation",1},{"event",receipt},{"title",context},{"elapsed-ns",firstNs}});
     auto* timeline=field<QTableView>(*events,"eventTimelineTable");
+    const auto hex=[](int n){return QString("0x%1").arg(n,4,16,QChar('0'));};
+    const int selectedRow=timeline->currentIndex().row();
+    F4_CHECK(selectedRow>=0&&timeline->model()->index(selectedRow,7).data().toString().contains(hex(expected))&&
+        timeline->model()->index(selectedRow,8).data().toString().contains(hex(expected+1)));
     // The physical input observation immediately preceding this comparison
     // has a different field but is attached to this same exact transaction.
     auto select=[&](int seq,const QString& pin) {
