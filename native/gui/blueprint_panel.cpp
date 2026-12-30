@@ -152,7 +152,7 @@ void BlueprintPanel::start(const QString& op){
         previewVerified=false;toolVerified=false;
         if(!protectedProject.isEmpty()){
             const auto active=QFileInfo(protectedProject).canonicalFilePath();
-            const auto parent=QFileInfo(dir).canonicalPath();
+            const auto parent=QFileInfo(QFileInfo(dir).absolutePath()).canonicalFilePath();
             if(active.isEmpty()||parent.isEmpty()||parent==active||parent.startsWith(active+"/")){
                 phase="error";status->setText("请在当前工程以外选择已有的父目录，示例不会写入当前工程。");
                 sync();return;

@@ -98,7 +98,12 @@ int main(int argc,char** argv){
         CHECK(committed);
     };
     auto click=[&](const char* name){mouse(panel->findChild<QPushButton*>(name));};
-    auto wait=[&](const char* state){CHECK(QTest::qWaitFor([&]{return panel->property("blueprintState").toString()==state;},100000));};
+    auto wait=[&](const char* state){
+        const auto got=[&]{return panel->property("blueprintState").toString();};
+        CHECK(QTest::qWaitFor([&]{return got()==state||got()!="working";},100000));
+        if(got()!=state)qCritical()<<"U05 state"<<got()<<"expected"<<state<<panel->findChild<QLabel*>("blueprintStatus")->text();
+        CHECK(got()==state);
+    };
     const QStringList ids={"alu-pipeline","rv-fifo","csr-datapath","round-robin-arbiter","external-sram"};
     CHECK(choice->count()==ids.size()&&variant->count()==2);
     const auto shot=qEnvironmentVariable("SVUT_BLUEPRINT_UI_SHOT");
