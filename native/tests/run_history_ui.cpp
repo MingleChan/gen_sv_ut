@@ -49,7 +49,21 @@ RunHistoryEntry record(int n,const QString& at,bool large=false,bool failed=fals
     return e;
 }
 bool click(QWidget* control) {
-    return ux02_routes::mouse(control);
+    if (!control || !control->isVisible() || !control->isEnabled()) return false;
+    if (!QTest::qWaitFor([&]{
+        for (auto* p=control->parentWidget();p;p=p->parentWidget()) {
+            if (auto* sc=qobject_cast<QScrollArea*>(p)) {
+                const auto center=control->mapTo(sc->widget(),control->rect().center());
+                sc->ensureVisible(center.x(),center.y(),5,control->height()/2+3);
+            }
+        }
+        return ux02_routes::hit(control,control->rect().center());
+    },2500)){
+        qWarning()<<"history action not reachable"<<control->objectName()<<control->visibleRegion()<<control->rect();
+        return false;
+    }
+    QTest::mouseClick(control,Qt::LeftButton,Qt::NoModifier,control->rect().center());
+    return true;
 }
 bool pick(QTreeWidget* tree,int row) {
     return tree&&history_ui::pick(tree,tree->topLevelItem(row));
