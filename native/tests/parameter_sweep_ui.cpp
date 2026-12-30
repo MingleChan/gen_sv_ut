@@ -14,6 +14,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QProcess>
+#include <QPointer>
 #include <QPushButton>
 #include <QScreen>
 #include <QScrollArea>
@@ -59,7 +60,7 @@ int main(int argc,char** argv){
     auto* action=window.findChild<QAction*>("parameterSweepAction");CHECK(action&&action->isEnabled());
     auto openPanel=[&](){
     CHECK(ux02_routes::action(window,svut::desktop::Regression,"parameterSweepAction",3));
-    CHECK(QTest::qWaitFor([&]{auto* p=window.findChild<QWidget*>("parameterSweepPanel");return p&&p->isVisible();},5000));
+    CHECK(QTest::qWaitFor([&]{auto* p=window.findChild<QWidget*>("parameterSweepPanel");return p&&p->isVisible()&&p->window()->isActiveWindow()&&!QApplication::activePopupWidget();},5000));
     auto* p=static_cast<svut::desktop::ParameterSweepPanel*>(window.findChild<QWidget*>("parameterSweepPanel"));CHECK(p);return p;
     };
     auto* panel=openPanel();
@@ -110,6 +111,7 @@ int main(int argc,char** argv){
         if(!editing){qCritical()<<"E07 real cell editor unavailable"<<QApplication::focusWidget()<<cell->text();
             panel->window()->grab().save(tmp.filePath("e07-cell-editor.png"));}
         CHECK(editing);
+        qInfo()<<"E07 actual visible editor"<<editor->metaObject()->className()<<"row"<<row<<"column"<<col;
         QTest::keyClick(editor,Qt::Key_A,Qt::ControlModifier);QApplication::clipboard()->setText(text);QTest::keyClick(editor,Qt::Key_V,Qt::ControlModifier);
         CHECK(editor->text()==text);QTest::keyClick(editor,Qt::Key_Return);
         const bool committed=QTest::qWaitFor([&]{return cell->text()==text;},3000);
@@ -142,5 +144,26 @@ int main(int argc,char** argv){
     CHECK(matrix->item(0,1)->text().contains("有限验证通过")&&matrix->item(1,2)->text().contains("有限验证通过")&&matrix->item(1,3)->text().contains("已过滤"));
     CHECK(QFileInfo::exists(taskPath(1).replace("0000001","0000002")+"/result.json"));
     if(!shot.isEmpty())CHECK(panel->window()->grab().save(shot));
+    // A refresh owns a live status CLI even when no matrix is running.
+    // Request a real close before returning to the process event loop.
+    click("sweepRefresh");
+    QPointer<QProcess> activeQuery;
+    for(auto* child:panel->findChildren<QProcess*>())
+        if(child->state()!=QProcess::NotRunning && child->arguments()==QStringList{"parameter-sweep","status",session})
+            activeQuery=child;
+    CHECK(activeQuery);
+    // The QProcess dtor itself can emit NotRunning, too late for any slots
+    // that still use sibling widgets. Observe shutdown before controls die.
+    QPointer<QLabel> status=panel->findChild<QLabel*>("sweepStatus");
+    CHECK(status);
+    bool reaped=false;
+    QObject::connect(activeQuery,&QProcess::stateChanged,&window,[&](QProcess::ProcessState state){
+        if(state==QProcess::NotRunning)reaped=!status.isNull();
+    });
+    QPointer<QWidget> dialog=panel->window();
+    qInfo()<<"E07 closing with active status"<<activeQuery->arguments()<<activeQuery->state();
+    QTest::keyClick(dialog,Qt::Key_Escape);
+    QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+    CHECK(!dialog && !activeQuery && reaped);
     qInfo()<<"E07 actual mounted UI group edit, filtered case, preview, physical cancel/resume and 2D limited result";
 }
