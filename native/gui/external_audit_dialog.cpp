@@ -17,6 +17,7 @@
 #include <QTabWidget>
 #include <QTemporaryFile>
 #include <QtConcurrentRun>
+#include <stdexcept>
 
 namespace svut::desktop {
 namespace {
@@ -39,6 +40,10 @@ Display inspect(const QString& log, const QString& sidecar, std::stop_token toke
                  result["qualification"].toString(), flag("formal_pass"), flag("smoke_pass"));
         QStringList rows{"原因  " + result["reason"].toString()};
         for (const auto& entry : result["failure_sources"].toArray()) {
+            if (rows.size() > 40) {
+                rows << "其余异常见导出的 JSON。";
+                break;
+            }
             const auto cause = entry.toObject();
             rows << QStringLiteral("来源  %1 / %2  行 %3  次数 %4")
                 .arg(cause["source"].toString(), cause["kind"].toString())
@@ -57,25 +62,31 @@ Display inspect(const QString& log, const QString& sidecar, std::stop_token toke
         rows << (report->provenance.empty() ? "旁证  未发现相邻的 .provenance.json"
                  : (sidecar.isEmpty() ? "自动旁证  " : "手选旁证  ") + QString::fromStdString(report->provenance));
         rows << "日志 SHA-256  " + QString::fromStdString(report->digest);
+        int remaining = 200;
         for (const auto* section : {"fields", "obligations"}) {
             for (const auto& entry : root[section].toArray()) {
+                if (--remaining < 0) break;
                 const auto field = entry.toObject();
-                const auto number = [&](const char* key) { return field[key].toVariant().toString(); };
+                const auto number = [&](const char* key) {
+                    // Qt JSON cannot represent an unsigned count above INT64_MAX exactly.
+                    const auto value = field[key].toInteger(-1);
+                    return value < 0 ? QStringLiteral("超出预览精度，见 JSON") : QString::number(value);
+                };
                 const auto beat = field.contains("beat") ? "  拍 " + number("beat") + "  掩码 " + field["mask"].toString() : QString{};
                 rows << QStringLiteral("%1.%2%3  应检 %4  已检 %5  漏检 %6  未知 %7  差异 %8")
                     .arg(field["channel"].toString(), field["field"].toString(), beat, number("required"),
                          number("checked"), number("missed"), number("unknown"), number("diff"));
-                if (rows.size() >= 200) {
-                    rows << "预览已省略后续记录，请导出 JSON 查看全部字段。";
-                    break;
-                }
+                if (field.contains("beat"))
+                    rows.last() += "  未触达 " + number("unreached") + "  豁免 " + number("waived");
             }
         }
+        if (remaining < 0) rows << "预览已省略后续记录，请导出 JSON 查看全部字段。";
         view.details = rows.join('\n');
         view.preview = QString::fromStdString(report->preview);
         view.report = std::move(report);
     } catch (const std::exception& e) {
-        view.error = "读取失败，请检查本地日志和权限后重试。 " + QString::fromUtf8(e.what());
+        view.error = "读取失败，请检查本地日志和权限后重试。";
+        view.details = QString::fromUtf8(e.what());
     }
     return view;
 }
@@ -109,7 +120,8 @@ ExternalAuditDialog::ExternalAuditDialog(QWidget* parent) : QDialog(parent) {
         grid->addWidget(input, row, 0);
         grid->addWidget(browse, row, 1);
         connect(browse, &QPushButton::clicked, this, [this, input, title, filter] {
-            const auto file = QFileDialog::getOpenFileName(this, "选择" + title, input->text(), filter);
+            const auto file = QFileDialog::getOpenFileName(this, "选择" + title, input->text(), filter, nullptr,
+                                                          QFileDialog::DontResolveSymlinks);
             if (!file.isEmpty()) input->setText(file);
         });
         connect(input, &QLineEdit::textChanged, this, &ExternalAuditDialog::reset);
@@ -177,6 +189,7 @@ void ExternalAuditDialog::reset() {
     details->clear();
     preview->clear();
     message->clear();
+    message->setToolTip({});
     const bool ready = !logPath->text().trimmed().isEmpty();
     auditButton->setEnabled(ready);
     status->setText(ready ? "点击“开始审计”读取所选文件。" : "请选择日志或输入本地路径。");
@@ -197,6 +210,7 @@ void ExternalAuditDialog::start() {
         auditButton->setEnabled(true);
         if (!view.report) {
             status->setText(view.error);
+            details->setPlainText(view.details);
             return;
         }
         report = view.report;
@@ -211,6 +225,7 @@ void ExternalAuditDialog::start() {
 }
 
 void ExternalAuditDialog::save() {
+    message->setToolTip({});
     const auto snapshot = report;
     if (!snapshot) return;
     const bool xml = format->currentIndex() == 1;
@@ -226,7 +241,18 @@ void ExternalAuditDialog::save() {
         message->setText("已取消覆盖，目标文件保持不变。");
         return;
     }
-    QTemporaryFile output(file + ".XXXXXX");
+    // A removed input and an absent adjacent sidecar are reserved too.
+    // Saving JSON there would alter a subsequent audit of this same log.
+    const auto reserved = [&](const QString& path) {
+        const QFileInfo source(path);
+        return source.fileName() == info.fileName() && source.absoluteDir() == info.absoluteDir();
+    };
+    if (reserved(logPath->text()) || reserved(logPath->text() + ".provenance.json") ||
+        (!provenancePath->text().isEmpty() && reserved(provenancePath->text()))) {
+        message->setText("日志与旁证路径不能用作报告，请另选文件名。");
+        return;
+    }
+    QTemporaryFile output(info.absoluteDir().filePath(".svut-audit-XXXXXX"));
     const auto size = static_cast<qint64>(bytes.size());
     if (!output.open() || output.write(bytes.data(), size) != size || !output.flush() || !output.rename(file)) {
         message->setText("导出失败，请选择可写目录和新文件名。");
