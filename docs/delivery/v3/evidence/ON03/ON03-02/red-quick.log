@@ -1,0 +1,2 @@
+E04 physical virtual screen QRect(0,0 800x800)
+106 formal&&!formal->isVisible()&&!formal->isEnabled()

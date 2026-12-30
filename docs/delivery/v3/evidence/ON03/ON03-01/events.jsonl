@@ -1,0 +1,15 @@
+{"id": "F3-strict-mixed-default", "not-site-proof": true, "phase": "controlled-actual-ui-screenshot"}
+{"default-left-width": 432, "default-readable": true, "extra-error": false, "final-left-width": 432, "full-status-cell-readable": true, "phase": "actual-status-cell-geometry", "policy": "strict", "user-dragged": false}
+{"id": "F3-strict-mixed-all", "not-site-proof": true, "phase": "controlled-actual-ui-screenshot"}
+{"id": "F3-strict-mixed-filtered", "not-site-proof": true, "phase": "controlled-actual-ui-screenshot"}
+{"actual-process": false, "displayed": "严格判定（冒烟不计成功）  ·  正式通过 1 · 冒烟通过 1 · 未检查 0 · 失败 0 · 错误 0 · 超时 0", "error-row-visible": false, "extra-error": false, "formal-row-hidden-on-only-unpassed": true, "phase": "actual-controlled-mixed-presentation", "policy": "strict", "pure-aggregate-accept": false, "site-authority": false, "smoke-row-hidden-on-only-unpassed": false, "trusted-regression-accepted": false}
+{"id": "F3-allow-smoke-mixed-default", "not-site-proof": true, "phase": "controlled-actual-ui-screenshot"}
+{"default-left-width": 432, "default-readable": true, "extra-error": false, "final-left-width": 432, "full-status-cell-readable": true, "phase": "actual-status-cell-geometry", "policy": "allow-smoke", "user-dragged": false}
+{"id": "F3-allow-smoke-mixed-all", "not-site-proof": true, "phase": "controlled-actual-ui-screenshot"}
+{"id": "F3-allow-smoke-mixed-filtered", "not-site-proof": true, "phase": "controlled-actual-ui-screenshot"}
+{"actual-process": false, "displayed": "本次允许冒烟（不授予正式通过）  ·  正式通过 1 · 冒烟通过 1 · 未检查 0 · 失败 0 · 错误 0 · 超时 0", "error-row-visible": false, "extra-error": false, "formal-row-hidden-on-only-unpassed": true, "phase": "actual-controlled-mixed-presentation", "policy": "allow-smoke", "pure-aggregate-accept": true, "site-authority": false, "smoke-row-hidden-on-only-unpassed": true, "trusted-regression-accepted": false}
+{"id": "F3-allow-smoke-plus-error-default", "not-site-proof": true, "phase": "controlled-actual-ui-screenshot"}
+{"default-left-width": 432, "default-readable": true, "extra-error": true, "final-left-width": 432, "full-status-cell-readable": true, "phase": "actual-status-cell-geometry", "policy": "allow-smoke", "user-dragged": false}
+{"id": "F3-allow-smoke-plus-error-all", "not-site-proof": true, "phase": "controlled-actual-ui-screenshot"}
+{"id": "F3-allow-smoke-plus-error-filtered", "not-site-proof": true, "phase": "controlled-actual-ui-screenshot"}
+{"actual-process": false, "displayed": "本次允许冒烟（不授予正式通过）  ·  正式通过 1 · 冒烟通过 1 · 未检查 0 · 失败 0 · 错误 1 · 超时 0", "error-row-visible": true, "extra-error": true, "formal-row-hidden-on-only-unpassed": true, "phase": "actual-controlled-mixed-presentation", "policy": "allow-smoke", "pure-aggregate-accept": false, "site-authority": false, "smoke-row-hidden-on-only-unpassed": true, "trusted-regression-accepted": false}

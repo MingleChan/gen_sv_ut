@@ -1,0 +1,15 @@
+{
+  "accepted": true,
+  "counts": {
+    "ERROR": 0,
+    "FAIL": 0,
+    "PASS": 0,
+    "SMOKE_PASS": 1,
+    "TIMEOUT": 0,
+    "TOTAL": 1,
+    "UNCHECKED": 0
+  },
+  "policy": "allow-smoke",
+  "run_id": "9d374a95-4c11-40f3-9c1b-c12b60660477",
+  "schema": "svut.regression.policy.v1"
+}

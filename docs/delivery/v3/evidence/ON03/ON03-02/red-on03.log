@@ -1,0 +1,9 @@
+{"actual-status":"SMOKE_PASS","phase":"real-input-physical","qualification":"LIMITED","seed":"0009","sha256":"312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"actual-status":"FAIL","phase":"real-input-physical","qualification":"LIMITED","seed":"0010","sha256":"157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"expected-class":"UNCHECKED","not-physical":true,"phase":"controlled-input-negative","seed":"0011","sha256":"46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"expected-class":"ERROR","not-physical":true,"phase":"controlled-input-negative","seed":"0012","sha256":"13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"expected-class":"TIMEOUT","not-physical":true,"phase":"controlled-input-negative","seed":"0013","sha256":"45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"expected-class":"UNCHECKED","not-physical":true,"phase":"controlled-input-negative","seed":"0014","sha256":"b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+ON03 independent line 278: summary->isVisible()&&summary->text().contains("本次策略：允许冒烟（非正式）")

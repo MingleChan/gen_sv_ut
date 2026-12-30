@@ -1,0 +1,10 @@
+1/7 Test #142: backend_quick_ui ..................   Passed    2.20 sec
+2/7 Test  #62: regress_policy ....................   Passed    1.62 sec
+3/7 Test #128: regress_policy_mixed_ui ...........   Passed    0.80 sec
+4/7 Test #127: regress_policy_ledger .............   Passed    0.01 sec
+5/7 Test  #63: regress_bound_smoke ...............   Passed    1.34 sec
+64: private Linux user/mount namespace unavailable: unshare: cannot open /proc/self/uid_map: Read-only file system
+6/7 Test  #64: regress_policy_mapped_authority ...***Skipped   0.03 sec
+7/7 Test #141: on03_gui_policy_contract ..........   Passed   29.77 sec
+100% tests passed, 0 tests failed out of 7
+	 64 - regress_policy_mapped_authority (Skipped)

@@ -1,0 +1,192 @@
+{"id": "physical-0009.log", "phase": "actual-raw-sha256", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "physical-0009.json", "phase": "actual-raw-sha256", "sha256": "ea0810b06aa451af7afa18e55d108719f09cf61330b4451f873c5d587373f1c1"}
+{"actual-status": "SMOKE_PASS", "phase": "real-input-physical", "qualification": "LIMITED", "seed": "0009", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "physical-0010.log", "phase": "actual-raw-sha256", "sha256": "157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id": "physical-0010.json", "phase": "actual-raw-sha256", "sha256": "5bcaf6a70209d3a06639786ac4d0c0af054a8fd00e610c0248955bccef35534f"}
+{"actual-status": "FAIL", "phase": "real-input-physical", "qualification": "LIMITED", "seed": "0010", "sha256": "157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id": "controlled-0011.log", "phase": "actual-raw-sha256", "sha256": "46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"expected-class": "UNCHECKED", "not-physical": true, "phase": "controlled-input-negative", "seed": "0011", "sha256": "46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"id": "controlled-0012.log", "phase": "actual-raw-sha256", "sha256": "13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"expected-class": "ERROR", "not-physical": true, "phase": "controlled-input-negative", "seed": "0012", "sha256": "13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"id": "controlled-0013.log", "phase": "actual-raw-sha256", "sha256": "45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"expected-class": "TIMEOUT", "not-physical": true, "phase": "controlled-input-negative", "seed": "0013", "sha256": "45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"id": "controlled-0014.log", "phase": "actual-raw-sha256", "sha256": "b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+{"expected-class": "UNCHECKED", "not-physical": true, "phase": "controlled-input-negative", "seed": "0014", "sha256": "b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+{"menu": true, "mode-reset": true, "palette": true, "phase": "actual-regression-navigation", "quick-reset": true}
+{"compile-hidden": true, "phase": "actual-policy-task-visibility", "single-hidden": true, "zero-launch": true}
+{"id": "ON03-policy-default-strict-poisoned-env", "phase": "actual-screenshot"}
+{"active": "目标 regress  ·  本次策略：严格  ·  开始 03:05:51  ·  耗时 0.0 s  ·  准备启动", "id": "default-strict-poisoned-env", "next-strict": true, "phase": "actual-frozen-active-policy", "selector-hidden": true}
+{"effective": "SMOKE_PASS", "formal": false, "id": "default-strict-poisoned-env", "original": "SMOKE_PASS", "phase": "actual-history-raw-revalidated", "seed": "0009"}
+{"aggregate-accepted": false, "buckets": {"ERROR": 0, "FAIL": 0, "PASS": 0, "SMOKE_PASS": 1, "TIMEOUT": 0, "UNCHECKED": 0}, "exact-child-launches": 1, "exit": 2, "formal": false, "id": "default-strict-poisoned-env", "next-strict": true, "one-history-record": true, "phase": "actual-gui-regression", "policy": "strict", "run": "445d0cc0-2cc3-4d64-97fb-d5dbf238dd75", "status": "执行失败    返回码 2", "transactions": "137"}
+{"id": "ON03-result-default-strict-poisoned-env", "phase": "actual-screenshot"}
+{"id": "default-strict-poisoned-env-summary.log", "phase": "actual-raw-sha256", "sha256": "1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id": "default-strict-poisoned-env-0009-raw.log", "phase": "actual-raw-sha256", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "default-strict-poisoned-env-0009-proof.json", "phase": "actual-raw-sha256", "sha256": "3d1085e4c040173daf76e966f1c9ecbf55325f02add0d1389756ea7a636c1747"}
+{"id": "default-strict-poisoned-env-policy.json", "phase": "actual-raw-sha256", "sha256": "c48a5b8dac7b870bcdcd7b20100ef36ee28e5dbc76d7250d406c7aecb97544f8"}
+{"id": "default-strict-poisoned-env-gui-export-summary.log", "phase": "actual-raw-sha256", "sha256": "1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id": "default-strict-poisoned-env-gui-export-0009-raw.log", "phase": "actual-raw-sha256", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "default-strict-poisoned-env-gui-export-0009-proof.json", "phase": "actual-raw-sha256", "sha256": "3d1085e4c040173daf76e966f1c9ecbf55325f02add0d1389756ea7a636c1747"}
+{"id": "default-strict-poisoned-env-gui-export-report.html", "phase": "actual-raw-sha256", "sha256": "216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+{"actual-label": "tc_sanity  ·  原始种子 0009  ·  输入已核对 · 历史原判：冒烟通过（非正式） · 当前核验：SMOKE_PASS · 资格 LIMITED", "current": "SMOKE_PASS", "original": "冒烟通过（非正式）", "phase": "actual-ui-history-selected", "run": "445d0cc0-2cc3-4d64-97fb-d5dbf238dd75", "seed": "0009"}
+{"id": "ON03-history-445d0cc0", "phase": "actual-screenshot"}
+{"id": "cli-strict.stdout", "phase": "actual-raw-sha256", "sha256": "d2f681c657e92a12f56e447b84496bdda470969074f9cd89579e2f255c2cd29e"}
+{"id": "cli-strict-summary.log", "phase": "actual-raw-sha256", "sha256": "1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id": "cli-strict-0009-raw.log", "phase": "actual-raw-sha256", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "cli-strict-0009-proof.json", "phase": "actual-raw-sha256", "sha256": "12d88965db943491c33376f1062b61f8bb0d22fbd642a45554a67fbede1b84a5"}
+{"id": "cli-strict-report.html", "phase": "actual-raw-sha256", "sha256": "216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+{"id": "cli-strict-policy.json", "phase": "actual-raw-sha256", "sha256": "a622ea88e8dc0b6c1c121d1b44c42e4d84eeaf34e679b6d95dcb644d2ad7f62e"}
+{"buckets": {"ERROR": 0, "FAIL": 0, "PASS": 0, "SMOKE_PASS": 1, "TIMEOUT": 0, "UNCHECKED": 0}, "exit": 1, "formal": false, "id": "strict", "phase": "actual-cli-parity", "policy": "strict", "run": "845b5c9d-51b9-49ff-8f57-5a83c5c65347", "same-seeds": true}
+{"id": "ON03-policy-explicit-allow-smoke-once", "phase": "actual-screenshot"}
+{"active": "目标 regress  ·  本次策略：允许冒烟（非正式）  ·  开始 03:05:55  ·  耗时 0.0 s  ·  准备启动", "id": "explicit-allow-smoke-once", "next-strict": true, "phase": "actual-frozen-active-policy", "selector-hidden": true}
+{"effective": "SMOKE_PASS", "formal": false, "id": "explicit-allow-smoke-once", "original": "SMOKE_PASS", "phase": "actual-history-raw-revalidated", "seed": "0009"}
+{"aggregate-accepted": true, "buckets": {"ERROR": 0, "FAIL": 0, "PASS": 0, "SMOKE_PASS": 1, "TIMEOUT": 0, "UNCHECKED": 0}, "exact-child-launches": 1, "exit": 0, "formal": false, "id": "explicit-allow-smoke-once", "next-strict": true, "one-history-record": true, "phase": "actual-gui-regression", "policy": "allow-smoke", "run": "6a8089d7-066a-4be8-b675-5157f02d9da4", "status": "执行完成    本次允许冒烟策略满足（非正式签核）", "transactions": "137"}
+{"id": "ON03-result-explicit-allow-smoke-once", "phase": "actual-screenshot"}
+{"id": "explicit-allow-smoke-once-summary.log", "phase": "actual-raw-sha256", "sha256": "3b768f7495c5c5a2290c0294edeff6715543c82fdfc145e60c719dd2b0f8e695"}
+{"id": "explicit-allow-smoke-once-0009-raw.log", "phase": "actual-raw-sha256", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "explicit-allow-smoke-once-0009-proof.json", "phase": "actual-raw-sha256", "sha256": "57ef4ee0c731d8a8fbd6f9f36f113a605785938f7abddd237f33210e1b10df3e"}
+{"id": "explicit-allow-smoke-once-policy.json", "phase": "actual-raw-sha256", "sha256": "ea42b799bc96c11a14401312d41a289b3a25d108267d635e3e42eb158c6cf005"}
+{"id": "explicit-allow-smoke-once-gui-export-summary.log", "phase": "actual-raw-sha256", "sha256": "3b768f7495c5c5a2290c0294edeff6715543c82fdfc145e60c719dd2b0f8e695"}
+{"id": "explicit-allow-smoke-once-gui-export-0009-raw.log", "phase": "actual-raw-sha256", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "explicit-allow-smoke-once-gui-export-0009-proof.json", "phase": "actual-raw-sha256", "sha256": "57ef4ee0c731d8a8fbd6f9f36f113a605785938f7abddd237f33210e1b10df3e"}
+{"id": "explicit-allow-smoke-once-gui-export-report.html", "phase": "actual-raw-sha256", "sha256": "216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+{"actual-label": "tc_sanity  ·  原始种子 0009  ·  输入已核对 · 历史原判：冒烟通过（非正式） · 当前核验：SMOKE_PASS · 资格 LIMITED", "current": "SMOKE_PASS", "original": "冒烟通过（非正式）", "phase": "actual-ui-history-selected", "run": "6a8089d7-066a-4be8-b675-5157f02d9da4", "seed": "0009"}
+{"id": "ON03-history-6a8089d7", "phase": "actual-screenshot"}
+{"id": "ON03-smoke-history-tampered", "phase": "actual-screenshot"}
+{"id": "ON03-smoke-history-exact-restored", "phase": "actual-screenshot"}
+{"old-current-proof-revoked": true, "original-record-preserved": true, "phase": "actual-smoke-history-tamper-restore", "run": "6a8089d7-066a-4be8-b675-5157f02d9da4", "same-raw-restored": true, "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2", "zero-launch": true}
+{"id": "cli-allow.stdout", "phase": "actual-raw-sha256", "sha256": "33a0c3638c95b8a437af3e9bb5cb007ded702088ada84863886def01aab3f1f8"}
+{"id": "cli-allow-summary.log", "phase": "actual-raw-sha256", "sha256": "3b768f7495c5c5a2290c0294edeff6715543c82fdfc145e60c719dd2b0f8e695"}
+{"id": "cli-allow-0009-raw.log", "phase": "actual-raw-sha256", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "cli-allow-0009-proof.json", "phase": "actual-raw-sha256", "sha256": "20902fc47dd84eb0a8f0c2d58248ddc8d079169216bd436a77b7c74410bff2bb"}
+{"id": "cli-allow-report.html", "phase": "actual-raw-sha256", "sha256": "216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+{"id": "cli-allow-policy.json", "phase": "actual-raw-sha256", "sha256": "befd302d51db338a6987420efad4f51282183e5f677481ff18fb75f0ba34c0e1"}
+{"buckets": {"ERROR": 0, "FAIL": 0, "PASS": 0, "SMOKE_PASS": 1, "TIMEOUT": 0, "UNCHECKED": 0}, "exit": 0, "formal": false, "id": "allow", "phase": "actual-cli-parity", "policy": "allow-smoke", "run": "9d374a95-4c11-40f3-9c1b-c12b60660477", "same-seeds": true}
+{"id": "ON03-policy-next-default-strict", "phase": "actual-screenshot"}
+{"active": "目标 regress  ·  本次策略：严格  ·  开始 03:05:59  ·  耗时 0.0 s  ·  准备启动", "id": "next-default-strict", "next-strict": true, "phase": "actual-frozen-active-policy", "selector-hidden": true}
+{"effective": "SMOKE_PASS", "formal": false, "id": "next-default-strict", "original": "SMOKE_PASS", "phase": "actual-history-raw-revalidated", "seed": "0009"}
+{"aggregate-accepted": false, "buckets": {"ERROR": 0, "FAIL": 0, "PASS": 0, "SMOKE_PASS": 1, "TIMEOUT": 0, "UNCHECKED": 0}, "exact-child-launches": 1, "exit": 2, "formal": false, "id": "next-default-strict", "next-strict": true, "one-history-record": true, "phase": "actual-gui-regression", "policy": "strict", "run": "b874e12b-3a6e-4ecb-97ea-03151b625225", "status": "执行失败    返回码 2", "transactions": "137"}
+{"id": "ON03-result-next-default-strict", "phase": "actual-screenshot"}
+{"id": "next-default-strict-summary.log", "phase": "actual-raw-sha256", "sha256": "1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id": "next-default-strict-0009-raw.log", "phase": "actual-raw-sha256", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "next-default-strict-0009-proof.json", "phase": "actual-raw-sha256", "sha256": "b9ac2e29cb1df74e1149ea7aedef2afd33a34584906394a20f5c9ccf986fb278"}
+{"id": "next-default-strict-policy.json", "phase": "actual-raw-sha256", "sha256": "d6414216ed6b450fa857a53560fa6d1b59a507702f473843cd748ec0aac429e3"}
+{"id": "next-default-strict-gui-export-summary.log", "phase": "actual-raw-sha256", "sha256": "1816fd962e098a6afa91a83494f08d3a0b41cda4840e42c340d916a2f5ebdaf5"}
+{"id": "next-default-strict-gui-export-0009-raw.log", "phase": "actual-raw-sha256", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "next-default-strict-gui-export-0009-proof.json", "phase": "actual-raw-sha256", "sha256": "b9ac2e29cb1df74e1149ea7aedef2afd33a34584906394a20f5c9ccf986fb278"}
+{"id": "next-default-strict-gui-export-report.html", "phase": "actual-raw-sha256", "sha256": "216f3c6d879ad7ff9b63818f72f27f58294410b5cc1c145d498c43b0507c85a6"}
+{"actual-label": "tc_sanity  ·  原始种子 0009  ·  输入已核对 · 历史原判：冒烟通过（非正式） · 当前核验：SMOKE_PASS · 资格 LIMITED", "current": "SMOKE_PASS", "original": "冒烟通过（非正式）", "phase": "actual-ui-history-selected", "run": "b874e12b-3a6e-4ecb-97ea-03151b625225", "seed": "0009"}
+{"id": "ON03-history-b874e12b", "phase": "actual-screenshot"}
+{"id": "ON03-policy-negative-strict", "phase": "actual-screenshot"}
+{"active": "目标 regress  ·  本次策略：严格  ·  开始 03:06:01  ·  耗时 0.0 s  ·  准备启动", "id": "negative-strict", "next-strict": true, "phase": "actual-frozen-active-policy", "selector-hidden": true}
+{"effective": "SMOKE_PASS", "formal": false, "id": "negative-strict", "original": "SMOKE_PASS", "phase": "actual-history-raw-revalidated", "seed": "0009"}
+{"effective": "FAIL", "formal": false, "id": "negative-strict", "original": "FAIL", "phase": "actual-history-raw-revalidated", "seed": "0010"}
+{"effective": "UNCHECKED", "formal": false, "id": "negative-strict", "original": "UNCHECKED", "phase": "actual-history-raw-revalidated", "seed": "0011"}
+{"effective": "ERROR", "formal": false, "id": "negative-strict", "original": "ERROR", "phase": "actual-history-raw-revalidated", "seed": "0012"}
+{"effective": "TIMEOUT", "formal": false, "id": "negative-strict", "original": "TIMEOUT", "phase": "actual-history-raw-revalidated", "seed": "0013"}
+{"effective": "UNCHECKED", "formal": false, "id": "negative-strict", "original": "UNCHECKED", "phase": "actual-history-raw-revalidated", "seed": "0014"}
+{"aggregate-accepted": false, "buckets": {"ERROR": 1, "FAIL": 1, "PASS": 0, "SMOKE_PASS": 1, "TIMEOUT": 1, "UNCHECKED": 2}, "exact-child-launches": 6, "exit": 2, "formal": false, "id": "negative-strict", "next-strict": true, "one-history-record": true, "phase": "actual-gui-regression", "policy": "strict", "run": "e898e227-f6aa-4af1-8337-9f4e14d123a1", "status": "执行失败    返回码 2", "transactions": "137"}
+{"id": "ON03-result-negative-strict", "phase": "actual-screenshot"}
+{"id": "negative-strict-summary.log", "phase": "actual-raw-sha256", "sha256": "1c08f9c3dfaec1d009b0d8b007a58ddd4129107307db3b3a7d553ab53b072ccc"}
+{"id": "negative-strict-0009-raw.log", "phase": "actual-raw-sha256", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "negative-strict-0009-proof.json", "phase": "actual-raw-sha256", "sha256": "649eeb0cc906e97cfbdfda5f8be793c15e2f785eaa637191d53097ab076bc7ea"}
+{"id": "negative-strict-0010-raw.log", "phase": "actual-raw-sha256", "sha256": "157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id": "negative-strict-0010-proof.json", "phase": "actual-raw-sha256", "sha256": "c838aeb8a911591fdfb2f017080502875931010536dc5cf83da8e893df6cbfe1"}
+{"id": "negative-strict-0011-raw.log", "phase": "actual-raw-sha256", "sha256": "46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"id": "negative-strict-0011-proof.json", "phase": "actual-raw-sha256", "sha256": "c8d014a8c9ff45acdc4b58a3879998a0cd19e616c68c879d986b406cb0a0be54"}
+{"id": "negative-strict-0012-raw.log", "phase": "actual-raw-sha256", "sha256": "13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"id": "negative-strict-0012-proof.json", "phase": "actual-raw-sha256", "sha256": "01f169f9a7fcd195b0e5789f911096c814b70142af2e7b15dc467140cf62be75"}
+{"id": "negative-strict-0013-raw.log", "phase": "actual-raw-sha256", "sha256": "45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"id": "negative-strict-0013-proof.json", "phase": "actual-raw-sha256", "sha256": "03a5345748721010c89d96064c24c85e1520efe0ac6135384edb8d62abf879d0"}
+{"id": "negative-strict-0014-raw.log", "phase": "actual-raw-sha256", "sha256": "b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+{"id": "negative-strict-0014-proof.json", "phase": "actual-raw-sha256", "sha256": "83e8c3574935731500a4409f5882a12b62fad00a21be4a328e21d3b6f1e8e644"}
+{"id": "negative-strict-policy.json", "phase": "actual-raw-sha256", "sha256": "3ecf3f14bf5749501e9fd7b36fde2c1a948bd4658bbcbb200ad65dde02855748"}
+{"id": "negative-strict-gui-export-summary.log", "phase": "actual-raw-sha256", "sha256": "1c08f9c3dfaec1d009b0d8b007a58ddd4129107307db3b3a7d553ab53b072ccc"}
+{"id": "negative-strict-gui-export-0009-raw.log", "phase": "actual-raw-sha256", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "negative-strict-gui-export-0009-proof.json", "phase": "actual-raw-sha256", "sha256": "649eeb0cc906e97cfbdfda5f8be793c15e2f785eaa637191d53097ab076bc7ea"}
+{"id": "negative-strict-gui-export-0010-raw.log", "phase": "actual-raw-sha256", "sha256": "157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id": "negative-strict-gui-export-0010-proof.json", "phase": "actual-raw-sha256", "sha256": "c838aeb8a911591fdfb2f017080502875931010536dc5cf83da8e893df6cbfe1"}
+{"id": "negative-strict-gui-export-0011-raw.log", "phase": "actual-raw-sha256", "sha256": "46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"id": "negative-strict-gui-export-0011-proof.json", "phase": "actual-raw-sha256", "sha256": "c8d014a8c9ff45acdc4b58a3879998a0cd19e616c68c879d986b406cb0a0be54"}
+{"id": "negative-strict-gui-export-0012-raw.log", "phase": "actual-raw-sha256", "sha256": "13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"id": "negative-strict-gui-export-0012-proof.json", "phase": "actual-raw-sha256", "sha256": "01f169f9a7fcd195b0e5789f911096c814b70142af2e7b15dc467140cf62be75"}
+{"id": "negative-strict-gui-export-0013-raw.log", "phase": "actual-raw-sha256", "sha256": "45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"id": "negative-strict-gui-export-0013-proof.json", "phase": "actual-raw-sha256", "sha256": "03a5345748721010c89d96064c24c85e1520efe0ac6135384edb8d62abf879d0"}
+{"id": "negative-strict-gui-export-0014-raw.log", "phase": "actual-raw-sha256", "sha256": "b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+{"id": "negative-strict-gui-export-0014-proof.json", "phase": "actual-raw-sha256", "sha256": "83e8c3574935731500a4409f5882a12b62fad00a21be4a328e21d3b6f1e8e644"}
+{"id": "negative-strict-gui-export-report.html", "phase": "actual-raw-sha256", "sha256": "acb7671ba376f879e32eeb46ad42672e0fc92f12f9c6216569a9d7c2efd4a4f4"}
+{"actual-label": "tc_sanity  ·  原始种子 0009  ·  输入已核对 · 历史原判：冒烟通过（非正式） · 当前核验：SMOKE_PASS · 资格 LIMITED", "current": "SMOKE_PASS", "original": "冒烟通过（非正式）", "phase": "actual-ui-history-selected", "run": "e898e227-f6aa-4af1-8337-9f4e14d123a1", "seed": "0009"}
+{"actual-label": "tc_sanity  ·  原始种子 0010  ·  输入已核对 · 历史原判：失败 · 当前核验：FAIL · 资格 LIMITED", "current": "FAIL", "original": "失败", "phase": "actual-ui-history-selected", "run": "e898e227-f6aa-4af1-8337-9f4e14d123a1", "seed": "0010"}
+{"actual-label": "tc_sanity  ·  原始种子 0011  ·  输入已核对 · 历史原判：未校验 · 当前核验：UNCHECKED · 资格 LIMITED", "current": "UNCHECKED", "original": "未校验", "phase": "actual-ui-history-selected", "run": "e898e227-f6aa-4af1-8337-9f4e14d123a1", "seed": "0011"}
+{"actual-label": "tc_sanity  ·  原始种子 0012  ·  输入已核对 · 历史原判：执行异常 · 当前核验：ERROR · 资格 LIMITED", "current": "ERROR", "original": "执行异常", "phase": "actual-ui-history-selected", "run": "e898e227-f6aa-4af1-8337-9f4e14d123a1", "seed": "0012"}
+{"actual-label": "tc_sanity  ·  原始种子 0013  ·  输入已核对 · 历史原判：超时 · 当前核验：TIMEOUT · 资格 LIMITED", "current": "TIMEOUT", "original": "超时", "phase": "actual-ui-history-selected", "run": "e898e227-f6aa-4af1-8337-9f4e14d123a1", "seed": "0013"}
+{"actual-label": "tc_sanity  ·  原始种子 0014  ·  输入已核对 · 历史原判：未校验 · 当前核验：UNCHECKED · 资格 LIMITED", "current": "UNCHECKED", "original": "未校验", "phase": "actual-ui-history-selected", "run": "e898e227-f6aa-4af1-8337-9f4e14d123a1", "seed": "0014"}
+{"id": "ON03-history-e898e227", "phase": "actual-screenshot"}
+{"id": "ON03-policy-negative-allow-still-rejected", "phase": "actual-screenshot"}
+{"active": "目标 regress  ·  本次策略：允许冒烟（非正式）  ·  开始 03:06:06  ·  耗时 0.0 s  ·  准备启动", "id": "negative-allow-still-rejected", "next-strict": true, "phase": "actual-frozen-active-policy", "selector-hidden": true}
+{"effective": "SMOKE_PASS", "formal": false, "id": "negative-allow-still-rejected", "original": "SMOKE_PASS", "phase": "actual-history-raw-revalidated", "seed": "0009"}
+{"effective": "FAIL", "formal": false, "id": "negative-allow-still-rejected", "original": "FAIL", "phase": "actual-history-raw-revalidated", "seed": "0010"}
+{"effective": "UNCHECKED", "formal": false, "id": "negative-allow-still-rejected", "original": "UNCHECKED", "phase": "actual-history-raw-revalidated", "seed": "0011"}
+{"effective": "ERROR", "formal": false, "id": "negative-allow-still-rejected", "original": "ERROR", "phase": "actual-history-raw-revalidated", "seed": "0012"}
+{"effective": "TIMEOUT", "formal": false, "id": "negative-allow-still-rejected", "original": "TIMEOUT", "phase": "actual-history-raw-revalidated", "seed": "0013"}
+{"effective": "UNCHECKED", "formal": false, "id": "negative-allow-still-rejected", "original": "UNCHECKED", "phase": "actual-history-raw-revalidated", "seed": "0014"}
+{"aggregate-accepted": false, "buckets": {"ERROR": 1, "FAIL": 1, "PASS": 0, "SMOKE_PASS": 1, "TIMEOUT": 1, "UNCHECKED": 2}, "exact-child-launches": 6, "exit": 2, "formal": false, "id": "negative-allow-still-rejected", "next-strict": true, "one-history-record": true, "phase": "actual-gui-regression", "policy": "allow-smoke", "run": "7875eefd-baad-4d5b-99d5-c4b55a5a09fd", "status": "执行失败    返回码 2", "transactions": "137"}
+{"id": "ON03-result-negative-allow-still-rejected", "phase": "actual-screenshot"}
+{"id": "negative-allow-still-rejected-summary.log", "phase": "actual-raw-sha256", "sha256": "6824f56e013ed3e8fda59086bbd30a3de156e82fa8e142817c323a2868591429"}
+{"id": "negative-allow-still-rejected-0009-raw.log", "phase": "actual-raw-sha256", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "negative-allow-still-rejected-0009-proof.json", "phase": "actual-raw-sha256", "sha256": "3fde36b5f1fc1335a0f5aec0e9fcd9064d45f00112b1c2ba1315e789364c29b2"}
+{"id": "negative-allow-still-rejected-0010-raw.log", "phase": "actual-raw-sha256", "sha256": "157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id": "negative-allow-still-rejected-0010-proof.json", "phase": "actual-raw-sha256", "sha256": "8388a3e06c02f3669c20f222c979f40583288e35d85260c53798879b7b4725f0"}
+{"id": "negative-allow-still-rejected-0011-raw.log", "phase": "actual-raw-sha256", "sha256": "46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"id": "negative-allow-still-rejected-0011-proof.json", "phase": "actual-raw-sha256", "sha256": "1cfcd20204711fdfa9b2d4273af503c3e8b1bbd791cac84531f6227c48e6e743"}
+{"id": "negative-allow-still-rejected-0012-raw.log", "phase": "actual-raw-sha256", "sha256": "13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"id": "negative-allow-still-rejected-0012-proof.json", "phase": "actual-raw-sha256", "sha256": "57b64ad6ea00a33ea19912141199c55f198e9c9c7fcc5aea2cd690d3dceec19d"}
+{"id": "negative-allow-still-rejected-0013-raw.log", "phase": "actual-raw-sha256", "sha256": "45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"id": "negative-allow-still-rejected-0013-proof.json", "phase": "actual-raw-sha256", "sha256": "e4259379b3e6720d183072aea60a4e8c5f65c196d85abb9867cdb122b4cc8e77"}
+{"id": "negative-allow-still-rejected-0014-raw.log", "phase": "actual-raw-sha256", "sha256": "b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+{"id": "negative-allow-still-rejected-0014-proof.json", "phase": "actual-raw-sha256", "sha256": "10204099cf8d0ab35d09dddd3bf66d19310fa30eb0df4d43d88f9daf2d33ed1f"}
+{"id": "negative-allow-still-rejected-policy.json", "phase": "actual-raw-sha256", "sha256": "4cc51ac11e2be6be02d19db73171de4ae31f4ca996abc8565c2d3985ba3aa4c8"}
+{"id": "negative-allow-still-rejected-gui-export-summary.log", "phase": "actual-raw-sha256", "sha256": "6824f56e013ed3e8fda59086bbd30a3de156e82fa8e142817c323a2868591429"}
+{"id": "negative-allow-still-rejected-gui-export-0009-raw.log", "phase": "actual-raw-sha256", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "negative-allow-still-rejected-gui-export-0009-proof.json", "phase": "actual-raw-sha256", "sha256": "3fde36b5f1fc1335a0f5aec0e9fcd9064d45f00112b1c2ba1315e789364c29b2"}
+{"id": "negative-allow-still-rejected-gui-export-0010-raw.log", "phase": "actual-raw-sha256", "sha256": "157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id": "negative-allow-still-rejected-gui-export-0010-proof.json", "phase": "actual-raw-sha256", "sha256": "8388a3e06c02f3669c20f222c979f40583288e35d85260c53798879b7b4725f0"}
+{"id": "negative-allow-still-rejected-gui-export-0011-raw.log", "phase": "actual-raw-sha256", "sha256": "46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"id": "negative-allow-still-rejected-gui-export-0011-proof.json", "phase": "actual-raw-sha256", "sha256": "1cfcd20204711fdfa9b2d4273af503c3e8b1bbd791cac84531f6227c48e6e743"}
+{"id": "negative-allow-still-rejected-gui-export-0012-raw.log", "phase": "actual-raw-sha256", "sha256": "13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"id": "negative-allow-still-rejected-gui-export-0012-proof.json", "phase": "actual-raw-sha256", "sha256": "57b64ad6ea00a33ea19912141199c55f198e9c9c7fcc5aea2cd690d3dceec19d"}
+{"id": "negative-allow-still-rejected-gui-export-0013-raw.log", "phase": "actual-raw-sha256", "sha256": "45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"id": "negative-allow-still-rejected-gui-export-0013-proof.json", "phase": "actual-raw-sha256", "sha256": "e4259379b3e6720d183072aea60a4e8c5f65c196d85abb9867cdb122b4cc8e77"}
+{"id": "negative-allow-still-rejected-gui-export-0014-raw.log", "phase": "actual-raw-sha256", "sha256": "b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+{"id": "negative-allow-still-rejected-gui-export-0014-proof.json", "phase": "actual-raw-sha256", "sha256": "10204099cf8d0ab35d09dddd3bf66d19310fa30eb0df4d43d88f9daf2d33ed1f"}
+{"id": "negative-allow-still-rejected-gui-export-report.html", "phase": "actual-raw-sha256", "sha256": "acb7671ba376f879e32eeb46ad42672e0fc92f12f9c6216569a9d7c2efd4a4f4"}
+{"actual-label": "tc_sanity  ·  原始种子 0009  ·  输入已核对 · 历史原判：冒烟通过（非正式） · 当前核验：SMOKE_PASS · 资格 LIMITED", "current": "SMOKE_PASS", "original": "冒烟通过（非正式）", "phase": "actual-ui-history-selected", "run": "7875eefd-baad-4d5b-99d5-c4b55a5a09fd", "seed": "0009"}
+{"actual-label": "tc_sanity  ·  原始种子 0010  ·  输入已核对 · 历史原判：失败 · 当前核验：FAIL · 资格 LIMITED", "current": "FAIL", "original": "失败", "phase": "actual-ui-history-selected", "run": "7875eefd-baad-4d5b-99d5-c4b55a5a09fd", "seed": "0010"}
+{"actual-label": "tc_sanity  ·  原始种子 0011  ·  输入已核对 · 历史原判：未校验 · 当前核验：UNCHECKED · 资格 LIMITED", "current": "UNCHECKED", "original": "未校验", "phase": "actual-ui-history-selected", "run": "7875eefd-baad-4d5b-99d5-c4b55a5a09fd", "seed": "0011"}
+{"actual-label": "tc_sanity  ·  原始种子 0012  ·  输入已核对 · 历史原判：执行异常 · 当前核验：ERROR · 资格 LIMITED", "current": "ERROR", "original": "执行异常", "phase": "actual-ui-history-selected", "run": "7875eefd-baad-4d5b-99d5-c4b55a5a09fd", "seed": "0012"}
+{"actual-label": "tc_sanity  ·  原始种子 0013  ·  输入已核对 · 历史原判：超时 · 当前核验：TIMEOUT · 资格 LIMITED", "current": "TIMEOUT", "original": "超时", "phase": "actual-ui-history-selected", "run": "7875eefd-baad-4d5b-99d5-c4b55a5a09fd", "seed": "0013"}
+{"actual-label": "tc_sanity  ·  原始种子 0014  ·  输入已核对 · 历史原判：未校验 · 当前核验：UNCHECKED · 资格 LIMITED", "current": "UNCHECKED", "original": "未校验", "phase": "actual-ui-history-selected", "run": "7875eefd-baad-4d5b-99d5-c4b55a5a09fd", "seed": "0014"}
+{"id": "ON03-history-7875eefd", "phase": "actual-screenshot"}
+{"id": "cli-negative-allow.stdout", "phase": "actual-raw-sha256", "sha256": "2c817b11ed99cb3f6ff93f0e68620537c02ed405b4e2b1d3f8d1ba9422e3198f"}
+{"id": "cli-negative-allow-summary.log", "phase": "actual-raw-sha256", "sha256": "6824f56e013ed3e8fda59086bbd30a3de156e82fa8e142817c323a2868591429"}
+{"id": "cli-negative-allow-0009-raw.log", "phase": "actual-raw-sha256", "sha256": "312e2beb1941fc68eb2dcb5353dac7a0640be22a22d1761e0b1a2a8e9557fed2"}
+{"id": "cli-negative-allow-0009-proof.json", "phase": "actual-raw-sha256", "sha256": "9f633aadcde2ac500a3903321c3e7331074b519e89eb3303556cc7b27cc30929"}
+{"id": "cli-negative-allow-0010-raw.log", "phase": "actual-raw-sha256", "sha256": "157bdd1e4d8f77c66a0042c26c5e8e2f95ec0d7915e4b246d8a47ff8b0a41723"}
+{"id": "cli-negative-allow-0010-proof.json", "phase": "actual-raw-sha256", "sha256": "1ad62fb93464ecfb2436560423debc7b6d17f165ddece12b3ba386711204965c"}
+{"id": "cli-negative-allow-0011-raw.log", "phase": "actual-raw-sha256", "sha256": "46341224e7585363b6775e43838abb7c90c9542cd56bfd1c9d44740149c80bbb"}
+{"id": "cli-negative-allow-0011-proof.json", "phase": "actual-raw-sha256", "sha256": "bf61869a1688b563ee2e09c6e38ef7123da54285a636d0329155d9b9ecde0546"}
+{"id": "cli-negative-allow-0012-raw.log", "phase": "actual-raw-sha256", "sha256": "13e35f398429921058e1fe7d79fac659d1f8785ba19f2321e1ef74a8f166e1a9"}
+{"id": "cli-negative-allow-0012-proof.json", "phase": "actual-raw-sha256", "sha256": "ed90a1c9a0edd088d42fbd19f9da8b7dc8849e498894b6cc35fc2e0caa8503c7"}
+{"id": "cli-negative-allow-0013-raw.log", "phase": "actual-raw-sha256", "sha256": "45c4616e63d6e07dcfa4b9553eb0918aa036df214f3f139b42393435ec95bc1e"}
+{"id": "cli-negative-allow-0013-proof.json", "phase": "actual-raw-sha256", "sha256": "48284f907a11172b76250d0a2e822aa1fe0588970a2f203506d1d621ad160822"}
+{"id": "cli-negative-allow-0014-raw.log", "phase": "actual-raw-sha256", "sha256": "b884671b3ecfb3a6e5195c5dc6c7b5577ee8335601212b73dce390da5fb215b2"}
+{"id": "cli-negative-allow-0014-proof.json", "phase": "actual-raw-sha256", "sha256": "41847b478330ab7c1ac11462341bb64a2df0edfaa27ee72fb7f9a3c7b5c5e791"}
+{"id": "cli-negative-allow-report.html", "phase": "actual-raw-sha256", "sha256": "acb7671ba376f879e32eeb46ad42672e0fc92f12f9c6216569a9d7c2efd4a4f4"}
+{"id": "cli-negative-allow-policy.json", "phase": "actual-raw-sha256", "sha256": "b4421acd97fcba2602d4f11a30d3042155a04eee65ea9867b13ca184a5fec8ac"}
+{"buckets": {"ERROR": 1, "FAIL": 1, "PASS": 0, "SMOKE_PASS": 1, "TIMEOUT": 1, "UNCHECKED": 2}, "exit": 1, "formal": false, "id": "negative-allow", "phase": "actual-cli-parity", "policy": "allow-smoke", "run": "c3bbcd7e-a65d-460a-bf7e-fdd38f4649a8", "same-seeds": true}
+{"id": "ON03-draft-isolated-before", "phase": "actual-screenshot"}
+{"id": "ON03-draft-isolated-after", "phase": "actual-screenshot"}
+{"copy-cleaned": true, "no-formal-history": true, "official-bytes-and-history-preserved": true, "one-copy-execution": true, "phase": "actual-draft-isolation"}
+{"id": "ON03-missing-commercial-tool", "phase": "actual-screenshot"}
+{"actual-reason": "[ERROR] uvs: No such file or directory", "not-started-hud": true, "phase": "actual-no-commercial-backend", "visible-reason-source": "visible-diagnostics-cell", "zero-accepted-history": true, "zero-controlled-adapter-launch": true}
+{"id": "actual-adapter-launches.log", "phase": "actual-raw-sha256", "sha256": "b8c3a8dc8ba9355634a13dcb218e99f1a99b2ceeb9001c4363e57d48b5ebb1c0"}
+{"actual-physical-icarus-inputs": true, "actual-stock-make-and-cli": true, "authorized-site-full-mixed": "BLOCKED: no real protected authorized commercial qualification", "commercial-qualified": false, "controlled-negative-inputs": true, "phase": "scope"}

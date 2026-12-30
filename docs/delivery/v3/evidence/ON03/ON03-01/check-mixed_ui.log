@@ -1,0 +1,17 @@
+{
+  "fixture": "F3 controlled transport and actual production UI ONLY",
+  "pure-policy-cases": 3,
+  "actual-visible-filter-cases": 3,
+  "screenshots-sha256": {
+    "F3-allow-smoke-mixed-all": "a6eaa7a7a3df211d9d1b17013a26d27991d1f2c3e707c9985d6adbf65d10de62",
+    "F3-allow-smoke-mixed-default": "a6eaa7a7a3df211d9d1b17013a26d27991d1f2c3e707c9985d6adbf65d10de62",
+    "F3-allow-smoke-mixed-filtered": "de0245fb05e5e2c8aaac77ddf662b93c1347b8bad3256ebe4bcd4d935e80b73c",
+    "F3-allow-smoke-plus-error-all": "557b31a200bfdc94abcf8afb6c1891dc08915658cb10312abff8b3aad742d48a",
+    "F3-allow-smoke-plus-error-default": "557b31a200bfdc94abcf8afb6c1891dc08915658cb10312abff8b3aad742d48a",
+    "F3-allow-smoke-plus-error-filtered": "2199702f7ec645fc55b200864a63c5167e34def39321742e39e03bea4ad5c8e1",
+    "F3-strict-mixed-all": "ab697589f393a0b40ad1a2cdf9d71eeb79e13a976fa5e6ab1917217de4bf185d",
+    "F3-strict-mixed-default": "ab697589f393a0b40ad1a2cdf9d71eeb79e13a976fa5e6ab1917217de4bf185d",
+    "F3-strict-mixed-filtered": "bb879567e0b6afaff88e0e85ae4a985405be3c513040d38f12ab8481642314d1"
+  },
+  "actual-site-formal": false
+}

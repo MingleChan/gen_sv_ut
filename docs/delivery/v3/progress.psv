@@ -14,8 +14,8 @@ ON01-01|PASS|b270ef6957e7f66d4d8da0ef1e8255f215f5a94e|Linux Qt6.8.2 offscreen; a
 ON01-02|PASS|b270ef6957e7f66d4d8da0ef1e8255f215f5a94e|Linux Qt6.8.2 offscreen; chmod true filesystem; actual Icarus12|on01_import_ui; on01_import_readonly_ui; on01_missing_tools_contract; independent raw audit|Actual dual-clock explicit; missing nested line leaf visible compact; duplicate/drift repair; readonly alternate path; zero partial writes; missing tool no DUT + real path/actual LIMITED run|evidence/ON01/ON01-02/acceptance.md|No real commercial site qualification; final GUI exact and prior mapped relevant regressions
 ON02-01|PASS|8432b01fd73793837a4108c2f1a574b38ac0dbc1|Debian 13 x86_64 · GCC 14.2 · Qt 6.8.2 offscreen · Icarus 12|table_check_ui · table_check_contract · on01_import_ui · on01_import_readonly_ui|正常应检 4、已检 4、差异 0、漏检 0。故障版差异 2，首错事务 2 第 3 拍 result 期望 4095、实测 −4096。均为 LIMITED，formal_pass=false。|evidence/ON02/ON02-01/acceptance.md|实际 Icarus 编译及仿真，Qt 离屏操作。仅验证单时钟定延迟。未进行设计师现场试点。
 ON02-02|PASS|8432b01fd73793837a4108c2f1a574b38ac0dbc1|Debian 13 x86_64 · GCC 14.2 · Qt 6.8.2 offscreen · Icarus 12|on02_negative_ui_contract · on02_table_tool_repair · on01_backend_preflight|空期望、无有效拍、4096、零掩码、RTL 及 IR 位宽变化全部阻断，未复用通过，已保存表格不变。修复工具路径后实测 4/4。|evidence/ON02/ON02-02/acceptance.md|只使用仓库夹具，日志的临时路径已脱敏。事件中的原始摘要对应脱敏前临时文件。
-ON03-01|TODO|-|-|-|-|-|-
-ON03-02|TODO|-|-|-|-|-|-
+ON03-01|PASS|d4183decf360511eac2c45d9d6bc1ae7ece3a7a0|Debian 13 x86_64 · GCC 14.2 · Qt 6.8.2 offscreen · Icarus 12|regress_policy_mixed_ui · regress_policy_ledger · regress_policy · on03_gui_policy_contract|受控 PASS 与 SMOKE_PASS 各 1，仅显式允许时聚合成功。实跑冒烟严格 GUI Make/CLI 退出 2/1，显式 0/0，下次 GUI 退出 2。桶、任务及导出一致，无冒烟提权。|evidence/ON03/ON03-01/acceptance.md|F3 受控判定夹具。未获商用签核，VA02 待现场。映射授权额外负例因 Linux 命名空间限制跳过。
+ON03-02|PASS|d4183decf360511eac2c45d9d6bc1ae7ece3a7a0|Debian 13 x86_64 · GCC 14.2 · Qt 6.8.2 offscreen · Icarus 12|on03_gui_policy_contract · backend_quick_ui · regress_bound_smoke|六任务中冒烟 1、失败 1、超时 1、错误 1、未检查 2，两策略均拒绝。环境污染、切任务、草稿、双击、无工具和历史损坏均未放宽。|evidence/ON03/ON03-02/acceptance.md|F3 受控判定夹具。未获商用签核，VA02 待现场。映射授权额外负例因 Linux 命名空间限制跳过。
 ON04-01|TODO|-|-|-|-|-|-
 ON04-02|TODO|-|-|-|-|-|-
 ON05-01|TODO|-|-|-|-|-|-
