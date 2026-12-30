@@ -185,6 +185,27 @@ int main(int argc,char** argv){
         CHECK(ok&&on04::text(receiver,"on04ResultQualification").contains("LIMITED"));
         CHECK(on04::details(receiver,original));
         if(!shot.isEmpty())CHECK(receiver.grab().save(QFileInfo(shot).absolutePath()+"/ON04-"+id+(fault?"-fault.png":"-normal.png")));
+        if(!shot.isEmpty()){
+            const auto target=QFileInfo(shot).absolutePath()+"/raw/"+id+(fault?"-fault":"-normal");
+            CHECK(QDir().mkpath(target));
+            for(const auto& name:QDir(root+"/reports/run-1").entryList(QDir::Files)){
+                QSaveFile out(target+"/"+name);
+                QFile src(root+"/reports/run-1/"+name);CHECK(src.open(QIODevice::ReadOnly));
+                const auto content=src.readAll();CHECK(out.open(QIODevice::WriteOnly)&&out.write(content)==content.size()&&out.commit());
+            }
+        }
+        if(id=="alu-pipeline"&&!fault){
+            const auto path=root+"/scenario/scenario.stim";
+            QFile f(path);CHECK(f.open(QIODevice::ReadOnly));const auto saved=f.readAll();f.close();
+            CHECK(f.open(QIODevice::Append)&&f.write("\n")==1);f.close();
+            CHECK(QTest::qWaitFor([&]{return on04::text(receiver,"on04ResultApplicability").contains("过期")&&
+                on04::text(receiver,"trustApplicability").contains("过期");},4000));
+            CHECK(on04::details(receiver,original));
+            CHECK(f.open(QIODevice::WriteOnly|QIODevice::Truncate)&&f.write(saved)==saved.size());f.close();
+            CHECK(QTest::qWaitFor([&]{return on04::text(receiver,"on04ResultApplicability").contains("未发现变化")&&
+                on04::text(receiver,"trustApplicability").contains("未发现变化");},4000));
+            qInfo()<<"ON04 F1 external scenario changed then restored, original report retained";
+        }
         if(id=="alu-pipeline"&&fault){
             QFile log(root+"/reports/run-1/simulation.log");CHECK(log.open(QIODevice::Append));
             CHECK(log.write("x",1)==1);log.close();
