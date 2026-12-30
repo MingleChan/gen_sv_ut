@@ -68,6 +68,7 @@ struct Replay {
             {"outcome",entry.state},{"process",processDispositionKey(entry.summary.process)},
             {"state",taskStateKey(entry.summary.tasks.first().state)},{"unchanged",sha(receipt)}});
         F4_CHECK(!entry.summary.counts.passed&&!entry.summary.counts.smokePassed);
+        F4_CHECK(entry.summary.tasks.first().started);
         return entry;
     }
     void exactAndMacro(){
@@ -234,7 +235,10 @@ struct Replay {
                 if(!w.loading()||history.count("sim ")!=n+1||!isExposed(stop)||!stop->isEnabled())return false;
                 const auto run=history.split('\n').last().split(' ').value(5);
                 QFile current(root+"/sim/log/run-"+QString::fromLatin1(run)+"/sim_tc_sanity_00041.log");
-                return current.open(QIODevice::ReadOnly)&&current.readAll().contains("[TB_TOP] Runtime override +CANCEL_AFTER_FIRST");
+                if(!current.open(QIODevice::ReadOnly))return false;
+                const auto recorded=current.readAll();
+                return recorded.count("[SVUT_EVENT_V2]")==3&&recorded.contains("\"result\":\"MATCH\"")&&
+                    recorded.contains(run)&&recorded.contains("tc_sanity_00041");
             },9000));
             proof.capture(w,"cancel-running");
             click(stop);

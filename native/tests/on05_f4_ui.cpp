@@ -40,6 +40,11 @@ void failAt38(Window& window,const RunHistoryEntry& record,Evidence& proof,const
     proof.capture(window,name+"-summary");
     proof.event("selected-first-failure",{{"run",req.runId},{"selected",selected},{"next",next->text()}});
     F4_CHECK(selected);
+    const auto note=visibleLabel(*board,"runHistoryEvidenceStatus");
+    proof.event("summary-wave",{{"run",req.runId},{"mode",mode},{"status",note}});
+    F4_CHECK(mode=="none"?note.contains("波形未采集"):
+        note.contains("VCD")&&note.contains("核验")&&!note.contains("波形未采集")&&
+        (mode=="small"?note.contains("微波形"):note.contains("外部")));
     auto* first=field<QPushButton>(*board,"on05HistoryFirst");
     F4_CHECK(QTest::qWaitFor([&]{return isExposed(first)&&first->isEnabled();},5000));
     QElapsedTimer locating;

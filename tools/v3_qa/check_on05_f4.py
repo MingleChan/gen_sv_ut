@@ -182,7 +182,6 @@ def verify_log(raw, run, task, step, faulty, wave, cancel):
                 expect("[SVUT_ISSUE_V1] KIND=DIFF CH=ADD TXN=38 CYCLE=38 FIELD=dout "
                        f"EXP=0x{golden:04x} ACT=0x{actual:04x}")
         if cancel:
-            expect("[TB_TOP] Runtime override +CANCEL_AFTER_FIRST")
             require(next(lines, None) is None, "cancel: additional events or terminal result")
             return seq
     expect("[SVUT_EVENTS_END_V2] COUNT=200")
@@ -240,6 +239,7 @@ def outcome(h, name, seed):
     cancel = name == "cancel"
     pair, = h["pairs"]
     j = h["judgment"]
+    require(pair["started"] is True, "an observed simulation was recorded as not started")
     require(pair["judgment"] == j and pair["seed"] == seed and pair["testcase"] == "tc_sanity"
             and j["qualification"] == "LIMITED" and j["formal_pass"] is False
             and j["smoke_pass"] is False and h["passed"] == 0, "pair, qualification or pass")

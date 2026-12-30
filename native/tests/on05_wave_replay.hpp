@@ -51,6 +51,7 @@ inline void revisitWaves(const QTemporaryDir& tmp,const RunHistoryEntry& none,
             const auto entry=newest(again,++count,request.seed);
             const auto& req=entry.summary.request;
             const auto type=mode+"-"+variant;
+            F4_CHECK(entry.summary.tasks.first().started);
             F4_CHECK(entry.projectKey==original->projectKey&&req.parentRun==request.runId&&req.runId!=req.parentRun);
             F4_CHECK(entry.retryMode==(repaired?"热复测":"原样复现")&&entry.summary.judgment&&
                 entry.summary.judgment->context.qualification=="LIMITED"&&

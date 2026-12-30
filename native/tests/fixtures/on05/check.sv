@@ -65,7 +65,6 @@ module check #(parameter STEP=1);
                     $display("[SVUT_ISSUE_V1] KIND=DIFF CH=ADD TXN=%0d CYCLE=%0d FIELD=dout EXP=0x%04h ACT=0x%04h",tick,tick,expected,dout);
                 end else record("COMPARE","MATCH","dout",dout);
                 if (tick==1 && $test$plusargs("CANCEL_AFTER_FIRST")) begin
-                    $display("[TB_TOP] Runtime override +CANCEL_AFTER_FIRST");
                     $fflush();
                     repeat(120000000) @(negedge clk);
                     $fatal(1,"expected a user stop");

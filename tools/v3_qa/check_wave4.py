@@ -107,6 +107,10 @@ def check_f4(folder):
                 wave["level"] == ("waveform" if mode == "small" else "samples"), "incorrect window or provenance")
         require(mode != "large" or ("16 MiB" in wave["reason"] and "外部" in wave["reason"]), "oversize note")
         require(mode != "none" or "缺失" in wave["reason"], "missing waveform note")
+        status, = [a["status"] for a in at("summary-wave") if a["run"] == run and a["mode"] == mode]
+        require(("波形未采集" in status) if mode == "none" else
+                ("VCD" in status and "核验" in status and "波形未采集" not in status and
+                 ("微波形" if mode == "small" else "外部") in status), "misleading VCD status")
         picked = [a["event"] for a in at("select-original-field") if a["event"]["run_id"] == run]
         raw = [json.loads(line.split(" ", 1)[1]) for line in (folder / label / "raw.log").read_text().splitlines()
                if line.startswith("[SVUT_EVENT_V2] ")]
