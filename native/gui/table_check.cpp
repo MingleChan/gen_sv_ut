@@ -38,7 +38,7 @@ class Editor final : public QDialog {
     QComboBox *request=new QComboBox(this), *response=new QComboBox(this);
     QSpinBox *delay=new QSpinBox(this);
     QLabel *status=new QLabel(this);
-    QPushButton *preview, *save, *run;
+    QPushButton *preview, *save, *run, *saveAndRun=nullptr;
     IcarusToolsPane* tools=nullptr;
     QProcess process{this};
     QTemporaryDir scratch;
@@ -53,6 +53,61 @@ class Editor final : public QDialog {
     std::map<std::string,std::string> snapshotMasks;
     bool changed=false, running=false, staleProject=false, repairTools=false, probing=false;
     std::vector<QWidget*> controls;
+    QVector<QStringList> undoState;
+
+    QVector<QStringList> captureGridText() const {
+        QVector<QStringList> out;
+        out.reserve(grid->rowCount());
+        for(int r=0;r<grid->rowCount();++r){
+            QStringList row;
+            row.reserve(grid->columnCount());
+            for(int c=0;c<grid->columnCount();++c)
+                row<<(grid->item(r,c)?grid->item(r,c)->text():QString{});
+            out.append(std::move(row));
+        }
+        return out;
+    }
+    void pushUndoSnapshot() { undoState=captureGridText(); }
+    void undoGrid() {
+        if(running||undoState.isEmpty())return;
+        QSignalBlocker guard(grid);
+        const int targetRows=undoState.size();
+        while(grid->rowCount()>targetRows) grid->removeRow(grid->rowCount()-1);
+        while(grid->rowCount()<targetRows) addRow();
+        for(int r=0;r<targetRows;++r){
+            const auto& row=undoState[r];
+            for(int c=0;c<qMin(grid->columnCount(),int(row.size()));++c)
+                if(auto* item=grid->item(r,c)) item->setText(row[c]);
+        }
+        undoState.clear();
+        invalidate();
+        showStatus("已撤销上次表格编辑，请重新预览或保存并运行。");
+    }
+    void focusErrorRow(const QString& reason) {
+        static const QRegularExpression rowRe(QStringLiteral("第\\s*(\\d+)\\s*行"));
+        const auto m=rowRe.match(reason);
+        if(!m.hasMatch())return;
+        const int r=m.captured(1).toInt();
+        if(r>=1&&r<grid->rowCount()){
+            int targetCol=-1;
+            for(int c=0;c<grid->columnCount();++c){
+                if(!grid->isColumnHidden(c)&&reason.contains(str(spec.columns[c].name))){
+                    targetCol=c;
+                    break;
+                }
+            }
+            if(targetCol<0&&grid->currentRow()==r&&grid->currentColumn()>=0&&!grid->isColumnHidden(grid->currentColumn()))
+                targetCol=grid->currentColumn();
+            if(targetCol<0){
+                for(int c=0;c<grid->columnCount();++c)
+                    if(!grid->isColumnHidden(c)){targetCol=c;break;}
+            }
+            if(targetCol>=0){
+                grid->setCurrentCell(r,targetCol);
+                grid->scrollToItem(grid->item(r,targetCol),QAbstractItemView::PositionAtCenter);
+            }
+        }
+    }
 
     void showStatus(const QString& text) {
         status->setText(text);status->setToolTip(text.toHtmlEscaped());status->setAccessibleDescription(text);
@@ -63,15 +118,17 @@ class Editor final : public QDialog {
         tools->setVisible(repairTools);
         tools->setEnabled(!running&&!staleProject);
         run->setEnabled(!running&&!staleProject&&!repairTools&&!snapshot.isEmpty());
+        if(saveAndRun) saveAndRun->setEnabled(!running&&!staleProject&&!repairTools);
     }
     void revoke(const QString& reason) {
         snapshot.clear();snapshotSha.clear();snapshotRequired=0;snapshotMasks.clear();
         showStatus(staleProject?staleReason:reason);
+        focusErrorRow(reason);
         refreshButtons();
     }
     void invalidate() {
         changed=true;
-        revoke("表格已修改，请重新预览。");
+        revoke("表格已修改，请重新预览或直接保存并运行。");
     }
     void projectChanged(const QString& detail) {
         staleProject=true;
@@ -130,6 +187,7 @@ class Editor final : public QDialog {
         for(const auto& line:lines) if(line.count('\t')>=columns.size()){
             status->setText("粘贴列数越界，未修改表格。"); return;
         }
+        pushUndoSnapshot();
         QSignalBlocker guard(grid);
         for(const auto& line:lines){
             if(row>=grid->rowCount()) addRow();
@@ -194,11 +252,11 @@ class Editor final : public QDialog {
         try {ProjectTree tree(path);return currentInputs(tree);}
         catch(const std::exception& e){projectChanged(QString::fromUtf8(e.what()));return false;}
     }
-    void prepare(bool persist) {
-        if(running)return;
+    bool prepare(bool persist) {
+        if(running)return false;
         try {
             ProjectTree tree(path);
-            if(!currentInputs(tree))return;
+            if(!currentInputs(tree))return false;
             auto table=capture();
             const auto plan=table_check::compile(doc,table);
             const auto bytes=table.dump(2)+"\n";
@@ -206,7 +264,7 @@ class Editor final : public QDialog {
             if(persist){
                 // A valid typed table and unchanged original files are
                 // both required before the only persistent write.
-                if(!currentInputs(tree))return;
+                if(!currentInputs(tree))return false;
                 tree.set(filename,bytes);
                 tree.commit(false);
                 original=bytes;
@@ -221,8 +279,10 @@ class Editor final : public QDialog {
                 .arg(plan.required).arg(plan.masks.size()).arg(delay->value())
                 .arg(repairTools?" · 工具未核对，请先修复路径":QString{}));
             refreshButtons();
+            return true;
         } catch(const std::exception& e){
             revoke(QString::fromUtf8(e.what()));
+            return false;
         }
     }
     void setRunning(bool active) {running=active;refreshButtons();}
@@ -356,6 +416,7 @@ public:
         delay->setAccessibleName("比较延迟");
         grid->setObjectName("tableVectors");
         grid->setAccessibleName("逐拍输入与期望");
+        grid->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
         grid->setRowCount(1);
         grid->setColumnCount(int(spec.columns.size()));
         grid->setVerticalHeaderItem(0,new QTableWidgetItem("比较掩码"));
@@ -389,7 +450,7 @@ public:
         status->setTextFormat(Qt::PlainText);
         status->setObjectName("tableStatus");
         status->setWordWrap(true);
-        showStatus(original?"已读取 svut.table.json，请核对后预览。":"填写后预览，确认比较范围。");
+        showStatus(original?"已读取 svut.table.json，可核对后预览或一键保存并运行。":"填写后可预览确认，或一键保存并运行。");
         outer->addWidget(status);
         auto* scope=new QLabel("Icarus 12 · L1 LIMITED · 仅检查表格与输出有效时序，不作正式签核");
         scope->setWordWrap(true);
@@ -413,10 +474,12 @@ public:
         save=button("tableSave","保存");
         run=button("tableRun","运行检查");
         run->setEnabled(false);
+        saveAndRun=button("tableSaveAndRun","保存并运行");
+        saveAndRun->setToolTip("自动校验、保存 svut.table.json 并立即启动检查；校验失败时定位出错行且不运行");
         controls={add,remove,preview,save,request,response,delay,grid};
-        connect(add,&QPushButton::clicked,this,[this]{addRow();grid->scrollToBottom();});
+        connect(add,&QPushButton::clicked,this,[this]{pushUndoSnapshot();addRow();grid->scrollToBottom();});
         connect(remove,&QPushButton::clicked,this,[this]{
-            if(grid->rowCount()>2){grid->removeRow(grid->rowCount()-1);invalidate();}
+            if(grid->rowCount()>2){pushUndoSnapshot();grid->removeRow(grid->rowCount()-1);invalidate();}
         });
         connect(request,&QComboBox::currentIndexChanged,this,[this]{invalidate();});
         connect(response,&QComboBox::currentIndexChanged,this,[this]{bindOutput();invalidate();});
@@ -425,9 +488,15 @@ public:
         auto* paste=new QShortcut(QKeySequence::Paste,grid);
         paste->setContext(Qt::WidgetShortcut);
         connect(paste,&QShortcut::activated,this,[this]{pasteCells();});
+        auto* undo=new QShortcut(QKeySequence::Undo,grid);
+        undo->setContext(Qt::WidgetShortcut);
+        connect(undo,&QShortcut::activated,this,[this]{undoGrid();});
         connect(preview,&QPushButton::clicked,this,[this]{prepare(false);});
         connect(save,&QPushButton::clicked,this,[this]{prepare(true);});
         connect(run,&QPushButton::clicked,this,[this]{launch();});
+        connect(saveAndRun,&QPushButton::clicked,this,[this]{
+            if(prepare(true)&&!snapshot.isEmpty()&&!staleProject&&!repairTools) launch();
+        });
         connect(tools->recheck,&QPushButton::clicked,this,[this]{probeTools();});
         for(auto* edit:{tools->compiler,tools->runtime})
             connect(edit,&QLineEdit::textChanged,this,[this]{if(repairTools)revoke("工具路径已变更，请重新核对；不沿用旧结果。");});

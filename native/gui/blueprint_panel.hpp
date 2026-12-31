@@ -25,10 +25,10 @@ private:
     QLineEdit* destination=nullptr;
     QLabel* status=nullptr;
     QPlainTextEdit* result=nullptr;
-    QPushButton *generate=nullptr,*preview=nullptr,*run=nullptr,*open=nullptr,*cancel=nullptr;
+    QPushButton *generate=nullptr,*preview=nullptr,*run=nullptr,*open=nullptr,*cancel=nullptr,*quickRun=nullptr;
     QProcess* process=nullptr;
     IcarusToolsPane* toolsPane=nullptr;
-    bool previewVerified=false,toolVerified=false;
+    bool previewVerified=false,toolVerified=false,autoChain=false;
     std::function<void(const QString&)> openProject;
     QString phase="idle",action,boundDestination,boundId,boundVariant,protectedProject;
     std::function<void(bool)> busyHandler;
