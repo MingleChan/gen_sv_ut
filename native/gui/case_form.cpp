@@ -37,22 +37,24 @@ void statusTone(QLabel* status,const char* tone) {
     status->style()->polish(status);
 }
 QString caseStyle(bool dark) {
-    const QString bg=dark?"#121B2B":"#FFFFFF";
-    const QString border=dark?"#1E2C42":"#E2E7F0";
-    const QString fg=dark?"#EEF4FF":"#0F172A";
-    const QString muted=dark?"#768CAB":"#64748B";
-    const QString pale=dark?"#0F1725":"#F7F9FC";
-    const QString code=dark?"#0C1320":"#F8FAFD";
-    const QString accent=dark?"#3B82F6":"#1D4ED8";
-    const QString active=dark?"#182B4B":"#EBF2FF";
+    const QString bg=dark?"#1E293B":"#FFFFFF";
+    const QString border=dark?"#334155":"#E2E8F0";
+    const QString fg=dark?"#F1F5F9":"#0F172A";
+    const QString muted=dark?"#94A3B8":"#475569";
+    const QString pale=dark?"#273549":"#F1F5F9";
+    const QString code=dark?"#0F172A":"#F8FAFC";
+    const QString accent=dark?"#14B8A6":"#0F766E";
+    const QString accentHover=dark?"#0D9488":"#115E59";
+    const QString active=dark?"#134E4A":"#F0FDFA";
+    const QString activeFg=dark?"#5EEAD4":"#0F766E";
     return QString(R"css(
         #caseListFrame, #caseRightCard {
-            background:%1; border:1px solid %2; border-radius:10px;
+            background:%1; border:1px solid %2; border-radius:8px;
         }
         #caseListFrame QWidget, #caseRightCard QWidget { background:%1; color:%3; }
         #caseListFrame QLabel, #caseRightCard QLabel { background:transparent; }
         #caseListFrame QTableView, #caseListFrame QTableView:focus {
-            border:0; padding:0; border-radius:0; gridline-color:%2; selection-color:%7;
+            border:0; padding:0; border-radius:0; gridline-color:%2; selection-color:%14;
             selection-background-color:%8; alternate-background-color:%1;
         }
         #caseListFrame QHeaderView::section, #caseLocalOverrides QHeaderView::section {
@@ -64,12 +66,12 @@ QString caseStyle(bool dark) {
             font-weight:700; font-size:15px; color:%3;
         }
         #caseListCount, #caseFormExplain, #caseCodeMeta, #caseOrigin { color:%4; font-size:12px; }
-        #caseModeBadge { color:%7; background:%8; padding:3px 8px; border-radius:5px; font-size:12px; font-weight:600; }
-        #caseFileStrip, #caseRmSource { color:%4; background:%6; border:1px solid %2; border-radius:7px;
+        #caseModeBadge { color:%14; background:%8; padding:3px 7px; border-radius:4px; font-size:12px; font-weight:600; }
+        #caseFileStrip, #caseRmSource { color:%4; background:%6; border:1px solid %2; border-radius:6px;
             padding:6px 10px; font-size:12.5px;
         }
         #caseRightCard #caseCode {
-            background:%6; color:%3; border:1px solid %2; border-radius:7px; padding:4px 8px;
+            background:%6; color:%3; border:1px solid %2; border-radius:6px; padding:4px 8px;
             selection-color:%3; selection-background-color:%8; font-size:13px;
         }
         #caseRightCard #caseCode QScrollBar, #caseRightCard QScrollArea { border:0; }
@@ -79,13 +81,13 @@ QString caseStyle(bool dark) {
             border-bottom:2px solid transparent; min-height:35px; font-weight:500;
         }
         #caseRightCard QPushButton[caseTab="true"][activeTab="true"] {
-            color:%7; border-bottom:2px solid %7; font-weight:650;
+            color:%14; border-bottom:2px solid %7; font-weight:650;
         }
         #caseRightCard QPushButton[caseTab="true"]:hover, #caseListFrame QPushButton:hover,
-        #caseRightCard QPushButton[caseLink="true"]:hover { color:%7; background:%8; }
+        #caseRightCard QPushButton[caseLink="true"]:hover { color:%14; background:%8; }
         #caseRightCard QPushButton:disabled { color:%4; }
         #caseRightCard QPushButton[caseLink="true"], #caseListFrame QPushButton[caseLink="true"] {
-            padding:4px 6px; border:0; color:%7; text-align:left; background:transparent;
+            padding:4px 6px; border:0; color:%14; text-align:left; background:transparent;
         }
         #caseRightCard QPushButton[caseLink="true"]:focus, #caseListFrame QPushButton[caseLink="true"]:focus {
             border:1px solid %7;
@@ -94,18 +96,18 @@ QString caseStyle(bool dark) {
             color:white; background:%7; border-color:%7; font-weight:600;
         }
         #caseRightCard QPushButton[caseMain="true"]:hover:enabled, #caseHeadingTools QPushButton[caseMain="true"]:hover:enabled {
-            background:#1E40AF; border-color:#1E40AF; color:white;
+            background:%13; border-color:%13; color:white;
         }
         #caseLocalOverrides { border:0; border-radius:0; padding:0; gridline-color:%2;
-            alternate-background-color:%1; selection-background-color:%8; selection-color:%7; }
+            alternate-background-color:%1; selection-background-color:%8; selection-color:%14; }
         #caseRmHint, #caseFormError { font-size:12px; color:%4; }
         #caseRmHint[tone="warn"], #caseFormError[tone="warn"] {
-            color:%9; background:%10; padding:8px 11px; border-radius:7px;
+            color:%9; background:%10; padding:8px 11px; border-radius:6px;
         }
-        #caseFormError[tone="ok"] { color:%11; background:%12; padding:8px 11px; border-radius:7px; }
+        #caseFormError[tone="ok"] { color:%11; background:%12; padding:8px 11px; border-radius:6px; }
         #caseReferenceList { border-top:1px solid %2; }
-    )css").arg(bg,border,fg,muted,pale,code,accent,active).arg(dark?"#FBBF24":"#B45309",dark?"#2E2411":"#FFFBEB",
-        dark?"#34D399":"#047857",dark?"#0D2C26":"#ECFDF5");
+    )css").arg(bg,border,fg,muted,pale,code,accent,active).arg(dark?"#FBBF24":"#B45309",dark?"#451A03":"#FEF3C7",
+        dark?"#4ADE80":"#15803D",dark?"#14532D":"#DCFCE7",accentHover,activeFg);
 }
 QPushButton* visualButton(const char* name,const QString& label,const char* property=nullptr) {
     auto widget=new QPushButton(label);
@@ -135,12 +137,12 @@ private:
             const auto token=matches.next();
             const auto first=token.captured().front();
             QTextCharFormat style;
-            if(first==u'/') { style.setForeground(QColor(dark?"#6E84A3":"#64748B")); style.setFontItalic(true); }
+            if(first==u'/') { style.setForeground(QColor(dark?"#94A3B8":"#64748B")); style.setFontItalic(true); }
             else if(first==u'.') style.setForeground(QColor(dark?"#2DD4BF":"#0F766E"));
             else if(first.isDigit()||first==u'"') style.setForeground(QColor(dark?"#FBBF24":"#B45309"));
-            else if(line.mid(token.capturedEnd(),1)=="(") style.setForeground(QColor(dark?"#7DD3FC":"#0369A1"));
+            else if(line.mid(token.capturedEnd(),1)=="(") style.setForeground(QColor(dark?"#5EEAD4":"#0D9488"));
             else {
-                style.setForeground(QColor(dark?"#60A5FA":"#1D4ED8"));
+                style.setForeground(QColor(dark?"#38BDF8":"#0369A1"));
                 style.setFontWeight(QFont::DemiBold);
             }
             setFormat(token.capturedStart(),token.capturedLength(),style);

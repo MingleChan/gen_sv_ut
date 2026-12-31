@@ -169,11 +169,18 @@ protected:
             if(why!=Qt::TabFocusReason&&why!=Qt::BacktabFocusReason&&why!=Qt::ShortcutFocusReason)return false;
             // A focused control in a short nested form must actually be in
             // view. Let Qt settle the new layout first; never move focus
-            // or scroll another, unrelated window.
+            // or scroll another, unrelated window, and yield if the user
+            // already scrolled the container before this deferred tick.
             QPointer<QWidget> focused(target);
-            QTimer::singleShot(0,this,[this,focused]{
+            QList<QPair<QPointer<QScrollArea>,int>> captured;
+            for(auto* p=target->parentWidget();p;p=p->parentWidget())
+                if(auto* s=qobject_cast<QScrollArea*>(p))
+                    captured.append({s,s->verticalScrollBar()?s->verticalScrollBar()->value():0});
+            QTimer::singleShot(0,this,[this,focused,captured]{
                 if(!owner||!focused||QApplication::focusWidget()!=focused||
                    QApplication::activeWindow()!=owner||!focused->isVisibleTo(owner))return;
+                for(const auto& item:captured)
+                    if(item.first&&item.first->verticalScrollBar()&&item.first->verticalScrollBar()->value()!=item.second)return;
                 exposeTaskControl(focused);
             });
         }
@@ -508,10 +515,10 @@ private:
                 const auto badgeWidth=opt.fontMetrics.horizontalAdvance(value)+14;
                 if (col==1 && textRect.width()>=badgeWidth) {
                     const bool input=value=="输入",output=value=="输出";
-                    const auto ink=input?QColor(dark?"#34D399":"#047857"):
-                        output?QColor(dark?"#60A5FA":"#1D4ED8"):opt.palette.windowText().color();
-                    const auto fill=input?QColor(dark?"#0D2C26":"#ECFDF5"):
-                        output?QColor(dark?"#182B4B":"#EBF2FF"):QColor(dark?"#19253A":"#F1F5F9");
+                    const auto ink=input?QColor(dark?"#4ADE80":"#15803D"):
+                        output?QColor(dark?"#5EEAD4":"#0F766E"):opt.palette.windowText().color();
+                    const auto fill=input?QColor(dark?"#14532D":"#DCFCE7"):
+                        output?QColor(dark?"#134E4A":"#F0FDFA"):QColor(dark?"#273549":"#F1F5F9");
                     const QRect badge(textRect.left(),textRect.center().y()-opt.fontMetrics.height()/2-1,badgeWidth,opt.fontMetrics.height()+2);
                     painter.setPen(Qt::NoPen);
                     painter.setBrush(fill);
@@ -874,14 +881,17 @@ Window::Window() {
         if(blueprintBusy){report("示例任务正在执行，请等待实际结果或放弃本次结果后结束。");return false;}
         return finishPageEditor();
     };
+    nav->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Ignored);
+    nav->setMinimumHeight(120);
     rail->addWidget(nav,1);
     auto* standaloneDock=new QFrame;
     standaloneDock->setObjectName("standaloneToolsDock");
+    standaloneDock->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
     auto* standaloneLayout=new QVBoxLayout(standaloneDock);
-    standaloneLayout->setContentsMargins(0,6,0,4);
-    standaloneLayout->setSpacing(3);
+    standaloneLayout->setContentsMargins(0,4,0,2);
+    standaloneLayout->setSpacing(2);
     auto* standaloneTitle=label("standaloneToolsTitle");
-    standaloneTitle->setText("独立工具（无工程可用）");
+    standaloneTitle->setText("独立工具");
     standaloneLayout->addWidget(standaloneTitle);
     auto* standaloneVerify=new QPushButton("核验证据包");
     standaloneVerify->setObjectName("standaloneVerifyBtn");
@@ -895,7 +905,7 @@ Window::Window() {
     standaloneAudit->setCursor(Qt::PointingHandCursor);
     connect(standaloneAudit,&QPushButton::clicked,this,[this]{invokeAction("result.audit");});
     standaloneLayout->addWidget(standaloneAudit);
-    rail->addSpacing(4);
+    rail->addSpacing(3);
     rail->addWidget(standaloneDock);
     railDensity=new QPushButton("紧凑行高");
     railDensity->setObjectName("density");
@@ -1144,13 +1154,13 @@ Window::Window() {
     advancedDock->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     auto* advancedBody=new QWidget;
     advancedLayout=new QVBoxLayout(advancedBody);
-    advancedLayout->setContentsMargins(4,4,4,4);
-    advancedLayout->setSpacing(8);
+    advancedLayout->setContentsMargins(4,2,4,2);
+    advancedLayout->setSpacing(2);
     auto* advBar=new QFrame;
     advBar->setObjectName("advancedPanelBar");
     auto* advHeader=new QHBoxLayout(advBar);
-    advHeader->setContentsMargins(8,4,8,4);
-    advHeader->setSpacing(10);
+    advHeader->setContentsMargins(6,1,6,1);
+    advHeader->setSpacing(8);
     auto* closeAdvanced=new QPushButton("← 返回当前任务");
     closeAdvanced->setObjectName("closeTaskAdvanced");
     connect(closeAdvanced,&QPushButton::clicked,this,[this]{closeAdvancedPanel(true);});
@@ -5515,16 +5525,16 @@ void Window::openCommandPalette() {
     dialog.resize(540,380);
     const bool dark=property("studioDark").toBool();
     dialog.setStyleSheet(QString(R"css(
-        #commandPalette { background:%1; border:1px solid %2; border-radius:12px; }
-        #commandPalette QLineEdit { background:%3; color:%4; border:1px solid %2; border-radius:8px; padding:8px 12px; font-size:14px; }
-        #commandPalette QLineEdit:focus { border:1.5px solid %5; }
+        #commandPalette { background:%1; border:1px solid %2; border-radius:10px; }
+        #commandPalette QLineEdit { background:%3; color:%4; border:1px solid %2; border-radius:6px; padding:8px 12px; font-size:14px; }
+        #commandPalette QLineEdit:focus { border:1px solid %5; }
         #commandPalette QListWidget { background:%1; color:%4; border:none; outline:0; }
-        #commandPalette QListWidget::item { padding:8px 12px; border-radius:7px; }
+        #commandPalette QListWidget::item { padding:7px 12px; border-radius:6px; }
         #commandPalette QListWidget::item:selected { background:%6; color:%5; font-weight:600; }
         #commandPalette QLabel { color:%7; font-size:12px; background:transparent; }
-    )css").arg(dark?"#121B2B":"#FFFFFF",dark?"#2E4260":"#CBD5E1",dark?"#0C1320":"#F8FAFD",
-               dark?"#EEF4FF":"#0F172A",dark?"#60A5FA":"#1D4ED8",dark?"#182B4B":"#EBF2FF",
-               dark?"#768CAB":"#64748B"));
+    )css").arg(dark?"#1E293B":"#FFFFFF",dark?"#475569":"#CBD5E1",dark?"#0F172A":"#F8FAFC",
+               dark?"#F1F5F9":"#0F172A",dark?"#5EEAD4":"#0F766E",dark?"#134E4A":"#F0FDFA",
+               dark?"#94A3B8":"#475569"));
     auto* lay=new QVBoxLayout(&dialog);
     lay->setContentsMargins(14,14,14,12);
     lay->setSpacing(10);

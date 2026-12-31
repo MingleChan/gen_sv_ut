@@ -46,16 +46,15 @@ public:
         const bool active=opt.state.testFlag(QStyle::State_Selected);
         const bool dark=opt.palette.text().color().lightness()>128;
         painter->save();
-        if(active) painter->fillRect(opt.rect,QColor(dark?"#182B4B":"#EBF2FF"));
-        if(active && !item.column()) painter->fillRect(opt.rect.left(),opt.rect.top(),3,opt.rect.height(),QColor(dark?"#3B82F6":"#1D4ED8"));
-        const auto color=QColor(dark?"#1E2C42":"#E2E7F0");
+        if(active) painter->fillRect(opt.rect,QColor(dark?"#134E4A":"#F0FDFA"));
+        const auto color=QColor(dark?"#334155":"#E2E8F0");
         painter->setPen(color);
         if(item.row()!=item.model()->rowCount()-1)
             painter->drawLine(opt.rect.bottomLeft(),opt.rect.bottomRight());
         auto font=QFontDatabase::systemFont(QFontDatabase::FixedFont);
         font.setPixelSize(opt.font.pixelSize()>0?opt.font.pixelSize()-1:13);
         painter->setFont(font);
-        painter->setPen(active?QColor(dark?"#60A5FA":"#1D4ED8"):opt.palette.text().color());
+        painter->setPen(active?QColor(dark?"#5EEAD4":"#0F766E"):opt.palette.text().color());
         const auto rect=opt.rect.adjusted(12,0,-5,0);
         painter->drawText(rect,Qt::AlignVCenter|Qt::AlignLeft,
             QFontMetrics(font).elidedText(item.data().toString(),Qt::ElideRight,rect.width()));

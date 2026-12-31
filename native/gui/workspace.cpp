@@ -316,12 +316,12 @@ void Window::updateVersion() {
     version->style()->unpolish(version);
     version->style()->polish(version);
     if (stale) {
-        version->setStyleSheet(dark?"color:#FB7185":"color:#BE123C");
+        version->setStyleSheet(dark?"color:#F87171":"color:#B91C1C");
         version->setText("●  磁盘有变化");
         version->setToolTip("先复制当前配置，再按 F5 核对磁盘版本。");
         return;
     }
-    version->setStyleSheet(dirty?(dark?"color:#FBBF24":"color:#B45309"):(dark?"color:#34D399":"color:#047857"));
+    version->setStyleSheet(dirty?(dark?"color:#FBBF24":"color:#B45309"):(dark?"color:#4ADE80":"color:#15803D"));
     version->setText(root.isEmpty()?"":dirty?"●  待回写":"✓  已同步");
     version->setToolTip(dirty?"GUI 修改已自动暂存，确认审阅回写后才会更新磁盘 SV":"当前配置与磁盘 SV 一致");
 }

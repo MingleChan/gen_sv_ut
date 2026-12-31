@@ -18,29 +18,29 @@ inline QFont mono(int px=14) {
 }
 
 inline void appearance(QWidget* surface,bool dark) {
-    const QString page=dark?"#0A0F18":"#F3F5F8", card=dark?"#121B2B":"#FFFFFF",
-                  ink=dark?"#EEF4FF":"#0F172A", subtle=dark?"#768CAB":"#64748B",
-                  rule=dark?"#1E2C42":"#E2E7F0", table=dark?"#0F1725":"#F7F9FC",
-                  selected=dark?"#182B4B":"#EBF2FF", blue=dark?"#3B82F6":"#1D4ED8";
+    const QString page=dark?"#0F172A":"#F8FAFC", card=dark?"#1E293B":"#FFFFFF",
+                  ink=dark?"#F1F5F9":"#0F172A", subtle=dark?"#94A3B8":"#475569",
+                  rule=dark?"#334155":"#E2E8F0", table=dark?"#273549":"#F1F5F9",
+                  selected=dark?"#134E4A":"#F0FDFA", accent=dark?"#14B8A6":"#0F766E";
     surface->setStyleSheet(QString(R"css(
         QWidget[reviewSurface="true"] { background:%1; color:%3; }
-        QFrame#reviewCard { background:%2; border:1px solid %5; border-radius:10px; }
+        QFrame#reviewCard { background:%2; border:1px solid %5; border-radius:8px; }
         QWidget[reviewSurface="true"] QLabel, QWidget[reviewSurface="true"] QCheckBox {
             background:transparent; color:%3; border:0;
         }
-        QWidget[reviewSurface="true"] QLabel[reviewRole="title"] { font-size:20px; font-weight:750; }
+        QWidget[reviewSurface="true"] QLabel[reviewRole="title"] { font-size:18px; font-weight:700; }
         QWidget[reviewSurface="true"] QLabel[reviewRole="heading"] { font-size:15px; font-weight:700; }
         QWidget[reviewSurface="true"] QLabel[reviewRole="context"] { font-size:12.5px; color:%4; }
         QWidget[reviewSurface="true"] QLabel[reviewRole="chip"] {
-            font-size:12px; font-weight:600; padding:2px 8px; color:%9; background:%10; border-radius:5px;
+            font-size:12px; font-weight:600; padding:2px 7px; color:%9; background:%10; border-radius:4px;
         }
         QWidget[reviewSurface="true"] QLabel[reviewRole="notice"] {
-            font-size:13px; padding:10px 14px; color:%9; background:%10; border-radius:7px;
+            font-size:13px; padding:10px 14px; color:%9; background:%10; border-radius:6px;
         }
         QWidget[reviewSurface="true"] QLabel[reviewRole="danger"] {
-            font-size:13px; padding:10px 14px; color:%11; background:%12; border-radius:7px;
+            font-size:13px; padding:10px 14px; color:%11; background:%12; border-radius:6px;
         }
-        QWidget[reviewSurface="true"] QLabel[reviewRole="success"] { color:%13; background:%14; padding:3px 8px; border-radius:5px; }
+        QWidget[reviewSurface="true"] QLabel[reviewRole="success"] { color:%13; background:%14; padding:3px 7px; border-radius:4px; }
         QWidget[reviewSurface="true"] QTableWidget#reviewTable { background:%2; color:%3; border:0; gridline-color:%5; }
         QWidget[reviewSurface="true"] QTableWidget#reviewTable::item { padding:0 12px; color:%3; border-bottom:1px solid %5; }
         QWidget[reviewSurface="true"] QTableWidget#reviewTable::item:selected { background:%7; color:%3; }
@@ -48,17 +48,17 @@ inline void appearance(QWidget* surface,bool dark) {
             background:%6; color:%4; border:0; border-bottom:1px solid %5; padding:0 12px;
             font-size:12px; font-weight:600;
         }
-        QWidget[reviewSurface="true"] QPushButton { background:%2; color:%3; border:1px solid %5; border-radius:7px;
+        QWidget[reviewSurface="true"] QPushButton { background:%2; color:%3; border:1px solid %5; border-radius:6px;
             padding:0 12px; min-height:30px; font-size:13px; font-weight:500; }
         QWidget[reviewSurface="true"] QPushButton:hover:enabled { color:%8; background:%7; border-color:%8; }
         QWidget[reviewSurface="true"] QPushButton#apply:enabled { background:%8; color:white; border-color:%8;
-            font-weight:650; }
+            font-weight:600; }
         QWidget[reviewSurface="true"] QPushButton:disabled { color:%4; background:%1; border-style:dashed; }
         QWidget[reviewSurface="true"] QPlainTextEdit[reviewRole="code"] {
-            background:%15; color:%3; border:1px solid %5; border-radius:7px; padding:7px 0;
+            background:%15; color:%3; border:1px solid %5; border-radius:6px; padding:7px 0;
         }
         QWidget[reviewSurface="true"] QPlainTextEdit[reviewRole="notes"] {
-            background:%15; color:%4; border:1px solid %5; border-radius:7px; padding:7px 10px;
+            background:%15; color:%4; border:1px solid %5; border-radius:6px; padding:7px 10px;
         }
         QWidget[reviewSurface="true"] QTabWidget::pane { border:none; }
         QWidget[reviewSurface="true"] QTabBar::tab { background:%6; color:%4; border:1px solid %5;
@@ -76,11 +76,11 @@ inline void appearance(QWidget* surface,bool dark) {
         QWidget[reviewSurface="true"] QCheckBox::indicator:checked {
             border:1.5px solid %8; background:%8; image:url(:/studio/check.xpm);
         }
-    )css").arg(page,card,ink,subtle,rule,table,selected,blue)
-         .arg(dark?"#FBBF24":"#B45309",dark?"#2E2411":"#FFFBEB",
-              dark?"#FB7185":"#BE123C",dark?"#331520":"#FFF1F2",
-              dark?"#34D399":"#047857",dark?"#0D2C26":"#ECFDF5",
-              dark?"#0C1320":"#F8FAFD"));
+    )css").arg(page,card,ink,subtle,rule,table,selected,accent)
+         .arg(dark?"#FBBF24":"#B45309",dark?"#451A03":"#FEF3C7",
+              dark?"#F87171":"#B91C1C",dark?"#450A0A":"#FEE2E2",
+              dark?"#4ADE80":"#15803D",dark?"#14532D":"#DCFCE7",
+              dark?"#0F172A":"#F8FAFC"));
 }
 
 inline QLabel* label(const QString& value,const char* role="",bool wrap=false) {
@@ -113,24 +113,22 @@ public:
             empty.text.clear();
             auto style=opt.widget?opt.widget->style():QApplication::style();
             style->drawControl(QStyle::CE_ItemViewItem,&empty,p,opt.widget);
-            const auto w=opt.fontMetrics.horizontalAdvance(text)+16;
+            const auto w=opt.fontMetrics.horizontalAdvance(text)+14;
             const QRect chip(opt.rect.x()+12,opt.rect.center().y()-11,w,22);
             const auto dark=opt.palette.color(QPalette::Base).lightness()<120;
             const bool isAdd=text=="新增", isDel=text=="删除";
-            const QColor bg=isAdd?QColor(dark?"#0D2C26":"#ECFDF5"):isDel?QColor(dark?"#331520":"#FFF1F2"):QColor(dark?"#2E2411":"#FFFBEB");
-            const QColor fg=isAdd?QColor(dark?"#34D399":"#047857"):isDel?QColor(dark?"#FB7185":"#BE123C"):QColor(dark?"#FBBF24":"#B45309");
+            const QColor bg=isAdd?QColor(dark?"#14532D":"#DCFCE7"):isDel?QColor(dark?"#450A0A":"#FEE2E2"):QColor(dark?"#451A03":"#FEF3C7");
+            const QColor fg=isAdd?QColor(dark?"#4ADE80":"#15803D"):isDel?QColor(dark?"#F87171":"#B91C1C"):QColor(dark?"#FBBF24":"#B45309");
             p->save();
             p->setRenderHint(QPainter::Antialiasing);
             p->setPen(Qt::NoPen);
             p->setBrush(bg);
-            p->drawRoundedRect(chip,5,5);
+            p->drawRoundedRect(chip,4,4);
             p->setPen(fg);
             p->setFont(opt.font);
             p->drawText(chip,Qt::AlignCenter,text);
             p->restore();
         } else QStyledItemDelegate::paint(p,opt,item);
-        if (item.column()==0 && opt.state.testFlag(QStyle::State_Selected))
-            p->fillRect(QRect(opt.rect.topLeft(),QSize(3,opt.rect.height())),QColor("#1D4ED8"));
     }
 };
 

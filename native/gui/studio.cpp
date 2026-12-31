@@ -162,7 +162,7 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
     w->setPalette(palette);
     refreshStudioGlyphs(w,nav,dark);
     auto css=QString(R"css(
-        QWidget { color:%1; background:%2; font-family:"Noto Sans CJK SC","Inter","PingFang SC","Microsoft YaHei UI","DejaVu Sans"; font-size:%8px }
+        QWidget { color:%1; background:%2; font-family:"Inter","Noto Sans CJK SC","DejaVu Sans","Microsoft YaHei UI"; font-size:%8px }
         #welcome,#workspacePane,#workspaceTablePane,#workspaceContentSplit,#overviewContent,#overviewPane,#overviewBody,#overviewLower { background:%16 }
         #studioTopBar { background:%2; border-bottom:1px solid %4 }
         #trustHud { background:%20; border-bottom:1px solid %4 }
@@ -208,11 +208,11 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #portStimulus:disabled { background:%20 }
         #side, #side QLabel, #side QPushButton, QListWidget, #footer { background:%3; color:%5; border:0 }
         #side { border-right:1px solid %4 }
-        #standaloneToolsDock { background:transparent; border-top:1px solid %4; padding-top:6px }
-        #standaloneToolsTitle { color:%5; font-size:12px; font-weight:600; padding:0 4px 2px 4px; background:transparent }
+        #standaloneToolsDock { background:transparent; border-top:1px solid %4; padding-top:4px }
+        #standaloneToolsTitle { color:%5; font-size:12px; font-weight:600; padding:0 4px; background:transparent }
         #side #standaloneVerifyBtn, #side #standaloneAuditBtn {
             text-align:left; background:transparent; color:%1; border:1px solid transparent;
-            border-radius:6px; padding:5px 9px; font-size:13px; font-weight:500; min-height:24px
+            border-radius:6px; padding:3px 8px; font-size:12.5px; font-weight:500; min-height:20px
         }
         #side #standaloneVerifyBtn:hover:enabled, #side #standaloneAuditBtn:hover:enabled {
             background:%2; border-color:%23; color:%25
@@ -366,8 +366,10 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #rowDetails { background:%22; border:0; padding:12px }
         #rmCode, #caseCode, #diff, #console, #evidence, #sourceView { background:%22; color:%1; border:1px solid %4;
             border-radius:6px; selection-background-color:%7; selection-color:%1; padding:10px }
-        #advancedPanelBar { background:%2; border:1px solid %4; border-radius:8px; padding:4px 10px }
-        #advancedPanelTitle { font-size:14px; font-weight:700; color:%1; background:transparent }
+        #advancedPanelBar { background:%2; border:1px solid %4; border-radius:6px; padding:0 }
+        #closeTaskAdvanced { padding:2px 8px; min-height:18px; border:0; background:transparent; color:%25; font-weight:600 }
+        #closeTaskAdvanced:hover { background:%7; border-radius:4px }
+        #advancedPanelTitle { font-size:13px; font-weight:600; color:%5; background:transparent }
         QToolTip { background:%2; color:%1; border:1px solid %23; padding:4px 8px }
     )css");
     // Replace complete indices high to low; adding or removing one selector
@@ -671,23 +673,23 @@ void TimingView::paintEvent(QPaintEvent*) {
     const bool dark=window()->property("studioDark").isValid()
         ? window()->property("studioDark").toBool()
         : palette().color(QPalette::Window).lightness()<128;
-    const QColor cardBg(dark?"#121B2B":"#FFFFFF");
-    const QColor border(dark?"#293951":"#E2E7F0");
-    const QColor ink(dark?"#EEF4FF":"#0F172A");
-    const QColor muted(dark?"#A3B6D0":"#52647C");
-    const QColor accent(dark?"#78B4FF":"#1D4ED8");
-    const QColor accentSoft(dark?"#182F53":"#EBF2FF");
-    const QColor ok(dark?"#43DDB0":"#047857");
-    const QColor okSoft(dark?"#0D372F":"#E1F8F0");
-    const QColor warn(dark?"#FBBF24":"#A34B07");
+    const QColor cardBg(dark?"#1E293B":"#FFFFFF");
+    const QColor border(dark?"#334155":"#E2E8F0");
+    const QColor ink(dark?"#F1F5F9":"#0F172A");
+    const QColor muted(dark?"#94A3B8":"#475569");
+    const QColor accent(dark?"#14B8A6":"#0F766E");
+    const QColor accentSoft(dark?"#134E4A":"#F0FDFA");
+    const QColor ok(dark?"#4ADE80":"#15803D");
+    const QColor okSoft(dark?"#14532D":"#DCFCE7");
+    const QColor warn(dark?"#FBBF24":"#B45309");
 
     p.setBrush(cardBg);
     if (hasFocus()) {
-        p.setPen(QPen(dark?QColor("#60A5FA"):accent,2));
-        p.drawRoundedRect(QRectF(rect()).adjusted(1.0,1.0,-1.0,-1.0),9,9);
+        p.setPen(QPen(accent,2));
+        p.drawRoundedRect(QRectF(rect()).adjusted(1.0,1.0,-1.0,-1.0),8,8);
     } else {
         p.setPen(QPen(border,1));
-        p.drawRoundedRect(QRectF(rect()).adjusted(0.5,0.5,-0.5,-0.5),10,10);
+        p.drawRoundedRect(QRectF(rect()).adjusted(0.5,0.5,-0.5,-0.5),8,8);
     }
 
     const auto g=grid();

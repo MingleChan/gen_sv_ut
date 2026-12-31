@@ -74,8 +74,8 @@ class DiffView final : public QPlainTextEdit {
                 p.drawText(right-8-fontMetrics().horizontalAdvance(text),baseline,text);
             };
             p.setPen(QColor(dark ?
-                (heading?"#7DD3FC":oldLine && newLine?"#768CAB":oldLine?"#FB7185":"#34D399") :
-                (heading?"#1D4ED8":oldLine && newLine?"#64748B":oldLine?"#BE123C":"#047857")));
+                (heading?"#5EEAD4":oldLine && newLine?"#94A3B8":oldLine?"#F87171":"#4ADE80") :
+                (heading?"#0F766E":oldLine && newLine?"#475569":oldLine?"#B91C1C":"#15803D")));
             if (heading || oldLine) draw(column,heading?QString("旧"):QString::number(oldLine));
             if (heading || newLine) draw(2*column,heading?QString("新"):QString::number(newLine));
         }
@@ -90,11 +90,11 @@ class DiffView final : public QPlainTextEdit {
             QColor fg,bg;
             if (text.startsWith("@@") || text.startsWith("--- old/") || (text.startsWith("+++ new/") || text.startsWith("+++ trial/")) ||
                 text=="--- /dev/null" || text=="+++ /dev/null") {
-                fg=dark?"#7DD3FC":"#1D4ED8"; bg=dark?"#14243D":"#EBF2FF";
+                fg=dark?"#5EEAD4":"#0F766E"; bg=dark?"#134E4A":"#F0FDFA";
             } else if (text.startsWith('+')) {
-                fg=dark?"#34D399":"#047857"; bg=dark?"#0D2C26":"#ECFDF5";
+                fg=dark?"#4ADE80":"#15803D"; bg=dark?"#14532D":"#DCFCE7";
             } else if (text.startsWith('-')) {
-                fg=dark?"#FB7185":"#BE123C"; bg=dark?"#331520":"#FFF1F2";
+                fg=dark?"#F87171":"#B91C1C"; bg=dark?"#450A0A":"#FEE2E2";
             } else continue;
             QTextEdit::ExtraSelection s;
             s.cursor=QTextCursor(b);
