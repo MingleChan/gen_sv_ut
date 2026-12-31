@@ -34,8 +34,8 @@ EV01-01|PASS|632fb6a48c417f37172e8cb69acac7a205ffd475|Ubuntu 24.04 x86_64 · GCC
 EV01-02|PASS|632fb6a48c417f37172e8cb69acac7a205ffd475|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen|ev01_evolution_ui · review · project_ir_contract|预览后取消零写入，外部改另一文件触发冲突拦截且外部修改保留，三类工程均支持原子回滚恢复全部文件 SHA-256，无静默覆盖独立 RM|evidence/EV01/EV01-02/acceptance.md|Qt offscreen 实验室验证，未覆盖商业现场工程
 EV02-01|PASS|e76e458f867c1f21a877db74f587a5b0a099e090|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen · Icarus 12|ev02_rules_ui · validation_tools_ui · table_check_contract · fixed_point_contract|sat_signed(a+b,13) 推导 14b->13b 与 F2 Icarus 4/4 一致；改名后未确认阻断；FIFO 深度 1/3/16 满写/空读/回卷与真实 Icarus 仿真零误差|evidence/EV02/EV02-01/acceptance.md|Icarus 开源实验室验证，非商用正式签核
 EV02-02|PASS|e76e458f867c1f21a877db74f587a5b0a099e090|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen · Icarus 12|ev02_rules_ui · validation_tools_ui|UNKNOWN_FIELD、IMPLICIT_TRUNCATION、NON_WHITELIST_FUNCTION 均精确定位拒绝；未审批外部 Python 哨兵零执行；绝不从 DUT 回填黄金|evidence/EV02/EV02-02/acceptance.md|实验室 Qt offscreen 负例验证
-EV03-01|TODO|-|-|-|-|-|-
-EV03-02|TODO|-|-|-|-|-|-
+EV03-01|PASS|96bd63ac3f3e3aa009a1af836e36f9f398567ff9|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen · Icarus 12|ev03_shrink_selective_ui · hot_reverify · gp03_gui_gate · test_inventory_contract|50拍失败缩减为2拍同签名样本并保存回归，父失败SHA-256只读不变，重启恢复scenario/seed；真实Icarus重放旧版FAIL/修复版PASS(LIMITED)；影响选测精确覆盖全部受影响项|evidence/EV03/EV03-01/acceptance.md|开源 Icarus 实验室验证，非商用正式签核
+EV03-02|PASS|96bd63ac3f3e3aa009a1af836e36f9f398567ff9|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen · Icarus 12|ev03_shrink_selective_ui · gp03_registry_gate|缩减TIMEOUT与SIGNATURE_DRIFT均禁用保存并拒绝；DUPLICATE_CASE_NAME不覆盖原文件；缺依赖映射显式提示并回退全量；局部选测通过明确标非全量通过|evidence/EV03/EV03-02/acceptance.md|实验室负例与受控依赖图验证
 EV04-01|TODO|-|-|-|-|-|-
 EV04-02|TODO|-|-|-|-|-|-
 EV05-01|TODO|-|-|-|-|-|-
