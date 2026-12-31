@@ -21,8 +21,8 @@ public:
         p.translate(8,height()/2-42);
         const qreal beat=(width()-18)/10.;
         const bool dark=window()->property("studioDark").toBool();
-        const QColor accent(dark?"#3B82F6":"#1D4ED8");
-        const QColor emerald(dark?"#34D399":"#047857");
+        const QColor accent(dark?"#14B8A6":"#0F766E");
+        const QColor emerald(dark?"#4ADE80":"#15803D");
         auto faint=accent;
         faint.setAlpha(dark?38:28);
         p.setPen(faint);

@@ -216,29 +216,30 @@ public:
             return;
         }
         const bool on=opt.state.testFlag(QStyle::State_Selected);
+        const bool dark=opt.widget && opt.widget->window()->property("studioDark").toBool();
         const auto palette=opt.palette;
         const auto rect=opt.rect.adjusted(0,2,0,-2);
         p->save();
         p->setRenderHint(QPainter::Antialiasing);
-        if (on || opt.state.testFlag(QStyle::State_MouseOver)) {
+        if (on) {
+            p->setPen(QPen(QColor(dark?"#334155":"#CBD5E1"),1));
+            p->setBrush(QColor(dark?"#1E293B":"#FFFFFF"));
+            p->drawRoundedRect(rect.adjusted(0,0,-1,-1),6,6);
+        } else if (opt.state.testFlag(QStyle::State_MouseOver)) {
             p->setPen(Qt::NoPen);
-            p->setBrush(on?palette.highlight():palette.alternateBase());
-            p->drawRoundedRect(rect,7,7);
-            if (on) {
-                p->save(); p->setClipRect(rect.adjusted(0,0,-rect.width()+3,0));
-                p->setBrush(palette.highlightedText()); p->drawRoundedRect(rect,7,7); p->restore();
-            }
+            p->setBrush(palette.alternateBase());
+            p->drawRoundedRect(rect,6,6);
         }
         const QIcon icon=qvariant_cast<QIcon>(index.data(Qt::DecorationRole));
-        icon.paint(p,QRect(rect.x()+12,rect.center().y()-9,18,18),Qt::AlignCenter,on?QIcon::Selected:QIcon::Normal);
-        auto textFont=opt.font; textFont.setPixelSize(15); textFont.setBold(on); p->setFont(textFont);
+        icon.paint(p,QRect(rect.x()+11,rect.center().y()-9,18,18),Qt::AlignCenter,on?QIcon::Selected:QIcon::Normal);
+        auto textFont=opt.font; textFont.setPixelSize(14); textFont.setBold(on); p->setFont(textFont);
         p->setPen(on?palette.highlightedText().color():palette.windowText().color());
         const bool pending=index.data(PendingReviewRole).toBool();
         const auto title=index.data().toString();
-        p->drawText(rect.adjusted(38,0,pending?-39:-3,0),Qt::AlignLeft|Qt::AlignVCenter,title);
+        p->drawText(rect.adjusted(36,0,pending?-42:-3,0),Qt::AlignLeft|Qt::AlignVCenter,title);
         const auto count=index.data(CountRole).toString();
         if (!count.isEmpty() && !pending) {
-            const auto space=rect.width()-46-p->fontMetrics().horizontalAdvance(title);
+            const auto space=rect.width()-44-p->fontMetrics().horizontalAdvance(title);
             textFont.setPixelSize(12);
             textFont.setBold(false);
             p->setFont(textFont);
@@ -246,16 +247,15 @@ public:
                 p->drawText(rect.adjusted(0,0,-9,0),Qt::AlignRight|Qt::AlignVCenter,count);
         }
         if (pending) {
-            const bool dark=opt.widget && opt.widget->window()->property("studioDark").toBool();
-            textFont.setPixelSize(10);
+            textFont.setPixelSize(11);
             textFont.setBold(true);
             p->setFont(textFont);
             const QString tag="待审阅";
-            const int tw=p->fontMetrics().horizontalAdvance(tag)+12;
+            const int tw=p->fontMetrics().horizontalAdvance(tag)+10;
             const QRect pill(rect.right()-tw-6,rect.center().y()-9,tw,18);
-            p->setPen(QPen(QColor(dark?"#5A4119":"#FDE68A"),1));
-            p->setBrush(QColor(dark?"#2E2411":"#FFFBEB"));
-            p->drawRoundedRect(pill,9,9);
+            p->setPen(QPen(QColor(dark?"#B45309":"#FDE68A"),1));
+            p->setBrush(QColor(dark?"#451A03":"#FEF3C7"));
+            p->drawRoundedRect(pill,4,4);
             p->setPen(QColor(dark?"#FBBF24":"#B45309"));
             p->drawText(pill,Qt::AlignCenter,tag);
         }
@@ -875,6 +875,28 @@ Window::Window() {
         return finishPageEditor();
     };
     rail->addWidget(nav,1);
+    auto* standaloneDock=new QFrame;
+    standaloneDock->setObjectName("standaloneToolsDock");
+    auto* standaloneLayout=new QVBoxLayout(standaloneDock);
+    standaloneLayout->setContentsMargins(0,6,0,4);
+    standaloneLayout->setSpacing(3);
+    auto* standaloneTitle=label("standaloneToolsTitle");
+    standaloneTitle->setText("独立工具（无工程可用）");
+    standaloneLayout->addWidget(standaloneTitle);
+    auto* standaloneVerify=new QPushButton("核验证据包");
+    standaloneVerify->setObjectName("standaloneVerifyBtn");
+    standaloneVerify->setToolTip("只读核验已解压的证据包目录，不依赖当前工程");
+    standaloneVerify->setCursor(Qt::PointingHandCursor);
+    connect(standaloneVerify,&QPushButton::clicked,this,[this]{invokeAction("result.verify");});
+    standaloneLayout->addWidget(standaloneVerify);
+    auto* standaloneAudit=new QPushButton("外部日志审计");
+    standaloneAudit->setObjectName("standaloneAuditBtn");
+    standaloneAudit->setToolTip("只读审计本地仿真日志及旁证，不依赖当前工程");
+    standaloneAudit->setCursor(Qt::PointingHandCursor);
+    connect(standaloneAudit,&QPushButton::clicked,this,[this]{invokeAction("result.audit");});
+    standaloneLayout->addWidget(standaloneAudit);
+    rail->addSpacing(4);
+    rail->addWidget(standaloneDock);
     railDensity=new QPushButton("紧凑行高");
     railDensity->setObjectName("density");
     railDensity->setProperty("studioSubtle",true);
@@ -1123,10 +1145,20 @@ Window::Window() {
     auto* advancedBody=new QWidget;
     advancedLayout=new QVBoxLayout(advancedBody);
     advancedLayout->setContentsMargins(4,4,4,4);
+    advancedLayout->setSpacing(8);
+    auto* advBar=new QFrame;
+    advBar->setObjectName("advancedPanelBar");
+    auto* advHeader=new QHBoxLayout(advBar);
+    advHeader->setContentsMargins(8,4,8,4);
+    advHeader->setSpacing(10);
     auto* closeAdvanced=new QPushButton("← 返回当前任务");
     closeAdvanced->setObjectName("closeTaskAdvanced");
     connect(closeAdvanced,&QPushButton::clicked,this,[this]{closeAdvancedPanel(true);});
-    advancedLayout->addWidget(closeAdvanced,0,Qt::AlignLeft);
+    advHeader->addWidget(closeAdvanced,0,Qt::AlignLeft);
+    auto* advTitle=label("advancedPanelTitle");
+    advTitle->setText("高级工具");
+    advHeader->addWidget(advTitle,1);
+    advancedLayout->addWidget(advBar);
     advancedDock->setWidget(advancedBody);
     body->addWidget(advancedDock,1);advancedDock->hide();
     validationTools=new ValidationToolsPanel(advancedBody);

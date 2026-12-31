@@ -105,7 +105,7 @@ void highlightSv(QPlainTextEdit* editor) {
 }
 
 void refreshStudioGlyphs(QWidget* w,QListWidget* nav,bool dark) {
-    const QString fg=dark?"#EEF4FF":"#0F172A",muted=dark?"#768CAB":"#64748B",accent=dark?"#3B82F6":"#1D4ED8";
+    const QString fg=dark?"#F1F5F9":"#0F172A",muted=dark?"#94A3B8":"#475569",accent=dark?"#14B8A6":"#0F766E";
     const qreal scale=w->devicePixelRatioF();w->setProperty("studioIconDpr",scale);
     for (int i=0;i<nav->count();++i) {
         const auto id=nav->item(i)->data(Qt::UserRole).toInt();
@@ -133,20 +133,22 @@ void refreshStudioGlyphs(QWidget* w,QListWidget* nav,bool dark) {
 }
 
 void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
-    // SVUT Studio v3 Precision Silicon Instrument Tokens:
-    // Porcelain Lab (Light) & Obsidian Oscilloscope (Dark — zero purple).
-    const QString fg=dark?"#EEF4FF":"#0F172A",
-                  bg=dark?"#121B2B":"#FFFFFF",
-                  side=dark?"#0D1420":"#EBEEF3",
-                  line=dark?"#1E2C42":"#E2E7F0",
-                  muted=dark?"#768CAB":"#64748B",
-                  accent=dark?"#3B82F6":"#1D4ED8",
-                  selected=dark?"#182B4B":"#EBF2FF",
-                  canvas=dark?"#0A0F18":"#F3F5F8",
-                  subtle=dark?"#0F1725":"#F7F9FC",
-                  hover=dark?"#19253A":"#EEF2F8",
-                  codeBg=dark?"#0C1320":"#F8FAFD",
-                  borderStrong=dark?"#2E4260":"#CBD5E1";
+    // SVUT Studio v3 Clean Operate Instrument Tokens:
+    // Neutral Slate surfaces + Deep Teal single domain accent (zero purple/indigo, zero gradients).
+    const QString fg=dark?"#F1F5F9":"#0F172A",
+                  bg=dark?"#1E293B":"#FFFFFF",
+                  side=dark?"#111827":"#F1F5F9",
+                  line=dark?"#334155":"#E2E8F0",
+                  muted=dark?"#94A3B8":"#475569",
+                  accent=dark?"#14B8A6":"#0F766E",
+                  accentHover=dark?"#0D9488":"#115E59",
+                  selected=dark?"#134E4A":"#F0FDFA",
+                  selectedFg=dark?"#5EEAD4":"#0F766E",
+                  canvas=dark?"#0F172A":"#F8FAFC",
+                  subtle=dark?"#273549":"#F1F5F9",
+                  hover=dark?"#1E293B":"#E2E8F0",
+                  codeBg=dark?"#0F172A":"#F8FAFC",
+                  borderStrong=dark?"#475569":"#CBD5E1";
     w->setProperty("studioDark",dark);
     auto palette=w->palette();
     palette.setColor(QPalette::Window,QColor(bg));
@@ -155,65 +157,76 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
     palette.setColor(QPalette::Text,QColor(fg));
     palette.setColor(QPalette::AlternateBase,QColor(hover));
     palette.setColor(QPalette::Highlight,QColor(selected));
-    palette.setColor(QPalette::HighlightedText,QColor(accent));
+    palette.setColor(QPalette::HighlightedText,QColor(selectedFg));
     palette.setColor(QPalette::PlaceholderText,QColor(muted));
     w->setPalette(palette);
     refreshStudioGlyphs(w,nav,dark);
     auto css=QString(R"css(
-        QWidget { color:%1; background:%2; font-family:"Inter","Noto Sans CJK SC","DejaVu Sans","Microsoft YaHei UI"; font-size:%8px }
+        QWidget { color:%1; background:%2; font-family:"Noto Sans CJK SC","Inter","PingFang SC","Microsoft YaHei UI","DejaVu Sans"; font-size:%8px }
         #welcome,#workspacePane,#workspaceTablePane,#workspaceContentSplit,#overviewContent,#overviewPane,#overviewBody,#overviewLower { background:%16 }
         #studioTopBar { background:%2; border-bottom:1px solid %4 }
+        #trustHud { background:%20; border-bottom:1px solid %4 }
+        #trustHud QLabel { background:transparent; font-size:12px }
         #trustApplicability[trustCurrent="true"] { color:%1 }
-        #trustApplicability[trustCurrent="false"] { color:%5 }
+        #trustApplicability[trustCurrent="false"] { color:%13 }
         #topDivider { background:%4; border:0 }
         #railProjectCard { background:transparent; border:none }
         #railProjectCard QLabel { background:transparent }
-        #side #railProject { color:%1; font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas"; font-size:14px; font-weight:700 }
+        #side #railProject { color:%1; font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas"; font-size:13px; font-weight:700 }
         #railModule { color:%5; font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas"; font-size:%9px }
-        #navFold,#theme,#cmdTrigger,#topUndo,#topRedo { background:transparent; border:1px solid transparent; border-radius:7px; padding:0 }
-        #navFold,#theme { font-size:16px }
+        #navFold,#theme,#cmdTrigger,#topUndo,#topRedo { background:transparent; border:1px solid transparent; border-radius:6px; padding:0 }
+        #navFold,#theme { font-size:15px }
         #navFold:hover,#theme:hover,#topUndo:hover:enabled,#topRedo:hover:enabled { background:%21; border-color:%4 }
         #cmdTrigger { background:%20; border:1px solid %4; color:%5; padding:0 10px; text-align:left; font-size:%9px }
         #cmdTrigger:hover { border-color:%23; color:%1; background:%21 }
         #overviewCrumb,#studioMuted { color:%5; font-size:%9px; background:transparent }
-        #studioCard,#overviewBanner,#inspector,#workingTable { background:%2; border:1px solid %4; border-radius:10px }
+        #studioCard,#overviewBanner,#inspector,#workingTable { background:%2; border:1px solid %4; border-radius:8px }
         #studioCard QLabel,#overviewBanner QLabel,#portDetails QLabel { background:transparent }
         #cardTitle, #overviewState { font-size:15px; font-weight:700; letter-spacing:-0.01em }
-        #overviewBanner { border-left:4px solid %6; }
-        #overviewBanner[failed="true"] { border-left-color:%12; }
-        #overviewBanner #overviewBannerMark { background:%7; border:1px solid %4; border-radius:8px; font-size:18px; font-weight:700; color:%6 }
+        #overviewBanner { border:1px solid %4; }
+        #overviewBanner[failed="true"] { border-color:%12; }
+        #overviewBanner #overviewBannerMark { background:%7; border:1px solid %4; border-radius:6px; font-size:16px; font-weight:700; color:%25 }
         #overviewBanner #overviewBannerMark[failed="true"] { background:%17; border-color:%12; color:%12 }
         #overviewTableHeader { background:%20; border-bottom:1px solid %4 }
         #studioPropertyRow { border-bottom:1px solid %4 }
-        #overviewMetric { font-family:"Inter","Noto Sans CJK SC","DejaVu Sans"; font-size:26px; font-weight:750 }
-        #overviewBadge { border-radius:5px; padding:2px 8px; background:%20; border:1px solid %4; color:%5; font-size:%9px; font-weight:500 }
+        #overviewMetric { font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas"; font-size:24px; font-weight:700 }
+        #overviewBadge { border-radius:4px; padding:2px 7px; background:%20; border:1px solid %4; color:%5; font-size:12px; font-weight:500 }
         #overviewBadge[ready="true"] { background:%18; border-color:%15; color:%15 }
-        #overviewFile { background:%20; border:1px solid %4; border-radius:7px; padding:10px 13px;
+        #overviewFile { background:%20; border:1px solid %4; border-radius:6px; padding:9px 12px;
             color:%5; font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas"; font-size:%9px }
         #portDetailName,#portDeclaration,#portValue { font-family:"JetBrains Mono","DejaVu Sans Mono","Noto Sans CJK SC","Consolas"; }
         #portDetailName { font-size:15px; font-weight:700 }
-        #portDeclaration { background:%22; border:1px solid %4; border-radius:7px; padding:9px 11px; min-height:40px }
-        #portDetails #portDeclaration[narrowDeclaration="true"] { background:%22; border:1px solid %4; border-radius:7px; min-height:34px; padding:5px 11px }
+        #portDeclaration { background:%22; border:1px solid %4; border-radius:6px; padding:9px 11px; min-height:40px }
+        #portDetails #portDeclaration[narrowDeclaration="true"] { background:%22; border:1px solid %4; border-radius:6px; min-height:34px; padding:5px 11px }
         #portDeclarationLabel { font-weight:600; color:%5; font-size:%9px }
-        #portDetails #portPurposeBadge { color:%6; background:%7; border-radius:5px; padding:2px 8px; font-size:%9px; font-weight:500 }
-        #studioLink, QPushButton[studioLink="true"] { color:%6; border:0; background:transparent; padding:3px 6px; font-weight:500 }
+        #portDetails #portPurposeBadge { color:%25; background:%7; border:1px solid %4; border-radius:4px; padding:2px 7px; font-size:12px; font-weight:500 }
+        #studioLink, QPushButton[studioLink="true"] { color:%25; border:0; background:transparent; padding:3px 6px; font-weight:500 }
         #studioLink:hover, QPushButton[studioLink="true"]:hover { text-decoration:underline; background:transparent }
-        #studioSecondary,#preview { color:%6; background:%7; border:1px solid %23; font-weight:600 }
+        #studioSecondary,#preview { color:%25; background:%7; border:1px solid %23; font-weight:600 }
         #preview:hover:enabled { border-color:%6 }
         #portStimulus:enabled { color:white; background:%6; border-color:%6; font-weight:600 }
         #portStimulus:disabled { background:%20 }
         #side, #side QLabel, #side QPushButton, QListWidget, #footer { background:%3; color:%5; border:0 }
         #side { border-right:1px solid %4 }
+        #standaloneToolsDock { background:transparent; border-top:1px solid %4; padding-top:6px }
+        #standaloneToolsTitle { color:%5; font-size:12px; font-weight:600; padding:0 4px 2px 4px; background:transparent }
+        #side #standaloneVerifyBtn, #side #standaloneAuditBtn {
+            text-align:left; background:transparent; color:%1; border:1px solid transparent;
+            border-radius:6px; padding:5px 9px; font-size:13px; font-weight:500; min-height:24px
+        }
+        #side #standaloneVerifyBtn:hover:enabled, #side #standaloneAuditBtn:hover:enabled {
+            background:%2; border-color:%23; color:%25
+        }
         #quickFilesDock { background:transparent; border:none }
-        #quickFilesTitle { color:%5; font-size:11px; font-weight:600; background:transparent }
-        #quickFilesTag { color:%15; font-size:10px; font-weight:600; background:%18; border:1px solid %15; border-radius:4px; padding:0 4px }
+        #quickFilesTitle { color:%5; font-size:12px; font-weight:600; background:transparent }
+        #quickFilesTag { color:%15; font-size:12px; font-weight:600; background:%18; border:1px solid %15; border-radius:4px; padding:0 4px }
         #side #quickEditRtlf, #side #quickEditMakefile {
-            background:%2; color:%1; border:1px solid %4; border-radius:7px;
+            background:%2; color:%1; border:1px solid %4; border-radius:6px;
             padding:5px 6px; font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas";
-            font-size:11.5px; font-weight:600; min-height:24px
+            font-size:12px; font-weight:600; min-height:24px
         }
         #side #quickEditRtlf:hover:enabled, #side #quickEditMakefile:hover:enabled {
-            border-color:%6; background:%7; color:%6
+            border-color:%6; background:%7; color:%25
         }
         #side #quickEditRtlf[saved="true"], #side #quickEditMakefile[saved="true"] {
             border-color:%15
@@ -221,11 +234,11 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #shortcutsHelp { background:transparent; border:1px solid transparent; color:%5; font-weight:700; border-radius:6px; padding:0 }
         #shortcutsHelp:hover { background:%21; color:%1; border-color:%4 }
         QPushButton[consoleChip="true"] {
-            background:%20; color:%5; border:1px solid %4; border-radius:10px;
-            padding:2px 8px; min-height:18px; font-size:11px; font-weight:600
+            background:%20; color:%5; border:1px solid %4; border-radius:6px;
+            padding:2px 8px; min-height:20px; font-size:12px; font-weight:600
         }
         QPushButton[consoleChip="true"]:checked {
-            background:%7; color:%6; border-color:%6
+            background:%7; color:%25; border-color:%6
         }
         QPushButton[consoleChip="true"][chipTone="danger"]:checked {
             background:%17; color:%12; border-color:%12
@@ -236,45 +249,51 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #footer { background:%2; border-top:1px solid %4 }
         #footer QLabel { color:%5; background:transparent; font-size:12px }
         #footerPath { color:%5; font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas"; font-weight:normal }
-        #brand { font-size:15px; font-weight:750; color:%1 }
-        #brandVersion { font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas"; font-size:10px; font-weight:600; color:%5; background:%20; border:1px solid %4; border-radius:4px; padding:1px 5px }
-        #mark { background:%6; border-radius:7px }
+        #brand { font-size:14px; font-weight:700; color:%1 }
+        #brandVersion { font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas"; font-size:12px; font-weight:600; color:%5; background:%20; border:1px solid %4; border-radius:4px; padding:1px 5px }
+        #mark { background:%6; border-radius:6px }
         QMenuBar { background:%2; color:%1; spacing:2px }
-        QMenuBar::item { padding:6px 9px; border-radius:6px; font-size:%9px; color:%5 }
+        QMenuBar::item { padding:5px 8px; border-radius:6px; font-size:%9px; color:%5 }
         QMenuBar::item:selected { background:%21; color:%1 }
         #overviewPane, #overviewContent { background:%16; border:none }
-        #overviewCard { background:%2; border:1px solid %4; border-radius:10px }
+        #overviewCard { background:%2; border:1px solid %4; border-radius:8px }
         #overviewCard QLabel { background:transparent }
         #overviewLead { font-size:%11px; font-weight:700 }
 
-        #welcomeTitle { color:%1; font-size:24px; font-weight:750 }
-        #overviewOpen, #overviewCreate, #overviewExamples { padding:8px 14px; font-weight:600 }
+        #welcomeTitle { color:%1; font-size:22px; font-weight:700 }
+        #overviewOpen, #overviewCreate, #overviewExamples { padding:7px 14px; font-weight:600 }
         #recentProject { text-align:left; font-weight:600 }
-        #overviewCreate, #overviewPrimary, #on05HistoryFirst:enabled { background:%6; color:white; border-color:%6; font-weight:600 }
-        #overviewCreate:hover, #overviewPrimary:hover, #on05HistoryFirst:enabled:hover { background:#1E40AF; border-color:#1E40AF; color:white }
+        #overviewCreate, #overviewPrimary, #on05HistoryFirst:enabled,
+        #tableSaveAndRun:enabled, #blueprintQuickRun:enabled, #gp02Run:enabled {
+            background:%6; color:white; border:1px solid %6; font-weight:600
+        }
+        #overviewCreate:hover, #overviewPrimary:hover, #on05HistoryFirst:enabled:hover,
+        #tableSaveAndRun:enabled:hover, #blueprintQuickRun:enabled:hover, #gp02Run:enabled:hover {
+            background:%24; border-color:%24; color:white
+        }
         #side QPushButton[fileLink="true"] { text-align:left; padding-left:10px; font-size:%9px }
         #side #group { font-size:%9px; padding-left:9px }
-        QListWidget::item { padding:7px 8px; margin:1px 0; border-radius:7px }
-        #navigation { selection-color:%6; selection-background-color:%7 }
+        QListWidget::item { padding:6px 8px; margin:1px 0; border-radius:6px }
+        #navigation { selection-color:%25; selection-background-color:%7 }
         #navigation::item { padding:5px 7px }
-        QListWidget::item:selected, #count { background:%7; color:%6; font-weight:600 }
+        QListWidget::item:selected, #count { background:%7; color:%25; font-weight:600 }
         QListWidget::item:hover:!selected, #side QPushButton:hover { background:%21; color:%1 }
         #module, #inspectorTitle { font-size:%11px; font-weight:700 }
-        #heading { font-size:20px; font-weight:750; background:transparent; letter-spacing:-0.02em }
-        #heading[compactHeading="true"] { font-size:18px }
+        #heading { font-size:18px; font-weight:700; background:transparent; letter-spacing:-0.01em }
+        #heading[compactHeading="true"] { font-size:16px }
         #summary, #hint, #eyebrow { color:%5; font-size:%9px }
-        #count { padding:2px 8px; color:%5; background:%20; border:1px solid %4; border-radius:5px; font-size:%9px; font-weight:500 }
+        #count { padding:2px 8px; color:%5; background:%20; border:1px solid %4; border-radius:4px; font-size:12px; font-weight:500 }
         #validation { color:%12 }
-        #version { color:%15; font-size:%9px; font-weight:600; background:%18; border:1px solid %15; border-radius:5px; padding:3px 9px }
+        #version { color:%15; font-size:12px; font-weight:600; background:%18; border:1px solid %15; border-radius:4px; padding:2px 8px }
         #version[dirty="true"] { background:%19; border-color:%13; color:%13 }
         #version[stale="true"] { background:%17; border-color:%12; color:%12 }
         #version[empty="true"] { background:transparent; border:none; padding:0 }
         #pending { color:%13 }
 
-        #object { background:%7; color:%6; padding:9px 11px; border-radius:7px; font-weight:650 }
+        #object { background:%7; color:%25; padding:8px 10px; border-radius:6px; font-weight:600 }
         QPushButton, QToolButton, QLineEdit, QComboBox, QSpinBox, QPlainTextEdit, QTableView {
-            border:1px solid %4; border-radius:7px; padding:5px 10px;
-            selection-background-color:%7; selection-color:%6
+            border:1px solid %4; border-radius:6px; padding:5px 10px;
+            selection-background-color:%7; selection-color:%25
         }
         QPushButton, QComboBox, QLineEdit, QSpinBox { min-height:20px }
         QComboBox { padding-right:8px }
@@ -292,11 +311,11 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         QComboBox::down-arrow { image:url(:/studio/chevron.xpm); width:10px; height:6px }
         #filter { min-height:26px; padding-top:4px; padding-bottom:4px }
         #filter:focus { border-color:%6 }
-        QMenu { border:1px solid %23; border-radius:9px; padding:5px; background:%2 }
-        QMenu::item { padding:6px 18px; border-radius:6px }
+        QMenu { border:1px solid %23; border-radius:8px; padding:4px; background:%2 }
+        QMenu::item { padding:6px 16px; border-radius:5px }
         QMenu::separator { height:1px; background:%4; margin:4px 6px }
         QMenu::item:selected, QPushButton:hover:enabled, QToolButton:hover:enabled { background:%21; color:%1; border-color:%23 }
-        #runStatus { font-weight:600; color:%6 }
+        #runStatus { font-weight:600; color:%25 }
         #runStatus[problem="true"] { color:%12 }
         QCheckBox { spacing:6px }
         QCheckBox::indicator { width:14px; height:14px; border-radius:4px }
@@ -312,13 +331,13 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #side QScrollBar::add-line, #side QScrollBar::sub-line, #activity QScrollBar::add-line, #runPage QScrollBar::add-line, #activity QScrollBar::sub-line, #runPage QScrollBar::sub-line { width:0; height:0; border:none }
         #side QScrollBar::add-page, #side QScrollBar::sub-page, #activity QScrollBar::add-page, #runPage QScrollBar::add-page, #activity QScrollBar::sub-page, #runPage QScrollBar::sub-page { background:transparent }
         #activity QComboBox::drop-down, #runPage QComboBox::drop-down { border:none; width:22px }
-        #activity QTreeView::item:selected, #runPage QTreeView::item:selected { background:%7; color:%6 }
+        #activity QTreeView::item:selected, #runPage QTreeView::item:selected { background:%7; color:%25 }
         #activity QHeaderView::section, #runPage QHeaderView::section { padding:6px 10px }
-        #settings { background:%20; border-radius:10px }
+        #settings { background:%20; border-radius:8px }
         #settings QLabel { background:transparent }
         #settings QCheckBox { background:%20 }
         QScrollArea { border:none }
-        QTreeView { border:1px solid %4; border-radius:8px; selection-background-color:%7; selection-color:%6 }
+        QTreeView { border:1px solid %4; border-radius:8px; selection-background-color:%7; selection-color:%25 }
         QTreeView::item { padding:4px 8px }
         QTreeView::item:hover { background:%21 }
         #positive { color:%15; font-weight:700 }
@@ -326,10 +345,10 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #simulate, #start, #apply { padding:5px 12px }
         #simulate { font-weight:600 }
         #simulate:enabled, #start:enabled, #apply:enabled { background:%6; color:white; border-color:%6; font-weight:600 }
-        #simulate:hover:enabled, #start:hover:enabled, #apply:hover:enabled { background:#1E40AF; border-color:#1E40AF; color:white }
+        #simulate:hover:enabled, #start:hover:enabled, #apply:hover:enabled { background:%24; border-color:%24; color:white }
         #editorTools { border:none; spacing:3px }
         #editorTools QPushButton, #editorTools QToolButton { padding:4px 8px; border:none; color:%5 }
-        #editorTools QPushButton:hover, #editorTools QToolButton:hover { color:%6 }
+        #editorTools QPushButton:hover, #editorTools QToolButton:hover { color:%25 }
         QPushButton:disabled, #editorTools QPushButton:disabled, #editorTools QToolButton:disabled { color:%14 }
         QLineEdit:focus, QPushButton:focus, QTableView:focus { border:1px solid %6 }
         QTableView { padding:0; alternate-background-color:%20 }
@@ -340,23 +359,25 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #workspaceContentSplit::handle { background:transparent; border:0 }
         QSplitter::handle:hover { background:transparent }
         QPlainTextEdit { padding:8px }
-        #parameterSourceCard, #parameterHeader { background:%2; border:1px solid %4; border-radius:10px }
+        #parameterSourceCard, #parameterHeader { background:%2; border:1px solid %4; border-radius:8px }
         #parameterSourceCard QLabel, #parameterHeader QLabel { background:transparent }
         #parameterRtlPath, #parameterRtlCode { background:%22; border:1px solid %4;
-            border-radius:7px; color:%1; padding:9px 12px }
+            border-radius:6px; color:%1; padding:9px 12px }
         #rowDetails { background:%22; border:0; padding:12px }
         #rmCode, #caseCode, #diff, #console, #evidence, #sourceView { background:%22; color:%1; border:1px solid %4;
-            border-radius:7px; selection-background-color:%7; selection-color:%1; padding:10px }
+            border-radius:6px; selection-background-color:%7; selection-color:%1; padding:10px }
+        #advancedPanelBar { background:%2; border:1px solid %4; border-radius:8px; padding:4px 10px }
+        #advancedPanelTitle { font-size:14px; font-weight:700; color:%1; background:transparent }
         QToolTip { background:%2; color:%1; border:1px solid %23; padding:4px 8px }
     )css");
     // Replace complete indices high to low; adding or removing one selector
     // must never shift the colors of unrelated widgets.
     const QStringList tokens{fg,bg,side,line,muted,accent,selected,QString::number(size),
-        QString::number(size-1),QString::number(size+7),QString::number(size+2),
-        dark?"#FB7185":"#BE123C",dark?"#FBBF24":"#B45309",
-        dark?"#4C6180":"#94A3B8",dark?"#34D399":"#047857",canvas,
-        dark?"#331520":"#FFF1F2",dark?"#0D2C26":"#ECFDF5",dark?"#2E2411":"#FFFBEB",
-        subtle,hover,codeBg,borderStrong};
+        QString::number(qMax(12,size-1)),QString::number(size+6),QString::number(size+2),
+        dark?"#F87171":"#B91C1C",dark?"#FBBF24":"#B45309",
+        dark?"#64748B":"#94A3B8",dark?"#4ADE80":"#15803D",canvas,
+        dark?"#450A0A":"#FEE2E2",dark?"#14532D":"#DCFCE7",dark?"#451A03":"#FEF3C7",
+        subtle,hover,codeBg,borderStrong,accentHover,selectedFg};
     for (int i=tokens.size();i>0;--i) css.replace("%"+QString::number(i),tokens.at(i-1));
     w->setStyleSheet(css+runSurfaceStyle(dark)+configStyle(dark,size));
 }

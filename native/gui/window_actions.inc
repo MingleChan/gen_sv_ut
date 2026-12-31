@@ -278,6 +278,12 @@ void Window::revealAdvancedPanel(QWidget* panel,int page){
     selectPage(page);
     if(currentPage()!=page)return;
     advancedPanel=panel;
+    if(auto* title=advancedDock->findChild<QLabel*>("advancedPanelTitle")){
+        if(panel==validationTools)title->setText("参考模型与协议断言");
+        else if(panel==dpiModel)title->setText("C/C++ 参考模型 (DPI)");
+        else if(panel==aiAssist)title->setText("离线辅助分析");
+        else title->setText("高级工具");
+    }
     for(auto* other:{static_cast<QWidget*>(validationTools),static_cast<QWidget*>(dpiModel),static_cast<QWidget*>(aiAssist)})
         if(other&&other!=panel)other->hide();
     panel->show();

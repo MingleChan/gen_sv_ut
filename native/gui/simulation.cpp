@@ -3348,12 +3348,12 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
 }
 
 QString runSurfaceStyle(bool dark) {
-    const auto card=QString(dark?"#121B2B":"#FFFFFF"), canvas=QString(dark?"#0A0F18":"#F3F5F8");
-    const auto border=QString(dark?"#1E2C42":"#E2E7F0"), head=QString(dark?"#0F1725":"#F7F9FC");
-    const auto muted=QString(dark?"#768CAB":"#64748B"), ink=QString(dark?"#EEF4FF":"#0F172A");
-    const auto lightInk=QString(dark?"#93C5FD":"#1D4ED8"), lightBg=QString(dark?"#182B4B":"#EBF2FF");
-    const auto accent=QString(dark?"#3B82F6":"#1D4ED8"), accentHover=QString(dark?"#60A5FA":"#1E40AF");
-    const auto codeBg=QString(dark?"#0C1320":"#F8FAFD");
+    const auto card=QString(dark?"#1E293B":"#FFFFFF"), canvas=QString(dark?"#0F172A":"#F8FAFC");
+    const auto border=QString(dark?"#334155":"#E2E8F0"), head=QString(dark?"#273549":"#F1F5F9");
+    const auto muted=QString(dark?"#94A3B8":"#475569"), ink=QString(dark?"#F1F5F9":"#0F172A");
+    const auto lightInk=QString(dark?"#5EEAD4":"#0F766E"), lightBg=QString(dark?"#134E4A":"#F0FDFA");
+    const auto accent=QString(dark?"#14B8A6":"#0F766E"), accentHover=QString(dark?"#0D9488":"#115E59");
+    const auto codeBg=QString(dark?"#0F172A":"#F8FAFC");
     return QString(R"css(
         #runLinks { background:transparent; }
         #runPage, #runHistory, #runScroll, #runOutputCanvas,
@@ -3362,7 +3362,7 @@ QString runSurfaceStyle(bool dark) {
         #runPage QLabel, #runHistory QLabel { background:transparent; }
         #runPage #runDivider { background:%3; }
         #runCard, #runSingleCard, #runRegressionCard, #runConsoleCard {
-            background:%2; border:1px solid %3; border-radius:10px;
+            background:%2; border:1px solid %3; border-radius:8px;
         }
         #runCard QLabel, #runCard QCheckBox,
         #runSingleCard QLabel, #runSingleCard QCheckBox,
@@ -3372,28 +3372,28 @@ QString runSurfaceStyle(bool dark) {
         #runCardFooter {
             background:%4;
             border-top:1px solid %3;
-            border-bottom-left-radius:9px;
-            border-bottom-right-radius:9px;
+            border-bottom-left-radius:7px;
+            border-bottom-right-radius:7px;
         }
         #runPage #runStatus { color:%5; font-weight:normal; }
         #runPage #runStatus[problem="true"] { color:%9; font-weight:bold; }
         #runPage #runField { color:%6; font-weight:600; font-size:12px; }
-        #runPage #runRisk { background:%10; color:%11; border-radius:6px; padding:4px 8px; }
-        #runPage #runWarning { background:%10; color:%11; border-radius:7px; padding:8px 12px; }
+        #runPage #runRisk { background:%10; color:%11; border-radius:4px; padding:4px 8px; }
+        #runPage #runWarning { background:%10; color:%11; border-radius:6px; padding:8px 12px; }
         #runPage #runWarning[stopped="true"], #runPage #runVerified[verified="true"] {
-            background:%12; color:%13; border-radius:6px; padding:4px 8px;
+            background:%12; color:%13; border-radius:4px; padding:4px 8px;
         }
         #runPage #runVerified { color:%5; }
         #runPage #runInfoTag {
-            background:%7; color:%8; border-radius:7px; padding:7px 11px;
+            background:%7; color:%8; border-radius:6px; padding:7px 11px;
         }
-        #runPage QLineEdit, #runPage QComboBox { min-height:24px; padding:4px 8px; border-radius:7px; }
+        #runPage QLineEdit, #runPage QComboBox { min-height:24px; padding:4px 8px; border-radius:6px; }
         #runPage QPushButton[runPrimary="true"]:enabled, #runPage #start:enabled, #runPage #debugSelected:enabled {
-            background:%14; color:#FFFFFF; border:1px solid %14; border-radius:7px; font-weight:600; }
+            background:%14; color:#FFFFFF; border:1px solid %14; border-radius:6px; font-weight:600; }
         #runPage QPushButton[runPrimary="true"]:hover:enabled, #runPage #start:hover:enabled, #runPage #debugSelected:hover:enabled {
             background:%15; border-color:%15; color:#FFFFFF; }
         #runPage #runMetricColumn { background:%2; border-right:1px solid %3; }
-        #runPage #runMetricValue { font-size:22px; font-weight:700; color:%6; }
+        #runPage #runMetricValue { font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas"; font-size:22px; font-weight:700; color:%6; }
         #runPage #runMetricValue[verdict="pass"] { color:%13; }
         #runPage #runMetricValue[verdict="fail"] { color:%9; }
         #runPage #runProgress { background:%3; border:none; border-radius:3px; }
@@ -3408,16 +3408,16 @@ QString runSurfaceStyle(bool dark) {
         #runHistory #runHistoryNextFailure:hover { border-color:%14; }
         #runHistory QTreeView::item:selected { background:%7; color:%8; }
         #runHistory #runHistoryEvidence {
-            background:%16; color:%6; padding:6px 8px; font-family:"DejaVu Sans Mono","Consolas",monospace; }
+            background:%16; color:%6; padding:6px 8px; font-family:"JetBrains Mono","DejaVu Sans Mono","Consolas",monospace; }
         #runPage QTreeView::item, #runHistory QTreeView::item { min-height:30px; border-bottom:1px solid %3; }
         #runPage QHeaderView::section, #runHistory QHeaderView::section {
             background:%4; color:%5; padding:7px 8px; border:0; border-bottom:1px solid %3; font-size:12px; font-weight:600; }
         #runPage #console, #runPage #evidence, #runPage #runExcerpt, #runHistory #runHistoryLog {
-            background:%16; color:%6; border:1px solid %3; border-radius:7px;
+            background:%16; color:%6; border:1px solid %3; border-radius:6px;
             padding:8px 10px; selection-background-color:%7; selection-color:%8; }
     )css").arg(canvas,card,border,head,muted,ink,lightBg,lightInk)
-        .arg(dark?"#FB7185":"#BE123C",dark?"#2E2411":"#FFFBEB",dark?"#FBBF24":"#B45309",
-             dark?"#0D2C26":"#ECFDF5",dark?"#34D399":"#047857",accent,accentHover,codeBg);
+        .arg(dark?"#F87171":"#B91C1C",dark?"#451A03":"#FEF3C7",dark?"#FBBF24":"#B45309",
+             dark?"#14532D":"#DCFCE7",dark?"#4ADE80":"#15803D",accent,accentHover,codeBg);
 }
 
 QWidget* createRunPage(QWidget* owner,const QString& root,std::shared_ptr<RunRecord> record,

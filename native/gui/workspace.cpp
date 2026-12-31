@@ -105,9 +105,11 @@ void Window::updateLayout() {
     const bool parameters=page==Parameters;
     const bool noSharedDetails=page==Cases || page==Instructions || page==Stimulus || page==Review || parameters;
     if (auto top=findChild<QWidget*>("studioTopBar")) {
-        top->setFixedHeight(small?43:48);
-        top->layout()->setContentsMargins(small?12:16,0,12,0);
+        top->setFixedHeight(small?40:42);
+        top->layout()->setContentsMargins(small?12:14,0,12,0);
     }
+    if (auto* b=findChild<QPushButton*>("standaloneVerifyBtn")) b->setEnabled(!busy);
+    if (auto* b=findChild<QPushButton*>("standaloneAuditBtn")) b->setEnabled(!busy);
     if (cmdTrigger) cmdTrigger->setVisible(!small && width()>=1180);
     if (topUndo) topUndo->setVisible(!small);
     if (topRedo) topRedo->setVisible(!small);
