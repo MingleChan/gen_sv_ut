@@ -14,8 +14,13 @@ class EvidenceVerifyDialog final : public QDialog {
 public:
     explicit EvidenceVerifyDialog(QWidget* parent = nullptr);
 
+protected:
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    void dropEvent(QDropEvent* event) override;
+
 private:
     void chooseDirectory();
+    void verifyDirectory(const QString& path);
 
     QString selectedDirectory;
     QPushButton* choose;

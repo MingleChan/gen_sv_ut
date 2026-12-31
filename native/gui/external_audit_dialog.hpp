@@ -17,6 +17,9 @@ class ExternalAuditDialog final : public QDialog {
 public:
     explicit ExternalAuditDialog(QWidget* parent = nullptr);
     ~ExternalAuditDialog() override;
+protected:
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    void dropEvent(QDropEvent* event) override;
 private:
     void reset();
     void start();

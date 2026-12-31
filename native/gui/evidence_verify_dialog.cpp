@@ -3,17 +3,22 @@
 #include "core/sv_text.hpp"
 #include "sim/evidence_bundle.hpp"
 #include <QDialogButtonBox>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFontDatabase>
 #include <QFormLayout>
 #include <QFutureWatcher>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMimeData>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScreen>
 #include <QToolButton>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QtConcurrentRun>
 
@@ -77,10 +82,11 @@ struct Verification {
 EvidenceVerifyDialog::EvidenceVerifyDialog(QWidget* parent) : QDialog(parent) {
     setObjectName("gp01VerifyDialog");
     setWindowTitle("核验证据包");
+    setAcceptDrops(true);
     const auto space = (parent ? parent->screen() : screen())->availableGeometry().size();
     resize(QSize(810, 620).boundedTo(space - QSize(24, 56)));
     auto* layout = new QVBoxLayout(this);
-    auto* instructions = new QLabel("选择已解压的证据包目录，核对其中的文件和历史原判。");
+    auto* instructions = new QLabel("选择或拖入已解压的证据包目录，自动只读核对其中的文件摘要与历史原判（绝不写入源目录或执行包内命令）。");
     instructions->setWordWrap(true);
     layout->addWidget(instructions);
 
@@ -102,7 +108,7 @@ EvidenceVerifyDialog::EvidenceVerifyDialog(QWidget* parent) : QDialog(parent) {
     directory->setObjectName("gp01Directory");
     directory->setAccessibleName("已选择的证据目录，只读");
     directory->setReadOnly(true);
-    directory->setPlaceholderText("尚未选择");
+    directory->setPlaceholderText("尚未选择（可拖入已解压目录）");
     choose = new QPushButton("选择目录…");
     choose->setObjectName("gp01ChooseDirectory");
     selection->addWidget(directory, 1);
@@ -119,6 +125,7 @@ EvidenceVerifyDialog::EvidenceVerifyDialog(QWidget* parent) : QDialog(parent) {
     auto* missingLabel = new QLabel("缺失依赖与核验详情");
     dependencies = new QPlainTextEdit;
     dependencies->setObjectName("gp01Dependencies");
+    dependencies->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     dependencies->setReadOnly(true);
     dependencies->setPlaceholderText("核验后列出缺失、修改或额外的文件，以及复现条件。");
     dependencies->setMinimumHeight(4 * dependencies->fontMetrics().lineSpacing() + 8);
@@ -137,6 +144,7 @@ EvidenceVerifyDialog::EvidenceVerifyDialog(QWidget* parent) : QDialog(parent) {
     original = new QPlainTextEdit;
     original->setObjectName("gp01OriginalJson");
     original->setAccessibleName("原始核验 JSON，只读");
+    original->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     original->setReadOnly(true);
     original->setLineWrapMode(QPlainTextEdit::NoWrap);
     original->setMinimumHeight(4 * original->fontMetrics().lineSpacing() + 8);
@@ -159,12 +167,41 @@ EvidenceVerifyDialog::EvidenceVerifyDialog(QWidget* parent) : QDialog(parent) {
     choose->setFocus();
 }
 
+void EvidenceVerifyDialog::dragEnterEvent(QDragEnterEvent* event) {
+    if (choose->isEnabled() && event->mimeData()->hasUrls()) {
+        for (const auto& url : event->mimeData()->urls()) {
+            if (url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir()) {
+                event->acceptProposedAction();
+                return;
+            }
+        }
+    }
+    QDialog::dragEnterEvent(event);
+}
+
+void EvidenceVerifyDialog::dropEvent(QDropEvent* event) {
+    if (choose->isEnabled() && event->mimeData()->hasUrls()) {
+        for (const auto& url : event->mimeData()->urls()) {
+            const auto path = url.toLocalFile();
+            if (url.isLocalFile() && QFileInfo(path).isDir()) {
+                event->acceptProposedAction();
+                verifyDirectory(path);
+                return;
+            }
+        }
+    }
+    QDialog::dropEvent(event);
+}
+
 void EvidenceVerifyDialog::chooseDirectory() {
     const auto path = QFileDialog::getExistingDirectory(this, "选择已解压的证据包目录", selectedDirectory,
         QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
     if (path.isEmpty())
         return;
+    verifyDirectory(path);
+}
 
+void EvidenceVerifyDialog::verifyDirectory(const QString& path) {
     selectedDirectory = path;
     directory->setText(path);
     choose->setEnabled(false);

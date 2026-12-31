@@ -3,7 +3,11 @@
 
 #include <QApplication>
 #include <QComboBox>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QFileDialog>
+#include <QFileInfo>
+#include <QFontDatabase>
 #include <QFutureWatcher>
 #include <QGridLayout>
 #include <QJsonArray>
@@ -12,12 +16,14 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QMimeData>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScreen>
 #include <QTabWidget>
 #include <QTemporaryFile>
 #include <QTimer>
+#include <QUrl>
 #include <QtConcurrentRun>
 #include <stdexcept>
 
@@ -111,6 +117,7 @@ Display inspect(const QString& log, const QString& sidecar, std::stop_token toke
 ExternalAuditDialog::ExternalAuditDialog(QWidget* parent) : QDialog(parent) {
     setObjectName("gp02AuditDialog");
     setWindowTitle("审计外部日志");
+    setAcceptDrops(true);
     auto* layout = new QVBoxLayout(this);
     auto label = [this](const QString& text, const QString& id) {
         auto* item = new QLabel(text, this);
@@ -120,7 +127,7 @@ ExternalAuditDialog::ExternalAuditDialog(QWidget* parent) : QDialog(parent) {
         item->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         return item;
     };
-    layout->addWidget(label("只读审计  ·  不写入工程或历史  ·  快跑仅限冒烟，外部记录不可签核", "gp02Scope"));
+    layout->addWidget(label("只读审计  ·  支持拖入 .log/.json  ·  不写入工程或历史  ·  外部记录不可签核", "gp02Scope"));
     auto* grid = new QGridLayout;
     layout->addLayout(grid);
     auto path = [&](const QString& title, const QString& id, const QString& hint, const QString& filter) {
@@ -144,7 +151,7 @@ ExternalAuditDialog::ExternalAuditDialog(QWidget* parent) : QDialog(parent) {
         connect(input, &QLineEdit::textChanged, this, &ExternalAuditDialog::reset);
         return input;
     };
-    logPath = path("日志", "gp02Log", "本地仿真日志", "仿真日志 (*.log *.txt);;所有文件 (*)");
+    logPath = path("日志", "gp02Log", "本地仿真日志（支持直接拖入）", "仿真日志 (*.log *.txt);;所有文件 (*)");
     provenancePath = path("旁证", "gp02Sidecar", "留空自动查找 日志名.provenance.json", "旁证 (*.json);;所有文件 (*)");
     connect(logPath, &QLineEdit::textChanged, provenancePath, &QLineEdit::clear);
     status = label({}, "gp02Status");
@@ -159,6 +166,7 @@ ExternalAuditDialog::ExternalAuditDialog(QWidget* parent) : QDialog(parent) {
         auto* text = new QPlainTextEdit(tabs);
         text->setObjectName(id);
         text->setAccessibleName(title);
+        text->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
         text->setReadOnly(true);
         text->setTabChangesFocus(true);
         tabs->addTab(text, title);
@@ -173,7 +181,6 @@ ExternalAuditDialog::ExternalAuditDialog(QWidget* parent) : QDialog(parent) {
     auditButton = new QPushButton("开始审计", this);
     auditButton->setObjectName("gp02Run");
     auditButton->setDefault(true);
-    auditButton->setStyleSheet("QPushButton:enabled { background:palette(highlight); color:palette(highlighted-text); font-weight:600; }");
     actions->addWidget(auditButton);
     actions->addStretch();
     format = new QComboBox(this);
@@ -198,6 +205,37 @@ ExternalAuditDialog::ExternalAuditDialog(QWidget* parent) : QDialog(parent) {
 }
 
 ExternalAuditDialog::~ExternalAuditDialog() { stop.request_stop(); }
+
+void ExternalAuditDialog::dragEnterEvent(QDragEnterEvent* event) {
+    if (event->mimeData()->hasUrls()) {
+        for (const auto& url : event->mimeData()->urls()) {
+            if (url.isLocalFile() && QFileInfo(url.toLocalFile()).isFile()) {
+                event->acceptProposedAction();
+                return;
+            }
+        }
+    }
+    QDialog::dragEnterEvent(event);
+}
+
+void ExternalAuditDialog::dropEvent(QDropEvent* event) {
+    if (event->mimeData()->hasUrls()) {
+        for (const auto& url : event->mimeData()->urls()) {
+            const auto file = url.toLocalFile();
+            if (url.isLocalFile() && QFileInfo(file).isFile()) {
+                event->acceptProposedAction();
+                if (file.endsWith(".json", Qt::CaseInsensitive)) {
+                    provenancePath->setText(file);
+                } else {
+                    logPath->setText(file);
+                    start();
+                }
+                return;
+            }
+        }
+    }
+    QDialog::dropEvent(event);
+}
 
 void ExternalAuditDialog::reset() {
     stop.request_stop();
