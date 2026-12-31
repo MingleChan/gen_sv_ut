@@ -1,4 +1,5 @@
 #include "gui/validation_tools_panel.hpp"
+#include "gui/ev02_rules_panel.hpp"
 #include "gui/trust_hud.hpp"
 #include "core/project_ir.hpp"
 #include "core/sv_text.hpp"
@@ -108,6 +109,13 @@ ValidationToolsPanel::ValidationToolsPanel(QWidget* parent):QWidget(parent){
     tabs=new QTabWidget;tabs->setObjectName("validationToolsTabs");tabs->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Minimum);
     l->addWidget(tabs);
     constructFixed();constructOffline();constructAssertions();constructScript();
+    {
+        auto* scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setMaximumHeight(360);
+        auto* ev02=new Ev02RulesPanel(scroll,[this]{if(tabs)tabs->setCurrentIndex(3);});
+        scroll->setWidget(ev02);
+        tabs->addTab(scroll,"规则与模板");
+    }
     timeout=new QTimer(this);timeout->setSingleShot(true);
     connect(timeout,&QTimer::timeout,this,[this]{
         if(process&&running&&!exclusive(running->action)){err+="\n原生只读任务超时";process->kill();}

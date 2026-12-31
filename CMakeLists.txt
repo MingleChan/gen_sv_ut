@@ -25,6 +25,7 @@ add_library(svut_core STATIC
     native/core/golden_binding.cpp
     native/core/golden_codegen.cpp
     native/core/fixed_point.cpp
+    native/core/rule_templates.cpp
     native/core/sva_rules.cpp
     native/core/scenario_codegen.cpp
     native/core/scenario_coverage.cpp
@@ -681,6 +682,7 @@ if(SVUT_GUI)
         native/gui/evidence_bundle_panel.cpp
         native/gui/evidence_verify_dialog.cpp
         native/gui/ev01_evolution_dialog.cpp
+        native/gui/ev02_rules_panel.cpp
         native/gui/external_audit_dialog.cpp
         native/gui/scenario_coverage_panel.cpp
         native/gui/coverage_gap_panel.cpp
@@ -995,6 +997,14 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
         target_link_libraries(ev01_evolution_ui_test PRIVATE svut_desktop Qt6::Test)
         add_test(NAME ev01_evolution_ui COMMAND ev01_evolution_ui_test)
         set_tests_properties(ev01_evolution_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+        if(SVUT_IVERILOG AND SVUT_VVP)
+            add_executable(ev02_rules_ui_test native/tests/ev02_rules_ui.cpp)
+            target_link_libraries(ev02_rules_ui_test PRIVATE svut_desktop Qt6::Test)
+            add_dependencies(ev02_rules_ui_test svut)
+            add_test(NAME ev02_rules_ui COMMAND ev02_rules_ui_test $<TARGET_FILE:svut>
+                "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
+            set_tests_properties(ev02_rules_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+        endif()
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
             add_executable(ux01_action_contract_test native/tests/ux01_action_contract.cpp)
             target_link_libraries(ux01_action_contract_test PRIVATE svut_desktop Qt6::Test)
