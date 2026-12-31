@@ -1,0 +1,2845 @@
+{
+  "schema_version": 1,
+  "package": "GP03",
+  "description": "SVUT Studio v3 machine-checked capability, task, route, and CLI parity registry",
+  "tasks": [
+    {
+      "task_id": "run.open",
+      "label": "查看运行任务",
+      "v2_ids": [
+        "U01",
+        "E01"
+      ],
+      "owner": "UX02",
+      "primary_path": "运行 › 任务",
+      "surface": "导航 / 运行 / 任务",
+      "precondition": "已打开工程",
+      "risk": "navigate",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "task_workspace_ui",
+        "ux02_navigation_contract"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract",
+        "run_primary_budget"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "case.scene",
+      "label": "编辑激励场景",
+      "v2_ids": [
+        "S05",
+        "S07",
+        "S13",
+        "S14"
+      ],
+      "owner": "UX02",
+      "primary_path": "用例与检查 › 激励 › 场景",
+      "surface": "用例与检查 / 用例与检查操作 / 激励 / 场景编辑器…",
+      "precondition": "可编辑场景",
+      "risk": "review-edit",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "scenario_editor",
+        "generic_scenario_editor",
+        "scenario_events_ui"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract",
+        "ux04_bulk_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "check.models",
+      "label": "选择期望模型",
+      "v2_ids": [
+        "F07",
+        "F08",
+        "F10",
+        "F11"
+      ],
+      "owner": "UX02",
+      "primary_path": "用例与检查 › 期望 › 更多方式",
+      "surface": "用例与检查 / 用例与检查操作 / 期望与协议 / 黄金模型与协议断言…",
+      "precondition": "已打开工程",
+      "risk": "navigate",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "validation_tools_ui"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "check.dpi",
+      "label": "配置 C/C++ 参考模型",
+      "v2_ids": [
+        "F09"
+      ],
+      "owner": "UX02",
+      "primary_path": "用例与检查 › 期望 › C/C++",
+      "surface": "用例与检查 / 用例与检查操作 / 期望与协议 / C/C++ 参考模型 (DPI)…",
+      "precondition": "已打开工程；ABI 和绑定满足才可实际运行",
+      "risk": "approved-execution",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "dpi_model_panel_ui"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "result.assist",
+      "label": "查看离线辅助分析",
+      "v2_ids": [
+        "M01",
+        "M02",
+        "M03",
+        "M04"
+      ],
+      "owner": "UX02",
+      "primary_path": "结果 › 更多 › 辅助分析",
+      "surface": "结果 / 结果工具 / 移交与辅助 / AI 辅助分析 · 默认离线…",
+      "precondition": "已打开工程；发送需单独授权",
+      "risk": "external-approval",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "ai_privacy_actual"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "run.sweep",
+      "label": "配置参数矩阵扫描",
+      "v2_ids": [
+        "E07"
+      ],
+      "owner": "UX02",
+      "primary_path": "运行 › 批量 › 参数扫描",
+      "surface": "运行 / 运行方式 / 运行方式 / 参数矩阵扫描…",
+      "precondition": "工程干净且空闲；先估算再确认",
+      "risk": "approved-execution",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "parameter_sweep_ui"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "result.rtlcov",
+      "label": "查看 RTL 源码覆盖率",
+      "v2_ids": [
+        "C05"
+      ],
+      "owner": "UX02",
+      "primary_path": "结果 › 覆盖 › 源码",
+      "surface": "结果 / 结果工具 / 覆盖与波形 / RTL 源码覆盖率",
+      "precondition": "已打开工程；匹配真实采集与版本",
+      "risk": "read-only",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "code_coverage_ui"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "result.scenes",
+      "label": "查看激励与场景覆盖",
+      "v2_ids": [
+        "C01",
+        "C02"
+      ],
+      "owner": "UX02",
+      "primary_path": "结果 › 覆盖 › 场景",
+      "surface": "结果 / 结果工具 / 覆盖与波形 / 激励漏斗与场景覆盖",
+      "precondition": "已打开工程；基于所选任务真实证据",
+      "risk": "read-only",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "scenario_coverage_panel"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "result.gap",
+      "label": "生成覆盖缺口草稿",
+      "v2_ids": [
+        "C03"
+      ],
+      "owner": "UX02",
+      "primary_path": "结果 › 覆盖 › 生成草稿",
+      "surface": "结果 / 结果工具 / 覆盖与波形 / 缺口定向激励草稿",
+      "precondition": "可核验缺口；无证据时说明原因",
+      "risk": "review-edit",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "coverage_gap_panel"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "result.merge",
+      "label": "汇总回归覆盖率",
+      "v2_ids": [
+        "C04"
+      ],
+      "owner": "UX02",
+      "primary_path": "结果 › 覆盖 › 汇总",
+      "surface": "结果 / 结果工具 / 覆盖与波形 / 回归覆盖汇总",
+      "precondition": "有回归记录；按相容配置分组",
+      "risk": "read-only",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "coverage_merge_ui"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "result.clocks",
+      "label": "观察多时钟波形",
+      "v2_ids": [
+        "P07"
+      ],
+      "owner": "UX02",
+      "primary_path": "结果 › 波形 › 多时钟",
+      "surface": "结果 / 结果工具 / 覆盖与波形 / 多时钟观察（非 CDC 签核）",
+      "precondition": "可观察工程；非 CDC 签核",
+      "risk": "read-only",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "multiclock_ui"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "result.shrink",
+      "label": "缩减失败序列",
+      "v2_ids": [
+        "R04"
+      ],
+      "owner": "UX02",
+      "primary_path": "结果 › 失败 › 缩减",
+      "surface": "结果 / 结果工具 / 首错与历史 / 失败序列缩减…",
+      "precondition": "选中稳定失败且工程空闲；审阅预算和授权",
+      "risk": "approved-execution",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "sequence_shrink_ui"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "input.sample",
+      "label": "设置输入采样",
+      "v2_ids": [
+        "P01",
+        "P02",
+        "F06"
+      ],
+      "owner": "UX02",
+      "primary_path": "工程 › 端口 › 设置采样",
+      "surface": "工程 / DUT 端口 / 设置采样条件",
+      "precondition": "已选择合法输入；排除输出、时钟、复位",
+      "risk": "review-edit",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "quick_config",
+        "ux01_action_contract"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "input.drive",
+      "label": "配置输入激励",
+      "v2_ids": [
+        "S01",
+        "S02",
+        "S03",
+        "S04"
+      ],
+      "owner": "UX02",
+      "primary_path": "用例与检查 › 激励 › 配置输入",
+      "surface": "用例与检查 / 用例与检查操作 / 激励 / 为所选输入配置激励",
+      "precondition": "选中可驱动的输入；拒绝保护和只读项",
+      "risk": "review-edit",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "quick_config",
+        "ux01_action_contract"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "check.sva",
+      "label": "配置协议断言",
+      "v2_ids": [
+        "F10"
+      ],
+      "owner": "UX02",
+      "primary_path": "用例与检查 › 协议 › 断言",
+      "surface": "用例与检查 / 用例与检查操作 / 期望与协议 / 协议与复位断言",
+      "precondition": "当前工程；预览与确认后才可回写",
+      "risk": "review-edit",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "validation_tools_ui"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "project.filelist",
+      "label": "编辑 RTL 文件列表",
+      "v2_ids": [
+        "I01",
+        "I05"
+      ],
+      "owner": "UX02",
+      "primary_path": "工程 › 高级 › 编辑 rtl.f",
+      "surface": "工程 / 工程操作 / 高级 · 直接保存落盘 / 编辑 rtl.f（直接保存）",
+      "precondition": "无冲突且空闲；明确直接保存",
+      "risk": "direct-write",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "project_tools",
+        "direct_file_conflict_ui"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract",
+        "direct_file_conflict_ui"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "project.makefile",
+      "label": "编辑仿真 Makefile",
+      "v2_ids": [
+        "I05",
+        "E04"
+      ],
+      "owner": "UX02",
+      "primary_path": "工程 › 高级 › 编辑 Makefile",
+      "surface": "工程 / 工程操作 / 高级 · 直接保存落盘 / 编辑 Makefile（直接保存）",
+      "precondition": "无冲突且空闲；明确直接保存",
+      "risk": "direct-write",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "project_tools",
+        "direct_file_conflict_ui"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract",
+        "direct_file_conflict_ui"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "project.review",
+      "label": "审阅工程变更",
+      "v2_ids": [
+        "I05",
+        "I04"
+      ],
+      "owner": "UX02",
+      "primary_path": "工程 › 变更审阅",
+      "surface": "工程 / 工程操作 / 工程变更 / 审阅回写…",
+      "precondition": "有差异或可预览；确认后才写入",
+      "risk": "review-edit",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "review",
+        "project_ir_rollback"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract",
+        "review"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "project.examples",
+      "label": "体验内置示例",
+      "v2_ids": [
+        "U05"
+      ],
+      "owner": "ON01",
+      "primary_path": "工程 › 体验示例",
+      "surface": "工程 / 体验示例…",
+      "precondition": "无写冲突；选择独立空目录",
+      "risk": "review-edit",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "blueprint_early_ui",
+        "blueprint_early_contract"
+      ],
+      "restricted_tests": [
+        "ux03_overview_contract",
+        "on04_example_error"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "project.import",
+      "label": "导入 RTL 工程",
+      "v2_ids": [
+        "I01",
+        "I02",
+        "I03",
+        "E06"
+      ],
+      "owner": "ON01",
+      "primary_path": "工程 › 导入 RTL",
+      "surface": "文件 / 从 DUT 新建工程…",
+      "precondition": "空闲；预检和确认后创建",
+      "risk": "review-edit",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "on01_import_ui",
+        "on01_import_inspector"
+      ],
+      "restricted_tests": [
+        "on01_import_readonly_ui",
+        "on01_missing_tools_contract"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "run.quick",
+      "label": "配置本地快跑",
+      "v2_ids": [
+        "E04",
+        "E01"
+      ],
+      "owner": "ON03",
+      "primary_path": "运行 › 本地快跑",
+      "surface": "运行 / 运行方式 / 运行方式 / 配置本地快跑",
+      "precondition": "已满足快跑能力；限制资格显式显示",
+      "risk": "local-execution",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "backend_quick_ui",
+        "backend_quick_studio_parity"
+      ],
+      "restricted_tests": [
+        "on03_gui_policy_contract",
+        "on01_missing_tools_contract"
+      ],
+      "evidence": "evidence/ON03/ON03-01/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "run.policy",
+      "label": "选择回归判定要求",
+      "v2_ids": [
+        "E01",
+        "A04"
+      ],
+      "owner": "ON03",
+      "primary_path": "运行 › 批量 › 判定要求",
+      "surface": "运行 / 运行方式 / 运行方式 / 选择回归判定要求",
+      "precondition": "批量回归；严格默认，允许冒烟仅限本次",
+      "risk": "navigate",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "on03_gui_policy_contract",
+        "regress_policy_mixed_ui"
+      ],
+      "restricted_tests": [
+        "on03_gui_policy_contract",
+        "regress_bound_smoke"
+      ],
+      "evidence": "evidence/ON03/ON03-01/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "result.audit",
+      "label": "审计外部日志",
+      "v2_ids": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "E01",
+        "E04"
+      ],
+      "owner": "GP02",
+      "primary_path": "结果 › 外部日志 › 审计",
+      "surface": "文件 / 审计外部日志；结果 / 结果工具 / 外部日志 / 审计外部日志",
+      "precondition": "有本地日志；不依赖当前工程",
+      "risk": "read-only",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "gp02_audit_ui",
+        "audit_contract"
+      ],
+      "restricted_tests": [
+        "gp02_audit_ui"
+      ],
+      "evidence": "evidence/GP02/GP02-01/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "result.export",
+      "label": "导出运行证据包",
+      "v2_ids": [
+        "E05",
+        "R01",
+        "R02"
+      ],
+      "owner": "GP01",
+      "primary_path": "结果 › 移交 › 导出证据包",
+      "surface": "结果 / 结果工具 / 移交与辅助 / 导出团队证据包",
+      "precondition": "有历史任务；完整包须逐项确认",
+      "risk": "review-export",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "evidence_bundle_panel",
+        "gp01_verify_ui"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract",
+        "gp01_verify_ui"
+      ],
+      "evidence": "evidence/GP01/GP01-01/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "result.verify",
+      "label": "核验证据包",
+      "v2_ids": [
+        "E05",
+        "R01",
+        "R02",
+        "A02"
+      ],
+      "owner": "GP01",
+      "primary_path": "结果 › 移交 › 核验证据包",
+      "surface": "文件 / 核验证据包；结果 / 结果工具 / 移交与辅助 / 核验证据包",
+      "precondition": "有已解压目录；不依赖当前工程",
+      "risk": "read-only",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "gp01_verify_ui"
+      ],
+      "restricted_tests": [
+        "gp01_verify_ui"
+      ],
+      "evidence": "evidence/GP01/GP01-01/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "check.table",
+      "label": "编辑表格输入与期望",
+      "v2_ids": [
+        "F01",
+        "F02",
+        "F03",
+        "F06",
+        "F08",
+        "S13",
+        "U03"
+      ],
+      "owner": "ON02",
+      "primary_path": "用例与检查 › 输入与期望",
+      "surface": "用例与检查 / 测试用例 / 输入与期望",
+      "precondition": "支持的定延迟工程；用户独立声明期望",
+      "risk": "review-edit",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "table_check_ui",
+        "table_check_contract"
+      ],
+      "restricted_tests": [
+        "on02_negative_ui_contract",
+        "on02_table_tool_repair"
+      ],
+      "evidence": "evidence/ON02/ON02-01/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "result.first",
+      "label": "查看首错与波形",
+      "v2_ids": [
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D09",
+        "D10"
+      ],
+      "owner": "ON05",
+      "primary_path": "结果 › 首错",
+      "surface": "结果 / 结果工具 / 首错与历史 / 查看首错与波形",
+      "precondition": "有可核验失败；定位实际事务和字段",
+      "risk": "read-only",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "on05_table_ui",
+        "on05_f4_ui",
+        "event_timeline_ui"
+      ],
+      "restricted_tests": [
+        "on05_f4_ui",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "result.retest",
+      "label": "复测失败用例",
+      "v2_ids": [
+        "E08",
+        "R03",
+        "D08"
+      ],
+      "owner": "ON05",
+      "primary_path": "结果 › 首错 › 复测",
+      "surface": "结果 / 热复测",
+      "precondition": "变更可核验；区分当前复测与原样重放",
+      "risk": "approved-execution",
+      "planned_frozen_28": true,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "on05_table_ui",
+        "on05_f4_ui",
+        "hot_reverify"
+      ],
+      "restricted_tests": [
+        "on05_f4_ui",
+        "hot_diagnostic_cap"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "check.fixed",
+      "label": "编辑定点参考计算",
+      "v2_ids": [
+        "F07"
+      ],
+      "owner": "UX02",
+      "primary_path": "用例与检查 › 期望 › 更多方式 › 定点",
+      "surface": "用例与检查 / 期望模型 / 定点黄金",
+      "precondition": "已打开工程；位宽与输入明确",
+      "risk": "review-edit",
+      "planned_frozen_28": false,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "validation_tools_ui",
+        "fixed_point_contract"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "check.golden",
+      "label": "配置离线黄金向量",
+      "v2_ids": [
+        "F08"
+      ],
+      "owner": "UX02",
+      "primary_path": "用例与检查 › 期望 › 更多方式 › 离线向量",
+      "surface": "用例与检查 / 期望模型 / 离线黄金",
+      "precondition": "已打开工程；绑定独立预期向量",
+      "risk": "review-edit",
+      "planned_frozen_28": false,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "validation_tools_ui",
+        "golden_vectors_contract"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "check.python",
+      "label": "配置 Python 黄金模型",
+      "v2_ids": [
+        "F11"
+      ],
+      "owner": "UX02",
+      "primary_path": "用例与检查 › 期望 › Python",
+      "surface": "用例与检查 / 期望模型 / 脚本黄金",
+      "precondition": "已打开工程；逐次授权脚本与输入",
+      "risk": "approved-execution",
+      "planned_frozen_28": false,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "script_golden_ui",
+        "script_golden_process"
+      ],
+      "restricted_tests": [
+        "ux01_action_contract",
+        "script_golden_ui"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "run.source",
+      "label": "选择正式或草稿来源",
+      "v2_ids": [
+        "I06"
+      ],
+      "owner": "ON03",
+      "primary_path": "运行 › 来源 › 草稿",
+      "surface": "运行 / 运行方式 / 运行方式 / 选择草稿试跑来源",
+      "precondition": "已打开工程；草稿使用隔离副本",
+      "risk": "navigate",
+      "planned_frozen_28": false,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "draft_trial_ui",
+        "on03_gui_policy_contract"
+      ],
+      "restricted_tests": [
+        "on03_gui_policy_contract",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/ON03/ON03-02/acceptance.md",
+      "exclusion_reason": ""
+    },
+    {
+      "task_id": "result.history",
+      "label": "查看历史聚类与对比",
+      "v2_ids": [
+        "D06",
+        "D07",
+        "D08"
+      ],
+      "owner": "ON05",
+      "primary_path": "结果 › 历史 › 聚类与对比",
+      "surface": "结果 / 结果工具 / 首错与历史 / 失败聚类与历史对比",
+      "precondition": "有历史记录；选择原始运行",
+      "risk": "read-only",
+      "planned_frozen_28": false,
+      "requires_gui": true,
+      "delivered": true,
+      "positive_tests": [
+        "run_history_ui",
+        "triage_studio_sparse"
+      ],
+      "restricted_tests": [
+        "triage_studio_tamper",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": ""
+    }
+  ],
+  "trace92": [
+    {
+      "v2_id": "B01",
+      "capability": "原生构建修复",
+      "delta": "沿用",
+      "target_type": "内部",
+      "target_destination": "构建与发行",
+      "owner": "EV06",
+      "mapped_task_ids": [],
+      "review_status": "pending_w4",
+      "tests": [
+        "installed_native",
+        "gui_launch",
+        "embedded_template_chunks"
+      ],
+      "evidence": "",
+      "exclusion_reason": "核心构建与跨机发行能力，非独立桌面工作流按钮；干净目标机发行包验收归属 EV06",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "B02",
+      "capability": "单栈收口与旧生成器冻结",
+      "delta": "新增",
+      "target_type": "内部",
+      "target_destination": "构建与发行",
+      "owner": "GP03",
+      "mapped_task_ids": [],
+      "review_status": "verified",
+      "tests": [
+        "legacy_freeze",
+        "installed_native",
+        "test_inventory_contract",
+        "cutover"
+      ],
+      "evidence": "evidence/UX00/UX00-03/baseline-report.md",
+      "exclusion_reason": "核心单栈收口与旧生成器冻结约束，非桌面工作流按钮",
+      "review_conclusion": "新增项复核通过：tools/check_legacy_freeze.py 冻结旧 Python 生成器快照，installed_native 验证无旧 Python 源码安装目录可启动"
+    },
+    {
+      "v2_id": "T01",
+      "capability": "独立流水线判定",
+      "delta": "沿用",
+      "target_type": "内部",
+      "target_destination": "测试夹具",
+      "owner": "ON02",
+      "mapped_task_ids": [],
+      "review_status": "verified",
+      "tests": [
+        "fault_lab",
+        "table_check_contract"
+      ],
+      "evidence": "evidence/ON02/ON02-01/acceptance.md",
+      "exclusion_reason": "内部测试夹具与隔离故障实验，非面向设计师按钮",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "T02",
+      "capability": "隔离故障注入",
+      "delta": "沿用",
+      "target_type": "内部",
+      "target_destination": "测试夹具",
+      "owner": "ON02",
+      "mapped_task_ids": [],
+      "review_status": "verified",
+      "tests": [
+        "fault_lab",
+        "table_check_contract"
+      ],
+      "evidence": "evidence/ON02/ON02-01/acceptance.md",
+      "exclusion_reason": "内部测试夹具与隔离故障实验，非面向设计师按钮",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "T03",
+      "capability": "故障清单和退出码",
+      "delta": "沿用",
+      "target_type": "内部",
+      "target_destination": "测试夹具",
+      "owner": "ON02",
+      "mapped_task_ids": [],
+      "review_status": "verified",
+      "tests": [
+        "fault_lab",
+        "table_check_contract"
+      ],
+      "evidence": "evidence/ON02/ON02-01/acceptance.md",
+      "exclusion_reason": "内部测试夹具与退出码契约，非面向设计师按钮",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "F01",
+      "capability": "声明必检输出",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 期望 › 必检项",
+      "owner": "ON02",
+      "mapped_task_ids": [
+        "check.table"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "table_check_ui",
+        "field_contract"
+      ],
+      "evidence": "evidence/ON02/ON02-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "F02",
+      "capability": "逐字段计数",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 首错与统计",
+      "owner": "ON04",
+      "mapped_task_ids": [
+        "result.first",
+        "check.table"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "on04_f2_ui_contract",
+        "field_contract"
+      ],
+      "evidence": "evidence/ON04/ON04-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "F03",
+      "capability": "部分漏检阻断通过",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 首错与统计",
+      "owner": "ON04",
+      "mapped_task_ids": [
+        "result.first",
+        "check.table"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "on04_f2_ui_contract",
+        "on02_negative_ui_contract"
+      ],
+      "evidence": "evidence/ON04/ON04-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "F04",
+      "capability": "四态未知值检查",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 首错与统计",
+      "owner": "ON04",
+      "mapped_task_ids": [
+        "result.first"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "field_contract",
+        "on04_f2_ui_contract"
+      ],
+      "evidence": "evidence/ON04/ON04-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "F05",
+      "capability": "计分板首错事件",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 首错与统计",
+      "owner": "ON04",
+      "mapped_task_ids": [
+        "result.first"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "on04_f2_ui_contract",
+        "event_timeline_ui"
+      ],
+      "evidence": "evidence/ON04/ON04-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "O01",
+      "capability": "绑定物理输出有效信号",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 首错 › 时序",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.first",
+        "project.import"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "observer_contract",
+        "on05_f4_ui"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "O02",
+      "capability": "空拍多发和到期漏发",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 首错 › 时序",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.first"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "observer_contract",
+        "on05_f4_ui"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "O03",
+      "capability": "未知和复位边界",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 首错 › 时序",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.first"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "observer_contract",
+        "on05_f4_ui"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "O04",
+      "capability": "末拍错误传播",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 首错 › 时序",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.first"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "observer_contract",
+        "on05_f4_ui"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "A01",
+      "capability": "解析字段与首错",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 外部日志 › 审计",
+      "owner": "GP02",
+      "mapped_task_ids": [
+        "result.audit"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "gp02_audit_ui",
+        "audit_contract"
+      ],
+      "evidence": "evidence/GP02/GP02-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "A02",
+      "capability": "识别证据缺失",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 外部日志 › 审计",
+      "owner": "GP02",
+      "mapped_task_ids": [
+        "result.audit",
+        "result.verify"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "gp02_audit_ui",
+        "gp01_verify_ui"
+      ],
+      "evidence": "evidence/GP02/GP02-02/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "A03",
+      "capability": "检查完整性结论",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 外部日志 › 审计",
+      "owner": "GP02",
+      "mapped_task_ids": [
+        "result.audit"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "gp02_audit_ui",
+        "audit_contract"
+      ],
+      "evidence": "evidence/GP02/GP02-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "A04",
+      "capability": "CLI 与 CI 导出",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 外部日志 › 审计",
+      "owner": "GP02",
+      "mapped_task_ids": [
+        "result.audit",
+        "run.policy"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "gp02_audit_ui",
+        "on03_gui_policy_contract"
+      ],
+      "evidence": "evidence/GP02/GP02-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "D01",
+      "capability": "桌面首错定位",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 首错",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.first"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "on05_f4_ui",
+        "run_summary"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "D02",
+      "capability": "历史失败上下文",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 首错",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.first",
+        "result.history"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "on05_f4_ui",
+        "run_history"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "S01",
+      "capability": "任意位宽边界向量",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 激励 › 场景",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "case.scene",
+        "input.drive"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "scenario_vectors",
+        "scenario_editor"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "S02",
+      "capability": "逐拍场景编译",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 激励 › 场景",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "case.scene"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "scenario_vectors",
+        "scenario_editor"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "S03",
+      "capability": "输出回放向量",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 激励 › 场景",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "case.scene"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "scenario_vectors",
+        "editor_replay"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "S04",
+      "capability": "示例 RTL 回放",
+      "delta": "沿用",
+      "target_type": "内部",
+      "target_destination": "示例回放夹具",
+      "owner": "ON01",
+      "mapped_task_ids": [],
+      "review_status": "verified",
+      "tests": [
+        "scenario_replay",
+        "blueprint_early_contract"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "内部示例 RTL 回放夹具，非独立桌面按钮",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "R01",
+      "capability": "生成可移交清单",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 移交与重放前检查",
+      "owner": "GP01",
+      "mapped_task_ids": [
+        "result.export",
+        "result.verify"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "gp01_verify_ui",
+        "manifest_contract"
+      ],
+      "evidence": "evidence/GP01/GP01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "R02",
+      "capability": "复现前差异校验",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 移交与重放前检查",
+      "owner": "GP01",
+      "mapped_task_ids": [
+        "result.export",
+        "result.verify"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "gp01_verify_ui",
+        "manifest_contract"
+      ],
+      "evidence": "evidence/GP01/GP01-02/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "R03",
+      "capability": "原样重跑与当前重跑",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 历史 › 重放",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.retest",
+        "result.history"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "on05_f4_ui",
+        "simulation_replay"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "R04",
+      "capability": "失败序列缩减",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 失败 › 缩减",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "result.shrink"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "sequence_shrink_ui",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "I01",
+      "capability": "导入工程依赖",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "工程 › 导入 RTL",
+      "owner": "ON01",
+      "mapped_task_ids": [
+        "project.import",
+        "project.filelist"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "on01_import_ui",
+        "import_integration"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "I02",
+      "capability": "时钟复位确认",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "工程 › 导入 RTL",
+      "owner": "ON01",
+      "mapped_task_ids": [
+        "project.import"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "on01_import_ui",
+        "bind_contract"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "I03",
+      "capability": "信号用途分组",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "工程 › 导入 RTL",
+      "owner": "ON01",
+      "mapped_task_ids": [
+        "project.import",
+        "input.sample",
+        "input.drive"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "on01_import_ui",
+        "quick_config"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "I04",
+      "capability": "变更影响索引",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "工程 › 变更审阅",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "project.review"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "impact_contract",
+        "review"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "I05",
+      "capability": "回写冲突防护",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "工程 › 变更审阅",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "project.review",
+        "project.filelist",
+        "project.makefile"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "review",
+        "direct_file_conflict_ui"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "I06",
+      "capability": "草稿试跑",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "运行 › 来源 › 草稿",
+      "owner": "ON03",
+      "mapped_task_ids": [
+        "run.source"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "draft_trial_ui",
+        "on03_gui_policy_contract"
+      ],
+      "evidence": "evidence/ON03/ON03-02/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "P01",
+      "capability": "时序配置预览",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 协议",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "input.sample"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "timing_preview",
+        "timing_focus"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "P02",
+      "capability": "拖动输出延迟",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 协议",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "input.sample"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "timing_drag_ui",
+        "timing_drag_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "P03",
+      "capability": "弹性握手驱动",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 协议",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "project.import"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "flow_contract",
+        "p08_studio_untagged"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "P04",
+      "capability": "动态输出匹配",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 协议",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "project.import"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "flow_contract",
+        "p08_studio_untagged"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "P05",
+      "capability": "复位和清空策略",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 协议",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "project.import"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "flow_contract",
+        "p08_studio_untagged"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "P06",
+      "capability": "按 ID 乱序匹配",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 协议",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "project.import"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "p06_form_ui",
+        "p08_studio_tagged"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "P07",
+      "capability": "多时钟观察",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 波形 › 多时钟",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "result.clocks"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "multiclock_ui",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "P08",
+      "capability": "弹性握手协议并入主干生成器",
+      "delta": "新增",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 协议 › 弹性握手",
+      "owner": "ON01",
+      "mapped_task_ids": [
+        "project.import"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "p08_contract",
+        "p08_fourstate",
+        "p08_studio_untagged",
+        "p08_studio_tagged"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：导入与主干生成器弹性握手路径可达，四态与带标签测试在案"
+    },
+    {
+      "v2_id": "P09",
+      "capability": "控制面 CSR 与数据面双通道协同",
+      "delta": "新增",
+      "target_type": "任务",
+      "target_destination": "工程 › 接口 › CSR 与数据通道",
+      "owner": "ON01",
+      "mapped_task_ids": [
+        "project.import"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "auxiliary_form_ui",
+        "auxiliary_studio",
+        "csr_control_pure_actual"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：新建工程 CSR 双通道配置与预览可达；已有工程再编辑由 EV01 扩展"
+    },
+    {
+      "v2_id": "P10",
+      "capability": "常用外设行为级响应桩库",
+      "delta": "新增",
+      "target_type": "任务",
+      "target_destination": "工程 › 接口 › 外设响应",
+      "owner": "ON01",
+      "mapped_task_ids": [
+        "project.import"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "auxiliary_form_ui",
+        "auxiliary_studio",
+        "peripheral_responders_pure"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：新建工程外设响应桩绑定与预览可达；已有工程再编辑由 EV01 扩展"
+    },
+    {
+      "v2_id": "S05",
+      "capability": "握手场景事件",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 激励 › 握手事件",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "case.scene"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "scenario_events_ui",
+        "scenario_event_audit"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "S06",
+      "capability": "向量文件导入",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 激励 › 场景",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "case.scene"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "vectors_contract",
+        "scenario_editor"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "S07",
+      "capability": "并行场景调度",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 激励 › 场景",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "case.scene"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "scenario_events_ui",
+        "scenario_editor"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "S08",
+      "capability": "场景可视编辑",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 激励 › 场景",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "case.scene"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "scenario_editor",
+        "editor_replay"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "S09",
+      "capability": "算术边界模板",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 激励 › 模板",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "case.scene"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "vectors_contract",
+        "scenario_editor"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "S10",
+      "capability": "FIFO 边界模板",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 激励 › 模板",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "project.examples",
+        "case.scene"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "flow_contract",
+        "blueprint_early_ui"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "S11",
+      "capability": "寄存器行为模板",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 激励 › 模板",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "project.import"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "csr_behavior_pure_actual",
+        "auxiliary_form_ui"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "S12",
+      "capability": "突发边界模板",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 激励 › 模板",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "project.import"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "burst_form_ui",
+        "s12_studio_ui"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "S13",
+      "capability": "通用 DUT 场景绑定与正式 TB 集成",
+      "delta": "新增",
+      "target_type": "随结果",
+      "target_destination": "用例与检查 › 激励 › 端口绑定",
+      "owner": "ON02",
+      "mapped_task_ids": [
+        "check.table",
+        "case.scene"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "generic_scenario_editor",
+        "generic_scenario_contract",
+        "table_check_ui"
+      ],
+      "evidence": "evidence/ON02/ON02-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：自有 DUT 场景绑定与定延迟表格检查在 GUI/CLI 实测闭环"
+    },
+    {
+      "v2_id": "S14",
+      "capability": "手绘波形双向激励编辑",
+      "delta": "新增",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 激励 › 波形",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "case.scene"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "scenario_wave_ui",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：场景编辑器内双向波形编辑、单次撤销与输出只读保护保持完整"
+    },
+    {
+      "v2_id": "F06",
+      "capability": "输出拍和条件义务",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 期望 › 必检项",
+      "owner": "ON02",
+      "mapped_task_ids": [
+        "check.table",
+        "input.sample"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "obligation_contract",
+        "table_check_ui"
+      ],
+      "evidence": "evidence/ON02/ON02-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "F07",
+      "capability": "定点黄金计算",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 期望 › 更多方式",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "check.fixed",
+        "check.models"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "fixed_point_contract",
+        "validation_tools_ui"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "F08",
+      "capability": "离线黄金向量",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 期望 › 更多方式",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "check.golden",
+        "check.models",
+        "check.table"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "golden_vectors_contract",
+        "validation_tools_ui",
+        "table_check_ui"
+      ],
+      "evidence": "evidence/ON02/ON02-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "F09",
+      "capability": "C++ 模型适配",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 期望 › C/C++",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "check.dpi"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "dpi_model_panel_ui",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "F10",
+      "capability": "IR 驱动的内置协议与复位 SVA 库",
+      "delta": "新增",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 协议 › 断言",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "check.sva"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "validation_tools_ui",
+        "sva_receipt_audit"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：协议与复位断言拆分为独立路由 check.sva，预览确认后才回写"
+    },
+    {
+      "v2_id": "F11",
+      "capability": "外部脚本黄金模型桥接",
+      "delta": "新增",
+      "target_type": "任务",
+      "target_destination": "用例与检查 › 期望 › Python",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "check.python"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "script_golden_ui",
+        "script_golden_process"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：外部脚本黄金模型保留独立路由 check.python 与分步预览授权，取消零执行"
+    },
+    {
+      "v2_id": "D03",
+      "capability": "值和差异位查看",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 首错",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.first"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "event_values_ui",
+        "on05_f4_ui"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "D04",
+      "capability": "事务时间轴",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 首错",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.first"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "event_timeline_ui",
+        "on05_f4_ui"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "D05",
+      "capability": "波形跳时与降级",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 首错",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.first"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "wave_jump_ui",
+        "on05_f4_ui"
+      ],
+      "evidence": "evidence/ON05/ON05-02/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "D06",
+      "capability": "回归失败聚类",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 历史 › 聚类与对比",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.history"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "triage_contract",
+        "triage_studio_sparse"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "D07",
+      "capability": "可比历史差异",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 历史 › 聚类与对比",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.history"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "triage_contract",
+        "triage_history"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "D08",
+      "capability": "回归聚类与历史差异接入 Studio",
+      "delta": "新增",
+      "target_type": "任务",
+      "target_destination": "结果 › 历史 › 聚类与对比",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.history"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "triage_studio_sparse",
+        "triage_studio_tamper",
+        "triage_diagnostic_physical"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：回归聚类与历史差异在结果 › 历史 › 聚类与对比可达且校验防篡改"
+    },
+    {
+      "v2_id": "D09",
+      "capability": "Packed Struct 与自定义位域解码",
+      "delta": "新增",
+      "target_type": "任务",
+      "target_destination": "结果 › 首错 › 字段解码",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.first"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "bitfield_ui",
+        "bitfield_contract",
+        "on05_f4_ui"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：位域解码随首错面板呈现并高亮真实差异位"
+    },
+    {
+      "v2_id": "D10",
+      "capability": "Studio 内置轻量微波形视图",
+      "delta": "新增",
+      "target_type": "随结果",
+      "target_destination": "结果 › 首错 › 微波形",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.first"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "mini_wave_ui",
+        "mini_wave_actual_vcd",
+        "on05_f4_ui"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：轻量微波形随首错视图呈现，大波形与缺 VCD 明确降级；外部联动由 EV05 增强"
+    },
+    {
+      "v2_id": "C01",
+      "capability": "激励分布漏斗",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 覆盖",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "result.scenes"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "scenario_coverage_panel",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "C02",
+      "capability": "场景覆盖点",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 覆盖",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "result.scenes"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "scenario_coverage_panel",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "C03",
+      "capability": "缺口定向用例",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 覆盖",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "result.gap"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "coverage_gap_panel",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "C04",
+      "capability": "可合并回归摘要",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 覆盖",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "result.merge"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "coverage_merge_ui",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "C05",
+      "capability": "RTL 代码覆盖率源码反标视图",
+      "delta": "新增",
+      "target_type": "任务",
+      "target_destination": "结果 › 覆盖 › 源码",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "result.rtlcov"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "code_coverage_ui",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：RTL 源码覆盖率归并至结果 › 覆盖 › 源码，无采集时显式引导而非虚报"
+    },
+    {
+      "v2_id": "U01",
+      "capability": "任务工作区和选择保持",
+      "delta": "沿用",
+      "target_type": "跨区",
+      "target_destination": "导航、缩放与编辑",
+      "owner": "UX04",
+      "mapped_task_ids": [
+        "run.open"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "task_workspace_ui",
+        "ux02_navigation_contract"
+      ],
+      "evidence": "evidence/UX02/UX02-01/qa-invalid-editor-green.txt",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "U02",
+      "capability": "窄屏与缩放",
+      "delta": "沿用",
+      "target_type": "跨区",
+      "target_destination": "导航、缩放与编辑",
+      "owner": "UX04",
+      "mapped_task_ids": [
+        "run.open"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "ux04_keyboard_matrix",
+        "studio_layout"
+      ],
+      "evidence": "evidence/UX04/UX04-01/regression-841ef327/old-matrix-archive.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "U03",
+      "capability": "表格批量编辑",
+      "delta": "沿用",
+      "target_type": "跨区",
+      "target_destination": "导航、缩放与编辑",
+      "owner": "UX04",
+      "mapped_task_ids": [
+        "check.table",
+        "case.scene"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "ux04_bulk_contract",
+        "bulk_table_ui"
+      ],
+      "evidence": "evidence/UX04/UX04-02/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "U04",
+      "capability": "全局可信度与运行来源 HUD",
+      "delta": "沿用",
+      "target_type": "跨区",
+      "target_destination": "全局状态摘要",
+      "owner": "ON04",
+      "mapped_task_ids": [
+        "run.open",
+        "result.first"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "trust_hud",
+        "on04_f2_ui_contract"
+      ],
+      "evidence": "evidence/ON04/ON04-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "U05",
+      "capability": "五大经典芯片模块 Blueprint 引导",
+      "delta": "新增",
+      "target_type": "任务",
+      "target_destination": "工程 › 体验示例",
+      "owner": "ON01",
+      "mapped_task_ids": [
+        "project.examples"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "blueprint_early_ui",
+        "blueprint_early_contract"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：五大经典模块 Blueprint 正常与故障示例均可在 GUI 一步/三步内完成首跑"
+    },
+    {
+      "v2_id": "E01",
+      "capability": "无 Qt 判定库",
+      "delta": "沿用",
+      "target_type": "内部",
+      "target_destination": "共享判定库",
+      "owner": "GP02",
+      "mapped_task_ids": [],
+      "review_status": "verified",
+      "tests": [
+        "e01_contract",
+        "e01_entry_parity",
+        "gp02_audit_ui"
+      ],
+      "evidence": "evidence/GP02/GP02-01/acceptance.md",
+      "exclusion_reason": "无 Qt 共享判定库，随运行/审计/结果生效，不单独造桌面按钮",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "E02",
+      "capability": "编译缓存解释",
+      "delta": "沿用",
+      "target_type": "随结果",
+      "target_destination": "结果 › 详情 › 编译缓存",
+      "owner": "ON04",
+      "mapped_task_ids": [
+        "run.open"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "cache_explain_contract",
+        "simulation_reuse"
+      ],
+      "evidence": "evidence/ON04/ON04-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "E03",
+      "capability": "有界事件存储",
+      "delta": "沿用",
+      "target_type": "内部",
+      "target_destination": "事件存储",
+      "owner": "GP03",
+      "mapped_task_ids": [],
+      "review_status": "verified",
+      "tests": [
+        "events_contract",
+        "events_identity"
+      ],
+      "evidence": "evidence/UX00/UX00-03/baseline-report.md",
+      "exclusion_reason": "有界事件存储引擎，保留容量/损坏/性能回归测试，不单独造桌面按钮",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "E04",
+      "capability": "仿真后端能力声明与开源快跑闭环",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "运行 › 运行方式与能力",
+      "owner": "ON03",
+      "mapped_task_ids": [
+        "run.quick",
+        "run.policy"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "backend_quick_ui",
+        "on03_gui_policy_contract"
+      ],
+      "evidence": "evidence/ON03/ON03-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "E05",
+      "capability": "团队失败证据包",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 移交",
+      "owner": "GP01",
+      "mapped_task_ids": [
+        "result.export",
+        "result.verify"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "gp01_verify_ui",
+        "evidence_bundle_panel"
+      ],
+      "evidence": "evidence/GP01/GP01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "E06",
+      "capability": "声明式统一验证工程 IR",
+      "delta": "新增",
+      "target_type": "跨区",
+      "target_destination": "工程 › 导入及迁移",
+      "owner": "ON01",
+      "mapped_task_ids": [
+        "project.import",
+        "project.review"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "project_ir_studio",
+        "project_ir_contract",
+        "on01_import_ui"
+      ],
+      "evidence": "evidence/ON01/ON01-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：声明式工程 IR 隐藏在导入与变更审阅背后，重开与迁移保持权属"
+    },
+    {
+      "v2_id": "E07",
+      "capability": "参数化配置矩阵扫描",
+      "delta": "新增",
+      "target_type": "任务",
+      "target_destination": "运行 › 批量 › 参数扫描",
+      "owner": "ON03",
+      "mapped_task_ids": [
+        "run.sweep"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "parameter_sweep_ui",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：参数矩阵扫描并入运行 › 批量 › 参数扫描，先估算再批准"
+    },
+    {
+      "v2_id": "E08",
+      "capability": "RTL 修改感知与秒级热复测",
+      "delta": "新增",
+      "target_type": "任务",
+      "target_destination": "结果 › 首错 › 复测",
+      "owner": "ON05",
+      "mapped_task_ids": [
+        "result.retest"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "hot_reverify",
+        "on05_table_ui",
+        "on05_f4_ui"
+      ],
+      "evidence": "evidence/ON05/ON05-01/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": "新增项复核通过：RTL 修改 ≤1s 感知与热复测就地可用，保留父失败并区分当前复测与原样重放"
+    },
+    {
+      "v2_id": "M01",
+      "capability": "离线隐私配置",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 更多 › 辅助分析",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "result.assist"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "ai_privacy_actual",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "M02",
+      "capability": "引用式诊断",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 更多 › 辅助分析",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "result.assist"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "ai_privacy_actual",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "M03",
+      "capability": "测试与断言草稿",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 更多 › 辅助分析",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "result.assist"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "ai_privacy_actual",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "M04",
+      "capability": "覆盖缺口建议",
+      "delta": "沿用",
+      "target_type": "任务",
+      "target_destination": "结果 › 更多 › 辅助分析",
+      "owner": "UX02",
+      "mapped_task_ids": [
+        "result.assist"
+      ],
+      "review_status": "verified",
+      "tests": [
+        "ai_privacy_actual",
+        "ux01_action_contract"
+      ],
+      "evidence": "evidence/UX01/UX01-02/acceptance.md",
+      "exclusion_reason": "",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "V01",
+      "capability": "真实工具交叉验收",
+      "delta": "沿用",
+      "target_type": "现场",
+      "target_destination": "商用实机",
+      "owner": "VA02",
+      "mapped_task_ids": [],
+      "review_status": "pending_site",
+      "tests": [],
+      "evidence": "",
+      "exclusion_reason": "需授权商用 UVS/UVD 现场与真实波形，无现场不签核（VA02 待现场）",
+      "review_conclusion": ""
+    },
+    {
+      "v2_id": "V02",
+      "capability": "设计师可用性试点",
+      "delta": "沿用",
+      "target_type": "现场",
+      "target_destination": "设计师试点",
+      "owner": "VA01",
+      "mapped_task_ids": [],
+      "review_status": "pending_site",
+      "tests": [],
+      "evidence": "",
+      "exclusion_reason": "需至少五位真实 RTL 设计师独立试点与七天复测，自动化不可替代（VA01 待现场）",
+      "review_conclusion": ""
+    }
+  ],
+  "cli_commands": [
+    {
+      "command": "ai",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "result.assist"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "audit",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "result.audit"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "backend",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "run.quick",
+        "check.table"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "bind",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "project.import",
+        "input.sample",
+        "input.drive"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "blueprint",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "project.examples"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "cache",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "run.open"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "code-coverage",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "result.rtlcov"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "coverage",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "result.scenes",
+        "result.gap"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "coverage-merge",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "result.merge"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "draft",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "project.review",
+        "run.source"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "evidence",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "result.export",
+        "result.verify"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "fixed-point",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "check.fixed"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "golden",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "check.golden"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "impact",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "project.review"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "manifest",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "result.export",
+        "result.verify"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "migrate",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "project.review"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "multiclock",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "result.clocks"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "parameter-sweep",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "run.sweep"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "patch",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "project.review"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "project-ir",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "project.import",
+        "project.review",
+        "check.sva",
+        "check.dpi",
+        "result.scenes",
+        "result.clocks"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "scenario",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "case.scene",
+        "result.shrink"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "script-golden",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "check.python"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "sync",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "project.review"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "triage",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "result.history"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "uvs",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "run.open",
+        "run.policy"
+      ],
+      "exclusion_reason": ""
+    },
+    {
+      "command": "vectors",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "case.scene"
+      ],
+      "exclusion_reason": ""
+    }
+  ]
+}

@@ -345,6 +345,9 @@ if(BUILD_TESTING)
             "${PROJECT_SOURCE_DIR}/docs/delivery/status.py" --check)
         add_test(NAME delivery_status_contract COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/roadmap_contract/status_contract.py")
+        add_test(NAME gp03_registry_gate COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/tools/check_gp03_registry.py" --self-test-mutations)
+        set_tests_properties(gp03_registry_gate PROPERTIES TIMEOUT 30)
         add_test(NAME p08_contract COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/p08_protocol.py" $<TARGET_FILE:svut>)
         set_tests_properties(p08_contract PROPERTIES TIMEOUT 120)
@@ -973,6 +976,20 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
         target_link_libraries(action_routes_test PRIVATE Qt6::Core)
         add_test(NAME action_routes COMMAND action_routes_test "${PROJECT_SOURCE_DIR}/docs/delivery/v3/routes.psv")
         set_tests_properties(action_routes PROPERTIES TIMEOUT 30)
+        add_executable(gp03_gui_gate_test native/tests/gp03_gui_gate.cpp)
+        target_link_libraries(gp03_gui_gate_test PRIVATE svut_desktop Qt6::Test)
+        add_dependencies(gp03_gui_gate_test svut)
+        add_test(NAME gp03_gui_gate COMMAND gp03_gui_gate_test $<TARGET_FILE:svut>
+            "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv"
+            --dump-inventory "${CMAKE_CURRENT_BINARY_DIR}/gp03-live-inventory.json")
+        set_tests_properties(gp03_gui_gate PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90 FIXTURES_SETUP GP03LiveInventory)
+        if(Python3_Interpreter_FOUND)
+            add_test(NAME gp03_live_registry_parity COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/tools/check_gp03_registry.py"
+                --live-inventory "${CMAKE_CURRENT_BINARY_DIR}/gp03-live-inventory.json"
+                --self-test-mutations)
+            set_tests_properties(gp03_live_registry_parity PROPERTIES TIMEOUT 30 FIXTURES_REQUIRED GP03LiveInventory)
+        endif()
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
             add_executable(ux01_action_contract_test native/tests/ux01_action_contract.cpp)
             target_link_libraries(ux01_action_contract_test PRIVATE svut_desktop Qt6::Test)

@@ -1574,13 +1574,13 @@ Window::Window() {
         for(auto* p=policy->parentWidget();p&&p!=runPage;p=p->parentWidget())
             if(auto* scroll=qobject_cast<QScrollArea*>(p))scroll->ensureWidgetVisible(policy);
     });
-    bindAction("run.source",nav,[this]{
+    addTaskAction(nullptr,"run.source","选择草稿试跑来源","runSourceRouteAction",[this]{
         invokeAction("run.open");
         if(runPage)if(auto* b=runPage->findChild<QPushButton*>("draftTrial");b&&b->isEnabled()){
             if(auto* quick=runPage->findChild<QPushButton*>("backendQuickToggle");quick&&quick->isChecked())quick->click();
             b->setFocus();
         }
-    },false,"导航 / 运行与结果 / 草稿试跑");
+    });
     addTaskAction(nullptr,"result.history","失败聚类与历史对比","historyTriageAction",[this]{
         selectWorkspaceStage(4);
         if(runHistory)if(auto* tabs=runHistory->findChild<QTabWidget*>("runHistoryTabs"))tabs->setCurrentIndex(3);

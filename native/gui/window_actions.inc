@@ -266,7 +266,7 @@ void Window::refreshZoneMenu(){
     section(0,"高级 · 直接保存落盘",{"project.filelist","project.makefile"});
     section(1,"激励",{"case.scene","input.drive"});
     section(1,"期望与协议",{"check.models","check.dpi","check.sva"});
-    section(2,"运行方式",{"run.quick","run.policy","run.sweep"});
+    section(2,"运行方式",{"run.quick","run.policy","run.source","run.sweep"});
     section(3,"首错与历史",{"result.first","result.history","result.shrink"});
     section(3,"覆盖与波形",{"result.scenes","result.rtlcov","result.gap","result.merge","result.clocks"});
     section(3,"外部日志",{"result.audit"});

@@ -42,6 +42,8 @@ jobs:
         run: ctest --test-dir .work/${{ matrix.preset }} -C Release -L "^studio$" --no-tests=error --output-on-failure
       - name: SystemVerilog component tests
         run: ctest --test-dir .work/${{ matrix.preset }} -C Release -L "^sv_component$" --no-tests=error --output-on-failure
+      - name: GP03 delivery registry and negative-mutation gate
+        run: python3 tools/check_gp03_registry.py --self-test-mutations
       - name: Frozen Python and old project compatibility
         run: ctest --test-dir .work/${{ matrix.preset }} -C Release -L "^legacy_compat$" --no-tests=error --output-on-failure
       - run: cmake --install .work/${{ matrix.preset }} --config Release --prefix .work/install
