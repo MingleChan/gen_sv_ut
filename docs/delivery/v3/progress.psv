@@ -24,12 +24,12 @@ GP01-01|PASS|f0642ce0076333cc9507e6a57cdca01d0c1a6b90|Debian 13 x86_64 · GCC 14
 GP01-02|PASS|f0642ce0076333cc9507e6a57cdca01d0c1a6b90|Debian 13 x86_64 · GCC 14.2 · Qt 6.8.2 offscreen / Xcb · Icarus 12|gp01_verify_ui · evidence_bundle_panel|单字节改动、缺附件、缺清单、额外命令和九种元数据错误均不放行。取消保留回执，未修改源目录。|evidence/GP01/GP01-02/acceptance.md|测试目录、接收侧只读，未使用真实团队移交材料。
 GP02-01|PASS|f0642ce0076333cc9507e6a57cdca01d0c1a6b90|Debian 13 x86_64 · GCC 14.2 · Qt 6.8.2 offscreen / Xcb · Icarus 12|gp02_audit_ui · audit_contract · check_wave4.py|两套 Qt 每套 16 组、32 份 JSON 和 JUnit 均与 CLI 同字节。快跑非正式，项目和历史未变。|evidence/GP02/GP02-01/acceptance.md|真实快跑存档及受控 F3 样本，无商用资格结论。
 GP02-02|PASS|f0642ce0076333cc9507e6a57cdca01d0c1a6b90|Debian 13 x86_64 · GCC 14.2 · Qt 6.8.2 offscreen / Xcb · Icarus 12|gp02_audit_ui · events_contract|首标记删除报告 MARKER_TRUNCATED，错配和损坏为 ERROR。取消不覆盖，命令样日志仅显示。|evidence/GP02/GP02-02/acceptance.md|仅本地测试材料，没有实际外发或 FULL 授予。
-GP03-01|TODO|-|-|-|-|-|-
-GP03-02|TODO|-|-|-|-|-|-
-VA01-01|TODO|-|-|-|-|-|-
-VA01-02|TODO|-|-|-|-|-|-
-VA02-01|TODO|-|-|-|-|-|-
-VA02-02|TODO|-|-|-|-|-|-
+GP03-01|PASS|0cb7bc22923d3928fd2b1c920b05606dc864ccb7|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen/xcb · Icarus 12|gp03_registry_gate · gp03_gui_gate · gp03_live_registry_parity · legacy_freeze · events_contract · events_identity · installed_native|92/92 归属，16/16 新增复核，33/33 实时窗口绑定，26 CLI 对账，遗漏/重复/仅搜索均为 0，E03 无独立按钮，B02 冻结与安装通过|evidence/GP03/GP03-01/acceptance.md|V01/V02 现场项与 B01 干净目标机发行包如实标待验，未宣称商用或设计师试点通过
+GP03-02|PASS|0cb7bc22923d3928fd2b1c920b05606dc864ccb7|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen/xcb · Icarus 12|gp03_registry_gate · gp03_gui_gate · gp03_live_registry_parity · CLI-only 90/92 · GUI 18/18 (on03 xcb)|6 项负例变异均按精确 ID 拦截并恢复通过；CTest 与 native.yml CI 已接入；J1–J6 均在点击预算内可达|evidence/GP03/GP03-02/acceptance.md|容器受限无法 mount --bind /proc 致 2 项 Linux 命名空间策略测试受限；Qt 6.4.2 offscreen 不支持 raise() 故 on03 另在 Xvfb xcb 通过
+VA01-01|BLOCKED|-|-|-|-|-|需招募至少五位真实 RTL 设计师在同等工作站盲测 J1–J6 并记录真实操作耗时，实验室自动化不可替代
+VA01-02|BLOCKED|-|-|-|-|-|需同一批真实 RTL 设计师七天后复测 J2/J4 并公开分布，当前环境无真实设计师试点条件
+VA02-01|BLOCKED|-|-|-|-|-|缺少授权商用 UVS/UVD 仿真器及现场原始波形矩阵，无现场许可不可签核
+VA02-02|BLOCKED|-|-|-|-|-|当前无授权商用仿真器现场；已由 on03_gui_policy_contract 验证缺工具阻断与 LIMITED 边界，现场签核仍记 BLOCKED
 EV01-01|TODO|-|-|-|-|-|-
 EV01-02|TODO|-|-|-|-|-|-
 EV02-01|TODO|-|-|-|-|-|-

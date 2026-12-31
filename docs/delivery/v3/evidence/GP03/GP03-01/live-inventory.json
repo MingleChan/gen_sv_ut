@@ -1,0 +1,1115 @@
+{
+    "e03_standalone_button_absent": true,
+    "invalid_bindings": [
+    ],
+    "inventory": [
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "查看运行任务",
+            "next_step": "",
+            "objectName": "navigation",
+            "old_aliases": [
+                "运行与结果",
+                "仿真与回归",
+                "Ctrl+J"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "已打开工程",
+            "primary_path": "运行 › 任务",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "navigate",
+            "status": "bound",
+            "surface": "工程导航 / 运行 / 运行与结果",
+            "target": "run.open",
+            "task_id": "run.open",
+            "v2_ids": [
+                "U01",
+                "E01"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "编辑激励场景",
+            "next_step": "",
+            "objectName": "scenarioEditor",
+            "old_aliases": [
+                "场景编辑器…",
+                "场景编辑器",
+                "scenario"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "可编辑场景",
+            "primary_path": "用例与检查 › 激励 › 场景",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "review-edit",
+            "status": "bound",
+            "surface": "用例与检查 / 用例与检查操作 / 激励 / 场景编辑器…",
+            "target": "case.scene",
+            "task_id": "case.scene",
+            "v2_ids": [
+                "S05",
+                "S07",
+                "S13",
+                "S14"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "选择期望模型",
+            "next_step": "",
+            "objectName": "validationToolsAction",
+            "old_aliases": [
+                "黄金模型与协议断言…",
+                "黄金模型与协议断言",
+                "黄金模型",
+                "更多期望方式"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "已打开工程",
+            "primary_path": "用例与检查 › 期望 › 更多方式",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "navigate",
+            "status": "bound",
+            "surface": "用例与检查 / 用例与检查操作 / 期望与协议 / 黄金模型与协议断言…",
+            "target": "check.models",
+            "task_id": "check.models",
+            "v2_ids": [
+                "F07",
+                "F08",
+                "F10",
+                "F11"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "配置 C/C++ 参考模型",
+            "next_step": "",
+            "objectName": "dpiModelAction",
+            "old_aliases": [
+                "C/C++ 参考模型 (DPI)…",
+                "C/C++ 参考模型 (DPI)",
+                "DPI"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "已打开工程；ABI 和绑定满足才可实际运行",
+            "primary_path": "用例与检查 › 期望 › C/C++",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "approved-execution",
+            "status": "bound",
+            "surface": "用例与检查 / 用例与检查操作 / 期望与协议 / C/C++ 参考模型 (DPI)…",
+            "target": "check.dpi",
+            "task_id": "check.dpi",
+            "v2_ids": [
+                "F09"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "查看离线辅助分析",
+            "next_step": "",
+            "objectName": "aiAssistAction",
+            "old_aliases": [
+                "AI 辅助分析 · 默认离线…",
+                "AI 辅助分析 · 默认离线",
+                "AI 辅助分析"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "已打开工程；发送需单独授权",
+            "primary_path": "结果 › 更多 › 辅助分析",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "external-approval",
+            "status": "bound",
+            "surface": "结果 / 结果工具 / 移交与辅助 / AI 辅助分析 · 默认离线…",
+            "target": "result.assist",
+            "task_id": "result.assist",
+            "v2_ids": [
+                "M01",
+                "M02",
+                "M03",
+                "M04"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "配置参数矩阵扫描",
+            "next_step": "",
+            "objectName": "parameterSweepAction",
+            "old_aliases": [
+                "参数矩阵扫描…",
+                "参数矩阵扫描",
+                "扫参"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "工程干净且空闲；先估算再确认",
+            "primary_path": "运行 › 批量 › 参数扫描",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "approved-execution",
+            "status": "bound",
+            "surface": "运行 / 运行方式 / 运行方式 / 参数矩阵扫描…",
+            "target": "run.sweep",
+            "task_id": "run.sweep",
+            "v2_ids": [
+                "E07"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "查看 RTL 源码覆盖率",
+            "next_step": "",
+            "objectName": "codeCoverageAction",
+            "old_aliases": [
+                "RTL 源码覆盖率",
+                "源码覆盖率"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "已打开工程；匹配真实采集与版本",
+            "primary_path": "结果 › 覆盖 › 源码",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "read-only",
+            "status": "bound",
+            "surface": "结果 / 结果工具 / 覆盖与波形 / RTL 源码覆盖率",
+            "target": "result.rtlcov",
+            "task_id": "result.rtlcov",
+            "v2_ids": [
+                "C05"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "查看激励与场景覆盖",
+            "next_step": "",
+            "objectName": "scenarioCoverageAction",
+            "old_aliases": [
+                "激励漏斗与场景覆盖",
+                "激励漏斗",
+                "场景覆盖"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "已打开工程；基于所选任务真实证据",
+            "primary_path": "结果 › 覆盖 › 场景",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "read-only",
+            "status": "bound",
+            "surface": "结果 / 结果工具 / 覆盖与波形 / 激励漏斗与场景覆盖",
+            "target": "result.scenes",
+            "task_id": "result.scenes",
+            "v2_ids": [
+                "C01",
+                "C02"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "生成覆盖缺口草稿",
+            "next_step": "",
+            "objectName": "coverageGapAction",
+            "old_aliases": [
+                "缺口定向激励草稿",
+                "缺口定向用例"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "可核验缺口；无证据时说明原因",
+            "primary_path": "结果 › 覆盖 › 生成草稿",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "review-edit",
+            "status": "bound",
+            "surface": "结果 / 结果工具 / 覆盖与波形 / 缺口定向激励草稿",
+            "target": "result.gap",
+            "task_id": "result.gap",
+            "v2_ids": [
+                "C03"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "汇总回归覆盖率",
+            "next_step": "",
+            "objectName": "coverageMergeAction",
+            "old_aliases": [
+                "回归覆盖汇总",
+                "覆盖合并"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "有回归记录；按相容配置分组",
+            "primary_path": "结果 › 覆盖 › 汇总",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "read-only",
+            "status": "bound",
+            "surface": "结果 / 结果工具 / 覆盖与波形 / 回归覆盖汇总",
+            "target": "result.merge",
+            "task_id": "result.merge",
+            "v2_ids": [
+                "C04"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "观察多时钟波形",
+            "next_step": "",
+            "objectName": "multiclockAction",
+            "old_aliases": [
+                "多时钟观察（非 CDC 签核）",
+                "多时钟观察",
+                "非 CDC 签核"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "可观察工程；非 CDC 签核",
+            "primary_path": "结果 › 波形 › 多时钟",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "read-only",
+            "status": "bound",
+            "surface": "结果 / 结果工具 / 覆盖与波形 / 多时钟观察（非 CDC 签核）",
+            "target": "result.clocks",
+            "task_id": "result.clocks",
+            "v2_ids": [
+                "P07"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "缩减失败序列",
+            "next_step": "",
+            "objectName": "sequenceShrinkAction",
+            "old_aliases": [
+                "失败序列缩减…",
+                "失败序列缩减"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "选中稳定失败且工程空闲；审阅预算和授权",
+            "primary_path": "结果 › 失败 › 缩减",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "approved-execution",
+            "status": "bound",
+            "surface": "结果 / 结果工具 / 首错与历史 / 失败序列缩减…",
+            "target": "result.shrink",
+            "task_id": "result.shrink",
+            "v2_ids": [
+                "R04"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "当前页未选择适用的输入信号",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "设置输入采样",
+            "next_step": "打开 DUT 端口，选数据或控制输入（排除时钟、复位、输出）；配置激励也可从激励表选行。",
+            "objectName": "portSample",
+            "old_aliases": [
+                "为所选输入设置采样",
+                "设置采样条件",
+                "配置采样条件"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "已选择合法输入；排除输出、时钟、复位",
+            "primary_path": "工程 › 端口 › 设置采样",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "review-edit",
+            "status": "bound",
+            "surface": "工程 / DUT 端口 / 设置采样条件",
+            "target": "input.sample",
+            "task_id": "input.sample",
+            "v2_ids": [
+                "P01",
+                "P02",
+                "F06"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "当前页未选择适用的输入信号",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "配置输入激励",
+            "next_step": "打开 DUT 端口，选数据或控制输入（排除时钟、复位、输出）；配置激励也可从激励表选行。",
+            "objectName": "inputDriveAction",
+            "old_aliases": [
+                "为所选输入配置激励",
+                "配置随机激励",
+                "批量配置激励"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "选中可驱动的输入；拒绝保护和只读项",
+            "primary_path": "用例与检查 › 激励 › 配置输入",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "review-edit",
+            "status": "bound",
+            "surface": "用例与检查 / 用例与检查操作 / 激励 / 为所选输入配置激励",
+            "target": "input.drive",
+            "task_id": "input.drive",
+            "v2_ids": [
+                "S01",
+                "S02",
+                "S03",
+                "S04"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "配置协议断言",
+            "next_step": "",
+            "objectName": "protocolAssertionsAction",
+            "old_aliases": [
+                "协议断言（原合并面板内）",
+                "协议断言",
+                "断言配置",
+                "SVA"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "当前工程；预览与确认后才可回写",
+            "primary_path": "用例与检查 › 协议 › 断言",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "review-edit",
+            "status": "bound",
+            "surface": "用例与检查 / 用例与检查操作 / 期望与协议 / 协议与复位断言",
+            "target": "check.sva",
+            "task_id": "check.sva",
+            "v2_ids": [
+                "F10"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "编辑 RTL 文件列表",
+            "next_step": "",
+            "objectName": "quickEditRtlf",
+            "old_aliases": [
+                "侧栏 rtl.f / 编辑菜单",
+                "编辑 rtl.f",
+                "编辑 rtl/rtl.f（直接保存落盘）",
+                "rtl.f",
+                "filelist"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "无冲突且空闲；明确直接保存",
+            "primary_path": "工程 › 高级 › 编辑 rtl.f",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "direct-write",
+            "status": "bound",
+            "surface": "工程 / 工程操作 / 高级 · 直接保存落盘 / 编辑 rtl.f（直接保存）",
+            "target": "project.filelist",
+            "task_id": "project.filelist",
+            "v2_ids": [
+                "I01",
+                "I05"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "编辑仿真 Makefile",
+            "next_step": "",
+            "objectName": "quickEditMakefile",
+            "old_aliases": [
+                "侧栏 Makefile / 编辑菜单",
+                "编辑 Makefile",
+                "编辑 sim/Makefile（直接保存落盘）",
+                "Makefile"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "无冲突且空闲；明确直接保存",
+            "primary_path": "工程 › 高级 › 编辑 Makefile",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "direct-write",
+            "status": "bound",
+            "surface": "工程 / 工程操作 / 高级 · 直接保存落盘 / 编辑 Makefile（直接保存）",
+            "target": "project.makefile",
+            "task_id": "project.makefile",
+            "v2_ids": [
+                "I05",
+                "E04"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "审阅工程变更",
+            "next_step": "",
+            "objectName": "reviewRouteAction",
+            "old_aliases": [
+                "审阅回写",
+                "审阅回写…",
+                "审阅回写差异  (Ctrl+Enter)",
+                "回写差异",
+                "Ctrl+Enter"
+            ],
+            "owner": "UX02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "有差异或可预览；确认后才写入",
+            "primary_path": "工程 › 变更审阅",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "review-edit",
+            "status": "bound",
+            "surface": "工程 / 工程操作 / 工程变更 / 审阅回写…",
+            "target": "project.review",
+            "task_id": "project.review",
+            "v2_ids": [
+                "I05",
+                "I04"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "体验内置示例",
+            "next_step": "",
+            "objectName": "projectExamplesAction",
+            "old_aliases": [
+                "概览 Blueprint",
+                "Blueprint",
+                "从经典模块开始",
+                "示例工程"
+            ],
+            "owner": "ON01",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "无写冲突；选择独立空目录",
+            "primary_path": "工程 › 体验示例",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "review-edit",
+            "status": "bound",
+            "surface": "工程 / 体验示例…",
+            "target": "project.examples",
+            "task_id": "project.examples",
+            "v2_ids": [
+                "U05"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "导入 RTL 工程",
+            "next_step": "",
+            "objectName": "newProjectAction",
+            "old_aliases": [
+                "新建工程…",
+                "新建工程",
+                "从 DUT 新建工程…",
+                "导入 RTL",
+                "Ctrl+N"
+            ],
+            "owner": "ON01",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "空闲；预检和确认后创建",
+            "primary_path": "工程 › 导入 RTL",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "review-edit",
+            "status": "bound",
+            "surface": "文件 / 从 DUT 新建工程…",
+            "target": "project.import",
+            "task_id": "project.import",
+            "v2_ids": [
+                "I01",
+                "I02",
+                "I03",
+                "E06"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "配置本地快跑",
+            "next_step": "",
+            "objectName": "backendQuickRouteAction",
+            "old_aliases": [
+                "运行页开源轻跑",
+                "开源轻跑 · L1",
+                "开源轻跑",
+                "本地快跑"
+            ],
+            "owner": "ON03",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "已满足快跑能力；限制资格显式显示",
+            "primary_path": "运行 › 本地快跑",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "local-execution",
+            "status": "bound",
+            "surface": "运行 / 运行方式 / 运行方式 / 配置本地快跑",
+            "target": "run.quick",
+            "task_id": "run.quick",
+            "v2_ids": [
+                "E04",
+                "E01"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "选择回归判定要求",
+            "next_step": "",
+            "objectName": "regressionPolicyRouteAction",
+            "old_aliases": [
+                "回归策略（待核实）",
+                "回归策略",
+                "判定要求",
+                "严格回归"
+            ],
+            "owner": "ON03",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "批量回归；严格默认，允许冒烟仅限本次",
+            "primary_path": "运行 › 批量 › 判定要求",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "navigate",
+            "status": "bound",
+            "surface": "运行 / 运行方式 / 运行方式 / 选择回归判定要求",
+            "target": "run.policy",
+            "task_id": "run.policy",
+            "v2_ids": [
+                "E01",
+                "A04"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "审计外部日志",
+            "next_step": "",
+            "objectName": "auditExternalLogAction",
+            "old_aliases": [
+                "独立审计（待核实）",
+                "独立审计",
+                "日志审计"
+            ],
+            "owner": "GP02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "有本地日志；不依赖当前工程",
+            "primary_path": "结果 › 外部日志 › 审计",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "read-only",
+            "status": "bound",
+            "surface": "结果 / 结果工具 / 外部日志 / 审计外部日志",
+            "target": "result.audit",
+            "task_id": "result.audit",
+            "v2_ids": [
+                "A01",
+                "A02",
+                "A03",
+                "A04",
+                "E01",
+                "E04"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "尚未选择具体的原始运行和任务",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "导出运行证据包",
+            "next_step": "打开运行或回归历史，选定对应原始任务与 seed；没有可核验证据时先采集证据。",
+            "objectName": "exportRouteAction",
+            "old_aliases": [
+                "运行补充页证据导出",
+                "证据导出",
+                "导出证据包",
+                "导出团队证据包"
+            ],
+            "owner": "GP01",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "有历史任务；完整包须逐项确认",
+            "primary_path": "结果 › 移交 › 导出证据包",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "review-export",
+            "status": "bound",
+            "surface": "结果 / 结果工具 / 移交与辅助 / 导出团队证据包",
+            "target": "result.export",
+            "task_id": "result.export",
+            "v2_ids": [
+                "E05",
+                "R01",
+                "R02"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "核验证据包",
+            "next_step": "",
+            "objectName": "verifyBundleAction",
+            "old_aliases": [
+                "接收方核验（待核实）",
+                "接收方核验",
+                "核验证据包"
+            ],
+            "owner": "GP01",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "有已解压目录；不依赖当前工程",
+            "primary_path": "结果 › 移交 › 核验证据包",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "read-only",
+            "status": "bound",
+            "surface": "结果 / 结果工具 / 移交与辅助 / 核验证据包",
+            "target": "result.verify",
+            "task_id": "result.verify",
+            "v2_ids": [
+                "E05",
+                "R01",
+                "R02",
+                "A02"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "编辑表格输入与期望",
+            "next_step": "",
+            "objectName": "tableCheckOpen",
+            "old_aliases": [
+                "用例表格期望（待补）",
+                "用例表格期望",
+                "输入与期望",
+                "表格功能检查"
+            ],
+            "owner": "ON02",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "支持的定延迟工程；用户独立声明期望",
+            "primary_path": "用例与检查 › 输入与期望",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "review-edit",
+            "status": "bound",
+            "surface": "tableCheckOpen",
+            "target": "check.table",
+            "task_id": "check.table",
+            "v2_ids": [
+                "F01",
+                "F02",
+                "F03",
+                "F06",
+                "F08",
+                "S13",
+                "U03"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "尚未选择具体的原始运行和任务",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "查看首错与波形",
+            "next_step": "打开运行或回归历史，选定对应原始任务与 seed；没有可核验证据时先采集证据。",
+            "objectName": "firstErrorRouteAction",
+            "old_aliases": [
+                "查看首错、波形",
+                "查看首错",
+                "波形",
+                "问题定位"
+            ],
+            "owner": "ON05",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "有可核验失败；定位实际事务和字段",
+            "primary_path": "结果 › 首错",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "read-only",
+            "status": "bound",
+            "surface": "结果 / 结果工具 / 首错与历史 / 查看首错与波形",
+            "target": "result.first",
+            "task_id": "result.first",
+            "v2_ids": [
+                "D01",
+                "D02",
+                "D03",
+                "D04",
+                "D05",
+                "D09",
+                "D10"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "复测失败用例",
+            "next_step": "",
+            "objectName": "hotReverifyToggle",
+            "old_aliases": [
+                "热重验",
+                "热复测",
+                "复测"
+            ],
+            "owner": "ON05",
+            "planned": true,
+            "positive_test": "",
+            "precondition": "变更可核验；区分当前复测与原样重放",
+            "primary_path": "结果 › 首错 › 复测",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "approved-execution",
+            "status": "bound",
+            "surface": "结果 / 热复测",
+            "target": "result.retest",
+            "task_id": "result.retest",
+            "v2_ids": [
+                "E08",
+                "R03",
+                "D08"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "编辑定点参考计算",
+            "next_step": "",
+            "objectName": "validationToolsTabs",
+            "old_aliases": [
+                "定点黄金计算",
+                "定点计算",
+                "定点"
+            ],
+            "owner": "UX02",
+            "planned": false,
+            "positive_test": "",
+            "precondition": "已打开工程；位宽与输入明确",
+            "primary_path": "用例与检查 › 期望 › 更多方式 › 定点",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "review-edit",
+            "status": "bound",
+            "surface": "用例与检查 / 期望模型 / 定点黄金",
+            "target": "check.fixed",
+            "task_id": "check.fixed",
+            "v2_ids": [
+                "F07"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "配置离线黄金向量",
+            "next_step": "",
+            "objectName": "validationToolsTabs",
+            "old_aliases": [
+                "离线黄金向量",
+                "离线黄金",
+                "离线向量"
+            ],
+            "owner": "UX02",
+            "planned": false,
+            "positive_test": "",
+            "precondition": "已打开工程；绑定独立预期向量",
+            "primary_path": "用例与检查 › 期望 › 更多方式 › 离线向量",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "review-edit",
+            "status": "bound",
+            "surface": "用例与检查 / 期望模型 / 离线黄金",
+            "target": "check.golden",
+            "task_id": "check.golden",
+            "v2_ids": [
+                "F08"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "配置 Python 黄金模型",
+            "next_step": "",
+            "objectName": "validationToolsTabs",
+            "old_aliases": [
+                "外部脚本黄金模型",
+                "Python 黄金模型",
+                "脚本黄金",
+                "Python"
+            ],
+            "owner": "UX02",
+            "planned": false,
+            "positive_test": "",
+            "precondition": "已打开工程；逐次授权脚本与输入",
+            "primary_path": "用例与检查 › 期望 › Python",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "approved-execution",
+            "status": "bound",
+            "surface": "用例与检查 / 期望模型 / 脚本黄金",
+            "target": "check.python",
+            "task_id": "check.python",
+            "v2_ids": [
+                "F11"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "当前没有可试跑的草稿或磁盘差异",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "选择正式或草稿来源",
+            "next_step": "先配置用例或激励，再从运行页面明确选择草稿试跑。",
+            "objectName": "runSourceRouteAction",
+            "old_aliases": [
+                "草稿试跑",
+                "运行来源",
+                "选择草稿"
+            ],
+            "owner": "ON03",
+            "planned": false,
+            "positive_test": "",
+            "precondition": "已打开工程；草稿使用隔离副本",
+            "primary_path": "运行 › 来源 › 草稿",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "navigate",
+            "status": "bound",
+            "surface": "运行 / 运行方式 / 运行方式 / 选择草稿试跑来源",
+            "target": "run.source",
+            "task_id": "run.source",
+            "v2_ids": [
+                "I06"
+            ]
+        },
+        {
+            "delivered": true,
+            "disabled_reason": "",
+            "evidence": "",
+            "exclusion_reason": "",
+            "label": "查看历史聚类与对比",
+            "next_step": "",
+            "objectName": "historyTriageAction",
+            "old_aliases": [
+                "回归历史",
+                "历史聚类",
+                "历史差异"
+            ],
+            "owner": "ON05",
+            "planned": false,
+            "positive_test": "",
+            "precondition": "有历史记录；选择原始运行",
+            "primary_path": "结果 › 历史 › 聚类与对比",
+            "requires_gui": true,
+            "restricted_test": "",
+            "risk": "read-only",
+            "status": "bound",
+            "surface": "结果 / 结果工具 / 首错与历史 / 失败聚类与历史对比",
+            "target": "result.history",
+            "task_id": "result.history",
+            "v2_ids": [
+                "D06",
+                "D07",
+                "D08"
+            ]
+        }
+    ],
+    "journeys": {
+        "J1_blueprint": {
+            "budget_clicks": 3,
+            "clicks_to_launch": 1,
+            "entry_control": "blueprintQuickRun",
+            "reachable": true,
+            "within_budget": true
+        },
+        "J2_table_check": {
+            "budget_clicks": 3,
+            "clicks_to_open": 2,
+            "entry_control": "tableCheckOpen",
+            "reachable": true,
+            "within_budget": true
+        },
+        "J3_first_error": {
+            "budget_steps": 2,
+            "entry_control": "firstErrorRouteAction",
+            "nav_steps": 1,
+            "reachable": true,
+            "within_budget": true
+        },
+        "J4_hot_retest": {
+            "budget_clicks": 2,
+            "clicks_to_open": 1,
+            "entry_control": "hotReverifyToggle",
+            "reachable": true,
+            "within_budget": true
+        },
+        "J5_handoff_dual": {
+            "budget_clicks": 2,
+            "reachable": true,
+            "receiver_clicks": 1,
+            "receiver_control": "standaloneVerifyBtn / verifyBundleAction",
+            "sender_control": "exportRouteAction",
+            "within_budget": true
+        },
+        "J6_sweep_sva_audit": {
+            "audit_clicks": 1,
+            "audit_control": "standaloneAuditBtn / auditExternalLogAction",
+            "budget_clicks": 2,
+            "reachable": true,
+            "sva_control": "protocolAssertionsAction",
+            "sweep_control": "parameterSweepAction",
+            "within_budget": true
+        }
+    },
+    "mutations_caught": [
+        "cli.gp03_unbacked",
+        "run.open",
+        "check.table",
+        "result.verify",
+        "result.verify_dup"
+    ],
+    "targets": [
+        "case.scene",
+        "check.dpi",
+        "check.fixed",
+        "check.golden",
+        "check.models",
+        "check.python",
+        "check.sva",
+        "check.table",
+        "input.drive",
+        "input.sample",
+        "project.examples",
+        "project.filelist",
+        "project.import",
+        "project.makefile",
+        "project.review",
+        "result.assist",
+        "result.audit",
+        "result.clocks",
+        "result.export",
+        "result.first",
+        "result.gap",
+        "result.history",
+        "result.merge",
+        "result.retest",
+        "result.rtlcov",
+        "result.scenes",
+        "result.shrink",
+        "result.verify",
+        "run.open",
+        "run.policy",
+        "run.quick",
+        "run.source",
+        "run.sweep"
+    ]
+}

@@ -1,0 +1,93 @@
+{
+  "mode": "self_test_mutations",
+  "ok": true,
+  "tasks_total": 33,
+  "trace92_total": 92,
+  "added16_total": 16,
+  "cli_commands_total": 26,
+  "live_inventory_checked": true,
+  "mutations": [
+    {
+      "case": "baseline_clean",
+      "expected_id": "",
+      "expect_pass": true,
+      "caught": true,
+      "error_count": 0,
+      "sample_errors": []
+    },
+    {
+      "case": "mutation_1a_cli_only_user_task",
+      "expected_id": "cli.new_user_feature",
+      "expect_pass": false,
+      "caught": true,
+      "error_count": 3,
+      "sample_errors": [
+        "cli.new_user_feature: missing or CLI/search-only primary_path ('svut new-user-feature')",
+        "cli.new_user_feature: delivered GUI task lacks explicit mouse surface ('cli-only')",
+        "cli.new_user_feature: missing from live Window::actionInventory()"
+      ]
+    },
+    {
+      "case": "mutation_1b_unregistered_cli_subcommand",
+      "expected_id": "new-cli-only-feature",
+      "expect_pass": false,
+      "caught": true,
+      "error_count": 1,
+      "sample_errors": [
+        "new-cli-only-feature: unregistered CLI subcommand in native/cli/main.cpp (potential CLI-only drift)"
+      ]
+    },
+    {
+      "case": "mutation_2a_deleted_explicit_nav_search_only",
+      "expected_id": "check.table",
+      "expect_pass": false,
+      "caught": true,
+      "error_count": 1,
+      "sample_errors": [
+        "check.table: delivered GUI task lacks explicit mouse surface ('search-only')"
+      ]
+    },
+    {
+      "case": "mutation_2b_deleted_explicit_primary_and_target",
+      "expected_id": "run.open",
+      "expect_pass": false,
+      "caught": true,
+      "error_count": 5,
+      "sample_errors": [
+        "run.open: missing or CLI/search-only primary_path ('')",
+        "run.open: primary_path mismatch with action_routes.hpp: '' != '运行 › 任务'",
+        "run.open: routes.psv primary_path mismatch: '' != '运行 › 任务'",
+        "run.open: missing from live Window::actionTargets()"
+      ]
+    },
+    {
+      "case": "mutation_3a_duplicate_task_id",
+      "expected_id": "result.verify",
+      "expect_pass": false,
+      "caught": true,
+      "error_count": 1,
+      "sample_errors": [
+        "result.verify: duplicate task_id"
+      ]
+    },
+    {
+      "case": "mutation_3b_duplicate_primary_owner",
+      "expected_id": "result.verify_dup",
+      "expect_pass": false,
+      "caught": true,
+      "error_count": 2,
+      "sample_errors": [
+        "result.verify_dup: duplicate primary_path with result.verify",
+        "result.verify_dup: missing from live Window::actionInventory()"
+      ]
+    },
+    {
+      "case": "restored_clean",
+      "expected_id": "",
+      "expect_pass": true,
+      "caught": true,
+      "error_count": 0,
+      "sample_errors": []
+    }
+  ]
+}

@@ -887,7 +887,7 @@
         "test_inventory_contract",
         "cutover"
       ],
-      "evidence": "evidence/UX00/UX00-03/baseline-report.md",
+      "evidence": "evidence/GP03/GP03-01/acceptance.md",
       "exclusion_reason": "核心单栈收口与旧生成器冻结约束，非桌面工作流按钮",
       "review_conclusion": "新增项复核通过：tools/check_legacy_freeze.py 冻结旧 Python 生成器快照，installed_native 验证无旧 Python 源码安装目录可启动"
     },
@@ -2409,7 +2409,7 @@
         "events_contract",
         "events_identity"
       ],
-      "evidence": "evidence/UX00/UX00-03/baseline-report.md",
+      "evidence": "evidence/GP03/GP03-01/acceptance.md",
       "exclusion_reason": "有界事件存储引擎，保留容量/损坏/性能回归测试，不单独造桌面按钮",
       "review_conclusion": ""
     },

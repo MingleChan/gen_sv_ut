@@ -1,0 +1,10 @@
+{
+  "mode": "validate",
+  "ok": true,
+  "tasks_total": 33,
+  "trace92_total": 92,
+  "added16_total": 16,
+  "cli_commands_total": 26,
+  "live_inventory_checked": true,
+  "errors": []
+}
