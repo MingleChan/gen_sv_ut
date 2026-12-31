@@ -1,0 +1,419 @@
+Internal ctest changing into directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+UpdateCTestConfiguration  from :/home/antigravity/MingleChan/gen_sv_ut/.work/release/DartConfiguration.tcl
+Parse Config file:/home/antigravity/MingleChan/gen_sv_ut/.work/release/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/home/antigravity/MingleChan/gen_sv_ut/.work/release/DartConfiguration.tcl
+Parse Config file:/home/antigravity/MingleChan/gen_sv_ut/.work/release/DartConfiguration.tcl
+Test project /home/antigravity/MingleChan/gen_sv_ut/.work/release
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 31
+    Start  31: project_ir_contract
+
+31: Test command: /opt/pyenv/shims/python3 "-B" "/home/antigravity/MingleChan/gen_sv_ut/native/tests/project_ir.py" "/home/antigravity/MingleChan/gen_sv_ut/.work/release/svut" "/home/antigravity/MingleChan/gen_sv_ut/examples/demo_alu.sv" "--group-probe" "/home/antigravity/MingleChan/gen_sv_ut/.work/release/group_graph_probe"
+31: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+31: Test timeout computed to be: 60
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut -f /home/antigravity/MingleChan/gen_sv_ut/examples/demo_alu.sv -o /tmp/e06-工程 1t_vwbtb/legacy v4 rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir preview /tmp/e06-工程 1t_vwbtb/legacy v4 rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir migrate /tmp/e06-工程 1t_vwbtb/legacy v4 --accept 9c41f8b6e7495ebaa67920971ce2e92a:f2125067350d6e5f7b66c963cd024dc6b05d5abe571007629ec6fc18172131a9 rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/legacy v4/svut.project.json rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir inspect /tmp/e06-工程 1t_vwbtb/搬迁 工程 rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir preview /tmp/e06-工程 1t_vwbtb/搬迁 工程 rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir migrate /tmp/e06-工程 1t_vwbtb/搬迁 工程 --accept 9c41f8b6e7495ebaa67920971ce2e92a:f2125067350d6e5f7b66c963cd024dc6b05d5abe571007629ec6fc18172131a9 rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir validate /tmp/e06-工程 1t_vwbtb/bad.json rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut -f /home/antigravity/MingleChan/gen_sv_ut/examples/demo_alu.sv -o /tmp/e06-工程 1t_vwbtb/IR patch project rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir preview /tmp/e06-工程 1t_vwbtb/IR patch project rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir migrate /tmp/e06-工程 1t_vwbtb/IR patch project --accept 52e6124968a194aca719ed17cb745aae:0da2ee9c54279044039dc1a0d4913103647749fcbe34f4d81ca44a1045637174 rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut sync /tmp/e06-工程 1t_vwbtb/IR patch project rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut draft /tmp/e06-工程 1t_vwbtb/IR patch project /tmp/e06-工程 1t_vwbtb/patch.json rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut sync /tmp/e06-工程 1t_vwbtb/IR patch project rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut patch /tmp/e06-工程 1t_vwbtb/IR patch project /tmp/e06-工程 1t_vwbtb/patch.json rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut patch /tmp/e06-工程 1t_vwbtb/IR patch project /tmp/e06-工程 1t_vwbtb/patch.json --apply rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut patch /tmp/e06-工程 1t_vwbtb/IR patch project /tmp/e06-工程 1t_vwbtb/patch.json --apply rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut sync /tmp/e06-工程 1t_vwbtb/IR patch project rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir patch /tmp/e06-工程 1t_vwbtb/IR patch project /tmp/e06-工程 1t_vwbtb/desired-ir.json rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir patch /tmp/e06-工程 1t_vwbtb/IR patch project /tmp/e06-工程 1t_vwbtb/desired-ir.json --accept invalid rc 1
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir patch /tmp/e06-工程 1t_vwbtb/IR patch project /tmp/e06-工程 1t_vwbtb/desired-ir.json --accept 8dd40291ec8dc9d2c86f39a2ce2c3d3a6d8c87a99f312490be53c4aca88fd07a rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut -f /home/antigravity/MingleChan/gen_sv_ut/examples/demo_alu.sv -o /tmp/e06-工程 1t_vwbtb/group v4 rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut sync /tmp/e06-工程 1t_vwbtb/group v4 rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut patch /tmp/e06-工程 1t_vwbtb/group v4 /tmp/e06-工程 1t_vwbtb/group-edit.json --apply rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/group_graph_probe trial /tmp/e06-工程 1t_vwbtb/group v4 /tmp/e06-工程 1t_vwbtb/group v5 rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/group_graph_probe graph /tmp/e06-工程 1t_vwbtb/group v5 rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir preview /tmp/e06-工程 1t_vwbtb/group v5 rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir migrate /tmp/e06-工程 1t_vwbtb/group v5 --accept 109b29c3c0bf35999e91a62ac68e496d:53da53d9c6c388292887ff724c22b71b409ed13739a259e87d529ec304d59207 rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut project-ir inspect /tmp/e06-工程 1t_vwbtb/group v5 rc 0
+31: > /home/antigravity/MingleChan/gen_sv_ut/.work/release/svut sync /tmp/e06-工程 1t_vwbtb/IR patch project rc 1
+31: E06 migration, schema, identity and joint writeback negatives passed
+1/9 Test  #31: project_ir_contract ..............   Passed    0.53 sec
+test 39
+    Start  39: gp03_registry_gate
+
+39: Test command: /opt/pyenv/shims/python3 "-B" "/home/antigravity/MingleChan/gen_sv_ut/tools/check_gp03_registry.py" "--self-test-mutations"
+39: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+39: Test timeout computed to be: 30
+39: {
+39:   "mode": "self_test_mutations",
+39:   "ok": true,
+39:   "tasks_total": 33,
+39:   "trace92_total": 92,
+39:   "added16_total": 16,
+39:   "cli_commands_total": 26,
+39:   "live_inventory_checked": false,
+39:   "mutations": [
+39:     {
+39:       "case": "baseline_clean",
+39:       "expected_id": "",
+39:       "expect_pass": true,
+39:       "caught": true,
+39:       "error_count": 0,
+39:       "sample_errors": []
+39:     },
+39:     {
+39:       "case": "mutation_1a_cli_only_user_task",
+39:       "expected_id": "cli.new_user_feature",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 2,
+39:       "sample_errors": [
+39:         "cli.new_user_feature: missing or CLI/search-only primary_path ('svut new-user-feature')",
+39:         "cli.new_user_feature: delivered GUI task lacks explicit mouse surface ('cli-only')"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_1b_unregistered_cli_subcommand",
+39:       "expected_id": "new-cli-only-feature",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 1,
+39:       "sample_errors": [
+39:         "new-cli-only-feature: unregistered CLI subcommand in native/cli/main.cpp (potential CLI-only drift)"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_2a_deleted_explicit_nav_search_only",
+39:       "expected_id": "check.table",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 1,
+39:       "sample_errors": [
+39:         "check.table: delivered GUI task lacks explicit mouse surface ('search-only')"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_2b_deleted_explicit_primary_and_target",
+39:       "expected_id": "run.open",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 3,
+39:       "sample_errors": [
+39:         "run.open: missing or CLI/search-only primary_path ('')",
+39:         "run.open: primary_path mismatch with action_routes.hpp: '' != '运行 › 任务'",
+39:         "run.open: routes.psv primary_path mismatch: '' != '运行 › 任务'"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_3a_duplicate_task_id",
+39:       "expected_id": "result.verify",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 1,
+39:       "sample_errors": [
+39:         "result.verify: duplicate task_id"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_3b_duplicate_primary_owner",
+39:       "expected_id": "result.verify_dup",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 1,
+39:       "sample_errors": [
+39:         "result.verify_dup: duplicate primary_path with result.verify"
+39:       ]
+39:     },
+39:     {
+39:       "case": "restored_clean",
+39:       "expected_id": "",
+39:       "expect_pass": true,
+39:       "caught": true,
+39:       "error_count": 0,
+39:       "sample_errors": []
+39:     }
+39:   ]
+39: }
+2/9 Test  #39: gp03_registry_gate ...............   Passed    0.29 sec
+test 49
+    Start  49: impact_contract
+
+49: Test command: /opt/pyenv/shims/python3 "-B" "/home/antigravity/MingleChan/gen_sv_ut/native/tests/impact_test.py" "/home/antigravity/MingleChan/gen_sv_ut/.work/release/svut"
+49: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+49: Test timeout computed to be: 1500
+49: I04 passed: 16 changes, 4 exact tag_i references, configuration, read-only and failure cases
+3/9 Test  #49: impact_contract ..................   Passed    0.27 sec
+test 115
+    Start 115: auxiliary_form_ui
+
+115: Test command: /home/antigravity/MingleChan/gen_sv_ut/.work/release/auxiliary_form_ui_test
+115: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+115: Environment variables: 
+115:  QT_QPA_PLATFORM=offscreen
+115: Test timeout computed to be: 30
+115: QStandardPaths: XDG_RUNTIME_DIR not set, defaulting to '/tmp/runtime-antigravity'
+115: This plugin does not support propagateSizeHints()
+115: This plugin does not support propagateSizeHints()
+4/9 Test #115: auxiliary_form_ui ................   Passed    0.12 sec
+test 124
+    Start 124: gp03_gui_gate
+
+124: Test command: /home/antigravity/MingleChan/gen_sv_ut/.work/release/gp03_gui_gate_test "/home/antigravity/MingleChan/gen_sv_ut/.work/release/svut" "/home/antigravity/MingleChan/gen_sv_ut/examples/demo_alu.sv" "--dump-inventory" "/home/antigravity/MingleChan/gen_sv_ut/.work/release/gp03-live-inventory.json"
+124: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+124: Environment variables: 
+124:  QT_QPA_PLATFORM=offscreen
+124: Test timeout computed to be: 90
+124: gp03_gui_gate: PASS (33/33 delivered live targets, 0 invalid bindings, 5/5 live negative mutations caught, E03 non-button verified, J1-J6 reachable within budget)
+5/9 Test #124: gp03_gui_gate ....................   Passed    1.13 sec
+test 125
+    Start 125: gp03_live_registry_parity
+
+125: Test command: /opt/pyenv/shims/python3 "-B" "/home/antigravity/MingleChan/gen_sv_ut/tools/check_gp03_registry.py" "--live-inventory" "/home/antigravity/MingleChan/gen_sv_ut/.work/release/gp03-live-inventory.json" "--self-test-mutations"
+125: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+125: Test timeout computed to be: 30
+125: {
+125:   "mode": "self_test_mutations",
+125:   "ok": true,
+125:   "tasks_total": 33,
+125:   "trace92_total": 92,
+125:   "added16_total": 16,
+125:   "cli_commands_total": 26,
+125:   "live_inventory_checked": true,
+125:   "mutations": [
+125:     {
+125:       "case": "baseline_clean",
+125:       "expected_id": "",
+125:       "expect_pass": true,
+125:       "caught": true,
+125:       "error_count": 0,
+125:       "sample_errors": []
+125:     },
+125:     {
+125:       "case": "mutation_1a_cli_only_user_task",
+125:       "expected_id": "cli.new_user_feature",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 3,
+125:       "sample_errors": [
+125:         "cli.new_user_feature: missing or CLI/search-only primary_path ('svut new-user-feature')",
+125:         "cli.new_user_feature: delivered GUI task lacks explicit mouse surface ('cli-only')",
+125:         "cli.new_user_feature: missing from live Window::actionInventory()"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_1b_unregistered_cli_subcommand",
+125:       "expected_id": "new-cli-only-feature",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 1,
+125:       "sample_errors": [
+125:         "new-cli-only-feature: unregistered CLI subcommand in native/cli/main.cpp (potential CLI-only drift)"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_2a_deleted_explicit_nav_search_only",
+125:       "expected_id": "check.table",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 1,
+125:       "sample_errors": [
+125:         "check.table: delivered GUI task lacks explicit mouse surface ('search-only')"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_2b_deleted_explicit_primary_and_target",
+125:       "expected_id": "run.open",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 5,
+125:       "sample_errors": [
+125:         "run.open: missing or CLI/search-only primary_path ('')",
+125:         "run.open: primary_path mismatch with action_routes.hpp: '' != '运行 › 任务'",
+125:         "run.open: routes.psv primary_path mismatch: '' != '运行 › 任务'",
+125:         "run.open: missing from live Window::actionTargets()"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_3a_duplicate_task_id",
+125:       "expected_id": "result.verify",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 1,
+125:       "sample_errors": [
+125:         "result.verify: duplicate task_id"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_3b_duplicate_primary_owner",
+125:       "expected_id": "result.verify_dup",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 2,
+125:       "sample_errors": [
+125:         "result.verify_dup: duplicate primary_path with result.verify",
+125:         "result.verify_dup: missing from live Window::actionInventory()"
+125:       ]
+125:     },
+125:     {
+125:       "case": "restored_clean",
+125:       "expected_id": "",
+125:       "expect_pass": true,
+125:       "caught": true,
+125:       "error_count": 0,
+125:       "sample_errors": []
+125:     }
+125:   ]
+125: }
+6/9 Test #125: gp03_live_registry_parity ........   Passed    0.29 sec
+test 126
+    Start 126: ev01_evolution_ui
+
+126: Test command: /home/antigravity/MingleChan/gen_sv_ut/.work/release/ev01_evolution_ui_test
+126: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+126: Environment variables: 
+126:  QT_QPA_PLATFORM=offscreen
+126: Test timeout computed to be: 120
+126: QStandardPaths: wrong permissions on runtime directory /tmp/qt_temp-qMrpUR/XDG_RUNTIME_DIR, 0755 instead of 0700
+126: This plugin does not support propagateSizeHints()
+126: This plugin does not support propagateSizeHints()
+126: This plugin does not support propagateSizeHints()
+126: This plugin does not support propagateSizeHints()
+126: This plugin does not support propagateSizeHints()
+126: ev01_evolution_ui: PASS (F6 datapath/CSR/responder all verified; width=61ms<=180000ms; rename manual-guarded; conflict/cancel/rollback verified)
+7/9 Test #126: ev01_evolution_ui ................   Passed    0.60 sec
+test 177
+    Start 177: review
+
+177: Test command: /home/antigravity/MingleChan/gen_sv_ut/.work/release/review_test "/home/antigravity/MingleChan/gen_sv_ut/.work/release/svut" "/home/antigravity/MingleChan/gen_sv_ut/examples/increment.sv"
+177: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+177: Environment variables: 
+177:  QT_QPA_PLATFORM=offscreen
+177: Test timeout computed to be: 45
+177: QStandardPaths: XDG_RUNTIME_DIR not set, defaulting to '/tmp/runtime-antigravity'
+177: [INFO] Written: 23 files
+177: ========================================================================
+177: [INFO] Successfully generated pure-SV UT environment for 'increment'
+177: [INFO] Output directory : /tmp/review_test-JdQZTb/shared
+177: [INFO] Clock signal     : clk (in_dut=True)
+177: [INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+177: [INFO] Parsed summary   : 1 param(s), 5 port(s), 22 file(s) generated.
+177: ------------------------------------------------------------------------
+177: [MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+177:   - tb/env/dut_protocol.sv:27 -> [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+177:   - tb/env/dut_protocol.sv:44 -> [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+177:   - tb/env/dut_protocol.sv:67 -> [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
+177:   - tb/env/dut_rm.sv:93 -> [必改] 填入 increment 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+177:   - tb/env/dut_rm.sv:239 -> [必改-多拍] 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
+177: ------------------------------------------------------------------------
+177: [OPTIONAL 可选项 (20)] 按需扩展的高级钩子:
+177:   - rtl/rtl.f:5 -> [可选] 若 DUT 依赖外部 package 或子模块 RTL，请按编译依赖顺序在此文件前部补充路径
+177:   - sim/Makefile:61 -> [可选] 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
+177:   - tb/env/dut_cov.sv:49 -> [可选] 请根据验证计划在此补充输入模式与数据边界的 cross 交叉覆盖
+177:   - tb/env/dut_driver.sv:91 -> [可选] 空闲拍默认将所有输入置零；若有低有效空闲控制信号请在此覆盖
+177:   - tb/env/dut_if.sv:88 -> [可选] 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
+177:   - tb/env/dut_monitor.sv:315 -> [可选] 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
+177:   - tb/env/dut_pkg.sv:32 -> [可选] 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
+177:   - tb/env/dut_pkg.sv:56 -> [可选] 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+177:   - tb/env/dut_protocol.sv:59 -> [可选] 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+177:   - tb/env/dut_protocol.sv:73 -> [可选] 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
+177:   - tb/env/dut_stim_lib.sv:104 -> [可选] 可在此处覆盖定向测试向量表或特定寄存器配置序列
+177:   - tb/env/dut_txn.sv:45 -> [可选] 请在此补充 increment 输入信号的业务范围或对齐约束
+177:   - tb/env/dut_txn.sv:60 -> [可选] 可在此处根据上下文动态开关约束模式 (constraint_mode)
+177:   - tb/env/dut_txn.sv:65 -> [可选] 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+177:   - tb/env/dut_txn.sv:112 -> [可选] check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
+177:   - tb/sva/dut_sva.sv:21 -> [可选] 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
+177:   - tb/sva/dut_sva.sv:31 -> [可选] 请根据 increment 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
+177:   - tb/sva/dut_sva_bind.sv:18 -> [可选] 若需观测 increment 内部寄存器/FSM 状态，可在此扩展白盒断言绑定
+177:   - tb/tb_top.sv:46 -> [可选] 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+177:   - tb/tests/tc_sanity.sv:20 -> [可选] 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
+177: ========================================================================
+177: [INFO] Written: 23 files
+177: ========================================================================
+177: [INFO] Successfully generated pure-SV UT environment for 'increment'
+177: [INFO] Output directory : /tmp/review_test-JdQZTb/conflict
+177: [INFO] Clock signal     : clk (in_dut=True)
+177: [INFO] Reset signal     : rst_n (active-low, negedge, in_dut=True)
+177: [INFO] Parsed summary   : 1 param(s), 5 port(s), 22 file(s) generated.
+177: ------------------------------------------------------------------------
+177: [MUST-DO 必改项 (5)] 请优先核对并填充以下核心协议与算法位置:
+177:   - tb/env/dut_protocol.sv:27 -> [必改] 配置声明式指令表 tbl（指令名 name / 输入拍数 in_beats / 各输出拍延迟列表 out_lat，如 '{"A", 1, '{1}}）
+177:   - tb/env/dut_protocol.sv:44 -> [必改] 配置各指令包首拍判定条件（默认按有效输入拍触发 default）
+177:   - tb/env/dut_protocol.sv:67 -> [必改] 若有输入有效/握手信号，请在默认 ut_slot_active 条件后以 && 追加（如 && (vif.mon_cb.valid_i === 1'b1)）
+177:   - tb/env/dut_rm.sv:93 -> [必改] 填入 increment 单笔黄金算法（comb/pipe RM 使用），并对需比对的输出置位 exp_txn.check_<port> = 1'b1（默认全为 0）
+177:   - tb/env/dut_rm.sv:239 -> [必改-多拍] 使用 dut_rm_multicycle 时按 kind 实现多拍期望算法，并对需比对的输出置位 exp_txn.check_<port> = 1'b1
+177: ------------------------------------------------------------------------
+177: [OPTIONAL 可选项 (20)] 按需扩展的高级钩子:
+177:   - rtl/rtl.f:5 -> [可选] 若 DUT 依赖外部 package 或子模块 RTL，请按编译依赖顺序在此文件前部补充路径
+177:   - sim/Makefile:61 -> [可选] 按需补充仿真依赖的环境变量（如 UNICORE_GIT_ROOT）；编译目录/宏/DPI 源文件见上方第 3 节
+177:   - tb/env/dut_cov.sv:49 -> [可选] 请根据验证计划在此补充输入模式与数据边界的 cross 交叉覆盖
+177:   - tb/env/dut_driver.sv:91 -> [可选] 空闲拍默认将所有输入置零；若有低有效空闲控制信号请在此覆盖
+177:   - tb/env/dut_if.sv:88 -> [可选] 若个别输入端口的安全复位态非全0（如低有效控制信号），请在此处覆盖
+177:   - tb/env/dut_monitor.sv:315 -> [可选] 若模块存在独立于指令表之外的额外输出通道，可在此处编写独立采样循环并设置 out_txn.channel 投递至 mon2scb_mbx
+177:   - tb/env/dut_pkg.sv:32 -> [可选] 若需接入 C/C++ 算法参考模型，请在编译时定义 USE_DPI_C_MODEL 并在 sim/Makefile 的 DPI_SRCS 中添加源文件
+177:   - tb/env/dut_pkg.sv:56 -> [可选] 新增自定义测试用例文件时，请在此处追加 `include "tc_your_case.sv"
+177:   - tb/env/dut_protocol.sv:59 -> [可选] 若输入端口含 valid / en 等全局固定控制信号，可在此设置默认工作电平（也可在各用例 customize_txn() 中按用例覆盖）
+177:   - tb/env/dut_protocol.sv:73 -> [可选] 默认由指令表 out_lat 自动推导 auto_out_fire；若 DUT 有物理输出 valid 信号且需额外门控可改为 auto_out_fire && (vif.mon_cb.valid_o === 1'b1)
+177:   - tb/env/dut_stim_lib.sv:104 -> [可选] 可在此处覆盖定向测试向量表或特定寄存器配置序列
+177:   - tb/env/dut_txn.sv:45 -> [可选] 请在此补充 increment 输入信号的业务范围或对齐约束
+177:   - tb/env/dut_txn.sv:60 -> [可选] 可在此处根据上下文动态开关约束模式 (constraint_mode)
+177:   - tb/env/dut_txn.sv:65 -> [可选] 可在此处补充 CRC/奇偶校验等非随机派生字段的自动计算
+177:   - tb/env/dut_txn.sv:112 -> [可选] check_<port> 默认为 0（由 RM 置 1 开启比对）；若需自定义掩码或容差比对逻辑可在此扩展
+177:   - tb/sva/dut_sva.sv:21 -> [可选] 若输出数据总线仅在输出 valid 信号有效时才保证非 X/Z，请为对应断言补充前置条件（如 (<out_valid>) |-> !$isunknown(...)）
+177:   - tb/sva/dut_sva.sv:31 -> [可选] 请根据 increment 的具体时序协议补充请求响应延迟等 SVA 断言与覆盖点
+177:   - tb/sva/dut_sva_bind.sv:18 -> [可选] 若需观测 increment 内部寄存器/FSM 状态，可在此扩展白盒断言绑定
+177:   - tb/tb_top.sv:46 -> [可选] 编译时设置 DEFINES=UT_ENABLE_SVA 即可启用 SVA 绑定
+177:   - tb/tests/tc_sanity.sv:20 -> [可选] 按需替换为 dut_rm_pipe / dut_rm_multicycle 或自定义 RM 子类，并通过 env.add_rm(rm, kinds) 声明认领的指令
+177: ========================================================================
+177: This plugin does not support setParent!
+8/9 Test #177: review ...........................   Passed    1.68 sec
+test 191
+    Start 191: test_inventory_contract
+
+191: Test command: /opt/pyenv/shims/python3 "-B" "/home/antigravity/MingleChan/gen_sv_ut/native/tests/test_inventory_contract.py" "/home/antigravity/MingleChan/gen_sv_ut" "/home/antigravity/MingleChan/gen_sv_ut/.work/release/svut-test-inventory.txt"
+191: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+191: Test timeout computed to be: 30
+191: test_inventory_contract: 194 registered, 52 omitted with reasons, 5 coverage-mode entries; 0 unexplained gaps across 239 CMake tests
+9/9 Test #191: test_inventory_contract ..........   Passed    0.20 sec
+
+The following tests passed:
+	project_ir_contract
+	gp03_registry_gate
+	impact_contract
+	auxiliary_form_ui
+	gp03_gui_gate
+	gp03_live_registry_parity
+	ev01_evolution_ui
+	review
+	test_inventory_contract
+
+100% tests passed, 0 tests failed out of 9
+
+Label Time Summary:
+native    =   1.29 sec*proc (4 tests)
+studio    =   3.81 sec*proc (5 tests)
+
+Total Test time (real) =   5.10 sec

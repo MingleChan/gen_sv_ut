@@ -30,8 +30,8 @@ VA01-01|BLOCKED|-|-|-|-|-|需招募至少五位真实 RTL 设计师在同等工�
 VA01-02|BLOCKED|-|-|-|-|-|需同一批真实 RTL 设计师七天后复测 J2/J4 并公开分布，当前环境无真实设计师试点条件
 VA02-01|BLOCKED|-|-|-|-|-|缺少授权商用 UVS/UVD 仿真器及现场原始波形矩阵，无现场许可不可签核
 VA02-02|BLOCKED|-|-|-|-|-|当前无授权商用仿真器现场；已由 on03_gui_policy_contract 验证缺工具阻断与 LIMITED 边界，现场签核仍记 BLOCKED
-EV01-01|TODO|-|-|-|-|-|-
-EV01-02|TODO|-|-|-|-|-|-
+EV01-01|PASS|632fb6a48c417f37172e8cb69acac7a205ffd475|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen|ev01_evolution_ui · impact_contract · auxiliary_form_ui · review · project_ir_contract · gp03_gui_gate|F6 三类工程实测通过：位宽变更 61ms(≤3min) 映射 file:line:col，改名未确认不替换，新输出标未配置，CSR/外设专用表单保存重开一致，手写 RM 与历史保留|evidence/EV01/EV01-01/acceptance.md|Qt offscreen 实验室验证，真实商用仿真器重编译未覆盖
+EV01-02|PASS|632fb6a48c417f37172e8cb69acac7a205ffd475|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen|ev01_evolution_ui · review · project_ir_contract|预览后取消零写入，外部改另一文件触发冲突拦截且外部修改保留，三类工程均支持原子回滚恢复全部文件 SHA-256，无静默覆盖独立 RM|evidence/EV01/EV01-02/acceptance.md|Qt offscreen 实验室验证，未覆盖商业现场工程
 EV02-01|TODO|-|-|-|-|-|-
 EV02-02|TODO|-|-|-|-|-|-
 EV03-01|TODO|-|-|-|-|-|-
