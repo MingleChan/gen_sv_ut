@@ -1,4 +1,5 @@
 #include "gui/sequence_shrink.hpp"
+#include "gui/ev03_regression_panel.hpp"
 #include "gui/trust_hud.hpp"
 #include "core/scenario_shrink.hpp"
 #include "core/project_ir.hpp"
@@ -300,7 +301,10 @@ public:
         auto* actions=new QHBoxLayout;content->addLayout(actions);
         preview=new QPushButton("核验与预览");preview->setObjectName("shrinkPreview");actions->addWidget(preview);
         run=new QPushButton("实际运行缩减");run->setObjectName("shrinkRun");run->setEnabled(false);actions->addWidget(run);
-        copyResult=new QPushButton("复制结果目录");copyResult->setObjectName("shrinkCopyResult");copyResult->setEnabled(false);actions->addWidget(copyResult);actions->addStretch();
+        copyResult=new QPushButton("复制结果目录");copyResult->setObjectName("shrinkCopyResult");copyResult->setEnabled(false);actions->addWidget(copyResult);
+        auto* saveRegBtn=new QPushButton("保存为回归用例与选测…");saveRegBtn->setObjectName("shrinkSaveRegression");
+        connect(saveRegBtn,&QPushButton::clicked,this,[this]{showEv03RegressionDialog(this,project);});
+        actions->addWidget(saveRegBtn);actions->addStretch();
         scopeLabel=new QLabel("尚未核验");scopeLabel->setObjectName("shrinkScope");scopeLabel->setWordWrap(true);content->addWidget(scopeLabel);
         table=new QTableWidget(0,5);table->setObjectName("shrinkProtectedTable");table->setHorizontalHeaderLabels({"片段 ID","原始行（0 基）","保护/删除","依赖","理由"});
         table->setEditTriggers(QAbstractItemView::NoEditTriggers);table->setSelectionBehavior(QAbstractItemView::SelectRows);table->verticalHeader()->hide();
