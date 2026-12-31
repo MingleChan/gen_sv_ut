@@ -28,6 +28,11 @@ Json rebuild_variant(const std::filesystem::path& base,const std::filesystem::pa
 // Same canonical preflight for CLI and desktop; read-only, no subprocess.
 Json inspect_import(const std::vector<std::string>& args);
 Json create_project(const std::vector<std::string>& args); // same canonical create path; no process-global stdout capture
+// EV01: interface evolution, existing-project CSR/peripheral editing, and atomic rollback.
+Json evolve_project(const std::vector<std::string>& args);
+Json edit_auxiliary(const std::vector<std::string>& args,bool is_csr);
+Json rollback_project(const std::vector<std::string>& args);
+Json auxiliary_presentation(const Json& doc);
 int patch_cli(const std::vector<std::string>& args);
 int cli(const std::vector<std::string>& args);
 }

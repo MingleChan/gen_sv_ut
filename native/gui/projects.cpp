@@ -3,6 +3,7 @@
 #include "gui/group_review.hpp"
 #include "gui/elastic_form.hpp"
 #include "gui/auxiliary_form.hpp"
+#include "gui/ev01_evolution_dialog.hpp"
 #include "gui/review.hpp"
 #include "core/sv_text.hpp"
 #include "core/project_ir.hpp"
@@ -793,6 +794,13 @@ void Window::initProjectMenu(QMenu* fileMenu,QMenu* menu,QMenu* editMenu) {
         }catch(const std::exception& e){report(QString::fromUtf8(e.what()));}
     });
     auto rtl=[this]{return document.value("dut")["dut_file"].toString();};
+    auto evolveAction=menu->addAction("接口演进与 CSR / 外设配置…",this,[this]{
+        if (root.isEmpty()) return report("请先打开工程。");
+        if (busy) return report("当前任务正在运行，请结束后再配置接口或外设。");
+        if (!history->isClean()) return report("请先保存或放弃当前草稿，再进行接口演进或 CSR/外设配置。");
+        showEv01EvolutionDialog(this,root,[this]{perform(Operation::Open,root);});
+    });
+    evolveAction->setObjectName("ev01EvolutionAction");
     auto restore=menu->addAction("审阅并恢复上次回写…",this,[this]{
         if (!history->isClean()) return report("恢复前请先复制未保存的编辑，再重新加载工程。");
         perform(Operation::Restore,root);

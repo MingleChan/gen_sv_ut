@@ -431,6 +431,65 @@ J missing(const J& diff,const Snapshot& now) {
     }
     return out;
 }
+J rename_candidates(const J& changes) {
+    std::vector<const J*> removed, added;
+    for (const auto& item : changes) {
+        if (item.value("kind", "") != "port") continue;
+        const auto ch = item.value("change", "");
+        if (ch == "removed") removed.push_back(&item);
+        else if (ch == "added") added.push_back(&item);
+    }
+    J candidates = J::array();
+    for (const auto* r : removed) {
+        const auto& ro = r->at("old");
+        for (const auto* a : added) {
+            const auto& an = a->at("new");
+            if (ro.value("direction", "") != an.value("direction", "")) continue;
+            const bool same_width = ro.value("width", J(nullptr)) == an.value("width", J(nullptr));
+            const bool same_type = ro.value("type", "") == an.value("type", "");
+            if (same_width || same_type) {
+                candidates.push_back({
+                    {"old_name", r->at("name")},
+                    {"new_name", a->at("name")},
+                    {"direction", ro.value("direction", "")},
+                    {"old_width", ro.value("width", J(nullptr))},
+                    {"new_width", an.value("width", J(nullptr))},
+                    {"requires_manual_confirmation", true},
+                    {"auto_replace", false}
+                });
+            }
+        }
+    }
+    return candidates;
+}
+
+void collect_table_references(ProjectTree& tree, J& diff) {
+    const auto table_raw = tree.bytes("svut.table.json");
+    if (!table_raw) return;
+    std::istringstream in(*table_raw);
+    std::string line;
+    size_t line_no = 0;
+    while (std::getline(in, line)) {
+        ++line_no;
+        for (auto& item : diff) {
+            if (item.value("kind", "") != "port") continue;
+            const auto name = item.at("name").get<std::string>();
+            const auto quoted = "\"" + name + "\"";
+            auto pos = line.find(quoted);
+            if (pos != std::string::npos) {
+                item["references"].push_back({
+                    {"side", "old"},
+                    {"file", "svut.table.json"},
+                    {"line", line_no},
+                    {"column", pos + 2},
+                    {"symbol", name},
+                    {"category", "table_check"},
+                    {"role", "binding"}
+                });
+            }
+        }
+    }
+}
 } // namespace
 
 nlohmann::json impact_current(const std::filesystem::path& root,const DutInfo& observed) {
@@ -451,12 +510,15 @@ nlohmann::json impact_current(const std::filesystem::path& root,const DutInfo& o
     if(!changes.empty()) {
         collect(tree,changes,"old");
         collect(tree,changes,"new");
+        collect_table_references(tree,changes);
     }
     auto gaps=missing(changes,after);
+    auto renames=rename_candidates(changes);
     tree.verify();
     return J{{"schema","svut.impact.v1"},{"scope","current_project_read_only"},
              {"old_module",before.module},{"new_module",after.module},
-             {"interface_changed",interfaceChanged},{"changes",std::move(changes)},{"unconfigured",std::move(gaps)}};
+             {"interface_changed",interfaceChanged},{"changes",std::move(changes)},
+             {"rename_candidates",std::move(renames)},{"unconfigured",std::move(gaps)}};
 }
 int impact_cli(const std::vector<std::string>& args) {
     if (args.size()!=3 || args.front()!="impact") {

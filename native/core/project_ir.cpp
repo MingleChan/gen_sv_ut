@@ -1,4 +1,5 @@
 #include "core/project_ir.hpp"
+#include "core/impact.hpp"
 #include "core/output_beats.hpp"
 #include "core/project.hpp"
 #include "core/project_ir_sources.hpp"
@@ -1402,6 +1403,569 @@ Json rebuild_variant(const fs::path& base,const fs::path& destination,
     if(destination.empty())return doc;
     return generate_definition(std::move(doc),input,destination);
 }
+namespace {
+J tree_snapshot_digests(ProjectTree& tree,const J& doc){
+    J snap=J::object();
+    std::set<string> keys;
+    for(const auto& p:tree.track_sources())keys.insert(p);
+    for(const auto& k:{string(filename),string(state_file),string("ut_gui_config.json"),
+                       string("svut.table.json"),string("tb/tb.f"),string("tb/tb_top.sv"),
+                       string("tb/sva/dut_sva.sv"),string("tb/peripheral/svut_responders.sv"),
+                       string("tb/env/dut_csr_agent.sv")})
+        keys.insert(k);
+    if(doc.contains("sources")&&doc.at("sources").is_array()){
+        for(const auto& s:doc.at("sources")){
+            if(!s.contains("path")||!s.at("path").is_string())continue;
+            const auto p=s.at("path").get<string>();
+            if(!p.empty()&&p[0]!='/'&&p.find("..")==string::npos)keys.insert(p);
+        }
+    }
+    for(const auto& k:keys){
+        const auto& b=tree.bytes(k);
+        snap[k]=b?J(sha256(*b)):J(nullptr);
+    }
+    return snap;
+}
+
+void write_rollback_manifest(const fs::path& backup_dir,ProjectTree& tree,const J& doc){
+    if(backup_dir.empty())return;
+    J originals=J::object();
+    for(const auto& [path,next]:tree.changes()){
+        const auto& before=tree.bytes(path);
+        originals[path]=before?J(sha256(*before)):J(nullptr);
+    }
+    J expected=tree_snapshot_digests(tree,doc);
+    for(const auto& [path,next]:tree.changes()){
+        expected[path]=next?J(sha256(*next)):J(nullptr);
+    }
+    J manifest={
+        {"schema","svut.rollback.v1"},
+        {"originals",originals},
+        {"expected",expected}
+    };
+    const auto out_path=backup_dir/".svut_rollback.json";
+    std::ofstream out(out_path,std::ios::binary|std::ios::trunc);
+    if(!out)throw std::runtime_error("cannot write rollback manifest: "+sv::utf8(out_path));
+    out<<manifest.dump(2)<<"\n";
+}
+
+string splice_user_regions(const string& path,const string& actual,const string& desired){
+    const bool sv=path.ends_with(".sv")||path.ends_with(".svh");
+    if(!sv)return desired;
+    std::map<string,string> body;
+    for(const auto& region:regions(path,actual))
+        body.emplace(region.name,actual.substr(region.begin,region.end-region.begin));
+    const auto slots=regions(path,desired);
+    string merged;
+    size_t at=0;
+    for(const auto& slot:slots){
+        merged+=desired.substr(at,slot.begin-at);
+        if(auto found=body.find(slot.name);found!=body.end()){
+            merged+=found->second;
+            body.erase(found);
+        } else {
+            merged+=desired.substr(slot.begin,slot.end-slot.begin);
+        }
+        at=slot.end;
+    }
+    if(!body.empty())fail(filename,"/sources","regeneration would discard a named user region: "+path);
+    merged+=desired.substr(at);
+    return merged;
+}
+
+J port_id_to_name_map(const J& doc){
+    J m=J::object();
+    if(doc.contains("ports")&&doc.at("ports").is_array()){
+        for(const auto& p:doc.at("ports"))
+            if(p.contains("id")&&p.contains("name"))m[p.at("id").get<string>()]=p.at("name").get<string>();
+    }
+    return m;
+}
+} // namespace
+
+Json auxiliary_presentation(const Json& doc){
+    const auto names=port_id_to_name_map(doc);
+    auto resolve=[&](const J& id)->J{
+        if(id.is_string()&&names.contains(id.get<string>()))return names.at(id.get<string>());
+        return id;
+    };
+    J out={{"control_plane",nullptr},{"p10_responders",nullptr}};
+    const auto& ext=doc.value("extensions",J::object());
+    if(ext.contains("control_plane")&&ext.at("control_plane").is_object()){
+        J cp=ext.at("control_plane");
+        cp.erase("id");cp.erase("clock_id");cp.erase("reset_id");cp.erase("source_id");
+        if(cp.contains("ports")&&cp.at("ports").is_object()){
+            for(auto& [k,v]:cp["ports"].items())v=resolve(v);
+        }
+        auto unmap_data=[&](J& arr){
+            if(!arr.is_array())return;
+            for(auto& row:arr){
+                if(!row.is_object())continue;
+                J renamed=J::object();
+                for(const auto& [k,v]:row.items()){
+                    const auto nk=names.contains(k)?names.at(k).get<string>():k;
+                    renamed[nk]=v;
+                }
+                row=std::move(renamed);
+            }
+        };
+        if(cp.contains("phases")&&cp.at("phases").is_array()){
+            for(auto& ph:cp["phases"])if(ph.contains("data"))unmap_data(ph["data"]);
+        }
+        if(cp.contains("behavior_template")&&cp.at("behavior_template").is_object()&&
+           cp["behavior_template"].contains("data")){
+            unmap_data(cp["behavior_template"]["data"]);
+        }
+        if(cp.contains("models")&&cp.at("models").is_array()){
+            for(auto& m:cp["models"]){
+                if(m.contains("output"))m["output"]=resolve(m["output"]);
+                if(m.contains("input"))m["input"]=resolve(m["input"]);
+            }
+        }
+        out["control_plane"]=std::move(cp);
+    }
+    if(ext.contains("p10_responders")&&ext.at("p10_responders").is_object()){
+        J resp=ext.at("p10_responders");
+        if(resp.contains("responders")&&resp.at("responders").is_array()){
+            for(auto& r:resp["responders"]){
+                r.erase("id");r.erase("source_id");r.erase("clock_id");r.erase("reset_id");
+                for(auto pin_key:{"req","ack","cancel","valid","ready"}){
+                    if(r.contains(pin_key))r[pin_key]=resolve(r.at(pin_key));
+                }
+                if(r.contains("ports")&&r.at("ports").is_object()){
+                    for(auto& [k,v]:r["ports"].items())v=resolve(v);
+                } else if(r.contains("ports")&&r.at("ports").is_array()){
+                    for(auto& sp:r["ports"])if(sp.is_object()){
+                        for(auto& [k,v]:sp.items())v=resolve(v);
+                    }
+                }
+                if(r.contains("sram_ports")&&r.at("sram_ports").is_array()){
+                    for(auto& sp:r["sram_ports"])if(sp.is_object()){
+                        for(auto& [k,v]:sp.items())v=resolve(v);
+                    }
+                }
+                if(r.contains("payload")&&r.at("payload").is_array()){
+                    for(auto& pv:r["payload"])pv=resolve(pv);
+                }
+            }
+        }
+        out["p10_responders"]=std::move(resp);
+    }
+    return out;
+}
+
+Json edit_auxiliary(const std::vector<string>& args,bool is_csr){
+    const string op=is_csr?"csr":"responders";
+    if(args.size()!=4&&(args.size()!=6||args[4]!="--accept"))
+        throw std::invalid_argument("Usage: svut project-ir "+op+" PROJECT CONFIG.json [--accept DIGEST]");
+    const auto root=sv::path_from_utf8(args[2]),config=sv::path_from_utf8(args[3]);
+    const auto config_bytes=content(config);
+    const auto cfg=parse(config_bytes,sv::utf8(config));
+    ProjectTree tree(root);
+    auto raw=tree.bytes(filename),state_bytes=tree.bytes(state_file);
+    if(!raw||!state_bytes)fail(filename,"/","managed project and pristine state required");
+    auto old=parse(*raw,filename);validate(old,filename);validate_state(*state_bytes);
+    auto state=parse(*state_bytes,state_file);
+    const auto& definition=old.at("dut");
+    if(!definition.contains("input_path")||!definition.contains("source_order"))
+        fail(filename,"/dut","migrated opaque project must first obtain complete reviewed generation declaration");
+    Inputs input;input.options.defines=definition.at("defines").get<std::vector<string>>();
+    for(const auto& d:definition.at("include_dirs"))input.options.include_dirs.push_back(sv::path_from_utf8(d.get<string>()));
+    std::map<string,fs::path> paths;
+    for(const auto& row:old.at("sources")){
+        auto id=row.at("id").get<string>();
+        if(old.at("ownership").at(id).at("kind")!="external")continue;
+        if(!row.at("sha256").is_string())fail(filename,"/sources","unavailable external source");
+        auto p=tree.root()/sv::path_from_utf8(row.at("path").get<string>());
+        input.fingerprints[p]=row.at("sha256").get<string>();paths[id]=p;
+    }
+    for(const auto& id:definition.at("source_order"))input.sources.push_back(paths.at(id.get<string>()));
+    input.verify();
+    const auto snap_before=tree_snapshot_digests(tree,old);
+    auto old_dut=from_definition(old,input);
+    auto next=old;
+    if(is_csr){
+        next["extensions"].erase("control_plane");
+        csr::configure(next,cfg);
+        csr::describe(next);
+    } else {
+        next["extensions"].erase("p10_responders");
+        responders::configure(next,cfg);
+        responders::describe(next);
+    }
+    (void)aux_ir::port_ids(next);
+    auto next_dut=from_definition(next,input);
+    auto old_files=render_templates(old_dut,build_context(old_dut,state.at("created").get<string>()));
+    auto next_files=render_templates(next_dut,build_context(next_dut,state.at("created").get<string>()));
+    auto checked=old;
+    J images=J::array();
+    for(const auto& [path,original]:old_files){
+        if(!next_files.contains(path))fail(filename,"/sources","auxiliary edit cannot delete an existing generated source: "+path);
+        auto actual=tree.bytes(path);
+        if(!actual)fail(filename,"/sources","missing "+path);
+        auto it=std::find_if(next["sources"].begin(),next["sources"].end(),[&](const J& row){return row.at("path")==path;});
+        if(it==next["sources"].end())fail(filename,"/sources","missing managed "+path);
+        const auto id=it->at("id").get<string>();
+        auto& owner=next["ownership"][id];
+        if(owner.at("kind")!="managed"){
+            if(J(sha256(*actual))!=it->at("sha256"))
+                fail(filename,"/ownership/"+id,"explicit user source modified on disk; refresh before auxiliary edit");
+            continue;
+        }
+        const auto pristine=sva_endings(original,*actual),desired=sva_endings(next_files.at(path),*actual);
+        const bool sv=path.ends_with(".sv")||path.ends_with(".svh");
+        string merged;
+        if(sv){
+            if(sva_overlay(path,*actual,pristine)!=*actual)
+                fail(filename,"/sources","unreviewed non-region edit conflicts with auxiliary regeneration: "+path);
+            merged=splice_user_regions(path,*actual,desired);
+        } else {
+            if(*actual!=pristine)fail(filename,"/sources","unreviewed generated edit conflicts: "+path);
+            merged=desired;
+        }
+        for(auto& row:checked["sources"])if(row.at("id")==id)row["sha256"]=sha256(*actual);
+        (*it)["sha256"]=sha256(merged);owner["regions"]=J::array();
+        if(sv)for(const auto& r:regions(path,merged))owner["regions"].push_back({{"name",r.name},{"kind","user_owned"},{"sha256",sha256(V(merged).substr(r.begin,r.end-r.begin))}});
+        if(aux_ir::protected_path(next,path))owner["auxiliary_skeleton_sha256"]=aux_ir::skeleton(path,merged);
+        state["files"][path]=sha256(next_files.at(path));
+        if(merged!=*actual){images.push_back({{"path",path},{"before",sha256(*actual)},{"after",sha256(merged)}});tree.set(path,merged);}
+    }
+    check_editor_sources(tree,checked,false);
+    const auto project=next.at("project_id").get<string>();
+    for(const auto& [path,bytes]:next_files)if(!old_files.contains(path)){
+        if(tree.bytes(path))fail(filename,"/sources","new generated path already exists: "+path);
+        const auto id=identity(project,"source",path);J rs=J::array();
+        if(path.ends_with(".sv")||path.ends_with(".svh"))for(const auto& r:regions(path,bytes))
+            rs.push_back({{"name",r.name},{"kind","user_owned"},{"sha256",sha256(V(bytes).substr(r.begin,r.end-r.begin))}});
+        next["sources"].push_back({{"id",id},{"kind","project_file"},{"path",path},{"sha256",sha256(bytes)}});
+        next["ownership"][id]={{"kind","managed"},{"opaque",false},{"regions",rs}};
+        if(aux_ir::protected_path(next,path))next["ownership"][id]["auxiliary_skeleton_sha256"]=aux_ir::skeleton(path,bytes);
+        state["files"][path]=sha256(bytes);images.push_back({{"path",path},{"before",nullptr},{"after",sha256(bytes)}});tree.set(path,bytes);
+    }
+    if(is_csr)csr::describe(next);else responders::describe(next);
+    next["dut"]["compile_identity"]=compile_identity(next);validate(next,filename);
+    auto next_state=state.dump(2)+"\n",next_raw=next.dump(2)+"\n";
+    if(state!=parse(*state_bytes,state_file))tree.set(state_file,next_state);
+    if(next!=old)tree.set(filename,next_raw);
+    const auto digest=sha256(J::array({snap_before,sha256(config_bytes),next,images}).dump());
+    input.verify();tree.verify();
+    fs::path backup_dir;
+    if(args.size()==6){
+        if(args[5]!=digest)fail(filename,"/","conflict: project or config changed since preview; review again");
+        if(!tree.changes().empty()){
+            backup_dir=tree.commit(true);
+            write_rollback_manifest(backup_dir,tree,next);
+        }
+    }
+    std::ostringstream diff;preview(tree,diff);
+    return J{{"schema","svut.auxiliary-edit.v1"},{"kind",op},{"review_digest",digest},
+             {"committed",args.size()==6},{"backup_dir",backup_dir.empty()?J(nullptr):J(sv::utf8(backup_dir))},
+             {"document",next},{"files",images},{"diff",diff.str()}};
+}
+
+Json evolve_project(const std::vector<string>& args){
+    if(args.size()<3)
+        throw std::invalid_argument("Usage: svut project-ir evolve PROJECT [--renames old=new,...] [--latency N] [--accept DIGEST]");
+    const auto root=sv::path_from_utf8(args[2]);
+    std::map<string,string> renames;
+    std::optional<unsigned> latency_override;
+    string accepted;
+    for(size_t i=3;i<args.size();++i){
+        const auto& a=args[i];
+        if(a=="--renames"){
+            if(++i>=args.size())throw std::invalid_argument("missing value for --renames");
+            std::stringstream ss(args[i]);string pair;
+            while(std::getline(ss,pair,',')){
+                if(pair.empty())continue;
+                auto eq=pair.find('=');
+                if(eq==string::npos||eq==0||eq+1>=pair.size())throw std::invalid_argument("invalid --renames entry: "+pair);
+                renames[pair.substr(0,eq)]=pair.substr(eq+1);
+            }
+        } else if(a=="--latency"){
+            if(++i>=args.size())throw std::invalid_argument("missing value for --latency");
+            unsigned v=0;
+            const auto& s=args[i];
+            auto [p,ec]=std::from_chars(s.data(),s.data()+s.size(),v);
+            if(ec!=std::errc{}||p!=s.data()+s.size()||v>64)throw std::invalid_argument("invalid --latency: "+s);
+            latency_override=v;
+        } else if(a=="--accept"){
+            if(++i>=args.size())throw std::invalid_argument("missing value for --accept");
+            accepted=args[i];
+        } else throw std::invalid_argument("unknown evolve option: "+a);
+    }
+
+    ProjectTree tree(root);
+    auto raw=tree.bytes(filename),state_bytes=tree.bytes(state_file);
+    if(!raw||!state_bytes)fail(filename,"/","managed project and pristine state required");
+    auto old=parse(*raw,filename);validate(old,filename);validate_state(*state_bytes);
+    auto state=parse(*state_bytes,state_file);
+    const auto& d=old.at("dut");
+    if(!d.contains("input_path")||!d.contains("source_order"))
+        fail(filename,"/dut","project requires reviewed input_path and source_order for evolution");
+    const auto snap_before=tree_snapshot_digests(tree,old);
+
+    Inputs input;
+    input.options.top_module=d.at("module").get<string>();
+    input.options.defines=d.at("defines").get<std::vector<string>>();
+    for(const auto& inc:d.at("include_dirs"))input.options.include_dirs.push_back(sv::path_from_utf8(inc.get<string>()));
+    const auto& clock=old.at("clock_domains")[0];
+    const auto& reset=old.at("resets")[0];
+    if(!clock.value("virtual",false))input.options.clk_override=clock.at("name").get<string>();
+    if(!reset.value("virtual",false)){
+        input.options.rst_override=reset.at("name").get<string>();
+        if(reset.at("polarity").is_string())input.options.rst_pol_override=reset.at("polarity").get<string>();
+    }
+    const auto input_path=tree.root()/sv::path_from_utf8(d.at("input_path").get<string>());
+    input=discover(input_path,input.options,{},false);
+    std::map<string,string> values;
+    if(d.contains("parameter_set_id")&&d.at("parameter_set_id").is_string()){
+        const auto pid=d.at("parameter_set_id").get<string>();
+        for(const auto& ps:old.at("parameter_sets"))if(ps.at("id")==pid)
+            for(const auto& [k,v]:ps.at("values").items())values[k]=param_string(v);
+    }
+    const auto edge=clock.at("edge").is_string()?clock.at("edge").get<string>():string("posedge");
+    auto observed=elaborate(input,edge,values);
+    auto impact=impact_current(root,observed);
+
+    // Check rename candidates: manual confirmation required, never auto-replaced.
+    J pending_renames=J::array();
+    std::map<string,string> confirmed_renames;
+    for(const auto& cand:impact.value("rename_candidates",J::array())){
+        const auto old_n=cand.at("old_name").get<string>();
+        const auto new_n=cand.at("new_name").get<string>();
+        auto it=renames.find(old_n);
+        if(it==renames.end()){
+            pending_renames.push_back(cand);
+        } else if(it->second==new_n){
+            confirmed_renames[old_n]=new_n;
+        }
+    }
+
+    // Collect newly added output ports as explicitly unconfigured.
+    J unconfigured_outputs=J::array();
+    for(const auto& ch:impact.value("changes",J::array())){
+        if(ch.value("kind","")=="port"&&ch.value("change","")=="added"&&
+           ch.at("new").value("direction","")=="output"){
+            const auto name=ch.at("name").get<string>();
+            bool is_renamed_target=false;
+            for(const auto& [_,rn]:confirmed_renames)if(rn==name)is_renamed_target=true;
+            if(!is_renamed_target){
+                unconfigured_outputs.push_back({{"name",name},{"status","unconfigured"},
+                    {"width",ch.at("new").value("width",J(nullptr))}});
+            }
+        }
+    }
+
+    // Build evolved canonical IR preserving project_id, extensions, user code, and history.
+    const auto project=old.at("project_id").get<string>();
+    auto next=declare(input,observed,project,input_path,values);
+    if(elastic::enabled(old))next["channels"].push_back(elastic::declaration(next,elastic::presentation(old)));
+    // Carry forward existing managed extensions (re-mapped by port name with confirmed renames)
+    const auto aux_pres=auxiliary_presentation(old);
+    if(!aux_pres.at("control_plane").is_null()){
+        csr::configure(next,aux_pres.at("control_plane"));
+    }
+    if(!aux_pres.at("p10_responders").is_null()){
+        responders::configure(next,aux_pres.at("p10_responders"));
+    }
+    if(old.at("extensions").contains("output_beats")&&old.at("extensions").at("output_beats").is_object()){
+        J ob=old.at("extensions").at("output_beats");
+        if(latency_override)ob["latency"]=*latency_override;
+        next["extensions"]["output_beats"]=ob;
+    } else if(latency_override){
+        next["extensions"]["output_beats"]={{"latency",*latency_override}};
+    }
+
+    auto next_dut=from_definition(next,input);
+    const auto created=state.at("created").get<string>();
+    auto next_files=render_templates(next_dut,build_context(next_dut,created));
+
+    // Preserve ownership & user regions for every existing managed/user file.
+    J old_owner_by_path=J::object();
+    for(const auto& row:old.at("sources")){
+        const auto id=row.at("id").get<string>(),p=row.at("path").get<string>();
+        if(old.at("ownership").contains(id))old_owner_by_path[p]=old.at("ownership").at(id);
+    }
+
+    J images=J::array();
+    for(const auto& [path,desired_raw]:next_files){
+        const auto actual=tree.bytes(path);
+        const auto id=identity(project,"source",path);
+        const bool is_user_owned=old_owner_by_path.contains(path)&&
+            old_owner_by_path.at(path).value("kind","")=="user_owned";
+        if(is_user_owned&&actual){
+            // Never overwrite independent user-owned verification files!
+            next["sources"].push_back({{"id",id},{"kind","project_file"},{"path",path},{"sha256",sha256(*actual)}});
+            next["ownership"][id]=old_owner_by_path.at(path);
+            state["files"][path]=sha256(desired_raw);
+            continue;
+        }
+        const auto desired=actual?sva_endings(desired_raw,*actual):desired_raw;
+        const bool sv=path.ends_with(".sv")||path.ends_with(".svh");
+        const string merged=actual?splice_user_regions(path,*actual,desired):desired;
+        J rs=J::array();
+        if(sv)for(const auto& r:regions(path,merged))
+            rs.push_back({{"name",r.name},{"kind","user_owned"},{"sha256",sha256(V(merged).substr(r.begin,r.end-r.begin))}});
+        next["sources"].push_back({{"id",id},{"kind","project_file"},{"path",path},{"sha256",sha256(merged)}});
+        next["ownership"][id]={{"kind","managed"},{"opaque",false},{"regions",rs}};
+        if(aux_ir::protected_path(next,path))next["ownership"][id]["auxiliary_skeleton_sha256"]=aux_ir::skeleton(path,merged);
+        state["files"][path]=sha256(desired_raw);
+        if(!actual||merged!=*actual){
+            images.push_back({{"path",path},{"before",actual?J(sha256(*actual)):J(nullptr)},{"after",sha256(merged)}});
+            tree.set(path,merged);
+        }
+    }
+    if(csr::enabled(next))csr::describe(next);
+    responders::describe(next);
+    if(!elastic::enabled(next)){
+        for(const auto& source:next.at("sources"))if(source.at("path")=="tb/env/dut_protocol.sv"){
+            next["channels"].push_back({{"id",identity(project,"channel","tb/env/dut_protocol.sv")},
+                {"mode","fixed_latency"},{"source_id",source.at("id")},{"opaque",false},
+                {"clock_id",next.at("clock_domains")[0]["id"]},{"reset_id",next.at("resets")[0]["id"]},
+                {"input_condition",""},{"instruction_ids",J::array()},
+                {"output_predicate",{{"kind","auto_output_window"},{"opaque",false}}}});
+            break;
+        }
+    }
+    builtins(next);
+
+    // Update .ut-state.json DUT summary & files SHA-256 hashes while keeping created timestamp.
+    std::map<string,string> next_hashes;
+    for(const auto& [p,b]:next_files)next_hashes[p]=sha256(b);
+    auto next_state_doc=parse(state_json(next_dut,created,next_hashes),state_file);
+    next["dut"]["compile_identity"]=compile_identity(next);
+    validate(next,filename);
+
+    // Optionally update svut.table.json latency & confirmed port renames if present
+    if(auto tbl_raw=tree.bytes("svut.table.json");tbl_raw&&(latency_override||!confirmed_renames.empty())){
+        auto tbl=parse(*tbl_raw,"svut.table.json");
+        bool changed_tbl=false;
+        if(latency_override&&tbl.contains("latency")&&tbl.at("latency")!=*latency_override){
+            tbl["latency"]=*latency_override;changed_tbl=true;
+        }
+        if(!confirmed_renames.empty()){
+            auto rename_arr=[&](J& arr){
+                if(!arr.is_array())return;
+                for(auto& item:arr){
+                    if(item.is_string()){
+                        auto it=confirmed_renames.find(item.get<string>());
+                        if(it!=confirmed_renames.end()){item=it->second;changed_tbl=true;}
+                    } else if(item.is_object()&&item.contains("name")&&item.at("name").is_string()){
+                        auto it=confirmed_renames.find(item.at("name").get<string>());
+                        if(it!=confirmed_renames.end()){item["name"]=it->second;changed_tbl=true;}
+                    }
+                }
+            };
+            if(tbl.contains("inputs"))rename_arr(tbl["inputs"]);
+            if(tbl.contains("outputs"))rename_arr(tbl["outputs"]);
+            if(tbl.contains("rows")&&tbl.at("rows").is_array()){
+                for(auto& r:tbl["rows"]){
+                    for(auto sec:{"inputs","expected"}){
+                        if(r.contains(sec)&&r.at(sec).is_object()){
+                            J obj=J::object();
+                            for(const auto& [k,v]:r.at(sec).items()){
+                                auto it=confirmed_renames.find(k);
+                                obj[it!=confirmed_renames.end()?it->second:k]=v;
+                                if(it!=confirmed_renames.end())changed_tbl=true;
+                            }
+                            r[sec]=std::move(obj);
+                        }
+                    }
+                }
+            }
+        }
+        if(changed_tbl){
+            const auto tbl_out=tbl.dump(2)+"\n";
+            images.push_back({{"path","svut.table.json"},{"before",sha256(*tbl_raw)},{"after",sha256(tbl_out)}});
+            tree.set("svut.table.json",tbl_out);
+        }
+    }
+
+    auto next_state_str=next_state_doc.dump(2)+"\n",next_raw_str=next.dump(2)+"\n";
+    if(next_state_doc!=state)tree.set(state_file,next_state_str);
+    if(next!=old)tree.set(filename,next_raw_str);
+
+    const auto digest=sha256(J::array({snap_before,impact,confirmed_renames,latency_override?J(*latency_override):J(nullptr),next,images}).dump());
+    input.verify();tree.verify();
+
+    fs::path backup_dir;
+    bool committed=false;
+    if(!accepted.empty()){
+        if(!pending_renames.empty())
+            fail(filename,"/ports","rename confirmation required; renames are never auto-replaced");
+        if(accepted!=digest)
+            fail(filename,"/","conflict: project files changed externally since preview; review again");
+        if(!tree.changes().empty()){
+            backup_dir=tree.commit(true);
+            write_rollback_manifest(backup_dir,tree,next);
+        }
+        committed=true;
+    }
+
+    std::ostringstream diff;preview(tree,diff);
+    return J{
+        {"schema","svut.evolve.v1"},
+        {"review_digest",digest},
+        {"committed",committed},
+        {"backup_dir",backup_dir.empty()?J(nullptr):J(sv::utf8(backup_dir))},
+        {"impact",impact},
+        {"pending_rename_confirmations",pending_renames},
+        {"confirmed_renames",confirmed_renames},
+        {"unconfigured_outputs",unconfigured_outputs},
+        {"latency_override",latency_override?J(*latency_override):J(nullptr)},
+        {"files",images},
+        {"diff",diff.str()},
+        {"document",next}
+    };
+}
+
+Json rollback_project(const std::vector<string>& args){
+    if(args.size()!=4&&(args.size()!=6||args[4]!="--accept"))
+        throw std::invalid_argument("Usage: svut project-ir rollback PROJECT BACKUP_DIR [--accept DIGEST]");
+    const auto root=sv::path_from_utf8(args[2]),backup_dir=sv::path_from_utf8(args[3]);
+    const auto manifest_path=backup_dir/".svut_rollback.json";
+    if(!fs::is_regular_file(manifest_path))
+        fail(filename,"/","missing rollback manifest in "+sv::utf8(backup_dir));
+    const auto manifest=parse(content(manifest_path),sv::utf8(manifest_path));
+    if(manifest.value("schema","")!="svut.rollback.v1")
+        fail(filename,"/","invalid rollback manifest schema");
+    ProjectTree tree(root);
+    auto cur_doc=tree.bytes(filename)?parse(*tree.bytes(filename),filename):J::object();
+    const auto current_snap=tree_snapshot_digests(tree,cur_doc);
+    const auto& expected=manifest.at("expected");
+    for(const auto& [k,exp_hash]:expected.items()){
+        const auto cur_val=current_snap.contains(k)?current_snap.at(k):J(nullptr);
+        if(cur_val!=exp_hash)
+            fail(filename,"/","conflict: project changed after commit ("+k+"); refusing stale rollback");
+    }
+    ProjectTree saved(backup_dir);
+    J images=J::array();
+    for(const auto& [k,orig_hash]:manifest.at("originals").items()){
+        const auto cur_b=tree.bytes(k);
+        if(orig_hash.is_null()){
+            tree.set(k,std::nullopt);
+            images.push_back({{"path",k},{"before",cur_b?J(sha256(*cur_b)):J(nullptr)},{"after",nullptr}});
+        } else {
+            const auto orig_b=saved.bytes(k);
+            if(!orig_b||sha256(*orig_b)!=orig_hash.get<string>())
+                fail(filename,"/","backup file missing or tampered: "+k);
+            tree.set(k,*orig_b);
+            images.push_back({{"path",k},{"before",cur_b?J(sha256(*cur_b)):J(nullptr)},{"after",orig_hash}});
+        }
+    }
+    const auto digest=sha256(J::array({current_snap,manifest,images}).dump());
+    tree.verify();
+    bool committed=false;
+    if(args.size()==6){
+        if(args[5]!=digest)fail(filename,"/","stale rollback preview digest; review again");
+        if(!tree.changes().empty())tree.commit(false);
+        committed=true;
+    }
+    std::ostringstream diff;preview(tree,diff);
+    return J{{"schema","svut.rollback.v1"},{"review_digest",digest},{"committed",committed},
+             {"files",images},{"diff",diff.str()}};
+}
+
 Json create_project(const std::vector<string>& args){return create_definition(args);}
 Json inspect_import(const std::vector<string>& args){
     if(args.size()<2||args[0]!="project-ir"||args[1]!="inspect-import")throw std::invalid_argument(import_usage);
@@ -1413,6 +1977,10 @@ int cli(const std::vector<string>& args){
     if(args[1]=="patch") return patch_cli(args);
     if(args[1]=="create"){std::cout<<create_project(args).dump(2)<<"\n";return 0;}
     if(args[1]=="inspect-import"){std::cout<<inspect_import(args).dump(2)<<"\n";return 0;}
+    if(args[1]=="evolve"){std::cout<<evolve_project(args).dump(2)<<"\n";return 0;}
+    if(args[1]=="csr"){std::cout<<edit_auxiliary(args,true).dump(2)<<"\n";return 0;}
+    if(args[1]=="responders"){std::cout<<edit_auxiliary(args,false).dump(2)<<"\n";return 0;}
+    if(args[1]=="rollback"){std::cout<<rollback_project(args).dump(2)<<"\n";return 0;}
     if(args[1]=="assertions") return configure_managed_checks(args);
     if(args[1]=="scenario-coverage") return configure_managed_checks(args,true);
     if(args[1]=="multiclock")return configure_advanced(args,true);

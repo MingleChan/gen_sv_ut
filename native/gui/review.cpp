@@ -41,7 +41,10 @@ FileImage digest(const FileImage& image) {
 Images fingerprints(ProjectTree& tree) {
     Images hashes;
     for (const auto& path:tree.track_sources()) hashes[path]=digest(tree.bytes(path));
-    for (const auto& key:{state_file,"ut_gui_config.json"}) hashes[key]=digest(tree.bytes(key));
+    for (const auto& key:{state_file,"ut_gui_config.json","svut.project.json",
+                          "tb/tb.f","tb/tb_top.sv","tb/sva/dut_sva.sv",
+                          "tb/peripheral/svut_responders.sv","tb/env/dut_csr_agent.sv"})
+        hashes[key]=digest(tree.bytes(key));
     return hashes;
 }
 

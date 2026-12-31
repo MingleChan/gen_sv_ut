@@ -86,19 +86,24 @@ public:
         auto* outer=new QVBoxLayout(this);outer->setContentsMargins(0,0,0,0);
         toggle=new QToolButton;toggle->setObjectName("auxiliaryToggle");toggle->setText("高级验证配置 · CSR / 外设 / AXI 写突发");toggle->setCheckable(true);toggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);toggle->setArrowType(Qt::RightArrow);
         outer->addWidget(toggle);
-        details=new QWidget;auto* grid=new QFormLayout(details);grid->setContentsMargins(0,0,0,0);
+        details=new QWidget;auto* grid=new QGridLayout(details);grid->setContentsMargins(0,0,0,0);grid->setHorizontalSpacing(8);grid->setVerticalSpacing(6);
+        int gridRow=0;
+        auto addGridRow=[&](const QString& labelText,QWidget* w){
+            if(labelText.isEmpty()){grid->addWidget(w,gridRow++,0,1,2);}
+            else{auto* lbl=new QLabel(labelText,details);grid->addWidget(lbl,gridRow,0);grid->addWidget(w,gridRow,1);++gridRow;}
+        };
         auto field=[&](const QString& title,const QString& name){
             auto* row=new QWidget;auto* lay=new QHBoxLayout(row);lay->setContentsMargins(0,0,0,0);
             auto* edit=new QLineEdit;edit->setObjectName(name);edit->setPlaceholderText("可选 · JSON 绝对路径");lay->addWidget(edit,1);
             auto* choose=new QPushButton("选择");lay->addWidget(choose);
             connect(choose,&QPushButton::clicked,this,[this,edit,title]{const auto p=QFileDialog::getOpenFileName(this,title,{}, "JSON (*.json)");if(!p.isEmpty())edit->setText(p);});
-            grid->addRow(title,row);return edit;
+            addGridRow(title,row);return edit;
         };
         csr=field("CSR 控制面","auxiliaryCsrPath");responders=field("外设响应器","auxiliaryRespondersPath");
         burst=field("AXI4 写突发计划","auxiliaryBurstPath");
-        auto* reload=new QPushButton("重新读取并审阅");reload->setObjectName("auxiliaryReview");grid->addRow("",reload);
-        preview=new QPlainTextEdit;preview->setObjectName("auxiliaryPreview");preview->setReadOnly(true);preview->setMaximumHeight(115);preview->setMinimumHeight(85);grid->addRow("配置预览",preview);
-        auto* note=new QLabel("S11 可在 CSR 声明中启用 behavior_template。配置将由统一 IR 严格校验；物理引脚不得与数据面或其他外设重复。AXI4 写突发计划须使用多 ID 无见证协议；不会执行 JSON 中的命令。");note->setWordWrap(true);grid->addRow(note);
+        auto* reload=new QPushButton("重新读取并审阅");reload->setObjectName("auxiliaryReview");addGridRow({},reload);
+        preview=new QPlainTextEdit;preview->setObjectName("auxiliaryPreview");preview->setReadOnly(true);preview->setMaximumHeight(115);preview->setMinimumHeight(85);addGridRow("配置预览",preview);
+        auto* note=new QLabel("S11 可在 CSR 声明中启用 behavior_template。配置将由统一 IR 严格校验；物理引脚不得与数据面或其他外设重复。AXI4 写突发计划须使用多 ID 无见证协议；不会执行 JSON 中的命令。");note->setWordWrap(true);addGridRow({},note);
         outer->addWidget(details);details->hide();
         connect(toggle,&QToolButton::toggled,this,[this](bool active){toggle->setArrowType(active?Qt::DownArrow:Qt::RightArrow);details->setVisible(active);});
         connect(csr,&QLineEdit::textChanged,this,[this]{review();});connect(responders,&QLineEdit::textChanged,this,[this]{review();});connect(burst,&QLineEdit::textChanged,this,[this]{review();});

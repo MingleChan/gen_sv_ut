@@ -680,6 +680,7 @@ if(SVUT_GUI)
         native/gui/event_evidence.cpp
         native/gui/evidence_bundle_panel.cpp
         native/gui/evidence_verify_dialog.cpp
+        native/gui/ev01_evolution_dialog.cpp
         native/gui/external_audit_dialog.cpp
         native/gui/scenario_coverage_panel.cpp
         native/gui/coverage_gap_panel.cpp
@@ -990,6 +991,10 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
                 --self-test-mutations)
             set_tests_properties(gp03_live_registry_parity PROPERTIES TIMEOUT 30 FIXTURES_REQUIRED GP03LiveInventory)
         endif()
+        add_executable(ev01_evolution_ui_test native/tests/ev01_evolution_ui.cpp)
+        target_link_libraries(ev01_evolution_ui_test PRIVATE svut_desktop Qt6::Test)
+        add_test(NAME ev01_evolution_ui COMMAND ev01_evolution_ui_test)
+        set_tests_properties(ev01_evolution_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
             add_executable(ux01_action_contract_test native/tests/ux01_action_contract.cpp)
             target_link_libraries(ux01_action_contract_test PRIVATE svut_desktop Qt6::Test)
