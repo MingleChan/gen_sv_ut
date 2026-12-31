@@ -173,9 +173,10 @@ protected:
             // already scrolled the container before this deferred tick.
             QPointer<QWidget> focused(target);
             QList<QPair<QPointer<QScrollArea>,int>> captured;
-            for(auto* p=target->parentWidget();p;p=p->parentWidget())
-                if(auto* s=qobject_cast<QScrollArea*>(p))
-                    captured.append({s,s->verticalScrollBar()?s->verticalScrollBar()->value():0});
+            if(why!=Qt::ShortcutFocusReason)
+                for(auto* p=target->parentWidget();p;p=p->parentWidget())
+                    if(auto* s=qobject_cast<QScrollArea*>(p))
+                        captured.append({s,s->verticalScrollBar()?s->verticalScrollBar()->value():0});
             QTimer::singleShot(0,this,[this,focused,captured]{
                 if(!owner||!focused||QApplication::focusWidget()!=focused||
                    QApplication::activeWindow()!=owner||!focused->isVisibleTo(owner))return;
