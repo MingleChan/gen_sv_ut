@@ -1,0 +1,316 @@
+Internal ctest changing into directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+UpdateCTestConfiguration  from :/home/antigravity/MingleChan/gen_sv_ut/.work/release/DartConfiguration.tcl
+Parse Config file:/home/antigravity/MingleChan/gen_sv_ut/.work/release/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/home/antigravity/MingleChan/gen_sv_ut/.work/release/DartConfiguration.tcl
+Parse Config file:/home/antigravity/MingleChan/gen_sv_ut/.work/release/DartConfiguration.tcl
+Test project /home/antigravity/MingleChan/gen_sv_ut/.work/release
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 39
+    Start  39: gp03_registry_gate
+
+39: Test command: /opt/pyenv/shims/python3 "-B" "/home/antigravity/MingleChan/gen_sv_ut/tools/check_gp03_registry.py" "--self-test-mutations"
+39: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+39: Test timeout computed to be: 30
+39: {
+39:   "mode": "self_test_mutations",
+39:   "ok": true,
+39:   "tasks_total": 33,
+39:   "trace92_total": 92,
+39:   "added16_total": 16,
+39:   "cli_commands_total": 26,
+39:   "live_inventory_checked": false,
+39:   "mutations": [
+39:     {
+39:       "case": "baseline_clean",
+39:       "expected_id": "",
+39:       "expect_pass": true,
+39:       "caught": true,
+39:       "error_count": 0,
+39:       "sample_errors": []
+39:     },
+39:     {
+39:       "case": "mutation_1a_cli_only_user_task",
+39:       "expected_id": "cli.new_user_feature",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 2,
+39:       "sample_errors": [
+39:         "cli.new_user_feature: missing or CLI/search-only primary_path ('svut new-user-feature')",
+39:         "cli.new_user_feature: delivered GUI task lacks explicit mouse surface ('cli-only')"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_1b_unregistered_cli_subcommand",
+39:       "expected_id": "new-cli-only-feature",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 1,
+39:       "sample_errors": [
+39:         "new-cli-only-feature: unregistered CLI subcommand in native/cli/main.cpp (potential CLI-only drift)"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_2a_deleted_explicit_nav_search_only",
+39:       "expected_id": "check.table",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 1,
+39:       "sample_errors": [
+39:         "check.table: delivered GUI task lacks explicit mouse surface ('search-only')"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_2b_deleted_explicit_primary_and_target",
+39:       "expected_id": "run.open",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 3,
+39:       "sample_errors": [
+39:         "run.open: missing or CLI/search-only primary_path ('')",
+39:         "run.open: primary_path mismatch with action_routes.hpp: '' != '运行 › 任务'",
+39:         "run.open: routes.psv primary_path mismatch: '' != '运行 › 任务'"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_3a_duplicate_task_id",
+39:       "expected_id": "result.verify",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 1,
+39:       "sample_errors": [
+39:         "result.verify: duplicate task_id"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_3b_duplicate_primary_owner",
+39:       "expected_id": "result.verify_dup",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 1,
+39:       "sample_errors": [
+39:         "result.verify_dup: duplicate primary_path with result.verify"
+39:       ]
+39:     },
+39:     {
+39:       "case": "restored_clean",
+39:       "expected_id": "",
+39:       "expect_pass": true,
+39:       "caught": true,
+39:       "error_count": 0,
+39:       "sample_errors": []
+39:     }
+39:   ]
+39: }
+1/8 Test  #39: gp03_registry_gate ...............   Passed    0.27 sec
+test 60
+    Start  60: table_check_contract
+
+60: Test command: /opt/pyenv/shims/python3 "-B" "/home/antigravity/MingleChan/gen_sv_ut/native/tests/table_check.py" "/home/antigravity/MingleChan/gen_sv_ut/.work/release/svut" "/usr/bin/iverilog" "/usr/bin/vvp"
+60: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+60: Test timeout computed to be: 180
+60: F2 normal {'beat': 0, 'channel': 'quick', 'checked': 4, 'diff': 0, 'field': 'result', 'mask': '1fff', 'missed': 0, 'reason': '', 'reason_hex': '-', 'required': 4, 'unknown': 0, 'unreached': 0, 'waived': 0} wrap {'actual': '1000', 'channel': 'quick', 'cycle': '3', 'expected': '0fff', 'field': 'result', 'kind': 'DIFF', 'txn': '2'}
+60: F2 negative cases, bubble, unknowns, masks, interface identity OK
+2/8 Test  #60: table_check_contract .............   Passed    1.36 sec
+test 70
+    Start  70: fixed_point_contract
+
+70: Test command: /opt/pyenv/shims/python3 "-B" "/home/antigravity/MingleChan/gen_sv_ut/native/tests/fixed_point_contract.py" "/home/antigravity/MingleChan/gen_sv_ut/.work/release/svut" "/usr/bin/iverilog" "/usr/bin/vvp"
+70: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+70: Test timeout computed to be: 300
+70: F07 independent Fraction and generated real SV comparison contract PASS
+3/8 Test  #70: fixed_point_contract .............   Passed    2.20 sec
+test 124
+    Start 124: gp03_gui_gate
+
+124: Test command: /home/antigravity/MingleChan/gen_sv_ut/.work/release/gp03_gui_gate_test "/home/antigravity/MingleChan/gen_sv_ut/.work/release/svut" "/home/antigravity/MingleChan/gen_sv_ut/examples/demo_alu.sv" "--dump-inventory" "/home/antigravity/MingleChan/gen_sv_ut/.work/release/gp03-live-inventory.json"
+124: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+124: Environment variables: 
+124:  QT_QPA_PLATFORM=offscreen
+124: Test timeout computed to be: 90
+124: gp03_gui_gate: PASS (33/33 delivered live targets, 0 invalid bindings, 5/5 live negative mutations caught, E03 non-button verified, J1-J6 reachable within budget)
+4/8 Test #124: gp03_gui_gate ....................   Passed    1.08 sec
+test 125
+    Start 125: gp03_live_registry_parity
+
+125: Test command: /opt/pyenv/shims/python3 "-B" "/home/antigravity/MingleChan/gen_sv_ut/tools/check_gp03_registry.py" "--live-inventory" "/home/antigravity/MingleChan/gen_sv_ut/.work/release/gp03-live-inventory.json" "--self-test-mutations"
+125: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+125: Test timeout computed to be: 30
+125: {
+125:   "mode": "self_test_mutations",
+125:   "ok": true,
+125:   "tasks_total": 33,
+125:   "trace92_total": 92,
+125:   "added16_total": 16,
+125:   "cli_commands_total": 26,
+125:   "live_inventory_checked": true,
+125:   "mutations": [
+125:     {
+125:       "case": "baseline_clean",
+125:       "expected_id": "",
+125:       "expect_pass": true,
+125:       "caught": true,
+125:       "error_count": 0,
+125:       "sample_errors": []
+125:     },
+125:     {
+125:       "case": "mutation_1a_cli_only_user_task",
+125:       "expected_id": "cli.new_user_feature",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 3,
+125:       "sample_errors": [
+125:         "cli.new_user_feature: missing or CLI/search-only primary_path ('svut new-user-feature')",
+125:         "cli.new_user_feature: delivered GUI task lacks explicit mouse surface ('cli-only')",
+125:         "cli.new_user_feature: missing from live Window::actionInventory()"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_1b_unregistered_cli_subcommand",
+125:       "expected_id": "new-cli-only-feature",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 1,
+125:       "sample_errors": [
+125:         "new-cli-only-feature: unregistered CLI subcommand in native/cli/main.cpp (potential CLI-only drift)"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_2a_deleted_explicit_nav_search_only",
+125:       "expected_id": "check.table",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 1,
+125:       "sample_errors": [
+125:         "check.table: delivered GUI task lacks explicit mouse surface ('search-only')"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_2b_deleted_explicit_primary_and_target",
+125:       "expected_id": "run.open",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 5,
+125:       "sample_errors": [
+125:         "run.open: missing or CLI/search-only primary_path ('')",
+125:         "run.open: primary_path mismatch with action_routes.hpp: '' != '运行 › 任务'",
+125:         "run.open: routes.psv primary_path mismatch: '' != '运行 › 任务'",
+125:         "run.open: missing from live Window::actionTargets()"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_3a_duplicate_task_id",
+125:       "expected_id": "result.verify",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 1,
+125:       "sample_errors": [
+125:         "result.verify: duplicate task_id"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_3b_duplicate_primary_owner",
+125:       "expected_id": "result.verify_dup",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 2,
+125:       "sample_errors": [
+125:         "result.verify_dup: duplicate primary_path with result.verify",
+125:         "result.verify_dup: missing from live Window::actionInventory()"
+125:       ]
+125:     },
+125:     {
+125:       "case": "restored_clean",
+125:       "expected_id": "",
+125:       "expect_pass": true,
+125:       "caught": true,
+125:       "error_count": 0,
+125:       "sample_errors": []
+125:     }
+125:   ]
+125: }
+5/8 Test #125: gp03_live_registry_parity ........   Passed    0.27 sec
+test 127
+    Start 127: ev02_rules_ui
+
+127: Test command: /home/antigravity/MingleChan/gen_sv_ut/.work/release/ev02_rules_ui_test "/home/antigravity/MingleChan/gen_sv_ut/.work/release/svut" "/usr/bin/iverilog" "/usr/bin/vvp" "/home/antigravity/MingleChan/gen_sv_ut/native/tests/fixtures/on02"
+127: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+127: Environment variables: 
+127:  QT_QPA_PLATFORM=offscreen
+127: Test timeout computed to be: 120
+127: This plugin does not support propagateSizeHints()
+127: ev02_rules_ui: PASS (sat_signed 14b->13b parity + F2 Icarus 4/4; rename unconfirmed blocked; FIFO depths 1/3/16 Icarus exact match; UNKNOWN_FIELD/IMPLICIT_TRUNCATION/NON_WHITELIST_FUNCTION rejected; external Python zero-exec verified)
+6/8 Test #127: ev02_rules_ui ....................   Passed    0.12 sec
+test 146
+    Start 146: validation_tools_ui
+
+146: Test command: /home/antigravity/MingleChan/gen_sv_ut/.work/release/validation_tools_ui_test "/home/antigravity/MingleChan/gen_sv_ut/.work/release/svut"
+146: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+146: Environment variables: 
+146:  QT_QPA_PLATFORM=offscreen
+146: Test timeout computed to be: 120
+146: QStandardPaths: XDG_RUNTIME_DIR not set, defaulting to '/tmp/runtime-antigravity'
+146: This plugin does not support raise()
+146: This plugin does not support grabbing the keyboard
+146: W31 waiting for real CLI fixedState "evaluated" QVariant(bool, true)
+146: W31 observed result fixedState "evaluated"
+146: W31 waiting for real CLI fixedState "matched" QVariant(bool, true)
+146: W31 observed result fixedState "matched"
+146: W31 waiting for real CLI fixedState "refused" QVariant(bool, true)
+146: W31 observed result fixedState "refused"
+146: W31 waiting for real CLI fixedState "generated" QVariant(bool, true)
+146: W31 observed result fixedState "generated"
+146: W31 waiting for real CLI fixedState "golden" QVariant(bool, true)
+146: W31 observed result fixedState "golden"
+146: W31 waiting for real CLI offlineState "bound" QVariant(bool, true)
+146: W31 observed result offlineState "bound"
+146: W31 waiting for real CLI offlineState "validated" QVariant(bool, true)
+146: W31 observed result offlineState "validated"
+146: W31 waiting for real CLI offlineState "error" QVariant(bool, true)
+146: W31 observed result offlineState "error"
+146: W31 waiting for real CLI offlineState "validated" QVariant(bool, true)
+146: W31 observed result offlineState "validated"
+146: W31 waiting for real CLI offlineState "error" QVariant(bool, true)
+146: W31 observed result offlineState "error"
+146: W31 waiting for real CLI assertionsState "previewed" QVariant(bool, true)
+146: W31 observed result assertionsState "previewed"
+146: W31 waiting for real CLI assertionsState "previewed" QVariant(bool, true)
+146: W31 observed result assertionsState "previewed"
+146: W31 waiting for real CLI assertionsState "applied" QVariant(bool, true)
+146: W31 observed result assertionsState "applied"
+146: This plugin does not support raise()
+146: This plugin does not support grabbing the keyboard
+146: This plugin does not support raise()
+146: This plugin does not support grabbing the keyboard
+146: W3.1 actual Window: F07 math/raw/mapping/export; F08 binding/vector validation + real unqualified run refused; F10 read-only review/edit invalidation/explicit atomic apply/new project; narrow actual controls PASS
+7/8 Test #146: validation_tools_ui ..............   Passed    4.10 sec
+test 192
+    Start 192: test_inventory_contract
+
+192: Test command: /opt/pyenv/shims/python3 "-B" "/home/antigravity/MingleChan/gen_sv_ut/native/tests/test_inventory_contract.py" "/home/antigravity/MingleChan/gen_sv_ut" "/home/antigravity/MingleChan/gen_sv_ut/.work/release/svut-test-inventory.txt"
+192: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+192: Test timeout computed to be: 30
+192: test_inventory_contract: 195 registered, 52 omitted with reasons, 5 coverage-mode entries; 0 unexplained gaps across 240 CMake tests
+8/8 Test #192: test_inventory_contract ..........   Passed    0.18 sec
+
+The following tests passed:
+	gp03_registry_gate
+	table_check_contract
+	fixed_point_contract
+	gp03_gui_gate
+	gp03_live_registry_parity
+	ev02_rules_ui
+	validation_tools_ui
+	test_inventory_contract
+
+100% tests passed, 0 tests failed out of 8
+
+Label Time Summary:
+native    =   4.01 sec*proc (4 tests)
+studio    =   5.57 sec*proc (4 tests)
+
+Total Test time (real) =   9.59 sec
