@@ -1,0 +1,341 @@
+Internal ctest changing into directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+UpdateCTestConfiguration  from :/home/antigravity/MingleChan/gen_sv_ut/.work/release/DartConfiguration.tcl
+Parse Config file:/home/antigravity/MingleChan/gen_sv_ut/.work/release/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/home/antigravity/MingleChan/gen_sv_ut/.work/release/DartConfiguration.tcl
+Parse Config file:/home/antigravity/MingleChan/gen_sv_ut/.work/release/DartConfiguration.tcl
+Test project /home/antigravity/MingleChan/gen_sv_ut/.work/release
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 39
+    Start  39: gp03_registry_gate
+
+39: Test command: /opt/pyenv/shims/python3 "-B" "/home/antigravity/MingleChan/gen_sv_ut/tools/check_gp03_registry.py" "--self-test-mutations"
+39: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+39: Test timeout computed to be: 30
+39: {
+39:   "mode": "self_test_mutations",
+39:   "ok": true,
+39:   "tasks_total": 33,
+39:   "trace92_total": 92,
+39:   "added16_total": 16,
+39:   "cli_commands_total": 26,
+39:   "live_inventory_checked": false,
+39:   "mutations": [
+39:     {
+39:       "case": "baseline_clean",
+39:       "expected_id": "",
+39:       "expect_pass": true,
+39:       "caught": true,
+39:       "error_count": 0,
+39:       "sample_errors": []
+39:     },
+39:     {
+39:       "case": "mutation_1a_cli_only_user_task",
+39:       "expected_id": "cli.new_user_feature",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 2,
+39:       "sample_errors": [
+39:         "cli.new_user_feature: missing or CLI/search-only primary_path ('svut new-user-feature')",
+39:         "cli.new_user_feature: delivered GUI task lacks explicit mouse surface ('cli-only')"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_1b_unregistered_cli_subcommand",
+39:       "expected_id": "new-cli-only-feature",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 1,
+39:       "sample_errors": [
+39:         "new-cli-only-feature: unregistered CLI subcommand in native/cli/main.cpp (potential CLI-only drift)"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_2a_deleted_explicit_nav_search_only",
+39:       "expected_id": "check.table",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 1,
+39:       "sample_errors": [
+39:         "check.table: delivered GUI task lacks explicit mouse surface ('search-only')"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_2b_deleted_explicit_primary_and_target",
+39:       "expected_id": "run.open",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 3,
+39:       "sample_errors": [
+39:         "run.open: missing or CLI/search-only primary_path ('')",
+39:         "run.open: primary_path mismatch with action_routes.hpp: '' != '运行 › 任务'",
+39:         "run.open: routes.psv primary_path mismatch: '' != '运行 › 任务'"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_3a_duplicate_task_id",
+39:       "expected_id": "result.verify",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 1,
+39:       "sample_errors": [
+39:         "result.verify: duplicate task_id"
+39:       ]
+39:     },
+39:     {
+39:       "case": "mutation_3b_duplicate_primary_owner",
+39:       "expected_id": "result.verify_dup",
+39:       "expect_pass": false,
+39:       "caught": true,
+39:       "error_count": 1,
+39:       "sample_errors": [
+39:         "result.verify_dup: duplicate primary_path with result.verify"
+39:       ]
+39:     },
+39:     {
+39:       "case": "restored_clean",
+39:       "expected_id": "",
+39:       "expect_pass": true,
+39:       "caught": true,
+39:       "error_count": 0,
+39:       "sample_errors": []
+39:     }
+39:   ]
+39: }
+1/7 Test  #39: gp03_registry_gate ...............   Passed    0.28 sec
+test 90
+    Start  90: wave_jump_ui
+
+90: Test command: /home/antigravity/MingleChan/gen_sv_ut/.work/release/wave_jump_ui_test
+90: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+90: Environment variables: 
+90:  QT_QPA_PLATFORM=offscreen
+90: Test timeout computed to be: 45
+90: QStandardPaths: XDG_RUNTIME_DIR not set, defaulting to '/tmp/runtime-antigravity'
+90: This plugin does not support propagateSizeHints()
+90: This plugin does not support propagateSizeHints()
+90: This plugin does not support propagateSizeHints()
+90: This plugin does not support propagateSizeHints()
+90: This plugin does not support propagateSizeHints()
+90: This plugin does not support propagateSizeHints()
+90: This plugin does not support propagateSizeHints()
+90: This plugin does not support propagateSizeHints()
+90: This plugin does not support propagateSizeHints()
+90: This plugin does not support propagateSizeHints()
+90: This plugin does not support propagateSizeHints()
+90: D05 actual detached controlled argv "GTKWave" "{\"argv\":[\"/tmp/wave_jump_ui_test-KHVLqk/中文 工程/sim/wave/run-11111111-2222-4333-8444-555555555555/wave_case_00042.vcd\",\"405000\",\"/tmp/wave_jump_ui_test-OXnqMh/signals.txt\"],\"group\":\"top.clk\\ntop.bus[3:0]\\n\"}"
+90: D05 actual detached controlled argv "UVD" "{\"argv\":[\"/tmp/wave_jump_ui_test-KHVLqk/中文 工程/sim/wave/run-11111111-2222-4333-8444-555555555555/wave_case_00042.usdb\",\"/tmp/wave_jump_ui_test-KHVLqk/中文 工程/sim/原始 design.db\",\"405000\",\"/tmp/wave_jump_ui_test-IGzUSh/signals.txt\"],\"group\":\"top.clk\\ntop.bus\\n\"}"
+90: D05 actual detached controlled argv "Verdi" "{\"argv\":[\"/tmp/wave_jump_ui_test-KHVLqk/中文 工程/sim/wave/run-11111111-2222-4333-8444-555555555555/wave_case_00042.fsdb\",\"405000\",\"/tmp/wave_jump_ui_test-oTaidf/signals.txt\"],\"group\":\"top.clk\\ntop.bus\\n\"}"
+90: D05 actual D04 selection, nonmodal manual exact fs and hierarchical clipboard, same-mtime stale rejection and reset PASS
+2/7 Test  #90: wave_jump_ui .....................   Passed    0.40 sec
+test 92
+    Start  92: mini_wave_ui
+
+92: Test command: /home/antigravity/MingleChan/gen_sv_ut/.work/release/mini_wave_ui_test
+92: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+92: Environment variables: 
+92:  QT_QPA_PLATFORM=offscreen
+92: Test timeout computed to be: 45
+92: QStandardPaths: XDG_RUNTIME_DIR not set, defaulting to '/tmp/runtime-antigravity'
+92: This plugin does not support propagateSizeHints()
+92: This plugin does not support propagateSizeHints()
+92: This plugin does not support propagateSizeHints()
+92: This plugin does not support propagateSizeHints()
+92: This plugin does not support propagateSizeHints()
+92: This plugin does not support propagateSizeHints()
+92: This plugin does not support propagateSizeHints()
+92: This plugin does not support propagateSizeHints()
+92: This plugin does not support propagateSizeHints()
+92: This plugin does not support propagateSizeHints()
+92: This plugin does not support propagateSizeHints()
+92: D10 GUI COLD toggle-to-first-verified-marker-paint ms 38.4203 event seq 42
+92: D10 tier before scroll canvas size/min/max QSize(1224, 732) QSize(680, 732) QSize(16777215, 732) viewport QSize(1224, 252) scroll range/value 0 480 0
+92: This plugin does not support propagateSizeHints()
+92: D10 tier End canvas size/min/max QSize(1224, 732) QSize(680, 732) QSize(16777215, 732) viewport QSize(1224, 252) scroll range/value 0 480 480
+92: D10 GUI WARM paint tier 16 raw ms QList(15.2765, 14.833, 14.9708, 14.6914, 15.1059, 14.9172, 14.787, 14.5192, 14.5164, 14.2479, 14.9501, 14.9187, 14.1699, 14.846, 14.7367, 14.6638) P95 ms 15.2765 verified seq 42 last marker QPoint(696,199) windows [24,56] <-> [34,66]
+92: D10 GUI WARM 65-tick zoom-out tier 16 raw ms QList(14.2973, 15.4926, 14.3782, 14.3459, 15.146, 14.8796, 14.9075, 15.044, 14.9729, 14.6614, 13.8436, 13.978, 14.9556, 15.0967, 14.5293, 14.4836, 14.6505, 13.9961, 14.4272, 14.4991) P95 ms 15.146
+92: This plugin does not support raise()
+92: This plugin does not support grabbing the keyboard
+92: D10 tier before scroll canvas size/min/max QSize(1224, 2172) QSize(680, 2172) QSize(16777215, 2172) viewport QSize(1224, 252) scroll range/value 0 1920 0
+92: D10 tier End canvas size/min/max QSize(1224, 2172) QSize(680, 2172) QSize(16777215, 2172) viewport QSize(1224, 252) scroll range/value 0 1920 1920
+92: D10 GUI WARM paint tier 64 raw ms QList(14.9704, 14.7432, 14.7731, 14.888, 14.7871, 14.7665, 14.7255, 13.9631, 14.6774, 14.6575, 14.6615, 14.8482, 14.8937, 14.1096, 14.2236, 14.4064) P95 ms 14.9704 verified seq 42 last marker QPoint(696,199) windows [24,56] <-> [34,66]
+92: D10 GUI WARM 65-tick zoom-out tier 64 raw ms QList(14.1525, 15.1221, 15.0084, 14.2669, 14.9966, 14.7937, 14.2463, 14.2778, 14.3518, 15.2198, 14.6957, 14.4566, 14.8954, 14.7963, 14.6397, 15.0811, 14.3186, 14.4298, 14.8226, 14.5775) P95 ms 15.1221
+92: D10 tier before scroll canvas size/min/max QSize(1224, 4092) QSize(680, 4092) QSize(16777215, 4092) viewport QSize(1224, 252) scroll range/value 0 3840 0
+92: D10 tier End canvas size/min/max QSize(1224, 4092) QSize(680, 4092) QSize(16777215, 4092) viewport QSize(1224, 252) scroll range/value 0 3840 3840
+92: D10 GUI WARM paint tier 128 raw ms QList(14.9238, 14.4688, 14.6528, 14.8546, 14.4114, 14.9387, 14.9611, 14.7802, 14.764, 14.8315, 14.7471, 15.3182, 14.8989, 15.0597, 14.856, 14.9488) P95 ms 15.3182 verified seq 42 last marker QPoint(696,199) windows [24,56] <-> [34,66]
+92: D10 GUI WARM 65-tick zoom-out tier 128 raw ms QList(15.1859, 15.1633, 14.9005, 14.9505, 14.9011, 14.619, 14.9266, 15.0953, 14.5839, 15.2175, 15.258, 14.7819, 15.1629, 14.9731, 14.0982, 15.4814, 14.7984, 14.9265, 14.8671, 14.9205) P95 ms 15.258
+92: This plugin does not support propagateSizeHints()
+92: D10 fallback before scroll canvas size/min/max QSize(1238, 282) QSize(680, 282) QSize(16777215, 282) viewport QSize(1238, 284) scroll range/value 0 0 0
+92: This plugin does not support propagateSizeHints()
+92: D10 fallback End canvas size/min/max QSize(1224, 282) QSize(680, 282) QSize(16777215, 282) viewport QSize(1224, 252) scroll range/value 0 30 30
+92: D10 fallback rows 8 sampleY 259 viewport QRect(0,0 1224x252) sample viewport position QPoint(612,229) painted hits 68
+92: D10 actual mouse hit seq 9 at QPoint(180,259) marker QRect(170,249 20x20)
+92: This plugin does not support propagateSizeHints()
+92: D10 selected seq 9
+92: D10 actual EventEvidencePanel source, waveform, dual cursors, zoom/pan, 128 signals, replaced-wave fallback and exact mouse event link PASS
+3/7 Test  #92: mini_wave_ui .....................   Passed    3.83 sec
+test 124
+    Start 124: gp03_gui_gate
+
+124: Test command: /home/antigravity/MingleChan/gen_sv_ut/.work/release/gp03_gui_gate_test "/home/antigravity/MingleChan/gen_sv_ut/.work/release/svut" "/home/antigravity/MingleChan/gen_sv_ut/examples/demo_alu.sv" "--dump-inventory" "/home/antigravity/MingleChan/gen_sv_ut/.work/release/gp03-live-inventory.json"
+124: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+124: Environment variables: 
+124:  QT_QPA_PLATFORM=offscreen
+124: Test timeout computed to be: 90
+124: gp03_gui_gate: PASS (33/33 delivered live targets, 0 invalid bindings, 5/5 live negative mutations caught, E03 non-button verified, J1-J6 reachable within budget)
+4/7 Test #124: gp03_gui_gate ....................   Passed    1.12 sec
+test 125
+    Start 125: gp03_live_registry_parity
+
+125: Test command: /opt/pyenv/shims/python3 "-B" "/home/antigravity/MingleChan/gen_sv_ut/tools/check_gp03_registry.py" "--live-inventory" "/home/antigravity/MingleChan/gen_sv_ut/.work/release/gp03-live-inventory.json" "--self-test-mutations"
+125: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+125: Test timeout computed to be: 30
+125: {
+125:   "mode": "self_test_mutations",
+125:   "ok": true,
+125:   "tasks_total": 33,
+125:   "trace92_total": 92,
+125:   "added16_total": 16,
+125:   "cli_commands_total": 26,
+125:   "live_inventory_checked": true,
+125:   "mutations": [
+125:     {
+125:       "case": "baseline_clean",
+125:       "expected_id": "",
+125:       "expect_pass": true,
+125:       "caught": true,
+125:       "error_count": 0,
+125:       "sample_errors": []
+125:     },
+125:     {
+125:       "case": "mutation_1a_cli_only_user_task",
+125:       "expected_id": "cli.new_user_feature",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 3,
+125:       "sample_errors": [
+125:         "cli.new_user_feature: missing or CLI/search-only primary_path ('svut new-user-feature')",
+125:         "cli.new_user_feature: delivered GUI task lacks explicit mouse surface ('cli-only')",
+125:         "cli.new_user_feature: missing from live Window::actionInventory()"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_1b_unregistered_cli_subcommand",
+125:       "expected_id": "new-cli-only-feature",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 1,
+125:       "sample_errors": [
+125:         "new-cli-only-feature: unregistered CLI subcommand in native/cli/main.cpp (potential CLI-only drift)"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_2a_deleted_explicit_nav_search_only",
+125:       "expected_id": "check.table",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 1,
+125:       "sample_errors": [
+125:         "check.table: delivered GUI task lacks explicit mouse surface ('search-only')"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_2b_deleted_explicit_primary_and_target",
+125:       "expected_id": "run.open",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 5,
+125:       "sample_errors": [
+125:         "run.open: missing or CLI/search-only primary_path ('')",
+125:         "run.open: primary_path mismatch with action_routes.hpp: '' != '运行 › 任务'",
+125:         "run.open: routes.psv primary_path mismatch: '' != '运行 › 任务'",
+125:         "run.open: missing from live Window::actionTargets()"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_3a_duplicate_task_id",
+125:       "expected_id": "result.verify",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 1,
+125:       "sample_errors": [
+125:         "result.verify: duplicate task_id"
+125:       ]
+125:     },
+125:     {
+125:       "case": "mutation_3b_duplicate_primary_owner",
+125:       "expected_id": "result.verify_dup",
+125:       "expect_pass": false,
+125:       "caught": true,
+125:       "error_count": 2,
+125:       "sample_errors": [
+125:         "result.verify_dup: duplicate primary_path with result.verify",
+125:         "result.verify_dup: missing from live Window::actionInventory()"
+125:       ]
+125:     },
+125:     {
+125:       "case": "restored_clean",
+125:       "expected_id": "",
+125:       "expect_pass": true,
+125:       "caught": true,
+125:       "error_count": 0,
+125:       "sample_errors": []
+125:     }
+125:   ]
+125: }
+5/7 Test #125: gp03_live_registry_parity ........   Passed    0.27 sec
+test 130
+    Start 130: ev05_wave_source_ui
+
+130: Test command: /home/antigravity/MingleChan/gen_sv_ut/.work/release/ev05_wave_source_ui_test "/home/antigravity/MingleChan/gen_sv_ut/.work/release/ev05-wave-bench.json"
+130: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+130: Environment variables: 
+130:  QT_QPA_PLATFORM=offscreen
+130: Test timeout computed to be: 120
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: This plugin does not support propagateSizeHints()
+130: ev05_wave_source_ui: PASS (runs=32 p50=4.99ms p95=7.34ms max=8.45ms <= 200ms; large_vcd=17825801 bytes external jump exact window [85000000..725000000] fs; source version + mapping basis + speculative candidate tagged; 4/4 EV05-02 degradations + return state preservation verified)
+6/7 Test #130: ev05_wave_source_ui ..............   Passed    0.89 sec
+test 195
+    Start 195: test_inventory_contract
+
+195: Test command: /opt/pyenv/shims/python3 "-B" "/home/antigravity/MingleChan/gen_sv_ut/native/tests/test_inventory_contract.py" "/home/antigravity/MingleChan/gen_sv_ut" "/home/antigravity/MingleChan/gen_sv_ut/.work/release/svut-test-inventory.txt"
+195: Working Directory: /home/antigravity/MingleChan/gen_sv_ut/.work/release
+195: Test timeout computed to be: 30
+195: test_inventory_contract: 198 registered, 52 omitted with reasons, 5 coverage-mode entries; 0 unexplained gaps across 243 CMake tests
+7/7 Test #195: test_inventory_contract ..........   Passed    0.19 sec
+
+The following tests passed:
+	gp03_registry_gate
+	wave_jump_ui
+	mini_wave_ui
+	gp03_gui_gate
+	gp03_live_registry_parity
+	ev05_wave_source_ui
+	test_inventory_contract
+
+100% tests passed, 0 tests failed out of 7
+
+Label Time Summary:
+native    =   0.47 sec*proc (2 tests)
+studio    =   6.51 sec*proc (5 tests)
+
+Total Test time (real) =   6.98 sec

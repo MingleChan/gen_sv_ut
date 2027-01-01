@@ -38,7 +38,7 @@ EV03-01|PASS|96bd63ac3f3e3aa009a1af836e36f9f398567ff9|Ubuntu 24.04 x86_64 · GCC
 EV03-02|PASS|96bd63ac3f3e3aa009a1af836e36f9f398567ff9|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen · Icarus 12|ev03_shrink_selective_ui · gp03_registry_gate|缩减TIMEOUT与SIGNATURE_DRIFT均禁用保存并拒绝；DUPLICATE_CASE_NAME不覆盖原文件；缺依赖映射显式提示并回退全量；局部选测通过明确标非全量通过|evidence/EV03/EV03-02/acceptance.md|实验室负例与受控依赖图验证
 EV04-01|PASS|b7f39b65fc04cb591f4a92b36bed74805418d787|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen · Icarus 12|ev04_behaviors_ui · gp03_gui_gate · test_inventory_contract|F6 FIFO空读/满写/回卷与F2 sat_add13负饱和预览→生成→真实Icarus实跑闭环转已验证；结果返回保留选中行为与草稿；功能检查与代码覆盖严格分列|evidence/EV04/EV04-01/acceptance.md|开源 Icarus 实验室验证，非商用正式签核
 EV04-02|PASS|b7f39b65fc04cb591f4a92b36bed74805418d787|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen · Icarus 12|ev04_behaviors_ui · gp03_registry_gate|重复生成与重复run去重不多计；仅命中无检查归漏检不关闭；取消测点阻断；不同参数组隔离拒串组；缺覆盖文件显未采集且不显示0%|evidence/EV04/EV04-02/acceptance.md|实验室负例与参数隔离验证
-EV05-01|TODO|-|-|-|-|-|-
-EV05-02|TODO|-|-|-|-|-|-
+EV05-01|PASS|1c49629fa52ffc996bf2b480ad546a0f52959de6|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen|ev05_wave_source_ui · mini_wave_ui · wave_jump_ui · gp03_gui_gate|32次小VCD微窗索引P50=4.99ms、P95=7.34ms(≤200ms)；17.8MiB(>16MiB)大VCD外部查看器实测跳至同时间窗[85000000..725000000]fs；只读源码核验SHA-256、映射依据与“推测候选”标注完整|evidence/EV05/EV05-01/acceptance.md|本地 GTKWave/探针契约与开源夹具实测，未覆盖商用 UVD/Verdi 现场
+EV05-02|PASS|1c49629fa52ffc996bf2b480ad546a0f52959de6|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen|ev05_wave_source_ui · wave_jump_ui|缺查看器、错版本源码(0候选不伪造行号)、无波形(降级samples/manual)、未知时间单位4类均明确降级；返回保留原任务/选中字段/时间窗|evidence/EV05/EV05-02/acceptance.md|实验室 Qt offscreen 负例与降级验证
 EV06-01|TODO|-|-|-|-|-|-
 EV06-02|TODO|-|-|-|-|-|-
