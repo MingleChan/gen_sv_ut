@@ -14,6 +14,7 @@ TOOLS = ROOT / "tools"
 sys.path.insert(0, str(TOOLS))
 from build_native import qt_source
 from package_native import WINDOWS_SYSTEM
+from package_smoke import isolated_environment
 
 
 def invoke(script, *args, rejection=None):
@@ -59,6 +60,13 @@ def fixture(work, target, edition, marker=None):
 
 
 def main(work):
+    for key in ("SYSTEMROOT", "SystemRoot"):
+        env = isolated_environment({key: r"C:\Windows", "Path": "sdk", "Qt_Plugin_Path": "qt",
+                                    "PYTHONHOME": "py", "LD_LIBRARY_PATH": "libs"}, True)
+        assert env == {"SYSTEMROOT": r"C:\Windows", "PATH": r"C:\Windows\System32"}
+    assert isolated_environment({"PATH": "sdk", "HOME": "/tmp", "QT_DIR": "qt"}, False) == {
+        "PATH": "/usr/bin:/bin", "HOME": "/tmp"}
+
     # Qt 6.8's qwindows.dll uses Windows UI Automation. The platform
     # plugin itself and the VC runtime still have to be shipped.
     assert "UIAutomationCore.DLL".lower() in WINDOWS_SYSTEM

@@ -1,12 +1,21 @@
 """Exercise an extracted archive outside the build tree (Python is test-only)."""
 import hashlib
 import json
+import ntpath
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+
+
+def isolated_environment(source, windows):
+    # os.environ is case-insensitive on Windows. A plain dict copy isn't.
+    env = {(k.upper() if windows else k): v for k, v in source.items()
+           if not k.upper().startswith(("QT_", "LD_", "PYTHON"))}
+    env["PATH"] = ntpath.join(env["SYSTEMROOT"], "System32") if windows else "/usr/bin:/bin"
+    return env
 
 
 def smoke(archive):
@@ -25,8 +34,7 @@ def smoke(archive):
         if files or list(root.rglob("*.py")):
             raise ValueError("Unlisted files or Python scripts in package")
 
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("QT_", "LD_", "PYTHON"))}
-        env["PATH"] = os.path.join(env["SystemRoot"], "System32") if windows else "/usr/bin:/bin"
+        env = isolated_environment(os.environ, windows)
         exe = root / "bin" / ("svut.exe" if windows else "svut")
         project = work / "项目 & demo"
         args = ["-f", root / "examples/increment.sv", "-o", project]
