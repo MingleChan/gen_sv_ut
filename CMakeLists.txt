@@ -745,6 +745,16 @@ if(SVUT_GUI)
             "${PROJECT_SOURCE_DIR}/examples/own_dut/rtl/rv2.v"
             "${PROJECT_SOURCE_DIR}/examples/own_dut/rm/rv2.sv" --temporary generate)
         set_tests_properties(protocol_import_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
+        add_test(NAME protocol_filelist_ui COMMAND protocol_workflow_ui_test
+            "${PROJECT_SOURCE_DIR}/examples/own_dut/projects/apb.f"
+            "${PROJECT_SOURCE_DIR}/examples/own_dut/projects/apb_checker.sv" --temporary generate)
+        set_tests_properties(protocol_filelist_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
+        if(Python3_Interpreter_FOUND AND SVUT_VERILATOR_COVERAGE AND SVUT_IVERILOG AND SVUT_VVP)
+            add_test(NAME protocol_replay_ui COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/examples/own_dut/project_acceptance.py" --ui $<TARGET_FILE:protocol_workflow_ui_test>
+                --only versions apb first_only both_x partial --jobs 1)
+            set_tests_properties(protocol_replay_ui PROPERTIES TIMEOUT 1200)
+        endif()
         add_executable(protocol_dialog_ui_test native/tests/protocol_dialog_ui.cpp)
         target_link_libraries(protocol_dialog_ui_test PRIVATE svut_desktop)
         add_dependencies(protocol_dialog_ui_test svut)

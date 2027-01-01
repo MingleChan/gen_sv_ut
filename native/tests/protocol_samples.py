@@ -24,6 +24,7 @@ PEERS = {
     always @(posedge clk)
         if(!rst_n) q.delete();
         else begin
+            `CHECK(s_ready, q.size()==0 || m_ready)
             `CHECK(m_valid, q.size()!=0)
             if(m_valid) begin
                 `CHECK({m_last,m_keep,m_data}, q[0])
@@ -37,11 +38,13 @@ PEERS = {
     assign s_ready=accepting;
     always @(posedge clk) if(!rst_n) accepting<=0; else accepting<=!accepting;
 """, """
-    bit waiting;
+    bit waiting,available;
     logic [36:0] previous;
     always @(posedge clk)
-        if(!rst_n) waiting=0;
+        if(!rst_n) begin waiting=0;available=0;end
         else begin
+            `CHECK(s_ready,available)
+            available=!available;
             if(waiting) begin
                 `CHECK(s_valid && s_ready, 1'b1)
                 `CHECK({s_last,s_keep,s_data}, previous)
@@ -61,7 +64,9 @@ PEERS = {
     integer next_word;
     always @(posedge clk)
         if(!rst_n) next_word=0;
-        else if(m_valid) begin
+        else begin
+            `CHECK(m_valid,1\'b1)
+            `CHECK(m_keep,4\'hf)
             `CHECK(m_data, next_word)
             `CHECK(m_last, next_word%4==3)
             if(m_ready) next_word++;
@@ -83,6 +88,16 @@ PEERS = {
             for(j=0;j<4;j=j+1) if(pstrb[j]) value[8*j+:8]<=pwdata[8*j+:8];
     end
 """, """
+    bit delayed;
+    always @(posedge clk)
+        if(!rst_n) delayed=0;
+        else begin
+            if(psel && penable) begin
+                `CHECK(pready,!paddr[2] || delayed)
+                if(pready) `CHECK(pslverr,1'b0)
+            end
+            delayed=psel && penable && !pready;
+        end
     logic [31:0] expected, mask;
     always @(posedge clk)
         if(!rst_n) expected=0;
@@ -108,6 +123,14 @@ PEERS = {
             end
         end
 """, """
+    bit wait_cycle;
+    always @(posedge clk)
+        if(!rst_n) wait_cycle=0;
+        else begin
+            `CHECK(hreadyout,!wait_cycle)
+            `CHECK(hresp,1'b0)
+            wait_cycle=hsel && htrans[1] && hready;
+        end
     bit pending, wr;
     logic [31:0] latest;
     always @(posedge clk)
@@ -166,10 +189,17 @@ PEERS = {
         end
 """, """
     logic [31:0] expected;
-    always @(posedge clk) if(rst_n) begin
-        if(done) `CHECK(result,expected)
-        if(start && !busy) expected=data+1;
-    end
+    bit requested, due;
+    always @(posedge clk)
+        if(!rst_n) begin requested=0; due=0; end
+        else begin
+            `CHECK(busy,requested)
+            `CHECK(done,due)
+            if(due) `CHECK(result,expected)
+            due=requested;
+            requested=start && !busy;
+            if(requested) expected=data+1;
+        end
 """),
     "i2c_target": ("""
     // Acknowledge address 0x50. A single read returns 0xa5, MSB first.
@@ -194,11 +224,17 @@ PEERS = {
         end
     end
 """, """
-    bit last_scl,last_sda,reading;
+    bit last_scl,last_sda,reading,owned;
+    localparam [7:0] READ_BYTE=8\'ha5;
     integer idx;
     logic [7:0] value;
     always @(posedge clk) begin
-        if(!rst_n || (last_scl && scl && last_sda && !sda_i)) idx=0;
+        if(rst_n) `CHECK(sda_oe,owned)
+        if(!rst_n || (last_scl && scl && last_sda && !sda_i)) begin idx=0;owned=0;end
+        else if(last_scl && !scl) begin
+            owned=(idx==8)||(idx==17 && !reading);
+            if(reading && idx>=9 && idx<=16) owned=!READ_BYTE[16-idx];
+        end
         else if(!last_scl && scl) begin
             idx++;
             if(idx==8) reading=sda_i;

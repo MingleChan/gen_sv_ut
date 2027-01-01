@@ -1,6 +1,6 @@
 # 从一份 RTL 和一个被动检查器开始
 
-在 SVUT Studio 选择 **从 DUT 新建工程**，打开一个 RTL 文件，点击 **已有 RM / Checker？**。也可通过 **工程 → 协议激励快速配置** 打开向导，或运行 `svut-studio --protocol`。激励、驱动、端口观察、并发断言、功能覆盖和测试台都由 `svut` 生成。工程师提供可单独导入的 RTL 和描述功能预期的被动 RM 或 Checker。
+在 SVUT Studio 选择 **从 DUT 新建工程**，打开 RTL 文件或 `.f` 清单，点击 **已有 RM / Checker？**。也可通过 **工程 → 协议激励快速配置** 打开向导，或运行 `svut-studio --protocol`。激励、驱动、端口观察、并发断言、功能覆盖和测试台都由 `svut` 生成。工程师提供 RTL、构建该设计所需的依赖，以及描述预期行为的独立被动 RM 或 Checker。
 
 ## 先跑一个例子
 
@@ -9,15 +9,35 @@
 3. 保持混合回归，默认 `count=256`、`burst=8`、`stall=4`。源端会完成已开始的帧，本例实际发送 258 拍。收端交替拉低和拉高 READY。勾选「要求全部适用覆盖点命中」，点 **生成并仿真**。
 4. 结果应有 1,204 次 RM 比对、3/3 条已触发且通过的断言、5/5 个功能点。点「打开结果目录」核查文件。点「仅生成环境」会跳过仿真。首次生成会建立协议工程，同工程后续操作自动写入 `runs/` 下的新目录。
 
-只需要生成时无需仿真器。仿真使用完整安装的 Verilator 5.054 和同版 `verilator_coverage`、Make、C++20 工具链。Studio 与 `svut` 放在同一目录，两个 Verilator 可执行文件须在 PATH 中。仅对可信的本地 RTL 和检查器执行仿真。
+只需要生成时无需仿真器。仿真使用完整安装的 Verilator 5.054 和同版 `verilator_coverage`、Make、C++20 工具链。Studio 与 `svut` 放在同一目录，默认严格验收还需要 Icarus Verilog（已测 12.0）的 `iverilog` 和 `vvp`。所有工具都须在 PATH 中。仅对可信的本地 RTL 和检查器执行仿真。
+
+## 多文件与控制总线加数据流
+
+在普通导入窗口选择 [apb.f](../examples/own_dut/projects/apb.f) 和 [apb_checker.sv](../examples/own_dut/projects/apb_checker.sv)。也可选择 [axi.f](../examples/own_dut/projects/axi.f) 和 [axi_checker.sv](../examples/own_dut/projects/axi_checker.sv)。这两组使用嵌套清单、头文件、宏、参数和独立的流水级。向导自动匹配控制总线与 Ready/Valid。共享一个时钟和复位，默认从地址 0 编程。
+
+1. 首次识别会读取工程依赖。若存在多个顶层，在「顶层模块」指定名称后重新识别。参数覆盖填写 `W=8`，多项用逗号分开。修改端口宽度时也要调整 RM，工具会拦截截断式连接。
+2. 核对端口、位宽、复位极性和「RM 必检条件」。悬停可看完整条件。附加输出按原名交给 RM，默认在每个有效时钟沿检查。接口或常量驱动变化时需重新审阅。
+3. 保持混合策略。驱动先遍历总线地址，再写配置并读回。配置事务报错会停止，避免带无效配置发送数据。组合场景还会让一笔数据在反压中复位，重新配置后发送新的序列。RM 独立维护寄存器和数据队列，检查丢失、重复、错误响应及跨复位残留。
+4. 运行版文件位于 `source/`。`protocol.json` 中的 `inputs` 记录源文件、清单和头文件的摘要。`source/replay.f` 保存展开后的相对路径，供快照重放。工作区路径和快照路径单独保存。输入移动后可用「重定位」选择当前清单和检查器，再按原配置复测。
+
+`.f` 解析复用通用工程的 `-f`、`-F`、`+incdir+`、`+define+` 规则。以下命令从仓库根目录执行，参数和顶层在本例可省略。
+
+```bash
+svut protocol detect examples/own_dut/projects/apb.f --top apb_stream -P W=8
+svut protocol run examples/own_dut/projects/apb.f examples/own_dut/projects/apb_checker.sv out/apb-flow \
+  --top apb_stream -P W=8 --execute --strict --verilator "$(command -v verilator)" \
+  --coverage-tool "$(command -v verilator_coverage)"
+```
 
 ## 从首错到覆盖补测
 
 - **查看结果**　进入「运行记录与覆盖补测」。先区分运行失败、RM 比对失败、断言失败和覆盖未满。结果仅对应选中记录。Verilator 冒烟标为 LIMITED，不提供正式签核。仅生成验证环境或计算选测范围均为未执行。
-- **定位问题**　选择「首错与缺口」查看原始属性名或首个 RM 不符字段、时间和可用的期望与实测值。生成的 `CHECK` 宏和 SVA 失败时打印最多 12 个检查前的下降沿样本，可在「首错前采样」中按列对照。「运行时 RTL」保留对应的只读版本。未采集的采样点不会补画。
+- **定位问题**　选择「首错与缺口」查看原始属性名或首个 RM 不符字段、时间和可用的期望与实测值。生成的 `CHECK` 宏和 SVA 失败时打印最多 12 个检查前的下降沿样本，可在「首错前采样」中按列对照。点击单元格查看前后采样值，双击信号跳到运行版顶层端口。`prior_cycles` 和 `prior_transfers` 分别是采样前已完成的有效周期和协议事件数，组合场景计数据面输入握手。「运行时源码」可切换顶层、子模块、RM 和生成文件的只读版本。未采集的采样点不会补画。
 - **修改与复测**　点「保存为回归」给当前记录加星。用编辑器修复 RTL 后点「同种子复测」，按保存的端口、时序、种子和策略重新识别、编译、运行。接口或常量驱动改变时返回核对。点「重放快照」按保存的 RTL 和 RM 再生成并运行，可验证旧故障。两种操作都保留父运行。用「工程 → 协议工程与历史回归」、向导的「打开历史工程」或 `svut-studio --protocol 工程目录` 重新打开。只对可信的本地工程执行仿真。
-- **复现漏测并补足**　用 `rv_slice.v` 和 `rv_slice.sv`，选连续传输、事务数 3，开启严格覆盖。运行后能看到阻塞、保持等缺口。点「预览补测」，确认缺口和恢复的混合策略、反压、间隔与样本数量，再点「生成并仿真」。相同配置已经跑过混合策略时会建议增加样本、改变种子。预览不执行，父记录保持原判。仅当同版 RTL、检查器和相同检查范围的子运行有真实检查且全部适用点命中，才将目标记录为已补齐。不会跨版本累加数字。采样仍不足时应继续检查实际可达性和参数。
-- **核对证据**　每次运行的 `studio.json` 记录文件摘要和父记录，补测另含 `targets`、`closed`、`same_scope`。加星后 `regression.json` 引用原记录。禁止手改原件，复测通过新目录保留版本。命令行单例仍要求指定新目录。
+- **复现漏测并补足**　用 `rv_slice.v` 和 `rv_slice.sv`，选连续传输、事务数 3，开启严格覆盖。运行后能看到阻塞、保持等缺口。可选择一个优先目标或保留全部缺口。点「预览补测」，确认缺口和恢复的混合策略、反压、间隔与样本数量，再点「生成并仿真」。相同配置已经跑过混合策略时会建议增加样本、改变种子。预览不执行，父记录保持原判。仅当同版 RTL、检查器和相同检查范围的子运行有真实检查且全部适用点命中，才将目标记录为已补齐。不会跨版本累加数字。采样仍不足时应继续检查实际可达性和参数。
+- **核对证据**　每次运行的 `studio.json` 记录文件摘要和父记录，补测另含 `targets`、`added_hits`、`remaining`、`closed`、`same_scope`。加星后 `regression.json` 引用原记录。禁止手改原件，复测通过新目录保留版本。命令行单例仍要求指定新目录。
+- **缩减与交接**　对识别出字段或断言的失败，可按「缩减复现」以相同输入和种子重跑较短序列。先把事务数减至一半且至多 8 笔，再核对错误类别和字段或属性。只有同一首错签名的缩减结果可加星。导出诊断会生成独立 JSON，包含协议、种子、类别和字段或属性名、输入及记录摘要。分享前检查这些名称是否敏感。接收方用「核验诊断包」离线检查格式和传输完整性。包中没有路径、源码、采样值和日志，不用于复现、认证发送者或签核。
+- **等待与停止**　可在进度条上方看到阶段和已用时间。鼠标停在运行身份行可查看路径及 CLI 阶段累计时间。阶段根据文件出现时间每 100 ms 采样，短阶段可能合并。每次重新编译和运行，编译器缓存由工作站配置管理。停止或工具运行失败不会生成通过结论。
 
 ## 命令行复现
 
@@ -40,10 +60,11 @@ python3 -B examples/own_dut/run.py --run --jobs 4 --out out/ut22
 
 ## 可选模板与约束
 
-`svut protocol list` 输出模板 ID、角色名和相对于 DUT 的方向。当前 31 个模板含协议变体和设计类模板。同一协议可能对应多个模板。
+`svut protocol list` 输出模板 ID、角色名和相对于 DUT 的方向。当前 33 个模板含协议变体和设计类模板。同一协议可能对应多个模板。
 
 | 接口 | 模板 ID | 典型行为或约束 |
 |---|---|---|
+| 控制总线与数据流 | `apb_rv`、`axi_lite_rv` | APB3 或 AXI4-Lite 与一进一出 Ready/Valid 共享时钟和复位，含写后读回、反压和在途复位 |
 | APB3 / APB4 | `apb3`、`apb4` | Setup、Access、等待、读写、错误应答。APB4 支持 PSTRB，可接 PPROT |
 | AXI4-Lite | `axi_lite` | 32 或 64 位，从设备，独立 AW/W 握手，单笔在途，读写应答反压 |
 | AXI4 | `axi4` | 从设备，全宽对齐，FIXED、INCR、WRAP，4 KiB 边界，按 ID 跟踪在途事务和返回顺序，校验 RLAST。先写后读，支持不同 ID 乱序应答 |
@@ -68,7 +89,7 @@ python3 -B examples/own_dut/run.py --run --jobs 4 --out out/ut22
 | 包与突发 | `--burst 8 --burst_kind 1 --outstanding 4` | AXI4 的 0、1、2 分别代表 FIXED、INCR、WRAP。WRAP 支持 2、4、8、16 拍。ID 空间必须足够。流接口只用包长 |
 | 深度、期限、从地址 | `--depth 4 --deadline 4 --address 80` | 分别用于 FIFO 或 RAM、请求应答和 7 位 I²C 地址 |
 
-连续或只读等定向仿真可能不经过全部场景。未勾选严格覆盖时，`passed` 表示编译、仿真、比对和已执行断言通过。`full` 和 `missing` 显示覆盖完成情况。22 例验收始终开启 `--strict`，任何未命中的适用断言触发、功能点或可测 DUT 计数器都判失败。
+连续或只读等定向仿真可能不经过全部场景。未勾选严格覆盖时，`passed` 只描述定向诊断，仍要求每个必检输出有真实检查。未触发的输出在 `unverified_outputs` 中单列。CLI 可以加 `--four-state` 单独复核四态。`full` 和 `missing` 显示覆盖完成情况。22 例验收始终开启 `--strict`，任何未命中的适用断言触发、功能点或可测 DUT 计数器都判失败。
 
 ### APB 适用覆盖
 
@@ -78,13 +99,34 @@ python3 -B examples/own_dut/run.py --run --jobs 4 --out out/ut22
 
 ## RM 接口
 
-检查器使用单个 `module svut_rm`，通过规范角色名声明所需的输入端口，维护 `integer checks=0;`。内置宏 `CHECK` 使用四态不等比较，首次不符即报告实例、时间、表达式、期望与实测值并终止仿真，成功时自动累计比对数。下面是检查 Ready/Valid 寄存级的例子，实际示例还包含数据记分板。
+检查器使用单个 `module svut_rm`，通过规范角色名声明所需的输入端口，维护 `integer checks=0;`。位宽必须与展开后的接口一致。模型由工程师根据规格提供，工具不推断黄金结果。
+
+每次调用 `CHECK`，实测或期望中含 X/Z、二者不等都会终止。首个参数使用完整输出角色名或简单的完整端口拼接。局部变量、位切片和复杂表达式可作为额外检查，不能代替完整端口检查。Monitor 独立计算各个输出在哪些时钟沿必须检查。同一拍的重复比较只计一次字段命中。漏比会打印 `SVUT_SKIP`，即使 RM 的总比较数很大也会失败。只有对应输出有效时才要求检查的字段，按表中条件采样。例如二合一打包按输出握手检查，不能用输入传输总数充当输出应检数。
+
+严格仿真先在 Verilator 执行并发 SVA、RM 和原生覆盖，再用同一份生成环境在 Icarus 执行四态 RM 和逐字段核对。四态复核通过 `SVUT_RM_ONLY` 关闭并发 SVA，不提供四态 SVA 结论。两次结果的总数和字段计数须相符。`report.json` 记录 `four_state`、`sva_execution`、`fields` 和 `missing_ids`。工具在生成前拦截直接以信号自身为期望值的比较。字段计数证明发生过比较，不能证明 RM 的参考算法正确。
+
+下面是 [Ready/Valid 寄存级](../examples/own_dut/rtl/rv_slice.v) 对应的完整 [RM](../examples/own_dut/rm/rv_slice.sv)。
 
 ```systemverilog
-module svut_rm(input clk, rst_n, s_ready, m_valid, m_ready);
+module svut_rm(
+    input clk, rst_n,
+    input s_valid, m_ready,
+    input [7:0] s_data,
+    input s_ready,
+    input m_valid,
+    input [7:0] m_data
+);
     integer checks=0;
-    always @(posedge clk) if (rst_n) begin
-        `CHECK(s_ready, !m_valid || m_ready)
+    logic [7:0] pending[$];
+    always @(posedge clk) begin
+        if(!rst_n) pending.delete();
+        else begin
+            `CHECK(s_ready,pending.size()==0 || m_ready)
+            `CHECK(m_valid,pending.size()!=0)
+            if(m_valid) `CHECK(m_data,pending[0])
+            if(m_valid && m_ready) void'(pending.pop_front());
+            if(s_valid && s_ready) pending.push_back(s_data);
+        end
     end
 endmodule
 ```
@@ -101,6 +143,6 @@ RM 使用同一上升沿采样。Driver 在采样沿后更新输入。没有原�
 | `assertions.sv`、`coverage.svh` | 绑定到 Monitor 的并发断言、触发覆盖和独立功能点 |
 | `report.json`、`inspect.json`、`session/` | 实测命中、遗漏、核验结果、编译与运行日志、原始 `coverage.dat` 和快照 |
 
-失败时可从 `failure.json` 的 `first_error` 查看首个仿真错误，详细信息见 `session/compile.log` 和 `session/runtime.log`。若编译前即被拒绝，检查文件路径、端口、参数和工具版本。仿真失败时可能没有 `report.json`。成功后可从 `session/manifest.json` 核对仿真仅使用原始 RTL 与上表七份生成或复制的 HDL 文件。`project/` 用于关联 RTL 来源及原生覆盖核验。
+失败时可从 `failure.json` 的 `first_error` 查看首个仿真错误，详细信息见 `session/compile.log`、`session/runtime.log`、`session/four-compile.log` 和 `session/four-runtime.log`。若编译前即被拒绝，检查文件路径、端口、参数和工具版本。仿真失败时可能没有 `report.json`。成功后可从 `session/manifest.json` 核对仿真仅使用原始 RTL 与上表七份生成或复制的 HDL 文件。`project/` 用于关联 RTL 来源及原生覆盖核验。
 
-当前向导适合单个独立 RTL 文件、简单定宽端口、单时钟和独立被动 SV 检查器。尚不处理多文件依赖、任意复合协议、接口数组、任意拍延迟和完整协议 VIP 的全部可选信号。对缺少等待、错误或反压的设计，个别覆盖目标可能不可达。请按设计规格核对 `missing`，避免将未触发当作通过。覆盖率描述的是指定采样点和本轮仿真，未作形式签核。
+当前向导支持单文件和文件清单、简单打包端口、单时钟和独立被动 SV 检查器。复合协议限上表两种组合。多时钟、接口数组、任意协议组合和完整协议 VIP 的所有可选信号仍需另行适配。对缺少等待、错误或反压的设计，个别覆盖目标可能不可达。请按设计规格核对 `missing`，避免将未触发当作通过。覆盖率描述的是指定采样点和本轮仿真，未作形式签核。

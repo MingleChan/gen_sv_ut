@@ -10,7 +10,7 @@
 |---|---|
 | 想先看一次通过和一次失败 | 选 **体验示例**，用流水 ALU 的正常和故障版本各跑一次 |
 | 已有一份 DUT 和被动 RM | 打开 **工程 › [协议激励快速配置](docs/PROTOCOL_QUICKSTART.md)**，核对接口与端口，自动生成激励、Driver、Monitor、SVA 和功能覆盖点并仿真 |
-| 想用现成的 DUT 和检查器练习 | 运行 [22 个自有 DUT 示例](examples/own_dut/README.md)，查看握手、反压、协议和运算模块的逐项覆盖 |
+| 想用现成的 DUT 和检查器练习 | 运行 [22 个自有 DUT 示例](examples/own_dut/README.md) 和[多文件、多协议扩展示例](examples/own_dut/README.md#多文件与多协议验收)，查看握手、反压、协议和运算模块的逐项覆盖 |
 | 自己的 RTL | 选 **导入 RTL**，核对端口、时钟和复位。打开 **用例与检查 › 测试用例 › 输入与期望** 配置[定延迟检查](docs/delivery/v3/ON02/README.md) |
 | 现有的 UT 工程 | 选 **打开工程**，在 **运行** 核对配置，或在 **结果 › 回归历史** [查看首错和复测](docs/delivery/v3/ON05/README.md) |
 | 同事发来的材料 | 无需打开工程。从 **文件** 菜单[核验已解压的证据包](docs/delivery/v3/GP01/README.md)或[审计外部日志](docs/delivery/v3/GP02/README.md) |

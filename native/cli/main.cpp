@@ -62,12 +62,15 @@ constexpr auto usage = R"(Usage: svut -f FILE [options]
        svut script-golden generate SESSION --approve SHA | capture SESSION [--case TC] [--sim EXE]
        svut script-golden plan-compare SESSION --python ABS --script ABS --args JSON_ARRAY
        svut script-golden compare SESSION --approve SHA | verify SESSION [PROJECT]
-       svut protocol list | detect RTL [--profile ID] [--map ROLE=PORT ...]
-       svut protocol generate|run RTL CHECKER NEW_DIR [--profile ID] [--map ROLE=PORT ...] [--reset auto|low|high]
+       svut protocol list | detect RTL_OR_FILELIST [--top MODULE] [-P NAME=INTEGER ...] [--profile ID] [--map ROLE=PORT ...]
+       svut protocol generate|run RTL_OR_FILELIST CHECKER NEW_DIR [--top MODULE] [-P NAME=INTEGER ...]
+            [--profile ID] [--map ROLE=PORT ...] [--reset auto|low|high]
             [--pattern mixed|continuous|random|boundary|exception] [--count N] [--seed N] [--gap N] [--stall N]
             [--timeout N] [--access both|read|write] [--base ADDR] [--burst N] [--burst_kind 0|1|2]
             [--outstanding N] [--depth N] [--deadline N] [--address N]
-            run: --execute --verilator ABS --coverage-tool ABS [--strict]
+            [--rv-mode elastic|registered] [--require-raw] [--rtl-sha256 HASH] [--inputs-sha256 HASH]
+            run: --execute --verilator ABS --coverage-tool ABS [--strict] [--four-state]
+            --strict checks all applicable points and requires iverilog + vvp for the four-state RM replay
        svut blueprint list | generate ID NEW_DIR [--variant normal|fault] | preview DIR | run DIR
        svut project-ir inspect-import SOURCE PROJECT [creation options]
        svut project-ir create SOURCE PROJECT [creation options] [--accept-inputs DIGEST]

@@ -63,7 +63,9 @@ def journeys(exe, dest):
     temp.write_text(rtl.read_text().replace(*FAULTS["rv2"]))
     repair = temp.with_name("repair")
     launch(exe, temp, repair, "repair", "rv2", rtl)
-    fixed, replay = sorted((repair / "runs").iterdir())
+    fixed, replay, current = sorted((repair / "runs").iterdir())
+    require(load(current / "report.json")["passed"] and
+            load(current / "protocol.json")["rtl"] == str(temp), "replay lost workspace")
     require(load(fixed / "report.json")["full"] and load(fixed / "report.json")["passed"], "repair failed")
     require(load(repair / "protocol.json")["files"] == load(replay / "protocol.json")["files"]
             and sha(repair / "source/rv2.v") == sha(replay / "source/rv2.v")

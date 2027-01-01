@@ -2,6 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -25,7 +26,7 @@ def cli(*args, reject=False):
 
 def contract(tmp, verilator=None):
     catalog = {entry["id"]: entry for entry in cli("list")}
-    assert len(catalog) >= 31
+    assert len(catalog) >= 33
     def generate(rtl, rm, **options):
         out = tmp / rtl.stem
         cfg = cli("generate", rtl, rm, out, *(arg for k, v in options.items() for arg in ("--" + k, v)))
@@ -64,9 +65,55 @@ def contract(tmp, verilator=None):
         rtl, rm = sources(tmp, catalog[kind]["roles"], kind)
         assert generate(rtl, rm) == kind
         observed.add(kind)
+    for bus,profile in (("apb", "apb_rv"), ("axi", "axi_lite_rv")):
+        entry = EXAMPLES / "projects" / (bus + ".f")
+        checker = entry.with_name(bus + "_checker.sv")
+        out = tmp / profile
+        cfg = cli("generate", entry, checker, out)
+        assert cfg["profile"] == profile and not cfg["issues"] and len(cfg["inputs"]) == 5
+        assert set(cfg["obligations"]) == {k for k,v in cfg["roles"].items() if v == "output"}
+        replay = cli("detect", out / cfg["replay"])
+        assert replay["bindings"] == cfg["bindings"] and replay["module"] == cfg["module"]
+        if verilator:
+            subprocess.run([verilator, "--lint-only", "--assert", "--timing", "--coverage-user",
+                            "--timescale", "1ns/1ps", "--top-module", "tb", "-I" + str(out),
+                            "-I" + str(entry.parent / "include"), "-DLANE_BITS=8",
+                            entry.parent / "rtl/masked_stage.v", entry.parent / ("rtl/"+bus+"_stream.v"),
+                            out / "tb.sv"], check=True, cwd=tmp, timeout=60)
+        observed.add(profile)
     assert observed == set(catalog)
     rtl = EXAMPLES / "rtl" / "rv_slice.v"
     rm = EXAMPLES / "rm" / "rv_slice.sv"
+    # The ordinary single-file and filelist routes must agree.
+    wrapped = tmp / "wrapped.f"
+    wrapped.write_text(f'"{rtl}"\n')
+    direct, listed = cli("detect", rtl), cli("detect", wrapped)
+    for key in ("profile", "module", "bindings", "obligations", "reset", "roles"):
+        assert direct[key] == listed[key], key
+    bundle = tmp / "moved project"
+    shutil.copytree(EXAMPLES / "projects", bundle)
+    src, chk = bundle / "apb.f", bundle / "apb_checker.sv"
+    before = cli("detect", src, "--top", "apb_stream")
+    wide = cli("detect", src, "-P", "W=16")
+    assert {p["width"] for p in wide["ports"] if p["name"] == "m_data"} == {16}
+    assert wide["input_sha256"] != before["input_sha256"]
+    out = tmp / "blocked"
+    self_check = tmp / "self_check.sv"
+    self_check.write_text(rm.read_text().replace("`CHECK(m_data,pending[0])", "`CHECK(m_data, m_data)"))
+    err = cli("generate", rtl, self_check, out, reject=True)
+    assert "compares a signal with itself" in err.stderr and not out.exists(), err.stderr
+    err = cli("generate", src, chk, out, "-P", "W=16", reject=True)
+    assert "checker width mismatch" in err.stderr and not out.exists(), err.stderr
+    for dep in ("include/width.vh", "rtl/apb.f", "rtl/masked_stage.v"):
+        path = bundle / dep
+        original = path.read_text()
+        path.write_text(original + "\n")
+        result = cli("generate", src, chk, out, "--inputs-sha256", before["input_sha256"], reject=True)
+        assert "dependencies changed" in result.stderr and not out.exists(), result.stderr
+        path.write_text(original)
+    archived = cli("generate", src, chk, tmp / "portable")
+    bundle.rename(tmp / "detached")
+    assert cli("detect", tmp / "portable" / archived["replay"])["bindings"] == before["bindings"]
     changed = tmp / "renamed.v"
     source = rtl.read_text().replace("rv_slice", "stage").replace("s_data", "payload_x")
     source = source.replace("s_valid", "S_AXIS_TVALID").replace("rst_n", "reset_i").replace("!reset_i", "reset_i")
@@ -101,7 +148,10 @@ def actual(tmp, verilator, coverage_tool):
     for stem, n, transfers, checks in (("axi_reorder", "4", 8, 100), ("axi_lite", "16", 32, 48)):
         row = cli("run", FIXTURES / (stem + ".v"), FIXTURES / (stem + ".sv"), tmp / stem,
                   *opts, "--count", n, "--burst", "8", "--outstanding", "4")
-        assert row["passed"] and row["transfers"] == transfers and row["comparisons"] == checks
+        # Preserve all previous comparisons plus five control pins per cycle
+        # and, on full AXI, the four B and eighteen R response codes.
+        required = checks + 5 * row["cycles"] + (22 if stem == "axi_reorder" else 0)
+        assert row["passed"] and row["transfers"] == transfers and row["comparisons"] == required
         assert row["evidence"] == "VERIFIED" and all(row["hits"].values())
         print(stem, "PASS", row["coverage"])
     catalog = {item["id"]: item["roles"] for item in cli("list")}
@@ -151,7 +201,12 @@ def actual(tmp, verilator, coverage_tool):
                                  tmp / f"partial-{name}", *opts, "--strict", *options, reject=True).stdout)
         assert not partial["passed"] and not partial["not_applicable"]
         assert missing.issubset(partial["missing"]) and partial["coverage"] == partial["raw_coverage"]
-    print("explicit timing, raw and dynamic APB gates PASS")
+    unvisited = cli("run", EXAMPLES / "rtl/apb_reg.v", EXAMPLES / "rm/apb_reg.sv",
+                    tmp / "only-write", *opts, "--access", "write", "--count", "4", reject=True)
+    row = json.loads(unvisited.stdout)
+    assert row["unverified_outputs"] == ["prdata"] and not row["passed"] and not row["full"]
+    assert "check:prdata" in row["missing_ids"]
+    print("explicit timing, raw, unobserved field and dynamic APB gates PASS")
 
 
 if __name__ == "__main__":

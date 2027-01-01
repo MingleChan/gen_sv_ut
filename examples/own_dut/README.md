@@ -1,12 +1,12 @@
 # 把 22 个独立 Verilog DUT 接入 SVUT
 
-每例只需一份独立的 `.v` 和同名的被动 `svut_rm`。例如 [rv_slice.v](rtl/rv_slice.v) 只接入 [队列 RM](rm/rv_slice.sv)。工具识别 Ready/Valid 寄存级、自动制造反压，生成 `ap_hold` 检查阻塞时输出稳定，`bin_replace` 记录同拍收发。
+除文末的[扩展工程](#多文件与多协议验收)外，每例只需一份独立的 `.v` 和同名的被动 `svut_rm`。例如 [rv_slice.v](rtl/rv_slice.v) 只接入 [队列 RM](rm/rv_slice.sv)。工具识别 Ready/Valid 寄存级、自动制造反压，生成 `ap_hold` 检查阻塞时输出稳定，`bin_replace` 记录同拍收发。
 
 在 Studio 中打开 **工程 → 协议激励快速配置**，选择表中同一行的两个文件，保留自动识别、混合回归和严格覆盖，点 **生成并仿真**。详见[协议配置与接入约定](../../docs/PROTOCOL_QUICKSTART.md)。
 
 ## 运行
 
-在仓库根目录执行。需要 Python 3、CMake 3.23 以上、C++20 编译器、Make，以及在 PATH 中可用的 **Verilator 5.054** 和同版 `verilator_coverage`。本分支的原生覆盖流程会核对版本，替换成其他版本会被拒绝。实测环境为 Linux、GCC 14.2、CMake 3.31、Python 3.12。使用带完整 coverage 可执行程序和头文件的安装包。
+在仓库根目录执行。需要 Python 3、CMake 3.23 以上、C++20 编译器、Make，以及在 PATH 中可用的 **Verilator 5.054**、同版 `verilator_coverage`、Icarus 的 `iverilog` 和 `vvp`。本分支的原生覆盖流程会核对版本，替换成其他版本会被拒绝。实测环境为 Linux、GCC 14.2、CMake 3.31、Python 3.12。使用带完整 coverage 可执行程序和头文件的安装包。
 
 ```bash
 cmake -S . -B build -DSVUT_GUI=OFF -DBUILD_TESTING=OFF
@@ -51,7 +51,7 @@ python3 examples/own_dut/run.py --svut build/svut --run --only rv_slice req_time
 
 ## 如何判断通过
 
-- 每次严格运行仅编译原始 `.v` 与目标目录下的七份生成或复制文件。编译时启用 `--assert`、`--coverage-user` 和 RTL 原生覆盖。必须观察到至少一次协议事件和至少一次比对。
+- 每次严格运行仅编译原始 `.v` 与目标目录下的七份生成或复制文件。编译时启用 `--assert`、`--coverage-user` 和 RTL 原生覆盖。必须观察到协议事件，且每个必检输出都要有应检和实际检查记录。严格模式还使用 Icarus 校验四态 RM 及逐字段计数。
 - 生成前端根据选中的接口规则列出 `protocol.json` 中的 `expected`。每条 `ap_*` 并发断言都有同名 `active_*` 触发覆盖，跨拍属性还需观察到要求的后续时钟。检查器、断言、功能覆盖统一观察 Monitor 上的规范角色。组合模块使用验证时钟。
 - 回归脚本根据原始 Verilator 数据独立复核逐项计数，并校验历史用例的断言、功能点数量下限。命名点缺失、重名、适用点零命中、断言失败、没有真实比对或未通过证据核验均失败。默认混合策略实测 22/22 通过，适用断言触发覆盖 61/61，功能点 112/112，行计数器 62/62，分支 144/144，翻转 1,588/1,588，FSM 10/10。
 - RTL 覆盖按原始 `coverage.dat` 中归属于该 DUT 的可执行块、分支、位翻转、FSM 状态与跳转计数，逐点核对命中阈值。行计数器可能对应多行。测试台和检查器的行与翻转不计入 DUT。仅 `apb_zero` 的两个常量输出相关点按[直接驱动证据](../../docs/PROTOCOL_QUICKSTART.md#apb-适用覆盖)单列。该例的原始翻转为 111/114、功能点 2/5、断言触发 4/5，适用值分别为 110/110、2/2 和 4/4。无 FSM 计数器的模块记为不适用。对 `req_timeout` 同时要求原生状态和跳转数据，并用功能点单独覆盖全部 9 条正常协议路径，含等待自环和立即重试。原生跳转包含复位路径，二者分开计数。
@@ -84,7 +84,7 @@ python3 -B examples/own_dut/gui_acceptance.py --ui build-ui/protocol_workflow_ui
 
 ## 本轮验收记录
 
-从 Studio 普通导入窗口和原生 CLI 各运行 22 个正常模块，两个入口各完成 1,071,114 次 RM 比对、190,028 次断言触发。44 份快照均经 `svut code-coverage inspect` 重新核对。每例的正常版和故障版使用相同的验证 HDL 文件。故障只注入临时 RTL 副本，不修改检查器和验证环境。
+从 Studio 普通导入窗口和原生 CLI 各运行 22 个正常模块，两个入口各完成 1,072,064 次 RM 比对、190,028 次断言触发。44 份快照均经 `svut code-coverage inspect` 重新核对。每例的正常版和故障版使用相同的验证 HDL 文件。故障只注入临时 RTL 副本，不修改检查器和验证环境。
 
 | 检查 | 命中 / 适用 | 命中 / 原始 |
 |---|---:|---:|
@@ -101,3 +101,40 @@ python3 -B examples/own_dut/gui_acceptance.py --ui build-ui/protocol_workflow_ui
 - `apb_zero` 开启 `--strict --require-raw` 后按预期报告覆盖不足。普通 `apb_reg` 只读时仍报告写响应未覆盖。
 
 使用 Qt 6.8.2 离屏控件、Verilator 5.054 和 Icarus 12.0。本轮没有测量真人上手时间，也未进行商业后端签核。
+
+## 多文件与多协议验收
+
+| 输入清单 | 配套检查器 | 主要检查 |
+|---|---|---|
+| [apb.f](projects/apb.f) | [apb_checker.sv](projects/apb_checker.sv) | APB3 等待、访问错误、写后读回、配置后传输、反压与复位 |
+| [axi.f](projects/axi.f) | [axi_checker.sv](projects/axi_checker.sv) | AXI4-Lite 地址与数据独立握手、字节选通、响应、配置后传输与复位 |
+
+两组都引用 [masked_stage.v](projects/rtl/masked_stage.v)，由顶层和独立 RM 分别实现配置逻辑与预期行为。额外的改名 16 位和带校验位的 DUT 由脚本在新目录中从 `rv_slice` 派生。所有验证环境由 Studio 调用同目录的 CLI 生成。脚本不提供 TB 或激励。
+
+```bash
+cmake -S . -B build -DSVUT_GUI=ON -DBUILD_TESTING=ON
+cmake --build build --target protocol_workflow_ui_test -j 4
+python3 -B examples/own_dut/gui_acceptance.py --ui build/protocol_workflow_ui_test --out out/gui22
+python3 -B examples/own_dut/project_acceptance.py --ui build/protocol_workflow_ui_test --out out/projects
+```
+
+扩展回归的 `results.json` 分开保留正常结果与预期首错。用 `--only apb axi partial` 单独验证组合接口和分步补测。`--only versions relocate` 检查重放、重开、移位、只改 RM、缩减、保存回归、离线诊断和篡改拒绝。`--only hot` 在无其他回归负载时先预热，再连续修改十次运算和独立 RM 预期。每轮核对生成物内的实际输入、四态复核和严格覆盖。计时包含文件保存、GUI 感知及复测，分别要求感知 ≤ 1 秒且总计 ≤ 10 秒。工作站、编译选项和编译器缓存会影响实测耗时。
+
+测试中的 APB 分步补测先只读一笔，再只读 256 笔，最后使用混合读写。中间记录保留未通过状态。可在 `studio.json` 核对新增命中和剩余缺口，补测只对同一输入、绑定与检查范围生效。`index_ms.json` 是 30 次读取小型首错窗口及运行记录并校验摘要的实测时间，不包含大波形数据库索引。
+
+### 扩展验收实测
+
+原 22 组与新增的 4 组正常输入合计 26/26 严格通过，RM 比对 1,097,654 次，断言触发 197,444 次。原 22 组 GUI 和 CLI 逐例核对生成 HDL、字段计数、原始及适用覆盖。另用 Icarus 复核原 22 个故障。上述重复运行不重复计入分母。
+
+| 覆盖类别 | 命中 / 适用 | 命中 / 原始 |
+|---|---:|---:|
+| 断言触发 | 83 / 83 | 83 / 84 |
+| 功能点 | 142 / 142 | 142 / 145 |
+| 行计数器 | 73 / 73 | 73 / 73 |
+| 分支 | 192 / 192 | 192 / 192 |
+| 翻转 | 2,316 / 2,316 | 2,317 / 2,320 |
+| FSM | 10 / 10 | 10 / 10 |
+
+- 已知故障 22/22、新增负向场景 15/15 均命中预期首错。新增场景含 5 组输出漏检、3 组 X/Z、7 组功能、复位、协议或配置错误。只比首笔、漏掉末笔和只比控制的实际数据检查数分别为 1/258、257/258 和 0/258。
+- APB 补测剩余缺口依次为 80、55、0。取消重放后按当前输入复测成功。移动输入并仅修改 RM 能检出差异，缩减后首错签名保持一致。
+- 本次在 Linux 四核配额、Qt 6.8.2 离屏平台、GCC 14.2、Verilator 5.054、Icarus 12.0 下，仿真编译使用 4 路并行、-O0 及 ccache 4.11.2。连续 10 次保存至复测结果依次为 3.831、3.764、3.892、3.815、3.714、3.661、3.460、3.453、3.562、3.674 秒。该数据只描述本机的单级流水示例。

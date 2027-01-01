@@ -1,6 +1,7 @@
 #include "sim/golden_process.hpp"
 #include "core/sv_text.hpp"
 #include <algorithm>
+#include <csignal>
 #include <array>
 #include <chrono>
 #include <thread>
@@ -23,6 +24,9 @@ extern char** environ;
 #endif
 namespace svut::golden {
 using namespace std::chrono_literals;
+namespace { volatile std::sig_atomic_t stopRequested=0; }
+void cancel_captures(int){stopRequested=1;}
+bool cancelled(){return stopRequested!=0;}
 #ifdef _WIN32
 namespace {
 struct Handle {
@@ -41,6 +45,7 @@ std::wstring quote(const std::string& arg){
 }
 ProcessCapture capture_process(const svut::sim::Args& command,const std::filesystem::path& output,
         std::chrono::milliseconds timeout,std::uintmax_t byte_limit){
+    if(cancelled())throw std::runtime_error("simulation cancelled");
     if(timeout<=0ms||timeout>600s||!byte_limit||byte_limit>capture_limit)
         throw std::invalid_argument("invalid bounded simulator capture budget");
     if(command.empty())throw std::invalid_argument("missing simulator argv");
@@ -66,7 +71,7 @@ ProcessCapture capture_process(const svut::sim::Args& command,const std::filesys
     ProcessCapture result;std::array<char,65536> buffer{};std::uintmax_t total=0;
     bool done=false,eof=false;
     while(!done||!eof){
-        result.timeout=std::chrono::steady_clock::now()>=deadline;
+        result.timeout=cancelled()||std::chrono::steady_clock::now()>=deadline;
         if(result.overflow||result.timeout){TerminateJobObject(job,1);WaitForSingleObject(process,5000);break;}
         DWORD avail=0;
         if(!eof&&!PeekNamedPipe(reader,nullptr,0,nullptr,&avail,nullptr)){
@@ -107,6 +112,7 @@ struct Fd{int fd=-1;~Fd(){reset();}void reset(){if(fd>=0)close(fd);fd=-1;}};
 }
 ProcessCapture capture_process(const svut::sim::Args& command,const std::filesystem::path& output,
         std::chrono::milliseconds timeout,std::uintmax_t byte_limit){
+    if(cancelled())throw std::runtime_error("simulation cancelled");
     if(timeout<=0ms||timeout>600s||!byte_limit||byte_limit>capture_limit)
         throw std::invalid_argument("invalid bounded simulator capture budget");
     if(command.empty())throw std::invalid_argument("missing simulator argv");
@@ -137,7 +143,7 @@ ProcessCapture capture_process(const svut::sim::Args& command,const std::filesys
     auto deadline=std::chrono::steady_clock::now()+timeout;
     ProcessCapture result;std::array<char,65536> buffer{};std::uintmax_t total=0;
     while(!done||!eof){
-        result.timeout=std::chrono::steady_clock::now()>=deadline;
+        result.timeout=cancelled()||std::chrono::steady_clock::now()>=deadline;
         if(result.overflow||result.timeout){kill_wait();break;}
         if(!eof){
             auto count=read(reader.fd,buffer.data(),buffer.size());

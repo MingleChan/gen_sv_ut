@@ -650,7 +650,7 @@ J plan_native(const fs::path& requested,const fs::path& bench,const string& top,
         {"project",sv::utf8(project)},{"manifest",m},{"testbench",sv::utf8(testbench)},{"testbench_sha256",sha256(raw)},
         {"top",top},{"native_source_closure",native_closure(c,project,testbench)},{"verilator",tool_info(tool(verilator),"verilator_bin")},
         {"coverage_tool",tool_info(tool(exporter),"verilator_coverage_bin")},{"environment",tool_environment()},
-        {"flags",{"--binary","--timing","-Wno-fatal","--timescale","1ns/1ps","-CFLAGS","-std=c++20","-j","1",
+        {"flags",{"--binary","--timing","-Wno-fatal","--timescale","1ns/1ps","-CFLAGS","-std=c++20","-j",sva?"4":"1",
             "--coverage-line","--coverage-branch","--coverage-toggle","--coverage-fsm","--coverage-per-instance"}},
         {"formal_signoff",false}};
     if(sva){

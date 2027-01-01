@@ -365,10 +365,10 @@ QString generateForRtl(QWidget* parent, const QString& rtl) {
     addBodyRow("RTL",source);
     auto filelist=[=]{return QFileInfo(source->text()).suffix().compare("f",Qt::CaseInsensitive)==0;};
     bool withProtocol=false;
-    if(!filelist()){
+    {
         auto* quick=new QPushButton("已有 RM / Checker？自动配置协议、运行仿真与覆盖补测 →");
         quick->setObjectName("importProtocol");quick->setAutoDefault(false);addBodySpan(quick);
-        quick->setToolTip("单文件 DUT 使用协议工程。下方高级导入用于文件清单、手动配置或固定延迟表格。");
+        quick->setToolTip("支持单个 RTL 或多文件清单。下方高级导入可配置其他检查方式。");
         QObject::connect(quick,&QPushButton::clicked,&setup,[&]{
             if(!setup.generating){withProtocol=true;setup.accept();}
         });

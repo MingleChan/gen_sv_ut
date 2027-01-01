@@ -1,11 +1,14 @@
 #include "sim/protocol.hpp"
 #include "sim/code_coverage.hpp"
+#include "sim/golden_process.hpp"
+#include "core/project_ir_sources.hpp"
 #include "core/bind.hpp"
 #include "core/project.hpp"
 #include "core/project_ir.hpp"
 #include "core/sv_text.hpp"
 #include <algorithm>
 #include <charconv>
+#include <csignal>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -72,8 +75,25 @@ vector<Profile> library() {
         for (auto& pin:split(f[3])) p.roles[pin]="output";
         result.push_back(p);
     }
+    // Composition reuses the exact bus and stream contracts. One clock,
+    // one reset and one RM, with an explicit configuration barrier.
+    auto contract=[&](const string& name){
+        auto item=std::find_if(result.begin(),result.end(),[&](const auto& p){return p.id==name;});
+        require(item!=result.end(),"missing protocol contract "+name);
+        return *item;
+    };
+    const auto stream=contract("ready_valid");
+    for(const string bus:{"apb3","axi_lite"}){
+        auto control=contract(bus);
+        control.id=bus=="apb3"?"apb_rv":"axi_lite_rv";
+        control.label=(bus=="apb3"?string("APB3"):string("AXI4-Lite"))+" 配置 + Ready/Valid 数据流";
+        control.roles.insert(stream.roles.begin(),stream.roles.end());
+        control.event=stream.event;
+        result.push_back(control);
+    }
     return result;
 }
+bool combined(const string& id){return id=="apb_rv"||id=="axi_lite_rv";}
 
 struct Setting {string name; int low,high,initial;};
 const Setting knobs[]={
@@ -85,7 +105,9 @@ struct Options {
     string profile="auto", pattern="mixed", verilator, exporter;
     string access="both", reset="auto";
     std::uint32_t base=0;
-    Dict mapping;
+    Dict mapping,params;
+    string top, reviewedInputs;
+    bool four=false;
     std::map<string,int> config;
     string rvMode="elastic", reviewedRtl;
     bool execute=false,strict=false,raw=false;
@@ -97,10 +119,17 @@ Options parse(const vector<string>& args, size_t first) {
         const auto& key=args[i];
         if (key=="--execute") {opt.execute=true; continue;}
         if (key=="--require-raw") {opt.raw=true; continue;}
+        if (key=="--four-state") {opt.four=true; continue;}
         if (key=="--strict") {opt.strict=true; continue;}
         require(++i<args.size(),"missing argument for "+key);
         const string& value=args[i];
         if (key=="--profile") opt.profile=value;
+        else if (key=="--top") opt.top=value;
+        else if (key=="--inputs-sha256") opt.reviewedInputs=value;
+        else if (key=="-P"){
+            auto pair=split(value,'=');
+            require(pair.size()==2&&opt.params.emplace(pair[0],pair[1]).second,"expected unique -P NAME=INTEGER");
+        }
         else if (key=="--rv-mode") opt.rvMode=value;
         else if (key=="--rtl-sha256") opt.reviewedRtl=value;
         else if (key=="--pattern") opt.pattern=value;
@@ -224,7 +253,10 @@ Match match(const Profile& p,const J& ports,const Options& opt) {
         if (!bits[role]||bits[role]>1024||(fixedWidth(role)&&bits[role]!=fixedWidth(role)))
             m.issues.push_back(role+": invalid width");
     }
-    for(auto& [k,v]:opt.mapping) if(!p.roles.contains(k)) m.issues.push_back("unknown role "+k);
+    for(auto& [k,v]:opt.mapping) if(!p.roles.contains(k)&&
+        !(k==v && std::any_of(ports.begin(),ports.end(),[&](const J& pin){
+            return pin.at("direction")=="output"&&pin.at("name")==k&&!used.contains(k);
+        }))) m.issues.push_back("unknown role "+k);
     for(auto& pin:ports) {
         const string name=pin.at("name");
         if(pin.at("direction")!="output" && !used.contains(name)) m.issues.push_back("unbound input "+name);
@@ -237,9 +269,9 @@ Match match(const Profile& p,const J& ports,const Options& opt) {
     equal("s_data","s_keep",8);equal("m_data","m_keep",8);equal("awid","bid");equal("arid","rid");
     equal("awid","arid"); equal("awaddr","araddr"); equal("din","dout"); equal("req","grant");
     if(p.id=="axis_width") equal("m_data","s_data",2);
-    if(p.id=="ready_valid") equal("m_data","s_data");
+    if(p.id=="ready_valid"||combined(p.id)) equal("m_data","s_data");
     if(p.id=="fallthrough") equal("out_data","in_data");
-    if(p.id=="apb3" || p.id=="apb4"){
+    if(p.id=="apb3" || p.id=="apb4" || p.id=="apb_rv"){
         const int n=bits["pwdata"];
         if(n!=8 && n!=16 && n!=32) m.issues.push_back("APB requires 8/16/32-bit data");
     }
@@ -262,10 +294,10 @@ Match match(const Profile& p,const J& ports,const Options& opt) {
         equal("hwdata","hrdata");
         if(bits["hwdata"]<8 || (bits["hwdata"]&(bits["hwdata"]-1))) m.issues.push_back("AHB width");
     }
-    if(p.id=="axi4"||p.id=="axi_lite"){
+    if(p.id=="axi4"||p.id=="axi_lite"||p.id=="axi_lite_rv"){
         int width=bits["wdata"];
         if(width<8||(width&(width-1))||(p.id=="axi4" && bits["awaddr"]<12)) m.issues.push_back("AXI data or address width");
-        if(p.id=="axi_lite" && width!=32 && width!=64) m.issues.push_back("AXI-Lite requires 32/64-bit data");
+        if((p.id=="axi_lite"||p.id=="axi_lite_rv") && width!=32 && width!=64) m.issues.push_back("AXI-Lite requires 32/64-bit data");
         if(p.id=="axi4" && opt.config.at("burst")*width>4096*8) m.issues.push_back("burst exceeds 4 KiB");
     }
     return m;
@@ -327,7 +359,8 @@ J applicability(const Match& m,const fs::path& path) {
 // Sample settled pins at the falling edge before each checked rising edge.
 // Only print the bounded window on an error, not once per transaction.
 string sampleWindow(const std::map<string,int>& widths) {
-    string decl,record,header="time",fmt="%0t",args="sample_time[k]";
+    string decl,record,header="time prior_cycles prior_transfers",fmt="%0t %0d %0d",
+           args="sample_time[k], sample_cycles[k], sample_transfers[k]";
     for(auto& [role,bits]:widths){
         if(role=="clk")continue;
         decl+="    logic ["+std::to_string(bits-1)+":0] sample_"+role+" [0:11];\n";
@@ -335,10 +368,10 @@ string sampleWindow(const std::map<string,int>& widths) {
         header+=" "+role;fmt+=" %h";args+=", sample_"+role+"[k]";
     }
     return decl+
-        "    time sample_time [0:11];\n"
+        "    time sample_time [0:11]; integer sample_cycles [0:11], sample_transfers [0:11];\n"
         "    integer head=0, samples=0;\n"
         "    always @(negedge clk) begin\n"
-        "        sample_time[head]=$time;\n"+record+
+        "        sample_time[head]=$time; sample_cycles[head]=cycles; sample_transfers[head]=transfers;\n"+record+
         "        head=(head+1)%12; if(samples<12) samples++;\n"
         "    end\n"
         "    task automatic show_window;\n"
@@ -348,6 +381,8 @@ string sampleWindow(const std::map<string,int>& widths) {
         "            $display(\"SVUT_SAMPLE "+fmt+"\", "+args+");\n"
         "        end\n    endtask\n";
 }
+
+#include "protocol_checks.inc"
 
 Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options& opt,
                const string& checker, J& manifest) {
@@ -379,12 +414,30 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
             clear+="        "+role+" = '0;\n";
         }
     }
+    // A partial-width checker can otherwise silently truncate a DUT port
+    // under -Wno-fatal. Never credit an unconnected local variable by name.
+    ParseOptions rmOptions;
+    rmOptions.top_module="svut_rm";
+    auto rmFile=sv::path_from_utf8(manifest.at("checker").get<string>());
+    auto checkerPins=inspect_bindings(parse_file(rmFile,rmOptions));
+    checkOperands(preprocess(rmFile,rmOptions));
+    require(sha256_file(rmFile)==sha256(checker),"checker changed during inspection");
+    manifest["checker_inputs"]=J::object();
+    for(auto& port:checkerPins.at("ports")){
+        auto name=port.at("name").get<string>();
+        require(port.at("direction")=="input","checker must be passive: "+name);
+        require(widths.contains(name)||name=="clk"||name=="rst_n","unbound checker input "+name);
+        int bits=widths.contains(name)?widths.at(name):1;
+        require(port.at("width")==bits,"checker width mismatch: "+name+" requires "+std::to_string(bits)+" bits");
+        manifest["checker_inputs"][name]=bits;
+    }
     Files files;
     files["user_rm.sv"]=checker;
     const string portsText=join(observePorts,",\n    ");
     const string section=constants(opt);
     const string driver="module svut_driver(\n    "+join(driverPorts,",\n    ")+"\n);\n";
     string prefix=driver+section;
+    if(combined(id))prefix+="`define SVUT_ready_valid\n`define SVUT_joint\n";
     for(string feature:{"ready_valid","axis","axis_width","axis_sink","fallthrough","apb4","axi4"})
         if(id==feature) prefix+="`define SVUT_"+feature+"\n";
     files["driver.sv"]=prefix+resources.at("driver.svh")+"\n"+include("stimulus.svh")+
@@ -401,27 +454,46 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
         stimulus=std::regex_replace(stimulus,std::regex("@LIMIT@"),how);
         stimulus=std::regex_replace(stimulus,std::regex("@WIDTH@"),std::to_string(total));
     }
+    if(combined(id)){
+        const std::regex task("task automatic exercise;");
+        stimulus=std::regex_replace(stimulus,task,"task automatic configure_bus;")+
+                 "\n"+std::regex_replace(resources.at("patterns/stream.svh"),task,"task automatic stream_data;")+
+                 "\n"+resources.at("patterns/"+p.engine+"_csr.svh")+"\n"+resources.at("patterns/joint.svh");
+    }
     files["stimulus.svh"]=stimulus;
     const auto history=resources.find("monitor/"+id+".svh");
     files["monitor.sv"]="module svut_monitor(\n    "+portsText+"\n);\n"
-        "    integer cycles=0, transfers=0;\n"+sampleWindow(widths)+(history==resources.end()?string{}:history->second)+
+        "    integer cycles=0, transfers=0;\n"+sampleWindow(widths)+fieldMonitor(m,checker,manifest)+(history==resources.end()?string{}:history->second)+
         "    always @(posedge clk) if (rst_n) begin\n        cycles++;\n"
         "        if ("+p.event+") transfers++;\n    end\n"
         "    svut_rm rm(.*);\nendmodule\n";
     string sva="module svut_sva(\n    "+portsText+"\n);\n"+section;
+    if(combined(id))sva+=resources.at("rules/ready_valid.svh");
     if(resources.contains("rules/"+id+".svh")) sva+=resources.at("rules/"+id+".svh");
     string functional;
     const string sample="@(posedge clk) disable iff (!rst_n) ";
     J expected=J::array();
     std::set<string> unique;
-    string rules=resources.at("rules/"+id+".rules");
+    string rules=combined(id)?
+        resources.at(id=="apb_rv"?"rules/apb3.rules":"rules/axi_lite.rules")+"\n"+resources.at("rules/ready_valid.rules"):
+        resources.at("rules/"+id+".rules");
+    if(combined(id)){
+        const string success=id=="apb_rv"?"psel && penable && pready && pwrite && !pslverr":"bvalid && bready && bresp==0";
+        sva+="    bit configured;\n"
+             "    always @(posedge clk) if (!rst_n) configured<=0; else if ("+success+") configured<=1;\n";
+        rules+="\n0 configured_before_data s_valid => configured\nbin configured_transfer configured && s_valid && s_ready\n";
+        if(opt.pattern=="mixed"||opt.pattern=="exception"){
+            expected.push_back("bin_reset_inflight");
+            functional+="    bin_reset_inflight: cover property (@(posedge clk) !rst_n && pending>0);\n";
+        }
+    }
     for(const auto& [role,claim]:manifest.at("constants").items())
         rules+="\n0 constant_"+role+" psel && penable => "+role+" == 1'b"+claim.at("value").dump()+"\n";
     for(auto& line:split(rules,'\n')){
         if(line[0]=='#')continue;
         auto fields=split(line);
         const auto kind=fields.at(0), key=fields.at(1);
-        if(id=="ready_valid" && key=="push" && opt.rvMode!="registered")continue;
+        if((id=="ready_valid"||combined(id)) && key=="push" && opt.rvMode!="registered")continue;
         const auto expression=line.substr(kind.size()+key.size()+2);
         const string cover=(kind=="bin"?"bin_":"active_")+key;
         require(unique.insert(cover).second,"duplicate cover "+cover);
@@ -444,14 +516,19 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
     files["assertions.sv"]=sva+include("coverage.svh")+"endmodule\n"
         "bind svut_monitor svut_sva properties_i (.*);\n";
     manifest["expected"]=expected;
+    vector<string> overrides;
+    for(auto& [name,value]:opt.params)overrides.push_back("."+name+"("+value+")");
+    const auto parameters=overrides.empty()?string{}:" #("+join(overrides)+")";
     files["tb.sv"]="`timescale 1ns/1ps\n"
-        "`define CHECK(act,refval) begin if ((act) !== (refval)) "
-        "begin tb.mon.show_window(); $fatal(1,\"%m t=%0t %s expected=%h got=%h\",$time,`\"act`\",refval,act); end checks++; end\n"
+        "`define CHECK(act,refval) begin if ((^(act)) === 1'bx || (^(refval)) === 1'bx) "
+        "begin tb.mon.show_window(); $fatal(1,\"%m t=%0t UNKNOWN %s expected=%h got=%h\",$time,`\"act`\",refval,act); end "
+        "if ((act) !== (refval)) "
+        "begin tb.mon.show_window(); $fatal(1,\"%m t=%0t %s expected=%h got=%h\",$time,`\"act`\",refval,act); end tb.mon.mark(`\"act`\"); checks++; end\n"
         +include("user_rm.sv")+include("driver.sv")+include("monitor.sv")+"`ifndef SVUT_RM_ONLY\n"+include("assertions.sv")+"`endif\n"+
         "module tb;\n    "+join(signals,"\n    ")+"\n"
-        "    always #5 clk=~clk;\n    "+dut.module_name+" dut(\n        "+join(wires,",\n        ")+"\n    );\n"
+        "    always #5 clk=~clk;\n    "+dut.module_name+parameters+" dut(\n        "+join(wires,",\n        ")+"\n    );\n"
         "    svut_driver driver(.*);\n    svut_monitor mon(.*);\n"
-        "    initial begin\n        wait(finished); #1;\n"
+        "    initial begin\n        wait(finished); @(negedge clk); #1; mon.audit();\n"
         "        if (mon.rm.checks<=0 || mon.transfers<=0) $fatal(1,\"no transfers or checks\");\n"
         "        $display(\"RM_PASS checks=%0d transfers=%0d cycles=%0d\",mon.rm.checks,mon.transfers,mon.cycles);\n"
         "        $finish;\n    end\n"
@@ -459,6 +536,8 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
     return files;
 }
 
+
+#include "protocol_sources.inc"
 
 J evaluate(const fs::path& root,const J& manifest,const Options& opt) {
     const auto project=root/"project", session=root/"session";
@@ -472,11 +551,18 @@ J evaluate(const fs::path& root,const J& manifest,const Options& opt) {
     if(manifest.at("bindings").contains("rst_n")){
         command.push_back("--rst_pol");command.push_back(manifest.at("reset"));
     }
+    command.insert(command.end(),{"-m",manifest.at("module").get<string>()});
+    for(auto& [key,val]:opt.params)command.insert(command.end(),{"-P",key+"="+val});
     ir::create_project(command);
     auto plan=code_coverage::plan_sva(project,root/"tb.sv",opt.verilator,opt.exporter,session);
     const auto& closure=plan.at("native_source_closure").at("files");
-    require(closure.size()==manifest.at("files").size()+1 && closure.at(sv::utf8(rtl))==manifest.at("rtl_sha256"),
-            "RTL changed, or unexpected transitive sources");
+    std::set<string> design;
+    for(auto& [name,meta]:manifest.at("inputs").items())if(!meta.at("filelist").get<bool>()){
+        require(closure.at(name)==meta.at("sha256"),"source changed: "+name);
+        design.insert(name);
+    }
+    require(closure.size()==manifest.at("files").size()+design.size(),"unexpected transitive sources");
+    verifyInputs(manifest);
     for(auto& [name,hash]:manifest.at("files").items())
         require(closure.at(sv::utf8(root/name))==hash,"compiled file differs: "+name);
     auto receipt=code_coverage::execute_plan(session,plan.at("plan_sha256").get<string>());
@@ -488,12 +574,16 @@ J evaluate(const fs::path& root,const J& manifest,const Options& opt) {
     require(log.find("%Error")==string::npos && log.find("Assertion failed")==string::npos &&
         std::regex_search(log,counts,std::regex(R"(RM_PASS checks=([1-9]\d*) transfers=([1-9]\d*) cycles=([1-9]\d*))")),
         "missing or failed RM/monitor result");
+    auto fields=readFields(log,manifest);
+    bool checkedFour=opt.four||opt.strict;
+    if(checkedFour)fourState(root,plan,manifest,fields,counts.str());
+    verifyInputs(manifest);
     J raw=J::object(),metrics=J::object(),hits=J::object();
-    J missing=J::array(),rawMissing=J::array(),na=J::array();
+    J missingIds=J::array(),missing=J::array(),rawMissing=J::array(),na=J::array();
     const auto& fixed=manifest.at("constants");
     // Classify by pre-run proof and exact point identity, including *hit*
     // transitions (e.g. initialization 0->1 on a tied-high output).
-    auto point=[&](const string& metric,const string& label,bool hit,const string& role=""){
+    auto point=[&](const string& metric,const string& label,bool hit,const string& role="",const string& key=""){
         for(auto* target:{&raw,&metrics})
             if(!target->contains(metric))(*target)[metric]={0,0};
         auto count=[&](J& data) {
@@ -508,23 +598,26 @@ J evaluate(const fs::path& root,const J& manifest,const Options& opt) {
                           {"proof",fixed.at(role).at("proof")}});
         } else {
             count(metrics);
-            if(!hit)missing.push_back(label);
+            if(!hit){missing.push_back(label);missingIds.push_back(key.empty()?label:key);}
         }
     };
     auto snap=ir::parse(read(session/"snapshot.json"),"native coverage");
-    for(auto& pt:snap.at("points")) if(pt.at("reported_path")==sv::utf8(rtl)){
+    for(auto& pt:snap.at("points")) if(design.contains(pt.at("reported_path").get<string>())){
         require(pt.at("availability")=="MEASURED","unmeasured DUT point");
         auto metric=pt.at("metric").get<string>();
         auto name=pt.at("native_fields").value("o","");
         string role;
-        if(metric=="toggle")for(const auto& [key,val]:fixed.items()){
+        if(metric=="toggle"&&manifest.at("inputs").at(pt.at("reported_path").get<string>()).at("snapshot")==manifest.at("top_source"))for(const auto& [key,val]:fixed.items()){
             const auto pin=val.at("port").get<string>();
             if(name==pin+":0->1"||name==pin+":1->0")role=key;
         }
         bool hit=std::stoull(pt.at("count").get<string>())>=std::stoull(pt.at("threshold").get<string>());
         auto label=metric+" L"+pt.at("line").dump()+" "+name;
+        if(metric=="branch"&&name.starts_with("cond_")&&pt.contains("column"))
+            label+=" column "+pt.at("column").dump();
+        if(design.size()>1)label=sv::path_from_utf8(pt.at("reported_path").get<string>()).filename().string()+" "+label;
         if(metric=="fsm_state"||metric=="fsm_arc")metric="fsm";
-        point(metric,label,hit,role);
+        point(metric,label,hit,role,pt.at("point_id").get<string>());
     }
     require(!raw.empty(),"no DUT metrics");
     for(auto& [k,row]:view.at("summary").items()){
@@ -551,16 +644,25 @@ J evaluate(const fs::path& root,const J& manifest,const Options& opt) {
     }
     for(auto key:{"sva","functional"})require(metrics.at(key)[1]>0,"empty coverage category");
     require(hits.size()==manifest.at("expected").size(),"unexpected coverage records");
+    // A zero denominator is visible even if all native counters toggled.
+    J unverified=J::array();
+    for(auto& [name,row]:fields.items())if(row.at("required")==0){
+        unverified.push_back(name);
+        missing.push_back("unreached check "+name);
+        missingIds.push_back("check:"+name);
+        rawMissing.push_back("unreached check "+name);
+    }
     bool full=missing.empty();
     // All mismatches and assertion failures have already failed the run.
     // A targeted (e.g. read-only) run may legitimately leave bins unvisited.
-    const bool passed=!opt.strict||full;
+    const bool passed=full || (!opt.strict && unverified.empty());
     return {{"dut",manifest.at("module")},{"profile",manifest.at("profile")},{"passed",passed},{"full",full},{"strict",opt.strict},
         {"comparisons",std::stoul(counts[1])},{"transfers",std::stoul(counts[2])},{"cycles",std::stoul(counts[3])},
         {"coverage",metrics},{"raw_coverage",raw},{"raw_missing",rawMissing},{"not_applicable",na},
         {"raw_full",rawMissing.empty()},{"hits",hits},{"activations",activations},{"missing",missing},
         {"lcov_status",receipt.at("lcov_status")},{"snapshot_sha256",receipt.at("snapshot_sha256")},
-        {"evidence","VERIFIED"},{"formal_signoff",false}};
+        {"four_state",checkedFour?"PASS":"NOT_RUN"},{"sva_execution","VERILATOR"},
+        {"missing_ids",missingIds},{"fields",fields},{"unverified_outputs",unverified},{"evidence","VERIFIED"},{"formal_signoff",false}};
 }
 } // namespace
 
@@ -581,7 +683,11 @@ int cli(const vector<string>& args) {
     const auto path=fs::canonical(sv::path_from_utf8(args[2]));
     const auto fingerprint=sha256_file(path);
     require(opt.reviewedRtl.empty()||opt.reviewedRtl==fingerprint,"RTL changed since detection; review bindings again");
-    auto dut=parse_file(path);
+    auto inputs=designInputs(path,opt.top);
+    auto dut=ir::elaborate(inputs,"posedge",opt.params);
+    auto graph=describeInputs(inputs,path,dut.dut_file,opt.params);
+    require(opt.reviewedInputs.empty()||graph.at("input_sha256")==opt.reviewedInputs,
+            "dependencies changed since detection; review bindings again");
     auto inventory=inspect_bindings(dut);
     auto& ports=inventory.at("ports");
     vector<Match> matches;
@@ -589,7 +695,7 @@ int cli(const vector<string>& args) {
         // Sidebands which are legal at zero are initialized by the driver.
         vector<string> optional;
         if(p.id=="apb4") optional={"pprot"};
-        if(p.id=="axi_lite"||p.id=="axi4") optional={"awprot","arprot"};
+        if(p.id=="axi_lite"||p.id=="axi4"||p.id=="axi_lite_rv") optional={"awprot","arprot"};
         if(p.id=="axi4") for(string base:{"aw","ar"})
             for(string suffix:{"cache","lock","qos","region"}) optional.push_back(base+suffix);
         for(auto& role:optional) {
@@ -604,6 +710,19 @@ int cli(const vector<string>& args) {
     std::stable_sort(matches.begin(),matches.end(),[&](auto& a,auto& b){return rank(a)>rank(b);});
     auto& chosen=matches.front();
     if(matches.size()>1 && rank(matches[1])==rank(chosen))chosen.issues.push_back("ambiguous profiles; select one explicitly");
+    J extra=J::array();
+    for(auto& pin:ports)if(pin.at("direction")=="output"){
+        auto name=pin.at("name").get<string>();
+        if(std::any_of(chosen.mapped.begin(),chosen.mapped.end(),[&](auto& kv){return kv.second==name;}))continue;
+        if(chosen.profile.roles.contains(name)||name=="finished"||name=="clk"||name=="rst_n"||pin.at("width").is_null()){
+            chosen.issues.push_back("unbound output "+name);continue;
+        }
+        chosen.profile.roles[name]="output";
+        chosen.mapped[name]=name;
+        extra.push_back(name);
+    }
+    if(combined(chosen.profile.id) && opt.access!="both")
+        chosen.issues.push_back("joint verification requires write and readback");
     string polarity=opt.reset=="auto"?dut.rst_pol:opt.reset;
     if(opt.reset=="auto" && chosen.mapped.contains("rst_n") && chosen.mapped.at("rst_n")!=dut.rst_name){
         auto name=lower(chosen.mapped.at("rst_n"));
@@ -614,11 +733,15 @@ int cli(const vector<string>& args) {
     J manifest={{"schema","svut.protocol.v1"},{"module",dut.module_name},{"rtl",sv::utf8(path)},{"rtl_sha256",fingerprint},
         {"profile",chosen.profile.id},{"label",chosen.profile.label},{"bindings",chosen.mapped},{"ports",ports},
         {"roles",chosen.profile.roles},{"access",opt.access},{"base",opt.base},{"reset",polarity},{"issues",chosen.issues},{"config",opt.config},{"pattern",opt.pattern}};
-    require(opt.rvMode=="elastic" || chosen.profile.id=="ready_valid","--rv-mode registered requires ready_valid");
+    manifest.update(graph);
+    manifest["extra_outputs"]=extra;
+    manifest["obligations"]=obligations(chosen);
+    require(opt.rvMode=="elastic" || combined(chosen.profile.id) || chosen.profile.id=="ready_valid","--rv-mode registered requires ready_valid");
     manifest["rv_mode"]=opt.rvMode;
-    manifest["constants"]=applicability(chosen,path);
+    manifest["constants"]=applicability(chosen,dut.dut_file);
     manifest["require_raw"]=opt.raw;
     manifest["strict"]=opt.strict;
+    manifest["four_state_requested"]=opt.strict||opt.four;
     if (detect) {std::cout<<manifest.dump(2)<<"\n";return 0;}
     require(chosen.issues.empty(),join(chosen.issues));
     auto rm=fs::canonical(sv::path_from_utf8(args[3]));
@@ -633,22 +756,24 @@ int cli(const vector<string>& args) {
         write(root/name,data);
         manifest["files"][name]=sha256(data);
     }
-    auto source=read(path);
-    require(sha256(source)==fingerprint,"RTL changed during generation");
-    fs::create_directory(root/"source");
-    write(root/"source"/path.filename(),source);
+    archiveInputs(root,inputs,manifest);
     write(root/"protocol.json",manifest.dump(2)+"\n");
     if(!run) {std::cout<<manifest.dump(2)<<"\n";return 0;}
     J report;
-    try { report=evaluate(root,manifest,opt); }
+    std::signal(SIGTERM,golden::cancel_captures);
+    try {
+        report=evaluate(root,manifest,opt);
+        require(!golden::cancelled(),"simulation cancelled");
+    }
     catch(const std::exception& e) {
         string first;
-        if(fs::is_regular_file(root/"session/runtime.log")){
-            std::istringstream log(read(root/"session/runtime.log"));
+        for(auto filename:{"session/four-runtime.log","session/runtime.log"})if(fs::is_regular_file(root/filename)){
+            std::istringstream log(read(root/filename));
             for(string line;std::getline(log,line);)
-                if(line.find("%Fatal:")!=string::npos||line.find("%Error")!=string::npos||line.find("FATAL:")!=string::npos){first=line;break;}
+                if(line.starts_with("SVUT_SKIP ")||line.find("%Fatal:")!=string::npos||line.find("%Error")!=string::npos||line.find("FATAL:")!=string::npos){first=line;break;}
+            if(!first.empty())break;
         }
-        write(root/"failure.json",J{{"error",e.what()},{"first_error",first},{"passed",false},
+        write(root/"failure.json",J{{"error",e.what()},{"cancelled",golden::cancelled()},{"first_error",first},{"passed",false},
               {"formal_signoff",false},{"rtl_sha256",fingerprint}}.dump(2)+"\n");
         if(!first.empty())std::cerr<<first<<"\n";
         throw;

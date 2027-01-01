@@ -55,6 +55,10 @@ def audit(work, name):
     receipt = load(session / "result.json")
     require(not env["issues"] and env["module"] == name == data["dut"], "unexpected detection")
     require(data["full"] and data["passed"] and not data["missing"], str(data["missing"][:12]))
+    require(data["strict"] and data["four_state"] == "PASS" and not data["unverified_outputs"]
+            and data["fields"].keys() == env["obligations"].keys()
+            and all(v["checked"] == v["required"] > 0 and not v["missed"] for v in data["fields"].values()),
+            "missing strict field evidence")
     require(sha(rm) == sha(work / "user_rm.sv"), "RM changed")
     files = {"driver.sv", "monitor.sv", "tb.sv", "stimulus.svh",
              "assertions.sv", "coverage.svh", "user_rm.sv"}
@@ -75,6 +79,15 @@ def audit(work, name):
     matches = re.findall(r"^RM_PASS checks=([1-9]\d*) transfers=([1-9]\d*) cycles=([1-9]\d*)$", log, re.M)
     require(matches == [tuple(str(data[key]) for key in ("comparisons", "transfers", "cycles"))],
             "RM or monitor totals disagree")
+    four = (session / "four-runtime.log").read_text()
+    for raw_log in (log, four):
+        rows = re.findall(r"^SVUT_FIELD (\w+) required=(\d+) checked=(\d+)$", raw_log, re.M)
+        require(len(rows) == len(data["fields"]) and
+                {name: (int(n), int(k)) for name, n, k in rows} ==
+                {key: (v["required"], v["checked"]) for key, v in data["fields"].items()},
+                "field totals disagree")
+    require(re.findall(r"^RM_PASS checks=([1-9]\d*) transfers=([1-9]\d*) cycles=([1-9]\d*)$", four, re.M)
+            == matches, "four-state totals disagree")
     counts, hits = Counter(), {}
     # Independent test oracle. Only these two pins in the zero-wait fixture
     # have unconditional, direct constant drivers. Never infer N/A from hits.

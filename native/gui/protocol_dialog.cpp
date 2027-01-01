@@ -17,7 +17,13 @@ QString executable() {
 // No user-supplied argument is interpreted by a shell.
 struct Wizard : QObject {
     QWidget *body;
-    QLineEdit *rtl,*rm,*out;
+    QLineEdit *rtl,*rm,*out,*top,*params;
+    QPushButton* stop;
+    QProcess* process=nullptr;
+    bool cancelled=false,usingSnapshot=false;
+    QJsonObject timing;
+    QString liveRtl,liveRm;
+    QStringList liveDependencies;
     QLabel *summary,*state;
     QPlainTextEdit* log;
     QTableWidget* pins;
@@ -52,7 +58,12 @@ struct Wizard : QObject {
         auto* titleRow=new QHBoxLayout;
         titleRow->addWidget(title,1);
         resume=new QPushButton("打开历史工程…");resume->setObjectName("resumeProtocol");resume->setAutoDefault(false);
-        titleRow->addWidget(resume);
+        auto* inspect=new QPushButton("核验诊断包…");inspect->setAutoDefault(false);
+        titleRow->addWidget(inspect);titleRow->addWidget(resume);
+        connect(inspect,&QPushButton::clicked,this,[this]{
+            const auto path=QFileDialog::getOpenFileName(body,"打开离线诊断包","","JSON (*.json)");
+            if(!path.isEmpty())QMessageBox::information(body,"诊断包核验",ProtocolRuns::checkDiagnostic(path));
+        });
         base->addLayout(titleRow);
         auto* caption=new QLabel("导入 RTL 和被动检查器，核对端口后生成激励、驱动、监视器、断言与覆盖点。");
         base->addWidget(caption);
@@ -80,7 +91,7 @@ struct Wizard : QObject {
             });
             return edit;
         };
-        rtl=addPath(0,"DUT 源码","rtl","单个 Verilog 文件","RTL (*.v *.sv)");
+        rtl=addPath(0,"DUT 源码","rtl","RTL 或嵌套文件清单","RTL (*.v *.sv *.f)");
         rm=addPath(1,"RM / Checker","rm","svut_rm 模块，只采样与比对","SystemVerilog (*.sv *.v)");
         out=addPath(2,"协议工程","dest","新目录或已有协议工程，后续记录自动分目录保留","");
         layout->addLayout(input);
@@ -97,10 +108,12 @@ struct Wizard : QObject {
         auto* split=new QSplitter;
         auto* left=new QGroupBox("端口绑定");
         auto* ll=new QVBoxLayout(left);
-        pins=new QTableWidget(0,3);
-        pins->setObjectName("roles");pins->setHorizontalHeaderLabels({"协议角色","方向","DUT 端口与位宽"});
+        pins=new QTableWidget(0,4);
+        pins->setObjectName("roles");pins->setHorizontalHeaderLabels({"协议角色","方向","DUT 端口与位宽","RM 必检条件"});
         pins->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
         pins->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch);
+        pins->horizontalHeader()->setSectionResizeMode(3,QHeaderView::Interactive);
+        pins->setColumnWidth(3,134);
         pins->verticalHeader()->hide();pins->verticalHeader()->setDefaultSectionSize(33);
         pins->setAlternatingRowColors(true);pins->setEditTriggers(QAbstractItemView::NoEditTriggers);
         ll->addWidget(pins);split->addWidget(left);
@@ -108,6 +121,9 @@ struct Wizard : QObject {
         auto* form=new QFormLayout(right);
         form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         form->setRowWrapPolicy(QFormLayout::WrapLongRows);
+        top=new QLineEdit;top->setObjectName("topModule");top->setPlaceholderText("自动推断根模块");
+        params=new QLineEdit;params->setObjectName("parameters");params->setPlaceholderText("如 WIDTH=16, DEPTH=4");
+        form->addRow("顶层模块",top);form->addRow("参数覆盖",params);
         pattern=new QComboBox;pattern->setObjectName("pattern");
         pattern->addItem("混合回归 · 推荐","mixed");
         pattern->addItem("连续传输","continuous");
@@ -174,30 +190,38 @@ struct Wizard : QObject {
         auto* bottom=new QHBoxLayout;
         build=new QPushButton("仅生成环境");run=new QPushButton("生成并仿真");open=new QPushButton("打开结果目录");
         build->setObjectName("generate");run->setObjectName("run");open->setEnabled(false);
-        run->setToolTip("使用 Verilator 5.054 编译并执行所选本地 RTL 与检查器。仅用于可信文件。");
+        run->setToolTip("Verilator 5.054 执行 SVA 与覆盖，严格模式还使用 Icarus 四态复核 RM。仅用于可信文件。");
         for(auto* button:{identify,build,run,open})button->setAutoDefault(false);
         run->setStyleSheet("QPushButton {background:#126753; color:white; border-radius:5px; padding:8px 18px; font-weight:bold} QPushButton:disabled {background:#687e7b}");
+        stop=new QPushButton("停止运行");stop->setObjectName("stopRun");stop->hide();
+        connect(stop,&QPushButton::clicked,this,[this]{
+            if(!process||!busy)return;
+            cancelled=true;stop->setEnabled(false);state->setText("正在停止子进程…");
+            process->terminate();
+        });
+        bottom->addWidget(stop);
         bottom->addWidget(strict);bottom->addStretch();bottom->addWidget(open);bottom->addWidget(build);bottom->addWidget(run);
         base->addLayout(bottom);
         auto refresh=[=,this]{
             QString type=profile->currentData().toString();
             if(type=="auto") type=selected;
             const auto engine=engines.value(type);
-            bool stream=engine=="stream"||engine=="sink";
+            bool joint=type=="apb_rv"||type=="axi_lite_rv";
+            bool stream=joint||engine=="stream"||engine=="sink";
             auto setRow=[form](QWidget* widget,bool active){
                 form->labelForField(widget)->setVisible(active);
                 widget->setVisible(active);
             };
             auto show=[&](QString key,bool active){setRow(values[key],active);};
             bool bus=engine=="apb" || engine=="axi" || engine=="wishbone" || engine=="ahb";
-            setRow(rvMode,type=="ready_valid");
+            setRow(rvMode,type=="ready_valid"||joint);
             setRow(raw,engine=="apb");
-            setRow(access,bus);setRow(baseAddress,bus);setRow(reset,engine!="exhaustive");
+            setRow(access,bus&&!joint);setRow(baseAddress,bus);setRow(reset,engine!="exhaustive");
             show("depth",engine=="ram" || engine=="fifo" || engine=="single_ram");
             show("deadline",engine=="request" || engine=="simple_req");
             show("address",engine=="i2c");
             show("outstanding",type=="axi4");setRow(burstType,type=="axi4");
-            show("burst",type=="axi4" || engine=="stream");
+            show("burst",joint || type=="axi4" || engine=="stream");
             show("stall",(stream && type!="axis_sink") || engine=="timer" || engine=="arbiter" || engine=="axi");
             show("gap",engine!="pwm" && engine!="ram" && engine!="exhaustive" &&
                 engine!="fifo" && engine!="timer" && engine!="arbiter" && engine!="sink");
@@ -208,6 +232,13 @@ struct Wizard : QObject {
         connect(profile,&QComboBox::currentIndexChanged,this,[this,refresh]{refresh();if(!rtl->text().isEmpty()) detect();});
         connect(identify,&QPushButton::clicked,this,[this]{detect();});
         connect(rtl,&QLineEdit::returnPressed,this,[this]{if(scanned!=rtl->text() && !rtl->text().isEmpty())detect();});
+        for(auto* input:{top,params}){
+            connect(input,&QLineEdit::textChanged,this,[this]{
+                scanned.clear();build->setEnabled(false);run->setEnabled(false);
+                state->setText("顶层或参数已变更，请重新识别。");
+            });
+            connect(input,&QLineEdit::returnPressed,this,[this]{detect();});
+        }
         connect(rtl,&QLineEdit::textChanged,this,[this]{scanned.clear();pins->setRowCount(0);build->setEnabled(false);run->setEnabled(false);});
         connect(build,&QPushButton::clicked,this,[this]{launch(false);});
         connect(run,&QPushButton::clicked,this,[this]{launch(true);});
@@ -245,7 +276,18 @@ struct Wizard : QObject {
         });
     }
     std::function<void()> updateFields;
+    void restoreWorkingFiles(){
+        if(!usingSnapshot)return;
+        usingSnapshot=false;
+        // A replay is a transient execution, never a workspace rebind.
+        rtl->setText(liveRtl);rm->setText(liveRm);scanned.clear();
+        if(!watch->files().isEmpty())watch->removePaths(watch->files());
+        liveDependencies<<liveRtl<<liveRm;liveDependencies.removeDuplicates();
+        for(auto& path:liveDependencies)if(QFileInfo(path).isFile())watch->addPath(path);
+        build->setEnabled(false);run->setEnabled(false);
+    }
     void error(QString text) {
+        restoreWorkingFiles();
         state->show();state->setText("未完成，请检查以下信息");
         log->setPlainText(text);log->show();
     }
@@ -256,9 +298,19 @@ struct Wizard : QObject {
         if(runs->valid())runs->showCurrent();
         else error("记录不完整或文件已变更，不能作为复测依据。");
     }
+    QStringList designOptions() const {
+        QStringList args;
+        if(!top->text().trimmed().isEmpty())args<<"--top"<<top->text().trimmed();
+        for(const auto& item:params->text().split(',',Qt::SkipEmptyParts))
+            args<<"-P"<<item.trimmed();
+        return args;
+    }
     void watchInputs(){
         if(!watch->files().empty())watch->removePaths(watch->files());
-        for(auto* edit:{rtl,rm})if(QFileInfo(edit->text()).isFile())watch->addPath(edit->text());
+        QStringList files=detection["inputs"].toObject().keys();
+        files<<rtl->text()<<rm->text();
+        files.removeDuplicates();
+        for(const auto& path:files)if(QFileInfo(path).isFile())watch->addPath(path);
         version->hide();
     }
     void restore(ProtocolRuns::Action action,const QString& dir,const QJsonObject& env){
@@ -266,17 +318,25 @@ struct Wizard : QObject {
         kind.clear();
         if(env.isEmpty()){error("历史记录无法核验。");return;}
         folder=dir;
-        const auto original=env["rtl"].toString();
+        const auto original=env["working_rtl"].toString(env["rtl"].toString());
+        liveRtl=original;liveRm=env["working_rm"].toString(env["checker"].toString());
+        liveDependencies=env["working_inputs"].toObject().keys();
         bool replay=action==ProtocolRuns::Action::Replay;
-        auto path=replay?dir+"/source/"+QFileInfo(original).fileName():original;
-        auto checker=replay?dir+"/user_rm.sv":env["checker"].toString();
+        auto path=replay?dir+"/"+env["replay"].toString("source/"+QFileInfo(env["rtl"].toString()).fileName()):original;
+        auto checker=replay?dir+"/user_rm.sv":liveRm;
         if(!QFileInfo(path).isFile()||!QFileInfo(checker).isFile()){
             error("当前输入缺失，可从历史记录重放快照。");return;
         }
-        if(action==ProtocolRuns::Action::Fill && (ProtocolRuns::digest(path)!=env["rtl_sha256"].toString() ||
+        if((action==ProtocolRuns::Action::Fill||action==ProtocolRuns::Action::Reduce) && (ProtocolRuns::digest(path)!=env["rtl_sha256"].toString() ||
            ProtocolRuns::digest(checker)!=env["files"].toObject()["user_rm.sv"].toString())){
-            error("补测需使用同版 RTL 和检查器。请先按当前输入复测。");return;
+            error("补测或缩减需使用同版 RTL 和检查器。请先按当前输入复测。");return;
         }
+        usingSnapshot=replay;
+        top->setText(env["module"].toString());
+        QStringList pairs;
+        const auto overrides=env["parameters"].toObject();
+        for(auto it=overrides.begin();it!=overrides.end();++it)pairs<<it.key()+"="+it.value().toString();
+        params->setText(pairs.join(", "));
         auto cfg=env["config"].toObject();
         profile->blockSignals(true);
         profile->setCurrentIndex(profile->findData(env["profile"].toString()));
@@ -298,8 +358,29 @@ struct Wizard : QObject {
         busy=true;pages->setEnabled(false);resume->setEnabled(false);body->setEnabled(false);build->setEnabled(false);run->setEnabled(false);
         state->show();log->hide();progress->show();strict->setEnabled(false);
         auto* proc=new QProcess(this);
-        auto finish=[this,proc]{
-            busy=false;pages->setEnabled(true);resume->setEnabled(true);progress->hide();body->setEnabled(true);strict->setEnabled(true);
+        process=proc;cancelled=false;stop->setVisible(simulating);stop->setEnabled(true);
+        QElapsedTimer elapsed;elapsed.start();
+        if(simulating){
+            timing={};
+            auto* tick=new QTimer(proc);
+            connect(tick,&QTimer::timeout,this,[this,elapsed,proc]{
+                if(cancelled||proc!=process)return;
+                QString phase="生成并准备编译";
+                for(auto [file,stage]:{std::pair{"compile.log","编译 RTL、RM 和断言"},
+                                      std::pair{"runtime.log","仿真和核验覆盖率"},
+                                      std::pair{"four-argv.json","四态复核 RM"}}){
+                    if(QFileInfo::exists(folder+"/session/"+file)){
+                        phase=stage;
+                        if(!timing.contains(file))timing[file]=elapsed.elapsed();
+                    }
+                }
+                state->setText(phase+QString("   ·   %1 s").arg(elapsed.elapsed()/1000.,0,'f',1));
+            });
+            tick->start(100);
+        }
+        auto finish=[this,proc,simulating,elapsed]{
+            if(simulating)timing["total"]=elapsed.elapsed();
+            process=nullptr;stop->hide();busy=false;pages->setEnabled(true);resume->setEnabled(true);progress->hide();body->setEnabled(true);strict->setEnabled(true);
             run->setEnabled(!scanned.isEmpty());build->setEnabled(!scanned.isEmpty());
             proc->deleteLater();
         };
@@ -311,6 +392,11 @@ struct Wizard : QObject {
             auto response=QJsonDocument::fromJson(proc->readAllStandardOutput());
             auto err=QString::fromUtf8(proc->readAllStandardError());
             finish();
+            if(cancelled){
+                state->setText("已取消 · 保留原结果，本次未通过验收。");
+                if(QFileInfo::exists(folder+"/failure.json"))runs->record(workspace,folder,parentDir,"已取消");
+                restoreWorkingFiles();kind.clear();return;
+            }
             if(simulating&&status==QProcess::NormalExit&&code!=0&&QFileInfo::exists(folder+"/failure.json")){
                 finishRun();return;
             }
@@ -334,6 +420,7 @@ struct Wizard : QObject {
         scanned.clear();pins->setRowCount(0);folder.clear();open->setEnabled(false);
         state->setText("正在识别接口…");
         QStringList args={"protocol","detect",rtl->text(),"--profile",profile->currentData().toString()};
+        args<<designOptions();
         auto saved=restoreConfig;auto action=pending;
         restoreConfig={};pending=ProtocolRuns::Action::View;
         auto binding=saved.value("bindings").toObject();
@@ -355,9 +442,18 @@ struct Wizard : QObject {
                 }
                 choices->setCurrentIndex(qMax(0,choices->findData(links[role].toString())));
                 pins->setCellWidget(i,2,choices);
+                QString when=detection["obligations"].toObject()[role].toString();
+                auto* cell=new QTableWidgetItem(when=="1'b1"?"非复位每拍":when);
+                cell->setToolTip(when.isEmpty()?"激励或时钟复位输入":"复位释放后  "+when);
+                pins->setItem(i,3,cell);
             }
             summary->setText(QString("%1   /   %2     ·     自动匹配 %3 / %4 个端口")
                 .arg(detection["module"].toString(),detection["label"].toString()).arg(links.size()).arg(roles.size()));
+            auto extra=detection["extra_outputs"].toArray();
+            QStringList names;
+            for(auto name:extra)names<<name.toString();
+            summary->setText(summary->text()+QString("   ·   %1 个源文件与依赖").arg(detection["inputs"].toObject().size())+
+                (names.isEmpty()?QString():"   ·   附加输出需逐拍 CHECK  "+names.join(", ")));
             const QString next=QFileInfo(scanned).absolutePath()+"/"+QFileInfo(scanned).baseName()+"_ut";
             if(out->text().isEmpty() || out->text()==suggestion)out->setText(next);
             suggestion=next;
@@ -385,7 +481,19 @@ struct Wizard : QObject {
                saved["constants"]!=detection["constants"]||saved["module"]!=detection["module"]){
                 pages->setCurrentIndex(0);error("接口或常量驱动已变更。请重新核对绑定、时序和覆盖范围。");return;
             }
+            if(action==ProtocolRuns::Action::Reduce){
+                if(saved["input_sha256"]!=detection["input_sha256"]){
+                    error("文件清单或依赖已变更。请先复测当前版本。");return;
+                }
+                auto* count=values["count"];
+                count->setValue(qMax(1,qMin(8,count->value()/2)));
+                kind="缩减复现";
+                launch(true);return;
+            }
             if(action==ProtocolRuns::Action::Fill){
+                if(saved["input_sha256"]!=detection["input_sha256"]){
+                    error("文件清单或依赖已变更。请先复测当前版本。");return;
+                }
                 const auto gaps=runs->uncovered();
                 const auto names=gaps.join(" ");
                 const bool backpressure=names.contains("stall")||names.contains("hold")||names.contains("replace");
@@ -439,10 +547,12 @@ struct Wizard : QObject {
         parentDir=workspace==runs->root()?runs->current():QString();
         QStringList args={"protocol",simulate?"run":"generate",scanned,rm->text(),folder,"--rtl-sha256",detection["rtl_sha256"].toString(),
             "--profile",selected,"--pattern",pattern->currentData().toString()};
+        args<<designOptions()<<"--inputs-sha256"<<detection["input_sha256"].toString();
         if(!rvMode->isHidden())args<<"--rv-mode"<<rvMode->currentData().toString();
         if(!raw->isHidden()&&raw->isChecked())args<<"--require-raw";
         args<<"--reset"<<reset->currentData().toString();
-        if(!access->isHidden())args<<"--access"<<access->currentData().toString()<<"--base"<<baseAddress->text().trimmed();
+        if(!access->isHidden())args<<"--access"<<access->currentData().toString();
+        if(!baseAddress->isHidden())args<<"--base"<<baseAddress->text().trimmed();
         for(auto it=values.begin();it!=values.end();++it)
             if(!it.value()->isHidden())args<<"--"+it.key()<<QString::number(it.value()->value());
         if(!burstType->isHidden())args<<"--burst_kind"<<QString::number(burstType->currentIndex());
@@ -456,6 +566,10 @@ struct Wizard : QObject {
         if(simulate) {
             auto v=QStandardPaths::findExecutable("verilator"), c=QStandardPaths::findExecutable("verilator_coverage");
             if(v.isEmpty()||c.isEmpty()){error("仿真需要 Verilator 5.054 和同版本的 verilator_coverage。");return;}
+            if(strict->isChecked()&&(QStandardPaths::findExecutable("iverilog").isEmpty()||
+                                         QStandardPaths::findExecutable("vvp").isEmpty())){
+                error("严格验证需要 Icarus 的 iverilog 和 vvp 复核 X/Z。请检查 PATH。");return;
+            }
             args<<"--execute"<<"--verilator"<<v<<"--coverage-tool"<<c;
             if(strict->isChecked())args<<"--strict";
         }
@@ -469,9 +583,10 @@ struct Wizard : QObject {
     void finishRun(){
         open->setEnabled(true);
         auto currentKind=kind;kind.clear();
-        if(!runs->record(workspace,folder,parentDir,currentKind)){
+        if(!runs->record(workspace,folder,parentDir,currentKind,currentKind=="仅生成"?QJsonObject{}:timing)){
             error("运行记录无法核验，未发布通过结论。请查看结果目录。");return;
         }
+        restoreWorkingFiles();
         pages->setTabEnabled(1,true);
         pages->setCurrentIndex(1);
         state->setText(runs->summary());
