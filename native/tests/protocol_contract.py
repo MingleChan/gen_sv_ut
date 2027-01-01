@@ -26,7 +26,9 @@ def cli(*args, reject=False):
 
 def contract(tmp, verilator=None):
     catalog = {entry["id"]: entry for entry in cli("list")}
-    assert len(catalog) >= 33
+    assert len(catalog) >= 34
+    components = {k for k,v in catalog.items() if v["composable"]}
+    linted = set()
     def generate(rtl, rm, **options):
         out = tmp / rtl.stem
         cfg = cli("generate", rtl, rm, out, *(arg for k, v in options.items() for arg in ("--" + k, v)))
@@ -39,7 +41,22 @@ def contract(tmp, verilator=None):
             subprocess.run([verilator, "--lint-only", "--assert", "--timing", "--coverage-user",
                             "--timescale", "1ns/1ps", "--top-module", "tb", "-I" + str(out),
                             rtl, out / "tb.sv"], check=True, cwd=tmp, capture_output=False, timeout=60)
-        return cfg["profile"]
+        # Lint each public component with its own namespaced tasks, rules and
+        # counters using the same transaction format as the Studio editor.
+        kind = cfg["profile"]
+        if kind in components - linted:
+            component = tmp / ("part-" + kind)
+            rows = [{"type": kind}]
+            here = cli("generate", rtl, rm, component, "--interfaces", json.dumps(rows),
+                       "--steps", '[{"op":"exercise","index":0}]')
+            assert here["profile"] == "composition" and here["interfaces"][0]["type"] == kind
+            assert all("_u0_" in point for point in here["expected"])
+            if verilator:
+                subprocess.run([verilator, "--lint-only", "--assert", "--timing", "--coverage-user",
+                                "--timescale", "1ns/1ps", "--top-module", "tb", "-I" + str(component),
+                                rtl, component / "tb.sv"], check=True, cwd=tmp, timeout=60)
+            linted.add(kind)
+        return kind
 
     observed = set()
     for rtl in sorted((EXAMPLES / "rtl").glob("*.v")):
@@ -81,7 +98,9 @@ def contract(tmp, verilator=None):
                             entry.parent / "rtl/masked_stage.v", entry.parent / ("rtl/"+bus+"_stream.v"),
                             out / "tb.sv"], check=True, cwd=tmp, timeout=60)
         observed.add(profile)
+    observed.add(generate(EXAMPLES / "ip/async_fifo.v", EXAMPLES / "ip/async_fifo.sv"))
     assert observed == set(catalog)
+    assert linted == components and len(linted) >= 25
     rtl = EXAMPLES / "rtl" / "rv_slice.v"
     rm = EXAMPLES / "rm" / "rv_slice.sv"
     # The ordinary single-file and filelist routes must agree.
@@ -133,6 +152,14 @@ def contract(tmp, verilator=None):
     for args in (("--map", "m_ready=s_ready"), ("--map", "clk=clk", "--map", "clk=clk"),
                  ("--map", "m_ready=s_valid"), ("--pattern", "bogus"), ("--count", "0")):
         cli("generate", rtl, rm, out, "--profile", "ready_valid", *args, reject=True)
+    for args in (("--steps", '[{"op":"send","value":256}]'),
+                 ("--steps", '[{"op":"send","index":1}]'), ("--plan-only",),
+                 ("--steps", '[{"op":"write"}]'), ("--steps", '[{"op":"stall","cycles":0}]'),
+                 ("--interfaces", '[{"type":"ready_valid"},{"type":"ready_valid"}]'),
+                 ("--interfaces", '[{"type":"async_fifo"}]'),
+                 ("--check", "m_valid=s_valid"), ("--checker-sha256", "obsolete")):
+        cli("generate", rtl, rm, out, *args, reject=True)
+        assert not out.exists()
     for args in (("--outstanding", "5"), ("--burst_kind", "2", "--burst", "3"),
                  ("--burst_kind", "0", "--burst", "17"), ("--base", "0x1001")):
         cli("generate", FIXTURES / "axi_reorder.v", FIXTURES / "axi_reorder.sv", out, "--profile", "axi4",
@@ -140,7 +167,7 @@ def contract(tmp, verilator=None):
     cli("generate", rtl, rm, tmp / rtl.stem, reject=True)
     cli("run", rtl, rm, out, reject=True)
     assert not out.exists()
-    print(f"{len(observed)} signatures, overrides and negative gates PASS")
+    print(f"{len(observed)} signatures, {len(linted)} components, overrides and negative gates PASS")
 
 
 def actual(tmp, verilator, coverage_tool):

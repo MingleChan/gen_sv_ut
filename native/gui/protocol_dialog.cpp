@@ -1,5 +1,6 @@
 #include "gui/protocol_dialog.hpp"
 #include "gui/protocol_runs.hpp"
+#include "gui/protocol_plan.hpp"
 #include <QtWidgets>
 #include <functional>
 
@@ -24,6 +25,7 @@ struct Wizard : QObject {
     QJsonObject timing;
     QString liveRtl,liveRm;
     QStringList liveDependencies;
+    QJsonObject watchedTargets,liveTargets;
     QLabel *summary,*state;
     QPlainTextEdit* log;
     QTableWidget* pins;
@@ -45,6 +47,10 @@ struct Wizard : QObject {
     QMap<QString,QString> engines;
     QString selected,scanned,folder,suggestion;
     QJsonObject detection;
+    QJsonArray components,steps;
+    QStringList componentTypes;
+    bool planOnly=false;
+    QPushButton* editPlan;
     bool& busy;
 
     Wizard(QDialog* dlg,bool& running,const QString& initial,const QString& project):QObject(dlg),busy(running) {
@@ -101,6 +107,22 @@ struct Wizard : QObject {
         profile->addItem("自动识别协议","auto");
         identify=new QPushButton("重新识别");identify->setObjectName("detect");
         line->addWidget(new QLabel("接口类型"));line->addWidget(profile,1);line->addWidget(identify);
+        editPlan=new QPushButton("组合与编排…");
+        editPlan->setObjectName("editPlan");
+        line->addWidget(editPlan);
+        connect(editPlan,&QPushButton::clicked,this,[this]{
+            ProtocolPlan edit(body,componentTypes,components,steps,planOnly);
+            if(edit.exec()!=QDialog::Accepted)return;
+            auto previous=components;
+            components=edit.components();
+            steps=edit.transactions();planOnly=edit.only();
+            if(!components.isEmpty()||profile->currentData()=="composition"){
+                const QSignalBlocker block(profile);
+                profile->setCurrentIndex(profile->findData(components.isEmpty()?"auto":"composition"));
+            }
+            if(previous!=components||scanned.isEmpty())detect();
+            else updatePlan();
+        });
         layout->addLayout(line);
         summary=new QLabel("选择 RTL 后自动分析方向、位宽与角色。");
         summary->setTextFormat(Qt::PlainText);summary->setWordWrap(true);
@@ -175,11 +197,24 @@ struct Wizard : QObject {
         pages->setTabEnabled(1,false);
         base->addWidget(pages,1);
         watch=new QFileSystemWatcher(this);
-        connect(watch,&QFileSystemWatcher::fileChanged,this,[this]{
+        auto changed=[this]{
+            if(version->isVisible())return;
             runs->inputsChanged();
             version->setText("磁盘输入已变更 · 旧记录只对应运行时快照。可按当前 RTL 同种子复测。");version->show();
             state->setText("输入已变更，等待复测。");
+        };
+        connect(watch,&QFileSystemWatcher::fileChanged,this,changed);
+        // File watchers follow the old inode on an atomic symlink swap.
+        auto* linkTimer=new QTimer(this);
+        connect(linkTimer,&QTimer::timeout,this,[this,changed]{
+            if(version->isVisible())return;
+            for(auto it=watchedTargets.begin();it!=watchedTargets.end();++it){
+                if(QFileInfo(it.key()).canonicalFilePath()!=it.value().toString()){
+                    changed();return;
+                }
+            }
         });
+        linkTimer->start(200);
         strict=new QCheckBox("要求全部适用覆盖点命中");strict->setChecked(true);strict->setObjectName("strict");
         strict->setToolTip("严格验收检查适用的代码覆盖点、功能点与断言触发，保留原始计数。只读、只写等定向仿真可取消勾选。");
         state=new QLabel;state->setTextFormat(Qt::PlainText);state->setWordWrap(true);state->setObjectName("status");
@@ -207,29 +242,32 @@ struct Wizard : QObject {
             if(type=="auto") type=selected;
             const auto engine=engines.value(type);
             bool joint=type=="apb_rv"||type=="axi_lite_rv";
-            bool stream=joint||engine=="stream"||engine=="sink";
+            bool stream=type=="composition"||joint||engine=="stream"||engine=="sink";
             auto setRow=[form](QWidget* widget,bool active){
                 form->labelForField(widget)->setVisible(active);
                 widget->setVisible(active);
             };
             auto show=[&](QString key,bool active){setRow(values[key],active);};
-            bool bus=engine=="apb" || engine=="axi" || engine=="wishbone" || engine=="ahb";
+            bool bus=type=="composition"||engine=="apb" || engine=="axi" || engine=="wishbone" || engine=="ahb";
             setRow(rvMode,type=="ready_valid"||joint);
             setRow(raw,engine=="apb");
-            setRow(access,bus&&!joint);setRow(baseAddress,bus);setRow(reset,engine!="exhaustive");
-            show("depth",engine=="ram" || engine=="fifo" || engine=="single_ram");
+            setRow(access,bus&&!joint&&type!="composition");setRow(baseAddress,bus);setRow(reset,engine!="exhaustive");
+            show("depth",type=="async_fifo"||type=="composition"||engine=="ram" || engine=="fifo" || engine=="single_ram");
             show("deadline",engine=="request" || engine=="simple_req");
             show("address",engine=="i2c");
             show("outstanding",type=="axi4");setRow(burstType,type=="axi4");
-            show("burst",joint || type=="axi4" || engine=="stream");
+            show("burst",type=="composition" || joint || type=="axi4" || engine=="stream");
             show("stall",(stream && type!="axis_sink") || engine=="timer" || engine=="arbiter" || engine=="axi");
             show("gap",engine!="pwm" && engine!="ram" && engine!="exhaustive" &&
                 engine!="fifo" && engine!="timer" && engine!="arbiter" && engine!="sink");
-            show("timeout",stream || engine=="axi" || engine=="apb" || engine=="ahb" || engine=="wishbone" ||
+            show("timeout",type=="async_fifo"||stream || engine=="axi" || engine=="apb" || engine=="ahb" || engine=="wishbone" ||
                 engine=="start" || engine=="divider" || engine=="request" || engine=="simple_req" ||
                 engine=="spi" || engine=="uart");
         };
-        connect(profile,&QComboBox::currentIndexChanged,this,[this,refresh]{refresh();if(!rtl->text().isEmpty()) detect();});
+        connect(profile,&QComboBox::currentIndexChanged,this,[this,refresh]{
+            if(profile->currentData()!="composition")components={};
+            refresh();if(!rtl->text().isEmpty())detect();
+        });
         connect(identify,&QPushButton::clicked,this,[this]{detect();});
         connect(rtl,&QLineEdit::returnPressed,this,[this]{if(scanned!=rtl->text() && !rtl->text().isEmpty())detect();});
         for(auto* input:{top,params}){
@@ -269,19 +307,32 @@ struct Wizard : QObject {
                 auto j=value.toObject();
                 auto id=j["id"].toString();engines[id]=j["engine"].toString();
                 profile->addItem(j["label"].toString(),id);
+                if(j["composable"].toBool())componentTypes<<id;
             }
+            profile->addItem("多接口组合","composition");
             state->setText(QString("已加载 %1 个接口模板。运行前请确认输入文件可信。").arg(engines.size()));
             if(!project.isEmpty())loadProject(project);
             else if(!initial.isEmpty()){rtl->setText(initial);detect();}
         });
     }
     std::function<void()> updateFields;
+    void updatePlan(){
+        editPlan->setText(steps.isEmpty()?"组合与编排…":QString("编排 · %1 步%2").arg(steps.size()).arg(planOnly?" · 仅所选":""));
+        QStringList lines;
+        for(auto step:steps)
+            lines<<QString::fromUtf8(QJsonDocument(step.toObject()).toJson(QJsonDocument::Compact));
+        editPlan->setToolTip(lines.join('\n'));
+    }
+    static QString encoded(const QJsonArray& data){
+        return QString::fromUtf8(QJsonDocument(data).toJson(QJsonDocument::Compact));
+    }
     void restoreWorkingFiles(){
         if(!usingSnapshot)return;
         usingSnapshot=false;
         // A replay is a transient execution, never a workspace rebind.
         rtl->setText(liveRtl);rm->setText(liveRm);scanned.clear();
         if(!watch->files().isEmpty())watch->removePaths(watch->files());
+        watchedTargets=liveTargets;
         liveDependencies<<liveRtl<<liveRm;liveDependencies.removeDuplicates();
         for(auto& path:liveDependencies)if(QFileInfo(path).isFile())watch->addPath(path);
         build->setEnabled(false);run->setEnabled(false);
@@ -309,6 +360,8 @@ struct Wizard : QObject {
         if(!watch->files().empty())watch->removePaths(watch->files());
         QStringList files=detection["inputs"].toObject().keys();
         files<<rtl->text()<<rm->text();
+        watchedTargets=detection["links"].toObject();
+        if(!rm->text().isEmpty())watchedTargets[rm->text()]=QFileInfo(rm->text()).canonicalFilePath();
         files.removeDuplicates();
         for(const auto& path:files)if(QFileInfo(path).isFile())watch->addPath(path);
         version->hide();
@@ -320,6 +373,7 @@ struct Wizard : QObject {
         folder=dir;
         const auto original=env["working_rtl"].toString(env["rtl"].toString());
         liveRtl=original;liveRm=env["working_rm"].toString(env["checker"].toString());
+        liveTargets=env["working_links"].toObject();
         liveDependencies=env["working_inputs"].toObject().keys();
         bool replay=action==ProtocolRuns::Action::Replay;
         auto path=replay?dir+"/"+env["replay"].toString("source/"+QFileInfo(env["rtl"].toString()).fileName()):original;
@@ -348,6 +402,8 @@ struct Wizard : QObject {
         burstType->setCurrentIndex(cfg["burst_kind"].toInt());
         baseAddress->setText("0x"+QString::number(env["base"].toInteger(),16));
         raw->setChecked(env["require_raw"].toBool());strict->setChecked(env["strict"].toBool());
+        components=env["interfaces"].toArray();
+        steps=env["steps"].toArray();planOnly=env["plan_only"].toBool();
         restoreConfig=env;pending=action;
         detect();
     }
@@ -421,6 +477,7 @@ struct Wizard : QObject {
         state->setText("正在识别接口…");
         QStringList args={"protocol","detect",rtl->text(),"--profile",profile->currentData().toString()};
         args<<designOptions();
+        if(profile->currentData()=="composition"&&!components.isEmpty())args<<"--interfaces"<<encoded(components);
         auto saved=restoreConfig;auto action=pending;
         restoreConfig={};pending=ProtocolRuns::Action::View;
         auto binding=saved.value("bindings").toObject();
@@ -428,6 +485,8 @@ struct Wizard : QObject {
         invoke(args,[this,saved,action](const QJsonDocument& doc){
             detection=doc.object();scanned=rtl->text();
             selected=detection["profile"].toString();updateFields();
+            components=detection["interfaces"].toArray();
+            updatePlan();
             const auto roles=detection["roles"].toObject(),links=detection["bindings"].toObject();
             for(auto it=roles.begin();it!=roles.end();++it){
                 auto role=it.key();int i=pins->rowCount();pins->insertRow(i);
@@ -446,6 +505,23 @@ struct Wizard : QObject {
                 auto* cell=new QTableWidgetItem(when=="1'b1"?"非复位每拍":when);
                 cell->setToolTip(when.isEmpty()?"激励或时钟复位输入":"复位释放后  "+when);
                 pins->setItem(i,3,cell);
+                if(detection["extra_outputs"].toArray().contains(role)){
+                    auto* gate=new QComboBox;
+                    gate->setObjectName("gate_"+role);gate->setEditable(true);
+                    gate->addItem("默认条件");
+                    gate->addItem("always");
+                    for(auto v=links.begin();v!=links.end();++v){
+                        if(v.key()==role||v.key()=="clk"||v.key()=="rst_n")continue;
+                        for(auto entry:detection["ports"].toArray()){
+                            auto pin=entry.toObject();
+                            if(pin["name"]==v.value()&&pin["width"].toInt()==1)gate->addItem(v.key());
+                        }
+                    }
+                    auto prior=saved["checks"].toObject().value(role).toString();
+                    if(!prior.isEmpty())gate->setCurrentText(prior);
+                    gate->setToolTip("默认条件为 "+when+"。选择有效信号或输入 m_valid:3:0 限定为低四位。");
+                    pins->setCellWidget(i,3,gate);
+                }
             }
             summary->setText(QString("%1   /   %2     ·     自动匹配 %3 / %4 个端口")
                 .arg(detection["module"].toString(),detection["label"].toString()).arg(links.size()).arg(roles.size()));
@@ -453,7 +529,7 @@ struct Wizard : QObject {
             QStringList names;
             for(auto name:extra)names<<name.toString();
             summary->setText(summary->text()+QString("   ·   %1 个源文件与依赖").arg(detection["inputs"].toObject().size())+
-                (names.isEmpty()?QString():"   ·   附加输出需逐拍 CHECK  "+names.join(", ")));
+                (names.isEmpty()?QString():"   ·   附加输出可选必检条件  "+names.join(", ")));
             const QString next=QFileInfo(scanned).absolutePath()+"/"+QFileInfo(scanned).baseName()+"_ut";
             if(out->text().isEmpty() || out->text()==suggestion)out->setText(next);
             suggestion=next;
@@ -499,6 +575,13 @@ struct Wizard : QObject {
                 const bool backpressure=names.contains("stall")||names.contains("hold")||names.contains("replace");
                 const bool transfers=names.contains("read")||names.contains("write");
                 QStringList why;
+                const auto proposed=runs->proposedSteps();
+                planOnly=false;
+                if(!proposed.isEmpty()&&steps.size()+proposed.size()<=64){
+                    for(auto step:proposed)steps.append(step);
+                    why<<QString("已编排 %1 步定向事务，点击「编排」核对").arg(proposed.size());
+                }
+                updatePlan();
                 if(backpressure)why<<"覆盖反压、保持与同拍替换";
                 if(transfers)why<<"恢复完整的读写方向";
                 if(names.contains("wait"))why<<"检查从设备是否支持等待";
@@ -548,6 +631,10 @@ struct Wizard : QObject {
         QStringList args={"protocol",simulate?"run":"generate",scanned,rm->text(),folder,"--rtl-sha256",detection["rtl_sha256"].toString(),
             "--profile",selected,"--pattern",pattern->currentData().toString()};
         args<<designOptions()<<"--inputs-sha256"<<detection["input_sha256"].toString();
+        if(!components.isEmpty())args<<"--interfaces"<<encoded(components);
+        if(!steps.isEmpty())args<<"--steps"<<encoded(steps);
+        if(planOnly)args<<"--plan-only";
+        args<<"--checker-sha256"<<ProtocolRuns::digest(rm->text());
         if(!rvMode->isHidden())args<<"--rv-mode"<<rvMode->currentData().toString();
         if(!raw->isHidden()&&raw->isChecked())args<<"--require-raw";
         args<<"--reset"<<reset->currentData().toString();
@@ -562,6 +649,10 @@ struct Wizard : QObject {
             auto pin=qobject_cast<QComboBox*>(pins->cellWidget(i,2))->currentData().toString();
             if(pin.isEmpty()||seen.contains(pin)){error(role+" 未绑定或与其他角色重复。");return;}
             seen.insert(pin);args<<"--map"<<role+"="+pin;
+            if(auto* gate=qobject_cast<QComboBox*>(pins->cellWidget(i,3))){
+                auto scope=gate->currentText().trimmed();
+                if(scope!="默认条件")args<<"--check"<<role+"="+scope;
+            }
         }
         if(simulate) {
             auto v=QStandardPaths::findExecutable("verilator"), c=QStandardPaths::findExecutable("verilator_coverage");

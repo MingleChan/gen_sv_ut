@@ -1,6 +1,6 @@
 # 把 22 个独立 Verilog DUT 接入 SVUT
 
-除文末的[扩展工程](#多文件与多协议验收)外，每例只需一份独立的 `.v` 和同名的被动 `svut_rm`。例如 [rv_slice.v](rtl/rv_slice.v) 只接入 [队列 RM](rm/rv_slice.sv)。工具识别 Ready/Valid 寄存级、自动制造反压，生成 `ap_hold` 检查阻塞时输出稳定，`bin_replace` 记录同拍收发。
+除文末的[扩展工程](#多文件与多协议验收)和[多接口场景](#多接口与定向补测)外，每例只需一份独立的 `.v` 和同名的被动 `svut_rm`。例如 [rv_slice.v](rtl/rv_slice.v) 只接入 [队列 RM](rm/rv_slice.sv)。工具识别 Ready/Valid 寄存级、自动制造反压，生成 `ap_hold` 检查阻塞时输出稳定，`bin_replace` 记录同拍收发。
 
 在 Studio 中打开 **工程 → 协议激励快速配置**，选择表中同一行的两个文件，保留自动识别、混合回归和严格覆盖，点 **生成并仿真**。详见[协议配置与接入约定](../../docs/PROTOCOL_QUICKSTART.md)。
 
@@ -53,7 +53,7 @@ python3 examples/own_dut/run.py --svut build/svut --run --only rv_slice req_time
 
 - 每次严格运行仅编译原始 `.v` 与目标目录下的七份生成或复制文件。编译时启用 `--assert`、`--coverage-user` 和 RTL 原生覆盖。必须观察到协议事件，且每个必检输出都要有应检和实际检查记录。严格模式还使用 Icarus 校验四态 RM 及逐字段计数。
 - 生成前端根据选中的接口规则列出 `protocol.json` 中的 `expected`。每条 `ap_*` 并发断言都有同名 `active_*` 触发覆盖，跨拍属性还需观察到要求的后续时钟。检查器、断言、功能覆盖统一观察 Monitor 上的规范角色。组合模块使用验证时钟。
-- 回归脚本根据原始 Verilator 数据独立复核逐项计数，并校验历史用例的断言、功能点数量下限。命名点缺失、重名、适用点零命中、断言失败、没有真实比对或未通过证据核验均失败。默认混合策略实测 22/22 通过，适用断言触发覆盖 61/61，功能点 112/112，行计数器 62/62，分支 144/144，翻转 1,588/1,588，FSM 10/10。
+- 回归脚本根据原始 Verilator 数据独立复核逐项计数，并校验历史用例的断言、功能点数量下限。命名点缺失、重名、适用点零命中、断言失败、没有真实比对或未通过证据核验均失败。默认混合策略实测 22/22 通过，适用断言触发覆盖 62/62，功能点 112/112，行计数器 62/62，分支 144/144，翻转 1,588/1,588，FSM 10/10。
 - RTL 覆盖按原始 `coverage.dat` 中归属于该 DUT 的可执行块、分支、位翻转、FSM 状态与跳转计数，逐点核对命中阈值。行计数器可能对应多行。测试台和检查器的行与翻转不计入 DUT。仅 `apb_zero` 的两个常量输出相关点按[直接驱动证据](../../docs/PROTOCOL_QUICKSTART.md#apb-适用覆盖)单列。该例的原始翻转为 111/114、功能点 2/5、断言触发 4/5，适用值分别为 110/110、2/2 和 4/4。无 FSM 计数器的模块记为不适用。对 `req_timeout` 同时要求原生状态和跳转数据，并用功能点单独覆盖全部 9 条正常协议路径，含等待自环和立即重试。原生跳转包含复位路径，二者分开计数。
 - 每次运行查看 `report.md` 和 `results.json`。单例的 `report.json` 提供命中和快照摘要。编译或仿真中止时查看 `<DUT>.failure.json` 和会话日志。`session/` 保留编译命令、日志、原生数据、清单、回执和快照。可在原运行环境执行 `build/svut code-coverage inspect out/ut22/rv_slice/project out/ut22/rv_slice/session/snapshot.json`。原生证据关联运行时的绝对路径和文件哈希，移动源码后应重新采集。
 - 本次以原生计数器为准。Verilator 的可选 LCOV 导出把信号翻转等写入带符号名的 BRDA，SVUT 的严格数字解析会拒绝该副本，显示 `lcov_status=UNAVAILABLE`。不影响原生采集和核验。
@@ -88,7 +88,7 @@ python3 -B examples/own_dut/gui_acceptance.py --ui build-ui/protocol_workflow_ui
 
 | 检查 | 命中 / 适用 | 命中 / 原始 |
 |---|---:|---:|
-| 断言触发覆盖 | 61 / 61 | 61 / 62 |
+| 断言触发覆盖 | 62 / 62 | 62 / 63 |
 | 功能点 | 112 / 112 | 112 / 115 |
 | 行计数器 | 62 / 62 | 62 / 62 |
 | 分支 | 144 / 144 | 144 / 144 |
@@ -122,7 +122,7 @@ python3 -B examples/own_dut/project_acceptance.py --ui build/protocol_workflow_u
 
 测试中的 APB 分步补测先只读一笔，再只读 256 笔，最后使用混合读写。中间记录保留未通过状态。可在 `studio.json` 核对新增命中和剩余缺口，补测只对同一输入、绑定与检查范围生效。`index_ms.json` 是 30 次读取小型首错窗口及运行记录并校验摘要的实测时间，不包含大波形数据库索引。
 
-### 扩展验收实测
+### 26 个工程的历史基线（226d55b）
 
 原 22 组与新增的 4 组正常输入合计 26/26 严格通过，RM 比对 1,097,654 次，断言触发 197,444 次。原 22 组 GUI 和 CLI 逐例核对生成 HDL、字段计数、原始及适用覆盖。另用 Icarus 复核原 22 个故障。上述重复运行不重复计入分母。
 
@@ -138,3 +138,45 @@ python3 -B examples/own_dut/project_acceptance.py --ui build/protocol_workflow_u
 - 已知故障 22/22、新增负向场景 15/15 均命中预期首错。新增场景含 5 组输出漏检、3 组 X/Z、7 组功能、复位、协议或配置错误。只比首笔、漏掉末笔和只比控制的实际数据检查数分别为 1/258、257/258 和 0/258。
 - APB 补测剩余缺口依次为 80、55、0。取消重放后按当前输入复测成功。移动输入并仅修改 RM 能检出差异，缩减后首错签名保持一致。
 - 本次在 Linux 四核配额、Qt 6.8.2 离屏平台、GCC 14.2、Verilator 5.054、Icarus 12.0 下，仿真编译使用 4 路并行、-O0 及 ccache 4.11.2。连续 10 次保存至复测结果依次为 3.831、3.764、3.892、3.815、3.714、3.661、3.460、3.453、3.562、3.674 秒。该数据只描述本机的单级流水示例。
+
+## 多接口与定向补测
+
+保留上轮的 26 个正常工程和 37 个负例。下表 7 个正常设计把总数扩充到 33，另有 6 组 RM 或图形化编排变体单列。验收脚本仅准备输入、操作实际 Qt 控件或 CLI、核验结果和保存证据。激励、TB、Driver、Monitor、SVA 与覆盖模型均由工具生成。
+
+| RTL 或入口清单 | 被动模型 | 检查目标 |
+|---|---|---|
+| [dual_rv.v](ip/dual_rv.v) | [双队列](ip/dual_rv.sv) | 两路独立 Ready/Valid，后缀分组、独立数据与反压、串线 |
+| [dual_axis.v](ip/dual_axis.v) | [分帧比较](ip/dual_axis.sv) | 两路 AXI4-Stream，前缀分组、KEEP、LAST 及错包 |
+| [rv_flush.v](ip/rv_flush.v) | [在途冲刷](ip/rv_flush.sv) | 同步 flush，检查取消与下一次传输 |
+| [csr_stream.v](ip/csr_stream.v) | [寄存器模型](ip/csr_stream.sv) | APB4 和流接口、只读 ID、W1C、IRQ、错误与等待 |
+| [byte_csr.v](ip/byte_csr.v) | [逐位模型](ip/byte_csr.sv) | 16 位 APB4，每字节独立写入、保留、读回并核对处理后数据 |
+| [control_dual.f](ip/control_dual.f) | [三接口模型](ip/control_dual.sv) | 多文件 APB4 控制一路，另一路独立旁通 |
+| [async_fifo.v](ip/async_fifo.v) | [跨域队列](ip/async_fifo.sv) | 两个独立时钟下的空满、次序、回卷与数据差异 |
+
+用同一目录下的 `svut` 和 `protocol_workflow_ui_test` 执行。完整验收先跑功能矩阵，再串行测两组热复测。`--verify` 从原工作区复查已完成的运行、历史父子记录和产物摘要。
+
+```bash
+cmake -S . -B build -DSVUT_GUI=ON -DBUILD_TESTING=ON
+cmake --build build --target svut protocol_workflow_ui_test -j 4
+python3 -B examples/own_dut/acceptance.py --ui build/protocol_workflow_ui_test --out out/all
+python3 -B examples/own_dut/acceptance.py --verify --out out/all
+```
+
+只看新场景时用 `python3 -B examples/own_dut/ip_acceptance.py --ui build/protocol_workflow_ui_test --out out/ip`。用 `--only compose csr_plan config_fill` 验证接口增删、事务编排、指定交叉点补测。用 `--only switchrtl switchrm switchleaf` 检查切换软链接后按当前输入复测、重放原快照、再次复测当前输入。`--only hot_axi` 在同一窗口内逐次修改清单中的子模块及配套 RM，预热后每轮从保存到结果均须在 10 秒内。
+
+新增 23 个负向场景，含 RTL 错误、无效模型、漏比、X 值和工作区换版。预期结果分别核对首错、拒绝生成、四态日志或所用快照。已有和新增负例合计 60 个。每个场景只计一次，重复重放和性能测试不计入正常设计或负例总数。完整统计写入 `verification.json`，保留原始覆盖和所有排除依据。
+
+### 33 个工程的本机验收
+
+Qt 6.8.2 离屏控件、Linux x86_64 四核配额、GCC 14.2、Verilator 5.054 和 Icarus 12.0。仿真编译使用 `-O0` 和 ccache，严格验收使用 Verilator 原生计数及 Icarus 四态 RM 复核。33 个设计共执行 1,139,755 次 RM 比对，断言触发 218,308 次。仅 `apb_zero` 有 8 个带常量依据的排除点，其中 1 个原始命中。
+
+| 类别 | 命中 / 适用 | 命中 / 原始 |
+|---|---:|---:|
+| 断言触发点 | 134 / 134 | 134 / 135 |
+| 功能点 | 221 / 221 | 221 / 224 |
+| 行计数器 | 111 / 111 | 111 / 111 |
+| 分支 | 266 / 266 | 266 / 266 |
+| 翻转 | 3,490 / 3,490 | 3,491 / 3,494 |
+| FSM | 10 / 10 | 10 / 10 |
+
+调整前多文件热复测第 8 次耗时 10.197 秒。将 Monitor 私有的 32 拍采样历史按拍打包后，33 个设计各项实测计数及 36 组故障窗口的逐拍内容保持一致。重新预热后单独测量两组，每组连续十次。单文件耗时中位数 3.040 秒，最大 3.226 秒。多文件 AXI4-Lite 控制与 Ready/Valid 数据流耗时中位数 4.898 秒，最大 5.432 秒。数据适用于这两个小型工程和本机配置。

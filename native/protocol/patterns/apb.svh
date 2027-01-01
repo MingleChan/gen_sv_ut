@@ -7,7 +7,13 @@
             paddr=$bits(paddr)'(BASE_ADDR+(IS_RANDOM?noise(word_n):word_n)*($bits(pwdata)/8));
             pwdata=$bits(pwdata)'(vector_at(word_n));
 `ifdef SVUT_apb4
-            pstrb=pwrite?((n%4==1)?'1:$bits(pstrb)'(1)):0;
+            // Cycle independently of the low address bits. An even
+            // strobe period can deny a given CSR its upper bytes forever.
+            pstrb='0;
+            if (pwrite) begin
+                if (word_n%5==0) pstrb='1;
+                else pstrb=$bits(pstrb)'(1)<<((word_n%5-1)%$bits(pstrb));
+            end
 `endif
             tick();penable=1;waiting=0;
             do begin

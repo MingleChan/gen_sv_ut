@@ -754,6 +754,10 @@ if(SVUT_GUI)
                 "${PROJECT_SOURCE_DIR}/examples/own_dut/project_acceptance.py" --ui $<TARGET_FILE:protocol_workflow_ui_test>
                 --only versions apb first_only both_x partial --jobs 1)
             set_tests_properties(protocol_replay_ui PROPERTIES TIMEOUT 1200)
+            add_test(NAME protocol_composition_ui COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/examples/own_dut/ip_acceptance.py" --ui $<TARGET_FILE:protocol_workflow_ui_test>
+                --only compose config_fill switchrm apb_swap axis_reset alias --jobs 1)
+            set_tests_properties(protocol_composition_ui PROPERTIES TIMEOUT 1200)
         endif()
         add_executable(protocol_dialog_ui_test native/tests/protocol_dialog_ui.cpp)
         target_link_libraries(protocol_dialog_ui_test PRIVATE svut_desktop)

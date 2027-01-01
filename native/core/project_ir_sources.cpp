@@ -13,10 +13,6 @@ using std::string;
 using V=std::string_view;
 namespace {
 [[noreturn]] void bad(const fs::path& path,V why){throw std::runtime_error(sv::utf8(path)+": "+string(why));}
-fs::path resolve(const fs::path& base,V value){
-    if(value.empty()||value.find('$')!=V::npos||value.find('\0')!=V::npos)bad(base,"unsupported empty or environment-dependent filelist path");
-    return fs::weakly_canonical(fs::absolute(base/sv::path_from_utf8(string(value))));
-}
 void fingerprint(Inputs& x,const fs::path& p){
     if(!fs::is_regular_file(p))bad(p,"expected regular file");
     auto digest=sha256_file(p);auto [it,inserted]=x.fingerprints.emplace(p,digest);
@@ -25,6 +21,17 @@ void fingerprint(Inputs& x,const fs::path& p){
 }
 struct Importer {
     Inputs x;fs::path base;std::set<fs::path> active;std::size_t lines=0;
+    fs::path target(const fs::path& file){
+        const auto original=fs::absolute(file);
+        const auto actual=fs::weakly_canonical(original);
+        if(original!=actual)x.links.emplace(original,actual);
+        return actual;
+    }
+    fs::path resolve(const fs::path& dir,V value){
+        if(value.empty()||value.find('$')!=V::npos||value.find('\0')!=V::npos)
+            bad(dir,"unsupported empty or environment-dependent filelist path");
+        return target(dir/sv::path_from_utf8(string(value)));
+    }
     void source(const fs::path& p,const InputOrigin& origin={}){
         if(origin.line)x.origins.emplace(p,origin);
         fingerprint(x,p);
@@ -72,11 +79,12 @@ struct Importer {
 };
 }
 Inputs discover(const fs::path& root,const ParseOptions& options,const fs::path& invocation_base,bool require_explicit_top){
-    auto input=fs::weakly_canonical(fs::absolute(root));Importer imp;
+    Importer imp;
+    auto input=imp.target(root);
     imp.base=invocation_base.empty()?input.parent_path():fs::weakly_canonical(fs::absolute(invocation_base));
     imp.x.options=options;
     imp.x.options.include_dirs.clear();
-    for(auto& path:options.include_dirs)imp.inc(fs::weakly_canonical(fs::absolute(path)));
+    for(auto& path:options.include_dirs)imp.inc(imp.target(path));
     if(input.extension()==".f")imp.list(input,invocation_base.empty());else imp.source(input);
     if(imp.x.sources.empty())bad(input,"no HDL source");
     if(require_explicit_top&&imp.x.sources.size()>1&&options.top_module.empty())bad(input,"multi-source generation requires an explicit -m TOP");
@@ -84,7 +92,7 @@ Inputs discover(const fs::path& root,const ParseOptions& options,const fs::path&
     // headers beside the RTL source. No directory-wide guessing.
     imp.x.options.strict_includes=true;
     imp.x.options.dependency=[&](const fs::path& file){
-        auto path=fs::weakly_canonical(fs::absolute(file));
+        auto path=imp.target(file);
         fingerprint(imp.x,path);
         if(std::find(imp.x.sources.begin(),imp.x.sources.end(),path)==imp.x.sources.end())
             imp.x.headers.push_back(path);
@@ -95,6 +103,8 @@ Inputs discover(const fs::path& root,const ParseOptions& options,const fs::path&
     imp.x.verify();return std::move(imp.x);
 }
 void Inputs::verify()const{
+    for(const auto& [entry,target]:links)
+        if(fs::weakly_canonical(entry)!=target)bad(entry,"input target changed after preview");
     for(const auto& [path,digest]:fingerprints)if(!fs::is_regular_file(path)||sha256_file(path)!=digest)bad(path,"input changed after preview");
 }
 DutInfo elaborate(const Inputs& inputs,const string& edge,const std::map<string,string>& overrides){

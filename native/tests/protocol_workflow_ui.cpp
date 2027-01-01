@@ -6,6 +6,7 @@
 #include "gui/protocol_runs.hpp"
 #include <QtWidgets>
 #include <iostream>
+#include <cstdio>
 
 namespace {
 void require(bool ok,const QString& reason) {
@@ -35,9 +36,66 @@ void waitForReady(QWidget* dlg) {
 }
 void press(QWidget* dlg,const char* id) {
     auto* btn=get<QPushButton>(dlg,id);
+    if(!btn->isVisible()&&QStringList{"saveRegression","replay","reduceFailure","exportDiagnostic","relocate"}.contains(id))
+        get<QToolButton>(dlg,"moreProtocolActions")->setChecked(true);
     require(btn->isVisible()&&btn->isEnabled(),QString("unavailable %1: %2").arg(id,get<QLabel>(dlg,"status")->text()));
     btn->click();waitForReady(dlg);
 }
+void configurePlan(QWidget* dlg,const QString& mode,const QString& dest){
+    QString error;
+    bool opened=false;
+    QTimer::singleShot(0,dlg,[&]{
+        auto* editor=qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        try{
+            require(editor&&editor->objectName()=="protocolPlan","missing editor");
+            opened=true;
+            auto* groups=get<QTableWidget>(editor,"interfaces");
+            auto* rows=get<QTableWidget>(editor,"steps");
+            if(mode=="compose"){
+                require(groups->rowCount()==2,"auto grouping failed");
+                groups->selectRow(1);
+                get<QPushButton>(editor,"removeinterfaces")->click();
+                get<QPushButton>(editor,"addinterfaces")->click();
+                auto* choice=qobject_cast<QComboBox*>(groups->cellWidget(1,0));
+                choice->setCurrentIndex(choice->findData("ready_valid"));
+                groups->item(1,2)->setText("_b");
+            }
+            auto add=[&](QString op,QString value,QString address={},int channel=0){
+                get<QPushButton>(editor,"addsteps")->click();
+                int row=rows->rowCount()-1;
+                auto* choice=qobject_cast<QComboBox*>(rows->cellWidget(row,0));
+                choice->setCurrentIndex(choice->findData(op));
+                require(choice->currentData()==op,"missing action "+op);
+                rows->item(row,1)->setText(QString::number(channel));
+                rows->item(row,2)->setText(value);
+                rows->item(row,3)->setText("4");
+                rows->item(row,4)->setText(address);
+            };
+            if(mode=="compose"){
+                add("send","0x3c");
+                add("stall","0x5a",{},1);
+                get<QPushButton>(editor,"upsteps")->click();
+            }else if(mode=="csr_plan"){
+                add("write","0xff","3");add("read","","2");
+                add("write","0x81","2");add("read","","2");
+                add("write","0x11","1");add("read","","1");
+                add("program","0x93");add("stall","0x5a");
+                add("cancel","0x27");
+            }else{
+                add("program","0");add("send","0x39");
+                get<QCheckBox>(editor,"planOnly")->setChecked(true);
+            }
+            require(editor->grab().save(dest+"-plan.png"),"plan capture");
+            get<QPushButton>(editor,"applyPlan")->click();
+        }catch(const std::exception& e){
+            error=QString::fromUtf8(e.what());
+            if(editor)editor->reject();
+        }
+    });
+    press(dlg,"editPlan");
+    require(opened&&error.isEmpty(),"plan editor "+error);
+}
+
 QString verify(QWidget* dlg,bool failure) {
     auto* history=get<QComboBox>(dlg,"protocolHistory");
     QString dir=history->currentData().toString();
@@ -105,6 +163,8 @@ int main(int argc,char** argv) try {
             require(get<QComboBox>(dlg,"profile")->currentData()=="auto","manual template");
             get<QLineEdit>(dlg,"rm")->setText(rm);
             get<QLineEdit>(dlg,"dest")->setText(dest);
+            if(mode=="compose"||mode=="csr_plan"||mode=="config_fill")configurePlan(dlg,mode,dest);
+            if(mode=="mask")get<QComboBox>(dlg,"gate_m_flags")->setCurrentText("m_valid:3:0");
             if(mode=="csr_error")get<QLineEdit>(dlg,"baseAddress")->setText("0x2");
             if(mode=="partial"){
                 get<QComboBox>(dlg,"access")->setCurrentIndex(1);
@@ -143,6 +203,15 @@ int main(int argc,char** argv) try {
                     press(dlg,"fillGaps");
                     press(dlg,"run");
                 }
+                if(mode=="config_fill"){
+                    auto* targets=get<QComboBox>(dlg,"gapTarget");
+                    int index=targets->findData("bin_config_96");
+                    require(index>0,"configuration goal missing");
+                    targets->setCurrentIndex(index);
+                    press(dlg,"fillGaps");
+                    require(get<QPushButton>(dlg,"editPlan")->text().contains("4 步"),"no directed recipe");
+                    press(dlg,"run");
+                }
                 if(mode=="fill"){
                     require(get<QLabel>(dlg,"runVerdict")->text().contains("覆盖未满"),"expected strict gap");
                     require(get<QPlainTextEdit>(dlg,"firstError")->toPlainText().contains("bin_stall"),"wrong gap");
@@ -160,6 +229,29 @@ int main(int argc,char** argv) try {
                     require(get<QComboBox>(dlg,"protocolHistory")->count()==2,"lost parent");
                 }
                 verify(dlg,mode=="fault"||mode=="repair"||mode=="csr_error");
+                if(mode=="switchrtl"||mode=="switchrm"||mode=="switchleaf"){
+                    require(argc==6,"missing new target");
+                    auto base=QFileInfo(dest).absolutePath();
+                    auto entry=mode=="switchleaf"?base+"/input/rtl/current.v":mode=="switchrtl"?rtl:rm;
+                    auto next=QString::fromLocal8Bit(argv[5]);
+                    require(QFileInfo(entry).isSymLink()&&QFileInfo(entry).fileName().startsWith("current.")&&
+                            QFileInfo(next).isFile()&&QFileInfo(entry).absolutePath()==QFileInfo(next).absolutePath()&&
+                            QFileInfo(entry).absolutePath().startsWith(base+"/"),"disposable inputs only");
+                    auto swap=entry+".next";
+                    require(QFile::link(next,swap),"link swap preparation");
+                    QElapsedTimer t;t.start();
+                    require(std::rename(QFile::encodeName(swap).constData(),QFile::encodeName(entry).constData())==0,"link swap");
+                    auto* notice=get<QLabel>(dlg,"protocolVersion");
+                    while(!notice->isVisible()&&t.elapsed()<2000){QApplication::processEvents();QThread::msleep(2);}
+                    require(notice->isVisible()&&t.elapsed()<=1000,"stale link was not detected in time");
+                    std::cout<<"LINK_NOTICE "<<t.elapsed()<<std::endl;
+                    press(dlg,"retest");verify(dlg,true);
+                    auto* history=get<QComboBox>(dlg,"protocolHistory");
+                    int original=history->findData(dest);
+                    history->setCurrentIndex(original);history->activated(original);waitForReady(dlg);
+                    press(dlg,"replay");verify(dlg,false);
+                    press(dlg,"retest");verify(dlg,true);
+                }
                 if(mode=="relocate"){
                     auto* pages=get<QTabWidget>(dlg,"protocolPages");
                     auto* project=dynamic_cast<svut::desktop::ProtocolRuns*>(pages->widget(1));
@@ -218,24 +310,32 @@ int main(int argc,char** argv) try {
                     press(dlg,"replay");verify(dlg,false);
                     press(dlg,"retest");verify(dlg,false);
                 }
-                if(mode=="hot"){
-                    const auto design=readBytes(rtl),model=readBytes(rm);
+                if(mode=="hot"||mode=="hot_axi"){
+                    const bool multi=mode=="hot_axi";
+                    const auto leaf=multi?QFileInfo(rtl).absolutePath()+"/rtl/temporary_stage.v":rtl;
+                    const auto design=readBytes(leaf),model=readBytes(rm);
                     QJsonArray timings;
                     for(int i=1;i<=10;i++){
                         // Different combinational logic AND expected values. No re-use of results.
                         auto delta=QByteArray::number(i);
                         auto d=QByteArray(design).replace("m_data <= s_data;", "m_data <= s_data + 8'd"+delta+";");
                         auto c=QByteArray(model).replace("push_back(s_data)", "push_back(s_data + 8'd"+delta+")");
+                        if(multi){
+                            d=QByteArray(design).replace("s_data ^ mask;","s_data ^ mask ^ 8'd"+delta+";");
+                            c=QByteArray(model).replace("s_data ^ mask[7:0]","s_data ^ mask[7:0] ^ 8'd"+delta);
+                        }
                         require(d!=design&&c!=model,"hot input anchors changed");
                         QElapsedTimer t;t.start();
-                        replaceCopy(rtl,d,dest);replaceCopy(rm,c,dest);
+                        replaceCopy(leaf,d,multi?QFileInfo(dest).absolutePath()+"/rtl/guard":dest);
+                        replaceCopy(rm,c,dest);
                         while(!get<QLabel>(dlg,"protocolVersion")->isVisible()&&t.elapsed()<3000){
                             QApplication::processEvents();QThread::msleep(2);
                         }
                         auto notice=t.elapsed();t.restart();
                         press(dlg,"retest");
                         auto ms=t.elapsed();auto child=verify(dlg,false);
-                        require(readBytes(child+"/source/"+QFileInfo(rtl).fileName())==d&&
+                        const auto archived=multi?"/source/tree/rtl/temporary_stage.v":"/source/"+QFileInfo(rtl).fileName();
+                        require(readBytes(child+archived)==d&&
                                 readBytes(child+"/user_rm.sv")==c,"stale hot run");
                         timings.append(QJsonObject{{"trial",i},{"save_ms",notice},{"result_ms",ms},
                                                    {"run",QFileInfo(child).fileName()}});

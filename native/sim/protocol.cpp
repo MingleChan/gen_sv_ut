@@ -105,9 +105,10 @@ struct Options {
     string profile="auto", pattern="mixed", verilator, exporter;
     string access="both", reset="auto";
     std::uint32_t base=0;
-    Dict mapping,params;
-    string top, reviewedInputs;
-    bool four=false;
+    Dict mapping,params,checks;
+    string top, reviewedInputs, reviewedChecker;
+    J interfaces=J::array(), steps=J::array();
+    bool four=false,planOnly=false;
     std::map<string,int> config;
     string rvMode="elastic", reviewedRtl;
     bool execute=false,strict=false,raw=false;
@@ -117,6 +118,7 @@ Options parse(const vector<string>& args, size_t first) {
     for (auto& k:knobs) opt.config[k.name]=k.initial;
     for (size_t i=first;i<args.size();i++) {
         const auto& key=args[i];
+        if(key=="--plan-only"){opt.planOnly=true;continue;}
         if (key=="--execute") {opt.execute=true; continue;}
         if (key=="--require-raw") {opt.raw=true; continue;}
         if (key=="--four-state") {opt.four=true; continue;}
@@ -124,7 +126,10 @@ Options parse(const vector<string>& args, size_t first) {
         require(++i<args.size(),"missing argument for "+key);
         const string& value=args[i];
         if (key=="--profile") opt.profile=value;
+        else if(key=="--interfaces")opt.interfaces=ir::parse(value,"protocol interfaces");
+        else if(key=="--steps")opt.steps=ir::parse(value,"protocol transactions");
         else if (key=="--top") opt.top=value;
+        else if (key=="--checker-sha256") opt.reviewedChecker=value;
         else if (key=="--inputs-sha256") opt.reviewedInputs=value;
         else if (key=="-P"){
             auto pair=split(value,'=');
@@ -143,6 +148,11 @@ Options parse(const vector<string>& args, size_t first) {
         }
         else if (key=="--verilator") opt.verilator=value;
         else if (key=="--coverage-tool") opt.exporter=value;
+        else if(key=="--check"){
+            auto parts=split(value,'=');
+            require(parts.size()==2&&value==parts[0]+"="+parts[1]&&opt.checks.emplace(parts[0],parts[1]).second,
+                    "expected unique --check OUTPUT=GATE[:MSB:LSB]");
+        }
         else if (key=="--map") {
             require(std::count(value.begin(),value.end(),'=')==1,"expected role=port");
             auto parts=split(value,'=');
@@ -160,6 +170,9 @@ Options parse(const vector<string>& args, size_t first) {
     require(opt.rvMode=="elastic"||opt.rvMode=="registered","expected --rv-mode elastic|registered");
     require(opt.access=="both"||opt.access=="read"||opt.access=="write","expected --access both|read|write");
     require(opt.reset=="auto"||opt.reset=="low"||opt.reset=="high","expected --reset auto|low|high");
+    require(opt.interfaces.is_array()&&opt.interfaces.size()<=16,"expected an interface array");
+    require(opt.steps.is_array()&&opt.steps.size()<=64,"expected up to 64 transactions");
+    require(!opt.planOnly||!opt.steps.empty(),"provide steps for plan-only mode");
     return opt;
 }
 
@@ -171,7 +184,7 @@ string lower(string s) {
 // Multiple equally good candidates must be resolved by the engineer.
 int score(const string& role,const string& port) {
     static const std::map<string,vector<string>> aliases={
-        {"clk",{"clock","aclk","pclk","hclk","clk_i","i_clk"}},
+        {"rclk",{"rd_clk","read_clk"}},{"clk",{"clock","wclk","wr_clk","write_clk","aclk","pclk","hclk","clk_i","i_clk"}},
         {"rst_n",{"rstn","aresetn","presetn","hresetn","resetn","reset_n","rst_ni","rst","reset"}},
         {"s_valid",{"in_valid","req_valid","s_axis_tvalid","s_tvalid","tvalid","i_valid"}},
         {"s_ready",{"in_ready","req_ready","s_axis_tready","s_tready","tready","o_ready"}},
@@ -203,11 +216,16 @@ int score(const string& role,const string& port) {
     }
     return s.ends_with("_"+role) ? 1:0;
 }
+struct Interface {
+    Profile profile;
+    string prefix,suffix,tag;
+};
 struct Match {
     Profile profile;
     Dict mapped;
     vector<string> issues;
     int rank=0;
+    vector<Interface> parts;
 };
 int fixedWidth(const string& role) {
     static const std::map<string,int> fixed={
@@ -216,7 +234,7 @@ int fixedWidth(const string& role) {
         {"bresp",2},{"rresp",2},{"hsize",3},{"htrans",2},{"hburst",3},{"hresp",1}
     };
     static const std::set<string> controls={
-        "clk","rst_n","s_valid","s_ready","m_valid","m_ready","s_last","m_last","in_valid","out_ready",
+        "clk","rclk","rst_n","s_valid","s_ready","m_valid","m_ready","s_last","m_last","in_valid","out_ready",
         "in_ready","out_valid","flush","psel","penable","pwrite","pready","pslverr","push","pop","full",
         "empty","ack","start","busy","done","timeout","success","re","we","cyc","stb","err","bit_valid",
         "abort_frame","baud_tick","miso","mosi","cs_n","sclk","tx","scl","sda_i","sda_oe","enable",
@@ -228,7 +246,7 @@ int fixedWidth(const string& role) {
     return controls.contains(role)?1:0;
 }
 Match match(const Profile& p,const J& ports,const Options& opt) {
-    Match m{p,{},{},0};
+    Match m{p,{},{},0,{}};
     std::set<string> used;
     std::map<string,int> bits;
     for (auto& [role,dir]:p.roles) {
@@ -303,6 +321,8 @@ Match match(const Profile& p,const J& ports,const Options& opt) {
     return m;
 }
 
+#include "protocol_interfaces.inc"
+
 string constants(const Options& opt) {
     string s;
     for (auto& [key,n]:opt.config) {
@@ -356,33 +376,47 @@ J applicability(const Match& m,const fs::path& path) {
     return fixed;
 }
 
+#include "protocol_flow.inc"
+
 // Sample settled pins at the falling edge before each checked rising edge.
 // Only print the bounded window on an error, not once per transaction.
-string sampleWindow(const std::map<string,int>& widths) {
-    string decl,record,header="time prior_cycles prior_transfers",fmt="%0t %0d %0d",
+string sampleWindow(const std::map<string,int>& widths,const FlowAudit& flow) {
+    // Keep each pin snapshot in a single packed row. Per-signal arrays
+    // cost thousands of redundant monitor toggles in coverage snapshots.
+    vector<string> pins;
+    int total=0;
+    for(auto& [role,bits]:widths)if(role!="clk"){
+        pins.push_back(role);
+        total+=bits;
+    }
+    string decl="    logic ["+std::to_string(total-1)+":0] sample_row [0:31];\n";
+    string record="        sample_row[head]={"+join(pins)+"};\n";
+    string header="time prior_cycles prior_transfers",fmt="%0t %0d %0d",
            args="sample_time[k], sample_cycles[k], sample_transfers[k]";
-    for(auto& [role,bits]:widths){
-        if(role=="clk")continue;
-        decl+="    logic ["+std::to_string(bits-1)+":0] sample_"+role+" [0:11];\n";
-        record+="        sample_"+role+"[head] = "+role+";\n";
-        header+=" "+role;fmt+=" %h";args+=", sample_"+role+"[k]";
+    int end=total;
+    for(auto& role:pins){
+        const int high=end-1;
+        end-=widths.at(role);
+        header+=" "+role;fmt+=" %h";
+        args+=", sample_row[k]["+std::to_string(high)+":"+std::to_string(end)+"]";
     }
     return decl+
-        "    time sample_time [0:11]; integer sample_cycles [0:11], sample_transfers [0:11];\n"
+        "    time sample_time [0:31]; integer sample_cycles [0:31], sample_transfers [0:31];\n"
         "    integer head=0, samples=0;\n"
         "    always @(negedge clk) begin\n"
         "        sample_time[head]=$time; sample_cycles[head]=cycles; sample_transfers[head]=transfers;\n"+record+
-        "        head=(head+1)%12; if(samples<12) samples++;\n"
+        "        head=(head+1)%32; if(samples<32) samples++;\n"
         "    end\n"
-        "    task automatic show_window;\n"
+        "    task automatic show_window;\n"+flow.show+
         "        $display(\"SVUT_PINS "+header+"\");\n"
         "        for (int j=0;j<samples;j++) begin\n"
-        "            int k; k=(head+12-samples+j)%12;\n"
+        "            int k; k=(head+32-samples+j)%32;\n"
         "            $display(\"SVUT_SAMPLE "+fmt+"\", "+args+");\n"
         "        end\n    endtask\n";
 }
 
 #include "protocol_checks.inc"
+#include "protocol_transactions.inc"
 
 Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options& opt,
                const string& checker, J& manifest) {
@@ -411,7 +445,7 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
         driverPorts.push_back((dir=="input"?"output ":"input ")+type+role);
         if(dir=="input"){
             inputs.push_back(role);
-            clear+="        "+role+" = '0;\n";
+            if(role!="rclk")clear+="        "+role+" = '0;\n";
         }
     }
     // A partial-width checker can otherwise silently truncate a DUT port
@@ -420,7 +454,6 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
     rmOptions.top_module="svut_rm";
     auto rmFile=sv::path_from_utf8(manifest.at("checker").get<string>());
     auto checkerPins=inspect_bindings(parse_file(rmFile,rmOptions));
-    checkOperands(preprocess(rmFile,rmOptions));
     require(sha256_file(rmFile)==sha256(checker),"checker changed during inspection");
     manifest["checker_inputs"]=J::object();
     for(auto& port:checkerPins.at("ports")){
@@ -431,6 +464,7 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
         require(port.at("width")==bits,"checker width mismatch: "+name+" requires "+std::to_string(bits)+" bits");
         manifest["checker_inputs"][name]=bits;
     }
+    checkOperands(preprocess(rmFile,rmOptions),manifest.at("checker_inputs"));
     Files files;
     files["user_rm.sv"]=checker;
     const string portsText=join(observePorts,",\n    ");
@@ -440,12 +474,8 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
     if(combined(id))prefix+="`define SVUT_ready_valid\n`define SVUT_joint\n";
     for(string feature:{"ready_valid","axis","axis_width","axis_sink","fallthrough","apb4","axi4"})
         if(id==feature) prefix+="`define SVUT_"+feature+"\n";
-    files["driver.sv"]=prefix+resources.at("driver.svh")+"\n"+include("stimulus.svh")+
-        "    initial begin\n        finished=0; rst_n=0;\n"+clear+"        repeat(3) tick();\n        rst_n=1;\n"
-        "        exercise();\n        rst_n=0;\n"+clear+
-        "        repeat(3) tick();\n        rst_n=1;\n        tick();\n"
-        "        finished=1;\n    end\nendmodule\n";
-    string stimulus=resources.at("patterns/"+p.engine+".svh");
+    if(id=="apb_rv"&&p.roles.contains("pstrb"))prefix+="`define SVUT_apb4\n";
+    string stimulus=m.parts.empty()?resources.at("patterns/"+p.engine+".svh"):componentStimulus(m);
     if (p.engine=="exhaustive") {
         int total=0;
         for(auto& r:inputs) total+=widths.at(r);
@@ -460,10 +490,22 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
                  "\n"+std::regex_replace(resources.at("patterns/stream.svh"),task,"task automatic stream_data;")+
                  "\n"+resources.at("patterns/"+p.engine+"_csr.svh")+"\n"+resources.at("patterns/joint.svh");
     }
+    auto calls=transactions(m,opt,widths,stimulus);
+    if(calls.empty())calls="        exercise();\n";
+    const auto flow=flowAudit(m);
+    manifest["flows"]=flow.channels;
+    if(!flow.channels.empty())calls+="        tb.mon.check_drain();\n";
+    files["driver.sv"]=prefix+resources.at("driver.svh")+"\n"+include("stimulus.svh")+
+        "    initial begin\n        finished=0; rst_n=0;\n"+clear+"        repeat(3) tick();\n        rst_n=1;\n"
+        +calls+"        rst_n=0;\n"+clear+
+        "        repeat(3) tick();\n        rst_n=1;\n        tick();\n"
+        "        finished=1;\n    end\nendmodule\n";
     files["stimulus.svh"]=stimulus;
     const auto history=resources.find("monitor/"+id+".svh");
     files["monitor.sv"]="module svut_monitor(\n    "+portsText+"\n);\n"
-        "    integer cycles=0, transfers=0;\n"+sampleWindow(widths)+fieldMonitor(m,checker,manifest)+(history==resources.end()?string{}:history->second)+
+        "    integer cycles=0, transfers=0;\n"+flow.counters+sampleWindow(widths,flow)+
+        "    task automatic check_drain;\n"+flow.drain+"    endtask\n"+
+        fieldMonitor(m,checker,manifest,flow.show)+(history==resources.end()?string{}:history->second)+
         "    always @(posedge clk) if (rst_n) begin\n        cycles++;\n"
         "        if ("+p.event+") transfers++;\n    end\n"
         "    svut_rm rm(.*);\nendmodule\n";
@@ -471,22 +513,57 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
     if(combined(id))sva+=resources.at("rules/ready_valid.svh");
     if(resources.contains("rules/"+id+".svh")) sva+=resources.at("rules/"+id+".svh");
     string functional;
-    const string sample="@(posedge clk) disable iff (!rst_n) ";
     J expected=J::array();
     std::set<string> unique;
-    string rules=combined(id)?
-        resources.at(id=="apb_rv"?"rules/apb3.rules":"rules/axi_lite.rules")+"\n"+resources.at("rules/ready_valid.rules"):
+    string rules=!m.parts.empty()?string{}:combined(id)?
+        resources.at(id=="apb_rv"?(p.roles.contains("pstrb")?"rules/apb4.rules":"rules/apb3.rules"):"rules/axi_lite.rules")+"\n"+resources.at("rules/ready_valid.rules"):
         resources.at("rules/"+id+".rules");
     if(combined(id)){
         const string success=id=="apb_rv"?"psel && penable && pready && pwrite && !pslverr":"bvalid && bready && bresp==0";
         sva+="    bit configured;\n"
              "    always @(posedge clk) if (!rst_n) configured<=0; else if ("+success+") configured<=1;\n";
         rules+="\n0 configured_before_data s_valid => configured\nbin configured_transfer configured && s_valid && s_ready\n";
-        if(opt.pattern=="mixed"||opt.pattern=="exception"){
+        const string readback=p.engine=="apb"?
+            "psel && penable && pready && !pwrite && !pslverr && int'(paddr)==BASE_ADDR":
+            "rvalid && rready && rresp==0";
+        const string data=p.engine=="apb"?"prdata":"rdata";
+        sva+="    logic [7:0] observed_config;\n    bit read_back;\n"
+             "    always @(posedge clk) begin\n"
+             "        if (!rst_n || ("+success+")) read_back<=0;\n"
+             "        else if ("+readback+") begin observed_config<="+data+"[7:0]; read_back<=1; end\n"
+             "    end\n";
+        rules+="0 read_before_data s_valid => read_back\n";
+        if(p.roles.contains("pstrb")&&widths.at("pstrb")>1)
+            rules+="bin partial_write psel && penable && pwrite && pready && !pslverr && pstrb!='0 && pstrb!='1\n";
+        for(const string value:{"00","ff","01","96","aa"})
+            rules+="bin config_"+value+" read_back && observed_config==8'h"+value+" && m_valid && m_ready\n";
+        {
             expected.push_back("bin_reset_inflight");
             functional+="    bin_reset_inflight: cover property (@(posedge clk) !rst_n && pending>0);\n";
         }
     }
+    auto resetProperty=[&](const string& tag,const string& valid){
+        const string resetEdge="@(posedge clk) !rst_n && $past(!rst_n)";
+        const auto key=tag+"reset_valid";
+        sva+="    ap_"+key+": assert property ("+resetEdge+" |-> !"+valid+") "
+             "else begin tb.mon.show_window(); $fatal(1,\"ap_"+key+" t=%0t assertion failed\",$time); end\n";
+        functional+="    active_"+key+": cover property ("+resetEdge+");\n";
+        expected.push_back("active_"+key);
+    };
+    if(id.starts_with("axis"))resetProperty("",p.roles.contains("m_valid")?"m_valid":"s_valid");
+    if(p.engine=="axi")resetProperty("","(bvalid || rvalid)");
+    for(auto& part:m.parts){
+        const string helper="rules/"+part.profile.id+".svh";
+        string state=resources.contains(helper)?resources.at(helper):string{};
+        string checks=resources.at("rules/"+part.profile.id+".rules");
+        streamFlush(part.profile,state,checks);
+        sva+=scoped(part,state);
+        rules+=componentRules(part,opt,checks);
+        if(part.profile.id.starts_with("axis"))
+            resetProperty(part.tag,qualify(part,part.profile.roles.contains("m_valid")?"m_valid":"s_valid"));
+        if(part.profile.engine=="axi")resetProperty(part.tag,scoped(part,"(bvalid || rvalid)"));
+    }
+    streamFlush(p,sva,rules);
     for(const auto& [role,claim]:manifest.at("constants").items())
         rules+="\n0 constant_"+role+" psel && penable => "+role+" == 1'b"+claim.at("value").dump()+"\n";
     for(auto& line:split(rules,'\n')){
@@ -494,6 +571,8 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
         auto fields=split(line);
         const auto kind=fields.at(0), key=fields.at(1);
         if((id=="ready_valid"||combined(id)) && key=="push" && opt.rvMode!="registered")continue;
+        const string sample=id=="async_fifo"&&key.starts_with("rd_")?
+            "@(posedge rclk) disable iff (!rst_n) ":"@(posedge clk) disable iff (!rst_n) ";
         const auto expression=line.substr(kind.size()+key.size()+2);
         const string cover=(kind=="bin"?"bin_":"active_")+key;
         require(unique.insert(cover).second,"duplicate cover "+cover);
@@ -575,8 +654,9 @@ J evaluate(const fs::path& root,const J& manifest,const Options& opt) {
         std::regex_search(log,counts,std::regex(R"(RM_PASS checks=([1-9]\d*) transfers=([1-9]\d*) cycles=([1-9]\d*))")),
         "missing or failed RM/monitor result");
     auto fields=readFields(log,manifest);
-    bool checkedFour=opt.four||opt.strict;
-    if(checkedFour)fourState(root,plan,manifest,fields,counts.str());
+    auto flows=readFlows(log,manifest);
+    bool checkedFour=manifest.at("four_state_requested").get<bool>();
+    if(checkedFour)fourState(root,plan,manifest,fields,flows,counts.str());
     verifyInputs(manifest);
     J raw=J::object(),metrics=J::object(),hits=J::object();
     J missingIds=J::array(),missing=J::array(),rawMissing=J::array(),na=J::array();
@@ -652,17 +732,24 @@ J evaluate(const fs::path& root,const J& manifest,const Options& opt) {
         missingIds.push_back("check:"+name);
         rawMissing.push_back("unreached check "+name);
     }
+    J proposals=J::array();
+    for(size_t i=0;i<missing.size();++i){
+        auto steps=directedSteps(manifest,missing.at(i).get<string>());
+        if(!steps.empty())proposals.push_back({{"target",missingIds.at(i)},{"steps",steps}});
+    }
     bool full=missing.empty();
     // All mismatches and assertion failures have already failed the run.
     // A targeted (e.g. read-only) run may legitimately leave bins unvisited.
     const bool passed=full || (!opt.strict && unverified.empty());
+    const bool qualified=opt.strict && full && checkedFour && activations>0;
     return {{"dut",manifest.at("module")},{"profile",manifest.at("profile")},{"passed",passed},{"full",full},{"strict",opt.strict},
         {"comparisons",std::stoul(counts[1])},{"transfers",std::stoul(counts[2])},{"cycles",std::stoul(counts[3])},
         {"coverage",metrics},{"raw_coverage",raw},{"raw_missing",rawMissing},{"not_applicable",na},
         {"raw_full",rawMissing.empty()},{"hits",hits},{"activations",activations},{"missing",missing},
         {"lcov_status",receipt.at("lcov_status")},{"snapshot_sha256",receipt.at("snapshot_sha256")},
+        {"reference_independence","NOT_VERIFIED"},{"strict_pass",qualified},{"qualification",qualified?"STRICT_LIMITED":"DIAGNOSTIC_OR_INCOMPLETE"},
         {"four_state",checkedFour?"PASS":"NOT_RUN"},{"sva_execution","VERILATOR"},
-        {"missing_ids",missingIds},{"fields",fields},{"unverified_outputs",unverified},{"evidence","VERIFIED"},{"formal_signoff",false}};
+        {"flows",flows},{"proposals",proposals},{"missing_ids",missingIds},{"fields",fields},{"unverified_outputs",unverified},{"evidence","VERIFIED"},{"formal_signoff",false}};
 }
 } // namespace
 
@@ -672,7 +759,11 @@ int cli(const vector<string>& args) {
     auto profiles=library();
     if (cmd=="list"){
         J result=J::array();
-        for(auto& profile:profiles)result.push_back(profile.describe());
+        for(auto& profile:profiles){
+            auto row=profile.describe();
+            row["composable"]=composable(profile);
+            result.push_back(row);
+        }
         std::cout<<result.dump(2)<<"\n";return 0;
     }
     const bool detect=cmd=="detect",run=cmd=="run";
@@ -680,7 +771,8 @@ int cli(const vector<string>& args) {
     auto opt=parse(args,detect?3:5);
     require(!run||(opt.execute&&!opt.verilator.empty()&&!opt.exporter.empty()),
             "run requires --execute --verilator ABS --coverage-tool ABS");
-    const auto path=fs::canonical(sv::path_from_utf8(args[2]));
+    const auto entry=fs::absolute(sv::path_from_utf8(args[2]));
+    const auto path=fs::canonical(entry);
     const auto fingerprint=sha256_file(path);
     require(opt.reviewedRtl.empty()||opt.reviewedRtl==fingerprint,"RTL changed since detection; review bindings again");
     auto inputs=designInputs(path,opt.top);
@@ -691,18 +783,14 @@ int cli(const vector<string>& args) {
     auto inventory=inspect_bindings(dut);
     auto& ports=inventory.at("ports");
     vector<Match> matches;
+    if(!opt.interfaces.empty()||opt.profile=="composition"){
+        require(opt.profile=="auto"||opt.profile=="composition","select auto or composition for interfaces");
+        if(opt.interfaces.empty())opt.interfaces=inferInterfaces(profiles,ports);
+        matches.push_back(compose(opt.interfaces,profiles,ports,opt));
+        opt.profile="composition";
+    }
     for(auto& p:profiles) if(opt.profile=="auto"||p.id==opt.profile) {
-        // Sidebands which are legal at zero are initialized by the driver.
-        vector<string> optional;
-        if(p.id=="apb4") optional={"pprot"};
-        if(p.id=="axi_lite"||p.id=="axi4"||p.id=="axi_lite_rv") optional={"awprot","arprot"};
-        if(p.id=="axi4") for(string base:{"aw","ar"})
-            for(string suffix:{"cache","lock","qos","region"}) optional.push_back(base+suffix);
-        for(auto& role:optional) {
-            if(opt.mapping.contains(role)||std::any_of(ports.begin(),ports.end(),[&](const J& pin){
-                return pin.at("direction")=="input" && score(role,pin.at("name").get<string>())>0;
-            })) p.roles[role]="input";
-        }
+        optionalRoles(p,ports,opt);
         matches.push_back(match(p,ports,opt));
     }
     require(!matches.empty(),"unknown profile "+opt.profile);
@@ -710,6 +798,13 @@ int cli(const vector<string>& args) {
     std::stable_sort(matches.begin(),matches.end(),[&](auto& a,auto& b){return rank(a)>rank(b);});
     auto& chosen=matches.front();
     if(matches.size()>1 && rank(matches[1])==rank(chosen))chosen.issues.push_back("ambiguous profiles; select one explicitly");
+    if(opt.profile=="auto"&&!chosen.issues.empty()){
+        const auto groups=inferInterfaces(profiles,ports);
+        if(!groups.empty()){
+            auto composed=compose(groups,profiles,ports,opt);
+            if(composed.issues.size()<chosen.issues.size())chosen=std::move(composed);
+        }
+    }
     J extra=J::array();
     for(auto& pin:ports)if(pin.at("direction")=="output"){
         auto name=pin.at("name").get<string>();
@@ -728,24 +823,60 @@ int cli(const vector<string>& args) {
         auto name=lower(chosen.mapped.at("rst_n"));
         polarity=name.ends_with("_n") || name.ends_with("resetn") || name.ends_with("rstn") || name.ends_with("_ni")?"low":"high";
     }
-    if((opt.base || opt.access!="both") && !std::set<string>{"axi","apb","ahb","wishbone"}.contains(chosen.profile.engine))
+    if((opt.base || opt.access!="both") && !std::set<string>{"axi","apb","ahb","wishbone","composition"}.contains(chosen.profile.engine))
         chosen.issues.push_back("base and access require a memory-mapped bus");
     J manifest={{"schema","svut.protocol.v1"},{"module",dut.module_name},{"rtl",sv::utf8(path)},{"rtl_sha256",fingerprint},
         {"profile",chosen.profile.id},{"label",chosen.profile.label},{"bindings",chosen.mapped},{"ports",ports},
         {"roles",chosen.profile.roles},{"access",opt.access},{"base",opt.base},{"reset",polarity},{"issues",chosen.issues},{"config",opt.config},{"pattern",opt.pattern}};
     manifest.update(graph);
+    if(chosen.profile.id=="async_fifo")manifest["clock_period_ns"]={{"clk",10},{"rclk",16}};
+    manifest["interfaces"]=describeInterfaces(chosen.parts);
+    manifest["steps"]=opt.steps;
+    manifest["plan_only"]=opt.planOnly;
+    manifest["working_rtl"]=sv::utf8(entry);
+    manifest["links"][sv::utf8(entry)]=sv::utf8(path);
     manifest["extra_outputs"]=extra;
     manifest["obligations"]=obligations(chosen);
-    require(opt.rvMode=="elastic" || combined(chosen.profile.id) || chosen.profile.id=="ready_valid","--rv-mode registered requires ready_valid");
+    manifest["checks"]=opt.checks;
+    manifest["slices"]=J::object();
+    for(auto& [pin,scope]:opt.checks){
+        require(std::find(extra.begin(),extra.end(),J(pin))!=extra.end(),"only additional outputs accept --check: "+pin);
+        auto fields=split(scope,':');
+        require((fields.size()==1||fields.size()==3)&&join(fields,":")==scope,"expected GATE[:MSB:LSB]");
+        auto bits=[&](const string& name){
+            require(chosen.mapped.contains(name),"unknown role "+name);
+            for(auto& port:ports)if(port.at("name")==chosen.mapped.at(name))return port.at("width").get<int>();
+            return 0;
+        };
+        const auto& gate=fields[0];
+        require(gate=="always"||(gate!="clk"&&gate!="rst_n"&&gate!=pin&&bits(gate)==1),
+                "select a one-bit validity signal for "+pin);
+        manifest["obligations"][pin]=gate=="always"?"1'b1":gate;
+        if(fields.size()==3){
+            const int width=bits(pin);
+            J bounds={{"msb",fields[1]},{"lsb",fields[2]}};
+            const auto hi=number(bounds,"msb",width-1);
+            const auto lo=number(bounds,"lsb",hi);
+            manifest["slices"][pin]=pin+"["+std::to_string(hi)+":"+std::to_string(lo)+"]";
+        }
+    }
+    require(opt.rvMode=="elastic" || combined(chosen.profile.id) || chosen.profile.id=="ready_valid" ||
+        std::any_of(chosen.parts.begin(),chosen.parts.end(),[](auto& part){return part.profile.id=="ready_valid";}),
+        "--rv-mode registered requires ready_valid");
     manifest["rv_mode"]=opt.rvMode;
     manifest["constants"]=applicability(chosen,dut.dut_file);
     manifest["require_raw"]=opt.raw;
     manifest["strict"]=opt.strict;
-    manifest["four_state_requested"]=opt.strict||opt.four;
+    manifest["four_state_requested"]=opt.strict||opt.four||chosen.profile.id=="ready_valid"||
+        combined(chosen.profile.id)||!chosen.parts.empty()||chosen.profile.id.starts_with("axis");
     if (detect) {std::cout<<manifest.dump(2)<<"\n";return 0;}
     require(chosen.issues.empty(),join(chosen.issues));
-    auto rm=fs::canonical(sv::path_from_utf8(args[3]));
+    const auto model=fs::absolute(sv::path_from_utf8(args[3]));
+    const auto rm=fs::canonical(model);
+    manifest["working_rm"]=sv::utf8(model);
+    manifest["links"][sv::utf8(model)]=sv::utf8(rm);
     const auto checker=read(rm);
+    require(opt.reviewedChecker.empty()||sha256(checker)==opt.reviewedChecker,"checker changed after selection");
     manifest["checker"]=sv::utf8(rm);
     require(std::regex_search(checker,std::regex(R"(\bmodule\s+svut_rm\b)")),"expected a passive module svut_rm");
     auto files=generate(chosen,dut,ports,opt,checker,manifest);
@@ -757,6 +888,7 @@ int cli(const vector<string>& args) {
         manifest["files"][name]=sha256(data);
     }
     archiveInputs(root,inputs,manifest);
+    verifyInputs(manifest);
     write(root/"protocol.json",manifest.dump(2)+"\n");
     if(!run) {std::cout<<manifest.dump(2)<<"\n";return 0;}
     J report;

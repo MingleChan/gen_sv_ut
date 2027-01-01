@@ -30,3 +30,4 @@ divider	Start/Busy/Done · 除法	clk rst_n start numerator denominator	busy don
 saturate	饱和加减	a b sub	y clip	1	exhaustive
 encode	优先编码	req	valid index	1	exhaustive
 shift	桶形移位	data amount mode	y	1	exhaustive
+async_fifo	异步 FIFO · 双时钟	clk rclk rst_n push pop din	full empty dout	push && !full	async_fifo

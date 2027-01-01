@@ -51,7 +51,9 @@ J describeInputs(const ir::Inputs& in,const fs::path& entry,const fs::path& top,
     }
     for(auto& path:in.sources)order.push_back(sv::utf8(path));
     J graph={{"inputs",inputs},{"order",order},{"module",in.options.top_module},{"parameters",params}};
-    return {{"inputs",inputs},{"input_sha256",sha256(graph.dump())},{"archive",archived},
+    J links=J::object();
+    for(const auto& [name,actual]:in.links)links[sv::utf8(name)]=sv::utf8(actual);
+    return {{"links",links},{"inputs",inputs},{"input_sha256",sha256(graph.dump())},{"archive",archived},
             {"include_snapshots",directories},{"defines",in.options.defines},{"replay",replay},{"expanded_list",text},{"parameters",params},
             {"top_source",inputs.at(sv::utf8(top)).at("snapshot")}};
 }
@@ -73,6 +75,8 @@ void archiveInputs(const fs::path& root,const ir::Inputs& in,const J& manifest){
 }
 
 void verifyInputs(const J& manifest){
+    for(const auto& [entry,target]:manifest.at("links").items())
+        require(sv::utf8(fs::canonical(sv::path_from_utf8(entry)))==target.get<string>(),"input target changed: "+entry);
     for(auto& [file,meta]:manifest.at("inputs").items())
         require(sha256_file(sv::path_from_utf8(file))==meta.at("sha256").get<string>(),"input changed: "+file);
     require(sha256_file(sv::path_from_utf8(manifest.at("checker").get<string>()))==
@@ -80,7 +84,7 @@ void verifyInputs(const J& manifest){
 }
 
 void fourState(const fs::path& root,const J& plan,const J& manifest,const J& fields,
-               const string& totals){
+               const J& flows,const string& totals){
     auto session=root/"session",image=session/"four.vvp";
     vector<string> args={"iverilog","-g2012","-DSVUT_RM_ONLY","-s","tb","-o",sv::utf8(image)};
     for(auto& dir:plan.at("native_source_closure").at("includes"))args.push_back("-I"+dir.get<string>());
@@ -95,6 +99,6 @@ void fourState(const fs::path& root,const J& plan,const J& manifest,const J& fie
     run(args,"four-compile.log");
     run({"vvp",sv::utf8(image)},"four-runtime.log");
     auto log=read(session/"four-runtime.log");
-    require(log.find("\n"+totals+"\n")!=string::npos && readFields(log,manifest)==fields,
+    require(log.find("\n"+totals+"\n")!=string::npos && readFields(log,manifest)==fields && readFlows(log,manifest)==flows,
             "four-state RM totals or field obligations disagree");
 }

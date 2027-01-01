@@ -105,6 +105,9 @@ EnvCheckReport collectEnvCheckReport(const QString& svutPath,
         });
     };
 
+    checkTool("verilator","协议仿真器 (Verilator 5.054)","verilator","请安装 Verilator 5.054 并加入 PATH。");
+    checkTool("verilator_coverage","协议覆盖统计","verilator_coverage","请安装与 Verilator 同版本的覆盖统计工具。");
+    checkTool("cxx","协议仿真 C++ 编译器","c++","请安装支持 C++20 的编译器。");
     checkTool(QStringLiteral("iverilog"), QStringLiteral("Icarus 编译器 (iverilog)"), QStringLiteral("iverilog"),
               QStringLiteral("缺失开源仿真器：请安装 iverilog（如 apt install iverilog）或在运行配置中手动指定路径后点击重新检查。"));
     checkTool(QStringLiteral("vvp"), QStringLiteral("Icarus 仿真运行器 (vvp)"), QStringLiteral("vvp"),

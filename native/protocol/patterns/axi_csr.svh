@@ -1,11 +1,12 @@
-    task automatic program_csr;
+    task automatic program_csr(input logic [1023:0] value);
         bit aw_done, w_done, accepted;
         int age;
         // Exercise full writes, a byte update and readback at the same
         // address. AW and W remain independent even for a single CSR.
         for(int step=0;step<3;step++) begin
             awaddr=$bits(awaddr)'(BASE_ADDR); awvalid=1;
-            wdata=$bits(wdata)'(vector_at(step+1)); wvalid=1;
+            // The masked write must change byte zero and preserve the other lanes.
+            wdata=$bits(wdata)'(step==0 ? ~value : step==1 ? (value ^ 1024'hff) : (value ^ ~1024'hff)); wvalid=1;
             wstrb=step==2?1:'1;
             bready=1; age=0;
             while(awvalid || wvalid) begin

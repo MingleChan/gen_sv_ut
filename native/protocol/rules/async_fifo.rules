@@ -1,0 +1,9 @@
+0 capacity push && !full => writes-reads<DEPTH
+0 rd_available pop && !empty => reads<writes
+1 rd_stable !empty && !pop => !empty && $stable(dout)
+0 rd_known pop && !empty => !$isunknown(dout)
+bin overflow full && push
+bin rd_underflow empty && pop
+bin rd_read pop && !empty
+bin write !full && push
+bin overlap push && pop

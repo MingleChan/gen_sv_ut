@@ -13,6 +13,8 @@ struct Inputs {
     std::filesystem::path top_file;
     // Original source/list token location, where actually observed.
     std::map<std::filesystem::path,InputOrigin> origins;
+    // Keep the import spelling for links, including directory components.
+    std::map<std::filesystem::path,std::filesystem::path> links;
     void verify() const;
 };
 Inputs discover(const std::filesystem::path& root,const ParseOptions& options,

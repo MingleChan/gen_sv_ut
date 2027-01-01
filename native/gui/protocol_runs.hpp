@@ -1,6 +1,7 @@
 #pragma once
 #include <QWidget>
 #include <QJsonObject>
+#include <QJsonArray>
 #include <functional>
 
 class QPushButton;
@@ -27,6 +28,7 @@ public:
     QString next(const QString& dest) const;
     QString summary() const;
     QStringList uncovered() const;
+    QJsonArray proposedSteps() const;
     void inputsChanged();
     bool exportDiagnostic(const QString& path);
     static QString checkDiagnostic(const QString& path);

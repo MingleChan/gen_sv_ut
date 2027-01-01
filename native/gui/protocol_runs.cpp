@@ -83,18 +83,36 @@ ProtocolRuns::ProtocolRuns(QWidget* parent):QWidget(parent) {
     history=new QComboBox;history->setObjectName("protocolHistory");
     history->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     row->addWidget(new QLabel("运行记录"));row->addWidget(history,1);
+    layout->addLayout(row);
+    row=new QHBoxLayout;
     auto button=[&](const char* name,const char* label){
         auto* b=new QPushButton(label);b->setObjectName(name);b->setAutoDefault(false);row->addWidget(b);return b;
     };
     retry=button("retest","同种子复测");
     fill=button("fillGaps","预览补测");
+    auto* more=new QToolButton;
+    more->setText("更多操作");
+    more->setObjectName("moreProtocolActions");
+    more->setCheckable(true);
+    more->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    more->setArrowType(Qt::RightArrow);
+    row->addWidget(more);
+    layout->addLayout(row);
+    auto* advanced=new QWidget;
+    row=new QHBoxLayout(advanced);
+    row->setContentsMargins(0,0,0,0);
+    advanced->hide();
+    connect(more,&QToolButton::toggled,advanced,[advanced,more](bool expanded){
+        advanced->setVisible(expanded);
+        more->setArrowType(expanded?Qt::DownArrow:Qt::RightArrow);
+    });
     save=button("saveRegression","保存为回归");
     replay=button("replay","重放快照");
     reduce=button("reduceFailure","缩减复现");
     share=button("exportDiagnostic","导出诊断");
     moveInputs=button("relocate","重定位");
     moveInputs->setToolTip("显式指定移位后的工作区 RTL 和 RM，并按当前种子复测。历史记录不变。");
-    layout->addLayout(row);
+    layout->addWidget(advanced);
     target=new QComboBox;
     target->setObjectName("gapTarget");
     target->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
@@ -141,7 +159,7 @@ ProtocolRuns::ProtocolRuns(QWidget* parent):QWidget(parent) {
         if(hash.isEmpty()||digest(path)!=hash){source->setPlainText("快照已变更，请重新核验。");return;}
         source->setPlainText(QString::fromUtf8(readFile(path)));
     });
-    wave->setToolTip("选择信号查看相邻采样变化，双击定位运行版顶层端口。");
+    wave->setToolTip("选择信号查看相邻采样变化，双击定位运行版驱动候选或顶层端口。");
     connect(wave,&QTableWidget::cellClicked,this,[this](int row,int column){
         if(!wave->item(row,column)||!wave->horizontalHeaderItem(column))return;
         auto* item=wave->item(row,column);
@@ -154,6 +172,18 @@ ProtocolRuns::ProtocolRuns(QWidget* parent):QWidget(parent) {
         auto role=wave->horizontalHeaderItem(column)->text();
         auto pin=config["bindings"].toObject()[role].toString();
         if(pin.isEmpty())return;
+        const QRegularExpression drive("\\b"+QRegularExpression::escape(pin)+"\\s*(?:<=|=(?!=))");
+        for(int i=0;i<sourceFile->count();++i){
+            const auto path=sourceFile->itemData(i).toString();
+            if(!path.startsWith("source/")||(!path.endsWith(".v")&&!path.endsWith(".sv")))continue;
+            sourceFile->setCurrentIndex(i);
+            source->moveCursor(QTextCursor::Start);
+            if(source->find(drive)){
+                tabs->setCurrentWidget(files);source->centerCursor();
+                QToolTip::showText(source->mapToGlobal(QPoint(8,8)),"同名信号的赋值候选，请核对实例和层次。",source);
+                return;
+            }
+        }
         sourceFile->setCurrentIndex(0);
         source->moveCursor(QTextCursor::Start);
         if(source->find(QRegularExpression("\\b"+QRegularExpression::escape(pin)+"\\b"))){
@@ -241,8 +271,9 @@ bool ProtocolRuns::record(const QString& root,const QString& dir,const QString& 
             // Keep the editable origin separate from the actual replayed files.
             auto old=json(parent+"/studio.json"),input=json(parent+"/protocol.json");
             if(old["kind"]=="快照重放"&&!old.contains("working_rtl"))return false;
-            receipt["working_rtl"]=old.contains("working_rtl")?old["working_rtl"]:input["rtl"];
-            receipt["working_rm"]=old.contains("working_rm")?old["working_rm"]:input["checker"];
+            receipt["working_rtl"]=old.contains("working_rtl")?old["working_rtl"].toString():input.value("working_rtl").toString(input["rtl"].toString());
+            receipt["working_rm"]=old.contains("working_rm")?old["working_rm"].toString():input.value("working_rm").toString(input["checker"].toString());
+            receipt["working_links"]=old.contains("working_links")?old["working_links"]:input["links"];
             receipt["working_inputs"]=old.contains("working_inputs")?old["working_inputs"]:input["inputs"];
         }
         if(kind=="缩减复现"){
@@ -250,7 +281,7 @@ bool ProtocolRuns::record(const QString& root,const QString& dir,const QString& 
             const auto first=signature(parent);
             bool same=!first.isEmpty()&&first==signature(dir)&&fingerprint(parent)==json(parent+"/studio.json")["artifacts"].toObject()
                 &&before["files"].toObject()["user_rm.sv"]==after["files"].toObject()["user_rm.sv"];
-            for(auto key:{"input_sha256","bindings","profile","reset","rv_mode","strict","pattern","access","base"})
+            for(auto key:{"input_sha256","bindings","profile","reset","rv_mode","strict","pattern","access","base","steps","interfaces","plan_only","checks","slices"})
                 same&=before.value(key)==after.value(key);
             auto old=before["config"].toObject(),now=after["config"].toObject();
             same&=now.take("count").toInt()<old.take("count").toInt();
@@ -271,7 +302,7 @@ bool ProtocolRuns::record(const QString& root,const QString& dir,const QString& 
                 report["comparisons"].toInt()>0 && report["transfers"].toInt()>0 &&
                 before["files"].toObject()["user_rm.sv"]==after["files"].toObject()["user_rm.sv"] &&
                 fingerprint(parent)==json(parent+"/studio.json")["artifacts"].toObject();
-            for(auto key:{"input_sha256","parameters","rtl_sha256","bindings","profile","reset","rv_mode","base","constants","require_raw","expected","obligations"})
+            for(auto key:{"input_sha256","parameters","rtl_sha256","bindings","profile","reset","rv_mode","base","constants","require_raw","expected","obligations","interfaces","checks","slices"})
                 comparable&=before.value(key)==after.value(key);
             for(auto key:{"depth","deadline","address"})
                 comparable&=before["config"].toObject()[key]==after["config"].toObject()[key];
@@ -291,11 +322,18 @@ bool ProtocolRuns::record(const QString& root,const QString& dir,const QString& 
                 receipt["added_ids"]=addedIds;
                 receipt["remaining_ids"]=newIds;
                 receipt["remaining"]=newIds.size();
+                receipt["comparison_delta"]=report["comparisons"].toInt()-oldReport["comparisons"].toInt();
+                QJsonObject fieldDelta;
+                auto previous=oldReport["fields"].toObject(),current=report["fields"].toObject();
+                for(auto it=current.begin();it!=current.end();++it)
+                    fieldDelta[it.key()]=it.value().toObject()["checked"].toInt()-
+                                         previous[it.key()].toObject()["checked"].toInt();
+                receipt["checked_delta"]=fieldDelta;
             }
             QJsonArray closed;
             // Publish closure only from a full, independent run. Partial runs
             // remain inspectable but are never summed across versions/seeds.
-            if(comparable && report["full"].toBool() && report["passed"].toBool())closed=targets;
+            if(comparable && report["strict_pass"].toBool())closed=targets;
             receipt["closed"]=closed;
             receipt["closed_ids"]=closed.isEmpty()?QJsonArray{}:oldIds;
         }
@@ -327,6 +365,15 @@ QStringList ProtocolRuns::uncovered() const {
     const int index=target->currentIndex()-1;
     return index>=0&&index<gaps.size()?QStringList{gaps.at(index)}:gaps;
 }
+QJsonArray ProtocolRuns::proposedSteps() const{
+    if(!verified||target->currentIndex()<=0)return {};
+    const auto report=json(current()+"/report.json");
+    for(auto item:report["proposals"].toArray()){
+        auto recipe=item.toObject();
+        if(recipe["target"]==target->currentData().toString())return recipe["steps"].toArray();
+    }
+    return {};
+}
 void ProtocolRuns::request(Action action){
     auto selected=target->currentData();
     display();
@@ -335,6 +382,11 @@ void ProtocolRuns::request(Action action){
 }
 void ProtocolRuns::inputsChanged(){
     if(!verified)return;
+    if(json(current()+"/studio.json").contains("working_rtl")){
+        if(!identity->text().contains("当前输入已变更"))identity->setText(identity->text()+"  ·  当前输入已变更");
+        return;
+    }
+    verdict->setStyleSheet("font-weight:bold;color:#945305");
     if(!verdict->text().startsWith("历史记录"))
         verdict->setText("历史记录 · 当前输入已变更，需复测 ｜ "+verdict->text());
     fill->setEnabled(false);reduce->setEnabled(false);
@@ -345,7 +397,7 @@ void ProtocolRuns::samples(const QString& log) {
         if(line.startsWith("SVUT_PINS ")){
             auto headers=line.mid(10).split(' ',Qt::SkipEmptyParts);
             wave->setColumnCount(headers.size());wave->setHorizontalHeaderLabels(headers);
-        } else if(line.startsWith("SVUT_SAMPLE ") && wave->rowCount()<12){
+        } else if(line.startsWith("SVUT_SAMPLE ") && wave->rowCount()<32){
             auto cells=line.mid(12).split(' ',Qt::SkipEmptyParts);
             if(cells.size()!=wave->columnCount())continue;
             int i=wave->rowCount();wave->insertRow(i);
@@ -396,6 +448,10 @@ void ProtocolRuns::display() {
     const auto checker=env["working_rm"].toString(env["checker"].toString());
     auto deps=(replayed?receipt["working_inputs"]:env["inputs"]).toObject();
     bool stale=digest(checker)!=files["user_rm.sv"].toString();
+    const auto links=(replayed?receipt["working_links"]:env["links"]).toObject();
+    for(auto it=links.begin();it!=links.end();++it)
+        stale|=QFileInfo(it.key()).canonicalFilePath()!=it.value().toString();
+    env["working_links"]=links;
     if(deps.isEmpty())stale|=digest(original)!=env["rtl_sha256"].toString();
     for(auto i=deps.begin();i!=deps.end();++i)
         stale|=digest(i.key())!=i.value().toObject()["sha256"].toString();
@@ -435,6 +491,10 @@ void ProtocolRuns::display() {
                 .arg(receipt["added_hits"].toArray().size()).arg(n).arg(receipt["remaining"].toInt()));
         else identity->setText(identity->text()+QString("   ·   补测 %1 / %2").arg(done).arg(n));
     }
+    if(receipt.contains("comparison_delta")){
+        auto delta=receipt["comparison_delta"].toInt();
+        identity->setText(identity->text()+QString(" · RM 比对变化 %1%2").arg(delta>0?"+":"").arg(delta));
+    }
     if(receipt["kind"]=="缩减复现")
         identity->setText(identity->text()+(receipt["same_failure"].toBool()?"   ·   首错签名一致":"   ·   未复现原首错"));
     auto fields=report["fields"].toObject();
@@ -451,7 +511,7 @@ void ProtocolRuns::display() {
     for(auto i=obligations.begin();i!=obligations.end();++i){
         auto f=fields[i.key()].toObject();
         int r=audit->rowCount();audit->insertRow(r);
-        audit->setItem(r,0,new QTableWidgetItem(i.key()));audit->setItem(r,1,new QTableWidgetItem(i.value().toString()));
+        audit->setItem(r,0,new QTableWidgetItem(env["slices"].toObject().value(i.key()).toString(i.key())));audit->setItem(r,1,new QTableWidgetItem(i.value().toString()));
         int col=2;
         for(auto key:{"required","checked","missed"})
             audit->setItem(r,col++,new QTableWidgetItem(f.contains(key)?QString::number(f[key].toInt()):"未采集"));
@@ -472,8 +532,21 @@ void ProtocolRuns::display() {
                 .arg(wave->item(n,1)->text(),wave->item(n,2)->text());
             wave->selectRow(n);
         }
-        details->setPlainText(first+"\n"+failure["error"].toString()+
-            (wave->rowCount()?"\n\n可查看首错前 12 拍内的采样，双击信号定位运行版端口。时间单位 ps，数据为十六进制，采样点为检查前的下降沿。":""));
+        QRegularExpression step("SVUT_STEP (\\d+) (\\w+) t=(\\d+)");
+        auto steps=step.globalMatch(runtime);
+        QString latest;
+        while(steps.hasNext()){
+            const auto hit=steps.next();
+            latest=QString("\n最近编排动作　接口 %1  ·  %2  ·  %3 ps").arg(hit.captured(1),hit.captured(2),hit.captured(3));
+        }
+        const auto diff=QRegularExpression("(\\w+) expected=([\\da-fA-F]+) got=([\\da-fA-F]+)").match(first);
+        if(diff.hasMatch()){
+            bool a=false,b=false;
+            auto expected=diff.captured(2).toULongLong(&a,16),actual=diff.captured(3).toULongLong(&b,16);
+            if(a&&b)first+=QString("\n%1　差异位掩码  0x%2").arg(diff.captured(1),QString::number(expected^actual,16));
+        }
+        details->setPlainText(first+latest+"\n"+failure["error"].toString()+
+            (wave->rowCount()?"\n\n可查看首错前 32 拍内的采样，双击信号定位运行版端口。时间单位 ps，数据为十六进制，采样点为检查前的下降沿。":""));
     } else if(!report.isEmpty()){
         if(!env.contains("obligations")){
             verdict->setText("旧记录 · 未采集逐字段证据，请复测当前版本。");return;
@@ -482,7 +555,9 @@ void ProtocolRuns::display() {
             auto f=fields[i.key()].toObject();
             if(!f.contains("required")||f["required"]!=f["checked"]||f["missed"].toInt(-1)!=0)return;
         }
-        if(report["strict"].toBool()&&(!hashes.contains("session/four-runtime.log")||
+        if(report.contains("strict_pass")&&report["strict_pass"].toBool()!=
+            (report["passed"].toBool()&&report["strict"].toBool()&&report["full"].toBool()&&report["four_state"]=="PASS"))return;
+        if((report["strict"].toBool()||env["four_state_requested"].toBool())&&(!hashes.contains("session/four-runtime.log")||
             report["four_state"]!="PASS"))return;
         auto r=json(dir+"/session/result.json");
         if(!hashes.contains("session/result.json")||!hashes.contains("session/runtime.log")||
@@ -503,6 +578,16 @@ void ProtocolRuns::display() {
         else if(!report["strict"].toBool())result="定向诊断 · "+result.mid(result.startsWith("PASS")?7:0);
         coverage(report);
         QStringList lines;
+        if(report["reference_independence"]=="NOT_VERIFIED")
+            lines<<"已检查直接自比和简单别名。参考算法独立性未核验。";
+        const auto flows=report["flows"].toObject();
+        for(auto it=flows.begin();it!=flows.end();++it){
+            const auto stats=it.value().toObject();
+            if(stats["accepted"].toInt()!=stats["delivered"].toInt()+stats["cancelled"].toInt())return;
+            lines<<QString("%1 · %2   接受 %3   交付 %4   取消 %5")
+                .arg(it.key(),stats["unit"]=="packet"?"帧":"数据字")
+                .arg(stats["accepted"].toInt()).arg(stats["delivered"].toInt()).arg(stats["cancelled"].toInt());
+        }
         if(!full){
             lines<<"适用缺口 · 点击「预览补测」查看建议，确认后重新仿真。";
             for(auto& point:gaps)lines<<"  "+point;
@@ -532,6 +617,9 @@ void ProtocolRuns::display() {
     bool executed=!report.isEmpty()||!failure.isEmpty();
     if(stale||replayed)fill->setEnabled(false);
     retry->setEnabled(executed);replay->setEnabled(executed);
+    auto* primary=fill->isEnabled()?fill:retry;
+    for(auto* btn:{fill,retry})btn->setStyleSheet(btn==primary&&btn->isEnabled()?
+        "QPushButton{background:#087565;color:white;font-weight:bold;border-radius:5px;padding:6px 12px;}":"");
     const bool matched=receipt["kind"]!="缩减复现"||receipt["same_failure"].toBool();
     moveInputs->setEnabled(executed);
     share->setEnabled(!failure.isEmpty()&&!signature(dir).isEmpty()&&receipt["kind"]!="已取消");
