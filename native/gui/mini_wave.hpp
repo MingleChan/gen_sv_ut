@@ -22,6 +22,9 @@ public:
     void reset();
     void setActive(bool active);
     void setEventSelector(std::function<void(std::uint64_t)> handler);
+    void setWindowHandler(std::function<void(std::optional<std::uint64_t>,std::optional<std::uint64_t>)> handler);
+    std::optional<std::uint64_t> windowFromFs() const;
+    std::optional<std::uint64_t> windowToFs() const;
 private:
     QLabel *status=nullptr,*sourceLabel=nullptr,*deltaLabel=nullptr;
     QPushButton *cancel=nullptr,*zoomIn=nullptr,*zoomOut=nullptr,*panLeft=nullptr,*panRight=nullptr,
@@ -34,11 +37,12 @@ private:
     mini_wave::Context context;
     QString logPath;
     std::uint64_t centerSeq=0,lo=0,hi=0;
-    std::optional<std::uint64_t> a,b;
+    std::optional<std::uint64_t> a,b,curFromFs,curToFs;
     std::shared_ptr<std::atomic_bool> token;
     quint64 generation=0;
     bool active=false;
     std::function<void(std::uint64_t)> selector;
+    std::function<void(std::optional<std::uint64_t>,std::optional<std::uint64_t>)> windowHandler;
     void stop();
     void start();
     void state(const QString& value,const QString& message);

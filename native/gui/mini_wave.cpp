@@ -314,6 +314,9 @@ MiniWavePanel::MiniWavePanel(QWidget* parent):QWidget(parent){
 }
 MiniWavePanel::~MiniWavePanel(){stop();}
 void MiniWavePanel::setEventSelector(std::function<void(std::uint64_t)> handler){selector=std::move(handler);}
+void MiniWavePanel::setWindowHandler(std::function<void(std::optional<std::uint64_t>,std::optional<std::uint64_t>)> handler){windowHandler=std::move(handler);}
+std::optional<std::uint64_t> MiniWavePanel::windowFromFs() const {return curFromFs;}
+std::optional<std::uint64_t> MiniWavePanel::windowToFs() const {return curToFs;}
 void MiniWavePanel::stop(){++generation;if(token)token->store(true,std::memory_order_relaxed);token.reset();}
 void MiniWavePanel::state(const QString& value,const QString& message){
     setProperty("miniWaveState",value);status->setText(message);cancel->setVisible(value=="loading");
@@ -322,8 +325,8 @@ void MiniWavePanel::state(const QString& value,const QString& message){
     signalPicker->setEnabled(good);
 }
 void MiniWavePanel::clearView(){
-    view.reset();a.reset();b.reset();canvas->assign({},0,0,0);canvas->cursors({},{});sourceLabel->clear();deltaLabel->clear();
-    setProperty("miniWaveLevel",QString());setProperty("miniWaveFirstTick",QVariant());setProperty("miniWaveLastTick",QVariant());setProperty("miniWaveExtraTracks",0);
+    view.reset();a.reset();b.reset();curFromFs.reset();curToFs.reset();canvas->assign({},0,0,0);canvas->cursors({},{});sourceLabel->clear();deltaLabel->clear();
+    setProperty("miniWaveLevel",QString());setProperty("miniWaveFirstTick",QVariant());setProperty("miniWaveLastTick",QVariant());setProperty("miniWaveFromFs",QVariant());setProperty("miniWaveToFs",QVariant());setProperty("miniWaveExtraTracks",0);
 }
 void MiniWavePanel::reset(){
     stop();clearView();index.reset();centerSeq=0;context={};logPath.clear();active=false;state("idle",{});
@@ -393,8 +396,12 @@ void MiniWavePanel::refresh(){
     if(!view)return;
     const auto count=signalPicker->currentData().toUInt();canvas->assign(view,lo,hi,count);canvas->cursors(a,b);
     const auto clipped=view->hot(lo,hi,count);int extra=0;for(auto t:clipped.tracks)if(!t->fixed)++extra;
+    curFromFs=clipped.from_fs;curToFs=clipped.to_fs;
     setProperty("miniWaveFirstTick",QVariant::fromValue(qulonglong(lo)));setProperty("miniWaveLastTick",QVariant::fromValue(qulonglong(hi)));
+    setProperty("miniWaveFromFs",curFromFs?QVariant::fromValue(qulonglong(*curFromFs)):QVariant());
+    setProperty("miniWaveToFs",curToFs?QVariant::fromValue(qulonglong(*curToFs)):QVariant());
     setProperty("miniWaveExtraTracks",extra);
+    if(windowHandler)windowHandler(curFromFs,curToFs);
     const auto full=view->last_tick-view->first_tick,span=hi-lo;
     zoomIn->setEnabled(!view->sampleSlots.empty()&&span>1);zoomOut->setEnabled(span<full);
     panLeft->setEnabled(lo>view->first_tick);panRight->setEnabled(hi<view->last_tick);

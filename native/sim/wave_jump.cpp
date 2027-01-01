@@ -205,6 +205,9 @@ string manual_text(const Location& loc){
     if(e.time_fs){
         out+=(loc.actual_time_fs?"实际采样时间: ":"原始记录时间（不能当作实际失败/完成时刻）: ")+std::to_string(*e.time_fs)+" fs = "+decimal_time(*e.time_fs,1000)+" ps = "+decimal_time(*e.time_fs,1000000)+" ns\n";
     }else out+="实际时间: 未采集\n";
+    if(loc.window_from_fs&&loc.window_to_fs&&*loc.window_from_fs<=*loc.window_to_fs){
+        out+="活动时间窗: ["+std::to_string(*loc.window_from_fs)+" .. "+std::to_string(*loc.window_to_fs)+"] fs\n";
+    }
     out+="原波形精度: "+known(loc.precision_fs)+(loc.precision_fs?" fs":"")+"\n";
     if(loc.source)out+="原波形: "+loc.source->wave.path+(loc.wave_verified?"（完整指纹已核对）":"（未核对，请勿误关联）")+"\n";
     if(loc.source&&loc.source->database)out+="原编译数据库: "+loc.source->database->path+"\n";
@@ -218,7 +221,10 @@ string hex(const string& s){static const char* d="0123456789abcdef";string out;o
 string tcl_utf8(const string& s){return "[encoding convertfrom utf-8 [binary format H* "+hex(s)+"]]";}
 string gtkwave_script(const Location& loc,const string& receipt){
     // Only generated literal text/hex, never project Tcl or shell material.
-    string s="set svut_receipt "+tcl_utf8(receipt)+"\nset svut_fs "+std::to_string(*loc.actual_time_fs)+"\nset svut_group [list";
+    const uint64_t fromFs=(loc.window_from_fs&&loc.window_to_fs&&*loc.window_from_fs<=*loc.window_to_fs)?*loc.window_from_fs:*loc.actual_time_fs;
+    const uint64_t toFs=(loc.window_from_fs&&loc.window_to_fs&&*loc.window_from_fs<=*loc.window_to_fs)?*loc.window_to_fs:*loc.actual_time_fs;
+    string s="set svut_receipt "+tcl_utf8(receipt)+"\nset svut_fs "+std::to_string(*loc.actual_time_fs)+
+        "\nset svut_from_fs "+std::to_string(fromFs)+"\nset svut_to_fs "+std::to_string(toFs)+"\nset svut_group [list";
     for(const auto& signal:loc.hierarchy)s+=" "+tcl_utf8(signal);s+="]\n";
     s+=R"TCL(proc svut_write {message} {
   global svut_receipt
@@ -239,7 +245,14 @@ if {[catch {
   if {$at > 9223372036854775807 || $at < [gtkwave::getMinTime] || $at > [gtkwave::getMaxTime]} { error "time outside actual wave range" }
   set loaded [gtkwave::addSignalsFromList $svut_group]
   if {$loaded != [llength $svut_group]} { error "some exact hierarchical signals unavailable" }
-  gtkwave::setFromEntry $at
+  set from_t [expr {$svut_from_fs / $factor}]
+  set to_t [expr {$svut_to_fs / $factor}]
+  if {$from_t < [gtkwave::getMinTime]} { set from_t [gtkwave::getMinTime] }
+  if {$to_t > [gtkwave::getMaxTime]} { set to_t [gtkwave::getMaxTime] }
+  gtkwave::setFromEntry $from_t
+  if {[llength [info commands gtkwave::setToEntry]] == 1 && $to_t > $from_t} {
+    gtkwave::setToEntry $to_t
+  }
   gtkwave::setMarker $at
   if {[gtkwave::getMarker] != $at} { error "marker readback differs from requested actual time" }
   svut_write "EXACT $svut_fs $at $dim $loaded"
@@ -321,6 +334,10 @@ Location inspect(const std::shared_ptr<const events::Index>& idx,uint64_t seq,co
         if(!digest(original)||original!=artifact.sha256)bad("未绑定或不匹配原始日志全 SHA；当前快照不等于原始证据");
         loc.original_verified=true;
         if(timeline::sample_time(*selected))loc.actual_time_fs=selected->time_fs;
+        if(c.window_from_fs&&c.window_to_fs&&*c.window_from_fs<=*c.window_to_fs){
+            loc.window_from_fs=c.window_from_fs;
+            loc.window_to_fs=c.window_to_fs;
+        }
         if(!c.source){loc.reason=c.reason.empty()?"缺少原始全 SHA 波形证据":c.reason;resolve_hints(loc,c,{});}
         else{
             const auto& source=*c.source;
@@ -390,16 +407,24 @@ LaunchPlan plan(const Location& loc,const Profile& p,const string& scriptPath,co
             out.argv={"--dump",source.wave.path,"--script",scriptPath};
             out.script=gtkwave_script(loc,receiptPath);out.mode=Mode::jump;
         }else{
-            std::optional<uint64_t> time;
+            std::optional<uint64_t> time,fromTime,toTime;
             if(p.protocol=="qualified_argv"){
                 if(!p.unit_fs||!unit(*p.unit_fs)||(time=exact_ticks(*loc.actual_time_fs,*p.unit_fs))==std::nullopt)
                     bad("查看器已验证单位无法精确表示原始时间；手工定位");
+                if(loc.window_from_fs&&loc.window_to_fs&&*loc.window_from_fs<=*loc.window_to_fs){
+                    fromTime=exact_ticks(*loc.window_from_fs,*p.unit_fs);
+                    toTime=exact_ticks(*loc.window_to_fs,*p.unit_fs);
+                }else{
+                    fromTime=time;toTime=time;
+                }
             }
             std::set<string> seen;
             for(const auto& token:p.argv){
                 if(token=="@wave@"){out.argv.push_back(source.wave.path);seen.insert(token);}
                 else if(token=="@database@"&&source.database){out.argv.push_back(source.database->path);seen.insert(token);}
                 else if(token=="@time@"&&time){out.argv.push_back(std::to_string(*time));seen.insert(token);}
+                else if(token=="@from_time@"&&fromTime){out.argv.push_back(std::to_string(*fromTime));seen.insert(token);}
+                else if(token=="@to_time@"&&toTime){out.argv.push_back(std::to_string(*toTime));seen.insert(token);}
                 else if(token=="@signals@"&&time){out.argv.push_back(signalPath);seen.insert(token);}
                 else if(token=="@receipt@"&&time){out.argv.push_back(receiptPath);seen.insert(token);}
                 else if(token.find('@')!=token.npos)bad("未知能力参数占位符或缺少原始证据");

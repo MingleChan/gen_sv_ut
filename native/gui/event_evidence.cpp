@@ -1,6 +1,7 @@
 #include "gui/event_evidence.hpp"
 #include "gui/event_timeline.hpp"
 #include "gui/event_values.hpp"
+#include "gui/ev05_source_panel.hpp"
 #include "gui/mini_wave.hpp"
 #include "gui/wave_jump.hpp"
 #include <QFileInfo>
@@ -52,12 +53,20 @@ EventEvidencePanel::EventEvidencePanel(QWidget* parent):QWidget(parent) {
     waveToggle=new QPushButton("微波形");waveToggle->setObjectName("eventMiniWaveToggle");
     waveToggle->setAccessibleName("查看原始波形、实际采样或有界事务轨迹");
     jumpToggle=new QPushButton("跳转波形");jumpToggle->setObjectName("eventWaveJumpToggle");
-    for(auto b:{toggle,first,deep,waveToggle,jumpToggle,valueToggle,cancel}){b->setAutoDefault(false);tools->addWidget(b);}
+    sourceToggle=new QPushButton("对应源码");sourceToggle->setObjectName("eventSourceToggle");
+    sourceToggle->setAccessibleName("只读查看已核对快照版本的对应 RTL 源码候选");
+    for(auto b:{toggle,first,deep,waveToggle,jumpToggle,sourceToggle,valueToggle,cancel}){b->setAutoDefault(false);tools->addWidget(b);}
     tools->addStretch(1);
     layout->addLayout(tools);
     timelinePanel=new EventTimelinePanel(this);layout->addWidget(timelinePanel);
     wavePanel=new MiniWavePanel(this);layout->addWidget(wavePanel);
     wavePanel->setEventSelector([this](std::uint64_t seq){timelinePanel->selectEventSeq(seq);});
+    wavePanel->setWindowHandler([this](std::optional<std::uint64_t> fromFs,std::optional<std::uint64_t> toFs){
+        activeWindowFromFs=fromFs;activeWindowToFs=toFs;
+        jumpContext.window_from_fs=fromFs;jumpContext.window_to_fs=toFs;
+        setProperty("eventWindowFromFs",fromFs?QVariant::fromValue(qulonglong(*fromFs)):QVariant());
+        setProperty("eventWindowToFs",toFs?QVariant::fromValue(qulonglong(*toFs)):QVariant());
+    });
     connect(waveToggle,&QPushButton::clicked,this,[this]{
         if(!data)return;
         if(!waveCenter&&timelinePanel->hasFirst()){
@@ -73,7 +82,35 @@ EventEvidencePanel::EventEvidencePanel(QWidget* parent):QWidget(parent) {
             expanded=true;updateActions();timelinePanel->selectFirst();
         }
         if(!waveCenter)return;
+        jumpContext.window_from_fs=activeWindowFromFs;
+        jumpContext.window_to_fs=activeWindowToFs;
+        jumpPanel->bind(data,*waveCenter,jumpContext,selectedPath);
         jumpOpen=!jumpOpen;updateActions();
+    });
+    sourcePanel=new Ev05SourcePanel(this);layout->addWidget(sourcePanel);
+    sourcePanel->setReturnHandler([this](const svut::ev05::SourceLinkRequest&){
+        // EV05-02: returning from source view preserves original task, selected field & time window!
+        sourceOpen=false;updateActions();
+    });
+    connect(sourceToggle,&QPushButton::clicked,this,[this]{
+        if(!data)return;
+        if(!waveCenter&&timelinePanel->hasFirst()){
+            expanded=true;updateActions();timelinePanel->selectFirst();
+        }
+        if(!waveCenter)return;
+        sourceOpen=!sourceOpen;
+        if(sourceOpen){
+            svut::ev05::SourceLinkRequest req;
+            req.file_path=sourceRtlPath.toStdString();
+            req.expected_sha256=sourceExpectedSha.toStdString();
+            req.signal_field=selectedField.toStdString();
+            req.run_id=selectedRun.toStdString();
+            req.task_id=selectedTask.toStdString();
+            req.window_from_fs=activeWindowFromFs;
+            req.window_to_fs=activeWindowToFs;
+            sourcePanel->inspectSource(req);
+        }
+        updateActions();
     });
     // Inline collapsible panel: preserve the compact timeline and avoid a
     // second window; the selected source record is copied into D03 directly.
@@ -110,7 +147,7 @@ EventEvidencePanel::EventEvidencePanel(QWidget* parent):QWidget(parent) {
     reset();
 }
 EventEvidencePanel::~EventEvidencePanel() {
-    stop();selectionHandler={};stateHandler={};timelinePanel->setSelectionHandler({});wavePanel->setEventSelector({});clearData();
+    stop();selectionHandler={};stateHandler={};timelinePanel->setSelectionHandler({});wavePanel->setEventSelector({});wavePanel->setWindowHandler({});clearData();
 }
 
 void EventEvidencePanel::setSelectionHandler(Selection handler) {
@@ -137,8 +174,13 @@ void EventEvidencePanel::setWaveJumpSource(wave_jump::Context context){
         waveContext.reason="原始 VCD 超过 16 MiB，内嵌视图仅显示事件证据。选择“跳转波形”可用外部查看器，打开前将再核对原文件";
         if(data&&waveCenter)wavePanel->bind(data,*waveCenter,waveContext,selectedPath);
     }
+    if(!context.window_from_fs&&activeWindowFromFs)context.window_from_fs=activeWindowFromFs;
+    if(!context.window_to_fs&&activeWindowToFs)context.window_to_fs=activeWindowToFs;
     jumpContext=std::move(context);
     if(data&&waveCenter)jumpPanel->bind(data,*waveCenter,jumpContext,selectedPath);
+}
+void EventEvidencePanel::setSourceProof(const QString& rtlPath,const QString& expectedSha256){
+    sourceRtlPath=rtlPath;sourceExpectedSha=expectedSha256;
 }
 void EventEvidencePanel::setDecodeContext(const QString& root,const nlohmann::json& proof,const QString& run){
     const auto state=property("eventState").toString();
@@ -148,8 +190,8 @@ void EventEvidencePanel::setDecodeContext(const QString& root,const nlohmann::js
 }
 void EventEvidencePanel::selectEvent(const events::Event* event) {
     if(!event){
-        selectedValue=false;valueOpen=false;valuePanel->reset();
-        waveCenter.reset();waveOpen=false;wavePanel->reset();jumpOpen=false;jumpPanel->reset();updateActions();
+        selectedValue=false;valueOpen=false;valuePanel->reset();selectedField.clear();
+        waveCenter.reset();waveOpen=false;wavePanel->reset();jumpOpen=false;jumpPanel->reset();sourceOpen=false;sourcePanel->reset();updateActions();
         if(selectionHandler)selectionHandler(nullptr);
         return;
     }
@@ -159,6 +201,9 @@ void EventEvidencePanel::selectEvent(const events::Event* event) {
             events::file_identity(selectedPath.toStdString())!=data->source.identity)
             throw std::runtime_error("所选事件日志已变化");
         valuePanel->setEvent(*event);selectedValue=true;
+        selectedField=text(event->field);
+        setProperty("eventSelectedTask",selectedTask);
+        setProperty("eventSelectedField",selectedField);
         if(!waveCenter||*waveCenter!=event->seq){
             waveCenter=event->seq;wavePanel->bind(data,*waveCenter,waveContext,selectedPath);
             jumpPanel->bind(data,*waveCenter,jumpContext,selectedPath);
@@ -169,8 +214,8 @@ void EventEvidencePanel::selectEvent(const events::Event* event) {
         // The selection signal can be emitted within a model currentChanged
         // callback. Clear downstream evidence immediately, then reset the
         // model outside the current selection traversal.
-        valuePanel->reset("选中事件证据已变化");selectedValue=false;valueOpen=false;
-        waveCenter.reset();waveOpen=false;wavePanel->reset();jumpOpen=false;jumpPanel->reset();
+        valuePanel->reset("选中事件证据已变化");selectedValue=false;valueOpen=false;selectedField.clear();
+        waveCenter.reset();waveOpen=false;wavePanel->reset();jumpOpen=false;jumpPanel->reset();sourceOpen=false;sourcePanel->reset();
         if(selectionHandler)selectionHandler(nullptr);
         setState("error",QString("事件证据不可用：")+QString::fromUtf8(e.what()));
         const auto request=generation;
@@ -229,6 +274,9 @@ void EventEvidencePanel::updateActions(){
     jumpToggle->setText(jumpOpen?"收起跳转":"跳转波形");
     const bool showJump=usable&&jumpOpen&&waveCenter.has_value();
     jumpPanel->setVisible(showJump);jumpPanel->setActive(showJump);
+    sourceToggle->setVisible(waveAvailable);sourceToggle->setEnabled(waveAvailable);
+    sourceToggle->setText(sourceOpen?"收起源码":"对应源码");
+    sourcePanel->setVisible(usable&&sourceOpen&&waveCenter.has_value());
 }
 void EventEvidencePanel::setState(const QString& state,const QString& message) {
     setProperty("eventState",state);
@@ -246,8 +294,9 @@ void EventEvidencePanel::setState(const QString& state,const QString& message) {
 void EventEvidencePanel::clearData() {
     // Clear exact selected event while the previous source is still alive.
     timelinePanel->clear();
-    valuePanel->reset();selectedValue=false;valueOpen=false;
-    wavePanel->reset();waveCenter.reset();waveOpen=false;
+    valuePanel->reset();selectedValue=false;valueOpen=false;selectedField.clear();
+    wavePanel->reset();waveCenter.reset();waveOpen=false;activeWindowFromFs.reset();activeWindowToFs.reset();
+    sourcePanel->reset();sourceOpen=false;
     data.reset();
     for (auto* widget:{static_cast<QWidget*>(this),static_cast<QWidget*>(status)}) {
         widget->setProperty("eventRunId",QString());

@@ -35,12 +35,13 @@ struct Context {
     std::optional<Source> source;
     std::vector<mini_wave::SignalHint> hints; // exact path only, or VCD leaf resolved uniquely
     std::string reason,original_event_sha256; // persisted producing log SHA even when no wave was retained
+    std::optional<std::uint64_t> window_from_fs,window_to_fs; // optional active ±32-beat window
 };
 struct Location {
     std::optional<events::Event> event;
     std::optional<Source> source;
     bool original_verified=false,wave_verified=false;
-    std::optional<std::uint64_t> precision_fs,actual_time_fs;
+    std::optional<std::uint64_t> precision_fs,actual_time_fs,window_from_fs,window_to_fs;
     std::vector<std::string> hierarchy,unresolved;
     std::string reason,manual,log_path,log_sha256;
 };

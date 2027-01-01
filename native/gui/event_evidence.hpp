@@ -19,6 +19,7 @@ class EventTimelinePanel;
 class EventValuePanel;
 class MiniWavePanel;
 class WaveJumpPanel;
+class Ev05SourcePanel;
 // The data layer is shared with CLI audit. A separate cancellable worker for
 // the selected task prevents GUI display limits from determining event counts.
 class EventEvidencePanel final : public QWidget {
@@ -39,20 +40,24 @@ public:
     // discovered by this widget. Full original source SHA is required.
     void setWaveSource(mini_wave::Context context);
     void setWaveJumpSource(wave_jump::Context context);
+    void setSourceProof(const QString& rtlPath,const QString& expectedSha256);
     void setDecodeContext(const QString& root,const nlohmann::json& proof,const QString& run);
     void setStateHandler(std::function<void()> handler){stateHandler=std::move(handler);}
 private:
     QLabel* status=nullptr;
-    QPushButton *cancel=nullptr,*toggle=nullptr,*first=nullptr,*deep=nullptr,*valueToggle=nullptr,*waveToggle=nullptr,*jumpToggle=nullptr;
+    QPushButton *cancel=nullptr,*toggle=nullptr,*first=nullptr,*deep=nullptr,*valueToggle=nullptr,*waveToggle=nullptr,*jumpToggle=nullptr,*sourceToggle=nullptr;
     EventTimelinePanel* timelinePanel=nullptr;
     EventValuePanel* valuePanel=nullptr;
     MiniWavePanel* wavePanel=nullptr;
     WaveJumpPanel* jumpPanel=nullptr;
+    Ev05SourcePanel* sourcePanel=nullptr;
     wave_jump::Context jumpContext;
     bool jumpOpen=false;
     mini_wave::Context waveContext;
     std::optional<std::uint64_t> waveCenter;
-    bool waveOpen=false;
+    std::optional<std::uint64_t> activeWindowFromFs,activeWindowToFs;
+    bool waveOpen=false,sourceOpen=false;
+    QString sourceRtlPath,sourceExpectedSha,selectedField;
     QScrollArea* valueScroll=nullptr;
     quint64 generation=0;
     std::shared_ptr<std::atomic_bool> cancelled;

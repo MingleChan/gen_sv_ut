@@ -88,7 +88,7 @@ add_library(svut_sim STATIC
     native/sim/burst_evidence.cpp
     native/sim/ai_transport.cpp native/sim/ai_privacy.cpp
     native/sim/ai_diagnosis.cpp native/sim/coverage_suggestions.cpp native/sim/ai_draft.cpp
-    native/sim/mini_wave.cpp native/sim/mini_wave_vcd.cpp native/sim/wave_jump.cpp
+    native/sim/mini_wave.cpp native/sim/mini_wave_vcd.cpp native/sim/wave_jump.cpp native/sim/source_linkage.cpp
     native/sim/process.cpp native/sim/cache.cpp native/sim/regress.cpp
     native/sim/scenario_run.cpp native/sim/sequence_shrink.cpp native/sim/regression_preserve.cpp native/sim/parameter_sweep.cpp
     native/sim/evidence_bundle.cpp native/sim/evidence_archive.cpp
@@ -686,6 +686,7 @@ if(SVUT_GUI)
         native/gui/ev02_rules_panel.cpp
         native/gui/ev03_regression_panel.cpp
         native/gui/ev04_behaviors_panel.cpp
+        native/gui/ev05_source_panel.cpp
         native/gui/external_audit_dialog.cpp
         native/gui/scenario_coverage_panel.cpp
         native/gui/coverage_gap_panel.cpp
@@ -1017,6 +1018,13 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
             add_test(NAME ev04_behaviors_ui COMMAND ev04_behaviors_ui_test
                 "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
             set_tests_properties(ev04_behaviors_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+        endif()
+        if(UNIX)
+            add_executable(ev05_wave_source_ui_test native/tests/ev05_wave_source_ui.cpp)
+            target_link_libraries(ev05_wave_source_ui_test PRIVATE svut_desktop Qt6::Test)
+            add_test(NAME ev05_wave_source_ui COMMAND ev05_wave_source_ui_test
+                "${CMAKE_CURRENT_BINARY_DIR}/ev05-wave-bench.json")
+            set_tests_properties(ev05_wave_source_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
         endif()
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
             add_executable(ux01_action_contract_test native/tests/ux01_action_contract.cpp)
