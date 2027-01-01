@@ -1,4 +1,4 @@
-# 把 20 个独立 Verilog DUT 接入 SVUT
+# 把 22 个独立 Verilog DUT 接入 SVUT
 
 每例只需一份独立的 `.v` 和同名的被动 `svut_rm`。例如 [rv_slice.v](rtl/rv_slice.v) 只接入 [队列 RM](rm/rv_slice.sv)。工具识别 Ready/Valid 寄存级、自动制造反压，生成 `ap_hold` 检查阻塞时输出稳定，`bin_replace` 记录同拍收发。
 
@@ -11,7 +11,7 @@
 ```bash
 cmake -S . -B build -DSVUT_GUI=OFF -DBUILD_TESTING=OFF
 cmake --build build --target svut -j 4
-python3 examples/own_dut/run.py --svut build/svut --run --jobs 4 --out out/ut20
+python3 examples/own_dut/run.py --svut build/svut --run --jobs 4 --out out/ut22
 ```
 
 `--out` 需为新目录，每轮保留原始日志。只看单例或几例时可用下列命令。
@@ -22,7 +22,7 @@ python3 examples/own_dut/run.py --svut build/svut --run --only rv_slice req_time
 
 脚本对每组文件调用同一条 `svut protocol run` 命令，不指定协议、端口映射或单例激励参数。每次从新目录开始，核对仿真源文件、哈希、编译参数和原始计数。原先的手写测试台不参与编译。`--run` 允许编译并执行所选示例，仅对可信文件使用。
 
-## 20 个输入示例
+## 22 个输入示例
 
 | # | DUT | 参考模型、检查重点 | 被动 RM |
 |---:|---|---|---|
@@ -46,14 +46,16 @@ python3 examples/own_dut/run.py --svut build/svut --run --only rv_slice req_time
 | 18 | [spi_master](rtl/spi_master.v) | SPI 模式 0 全双工，逐边沿重建 MOSI 并核对 MISO 采样 | [检查](rm/spi_master.sv) |
 | 19 | [wb_slave](rtl/wb_slave.v) | Wishbone Classic 子集，字节选择、写一清零、错误应答和中止 | [检查](rm/wb_slave.sv) |
 | 20 | [bypass_pipe](rtl/bypass_pipe.v) | 直通缓冲，零拍旁路、阻塞暂存、同拍替换和 flush 取消 | [检查](rm/bypass_pipe.sv) |
+| 21 | [rv2](rtl/rv2.v) | 同名 Ready/Valid 端口，两级弹性流水，记分板核对顺序、容量与排空 | [检查](rm/rv2.sv) |
+| 22 | [apb_zero](rtl/apb_zero.v) | 四地址 APB3，零等待、无错误响应，镜像核对读写和常量约束 | [检查](rm/apb_zero.sv) |
 
 ## 如何判断通过
 
 - 每次严格运行仅编译原始 `.v` 与目标目录下的七份生成或复制文件。编译时启用 `--assert`、`--coverage-user` 和 RTL 原生覆盖。必须观察到至少一次协议事件和至少一次比对。
 - 生成前端根据选中的接口规则列出 `protocol.json` 中的 `expected`。每条 `ap_*` 并发断言都有同名 `active_*` 触发覆盖，跨拍属性还需观察到要求的后续时钟。检查器、断言、功能覆盖统一观察 Monitor 上的规范角色。组合模块使用验证时钟。
-- 回归脚本根据原始 Verilator 数据独立复核逐项计数，并校验历史用例的断言、功能点数量下限。命名点缺失、重名、零命中、断言失败、没有真实比对或未通过证据核验均失败。默认混合策略实测 20/20 通过，断言触发覆盖 54/54，功能点 106/106，行计数器 58/58，分支 132/132，翻转 1,414/1,414，FSM 10/10。
-- RTL 覆盖按原始 `coverage.dat` 中归属于该 DUT 的可执行块、分支、位翻转、FSM 状态与跳转计数，逐点核对命中阈值。行计数器可能对应多行。测试台和检查器的行与翻转不计入 DUT。没有排除 RTL 点。无 FSM 计数器的模块记为不适用。对 `req_timeout` 同时要求原生状态和跳转数据，并用功能点单独覆盖全部 9 条正常协议路径，含等待自环和立即重试。原生跳转包含复位路径，二者分开计数。
-- 每次运行查看 `report.md` 和 `results.json`。单例的 `report.json` 提供命中和快照摘要。编译或仿真中止时查看 `<DUT>.failure.json` 和会话日志。`session/` 保留编译命令、日志、原生数据、清单、回执和快照。可在原运行环境执行 `build/svut code-coverage inspect out/ut20/rv_slice/project out/ut20/rv_slice/session/snapshot.json`。原生证据关联运行时的绝对路径和文件哈希，移动源码后应重新采集。
+- 回归脚本根据原始 Verilator 数据独立复核逐项计数，并校验历史用例的断言、功能点数量下限。命名点缺失、重名、适用点零命中、断言失败、没有真实比对或未通过证据核验均失败。默认混合策略实测 22/22 通过，适用断言触发覆盖 61/61，功能点 112/112，行计数器 62/62，分支 144/144，翻转 1,588/1,588，FSM 10/10。
+- RTL 覆盖按原始 `coverage.dat` 中归属于该 DUT 的可执行块、分支、位翻转、FSM 状态与跳转计数，逐点核对命中阈值。行计数器可能对应多行。测试台和检查器的行与翻转不计入 DUT。仅 `apb_zero` 的两个常量输出相关点按[直接驱动证据](../../docs/PROTOCOL_QUICKSTART.md#apb-适用覆盖)单列。该例的原始翻转为 111/114、功能点 2/5、断言触发 4/5，适用值分别为 110/110、2/2 和 4/4。无 FSM 计数器的模块记为不适用。对 `req_timeout` 同时要求原生状态和跳转数据，并用功能点单独覆盖全部 9 条正常协议路径，含等待自环和立即重试。原生跳转包含复位路径，二者分开计数。
+- 每次运行查看 `report.md` 和 `results.json`。单例的 `report.json` 提供命中和快照摘要。编译或仿真中止时查看 `<DUT>.failure.json` 和会话日志。`session/` 保留编译命令、日志、原生数据、清单、回执和快照。可在原运行环境执行 `build/svut code-coverage inspect out/ut22/rv_slice/project out/ut22/rv_slice/session/snapshot.json`。原生证据关联运行时的绝对路径和文件哈希，移动源码后应重新采集。
 - 本次以原生计数器为准。Verilator 的可选 LCOV 导出把信号翻转等写入带符号名的 BRDA，SVUT 的严格数字解析会拒绝该副本，显示 `lcov_status=UNAVAILABLE`。不影响原生采集和核验。
 - 100% 限于列出的可测计数器、断言触发和功能点。协议示例只覆盖表中的功能子集。边沿检测验证数字采样行为，不评估亚稳态或 CDC 物理风险。所有结论属于仿真结果，未做形式签核。
 
@@ -62,7 +64,40 @@ python3 examples/own_dut/run.py --svut build/svut --run --only rv_slice req_time
 安装 Icarus Verilog 与 `vvp` 后，在仓库根目录运行下列命令。实测版本为 12.0。
 
 ```bash
-python3 -B examples/own_dut/crosscheck.py --svut build/svut --out out/ut20/crosscheck.json
+python3 -B examples/own_dut/crosscheck.py --svut build/svut --out out/ut22/crosscheck.json
 ```
 
 脚本在临时目录为每个 RTL 副本注入一个可编译的逻辑错误，例如调换字节序、改变超时边界或翻转接收位。正常版需通过，故障版必须因比对不一致退出，编译失败和超时均不算检出。Icarus 交叉检查用 `SVUT_RM_ONLY` 仅运行参考模型。主回归在 Verilator 上同时启用 RM 和 SVA。
+
+
+## 复现完整 GUI 验收
+
+安装 Qt 6 Widgets、Concurrent、Test 及项目构建依赖。下面的测试程序链接生产版 Studio，打开普通导入窗口，点击协议配置，传入 RTL 和被动 RM，保留自动识别、默认激励与严格覆盖。每例再运行一份只修改功能逻辑的 RTL。原版和故障版的七份验证文件必须逐字节相同。
+
+```bash
+cmake -S . -B build-ui -DSVUT_GUI=ON -DBUILD_TESTING=ON
+cmake --build build-ui --target protocol_workflow_ui_test -j 4
+python3 -B examples/own_dut/gui_acceptance.py --ui build-ui/protocol_workflow_ui_test --out out/gui22 --jobs 4
+```
+
+`normal/` 和 `faults/` 保存每组 GUI 截图、生成物和仿真记录，`results.json` 与 `faults.json` 汇总实测。编译失败、超时或没有首错采样均不算检出。`journeys/` 从连续传输产生缺口并补测，再验证保留失败、关闭重开、修复复测和原始故障重放。可加 `--journeys-only` 单独跑这两条路径，或用 `--only rv2 apb_zero` 仅跑指定模块的正常和故障对照。默认使用 Qt 离屏平台。
+
+## 本轮验收记录
+
+从 Studio 普通导入窗口和原生 CLI 各运行 22 个正常模块，两个入口各完成 1,071,114 次 RM 比对、190,028 次断言触发。44 份快照均经 `svut code-coverage inspect` 重新核对。每例的正常版和故障版使用相同的验证 HDL 文件。故障只注入临时 RTL 副本，不修改检查器和验证环境。
+
+| 检查 | 命中 / 适用 | 命中 / 原始 |
+|---|---:|---:|
+| 断言触发覆盖 | 61 / 61 | 61 / 62 |
+| 功能点 | 112 / 112 | 112 / 115 |
+| 行计数器 | 62 / 62 | 62 / 62 |
+| 分支 | 144 / 144 | 144 / 144 |
+| 翻转 | 1,588 / 1,588 | 1,589 / 1,592 |
+| FSM | 10 / 10 | 10 / 10 |
+
+- GUI 正常版 22/22 严格通过。故障版检出 22/22，其中 `priority_enc` 与 `bypass_pipe` 首先触发生成的 SVA，另外 20 例首先报 RM 差异。独立 Icarus RM 对照检出 22/22。
+- `rv_slice` 连续传输 3 笔，严格验收保留 5 个缺口。补测后命中 `branch L13 else`、`s_ready` 下降沿、`active_source_hold`、`active_hold` 和 `bin_stall`。父运行保持未通过。
+- `rv2` 出错时保存回归，重开并用修复后的文件同种子复测通过。按原快照重放可再次看到 `m_data expected=00 got=ff`。若显式要求一拍直传，原两级模块会被 `ap_push` 拦截。
+- `apb_zero` 开启 `--strict --require-raw` 后按预期报告覆盖不足。普通 `apb_reg` 只读时仍报告写响应未覆盖。
+
+使用 Qt 6.8.2 离屏控件、Verilator 5.054 和 Icarus 12.0。本轮没有测量真人上手时间，也未进行商业后端签核。

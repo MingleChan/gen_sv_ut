@@ -10,6 +10,8 @@ from run import CASES, ROOT, require, save
 
 # Each substitution must be unique, compile successfully and cause a mismatch.
 FAULTS = {
+    "rv2": ("m_data<=saved", "m_data<=~saved"),
+    "apb_zero": ("regs[paddr]<=pwdata", "regs[paddr]<=~pwdata"),
     "sat_addsub": ("wide = a + b", "wide = a - b"),
     "mac_pipe": ("a * b", "a + b"),
     "div_timer": ("count==1", "count==2"),

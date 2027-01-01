@@ -19,6 +19,7 @@ class QProcess;
 class QTemporaryFile;
 class QTimer;
 namespace svut::desktop {
+class Ev02RulesPanel;
 // Inline, closed by default by the owner. All calculation/validation/
 // generation uses the adjacent production CLI, not a second model.
 class ValidationToolsPanel final:public QWidget {
@@ -30,6 +31,7 @@ public:
     void setBusyHandler(std::function<void(bool)> busy){busyHandler=std::move(busy);}
     void setReloadHandler(std::function<void()> reload){reloadHandler=std::move(reload);}
     void reset();
+    void refreshRuleBindings();
 private:
     using J=nlohmann::json;
     enum class Action {Evaluate,Compare,EmitSv,FixedGolden,Binding,Validate,CompareCapture,OfflineRun,EventRun,
@@ -60,6 +62,7 @@ private:
     std::function<bool()> readyHandler;
     std::function<void(bool)> busyHandler;
     std::function<void()> reloadHandler;
+    Ev02RulesPanel* ev02=nullptr;
     QTabWidget* tabs=nullptr;
     QLineEdit *decl=nullptr,*inputs=nullptr,*expectValue=nullptr,*actualValue=nullptr,*fixedBundle=nullptr,*mapping=nullptr,*fixedExportDestination=nullptr;
     QPushButton *evaluate=nullptr,*compare=nullptr,*emitSv=nullptr,*golden=nullptr,*fixedExport=nullptr;

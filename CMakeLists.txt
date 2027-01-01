@@ -14,6 +14,7 @@ include(cmake/protocol.cmake)
 add_library(svut_core STATIC
     native/core/filelist.cpp
     native/core/project_ir.cpp
+    native/sim/table_check.cpp  # pure table validation shared with atomic project evolution
     native/core/project_ir_editor.cpp
     native/core/project_ir_patch.cpp
     native/core/project_ir_sources.cpp
@@ -104,7 +105,7 @@ add_library(svut_sim STATIC
     native/sim/script_process.cpp
     native/sim/script_golden.cpp
     native/sim/fixed_point_cli.cpp
-    native/sim/event_values.cpp native/sim/backend.cpp native/sim/table_check.cpp native/sim/blueprint.cpp native/sim/blueprint_profiles.cpp
+    native/sim/event_values.cpp native/sim/backend.cpp native/sim/blueprint.cpp native/sim/blueprint_profiles.cpp
     native/sim/bitfield.cpp
     native/sim/report.cpp native/sim/manifest.cpp native/sim/triage.cpp)
 set_source_files_properties(native/sim/protocol.cpp PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}")
@@ -676,6 +677,7 @@ if(SVUT_GUI)
         native/gui/hot_reverify.cpp
         native/gui/blueprint_panel.cpp
         native/gui/protocol_dialog.cpp
+        native/gui/protocol_runs.cpp
         native/gui/quick_archive.cpp
         native/gui/table_receipt.cpp
         native/gui/result_summary.cpp
@@ -736,6 +738,13 @@ if(SVUT_GUI)
     install(TARGETS svut_studio RUNTIME DESTINATION bin)
     if(BUILD_TESTING)
         find_package(Qt6 REQUIRED COMPONENTS Test)
+        add_executable(protocol_workflow_ui_test native/tests/protocol_workflow_ui.cpp)
+        target_link_libraries(protocol_workflow_ui_test PRIVATE svut_desktop)
+        add_dependencies(protocol_workflow_ui_test svut)
+        add_test(NAME protocol_import_ui COMMAND protocol_workflow_ui_test
+            "${PROJECT_SOURCE_DIR}/examples/own_dut/rtl/rv2.v"
+            "${PROJECT_SOURCE_DIR}/examples/own_dut/rm/rv2.sv" --temporary generate)
+        set_tests_properties(protocol_import_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
         add_executable(protocol_dialog_ui_test native/tests/protocol_dialog_ui.cpp)
         target_link_libraries(protocol_dialog_ui_test PRIVATE svut_desktop)
         add_dependencies(protocol_dialog_ui_test svut)

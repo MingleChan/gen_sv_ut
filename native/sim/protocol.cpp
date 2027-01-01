@@ -87,7 +87,8 @@ struct Options {
     std::uint32_t base=0;
     Dict mapping;
     std::map<string,int> config;
-    bool execute=false,strict=false;
+    string rvMode="elastic", reviewedRtl;
+    bool execute=false,strict=false,raw=false;
 };
 Options parse(const vector<string>& args, size_t first) {
     Options opt;
@@ -95,10 +96,13 @@ Options parse(const vector<string>& args, size_t first) {
     for (size_t i=first;i<args.size();i++) {
         const auto& key=args[i];
         if (key=="--execute") {opt.execute=true; continue;}
+        if (key=="--require-raw") {opt.raw=true; continue;}
         if (key=="--strict") {opt.strict=true; continue;}
         require(++i<args.size(),"missing argument for "+key);
         const string& value=args[i];
         if (key=="--profile") opt.profile=value;
+        else if (key=="--rv-mode") opt.rvMode=value;
+        else if (key=="--rtl-sha256") opt.reviewedRtl=value;
         else if (key=="--pattern") opt.pattern=value;
         else if (key=="--access") opt.access=value;
         else if (key=="--reset") opt.reset=value;
@@ -124,6 +128,7 @@ Options parse(const vector<string>& args, size_t first) {
         }
     }
     require(std::set<string>{"mixed","continuous","random","boundary","exception"}.contains(opt.pattern),"unknown pattern");
+    require(opt.rvMode=="elastic"||opt.rvMode=="registered","expected --rv-mode elastic|registered");
     require(opt.access=="both"||opt.access=="read"||opt.access=="write","expected --access both|read|write");
     require(opt.reset=="auto"||opt.reset=="low"||opt.reset=="high","expected --reset auto|low|high");
     return opt;
@@ -285,6 +290,65 @@ string constants(const Options& opt) {
 }
 string include(const string& file) {return "`include \""+file+"\"\n";}
 
+// Only unconditional, scalar constant drivers in a simple module prefix are
+// eligible. A missing observation never changes the scope. Recheck the
+// declared constants at run time as independent, non-vacuous properties.
+J applicability(const Match& m,const fs::path& path) {
+    J fixed=J::object();
+    if(m.profile.engine!="apb"||!m.issues.empty())return fixed;
+    // Macros/includes and generate constructs require elaboration, so leave
+    // those points in scope rather than inferring a capability.
+    if(read(path).find('`')!=string::npos)return fixed;
+    const auto source=preprocess(path);
+    if(source.find('"')!=string::npos || source.find('\\')!=string::npos)return fixed;
+    const auto text=sv::normalized(source);
+    const std::regex stop(R"(\b(always\w*|initial|begin|if|case|for|generate|function|task|endmodule)\b)");
+    std::smatch cut;
+    if(!std::regex_search(text,cut,stop))return fixed;
+    const auto prefix=text.substr(0,cut.position());
+    const std::regex direct(R"(assign ([a-zA-Z_][a-zA-Z_0-9]*) *= *1'[bB]([01]))");
+    for(const auto& statement:split(prefix,';')){
+        auto stmt=string(sv::trim(statement));
+        std::smatch hit;
+        if(!std::regex_match(stmt,hit,direct))continue;
+        for(const string role:{"pready","pslverr"}){
+            if(m.mapped.at(role)!=hit.str(1) || hit.str(2)!=(role=="pready"?"1":"0"))continue;
+            const auto port=hit.str(1);
+            const std::regex ref("\\b"+port+"\\b");
+            // One declaration, one driver. Reject additional references rather
+            // than attempting elaboration of conditional/multiple drivers.
+            if(std::distance(std::sregex_iterator(text.begin(),text.end(),ref),std::sregex_iterator())==2)
+                fixed[role]={{"port",port},{"value",hit.str(2)=="1"?1:0},{"proof",stmt+";"}};
+        }
+    }
+    return fixed;
+}
+
+// Sample settled pins at the falling edge before each checked rising edge.
+// Only print the bounded window on an error, not once per transaction.
+string sampleWindow(const std::map<string,int>& widths) {
+    string decl,record,header="time",fmt="%0t",args="sample_time[k]";
+    for(auto& [role,bits]:widths){
+        if(role=="clk")continue;
+        decl+="    logic ["+std::to_string(bits-1)+":0] sample_"+role+" [0:11];\n";
+        record+="        sample_"+role+"[head] = "+role+";\n";
+        header+=" "+role;fmt+=" %h";args+=", sample_"+role+"[k]";
+    }
+    return decl+
+        "    time sample_time [0:11];\n"
+        "    integer head=0, samples=0;\n"
+        "    always @(negedge clk) begin\n"
+        "        sample_time[head]=$time;\n"+record+
+        "        head=(head+1)%12; if(samples<12) samples++;\n"
+        "    end\n"
+        "    task automatic show_window;\n"
+        "        $display(\"SVUT_PINS "+header+"\");\n"
+        "        for (int j=0;j<samples;j++) begin\n"
+        "            int k; k=(head+12-samples+j)%12;\n"
+        "            $display(\"SVUT_SAMPLE "+fmt+"\", "+args+");\n"
+        "        end\n    endtask\n";
+}
+
 Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options& opt,
                const string& checker, J& manifest) {
     const auto& p=m.profile;
@@ -321,7 +385,7 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
     const string section=constants(opt);
     const string driver="module svut_driver(\n    "+join(driverPorts,",\n    ")+"\n);\n";
     string prefix=driver+section;
-    for(string feature:{"axis","axis_width","axis_sink","fallthrough","apb4","axi4"})
+    for(string feature:{"ready_valid","axis","axis_width","axis_sink","fallthrough","apb4","axi4"})
         if(id==feature) prefix+="`define SVUT_"+feature+"\n";
     files["driver.sv"]=prefix+resources.at("driver.svh")+"\n"+include("stimulus.svh")+
         "    initial begin\n        finished=0; rst_n=0;\n"+clear+"        repeat(3) tick();\n        rst_n=1;\n"
@@ -340,7 +404,7 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
     files["stimulus.svh"]=stimulus;
     const auto history=resources.find("monitor/"+id+".svh");
     files["monitor.sv"]="module svut_monitor(\n    "+portsText+"\n);\n"
-        "    integer cycles=0, transfers=0;\n"+(history==resources.end()?string{}:history->second)+
+        "    integer cycles=0, transfers=0;\n"+sampleWindow(widths)+(history==resources.end()?string{}:history->second)+
         "    always @(posedge clk) if (rst_n) begin\n        cycles++;\n"
         "        if ("+p.event+") transfers++;\n    end\n"
         "    svut_rm rm(.*);\nendmodule\n";
@@ -350,10 +414,14 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
     const string sample="@(posedge clk) disable iff (!rst_n) ";
     J expected=J::array();
     std::set<string> unique;
-    for(auto& line:split(resources.at("rules/"+id+".rules"),'\n')){
+    string rules=resources.at("rules/"+id+".rules");
+    for(const auto& [role,claim]:manifest.at("constants").items())
+        rules+="\n0 constant_"+role+" psel && penable => "+role+" == 1'b"+claim.at("value").dump()+"\n";
+    for(auto& line:split(rules,'\n')){
         if(line[0]=='#')continue;
         auto fields=split(line);
         const auto kind=fields.at(0), key=fields.at(1);
+        if(id=="ready_valid" && key=="push" && opt.rvMode!="registered")continue;
         const auto expression=line.substr(kind.size()+key.size()+2);
         const string cover=(kind=="bin"?"bin_":"active_")+key;
         require(unique.insert(cover).second,"duplicate cover "+cover);
@@ -366,7 +434,8 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
             string trigger="("+expression.substr(0,mid)+")";
             string requirement="("+expression.substr(mid+4)+")";
             string delay=kind=="0"?" |-> ":kind=="1"?" |=> ":" |=> ##1 ";
-            sva+="    ap_"+key+": assert property ("+sample+trigger+delay+requirement+");\n";
+            sva+="    ap_"+key+": assert property ("+sample+trigger+delay+requirement+
+                ") else begin tb.mon.show_window(); $fatal(1,\"ap_"+key+" t=%0t assertion failed\",$time); end\n";
             functional+="    "+cover+": cover property ("+sample+trigger+
                 (kind=="0"?"":" ##"+kind+" 1'b1")+");\n";
         }
@@ -377,7 +446,7 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
     manifest["expected"]=expected;
     files["tb.sv"]="`timescale 1ns/1ps\n"
         "`define CHECK(act,refval) begin if ((act) !== (refval)) "
-        "$fatal(1,\"%m t=%0t %s expected=%h got=%h\",$time,`\"act`\",refval,act); checks++; end\n"
+        "begin tb.mon.show_window(); $fatal(1,\"%m t=%0t %s expected=%h got=%h\",$time,`\"act`\",refval,act); end checks++; end\n"
         +include("user_rm.sv")+include("driver.sv")+include("monitor.sv")+"`ifndef SVUT_RM_ONLY\n"+include("assertions.sv")+"`endif\n"+
         "module tb;\n    "+join(signals,"\n    ")+"\n"
         "    always #5 clk=~clk;\n    "+dut.module_name+" dut(\n        "+join(wires,",\n        ")+"\n    );\n"
@@ -419,49 +488,77 @@ J evaluate(const fs::path& root,const J& manifest,const Options& opt) {
     require(log.find("%Error")==string::npos && log.find("Assertion failed")==string::npos &&
         std::regex_search(log,counts,std::regex(R"(RM_PASS checks=([1-9]\d*) transfers=([1-9]\d*) cycles=([1-9]\d*))")),
         "missing or failed RM/monitor result");
-    J missing=J::array(),metrics=J::object(),hits=J::object();
-    bool full=true;
+    J raw=J::object(),metrics=J::object(),hits=J::object();
+    J missing=J::array(),rawMissing=J::array(),na=J::array();
+    const auto& fixed=manifest.at("constants");
+    // Classify by pre-run proof and exact point identity, including *hit*
+    // transitions (e.g. initialization 0->1 on a tied-high output).
+    auto point=[&](const string& metric,const string& label,bool hit,const string& role=""){
+        for(auto* target:{&raw,&metrics})
+            if(!target->contains(metric))(*target)[metric]={0,0};
+        auto count=[&](J& data) {
+            auto& row=data[metric];
+            row[0]=row[0].get<int>()+int(hit);row[1]=row[1].get<int>()+1;
+        };
+        count(raw);
+        if(!hit)rawMissing.push_back(label);
+        if(!opt.raw && !role.empty() && fixed.contains(role)){
+            if(metric!="toggle")require(!hit,"constant contradicted by "+label);
+            na.push_back({{"metric",metric},{"point",label},{"hit",hit},{"role",role},
+                          {"proof",fixed.at(role).at("proof")}});
+        } else {
+            count(metrics);
+            if(!hit)missing.push_back(label);
+        }
+    };
     auto snap=ir::parse(read(session/"snapshot.json"),"native coverage");
-    size_t measured=0,total=0;
     for(auto& pt:snap.at("points")) if(pt.at("reported_path")==sv::utf8(rtl)){
         require(pt.at("availability")=="MEASURED","unmeasured DUT point");
-        ++measured;
-        if(std::stoull(pt.at("count").get<string>())<std::stoull(pt.at("threshold").get<string>()))
-            missing.push_back(pt.at("metric").get<string>()+" L"+pt.at("line").dump()+" "+pt.at("native_fields").value("o",""));
+        auto metric=pt.at("metric").get<string>();
+        auto name=pt.at("native_fields").value("o","");
+        string role;
+        if(metric=="toggle")for(const auto& [key,val]:fixed.items()){
+            const auto pin=val.at("port").get<string>();
+            if(name==pin+":0->1"||name==pin+":1->0")role=key;
+        }
+        bool hit=std::stoull(pt.at("count").get<string>())>=std::stoull(pt.at("threshold").get<string>());
+        auto label=metric+" L"+pt.at("line").dump()+" "+name;
+        if(metric=="fsm_state"||metric=="fsm_arc")metric="fsm";
+        point(metric,label,hit,role);
     }
+    require(!raw.empty(),"no DUT metrics");
     for(auto& [k,row]:view.at("summary").items()){
         require(row.at("excluded")==0&&row.at("stale")==0,"stale or excluded point");
-        metrics[k]={row.at("covered"),row.at("total")};
-        total+=row.at("total").get<size_t>();
-        full&=row.at("covered")==row.at("total");
+        if(!raw.contains(k))metrics[k]=raw[k]=J::array({0,0});
+        require(raw[k]==J::array({row.at("covered"),row.at("total")}),"DUT denominator mismatch: "+k);
     }
-    require(measured && total==measured,"DUT denominator mismatch");
+    require(raw.size()==view.at("summary").size(),"unaccounted DUT metric");
     for(auto& item:view.at("user_covers")){
         const string name=item.at("name");
         require(!hits.contains(name),"duplicate activation "+name);
         hits[name]=item.at("count");
     }
     unsigned activations=0;
-    for(auto& [prefix,metric]:std::map<string,string>{{"active_","sva"},{"bin_","functional"}}){
-        unsigned found=0,expected=0;
-        for(const string name:manifest.at("expected")) if(name.starts_with(prefix)){
-            ++expected;
-            require(hits.contains(name),"missing cover "+name);
-            auto num=hits.at(name).get<unsigned>();
-            if(metric=="sva") activations+=num;
-            if(num) ++found; else missing.push_back(name);
-        }
-        require(expected>0,"empty coverage category");
-        metrics[metric]={found,expected};
-        full&=found==expected;
+    for(const string name:manifest.at("expected")){
+        require(hits.contains(name),"missing cover "+name);
+        const bool assertion=name.starts_with("active_");
+        const auto num=hits.at(name).get<unsigned>();
+        if(assertion)activations+=num;
+        string role;
+        if(name=="active_wait_one"||name=="active_wait_hold"||name=="bin_waited")role="pready";
+        if(name=="bin_read_err"||name=="bin_write_err")role="pslverr";
+        point(assertion?"sva":"functional",name,num!=0,role);
     }
+    for(auto key:{"sva","functional"})require(metrics.at(key)[1]>0,"empty coverage category");
     require(hits.size()==manifest.at("expected").size(),"unexpected coverage records");
+    bool full=missing.empty();
     // All mismatches and assertion failures have already failed the run.
     // A targeted (e.g. read-only) run may legitimately leave bins unvisited.
     const bool passed=!opt.strict||full;
     return {{"dut",manifest.at("module")},{"profile",manifest.at("profile")},{"passed",passed},{"full",full},{"strict",opt.strict},
         {"comparisons",std::stoul(counts[1])},{"transfers",std::stoul(counts[2])},{"cycles",std::stoul(counts[3])},
-        {"coverage",metrics},{"hits",hits},{"activations",activations},{"missing",missing},
+        {"coverage",metrics},{"raw_coverage",raw},{"raw_missing",rawMissing},{"not_applicable",na},
+        {"raw_full",rawMissing.empty()},{"hits",hits},{"activations",activations},{"missing",missing},
         {"lcov_status",receipt.at("lcov_status")},{"snapshot_sha256",receipt.at("snapshot_sha256")},
         {"evidence","VERIFIED"},{"formal_signoff",false}};
 }
@@ -483,6 +580,7 @@ int cli(const vector<string>& args) {
             "run requires --execute --verilator ABS --coverage-tool ABS");
     const auto path=fs::canonical(sv::path_from_utf8(args[2]));
     const auto fingerprint=sha256_file(path);
+    require(opt.reviewedRtl.empty()||opt.reviewedRtl==fingerprint,"RTL changed since detection; review bindings again");
     auto dut=parse_file(path);
     auto inventory=inspect_bindings(dut);
     auto& ports=inventory.at("ports");
@@ -516,10 +614,16 @@ int cli(const vector<string>& args) {
     J manifest={{"schema","svut.protocol.v1"},{"module",dut.module_name},{"rtl",sv::utf8(path)},{"rtl_sha256",fingerprint},
         {"profile",chosen.profile.id},{"label",chosen.profile.label},{"bindings",chosen.mapped},{"ports",ports},
         {"roles",chosen.profile.roles},{"access",opt.access},{"base",opt.base},{"reset",polarity},{"issues",chosen.issues},{"config",opt.config},{"pattern",opt.pattern}};
+    require(opt.rvMode=="elastic" || chosen.profile.id=="ready_valid","--rv-mode registered requires ready_valid");
+    manifest["rv_mode"]=opt.rvMode;
+    manifest["constants"]=applicability(chosen,path);
+    manifest["require_raw"]=opt.raw;
+    manifest["strict"]=opt.strict;
     if (detect) {std::cout<<manifest.dump(2)<<"\n";return 0;}
     require(chosen.issues.empty(),join(chosen.issues));
     auto rm=fs::canonical(sv::path_from_utf8(args[3]));
     const auto checker=read(rm);
+    manifest["checker"]=sv::utf8(rm);
     require(std::regex_search(checker,std::regex(R"(\bmodule\s+svut_rm\b)")),"expected a passive module svut_rm");
     auto files=generate(chosen,dut,ports,opt,checker,manifest);
     auto root=fs::weakly_canonical(fs::absolute(sv::path_from_utf8(args[4])));
@@ -529,9 +633,26 @@ int cli(const vector<string>& args) {
         write(root/name,data);
         manifest["files"][name]=sha256(data);
     }
+    auto source=read(path);
+    require(sha256(source)==fingerprint,"RTL changed during generation");
+    fs::create_directory(root/"source");
+    write(root/"source"/path.filename(),source);
     write(root/"protocol.json",manifest.dump(2)+"\n");
     if(!run) {std::cout<<manifest.dump(2)<<"\n";return 0;}
-    J report=evaluate(root,manifest,opt);
+    J report;
+    try { report=evaluate(root,manifest,opt); }
+    catch(const std::exception& e) {
+        string first;
+        if(fs::is_regular_file(root/"session/runtime.log")){
+            std::istringstream log(read(root/"session/runtime.log"));
+            for(string line;std::getline(log,line);)
+                if(line.find("%Fatal:")!=string::npos||line.find("%Error")!=string::npos||line.find("FATAL:")!=string::npos){first=line;break;}
+        }
+        write(root/"failure.json",J{{"error",e.what()},{"first_error",first},{"passed",false},
+              {"formal_signoff",false},{"rtl_sha256",fingerprint}}.dump(2)+"\n");
+        if(!first.empty())std::cerr<<first<<"\n";
+        throw;
+    }
     write(root/"report.json",report.dump(2)+"\n");
     std::cout<<report.dump(2)<<"\n";
     return report.at("passed")==true?0:1;

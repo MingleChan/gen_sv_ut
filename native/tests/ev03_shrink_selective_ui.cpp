@@ -283,8 +283,8 @@ endmodule
         CHECK(std::find(p1.selected_cases.begin(), p1.selected_cases.end(), "tc_sat_pos_overflow_shrunk") != p1.selected_cases.end());
         CHECK(std::find(p1.selected_cases.begin(), p1.selected_cases.end(), "tc_sat_bounds") != p1.selected_cases.end());
         const auto v1 = dlg.lastVerdict();
-        CHECK(v1.verdict == "SELECTIVE_PASS" && !v1.full_pass);
-        CHECK(verdictLbl->text().contains("非全量通过"));
+        CHECK(v1.verdict == "NOT_RUN" && !v1.full_pass);
+        CHECK(verdictLbl->text().contains("未执行") && !verdictLbl->text().contains("通过"));
 
         // 3b. Missing dependency map -> warns explicitly and falls back to FULL!
         SelectivePlanRequest missingDep = selReq;
@@ -295,6 +295,11 @@ endmodule
         CHECK(p2.scope == "full" && p2.fallback_to_full);
         CHECK(p2.selected_cases.size() == selReq.all_cases.size());
         CHECK(warnLbl->text().contains("回退全量"));
+        CHECK(dlg.lastVerdict().verdict == "NOT_RUN");
+        dlg.setSelectiveInputs({}, "LIMITED");
+        QTest::mouseClick(planBtn, Qt::LeftButton);
+        CHECK(dlg.lastSelectivePlan().selected_cases.empty());
+        CHECK(dlg.lastVerdict().verdict == "NOT_RUN" && !verdictLbl->text().contains("通过"));
     }
 
     qInfo().noquote()

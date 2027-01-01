@@ -124,7 +124,8 @@ struct Ev03RegressionDialog::Impl {
 
     void doPlanSelective() {
         lastPlan = svut::ev03::plan_selective_tests(selReq);
-        lastVerdict = svut::ev03::format_regression_verdict(lastPlan.scope, true, fromQ(qualification));
+        // A plan (including a fallback to all cases) is never an execution receipt.
+        lastVerdict = {"NOT_RUN", "未执行 · 仅计算了选测集合", false};
         if (lastPlan.fallback_to_full) {
             depWarningLbl->setText(toQ(lastPlan.warning));
             setStyleProp(depWarningLbl, "svutTone", "warn");

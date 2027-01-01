@@ -1,4 +1,5 @@
 #include "core/project_ir.hpp"
+#include "sim/table_check.hpp"
 #include "core/impact.hpp"
 #include "core/output_beats.hpp"
 #include "core/project.hpp"
@@ -1837,13 +1838,49 @@ Json evolve_project(const std::vector<string>& args){
     validate(next,filename);
 
     // Optionally update svut.table.json latency & confirmed port renames if present
-    if(auto tbl_raw=tree.bytes("svut.table.json");tbl_raw&&(latency_override||!confirmed_renames.empty())){
+    if(auto tbl_raw=tree.bytes("svut.table.json");tbl_raw){
         auto tbl=parse(*tbl_raw,"svut.table.json");
         bool changed_tbl=false;
         if(latency_override&&tbl.contains("latency")&&tbl.at("latency")!=*latency_override){
             tbl["latency"]=*latency_override;changed_tbl=true;
         }
-        if(!confirmed_renames.empty()){
+        if(tbl.value("schema","")=="svut.table.v1" && pending_renames.empty()){
+            // A previously stale table cannot be blessed by a new digest.
+            // Map simultaneously, then revalidate every value, mask and
+            // obligation against the proposed document *before* publication.
+            const auto before=table_check::compile(old,parse(*tbl_raw,"svut.table.json"));
+            auto mapped=[&](const string& key){
+                const auto it=confirmed_renames.find(key);
+                return it==confirmed_renames.end()?key:it->second;
+            };
+            auto remap=[&](J& object){
+                J result=J::object();
+                for(const auto& [k,v]:object.items()){
+                    auto name=mapped(k);
+                    if(result.contains(name))fail("svut.table.json","/rows","duplicate binding: "+name);
+                    result[name]=v;
+                }
+                object=std::move(result);
+            };
+            for(auto key:{"input_valid","output_valid"})tbl[key]=mapped(tbl.at(key).get<string>());
+            for(auto& row:tbl.at("rows"))remap(row);
+            remap(tbl.at("masks"));
+            auto proposed=parse(next.dump(),filename);
+            auto layout=table_check::layout(proposed);
+            auto original=table_check::layout(old);
+            for(const auto& col:original.columns){
+                const auto it=std::find_if(layout.columns.begin(),layout.columns.end(),
+                    [&](const auto& c){return c.name==mapped(col.name);});
+                if(it==layout.columns.end() || it->input!=col.input || it->is_signed!=col.is_signed)
+                    fail("svut.table.json","/rows","review changed direction, sign or removed column: "+col.name);
+                if(!col.input && it->bits>col.bits)
+                    fail("svut.table.json","/masks","wider output requires explicit new expected values and mask: "+col.name);
+            }
+            tbl["binding"]=layout.binding;
+            const auto after=table_check::compile(proposed,tbl);
+            if(before.required!=after.required)fail("svut.table.json","/rows","changed obligation count");
+            changed_tbl=tbl!=parse(*tbl_raw,"svut.table.json");
+        } else if(!confirmed_renames.empty()){
             auto rename_arr=[&](J& arr){
                 if(!arr.is_array())return;
                 for(auto& item:arr){

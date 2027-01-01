@@ -12,6 +12,10 @@
     task automatic exercise;
         int sent, gap_left, elapsed, cycle_n, frame_len, left, packet;
         bit accepted, send_beat;
+`ifdef SVUT_ready_valid
+        int received;
+        received=0;
+`endif
         sent=0;gap_left=0;elapsed=0;cycle_n=0;packet=0;
         frame_len=1;left=1;
         while(sent<COUNT || left!=frame_len) begin
@@ -32,6 +36,9 @@
 `endif
             @(posedge clk);
             accepted=`OFFER && `ACCEPT;
+`ifdef SVUT_ready_valid
+            if (m_valid && m_ready) received++;
+`endif
             #1;
             if(accepted) begin
                 sent++;left--;elapsed=0;
@@ -47,6 +54,17 @@
         `OFFER=0;
 `ifndef SVUT_axis_sink
         `TAKE=1;
+`endif
+`ifdef SVUT_ready_valid
+        // Do not reset away an undelivered word, or assume a pipeline depth.
+        elapsed=0;
+        while (received < sent) begin
+            guard(elapsed);
+            @(posedge clk);
+            if (m_valid && m_ready) begin received++; elapsed=0; end
+            else elapsed++;
+            #1;
+        end
 `endif
         repeat(4) tick();
 `ifdef SVUT_fallthrough

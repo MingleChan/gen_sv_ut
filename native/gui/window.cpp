@@ -13,6 +13,7 @@
 #include "gui/hot_reverify.hpp"
 #include "gui/blueprint_panel.hpp"
 #include "gui/protocol_dialog.hpp"
+#include "gui/protocol_runs.hpp"
 #include "gui/validation_tools_panel.hpp"
 #include "gui/parameter_sweep.hpp"
 #include "gui/sequence_shrink.hpp"
@@ -1155,6 +1156,19 @@ Window::Window() {
         dialog.exec();
     });
     protocolAction->setObjectName("protocolQuickAction");
+    auto* protocolHistory=projectMenu->addMenu("协议工程与历史回归");
+    protocolHistory->setObjectName("protocolRecentMenu");
+    connect(protocolHistory,&QMenu::aboutToShow,this,[this,protocolHistory]{
+        protocolHistory->clear();
+        for(const auto& path:ProtocolRuns::recent()){
+            if(!QFileInfo::exists(path+"/studio.json"))continue;
+            protocolHistory->addAction(path,this,[this,path]{
+                if(busy)return report("请等待当前任务完成。");
+                ProtocolDialog dialog(this,{},path);dialog.exec();
+            });
+        }
+        if(protocolHistory->isEmpty())protocolHistory->addAction("尚未保存协议运行")->setEnabled(false);
+    });
     addTaskAction(projectMenu,"project.examples","体验示例…","projectExamplesAction",[this]{
         selectPage(Overview);
         if(currentPage()!=Overview)return;

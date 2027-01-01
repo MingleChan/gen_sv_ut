@@ -43,7 +43,19 @@ def contract(tmp, verilator=None):
     observed = set()
     for rtl in sorted((EXAMPLES / "rtl").glob("*.v")):
         observed.add(generate(rtl, EXAMPLES / "rm" / (rtl.stem + ".sv")))
-    assert len(observed) == 20
+    assert len(observed) == 20  # 22 DUTs, two pairs share a pin signature
+    simple = EXAMPLES / "rtl" / "apb_zero.v"
+    fixed = cli("detect", simple)
+    assert set(fixed["constants"]) == {"pready", "pslverr"}
+    assert not cli("detect", EXAMPLES / "rtl" / "apb_reg.v")["constants"]
+    # Comment text and expressions are not proof of a constant driver.
+    annotated = tmp / "ambiguous_apb.v"
+    annotated.write_text(simple.read_text().replace("assign pready=1'b1;",
+        "// assign pready=1'b1;\n  assign pready = paddr[0];"))
+    assert "pready" not in cli("detect", annotated)["constants"]
+    cli("generate", annotated, EXAMPLES / "rm/apb_zero.sv", tmp / "stale",
+        "--rtl-sha256", fixed["rtl_sha256"], reject=True)
+    assert not (tmp / "stale").exists()
     for stem, kind in (("axi_reorder", "axi4"), ("axi_lite", "axi_lite")):
         assert generate(FIXTURES / (stem + ".v"), FIXTURES / (stem + ".sv")) == kind
         observed.add(kind)
@@ -120,6 +132,26 @@ def actual(tmp, verilator, coverage_tool):
     log = (tmp / "fault" / "session" / "runtime.log").read_text()
     assert "ap_hold" in log and "RM_PASS" not in log and not (tmp / "fault" / "report.json").exists(), log
     print("strict gate and SVA failure detection PASS")
+    # Pin names cannot select the architectural one-cycle property. Confirming
+    # that contract must still catch an additional stage.
+    rv2 = EXAMPLES / "rtl/rv2.v"
+    cli("run", rv2, EXAMPLES / "rm/rv2.sv", tmp / "one_cycle", *opts, "--rv-mode", "registered", reject=True)
+    failure = json.loads((tmp / "one_cycle/failure.json").read_text())
+    assert "ap_push" in failure["first_error"] and not (tmp / "one_cycle/report.json").exists()
+    a = cli("run", rtl, EXAMPLES / "rm/rv_slice.sv", tmp / "registered", *opts,
+            "--rv-mode", "registered", "--strict")
+    assert a["full"] and a["hits"]["active_push"] > 0
+    # Retain every point in raw mode. Live APB designs must not get an
+    # exception for an unexercised but possible response.
+    for name, options, missing in [
+        ("apb_zero", ["--require-raw"], {"active_wait_one", "bin_waited", "bin_write_err", "bin_read_err"}),
+        ("apb_reg", ["--access", "read"], {"bin_write_err", "bin_write_ok"}),
+    ]:
+        partial = json.loads(cli("run", EXAMPLES / f"rtl/{name}.v", EXAMPLES / f"rm/{name}.sv",
+                                 tmp / f"partial-{name}", *opts, "--strict", *options, reject=True).stdout)
+        assert not partial["passed"] and not partial["not_applicable"]
+        assert missing.issubset(partial["missing"]) and partial["coverage"] == partial["raw_coverage"]
+    print("explicit timing, raw and dynamic APB gates PASS")
 
 
 if __name__ == "__main__":

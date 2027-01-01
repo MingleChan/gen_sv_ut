@@ -3,6 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -93,3 +94,32 @@ with tempfile.TemporaryDirectory() as temp:
     wider = create("new width","[12:0] a, b","[13:0] a, b")
     assert "error" in run(wider,table,False)
     print("F2 negative cases, bubble, unknowns, masks, interface identity OK")
+
+    # Exercise the flat table format actually written by Studio and the
+    # production preview/accept transaction. A new digest alone is insufficient.
+    for name in ["renamed", "widened", "narrowed"]:
+        evolved = create(name)
+        saved = evolved / "svut.table.json"
+        saved.write_text(json.dumps(table))
+        source = root / (name + " sources") / "rtl/sat_add13.sv"
+        args = ["project-ir", "evolve", evolved]
+        if name == "renamed":
+            source.write_text(re.sub(r"\ba\b", "in_a", source.read_text()))
+            args += ["--renames", "a=in_a"]
+        else:
+            width = "15" if name == "widened" else "7"
+            source.write_text(source.read_text().replace("[12:0] a, b", f"[{width}:0] a, b"))
+        if name == "narrowed":
+            p = subprocess.run([CLI, *args], text=True, capture_output=True, timeout=60)
+            assert p.returncode and json.loads(saved.read_text()) == table
+            continue
+        review = call(*args)
+        assert not review["committed"] and json.loads(saved.read_text()) == table
+        receipt = call(*args, "--accept", review["review_digest"])
+        edited = json.loads(saved.read_text())
+        assert receipt["committed"] and len(edited["rows"]) == 4
+        if name == "renamed":
+            assert all("in_a" in r and "a" not in r for r in edited["rows"])
+        assert edited["binding"] == call("backend", "table-layout", evolved)["binding"]
+        assert run(evolved, edited)["audit"]["obligations"][0]["checked"] == 4
+    print("table migration: width, rename and overflow PASS")

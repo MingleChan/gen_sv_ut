@@ -1,5 +1,5 @@
 # id	label	DUT inputs	DUT outputs	transaction predicate	stimulus engine
-ready_valid	Ready/Valid · 流水寄存	clk rst_n s_valid m_ready s_data	s_ready m_valid m_data	s_valid && s_ready	stream
+ready_valid	Ready/Valid · 弹性流水	clk rst_n s_valid m_ready s_data	s_ready m_valid m_data	s_valid && s_ready	stream
 axis_width	AXI4-Stream · 字宽转换	clk rst_n s_valid s_last m_ready s_data	s_ready m_valid m_last m_keep m_data	s_valid && s_ready	stream
 axis	AXI4-Stream · 帧传输	clk rst_n s_valid s_last m_ready s_data s_keep	s_ready m_valid m_last m_keep m_data	s_valid && s_ready	stream
 axis_sink	AXI4-Stream · DUT 接收	clk rst_n s_valid s_last s_data s_keep	s_ready	s_valid && s_ready	stream

@@ -51,6 +51,7 @@ struct Ev02RulesPanel::Impl {
 
     // FIFO strategy state
     std::vector<svut::rules::FifoStep> fifoSteps;
+    bool customSteps=false;
 
     // Widgets
     QTabWidget* modeTabs = nullptr;
@@ -136,7 +137,8 @@ struct Ev02RulesPanel::Impl {
         pol.full_write = fromQ(fifoFullPolicy->currentData().toString());
         pol.empty_read = fromQ(fifoEmptyPolicy->currentData().toString());
         pol.binding_confirmed = requireConfirmed ? fifoBindingConfirmed->isChecked() : true;
-        if (fifoSteps.empty()) {
+        if (!customSteps) {
+            fifoSteps.clear();
             // Default deterministic boundary sequence exercising empty-read, fill, full-write, and wrap
             fifoSteps.push_back({false, true, 0}); // empty read
             for (int i = 0; i < pol.depth + 2; ++i)
@@ -219,14 +221,14 @@ Ev02RulesPanel::Ev02RulesPanel(QWidget* parent, std::function<void()> onOpenPyth
     d->exprEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     exprGrid->addWidget(d->exprEdit, 0, 1);
 
-    d->bindingStatus = new QLabel(QStringLiteral("当前绑定：a(13b signed), b(13b signed) → result(13b signed)"), exprTab);
+    d->bindingStatus = new QLabel(QStringLiteral("独立演示：a(13b signed), b(13b signed) → result(13b signed)"), exprTab);
     d->bindingStatus->setObjectName(QStringLiteral("ev02BindingStatus"));
     d->bindingStatus->setProperty("svutTone", "muted");
     exprGrid->addWidget(d->bindingStatus, 1, 0, 1, 2);
 
     d->exprBindingConfirmed = new QCheckBox(QStringLiteral("已人工核对端口与位宽绑定"), exprTab);
     d->exprBindingConfirmed->setObjectName(QStringLiteral("ev02BindingConfirmed"));
-    d->exprBindingConfirmed->setChecked(true);
+    d->exprBindingConfirmed->setChecked(false);
     exprGrid->addWidget(d->exprBindingConfirmed, 2, 0, 1, 2);
     exprLay->addLayout(exprGrid);
 
@@ -293,7 +295,7 @@ Ev02RulesPanel::Ev02RulesPanel(QWidget* parent, std::function<void()> onOpenPyth
 
     d->fifoBindingConfirmed = new QCheckBox(QStringLiteral("已人工核对 FIFO 端口与策略绑定"), fifoTab);
     d->fifoBindingConfirmed->setObjectName(QStringLiteral("ev02FifoBindingConfirmed"));
-    d->fifoBindingConfirmed->setChecked(true);
+    d->fifoBindingConfirmed->setChecked(false);
     fifoGrid->addWidget(d->fifoBindingConfirmed, 3, 0, 1, 2);
     fifoLay->addLayout(fifoGrid);
 
@@ -324,8 +326,11 @@ Ev02RulesPanel::Ev02RulesPanel(QWidget* parent, std::function<void()> onOpenPyth
     d->fifoTable->horizontalHeader()->setStretchLastSection(true);
     d->fifoTable->setMaximumHeight(140);
     fifoLay->addWidget(d->fifoTable);
-    d->modeTabs->addTab(fifoTab, QStringLiteral("FIFO 策略模板 (1/3/16)"));
+    d->modeTabs->addTab(fifoTab, QStringLiteral("FIFO 独立策略演示 (1/3/16)"));
 
+    connect(d->exprEdit,&QLineEdit::textEdited,this,[this]{
+        d->lastExpr={};d->updateExprRunGate();d->exprTable->setRowCount(0);d->exprMetaLabel->clear();
+    });
     connect(d->exprPreviewBtn, &QPushButton::clicked, this, [this] { d->runExprPreview(false); });
     connect(d->exprRunBtn, &QPushButton::clicked, this, [this] { d->runExprPreview(true); });
     connect(d->exprBindingConfirmed, &QCheckBox::toggled, this, [this] { d->updateExprRunGate(); });
@@ -347,9 +352,23 @@ svut::rules::FifoEvalResult Ev02RulesPanel::lastFifoResult() const { return d->l
 void Ev02RulesPanel::setPortsAndRows(const std::vector<svut::rules::PortSpec>& inputs,
                                      const svut::rules::PortSpec& targetOutput,
                                      const std::vector<std::map<std::string, int64_t>>& rows) {
+    d->exprBindingConfirmed->setChecked(false);
+    d->fifoBindingConfirmed->setChecked(false);
+    d->lastExpr={};
+    d->exprTable->setRowCount(0);
+    d->exprMetaLabel->clear();
+    d->updateExprRunGate();
     d->inputs = inputs;
     d->targetOutput = targetOutput;
     d->rows = rows;
+    for(QWidget* control:std::initializer_list<QWidget*>{d->exprBindingConfirmed,d->exprPreviewBtn,d->exprEdit})
+        control->setEnabled(!rows.empty());
+    if(rows.empty()){
+        d->bindingStatus->setText(QStringLiteral("未绑定 · 请先保存单输出的输入与期望表，或使用协议激励快速配置。"));
+        d->bindingStatus->setWordWrap(true);
+        d->exprEdit->clear();
+        return;
+    }
     QStringList parts;
     for (const auto& p : inputs)
         parts << QStringLiteral("%1(%2b %3)").arg(toQ(p.name)).arg(p.width).arg(p.is_signed ? QStringLiteral("signed") : QStringLiteral("unsigned"));
@@ -381,6 +400,7 @@ void Ev02RulesPanel::applyPortRenames(const std::map<std::string, std::string>& 
 }
 
 void Ev02RulesPanel::setFifoSteps(const std::vector<svut::rules::FifoStep>& steps) {
+    d->customSteps=!steps.empty();
     d->fifoSteps = steps;
 }
 

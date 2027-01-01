@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression driver for the 20 self-contained, trusted SVUT examples."""
+"""Regression driver for the 22 self-contained, trusted SVUT examples."""
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -13,8 +13,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 # Minimum number of nonvacuous assertions and functional requirements from the
-# original 20 designs. These are test oracles only. No per-DUT generator options.
+# original 20 designs and two interface variants. These are test oracles only. No per-DUT generator options.
 BASELINE = {
+    "apb_zero": (4, 2), "rv2": (3, 4),
     "sat_addsub": (2, 6), "mac_pipe": (2, 4), "div_timer": (2, 4),
     "req_timeout": (3, 16), "rv_slice": (3, 4), "sync_fifo": (3, 5),
     "rr_arbiter": (3, 6), "apb_reg": (3, 5), "byte_ram": (2, 5),
@@ -75,6 +76,13 @@ def audit(work, name):
     require(matches == [tuple(str(data[key]) for key in ("comparisons", "transfers", "cycles"))],
             "RM or monitor totals disagree")
     counts, hits = Counter(), {}
+    # Independent test oracle. Only these two pins in the zero-wait fixture
+    # have unconditional, direct constant drivers. Never infer N/A from hits.
+    tied = {"pready", "pslverr"} if name == "apb_zero" else set()
+    inactive = {"active_wait_one", "bin_waited", "bin_read_err", "bin_write_err"} if tied else set()
+    require(set(env["constants"]) == tied, "incorrect static capabilities")
+    raw, covered = Counter(), Counter()
+    omitted = set()
     for record in (session / "coverage.dat").read_bytes().split(b"\n"):
         if not record.startswith(b"C '"):
             continue
@@ -83,23 +91,41 @@ def audit(work, name):
         kind = parts[b"t"].decode()
         if parts[b"f"].decode() == str(rtl):
             require(kind in ("line", "branch", "toggle", "fsm_state", "fsm_arc"), kind)
-            require(int(number) >= int(parts.get(b"s", b"1")), f"unhit RTL point {fields}")
+            hit = int(number) >= int(parts.get(b"s", b"1"))
+            raw[kind] += 1
+            covered[kind] += int(hit)
+            label = parts[b"o"].decode()
+            if kind == "toggle" and label.partition(":")[0] in tied:
+                omitted.add(label)
+                continue
+            require(hit, f"unhit RTL point {fields}")
             counts[kind] += 1
         elif kind == "user":
             label = parts[b"o"].decode()
-            require(label not in hits and int(number) > 0, f"duplicate or unhit {label}")
+            require(label not in hits and ((int(number) == 0) == (label in inactive)), f"unexpected hit count {label}")
+            metric = "sva" if label.startswith("active_") else "functional"
+            raw[metric] += 1
+            covered[metric] += int(int(number) > 0)
             hits[label] = int(number)
     require(hits == data["hits"] and sorted(hits) == sorted(env["expected"]), "cover mismatch")
     labels = re.findall(r"^\s*ap_(\w+): assert property", (work / "assertions.sv").read_text(), re.M)
     require(sorted("active_" + key for key in labels) == sorted(k for k in hits if k.startswith("active_")),
             "assertions differ from activation covers")
-    counts["sva"] = len(labels)
-    counts["functional"] = sum(k.startswith("bin_") for k in hits)
+    for bucket in [raw, covered]:
+        bucket["fsm"] = bucket["fsm_state"] + bucket["fsm_arc"]
+    expected_na = omitted | inactive
+    observed_na = [item["point"].split()[-1] for item in data["not_applicable"]]
+    require(sorted(expected_na) == sorted(observed_na), "unexplained N/A")
+    require(data["raw_full"] == (not tied), "unexpected raw coverage")
+    require(sha(work / "source" / rtl.name) == sha(rtl) == env["rtl_sha256"], "source snapshot changed")
+    counts["sva"] = sum(k.startswith("active_") and k not in inactive for k in hits)
+    counts["functional"] = sum(k.startswith("bin_") and k not in inactive for k in hits)
     counts["fsm"] = counts["fsm_state"] + counts["fsm_arc"]
     require(counts["sva"] >= BASELINE[name][0] and counts["functional"] >= BASELINE[name][1],
             "property or bin count regressed")
     for metric in ("line", "branch", "toggle", "fsm", "functional", "sva"):
         require(counts[metric] or metric == "fsm", "no " + metric)
+        require(data["raw_coverage"][metric] == [covered[metric], raw[metric]], metric + " raw mismatch")
         require(data["coverage"][metric] == [counts[metric]] * 2, metric + " denominator mismatch")
     data["fsm_detail"] = {k: [counts["fsm_" + k]] * 2 for k in ("state", "arc")}
     if name == "req_timeout":
@@ -155,7 +181,7 @@ def write_results(dest, rows):
         return "| " + " | ".join(cells + [ratio(m) for m in metrics]) + " |"
 
     lines = [f"# SVUT 自有 DUT 回归　{passed}/{len(rows)} PASS", "",
-             "只输入原始 DUT 和被动 RM，使用自动识别和默认混合策略生成全部环境。各项为命中数 / 总数。破折号表示未采集或没有对应计数器，不计入百分比。", "",
+             "只输入原始 DUT 和被动 RM，使用自动识别和默认混合策略生成全部环境。各项为命中数 / 适用总数。破折号表示未采集或没有对应计数器，不计入百分比。", "",
              "| DUT | RM 比对 | 断言触发 | 行计数器 | 分支 | 翻转 | FSM | 功能点 | 已触发 SVA |",
              "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for row in rows:
@@ -165,9 +191,11 @@ def write_results(dest, rows):
         lines.append(table_line("**合计**", result))
     lines += ["", "## 统计范围", "",
               "- 行、分支、翻转、FSM 取自 SVUT 核验过的 Verilator 原生 RTL 计数器。行计数器按可执行块计数，多个源代码行可能共享一个计数器。测试台与检查器不计入 DUT。",
-              "- 每条 SVA 都配有触发覆盖。跨拍属性要求到达下一拍。仿真报错、比对失败、覆盖缺失或未命中均导致该例失败。",
+              "- 每条 SVA 都配有触发覆盖。跨拍属性要求到达下一拍。仿真报错、比对失败、适用覆盖缺失或未命中均导致该例失败。",
               "- 功能点由各用例事先定义。仅反映本次仿真及所列观察点，不作形式签核。"]
     for row in rows:
+        if row.get("not_applicable"):
+            lines.append(f"- `{row['dut']}` 原始计数 {row['raw_coverage']}。常量输出依据及不适用点见 report.json。")
         if row["dut"] == "req_timeout" and "fsm_detail" in row:
             state = row["fsm_detail"]["state"]
             arc = row["fsm_detail"]["arc"]

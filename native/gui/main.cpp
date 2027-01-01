@@ -27,7 +27,9 @@ int main(int argc, char** argv) {
     cli.addPositionalArgument("project", "Generated UT directory", "[project]");
     cli.process(app);
     if (cli.isSet("protocol")) {
-        svut::desktop::ProtocolDialog wizard;
+        const auto files=cli.positionalArguments();
+        if(files.size()>1)cli.showHelp(2);
+        svut::desktop::ProtocolDialog wizard(nullptr,{},files.value(0));
         wizard.show();
         return app.exec();
     }

@@ -1,4 +1,5 @@
 #include "gui/protocol_dialog.hpp"
+#include "gui/protocol_runs.hpp"
 #include <QtWidgets>
 #include <functional>
 
@@ -17,12 +18,21 @@ QString executable() {
 struct Wizard : QObject {
     QWidget *body;
     QLineEdit *rtl,*rm,*out;
-    QLabel *summary,*state,*evidence;
+    QLabel *summary,*state;
     QPlainTextEdit* log;
     QTableWidget* pins;
     QComboBox *profile,*pattern,*burstType,*access,*reset;
     QLineEdit* baseAddress;
-    QCheckBox *strict;
+    QCheckBox *strict,*raw;
+    QComboBox *rvMode;
+    QTabWidget* pages;
+    ProtocolRuns* runs;
+    QPushButton* resume;
+    QFileSystemWatcher* watch;
+    QLabel* version;
+    QString parentDir,kind,workspace;
+    QJsonObject restoreConfig;
+    ProtocolRuns::Action pending=ProtocolRuns::Action::View;
     QPushButton *identify,*build,*run,*open;
     QProgressBar* progress;
     QMap<QString,QSpinBox*> values;
@@ -31,16 +41,24 @@ struct Wizard : QObject {
     QJsonObject detection;
     bool& busy;
 
-    explicit Wizard(QDialog* dlg,bool& running):QObject(dlg),busy(running) {
+    Wizard(QDialog* dlg,bool& running,const QString& initial,const QString& project):QObject(dlg),busy(running) {
         dlg->setWindowTitle("SVUT Studio   ·   协议激励快速配置");
-        dlg->resize(1010,790);
+        dlg->resize(1040,810);
+        dlg->setObjectName("protocolWorkspace");
         auto* base=new QVBoxLayout(dlg);
         base->setContentsMargins(20,16,20,16);
         auto* title=new QLabel("协议激励快速配置");
         QFont h=title->font();h.setPointSize(h.pointSize()+5);h.setBold(true);title->setFont(h);
-        base->addWidget(title);
+        auto* titleRow=new QHBoxLayout;
+        titleRow->addWidget(title,1);
+        resume=new QPushButton("打开历史工程…");resume->setObjectName("resumeProtocol");resume->setAutoDefault(false);
+        titleRow->addWidget(resume);
+        base->addLayout(titleRow);
         auto* caption=new QLabel("导入 RTL 和被动检查器，核对端口后生成激励、驱动、监视器、断言与覆盖点。");
         base->addWidget(caption);
+        version=new QLabel;version->setWordWrap(true);version->setTextFormat(Qt::PlainText);
+        version->setObjectName("protocolVersion");version->hide();base->addWidget(version);
+        pages=new QTabWidget;pages->setObjectName("protocolPages");
         body=new QWidget;
         auto* layout=new QVBoxLayout(body);
         layout->setContentsMargins(0,3,0,0);
@@ -64,7 +82,7 @@ struct Wizard : QObject {
         };
         rtl=addPath(0,"DUT 源码","rtl","单个 Verilog 文件","RTL (*.v *.sv)");
         rm=addPath(1,"RM / Checker","rm","svut_rm 模块，只采样与比对","SystemVerilog (*.sv *.v)");
-        out=addPath(2,"输出目录","dest","填写尚不存在的新目录，或选择上级目录","");
+        out=addPath(2,"协议工程","dest","新目录或已有协议工程，后续记录自动分目录保留","");
         layout->addLayout(input);
 
         auto* line=new QHBoxLayout;
@@ -89,6 +107,7 @@ struct Wizard : QObject {
         auto* right=new QGroupBox("激励策略");
         auto* form=new QFormLayout(right);
         form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+        form->setRowWrapPolicy(QFormLayout::WrapLongRows);
         pattern=new QComboBox;pattern->setObjectName("pattern");
         pattern->addItem("混合回归 · 推荐","mixed");
         pattern->addItem("连续传输","continuous");
@@ -99,6 +118,12 @@ struct Wizard : QObject {
         reset=new QComboBox;reset->setObjectName("reset");
         reset->addItem("按复位端口名识别","auto");reset->addItem("低有效","low");reset->addItem("高有效","high");
         form->addRow("复位极性",reset);
+        rvMode=new QComboBox;rvMode->setObjectName("rvMode");
+        rvMode->addItem("弹性流水 · 每笔输入对应一笔输出","elastic");
+        rvMode->addItem("已确认一拍直传 · 加查数据与延迟","registered");
+        form->addRow("握手时序",rvMode);
+        raw=new QCheckBox("将恒定输出相关点也计入严格验收");
+        raw->setObjectName("requireRaw");form->addRow("覆盖范围",raw);
         access=new QComboBox;access->setObjectName("access");
         access->addItem("读写混合","both");access->addItem("只读","read");access->addItem("只写","write");
         form->addRow("访问方向",access);
@@ -123,16 +148,28 @@ struct Wizard : QObject {
         burstType->setObjectName("burst_kind");form->addRow("AXI 突发类型",burstType);
         auto* hint=new QLabel("只显示当前接口适用的参数。混合模式会穷举小位宽组合逻辑及 8 位除法。");
         hint->setWordWrap(true);form->addRow(hint);
-        split->addWidget(right);
-        split->setSizes({560,365});split->setChildrenCollapsible(false);
+        auto* formScroll=new QScrollArea;
+        formScroll->setWidgetResizable(true);formScroll->setFrameShape(QFrame::NoFrame);formScroll->setWidget(right);
+        split->addWidget(formScroll);
+        split->setSizes({510,415});split->setChildrenCollapsible(false);
         layout->addWidget(split,1);
-        base->addWidget(body,1);
-        strict=new QCheckBox("要求全部实测覆盖点命中");strict->setChecked(true);strict->setObjectName("strict");
-        strict->setToolTip("严格验收会检查所有代码覆盖点、功能点与断言触发。只读、只写等定向仿真可取消勾选。");
+        pages->addTab(body,"1   导入与配置");
+        runs=new ProtocolRuns;
+        pages->addTab(runs,"2   运行记录与覆盖补测");
+        pages->setTabEnabled(1,false);
+        base->addWidget(pages,1);
+        watch=new QFileSystemWatcher(this);
+        connect(watch,&QFileSystemWatcher::fileChanged,this,[this]{
+            runs->inputsChanged();
+            version->setText("磁盘输入已变更 · 旧记录只对应运行时快照。可按当前 RTL 同种子复测。");version->show();
+            state->setText("输入已变更，等待复测。");
+        });
+        strict=new QCheckBox("要求全部适用覆盖点命中");strict->setChecked(true);strict->setObjectName("strict");
+        strict->setToolTip("严格验收检查适用的代码覆盖点、功能点与断言触发，保留原始计数。只读、只写等定向仿真可取消勾选。");
         state=new QLabel;state->setTextFormat(Qt::PlainText);state->setWordWrap(true);state->setObjectName("status");
         base->addWidget(state);
         progress=new QProgressBar;progress->setRange(0,0);progress->setFixedHeight(5);progress->hide();base->addWidget(progress);
-        evidence=new QLabel;evidence->setWordWrap(true);evidence->setTextFormat(Qt::PlainText);evidence->hide();base->addWidget(evidence);
+
         log=new QPlainTextEdit;log->setReadOnly(true);log->setMaximumHeight(106);log->hide();base->addWidget(log);
         auto* bottom=new QHBoxLayout;
         build=new QPushButton("仅生成环境");run=new QPushButton("生成并仿真");open=new QPushButton("打开结果目录");
@@ -153,6 +190,8 @@ struct Wizard : QObject {
             };
             auto show=[&](QString key,bool active){setRow(values[key],active);};
             bool bus=engine=="apb" || engine=="axi" || engine=="wishbone" || engine=="ahb";
+            setRow(rvMode,type=="ready_valid");
+            setRow(raw,engine=="apb");
             setRow(access,bus);setRow(baseAddress,bus);setRow(reset,engine!="exhaustive");
             show("depth",engine=="ram" || engine=="fifo" || engine=="single_ram");
             show("deadline",engine=="request" || engine=="simple_req");
@@ -174,29 +213,93 @@ struct Wizard : QObject {
         connect(run,&QPushButton::clicked,this,[this]{launch(true);});
         connect(open,&QPushButton::clicked,this,[this]{QDesktopServices::openUrl(QUrl::fromLocalFile(folder));});
         build->setEnabled(false);run->setEnabled(false);
+        connect(pages,&QTabWidget::currentChanged,this,[this](int page){
+            for(QWidget* w:std::initializer_list<QWidget*>{strict,build,run})w->setVisible(!page);
+            if(!page&&!busy){state->show();state->setText("请核对当前配置，历史结果保留在运行记录中。");log->hide();}
+            if(page&&!busy)state->setText(runs->valid()?"保留每次运行和输入版本。复测使用当前文件，重放使用快照。":"记录不可用");
+        });
+        connect(resume,&QPushButton::clicked,this,[this]{
+            auto roots=ProtocolRuns::recent();
+            QString selected;
+            if(!roots.empty()){
+                roots<<"选择其他目录…";
+                selected=QInputDialog::getItem(body,"打开协议工程","最近工程",roots,0,false);
+                if(selected.isEmpty())return;
+                if(selected==roots.last())selected.clear();
+            }
+            if(selected.isEmpty())selected=QFileDialog::getExistingDirectory(body,"打开协议工程");
+            if(!selected.isEmpty())loadProject(selected);
+        });
+        runs->onAction=[this](auto action,const auto& dir,const auto& env){restore(action,dir,env);};
         updateFields=refresh;
         refresh();
-        invoke({"protocol","list"},[this](const QJsonDocument& reply){
+        invoke({"protocol","list"},[this,initial,project](const QJsonDocument& reply){
             for(auto value:reply.array()){
                 auto j=value.toObject();
                 auto id=j["id"].toString();engines[id]=j["engine"].toString();
                 profile->addItem(j["label"].toString(),id);
             }
             state->setText(QString("已加载 %1 个接口模板。运行前请确认输入文件可信。").arg(engines.size()));
+            if(!project.isEmpty())loadProject(project);
+            else if(!initial.isEmpty()){rtl->setText(initial);detect();}
         });
     }
     std::function<void()> updateFields;
     void error(QString text) {
-        state->setText("未完成，请检查以下信息");
+        state->show();state->setText("未完成，请检查以下信息");
         log->setPlainText(text);log->show();
+    }
+    void loadProject(const QString& project){
+        if(!QFileInfo::exists(project+"/studio.json")){error("请选择有 Studio 运行记录的协议工程。");return;}
+        runs->load(project);
+        pages->setTabEnabled(1,true);pages->setCurrentIndex(1);
+        if(runs->valid())runs->showCurrent();
+        else error("记录不完整或文件已变更，不能作为复测依据。");
+    }
+    void watchInputs(){
+        if(!watch->files().empty())watch->removePaths(watch->files());
+        for(auto* edit:{rtl,rm})if(QFileInfo(edit->text()).isFile())watch->addPath(edit->text());
+        version->hide();
+    }
+    void restore(ProtocolRuns::Action action,const QString& dir,const QJsonObject& env){
+        if(busy)return;
+        kind.clear();
+        if(env.isEmpty()){error("历史记录无法核验。");return;}
+        folder=dir;
+        const auto original=env["rtl"].toString();
+        bool replay=action==ProtocolRuns::Action::Replay;
+        auto path=replay?dir+"/source/"+QFileInfo(original).fileName():original;
+        auto checker=replay?dir+"/user_rm.sv":env["checker"].toString();
+        if(!QFileInfo(path).isFile()||!QFileInfo(checker).isFile()){
+            error("当前输入缺失，可从历史记录重放快照。");return;
+        }
+        if(action==ProtocolRuns::Action::Fill && (ProtocolRuns::digest(path)!=env["rtl_sha256"].toString() ||
+           ProtocolRuns::digest(checker)!=env["files"].toObject()["user_rm.sv"].toString())){
+            error("补测需使用同版 RTL 和检查器。请先按当前输入复测。");return;
+        }
+        auto cfg=env["config"].toObject();
+        profile->blockSignals(true);
+        profile->setCurrentIndex(profile->findData(env["profile"].toString()));
+        profile->blockSignals(false);
+        rtl->setText(path);rm->setText(checker);out->setText(runs->root());
+        for(auto it=values.begin();it!=values.end();++it)it.value()->setValue(cfg[it.key()].toInt());
+        for(auto item:{std::pair{pattern,"pattern"},std::pair{access,"access"},std::pair{reset,"reset"},std::pair{rvMode,"rv_mode"}})
+            item.first->setCurrentIndex(item.first->findData(env[item.second].toString()));
+        burstType->setCurrentIndex(cfg["burst_kind"].toInt());
+        baseAddress->setText("0x"+QString::number(env["base"].toInteger(),16));
+        raw->setChecked(env["require_raw"].toBool());strict->setChecked(env["strict"].toBool());
+        restoreConfig=env;pending=action;
+        detect();
     }
     void invoke(QStringList args,std::function<void(const QJsonDocument&)> handle) {
         if(busy)return;
-        busy=true;body->setEnabled(false);build->setEnabled(false);run->setEnabled(false);
-        log->hide();progress->show();strict->setEnabled(false);evidence->hide();
+        const bool simulating=args.value(1)=="run";
+        if(simulating) open->setEnabled(false);
+        busy=true;pages->setEnabled(false);resume->setEnabled(false);body->setEnabled(false);build->setEnabled(false);run->setEnabled(false);
+        state->show();log->hide();progress->show();strict->setEnabled(false);
         auto* proc=new QProcess(this);
         auto finish=[this,proc]{
-            busy=false;progress->hide();body->setEnabled(true);strict->setEnabled(true);
+            busy=false;pages->setEnabled(true);resume->setEnabled(true);progress->hide();body->setEnabled(true);strict->setEnabled(true);
             run->setEnabled(!scanned.isEmpty());build->setEnabled(!scanned.isEmpty());
             proc->deleteLater();
         };
@@ -204,10 +307,13 @@ struct Wizard : QObject {
             if(e!=QProcess::FailedToStart)return;
             finish();error("无法启动 "+executable()+"\n"+proc->errorString());
         });
-        connect(proc,&QProcess::finished,this,[this,proc,finish,handle](int code,QProcess::ExitStatus status){
+        connect(proc,&QProcess::finished,this,[this,proc,finish,handle,simulating](int code,QProcess::ExitStatus status){
             auto response=QJsonDocument::fromJson(proc->readAllStandardOutput());
             auto err=QString::fromUtf8(proc->readAllStandardError());
             finish();
+            if(simulating&&status==QProcess::NormalExit&&code!=0&&QFileInfo::exists(folder+"/failure.json")){
+                finishRun();return;
+            }
             if(status!=QProcess::NormalExit || response.isNull() || (code!=0 && !response.object().contains("passed"))){
                 QString detail;
                 for(auto path:{"/session/runtime.log","/session/compile.log"}){
@@ -227,7 +333,12 @@ struct Wizard : QObject {
         if(busy || rtl->text().isEmpty())return;
         scanned.clear();pins->setRowCount(0);folder.clear();open->setEnabled(false);
         state->setText("正在识别接口…");
-        invoke({"protocol","detect",rtl->text(),"--profile",profile->currentData().toString()},[this](const QJsonDocument& doc){
+        QStringList args={"protocol","detect",rtl->text(),"--profile",profile->currentData().toString()};
+        auto saved=restoreConfig;auto action=pending;
+        restoreConfig={};pending=ProtocolRuns::Action::View;
+        auto binding=saved.value("bindings").toObject();
+        for(auto i=binding.begin();i!=binding.end();++i)args<<"--map"<<i.key()+"="+i.value().toString();
+        invoke(args,[this,saved,action](const QJsonDocument& doc){
             detection=doc.object();scanned=rtl->text();
             selected=detection["profile"].toString();updateFields();
             const auto roles=detection["roles"].toObject(),links=detection["bindings"].toObject();
@@ -252,20 +363,84 @@ struct Wizard : QObject {
             suggestion=next;
             if(roles.contains("rst_n"))
                 reset->setItemText(0,detection["reset"]=="high" ? "自动识别 · 高有效" : "自动识别 · 低有效");
+            QStringList clauses;
+            auto fixed=detection["constants"].toObject();
+            for(auto i=fixed.begin();i!=fixed.end();++i)clauses<<i.value().toObject()["proof"].toString();
+            if(!clauses.empty())summary->setText(summary->text()+"\n常量驱动："+clauses.join("  ")+
+                "  ·  默认单列相关不可达点，并增设常量断言。");
             build->setEnabled(true);run->setEnabled(true);
             QStringList issues;
             for(auto item:detection["issues"].toArray())issues<<item.toString();
-            if(!issues.isEmpty())error(issues.join("\n"));
-            else state->setText("请核对协议与端口，选择检查器和新的输出目录。");
+            if(!issues.isEmpty()){pages->setCurrentIndex(0);error(issues.join("\n"));return;}
+            watchInputs();
+            if(saved.isEmpty()){
+                kind.clear();
+                pages->setCurrentIndex(0);
+                state->setText("请核对端口、时序和检查器，仅运行可信的本地文件。");
+                return;
+            }
+            folder=runs->current();open->setEnabled(true);
+            if(action==ProtocolRuns::Action::View){state->setText("已载入配置和历史结果。");return;}
+            if(saved["ports"]!=detection["ports"]||saved["bindings"]!=detection["bindings"]||
+               saved["constants"]!=detection["constants"]||saved["module"]!=detection["module"]){
+                pages->setCurrentIndex(0);error("接口或常量驱动已变更。请重新核对绑定、时序和覆盖范围。");return;
+            }
+            if(action==ProtocolRuns::Action::Fill){
+                const auto gaps=runs->uncovered();
+                const auto names=gaps.join(" ");
+                const bool backpressure=names.contains("stall")||names.contains("hold")||names.contains("replace");
+                const bool transfers=names.contains("read")||names.contains("write");
+                QStringList why;
+                if(backpressure)why<<"覆盖反压、保持与同拍替换";
+                if(transfers)why<<"恢复完整的读写方向";
+                if(names.contains("wait"))why<<"检查从设备是否支持等待";
+                if(names.contains("err"))why<<"检查错误地址是否落在起始地址和传输范围内";
+                if(names.contains("toggle")||names.contains("branch")||names.contains("line"))
+                    why<<"组合边界数据与随机向量";
+                bool repeated=pattern->currentData()=="mixed"&&values["count"]->value()>=256&&
+                    (!transfers||access->currentData()=="both")&&(!backpressure||values["stall"]->value()>0);
+                pattern->setCurrentIndex(pattern->findData("mixed"));
+                if(repeated){
+                    auto* count=values["count"];
+                    count->setValue(qMin(count->maximum(),count->value()*2));
+                    auto* seed=values["seed"];
+                    seed->setValue(seed->value()==seed->maximum()?1:seed->value()+1);
+                    why<<"已跑过混合场景，扩大样本并变更种子";
+                }
+                access->setCurrentIndex(0);
+                for(auto key:{"count","stall","gap","burst"}){
+                    auto* w=values[key];
+                    if(w->isHidden())continue;
+                    int minimum=QString(key)=="count"?256:QString(key)=="stall"?4:1;
+                    w->setValue(qMax(w->value(),minimum));
+                }
+                strict->setChecked(true);
+                pages->setCurrentIndex(0);
+                state->setText(QString("补测草稿 · %1 项缺口。%2。核对后点击「生成并仿真」。")
+                    .arg(gaps.size()).arg(why.isEmpty()?"恢复混合策略和足量事务":why.join("，")));
+                log->setPlainText(gaps.join("\n"));log->show();
+                kind="覆盖补测";
+                return;
+            }
+            kind=action==ProtocolRuns::Action::Replay?"快照重放":"同种子复测";
+            launch(true);
         });
     }
     void launch(bool simulate) {
         if(scanned!=rtl->text() || rm->text().isEmpty() || out->text().isEmpty()){
             error("请先识别 RTL，选择检查器并填写新目录。");return;
         }
-        if(QFileInfo::exists(out->text())){error("此目录已存在，请指定新目录。");return;}
-        QStringList args={"protocol",simulate?"run":"generate",scanned,rm->text(),out->text(),
+        workspace=QDir::cleanPath(QFileInfo(out->text()).absoluteFilePath());
+        folder=runs->next(workspace);
+        if(folder.isEmpty()){error("请选择新的目录或已保存的协议工程，不覆盖其他目录。");return;}
+        if(ProtocolRuns::digest(scanned)!=detection["rtl_sha256"].toString()){
+            error("RTL 已变更，请重新识别接口。");return;
+        }
+        parentDir=workspace==runs->root()?runs->current():QString();
+        QStringList args={"protocol",simulate?"run":"generate",scanned,rm->text(),folder,"--rtl-sha256",detection["rtl_sha256"].toString(),
             "--profile",selected,"--pattern",pattern->currentData().toString()};
+        if(!rvMode->isHidden())args<<"--rv-mode"<<rvMode->currentData().toString();
+        if(!raw->isHidden()&&raw->isChecked())args<<"--require-raw";
         args<<"--reset"<<reset->currentData().toString();
         if(!access->isHidden())args<<"--access"<<access->currentData().toString()<<"--base"<<baseAddress->text().trimmed();
         for(auto it=values.begin();it!=values.end();++it)
@@ -284,30 +459,32 @@ struct Wizard : QObject {
             args<<"--execute"<<"--verilator"<<v<<"--coverage-tool"<<c;
             if(strict->isChecked())args<<"--strict";
         }
-        folder=QFileInfo(out->text()).absoluteFilePath();
+        if(!simulate)kind="仅生成";
+        else if(kind.isEmpty())kind="仿真";
+        watchInputs();
         open->setEnabled(false);
         state->setText(simulate?"正在生成、编译、仿真和核验覆盖率…":"正在生成验证环境…");
-        invoke(args,[this,simulate](const QJsonDocument& doc){
-            open->setEnabled(true);
-            if(!simulate){state->setText("环境已生成，尚未运行仿真。");return;}
-            auto r=doc.object();
-            state->setText(QString("%1    ·    %2 次比对    ·    %3 笔传输    ·    %4 次断言触发")
-                .arg(!r["passed"].toBool()?"FAIL":r["full"].toBool()?"PASS":"仿真通过，覆盖未满").arg(r["comparisons"].toInt())
-                .arg(r["transfers"].toInt()).arg(r["activations"].toInt()));
-            QStringList details,missed;
-            for(auto key:{"line","branch","toggle","fsm","functional","sva"}){
-                auto counts=r["coverage"].toObject()[key].toArray();
-                if(counts.size()==2 && counts[1].toInt()>0)
-                    details<<QString("%1  %2/%3").arg(key).arg(counts[0].toInt()).arg(counts[1].toInt());
-            }
-            evidence->setText(details.join("     "));evidence->show();
-            for(auto x:r["missing"].toArray())missed<<x.toString();
-            if(!missed.isEmpty()){log->setPlainText("未命中\n"+missed.join("\n"));log->show();}
-        });
+        invoke(args,[this](const QJsonDocument&){finishRun();});
+    }
+    void finishRun(){
+        open->setEnabled(true);
+        auto currentKind=kind;kind.clear();
+        if(!runs->record(workspace,folder,parentDir,currentKind)){
+            error("运行记录无法核验，未发布通过结论。请查看结果目录。");return;
+        }
+        pages->setTabEnabled(1,true);
+        pages->setCurrentIndex(1);
+        state->setText(runs->summary());
+        state->hide();
+        if(!watch->files().contains(rtl->text())||!watch->files().contains(rm->text())){
+            runs->inputsChanged();state->setText("输入可能已变更，请核对历史版本。");state->show();
+        }
     }
 };
 }
-ProtocolDialog::ProtocolDialog(QWidget* p):QDialog(p) {new Wizard(this,running);}
+ProtocolDialog::ProtocolDialog(QWidget* p,const QString& rtl,const QString& project):QDialog(p) {
+    new Wizard(this,running,rtl,project);
+}
 void ProtocolDialog::reject() {if(!running)QDialog::reject();}
 void ProtocolDialog::closeEvent(QCloseEvent* e) {if(running)e->ignore();else QDialog::closeEvent(e);}
 }

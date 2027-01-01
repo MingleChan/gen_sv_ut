@@ -3,6 +3,8 @@
 #include "gui/trust_hud.hpp"
 #include "core/project_ir.hpp"
 #include "core/sv_text.hpp"
+#include "core/vectors.hpp"
+#include "sim/table_check.hpp"
 #include <QtWidgets>
 #include <QProcess>
 #include <QTemporaryFile>
@@ -112,10 +114,11 @@ ValidationToolsPanel::ValidationToolsPanel(QWidget* parent):QWidget(parent){
     {
         auto* scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
         scroll->setMaximumHeight(360);
-        auto* ev02=new Ev02RulesPanel(scroll,[this]{if(tabs)tabs->setCurrentIndex(3);});
+        ev02=new Ev02RulesPanel(scroll,[this]{if(tabs)tabs->setCurrentIndex(3);});
         scroll->setWidget(ev02);
         tabs->addTab(scroll,"规则与模板");
     }
+    connect(tabs,&QTabWidget::currentChanged,this,[this](int i){if(i==4)refreshRuleBindings();});
     timeout=new QTimer(this);timeout->setSingleShot(true);
     connect(timeout,&QTimer::timeout,this,[this]{
         if(process&&running&&!exclusive(running->action)){err+="\n原生只读任务超时";process->kill();}
@@ -359,10 +362,46 @@ void ValidationToolsPanel::reset(){
     resetScript();
     if(!project.isEmpty())loadAssertions();else updateEnabled();
 }
+void ValidationToolsPanel::refreshRuleBindings(){
+    ev02->setPortsAndRows({}, {}, {});
+    if(project.isEmpty()||stale||dirty)return;
+    try{
+        const auto doc=parse(read(project+"/svut.project.json"),"svut.project.json");
+        const auto table=parse(read(project+"/svut.table.json"),"svut.table.json");
+        table_check::compile(doc,table);
+        const auto layout=table_check::layout(doc);
+        std::vector<rules::PortSpec> inputs;
+        rules::PortSpec output;
+        for(const auto& col:layout.columns){
+            if(col.name==table.at("input_valid").get<std::string>()||col.name==table.at("output_valid").get<std::string>())continue;
+            if(col.bits>63)return;
+            rules::PortSpec field{col.name,int(col.bits),col.is_signed};
+            if(col.input)inputs.push_back(field);
+            else if(output.name.empty())output=field;
+            else return;
+        }
+        std::vector<std::map<std::string,int64_t>> rows;
+        for(const auto& row:table.at("rows")){
+            if(vector_hex(row.at(table.at("input_valid").get<std::string>()).get<std::string>(),1,false)=="0")continue;
+            std::map<std::string,int64_t> sample;
+            for(const auto& col:inputs){
+                auto hex=vector_hex(row.at(col.name).get<std::string>(),col.width,col.is_signed);
+                auto value=std::stoull(hex,nullptr,16);
+                if(col.is_signed && (value>>(col.width-1)))value-=1ULL<<col.width;
+                sample[col.name]=static_cast<int64_t>(value);
+            }
+            rows.push_back(std::move(sample));
+        }
+        if(!inputs.empty()&&!output.name.empty())ev02->setPortsAndRows(inputs,output,rows);
+    } catch(const std::exception& e){
+        ev02->setToolTip(QString::fromUtf8(e.what()));
+    }
+}
 void ValidationToolsPanel::setContext(const QString& root,const QString& executable,bool busy,bool isDirty,bool isStale){
     const bool switched=root!=project||executable!=cli;
     project=root;cli=executable;
     externalBusy=busy&&!ownBusy;dirty=isDirty;stale=isStale;
+    if(switched || ((dirty||stale)&&tabs->currentIndex()==4))refreshRuleBindings();
     if(switched){reset();return;}
     if(dirty||stale){
         if(scriptApproval)invalidateScriptApproval("当前工程草稿/磁盘状态改变，脚本审批已失效");

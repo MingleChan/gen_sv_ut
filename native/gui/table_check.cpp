@@ -405,6 +405,7 @@ public:
         delay->setRange(0,1024);
         delay->setValue(2);
         delay->setSuffix(" 拍");
+        delay->setToolTip("从输入有效的采样拍起算。第 0 拍采样输入、第 1 拍比较结果时填 1。请依据设计核对。");
         top->addWidget(new QLabel("输入有效"));
         top->addWidget(request,1);
         top->addWidget(new QLabel("输出有效"));
@@ -442,7 +443,10 @@ public:
         }
         for(auto* combo:{request,response}){
             if(!combo->count()) throw std::runtime_error("请使用具有一位输入有效和输出有效端口的固定延迟工程");
-            combo->setCurrentIndex(combo->count()==1?0:combo->findText(combo==request?"in_valid":"out_valid"));
+            // A one-bit output may be PWM data or an error flag.
+            int index=combo->findText(combo==request?"in_valid":"out_valid");
+            if(index<0 && combo==request)index=combo->findText("valid");
+            combo->setCurrentIndex(index);
         }
         if(original) restore(ir::parse(*original,filename));
         else for(int i=0;i<4;++i) addRow();
@@ -450,7 +454,7 @@ public:
         status->setTextFormat(Qt::PlainText);
         status->setObjectName("tableStatus");
         status->setWordWrap(true);
-        showStatus(original?"已读取 svut.table.json，可核对后预览或一键保存并运行。":"填写后可预览确认，或一键保存并运行。");
+        showStatus(original?"已读取 svut.table.json，可核对后预览或一键保存并运行。":"请核对有效信号和延迟。例如输入采样为第 0 拍、输出比较为第 1 拍时填 1。弹性握手请用协议激励快速配置。");
         outer->addWidget(status);
         auto* scope=new QLabel("Icarus 12 · L1 LIMITED · 仅检查表格与输出有效时序，不作正式签核");
         scope->setWordWrap(true);

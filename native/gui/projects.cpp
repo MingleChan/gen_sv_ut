@@ -1,4 +1,5 @@
 #include "gui/window.hpp"
+#include "gui/protocol_dialog.hpp"
 #include "gui/overview_pane.hpp"
 #include "gui/group_review.hpp"
 #include "gui/elastic_form.hpp"
@@ -363,6 +364,15 @@ QString generateForRtl(QWidget* parent, const QString& rtl) {
     auto* source=new QLineEdit(rtl);source->setReadOnly(true);source->setObjectName("newProjectSource");
     addBodyRow("RTL",source);
     auto filelist=[=]{return QFileInfo(source->text()).suffix().compare("f",Qt::CaseInsensitive)==0;};
+    bool withProtocol=false;
+    if(!filelist()){
+        auto* quick=new QPushButton("已有 RM / Checker？自动配置协议、运行仿真与覆盖补测 →");
+        quick->setObjectName("importProtocol");quick->setAutoDefault(false);addBodySpan(quick);
+        quick->setToolTip("单文件 DUT 使用协议工程。下方高级导入用于文件清单、手动配置或固定延迟表格。");
+        QObject::connect(quick,&QPushButton::clicked,&setup,[&]{
+            if(!setup.generating){withProtocol=true;setup.accept();}
+        });
+    }
     auto candidateRow=[&setup](QLineEdit* edit,const char* id,QComboBox*& choice){
         auto* row=new QHBoxLayout;
         row->addWidget(edit,1);
@@ -739,6 +749,11 @@ QString generateForRtl(QWidget* parent, const QString& rtl) {
         generator.kill();
         generator.waitForFinished(1000);
     }
+    if(withProtocol){
+        ProtocolDialog wizard(parent,rtl);
+        wizard.exec();
+        return {};
+    }
     return completed;
 }
 QString generate(QWidget* parent) {
@@ -755,6 +770,9 @@ void Window::initProjectMenu(QMenu* fileMenu,QMenu* menu,QMenu* editMenu) {
     auto launch=[this](const QString& folder){
         if (folder.isEmpty()) return;
         if (busy) return report("当前任务仍在运行；请停止并等它结束后切换工程。");
+        if(QFileInfo::exists(folder+"/studio.json")&&QFileInfo::exists(folder+"/protocol.json")){
+            ProtocolDialog wizard(this,{},folder);wizard.exec();return;
+        }
         if (!root.isEmpty() && folder!=root) {
             QMessageBox choice(QMessageBox::Question,"打开工程","选择打开方式",QMessageBox::Cancel,this);
             auto same=choice.addButton("当前窗口",QMessageBox::AcceptRole);

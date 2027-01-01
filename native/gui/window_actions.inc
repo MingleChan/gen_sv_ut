@@ -36,6 +36,7 @@ void Window::showModelRoute(int tab){
     revealAdvancedPanel(validationTools,Cases);
     refreshTrustHUD();
     if(advancedPanel!=validationTools)return;
+    if(tab==4)validationTools->refreshRuleBindings();
     if(tab>=0)if(auto* tabs=validationTools->findChild<QTabWidget*>("validationToolsTabs"))tabs->setCurrentIndex(tab);
 }
 ShrinkSelection Window::selectedShrinkTask() const {
