@@ -161,6 +161,7 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
     palette.setColor(QPalette::PlaceholderText,QColor(muted));
     w->setPalette(palette);
     refreshStudioGlyphs(w,nav,dark);
+    // MSVC limits each narrow string literal to 16,380 bytes.
     auto css=QString(R"css(
         QWidget { color:%1; background:%2; font-family:"Inter","Noto Sans CJK SC","DejaVu Sans","Microsoft YaHei UI"; font-size:%8px }
         QDialog, QMessageBox { background:%16; color:%1 }
@@ -283,7 +284,8 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #overviewCard { background:%2; border:1px solid %4; border-radius:8px }
         #overviewCard QLabel { background:transparent }
         #overviewLead { font-size:%11px; font-weight:700 }
-
+)css");
+    css+=QString(R"css(
         #welcomeTitle { color:%1; font-size:22px; font-weight:700 }
         #overviewOpen, #overviewCreate, #overviewExamples { padding:7px 14px; font-weight:600 }
         #recentProject { text-align:left; font-weight:600 }

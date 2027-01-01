@@ -32,8 +32,37 @@ jobs:
           $qt = (Resolve-Path .work/qt/6.8.3/msvc2022_64).Path
           "CMAKE_PREFIX_PATH=$qt" >> $env:GITHUB_ENV
           "$qt\bin" >> $env:GITHUB_PATH
-      - run: cmake --preset ${{ matrix.preset }} -DSVUT_GUI=ON
+          "CL=/MP4" >> $env:GITHUB_ENV
+      - name: Build both x64 applications and test their extracted packages
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $crt = Get-Item "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$crt) { throw "VS2022 x64 redistributable runtime missing" }
+          Invoke-WebRequest https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtbase-everywhere-src-6.8.3.tar.xz -OutFile .work/qtbase.tar.xz
+          # Switching in one build tree exercises the edition marker and
+          # recompilation of the backend while retaining the common Qt objects.
+          foreach ($edition in "uvs","open") {
+            cmake --preset "windows-x64-$edition" -B .work/windows-x64
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            cmake --build .work/windows-x64 --config Release --target svut_studio
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $prefix = ".work/install-$edition"
+            cmake --install .work/windows-x64 --config Release --prefix "$prefix"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            python -B native/tests/edition_contract.py "$prefix/bin/svut.exe" ($edition.ToUpperInvariant())
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            python tools/package_native.py --target msvc --edition $edition --install "$prefix" --qt "$env:CMAKE_PREFIX_PATH" --qt-source .work/qtbase.tar.xz --runtime "$($crt.FullName)" --output .work/dist
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $tag = if ($edition -eq "uvs") { "uvs-" } else { "" }
+            python native/tests/package_smoke.py ".work/dist/gen_sv_ut-preview-$($tag)windows-x64-msvc.zip"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - run: cmake --preset ${{ matrix.preset }} -DSVUT_GUI=ON -DSVUT_EDITION=OPEN -DBUILD_TESTING=ON
       - run: cmake --build .work/${{ matrix.preset }} --config Release
+        env:
+          CMAKE_BUILD_PARALLEL_LEVEL: 3
       - name: Report test registration and unavailable checks
         run: cat .work/${{ matrix.preset }}/svut-test-inventory.txt
       - name: Native product tests
@@ -47,29 +76,6 @@ jobs:
       - name: Frozen Python and old project compatibility
         run: ctest --test-dir .work/${{ matrix.preset }} -C Release -L "^legacy_compat$" --no-tests=error --output-on-failure
       - run: cmake --install .work/${{ matrix.preset }} --config Release --prefix .work/install
-      - name: Audit and smoke-test the extracted MSVC preview
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          $crt = Get-Item "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" | Sort-Object FullName -Descending | Select-Object -First 1
-          if (!$crt) { throw "VS2022 x64 redistributable runtime missing" }
-          Invoke-WebRequest https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtbase-everywhere-src-6.8.3.tar.xz -OutFile .work/qtbase.tar.xz
-          python tools/package_native.py --target msvc --install .work/install --qt "$env:CMAKE_PREFIX_PATH" --qt-source .work/qtbase.tar.xz --runtime "$($crt.FullName)" --output .work/dist
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python native/tests/package_smoke.py .work/dist/gen_sv_ut-preview-windows-x64-msvc.zip
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --preset windows-x64-uvs
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build --preset windows-x64-uvs
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --install .work/windows-x64-uvs --config Release --prefix .work/install-uvs
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -B native/tests/edition_contract.py .work/install-uvs/bin/svut.exe UVS
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python tools/package_native.py --target msvc --edition uvs --install .work/install-uvs --qt "$env:CMAKE_PREFIX_PATH" --qt-source .work/qtbase.tar.xz --runtime "$($crt.FullName)" --output .work/dist
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python native/tests/package_smoke.py .work/dist/gen_sv_ut-preview-uvs-windows-x64-msvc.zip
   centos7:
     runs-on: ubuntu-24.04
     steps:
