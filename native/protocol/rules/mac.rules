@@ -1,0 +1,6 @@
+2 accept valid => out_valid
+2 bubble !valid => !out_valid
+bin back_to_back out_valid && valid
+bin carry out_valid && result[8]
+bin zero out_valid && result==0
+bin drain out_valid && !valid

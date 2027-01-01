@@ -1,0 +1,6 @@
+1 readback we => !we && $stable(addr)
+0 legal we => int'(addr)<DEPTH
+bin read !we
+bin write we
+bin first we && addr==0
+bin last !we && int'(addr)==DEPTH-1

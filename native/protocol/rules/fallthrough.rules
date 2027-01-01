@@ -1,0 +1,8 @@
+0 flush_block flush => !in_ready && !out_valid
+1 stable out_valid && !out_ready => flush || (out_valid && $stable(out_data))
+0 bypass !flush && !full && in_valid => out_valid && out_data==in_data
+bin cut_through !full && out_valid && out_ready
+bin buffered full && !out_ready
+bin replace full && in_valid && in_ready
+bin discard full && flush
+bin drain full && !in_valid && out_ready && !flush

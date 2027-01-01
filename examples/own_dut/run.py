@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression driver for the 20 self-contained, trusted SVUT examples."""
 import argparse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
@@ -11,10 +12,18 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent
-CASES = """sat_addsub mac_pipe div_timer req_timeout rv_slice
-sync_fifo rr_arbiter apb_reg byte_ram axis_pack
-priority_enc barrel_shift div_u8 pwm edge_detect
-serial_rx uart_tx spi_master wb_slave bypass_pipe""".split()
+# Minimum number of nonvacuous assertions and functional requirements from the
+# original 20 designs. These are test oracles only. No per-DUT generator options.
+BASELINE = {
+    "sat_addsub": (2, 6), "mac_pipe": (2, 4), "div_timer": (2, 4),
+    "req_timeout": (3, 16), "rv_slice": (3, 4), "sync_fifo": (3, 5),
+    "rr_arbiter": (3, 6), "apb_reg": (3, 5), "byte_ram": (2, 5),
+    "axis_pack": (3, 5), "priority_enc": (2, 4), "barrel_shift": (3, 4),
+    "div_u8": (3, 6), "pwm": (2, 5), "edge_detect": (3, 4),
+    "serial_rx": (3, 4), "uart_tx": (3, 4), "spi_master": (3, 4),
+    "wb_slave": (3, 6), "bypass_pipe": (3, 5),
+}
+CASES = list(BASELINE)
 
 
 def require(condition, message):
@@ -23,99 +32,105 @@ def require(condition, message):
 
 
 def save(path, obj):
-    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n")
+    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def audit(work, name):
+    """Independently reconcile input hashes, Verilator counters and the report."""
+    rtl = ROOT / "rtl" / (name + ".v")
+    rm = ROOT / "rm" / (name + ".sv")
+    data = load(work / "report.json")
+    env = load(work / "protocol.json")
+    session = work / "session"
+    manifest = load(session / "manifest.json")
+    receipt = load(session / "result.json")
+    require(not env["issues"] and env["module"] == name == data["dut"], "unexpected detection")
+    require(data["full"] and data["passed"] and not data["missing"], str(data["missing"][:12]))
+    require(sha(rm) == sha(work / "user_rm.sv"), "RM changed")
+    files = {"driver.sv", "monitor.sv", "tb.sv", "stimulus.svh",
+             "assertions.sv", "coverage.svh", "user_rm.sv"}
+    expected = {str(work / key): sha(work / key) for key in files}
+    expected[str(rtl)] = sha(rtl)
+    require(manifest["native_source_closure"]["files"] == expected, "unexpected compilation inputs")
+    argv = manifest["compiler_argv"]
+    require({"--assert", "--coverage-user", "--coverage-line", "--coverage-branch",
+             "--coverage-toggle", "--coverage-fsm"} <= set(argv)
+            and "SVUT_RM_ONLY" not in " ".join(argv), "instrumentation missing")
+    require(load(work / "inspect.json")["native_evidence_state"] == data["evidence"] == "VERIFIED",
+            "unverified snapshot")
+    require(receipt["snapshot_sha256"] == data["snapshot_sha256"], "different snapshot")
+    for filename, field in (("manifest.json", "manifest"), ("runtime.log", "runtime"),
+                            ("compile.log", "compile"), ("coverage.dat", "raw")):
+        require(sha(session / filename) == receipt[field + "_sha256"], filename + " changed")
+    log = (session / "runtime.log").read_text()
+    matches = re.findall(r"^RM_PASS checks=([1-9]\d*) transfers=([1-9]\d*) cycles=([1-9]\d*)$", log, re.M)
+    require(matches == [tuple(str(data[key]) for key in ("comparisons", "transfers", "cycles"))],
+            "RM or monitor totals disagree")
+    counts, hits = Counter(), {}
+    for record in (session / "coverage.dat").read_bytes().split(b"\n"):
+        if not record.startswith(b"C '"):
+            continue
+        fields, number = record[3:].rsplit(b"' ", 1)
+        parts = dict(s.split(b"\x02", 1) for s in fields.strip(b"\x01").split(b"\x01"))
+        kind = parts[b"t"].decode()
+        if parts[b"f"].decode() == str(rtl):
+            require(kind in ("line", "branch", "toggle", "fsm_state", "fsm_arc"), kind)
+            require(int(number) >= int(parts.get(b"s", b"1")), f"unhit RTL point {fields}")
+            counts[kind] += 1
+        elif kind == "user":
+            label = parts[b"o"].decode()
+            require(label not in hits and int(number) > 0, f"duplicate or unhit {label}")
+            hits[label] = int(number)
+    require(hits == data["hits"] and sorted(hits) == sorted(env["expected"]), "cover mismatch")
+    labels = re.findall(r"^\s*ap_(\w+): assert property", (work / "assertions.sv").read_text(), re.M)
+    require(sorted("active_" + key for key in labels) == sorted(k for k in hits if k.startswith("active_")),
+            "assertions differ from activation covers")
+    counts["sva"] = len(labels)
+    counts["functional"] = sum(k.startswith("bin_") for k in hits)
+    counts["fsm"] = counts["fsm_state"] + counts["fsm_arc"]
+    require(counts["sva"] >= BASELINE[name][0] and counts["functional"] >= BASELINE[name][1],
+            "property or bin count regressed")
+    for metric in ("line", "branch", "toggle", "fsm", "functional", "sva"):
+        require(counts[metric] or metric == "fsm", "no " + metric)
+        require(data["coverage"][metric] == [counts[metric]] * 2, metric + " denominator mismatch")
+    data["fsm_detail"] = {k: [counts["fsm_" + k]] * 2 for k in ("state", "arc")}
+    if name == "req_timeout":
+        require(counts["fsm_state"] == 4 and counts["fsm_arc"] >= 6, "missing FSM counters")
+    require(sum(v for k, v in hits.items() if k.startswith("active_")) == data["activations"],
+            "activation count mismatch")
+    return data
 
 
 def execute(args, dest, name):
     work = dest / name
-    work.mkdir()
     rtl = ROOT / "rtl" / (name + ".v")
-    tb = ROOT / "tb" / (name + ".sv")
-    project = work / "project"
-    run = work / "session"
-
-    def call(log, *command):
-        result = subprocess.run([args.svut, *command], text=True, cwd=work,
-                                capture_output=True, timeout=450)
-        (work / (log + ".json")).write_text(result.stdout)
-        if result.stderr:
-            (work / (log + ".stderr")).write_text(result.stderr)
-        require(result.returncode == 0, f"{log}: {result.stderr[-500:]}")
-        return json.loads(result.stdout)
-
+    rm = ROOT / "rm" / (name + ".sv")
     try:
-        # Fix the denominator from the checker source before invoking SVUT.
-        expected = []
-        for kind, label in re.findall(r"^\s*`(SAME|NEXT|BIN)\((\w+),", tb.read_text(), re.M):
-            expected.append(("bin_" if kind == "BIN" else "active_") + label)
-        require(len(set(expected)) == len(expected), "duplicate property")
-        for prefix in ("bin_", "active_"):
-            require(any(x.startswith(prefix) for x in expected), f"missing {prefix}")
-        save(work / "expected.json", expected)
-        call("create", "project-ir", "create", rtl, project)
-        plan = call("plan", "code-coverage", "verilator-plan", project, tb,
-                    "--top", "tb", "--checks", "sva", "--session", run,
-                    "--verilator", args.verilator, "--coverage-tool", args.coverage_tool)
-        files = {Path(x) for x in plan["native_source_closure"]["files"]}
-        require(files == {rtl, tb, tb.parent / "common.svh"}, f"unexpected sources: {files}")
-        for path in files:
-            require(hashlib.sha256(path.read_bytes()).hexdigest() ==
-                    plan["native_source_closure"]["files"][str(path)], f"unexpected input: {path}")
-        require(plan["status"] == "WAIT_APPROVAL" and plan["top"] == "tb", "invalid plan")
-        receipt = call("run", "code-coverage", "verilator-run", run,
-                       "--approve", plan["plan_sha256"])
-        require({"--assert", "--coverage-user"} <= set(receipt["compiler_argv"]),
-                "missing assertion instrumentation")
-        view = call("inspect", "code-coverage", "inspect", project,
-                    run / "snapshot.json")["snapshots"][0]
-        require(view["native_evidence_state"] == "VERIFIED", "unverified capture")
-        snap = json.loads((run / "snapshot.json").read_text())
-        require(receipt["snapshot_sha256"] == snap["snapshot_sha256"], "snapshot mismatch")
-        log = (run / "runtime.log").read_text()
-        matches = re.findall(r"^RM_PASS checks=(\d+)$", log, re.M)
-        require(len(matches) == 1 and int(matches[0]) > 0, "missing checker result")
-        require(not re.search(r"%Error|Assertion failed|%Fatal", log), "runtime error")
-        covers = view.get("user_covers", [])
-        require(covers == snap.get("user_covers"), "unverified activation data")
-        hits = {c["name"]: c["count"] for c in covers}
-        require(len(covers) == len(expected) and set(hits) == set(expected),
-                f"cover mismatch: {set(hits) ^ set(expected)}")
-        missing = [key for key in hits if not hits[key]]
-        metrics = {}
-        for metric, counts in view["summary"].items():
-            require(not any(counts[k] for k in ("stale", "excluded")), "stale/excluded points")
-            metrics[metric] = [counts["covered"], counts["total"]]
-        for metric in ("line", "branch", "toggle"):
-            require(metrics[metric][1] > 0, f"missing {metric} data")
-        fsm = view["summary"]["fsm"]["submetrics"]
-        fsm_detail = {k: [v["covered"], v["total"]] for k, v in fsm.items()}
-        if name == "req_timeout":
-            require(fsm_detail["state"][1] == 4 and fsm_detail["arc"][1] >= 6,
-                    "missing request FSM instrumentation")
-        points = [p for p in snap["points"] if p["reported_path"] == str(rtl)]
-        require(points and all(p["availability"] == "MEASURED" for p in points),
-                "unmeasured RTL points")
-        require(len(points) == sum(t for _, t in metrics.values()), "RTL denominator mismatch")
-        for p in points:
-            if int(p["count"]) < int(p["threshold"]):
-                missing.append(f'{p["metric"]} L{p["line"]} {p["native_fields"].get("o","")}')
-        for key, prefix in (("functional", "bin_"), ("sva", "active_")):
-            group = [v for k, v in hits.items() if k.startswith(prefix)]
-            metrics[key] = [sum(v > 0 for v in group), len(group)]
-        complete = all(covered == total for covered, total in metrics.values())
-        data = dict(dut=name, passed=complete and not missing, comparisons=int(matches[0]),
-                    coverage=metrics, hits=hits, missing=missing, fsm_detail=fsm_detail,
-                    activations=sum(v for k, v in hits.items() if k.startswith("active_")),
-                    lcov_status=receipt["lcov_status"],
-                    version=snap["manifest"]["tool_version"],
-                    snapshot_sha256=receipt["snapshot_sha256"], formal_signoff=False)
+        proc = subprocess.run(
+            [args.svut, "protocol", "run", rtl, rm, work, "--strict", "--execute",
+             "--verilator", args.verilator, "--coverage-tool", args.coverage_tool],
+            text=True, cwd=dest, capture_output=True, timeout=450)
+        if proc.stderr:
+            (dest / (name + ".stderr")).write_text(proc.stderr)
+        if not (work / "report.json").is_file():
+            raise ValueError(proc.stderr[-500:] or "no report")
+        data = audit(work, name)
+        require(proc.returncode == 0, f"exit {proc.returncode}")
     except (OSError, ValueError, KeyError, IndexError, subprocess.TimeoutExpired) as error:
         data = dict(dut=name, passed=False, error=str(error))
-    save(work / "report.json", data)
+        save(dest / (name + ".failure.json"), data)
     if data["passed"]:
-        print(f"{name} PASS  RM={data['comparisons']}  SVA={metrics['sva'][0]}", flush=True)
+        print(f"{name} PASS  {data['profile']}  RM={data['comparisons']}  SVA={data['coverage']['sva'][0]}", flush=True)
     else:
-        print(name, "FAIL", data.get("error", data.get("missing", [])[:15]), flush=True)
+        print(name, "FAIL", data["error"], flush=True)
     return data
 
 
@@ -140,12 +155,12 @@ def write_results(dest, rows):
         return "| " + " | ".join(cells + [ratio(m) for m in metrics]) + " |"
 
     lines = [f"# SVUT 自有 DUT 回归　{passed}/{len(rows)} PASS", "",
-             "各项为命中数 / 总数。破折号表示未采集或没有对应计数器，不计入百分比。", "",
+             "只输入原始 DUT 和被动 RM，使用自动识别和默认混合策略生成全部环境。各项为命中数 / 总数。破折号表示未采集或没有对应计数器，不计入百分比。", "",
              "| DUT | RM 比对 | 断言触发 | 行计数器 | 分支 | 翻转 | FSM | 功能点 | 已触发 SVA |",
              "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for row in rows:
         status = "PASS" if row["passed"] else "FAIL"
-        lines.append(table_line(f"`{row['dut']}` {status}", row))
+        lines.append(table_line(f"`{row['dut']}` · {row.get('profile', '—')} {status}", row))
     if "coverage" in result:
         lines.append(table_line("**合计**", result))
     lines += ["", "## 统计范围", "",
@@ -160,7 +175,7 @@ def write_results(dest, rows):
             lines.append(f"- `req_timeout` 原生状态 {state[0]}/{state[1]}，跳转 {arc[0]}/{arc[1]}。"
                          f"另外逐条检查协议跳转 {sum(v > 0 for v in arcs)}/{len(arcs)}，计入功能点。")
         if not row["passed"]:
-            lines.append(f"- `{row['dut']}` 失败，详见 `{row['dut']}/report.json` 和 `session/` 日志。")
+            lines.append(f"- `{row['dut']}` 失败，详见 `{row['dut']}.failure.json` 和 `session/` 日志。")
     (dest / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"{passed}/{len(rows)} passed")
     return int(passed != len(rows))

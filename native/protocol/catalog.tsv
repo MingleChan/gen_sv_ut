@@ -1,0 +1,32 @@
+# id	label	DUT inputs	DUT outputs	transaction predicate	stimulus engine
+ready_valid	Ready/Valid · 流水寄存	clk rst_n s_valid m_ready s_data	s_ready m_valid m_data	s_valid && s_ready	stream
+axis_width	AXI4-Stream · 字宽转换	clk rst_n s_valid s_last m_ready s_data	s_ready m_valid m_last m_keep m_data	s_valid && s_ready	stream
+axis	AXI4-Stream · 帧传输	clk rst_n s_valid s_last m_ready s_data s_keep	s_ready m_valid m_last m_keep m_data	s_valid && s_ready	stream
+axis_sink	AXI4-Stream · DUT 接收	clk rst_n s_valid s_last s_data s_keep	s_ready	s_valid && s_ready	stream
+axis_source	AXI4-Stream · DUT 发送	clk rst_n m_ready	m_valid m_data m_keep m_last	m_valid && m_ready	sink
+fallthrough	Ready/Valid · 旁路和冲刷	clk rst_n flush in_valid out_ready in_data	in_ready out_valid out_data	in_valid && in_ready	stream
+apb3	APB3 · 寄存器读写	clk rst_n psel penable pwrite paddr pwdata	pready pslverr prdata	psel && penable && pready	apb
+apb4	APB4 · 字节选通	clk rst_n psel penable pwrite paddr pwdata pstrb	pready pslverr prdata	psel && penable && pready	apb
+axi_lite	AXI4-Lite · 读写	clk rst_n awvalid awaddr wvalid wdata wstrb bready arvalid araddr rready	awready wready bvalid bresp arready rvalid rdata rresp	(bvalid && bready) || (rvalid && rready)	axi
+axi4	AXI4 · 突发读写与多 ID	clk rst_n awvalid awaddr awid awlen awsize awburst wvalid wdata wstrb wlast bready arvalid araddr arid arlen arsize arburst rready	awready wready bvalid bresp bid arready rvalid rdata rresp rlast rid	(bvalid && bready) || (rvalid && rready && rlast)	axi
+ahb_lite	AHB-Lite · 单拍读写	clk rst_n hsel haddr htrans hwrite hsize hburst hwdata hready	hrdata hreadyout hresp	hsel && htrans[1] && hready	ahb
+wishbone	Wishbone Classic	clk rst_n cyc stb we addr sel dat_w	ack err dat_r	ack || err	wishbone
+fifo	同步 FIFO	clk rst_n push pop din	full empty dout level	(push && !full) || (pop && !empty)	fifo
+ram_be	双口 SRAM · 字节使能	clk rst_n waddr raddr be wdata re	rdata	re || (|be)	ram
+sram	单口同步 SRAM	clk rst_n addr we wdata	rdata	1	single_ram
+request	Req/Ack · 带发起与超时	clk rst_n start ack	req success timeout	req && ack	request
+req_ack	Req/Ack · DUT 应答	clk rst_n req	ack	req && ack	simple_req
+start_done	Start/Busy/Done	clk rst_n start data	busy done result	done	start
+uart_tx	UART · 8N1 发送	clk rst_n start baud_tick data	tx busy done	done	uart
+spi_master	SPI · Mode 0 主机	clk rst_n start miso tx_data	cs_n sclk mosi done rx_data	done	spi
+i2c_target	I²C · 从设备开漏分离引脚	clk rst_n scl sda_i	sda_oe	scl && prev_scl && !prev_sda && sda_i	i2c
+serial	串并转换	clk rst_n bit_valid din abort_frame	valid data	valid	serial
+arbiter	轮询仲裁	clk rst_n req ready	grant	ready && (|grant)	arbiter
+timer	分频定时器	clk rst_n load enable periodic preset	count done	done	timer
+pwm	PWM	clk rst_n duty invert	phase wave	phase==0	pwm
+edge	边沿采样	clk rst_n pin	rise fall sampled	rise || fall	pin
+mac	乘加流水	clk rst_n valid a b addend	out_valid result	valid	pipeline
+divider	Start/Busy/Done · 除法	clk rst_n start numerator denominator	busy done div0 quotient remainder	done	divider
+saturate	饱和加减	a b sub	y clip	1	exhaustive
+encode	优先编码	req	valid index	1	exhaustive
+shift	桶形移位	data amount mode	y	1	exhaustive

@@ -10,5 +10,8 @@ Json import_report(const sim::fs::path& project,const sim::fs::path& report,cons
 Json inspect(const sim::fs::path& project,const std::vector<sim::fs::path>& snapshots);
 Json source(const sim::fs::path& project,const sim::fs::path& snapshot,const std::string& source_id,unsigned line);
 Json capabilities();
+Json plan_sva(const sim::fs::path& project,const sim::fs::path& harness,const std::string& verilator,
+              const std::string& exporter,const sim::fs::path& session);
+Json execute_plan(const sim::fs::path& session,const std::string& approval);
 int cli(const sim::Args&);
 }

@@ -1,0 +1,19 @@
+0 exclusive success || timeout => !(success && timeout) && !req
+1 reply req && ack => success && !timeout
+1 hold req && !ack && age!=DEADLINE-1 => req
+bin first req && age==0 && ack
+bin deadline req && age==DEADLINE-1 && ack
+bin expired timeout
+bin stray !req && ack
+bin busy_start start && req
+bin retry_after_timeout timeout && start
+bin restart_after_ok success && start
+bin arc_idle_to_idle $past(rst_n) && $past(state)==IDLE && state==IDLE
+bin arc_idle_to_wait_ack $past(rst_n) && $past(state)==IDLE && state==WAIT_ACK
+bin arc_wait_ack_to_wait_ack $past(rst_n) && $past(state)==WAIT_ACK && state==WAIT_ACK
+bin arc_wait_ack_to_ok $past(rst_n) && $past(state)==WAIT_ACK && state==OK
+bin arc_wait_ack_to_expired $past(rst_n) && $past(state)==WAIT_ACK && state==EXPIRED
+bin arc_ok_to_idle $past(rst_n) && $past(state)==OK && state==IDLE
+bin arc_ok_to_wait_ack $past(rst_n) && $past(state)==OK && state==WAIT_ACK
+bin arc_expired_to_idle $past(rst_n) && $past(state)==EXPIRED && state==IDLE
+bin arc_expired_to_wait_ack $past(rst_n) && $past(state)==EXPIRED && state==WAIT_ACK

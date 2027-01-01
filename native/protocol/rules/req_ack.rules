@@ -1,0 +1,5 @@
+0 paired ack => req || $past(req)
+1 hold req && !ack && !IS_EXCEPTION => req
+bin offer req
+bin complete req && ack
+bin gap !req

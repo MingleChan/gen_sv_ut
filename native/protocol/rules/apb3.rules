@@ -1,0 +1,8 @@
+1 setup psel && !penable => psel && penable
+1 wait_one psel && penable && !pready => psel && penable && $stable({paddr,pwrite,pwdata})
+1 exit_access psel && penable && pready => !penable
+bin read_ok psel && penable && pready && !pwrite && !pslverr
+bin write_ok psel && penable && pready && pwrite && !pslverr
+bin read_err psel && penable && pready && pslverr && !pwrite
+bin write_err psel && penable && pready && pslverr && pwrite
+bin waited penable && !pready

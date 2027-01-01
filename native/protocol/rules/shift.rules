@@ -1,0 +1,7 @@
+0 identity amount==0 => y==data
+0 rotate mode==3 => $countones(y)==$countones(data)
+0 sign_bit mode==2 => y[$high(y)]==data[$high(data)]
+bin left mode==0 && amount=='1
+bin right mode==1 && amount=='1
+bin negative mode==2 && data[$high(data)]
+bin wrap mode==3 && amount==1 && data[0]

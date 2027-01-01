@@ -1,0 +1,7 @@
+1 setup psel && !penable => psel && penable
+1 wait_hold psel && penable && !pready => psel && penable && $stable({paddr,pwrite,pwdata,pstrb})
+0 read_mask psel && !pwrite => pstrb==0
+bin read_ok pready && psel && penable && !pwrite && !pslverr
+bin write_ok pready && psel && penable && pwrite && !pslverr
+bin strobe psel && pwrite && pstrb=='1
+bin access psel && penable

@@ -1,0 +1,7 @@
+1 source_hold s_valid && !s_ready => s_valid && $stable(s_data)
+1 hold m_valid && !m_ready => m_valid && $stable(m_data)
+1 push s_valid && s_ready => m_valid && m_data==$past(s_data)
+bin stall m_valid && !m_ready
+bin replace m_valid && m_ready && s_valid
+bin drain m_valid && m_ready && !s_valid
+bin idle !s_valid && !m_valid

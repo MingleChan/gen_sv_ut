@@ -752,6 +752,13 @@ J run_native(const fs::path& requested,const string& approve){
 }
 } // namespace
 
+Json plan_sva(const fs::path& project,const fs::path& harness,const string& verilator,
+              const string& exporter,const fs::path& session) {
+    return plan_native(project,harness,"tb",verilator,exporter,session,true);
+}
+Json execute_plan(const fs::path& session,const string& approval) {
+    return run_native(session,approval);
+}
 Json snapshot(const fs::path& project,const string& run,const string& backend,const string& version,const fs::path& cwd,const fs::path& out){
     auto m=manifest_body(fs::canonical(project),run,backend,version,cwd);seal(m,"capture_sha256");write_json(out,m);return m;
 }

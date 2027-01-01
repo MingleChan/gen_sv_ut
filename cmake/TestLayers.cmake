@@ -5,7 +5,7 @@ set(svut_legacy_tests legacy_freeze simulation_parity workbench_parity update_pa
     legacy_observer_parity legacy_obligation_parity)
 set(svut_sv_tests field_class field_contract obligation_contract observer_contract
     flow_contract scenario_replay fault_lab p08_fourstate p08_class)
-set(svut_studio_tests case_form rm_completion condition_isolation quick_config
+set(svut_studio_tests protocol_dialog_ui case_form rm_completion condition_isolation quick_config
     stimulus_draft config_visual stimulus_layout_2 stimulus_layout_50 studio_layout
     timing_focus layout_responsive view_state direct_file_conflict_ui project_tools project_tools_canonical
     run_summary run_history draft_trial_ui scenario_editor editor_replay timing_preview
@@ -246,6 +246,10 @@ set(svut_conditional_catalog
     "wave_jump_tcl|D05|python_tclsh"
     "project_ir_contract|E06|python"
     "parameter_variant_contract|E07|python"
+    "protocol_dialog_ui|E06|gui"
+    "protocol_contract|E06|python"
+    "protocol_lint|E06|class"
+    "protocol_actual|C05|class_vcov"
     "code_coverage_actual|C05|class_vcov"
     "coverage_gap_code_actual|C03,C05|class_vcov"
     "field_class|F01,F02,F03,F04,F05|class"

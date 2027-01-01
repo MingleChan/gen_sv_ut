@@ -33,9 +33,12 @@ FAULTS = {
 }
 
 
-def check(name, work):
-    tb = ROOT / "tb" / (name + ".sv")
+def check(name, work, svut):
+    env = work / name
+    tb = env / "tb.sv"
     dut = ROOT / "rtl" / (name + ".v")
+    subprocess.run([svut, "protocol", "generate", dut, ROOT / "rm" / (name + ".sv"), env],
+                   timeout=60, stdout=subprocess.DEVNULL, check=True)
     before, after = FAULTS[name]
     source = dut.read_text()
     require(source.count(before) == 1, f"{name}: ambiguous or missing injection site")
@@ -44,13 +47,13 @@ def check(name, work):
 
     def simulate(path):
         binary = work / "sim"
-        subprocess.run(["iverilog", "-g2012", "-DRM_ONLY", "-I", tb.parent,
+        subprocess.run(["iverilog", "-g2012", "-DSVUT_RM_ONLY", "-I", tb.parent,
                         "-s", "tb", "-o", binary, path, tb], timeout=60, check=True)
         return subprocess.run(["vvp", binary], timeout=60, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, text=True)
 
     clean = simulate(dut)
-    passed = re.findall(r"^RM_PASS checks=([1-9]\d*)$", clean.stdout, re.M)
+    passed = re.findall(r"^RM_PASS checks=([1-9]\d*) transfers=\d+ cycles=\d+$", clean.stdout, re.M)
     require(clean.returncode == 0 and len(passed) == 1, f"{name}: {clean.stdout}")
     failure = simulate(mutant)
     require(failure.returncode > 0 and "RM_PASS" not in failure.stdout and
@@ -62,6 +65,7 @@ def check(name, work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--svut", default="svut")
     parser.add_argument("--out", type=Path, required=True, help="new JSON report file")
     args = parser.parse_args()
     if args.out.exists():
@@ -70,9 +74,9 @@ def main():
     rows = []
     with tempfile.TemporaryDirectory() as tmp:
         for name in CASES:
-            rows.append(check(name, Path(tmp)))
+            rows.append(check(name, Path(tmp), args.svut))
             print(f"{name}: clean PASS, fault detected", flush=True)
-    save(args.out, dict(simulator="Icarus Verilog", mode="RM_ONLY", cases=rows,
+    save(args.out, dict(simulator="Icarus Verilog", mode="SVUT_RM_ONLY", cases=rows,
                         detected=len(rows), total=len(CASES)))
 
 

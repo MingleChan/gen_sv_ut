@@ -10,6 +10,7 @@ else()
 endif()
 
 include(cmake/embed.cmake)
+include(cmake/protocol.cmake)
 add_library(svut_core STATIC
     native/core/filelist.cpp
     native/core/project_ir.cpp
@@ -92,7 +93,7 @@ add_library(svut_sim STATIC
     native/sim/process.cpp native/sim/cache.cpp native/sim/regress.cpp
     native/sim/scenario_run.cpp native/sim/sequence_shrink.cpp native/sim/regression_preserve.cpp native/sim/parameter_sweep.cpp
     native/sim/evidence_bundle.cpp native/sim/evidence_archive.cpp
-    native/sim/code_coverage.cpp
+    native/sim/code_coverage.cpp native/sim/protocol.cpp
     native/sim/coverage_capture.cpp
     native/sim/coverage_merge.cpp
     native/sim/coverage_gap.cpp
@@ -106,6 +107,7 @@ add_library(svut_sim STATIC
     native/sim/event_values.cpp native/sim/backend.cpp native/sim/table_check.cpp native/sim/blueprint.cpp native/sim/blueprint_profiles.cpp
     native/sim/bitfield.cpp
     native/sim/report.cpp native/sim/manifest.cpp native/sim/triage.cpp)
+set_source_files_properties(native/sim/protocol.cpp PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(svut_sim PUBLIC svut_core Threads::Threads ${CMAKE_DL_LIBS})
 if(WIN32)
     target_link_libraries(svut_sim PUBLIC ws2_32)
@@ -236,6 +238,9 @@ if(BUILD_TESTING)
         set_tests_properties(formal_authority_provider_namespace PROPERTIES TIMEOUT 180 SKIP_RETURN_CODE 77)
     endif()
     if(Python3_Interpreter_FOUND)
+        add_test(NAME protocol_contract COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/protocol_contract.py" $<TARGET_FILE:svut>)
+        set_tests_properties(protocol_contract PROPERTIES TIMEOUT 90)
         add_test(NAME on01_import_inspector COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/import_inspector.py" $<TARGET_FILE:svut>)
         set_tests_properties(on01_import_inspector PROPERTIES TIMEOUT 180)
@@ -282,7 +287,14 @@ if(BUILD_TESTING)
         if(SVUT_CLASS_BENCH)
             find_program(SVUT_VERILATOR verilator REQUIRED)
             find_program(SVUT_VERILATOR_COVERAGE verilator_coverage)
+            add_test(NAME protocol_lint COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/native/tests/protocol_contract.py" $<TARGET_FILE:svut> "${SVUT_VERILATOR}")
+            set_tests_properties(protocol_lint PROPERTIES TIMEOUT 180)
             if(SVUT_VERILATOR_COVERAGE)
+                add_test(NAME protocol_actual COMMAND "${Python3_EXECUTABLE}" -B
+                    "${PROJECT_SOURCE_DIR}/native/tests/protocol_contract.py" $<TARGET_FILE:svut>
+                    "${SVUT_VERILATOR}" "${SVUT_VERILATOR_COVERAGE}")
+                set_tests_properties(protocol_actual PROPERTIES TIMEOUT 1200)
                 add_test(NAME code_coverage_actual COMMAND "${Python3_EXECUTABLE}" -B
                     "${PROJECT_SOURCE_DIR}/native/tests/code_coverage_contract.py" $<TARGET_FILE:svut>
                     "${SVUT_VERILATOR}" "${SVUT_VERILATOR_COVERAGE}")
@@ -663,6 +675,7 @@ if(SVUT_GUI)
         native/gui/task_workspace.cpp
         native/gui/hot_reverify.cpp
         native/gui/blueprint_panel.cpp
+        native/gui/protocol_dialog.cpp
         native/gui/quick_archive.cpp
         native/gui/table_receipt.cpp
         native/gui/result_summary.cpp
@@ -719,9 +732,15 @@ if(SVUT_GUI)
     qt_add_executable(svut_studio WIN32 native/gui/main.cpp)
     set_target_properties(svut_studio PROPERTIES OUTPUT_NAME "svut-studio")
     target_link_libraries(svut_studio PRIVATE svut_desktop)
+    add_dependencies(svut_studio svut)
     install(TARGETS svut_studio RUNTIME DESTINATION bin)
     if(BUILD_TESTING)
         find_package(Qt6 REQUIRED COMPONENTS Test)
+        add_executable(protocol_dialog_ui_test native/tests/protocol_dialog_ui.cpp)
+        target_link_libraries(protocol_dialog_ui_test PRIVATE svut_desktop)
+        add_dependencies(protocol_dialog_ui_test svut)
+        add_test(NAME protocol_dialog_ui COMMAND protocol_dialog_ui_test "${PROJECT_SOURCE_DIR}/examples/own_dut")
+        set_tests_properties(protocol_dialog_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
         add_executable(gp02_audit_ui_test native/tests/gp02_audit_ui.cpp)
         target_link_libraries(gp02_audit_ui_test PRIVATE svut_desktop Qt6::Test)
         add_dependencies(gp02_audit_ui_test svut)

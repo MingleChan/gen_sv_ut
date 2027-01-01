@@ -1,0 +1,7 @@
+1 abort_priority abort_frame => !valid
+1 gap !bit_valid => !valid
+1 short_strobe valid => !valid
+bin cancel abort_frame && bit_valid
+bin pause !bit_valid && !valid
+bin zero valid && data==0
+bin ones valid && data==255

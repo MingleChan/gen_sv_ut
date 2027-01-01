@@ -1,0 +1,7 @@
+1 start_bit start && !busy => busy && !tx
+1 baud_hold busy && !baud_tick => $stable(tx)
+0 stop_bit done => tx && !busy
+bin busy_request busy && start
+bin bit_zero baud_tick && !tx
+bin bit_one baud_tick && tx
+bin frame_end done

@@ -1,0 +1,8 @@
+1 hold m_valid && !m_ready => m_valid && $stable({m_last,m_keep,m_data})
+0 keep m_valid => m_keep=='1 || (m_keep==($bits(m_keep)'(1)<<($bits(m_keep)/2))-1'b1 && m_last)
+1 source_hold s_valid && !s_ready => s_valid && $stable({s_data,s_last})
+bin odd m_valid && m_ready && m_keep==($bits(m_keep)'(1)<<($bits(m_keep)/2))-1'b1
+bin even m_valid && m_ready && m_keep=='1 && m_last
+bin body m_valid && !m_last
+bin tail_hold m_valid && m_last && !m_ready
+bin turnaround s_valid && s_ready && m_valid

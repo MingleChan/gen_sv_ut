@@ -1,0 +1,16 @@
+# The protocol library is embedded in svut independently from project templates.
+set(protocol_root "${CMAKE_CURRENT_SOURCE_DIR}/native/protocol")
+file(GLOB_RECURSE protocol_data CONFIGURE_DEPENDS RELATIVE "${protocol_root}"
+    "${protocol_root}/*.svh" "${protocol_root}/*.rules" "${protocol_root}/*.tsv")
+set(protocol_entries "")
+foreach(name IN LISTS protocol_data)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${protocol_root}/${name}")
+    file(READ "${protocol_root}/${name}" text)
+    string(REPLACE "\r\n" "\n" text "${text}")
+    string(LENGTH "${text}" size)
+    if(size GREATER 15000 OR text MATCHES "[)]utproto\"")
+        message(FATAL_ERROR "Invalid protocol resource: ${name}")
+    endif()
+    string(APPEND protocol_entries "{\"${name}\",R\"utproto(${text})utproto\"},\n")
+endforeach()
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/protocol.inc" CONTENT "@protocol_entries@" @ONLY)

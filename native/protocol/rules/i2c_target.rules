@@ -1,0 +1,7 @@
+0 wired_low scl && sda_oe => !sda_i
+0 known scl => !$isunknown(sda_i)
+bin start scl && $past(scl) && $fell(sda_i)
+bin stop scl && $past(scl) && $rose(sda_i)
+bin ack scl && sda_oe
+bin bit_low $rose(scl) && !sda_i
+bin bit_high $rose(scl) && sda_i

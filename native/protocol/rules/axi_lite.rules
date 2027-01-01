@@ -1,0 +1,10 @@
+0 aw_address awvalid => int'(awaddr)%($bits(wdata)/8)==0
+0 ar_address arvalid => int'(araddr)%($bits(rdata)/8)==0
+0 strobe wvalid => (|wstrb)
+0 response_hold bvalid || $past(bvalid && !bready) => !$past(bvalid && !bready) || (bvalid && $stable(bresp))
+0 read_hold rvalid || $past(rvalid && !rready) => !$past(rvalid && !rready) || (rvalid && $stable({rresp,rdata}))
+bin aw awvalid && awready
+bin w wvalid && wready
+bin b bvalid && bready
+bin ar arvalid && arready
+bin r rvalid && rready

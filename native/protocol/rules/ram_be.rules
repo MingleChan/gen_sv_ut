@@ -1,0 +1,7 @@
+1 no_read !re => $stable(rdata)
+1 read_after_write re && $past(be)=='1 && raddr==$past(waddr) => rdata==$past(wdata,2)
+bin collision re && be=='1 && waddr==raddr
+bin lo_only be==1
+bin hi_only be==~($bits(be)'(1))
+bin read_only re && be==0
+bin write_only !re && be=='1

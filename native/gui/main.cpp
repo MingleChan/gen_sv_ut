@@ -1,4 +1,5 @@
 #include "gui/window.hpp"
+#include "gui/protocol_dialog.hpp"
 #include "core/project_ir.hpp"
 #include "sim/backend.hpp"
 #include "core/sv_text.hpp"
@@ -16,6 +17,7 @@ int main(int argc, char** argv) {
     app.setApplicationName("svut-studio");
     QCommandLineParser cli;
     cli.addHelpOption();
+    cli.addOption({"protocol","Open the protocol stimulus wizard."});
     cli.addOption({"project-ir", "Validate and display the canonical project IR."});
     cli.addOption({"backend-quick","Run the same explicit E04 lightweight backend pipeline.","profile"});
     cli.addOption({"backend-iverilog","Icarus compiler executable.","path"});
@@ -24,6 +26,11 @@ int main(int argc, char** argv) {
     cli.addOption({"self-test", "Show, render, verify the optional project and exit."});
     cli.addPositionalArgument("project", "Generated UT directory", "[project]");
     cli.process(app);
+    if (cli.isSet("protocol")) {
+        svut::desktop::ProtocolDialog wizard;
+        wizard.show();
+        return app.exec();
+    }
     const auto args=cli.positionalArguments();
     if (args.size()>1) cli.showHelp(2);
     if (cli.isSet("backend-quick")) {

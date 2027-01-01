@@ -1,0 +1,9 @@
+0 legal 1 => $onehot0(grant) && (grant & ~req)==0
+1 locked_win !ready && grant!=0 => $stable(grant)
+1 fair req==3 && ready => req!=3 || grant!=$past(grant)
+bin idle req==0
+bin solo_0 req==1
+bin solo_1 req==2
+bin win_0 ready && req==3 && grant==1
+bin win_1 ready && req==3 && grant==2
+bin stall grant!=0 && !ready

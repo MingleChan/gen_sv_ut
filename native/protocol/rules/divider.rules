@@ -1,0 +1,9 @@
+1 launch start && !busy && denominator!=0 => busy && !done
+1 zero_div start && !busy && denominator==0 => done && div0 && !busy
+0 complete done => !busy
+bin busy_restart busy && start
+bin exact done && !div0 && remainder==0
+bin residual done && !div0 && remainder!=0
+bin zero_q done && !div0 && quotient==0
+bin max_q done && !div0 && quotient==255
+bin error div0

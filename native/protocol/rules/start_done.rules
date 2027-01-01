@@ -1,0 +1,5 @@
+1 launch start && !busy => done || busy
+0 complete done => !busy
+bin start start && !busy
+bin finish done
+bin run busy

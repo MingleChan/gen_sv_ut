@@ -1,0 +1,4 @@
+0 nonempty s_valid => (|s_keep)
+0 hold s_valid || $past(s_valid && !s_ready) => !$past(s_valid && !s_ready) || (s_valid && $stable({s_data,s_keep,s_last}))
+bin body s_valid && s_ready && !s_last
+bin tail s_valid && s_ready && s_last

@@ -1,0 +1,6 @@
+0 granted valid => req[index]
+0 highest req[$high(req)] => int'(index)==$high(req)
+bin none !valid
+bin first req==1
+bin all req=='1
+bin middle index==4 && req[0]

@@ -1,0 +1,16 @@
+0 aw_alignment awvalid => int'(awaddr)%($bits(wdata)/8)==0 && awsize==3'($clog2($bits(wdata)/8))
+0 ar_alignment arvalid => int'(araddr)%($bits(rdata)/8)==0 && arsize==3'($clog2($bits(rdata)/8))
+0 legal_write awvalid => awburst!=3
+0 legal_read arvalid => arburst!=3
+0 hold_aw $past(rst_n) && $past(awvalid && !awready) || awvalid => !$past(awvalid && !awready) || (awvalid && $stable({awid,awaddr,awlen,awburst,awsize}))
+0 hold_w $past(rst_n) && $past(wvalid && !wready) || wvalid => !$past(wvalid && !wready) || (wvalid && $stable({wlast,wstrb,wdata}))
+0 hold_b $past(rst_n) && $past(bvalid && !bready) || bvalid => !$past(bvalid && !bready) || (bvalid && $stable({bid,bresp}))
+0 hold_ar $past(rst_n) && $past(arvalid && !arready) || arvalid => !$past(arvalid && !arready) || (arvalid && $stable({arid,araddr,arlen,arburst,arsize}))
+0 hold_r $past(rst_n) && $past(rvalid && !rready) || rvalid => !$past(rvalid && !rready) || (rvalid && $stable({rid,rlast,rdata,rresp}))
+bin address awvalid && awready
+bin last wvalid && wready && wlast
+bin response bvalid && bready
+bin read arvalid && arready
+bin consume rvalid && rready && rlast
+bin max_len arvalid && arready && int'(arlen)==BURST-1
+bin page_end awvalid && awready && int'(awaddr[11:0])+(1+int'(awlen))*($bits(wdata)/8)==4096

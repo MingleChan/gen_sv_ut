@@ -1,0 +1,8 @@
+0 bounds 1 => int'(level)<=DEPTH && !(empty && full)
+1 full_hold full && push && !pop => full && $stable(dout)
+1 empty_hold empty && !push && pop => empty
+bin empty_read empty && pop && !push
+bin full_write full && push && !pop
+bin replace_full full && push && pop
+bin dual_empty empty && push && pop
+bin wrap wr==DEPTH-1 && push && !full

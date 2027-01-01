@@ -1,0 +1,7 @@
+0 idle_low cs_n => !sclk
+1 sample_edge !cs_n && !sclk => sclk && $stable(mosi)
+1 falling sclk => !sclk
+bin tx0_rx1 !cs_n && !sclk && !mosi && miso
+bin tx1_rx0 !cs_n && !sclk && mosi && !miso
+bin byte_done done
+bin idle cs_n && !start

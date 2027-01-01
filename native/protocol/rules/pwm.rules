@@ -1,0 +1,7 @@
+1 wrap phase==7 => phase==0
+1 advance phase!=7 => phase==$past(phase)+3'd1
+bin zero phase==7 && duty==0
+bin full phase==7 && duty==8
+bin clamped phase==7 && duty>8
+bin inverted phase==7 && invert
+bin mid_update phase==3 && $changed(duty)

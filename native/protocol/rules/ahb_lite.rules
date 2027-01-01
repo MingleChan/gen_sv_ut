@@ -1,0 +1,5 @@
+0 single hsel && htrans[1] => htrans==2 && hburst==0
+0 aligned hsel && htrans[1] => int'(haddr)%($bits(hwdata)/8)==0
+bin write hsel && hwrite && hready
+bin read hsel && !hwrite && hready
+bin idle htrans==0

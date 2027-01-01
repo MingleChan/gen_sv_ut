@@ -16,6 +16,7 @@
 #include "sim/audit.hpp"
 #include "sim/backend.hpp"
 #include "sim/blueprint.hpp"
+#include "sim/protocol.hpp"
 #include "core/fixed_point.hpp"
 #include "sim/golden_vectors.hpp"
 #include "sim/script_golden.hpp"
@@ -61,6 +62,12 @@ constexpr auto usage = R"(Usage: svut -f FILE [options]
        svut script-golden generate SESSION --approve SHA | capture SESSION [--case TC] [--sim EXE]
        svut script-golden plan-compare SESSION --python ABS --script ABS --args JSON_ARRAY
        svut script-golden compare SESSION --approve SHA | verify SESSION [PROJECT]
+       svut protocol list | detect RTL [--profile ID] [--map ROLE=PORT ...]
+       svut protocol generate|run RTL CHECKER NEW_DIR [--profile ID] [--map ROLE=PORT ...] [--reset auto|low|high]
+            [--pattern mixed|continuous|random|boundary|exception] [--count N] [--seed N] [--gap N] [--stall N]
+            [--timeout N] [--access both|read|write] [--base ADDR] [--burst N] [--burst_kind 0|1|2]
+            [--outstanding N] [--depth N] [--deadline N] [--address N]
+            run: --execute --verilator ABS --coverage-tool ABS [--strict]
        svut blueprint list | generate ID NEW_DIR [--variant normal|fault] | preview DIR | run DIR
        svut project-ir inspect-import SOURCE PROJECT [creation options]
        svut project-ir create SOURCE PROJECT [creation options] [--accept-inputs DIGEST]
@@ -327,6 +334,7 @@ int run(const std::vector<string>& args) {
         if (!args.empty() && args.front()=="fixed-point") return fixed_point::cli(args);
         if (!args.empty() && args.front()=="golden") return golden::cli(args);
         if (!args.empty() && args.front()=="script-golden") return script_golden::cli(args);
+        if (!args.empty() && args.front()=="protocol") return protocol::cli(args);
         if (!args.empty() && args.front()=="blueprint") return blueprint::cli(args);
         if (!args.empty() && args.front()=="project-ir") return ir::cli(args);
         if (!args.empty() && args.front()=="triage") return sim::triage(args);

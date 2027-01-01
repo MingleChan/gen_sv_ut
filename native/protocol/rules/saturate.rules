@@ -1,0 +1,8 @@
+0 limit clip => y == SAT_MAX || y == SAT_MIN
+0 cancel sub && a==b => y == 0 && !clip
+bin add_high !sub && clip && y>0
+bin add_low !sub && clip && y<0
+bin sub_high sub && clip && y>0
+bin sub_low sub && clip && y<0
+bin exact_max !clip && y==SAT_MAX
+bin exact_min !clip && y==SAT_MIN

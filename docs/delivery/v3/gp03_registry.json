@@ -2780,6 +2780,19 @@
       "exclusion_reason": ""
     },
     {
+      "command": "protocol",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "project.import",
+        "input.drive",
+        "check.sva",
+        "result.rtlcov"
+      ],
+      "entry": "工程 › 协议激励快速配置",
+      "tests": ["protocol_contract", "protocol_lint", "protocol_actual", "protocol_dialog_ui"],
+      "exclusion_reason": ""
+    },
+    {
       "command": "project-ir",
       "requires_gui": true,
       "gui_task_ids": [

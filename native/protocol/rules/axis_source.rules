@@ -1,0 +1,5 @@
+0 nonempty m_valid && m_last => (|m_keep)
+1 hold m_valid && !m_ready => m_valid && $stable({m_data,m_last,m_keep})
+bin body m_valid && m_ready && !m_last
+bin tail m_valid && m_ready && m_last
+bin stall m_valid && !m_ready

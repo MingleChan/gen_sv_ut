@@ -12,6 +12,7 @@
 #include "gui/task_workspace.hpp"
 #include "gui/hot_reverify.hpp"
 #include "gui/blueprint_panel.hpp"
+#include "gui/protocol_dialog.hpp"
 #include "gui/validation_tools_panel.hpp"
 #include "gui/parameter_sweep.hpp"
 #include "gui/sequence_shrink.hpp"
@@ -1148,6 +1149,12 @@ Window::Window() {
         overview->setExampleBusy(active);
         refreshReviewActions();refreshTrustHUD();updateOverview();
     });
+    auto* protocolAction=projectMenu->addAction("协议激励快速配置…",this,[this]{
+        if (busy) return report("请等待当前任务完成。");
+        ProtocolDialog dialog(this);
+        dialog.exec();
+    });
+    protocolAction->setObjectName("protocolQuickAction");
     addTaskAction(projectMenu,"project.examples","体验示例…","projectExamplesAction",[this]{
         selectPage(Overview);
         if(currentPage()!=Overview)return;

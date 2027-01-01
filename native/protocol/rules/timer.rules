@@ -1,0 +1,6 @@
+1 freeze !enable && !load => $stable(count)
+1 load_first load => count==$past(preset)
+bin disabled !enable && count!=0
+bin reloaded done && count!=0
+bin stopped done && count==0
+bin load_zero load && preset==0

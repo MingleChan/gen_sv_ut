@@ -1,0 +1,9 @@
+0 response ack || err => cyc && stb && !(ack && err)
+1 error_terminates err => !cyc && !stb && !ack && !err
+1 wait_slot cyc && stb && !ack && !err => !cyc || (stb && $stable({we,addr,sel,dat_w}))
+bin low ack && we && sel==1
+bin high ack && we && sel==2
+bin write_addr1 ack && we && addr==$bits(addr)'(BASE_ADDR+1)
+bin read ack && !we
+bin unmapped err
+bin aborted !cyc && $past(cyc && stb && !ack && !err)

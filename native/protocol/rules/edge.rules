@@ -1,0 +1,7 @@
+0 never_both 1 => !(rise && fall)
+1 rise_pulse rise => !rise
+1 fall_pulse fall => !fall
+bin rising rise
+bin falling fall
+bin high_steady sampled && !rise
+bin narrow fall && $past(rise)
