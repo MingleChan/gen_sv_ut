@@ -1,3 +1,4 @@
+#include "sim/edition.hpp"
 // EV06-01 End-to-End Packaging, Offline Unpack-to-Run, Qt 6.4.2 Stability & Env Check Test.
 // Covers:
 //   - 20 consecutive open -> expand Advanced Config -> toggle ElasticForm/AuxiliaryForm -> close
@@ -159,13 +160,13 @@ int main(int argc, char** argv) {
         qputenv("PATH", "");
         dlg.refresh();
         const auto missingRep = dlg.currentReport();
-        bool sawMissingIverilog = false, sawMissingVvp = false;
+        bool missingSimulator = false, missingRuntime = false;
         for (const auto& it : missingRep.items) {
-            if (it.id == "iverilog" && it.status == "MISSING" && !it.remediation.isEmpty()) sawMissingIverilog = true;
-            if (it.id == "vvp" && it.status == "MISSING" && !it.remediation.isEmpty()) sawMissingVvp = true;
+            if (it.id == (svut::edition::uvs()?"uvs":"iverilog") && it.status == "MISSING" && !it.remediation.isEmpty()) missingSimulator = true;
+            if (it.id == (svut::edition::uvs()?"uvd":"vvp") && it.status == "MISSING" && !it.remediation.isEmpty()) missingRuntime = true;
         }
         qputenv("PATH", savedPath);
-        CHECK(sawMissingIverilog && sawMissingVvp);
+        CHECK(missingSimulator && missingRuntime);
 
         // Verify read-only output directory warning
         const auto roRep = collectEnvCheckReport(buildDir + "/svut", roDir);

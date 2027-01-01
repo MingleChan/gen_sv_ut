@@ -1,3 +1,4 @@
+#include "sim/edition.hpp"
 #include "sim/sim.hpp"
 #include "sim/cache_explain.hpp"
 #include "sim/scenario_run.hpp"
@@ -61,6 +62,7 @@ constexpr auto usage = R"(Usage: svut -f FILE [options]
        svut script-golden generate SESSION --approve SHA | capture SESSION [--case TC] [--sim EXE]
        svut script-golden plan-compare SESSION --python ABS --script ABS --args JSON_ARRAY
        svut script-golden compare SESSION --approve SHA | verify SESSION [PROJECT]
+       svut edition
        svut protocol list | detect RTL_OR_FILELIST [--top MODULE] [-P NAME=INTEGER ...] [--profile ID] [--map ROLE=PORT ...]
        svut protocol generate|run RTL_OR_FILELIST CHECKER NEW_DIR [--top MODULE] [-P NAME=INTEGER ...]
             [--profile ID] [--map ROLE=PORT ...] [--reset auto|low|high]
@@ -69,8 +71,9 @@ constexpr auto usage = R"(Usage: svut -f FILE [options]
             [--timeout N] [--access both|read|write] [--base ADDR] [--burst N] [--burst_kind 0|1|2]
             [--outstanding N] [--depth N] [--deadline N] [--address N]
             [--rv-mode elastic|registered] [--require-raw] [--rtl-sha256 HASH] [--inputs-sha256 HASH]
-            run: --execute --verilator ABS --coverage-tool ABS [--strict] [--four-state]
-            --strict checks all applicable points and requires iverilog + vvp for the four-state RM replay
+            OPEN: --execute --verilator ABS --coverage-tool ABS [--strict] [--four-state]
+            UVS:  --execute --uvs ABS [--strict]  (protocol coverage, review code coverage in UVD)
+            OPEN --strict checks all applicable points and requires iverilog + vvp for the four-state RM replay
        svut blueprint list | generate ID NEW_DIR [--variant normal|fault] | preview DIR | run DIR
        svut project-ir inspect-import SOURCE PROJECT [creation options]
        svut project-ir create SOURCE PROJECT [creation options] [--accept-inputs DIGEST]
@@ -274,6 +277,10 @@ int workbench(const std::vector<string>& args) {
 }
 
 int run(const std::vector<string>& args) {
+    if(args.size()==1&&args[0]=="edition"){
+        std::cout<<edition::describe()<<"\n";
+        return 0;
+    }
     if(args.size()>1&&args[0]=="ai"&&args[1]=="diagnose")return ai_diagnosis::cli(args);
     if(args.size()>1&&args[0]=="ai"&&args[1]=="draft")return ai_draft::cli(args);
     if(args.size()>1&&args[0]=="ai"&&args[1]=="coverage-suggestions")return ai_coverage::cli(args);

@@ -1,3 +1,4 @@
+#include "sim/edition.hpp"
 #include "gui/env_check_dialog.hpp"
 #include <QApplication>
 #include <QClipboard>
@@ -26,6 +27,7 @@ namespace svut::desktop {
 QJsonObject EnvCheckReport::toJson() const {
     QJsonObject obj;
     obj["schema"] = QStringLiteral("svut.env-check.v1");
+    obj["edition"] = edition::uvs() ? "UVS" : "OPEN";
     obj["qt_runtime_version"] = qtRuntimeVersion;
     obj["qt_compile_version"] = qtCompileVersion;
     obj["qpa_platform"] = qpaPlatform;
@@ -77,6 +79,12 @@ EnvCheckReport collectEnvCheckReport(const QString& svutPath,
         rep.qtRemediation
     });
 
+    rep.items.push_back({
+        "edition", "协议仿真版本", "OK",
+        edition::uvs() ? "UVS · UVS / UVD" : "OPEN · Verilator / Icarus",
+        "如需切换版本，请使用对应交付包中的 Studio 和 svut。"
+    });
+
     // svut CLI binary
     QString resolvedSvut = svutPath;
     if (resolvedSvut.isEmpty()) {
@@ -105,17 +113,23 @@ EnvCheckReport collectEnvCheckReport(const QString& svutPath,
         });
     };
 
-    checkTool("verilator","协议仿真器 (Verilator 5.054)","verilator","请安装 Verilator 5.054 并加入 PATH。");
-    checkTool("verilator_coverage","协议覆盖统计","verilator_coverage","请安装与 Verilator 同版本的覆盖统计工具。");
-    checkTool("cxx","协议仿真 C++ 编译器","c++","请安装支持 C++20 的编译器。");
-    checkTool(QStringLiteral("iverilog"), QStringLiteral("Icarus 编译器 (iverilog)"), QStringLiteral("iverilog"),
-              QStringLiteral("缺失开源仿真器：请安装 iverilog（如 apt install iverilog）或在运行配置中手动指定路径后点击重新检查。"));
-    checkTool(QStringLiteral("vvp"), QStringLiteral("Icarus 仿真运行器 (vvp)"), QStringLiteral("vvp"),
-              QStringLiteral("缺失 vvp：请安装与 iverilog 配套的 vvp，或在运行配置中指定路径后重新检查。"));
-    checkTool(QStringLiteral("gtkwave"), QStringLiteral("外部波形查看器 (gtkwave)"), QStringLiteral("gtkwave"),
-              QStringLiteral("可选：未安装 gtkwave 时大波形（>16 MiB）自动降级为可复制手工定位信息，安装后支持外部跳窗。"));
-    checkTool(QStringLiteral("make"), QStringLiteral("构建工具 (make)"), QStringLiteral("make"),
-              QStringLiteral("缺失 make：请安装 GNU Make（apt install make）以支持工程仿真目录执行。"));
+    if(edition::uvs()){
+        checkTool("uvs","协议仿真器 (UVS)","uvs","请加载现场 UVS 环境并确认许可证可用。");
+        checkTool("uvd","波形与覆盖查看器 (UVD)","uvd","请加载现场 UVD 环境。");
+    }else{
+        checkTool("verilator","协议仿真器 (Verilator 5.054)","verilator","请安装 Verilator 5.054 并加入 PATH。");
+        checkTool("verilator_coverage","协议覆盖统计","verilator_coverage","请安装与 Verilator 同版本的覆盖统计工具。");
+        checkTool("cxx","协议仿真 C++ 编译器","c++","请安装支持 C++20 的编译器。");
+        checkTool(QStringLiteral("iverilog"), QStringLiteral("Icarus 编译器 (iverilog)"), QStringLiteral("iverilog"),
+                  QStringLiteral("缺失开源仿真器：请安装 iverilog（如 apt install iverilog）或在运行配置中手动指定路径后点击重新检查。"));
+        checkTool(QStringLiteral("vvp"), QStringLiteral("Icarus 仿真运行器 (vvp)"), QStringLiteral("vvp"),
+                  QStringLiteral("缺失 vvp：请安装与 iverilog 配套的 vvp，或在运行配置中指定路径后重新检查。"));
+        checkTool(QStringLiteral("gtkwave"), QStringLiteral("外部波形查看器 (gtkwave)"), QStringLiteral("gtkwave"),
+                  QStringLiteral("可选：未安装 gtkwave 时大波形（>16 MiB）自动降级为可复制手工定位信息，安装后支持外部跳窗。"));
+        checkTool(QStringLiteral("make"), QStringLiteral("构建工具 (make)"), QStringLiteral("make"),
+                  QStringLiteral("缺失 make：请安装 GNU Make（apt install make）以支持工程仿真目录执行。"));
+
+    }
 
     // Fonts check
     const QStringList families = QFontDatabase::families();

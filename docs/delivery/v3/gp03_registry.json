@@ -2706,6 +2706,15 @@
       "exclusion_reason": ""
     },
     {
+      "command": "edition",
+      "requires_gui": true,
+      "gui_task_ids": [
+        "project.import"
+      ],
+      "entry": "工程 › 协议激励快速配置 › 环境检查",
+      "exclusion_reason": ""
+    },
+    {
       "command": "evidence",
       "requires_gui": true,
       "gui_task_ids": [

@@ -1,3 +1,4 @@
+#include "sim/edition.hpp"
 #include "gui/protocol_runs.hpp"
 #include <QtWidgets>
 
@@ -31,7 +32,7 @@ QStringList runFiles(const QString& dir) {
         if(!it.key().startsWith("source/")||QDir::cleanPath(it.key())!=it.key())return {};
         names<<it.key();
     }
-    for(auto filename:{"report.json","failure.json","session/compile.log","session/runtime.log","session/result.json",
+    for(auto filename:{"uvs.json","report.json","failure.json","session/compile.log","session/runtime.log","session/result.json",
                        "session/manifest.json","session/snapshot.json","session/coverage.dat",
                        "session/four-argv.json","session/four-runtime.log","session/four-compile.log"})
         if(QFileInfo::exists(dir+"/"+filename))names<<filename;
@@ -90,6 +91,28 @@ ProtocolRuns::ProtocolRuns(QWidget* parent):QWidget(parent) {
     };
     retry=button("retest","同种子复测");
     fill=button("fillGaps","预览补测");
+    if(edition::uvs()){
+        openWave=button("openUvdWave","UVD 波形");
+        openCoverage=button("openUvdCoverage","UVD 代码覆盖");
+        openWave->setEnabled(false);openCoverage->setEnabled(false);
+        auto view=[this](bool code){
+            const auto dir=current();
+            if(!verified||fingerprint(dir)!=json(dir+"/studio.json")["artifacts"].toObject())return;
+            QDir session(dir+"/session");
+            QStringList args;
+            if(code&&session.exists("uvs.cdb"))args<<"-ucdb"<<"uvs.cdb";
+            if(!code&&session.exists("wave.usdb")){
+                const auto db=session.entryList({"*.ddb","*.db"},QDir::Files|QDir::Dirs|QDir::NoSymLinks);
+                if(db.size()==1)args<<"-d"<<db.first();
+                args<<"-u"<<"wave.usdb";
+            }
+            const auto viewer=QStandardPaths::findExecutable("uvd");
+            if(viewer.isEmpty()||args.isEmpty()||!QProcess::startDetached(viewer,args,session.absolutePath()))
+                QMessageBox::warning(this,"UVD","请检查 uvd 环境和本次运行的波形或覆盖数据库。");
+        };
+        connect(openWave,&QPushButton::clicked,this,[view]{view(false);});
+        connect(openCoverage,&QPushButton::clicked,this,[view]{view(true);});
+    }
     auto* more=new QToolButton;
     more->setText("更多操作");
     more->setObjectName("moreProtocolActions");
@@ -296,13 +319,22 @@ bool ProtocolRuns::record(const QString& root,const QString& dir,const QString& 
             auto targets=oldReport["missing"].toArray();
             const auto oldIds=oldReport["missing_ids"].toArray();
             const auto newIds=report["missing_ids"].toArray();
-            bool comparable=!targets.empty() && report["evidence"]=="VERIFIED" &&
+            // Compare UVS protocol hits only within the same evidence scope.
+            // A log-only run can never close an OPEN code-coverage target.
+            const auto siteEvidence=[](const QJsonObject& result){
+                return result["evidence"]=="UVS_LOG_ONLY" && result["scope"]=="PROTOCOL_ONLY" &&
+                       result["qualification"]=="UVS_PROTOCOL_ONLY" && !result["strict_pass"].toBool(true);
+            };
+            const bool matchingEvidence=after["edition"]=="UVS" ?
+                siteEvidence(report)&&siteEvidence(oldReport) :
+                report["evidence"]=="VERIFIED"&&oldReport["evidence"]=="VERIFIED";
+            bool comparable=!targets.empty() && matchingEvidence &&
                 report["strict"].toBool() && report["four_state"]=="PASS" &&
                 oldIds.size()==targets.size() && newIds.size()==report["missing"].toArray().size() &&
                 report["comparisons"].toInt()>0 && report["transfers"].toInt()>0 &&
                 before["files"].toObject()["user_rm.sv"]==after["files"].toObject()["user_rm.sv"] &&
                 fingerprint(parent)==json(parent+"/studio.json")["artifacts"].toObject();
-            for(auto key:{"input_sha256","parameters","rtl_sha256","bindings","profile","reset","rv_mode","base","constants","require_raw","expected","obligations","interfaces","checks","slices"})
+            for(auto key:{"edition","input_sha256","parameters","rtl_sha256","bindings","profile","reset","rv_mode","base","constants","require_raw","expected","obligations","interfaces","checks","slices"})
                 comparable&=before.value(key)==after.value(key);
             for(auto key:{"depth","deadline","address"})
                 comparable&=before["config"].toObject()[key]==after["config"].toObject()[key];
@@ -421,7 +453,7 @@ void ProtocolRuns::display() {
     target->clear();target->hide();sourceFile->clear();
     verified=false;config={};gaps.clear();details->clear();rawLog->clear();metrics->setRowCount(0);source->clear();
     audit->setRowCount(0);samples({});identity->clear();tabs->setCurrentIndex(0);
-    for(auto* btn:{retry,fill,replay,save,reduce,share,moveInputs})btn->setEnabled(false);
+    for(auto* btn:{retry,fill,replay,save,reduce,share,moveInputs,openWave,openCoverage})if(btn)btn->setEnabled(false);
     verdict->setText("记录缺失或文件已变更 · 结论不可用");
     auto dir=current();
     if(dir.isEmpty())return;
@@ -555,16 +587,31 @@ void ProtocolRuns::display() {
             auto f=fields[i.key()].toObject();
             if(!f.contains("required")||f["required"]!=f["checked"]||f["missed"].toInt(-1)!=0)return;
         }
-        if(report.contains("strict_pass")&&report["strict_pass"].toBool()!=
-            (report["passed"].toBool()&&report["strict"].toBool()&&report["full"].toBool()&&report["four_state"]=="PASS"))return;
-        if((report["strict"].toBool()||env["four_state_requested"].toBool())&&(!hashes.contains("session/four-runtime.log")||
-            report["four_state"]!="PASS"))return;
-        auto r=json(dir+"/session/result.json");
-        if(!hashes.contains("session/result.json")||!hashes.contains("session/runtime.log")||
-           !hashes.contains("session/coverage.dat")||!hashes.contains("session/snapshot.json")||report["evidence"]!="VERIFIED" ||
-           report["snapshot_sha256"].toString().isEmpty() || report["snapshot_sha256"]!=r["snapshot_sha256"] ||
-           r["raw_sha256"]!=hashes["session/coverage.dat"]||r["runtime_sha256"]!=hashes["session/runtime.log"]||
-           report["comparisons"].toInt()<=0||report["transfers"].toInt()<=0||report["activations"].toInt()<=0)return;
+        const bool site=env["edition"]=="UVS";
+        if(site){
+            const auto receipt=json(dir+"/session/result.json");
+            if(report["sva_execution"]!="UVS"||report["scope"]!="PROTOCOL_ONLY"||
+               report["qualification"]!="UVS_PROTOCOL_ONLY"||report["evidence"]!="UVS_LOG_ONLY"||
+               report["strict_pass"].toBool(true)||report["formal_signoff"].toBool(true)||
+               report["four_state"]!="PASS"||receipt["four_state_probe"]!="OBSERVED"||report["activations"].toInt()<=0||
+               report["comparisons"].toInt()<=0||report["transfers"].toInt()<=0||
+               !hashes.contains("uvs.json")||!hashes.contains("session/result.json")||
+               !hashes.contains("session/runtime.log")||!hashes.contains("session/compile.log")||
+               receipt["input_sha256"]!=env["input_sha256"]||receipt["files"]!=env["files"]||
+               receipt["runtime_sha256"]!=hashes["session/runtime.log"]||
+               receipt["compile_sha256"]!=hashes["session/compile.log"])return;
+        }else{
+            if(report.contains("strict_pass")&&report["strict_pass"].toBool()!=
+                (report["passed"].toBool()&&report["strict"].toBool()&&report["full"].toBool()&&report["four_state"]=="PASS"))return;
+            if((report["strict"].toBool()||env["four_state_requested"].toBool())&&(!hashes.contains("session/four-runtime.log")||
+                report["four_state"]!="PASS"))return;
+            auto r=json(dir+"/session/result.json");
+            if(!hashes.contains("session/result.json")||!hashes.contains("session/runtime.log")||
+               !hashes.contains("session/coverage.dat")||!hashes.contains("session/snapshot.json")||report["evidence"]!="VERIFIED" ||
+               report["snapshot_sha256"].toString().isEmpty() || report["snapshot_sha256"]!=r["snapshot_sha256"] ||
+               r["raw_sha256"]!=hashes["session/coverage.dat"]||r["runtime_sha256"]!=hashes["session/runtime.log"]||
+               report["comparisons"].toInt()<=0||report["transfers"].toInt()<=0||report["activations"].toInt()<=0)return;
+        }
         for(const auto& v:report["missing"].toArray())gaps<<v.toString();
         bool full=report["full"].toBool()&&gaps.isEmpty();
         const bool incomplete=!report["unverified_outputs"].toArray().isEmpty();
@@ -576,6 +623,10 @@ void ProtocolRuns::display() {
         result+=report["four_state"]=="PASS"?"   ·   四态 RM 已核验":"   ·   X/Z 未核验";
         if(incomplete)result="FAIL · 有输出未触发必检条件 · 覆盖未满";
         else if(!report["strict"].toBool())result="定向诊断 · "+result.mid(result.startsWith("PASS")?7:0);
+        if(site){
+            if(full)result=QString("UVS 协议点全命中 · 比对 %1").arg(report["comparisons"].toInt());
+            result+=" · 代码覆盖待 UVD 复核";
+        }
         coverage(report);
         QStringList lines;
         if(report["reference_independence"]=="NOT_VERIFIED")
@@ -611,6 +662,8 @@ void ProtocolRuns::display() {
     } else if(receipt["kind"]=="仅生成")result="未执行 · 仅生成环境";
     else return;
     config=env;verified=true;
+    if(openWave)openWave->setEnabled(env["edition"]=="UVS"&&QFileInfo::exists(dir+"/session/wave.usdb"));
+    if(openCoverage)openCoverage->setEnabled(env["edition"]=="UVS"&&QFileInfo::exists(dir+"/session/uvs.cdb"));
     verdict->setStyleSheet(result.startsWith("FAIL")?"font-weight:bold;color:#bb4629":
         result.startsWith("PASS")&&!stale?"font-weight:bold;color:#117353":"font-weight:bold");
     verdict->setText(((stale&&!replayed)?"历史记录 · 当前输入已变更，需复测 ｜ ":"")+result+"   ·   LIMITED  非正式签核");

@@ -8,8 +8,6 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tempfile
-import urllib.request
 
 from package_native import EL7_XCB, ROOT, SOURCES, digest
 
@@ -21,20 +19,10 @@ def run(*args):
 
 def qt_source(version, archive, work):
     name = f"qtbase-everywhere-src-{version}.tar.xz"
-    if archive:
-        return archive
-    archive = work / name
-    if not archive.exists():
-        url = f"https://download.qt.io/archive/qt/{version.rsplit('.', 1)[0]}/{version}/submodules/{name}"
-        print("Downloading", url, flush=True)
-        with tempfile.TemporaryDirectory(dir=work) as tmp:
-            download = Path(tmp) / name
-            with urllib.request.urlopen(url, timeout=90) as response, download.open("wb") as out:
-                shutil.copyfileobj(response, out)
-            if digest(download) != SOURCES[version]:
-                raise ValueError(f"Qt {version} download failed SHA256 check")
-            download.replace(archive)
-    elif digest(archive) != SOURCES[version]:
+    archive = archive or work / name
+    if not archive.is_file():
+        raise ValueError(f"Offline build needs local --qt-source {name}")
+    if digest(archive) != SOURCES[version]:
         raise ValueError(f"Unexpected SHA256 for {archive}")
     return archive
 
@@ -68,8 +56,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", nargs="?", default="centos7", choices=["dev", "msvc", "mingw", "centos7"],
                         help="Linux development, Windows VS2022, Linux to Windows, or CentOS 7 (default)")
+    parser.add_argument("--edition", choices=["open","uvs"], default="open",
+                        help="protocol backend and package identity")
     parser.add_argument("--qt", type=Path, help="target Qt prefix (CentOS 7 builds qtbase if omitted)")
-    parser.add_argument("--qt-source", type=Path, help="local qtbase tar.xz instead of downloading")
+    parser.add_argument("--qt-source", type=Path, help="local qtbase tar.xz for offline packaging")
     parser.add_argument("--host-qt", type=Path, help="Linux Qt host-tools prefix for MinGW")
     parser.add_argument("--runtime", type=Path, help="VC143.CRT directory or target usr tree")
     parser.add_argument("--work", type=Path, default=ROOT / ".work/native", help="parent of target directories")
@@ -130,6 +120,8 @@ def main():
             raise ValueError("Candidate packages require a clean Git checkout, including no untracked inputs")
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     work = args.work.resolve() / (f"{target}-{revision[:12]}" if revision else target)
+    if args.edition == "uvs":
+        work = work / "uvs"
     build, install, dist = work / "build", work / "install", work / "dist"
     qt = args.qt.resolve() if args.qt else None
     jobs = str(args.jobs)
@@ -146,8 +138,7 @@ def main():
                 run("pkg-config", "--print-errors", "--exists", "fontconfig", "freetype2", "libpng",
                     "xcb", "xcb-cursor", "xcb-image", "xcb-keysyms", "xcb-renderutil", "xcb-icccm",
                     "xkbcommon-x11")
-        if args.qt_source and digest(args.qt_source) != SOURCES[version]:
-            parser.error(f"Expected original Qt {version} source")
+        source = qt_source(version, args.qt_source, work)
         if qt:
             check_qt(qt, version)
     if args.check:
@@ -156,16 +147,14 @@ def main():
         print("Prerequisite checks passed for", target)
         return
     work.mkdir(parents=True, exist_ok=True)
-    if target != "dev":
-        source = qt_source(version, args.qt_source, work)
-        if not qt:
-            os.environ["JOBS"] = jobs
-            run("bash", "tools/build-qt-el7.sh", source.resolve(), work)
-            qt = work / "qt"
-            check_qt(qt, version)
+    if target != "dev" and not qt:
+        os.environ["JOBS"] = jobs
+        run("bash", "tools/build-qt-el7.sh", source.resolve(), work)
+        qt = work / "qt"
+        check_qt(qt, version)
 
     preset = {"msvc": "windows-x64", "centos7": "el7"}.get(target, "release")
-    options = ["-DSVUT_GUI=ON"]
+    options = ["-DSVUT_GUI=ON", f"-DSVUT_EDITION={args.edition.upper()}"]
     if qt:
         options.append(f"-DCMAKE_PREFIX_PATH={qt}")
         if target != "dev":
@@ -207,11 +196,11 @@ def main():
                 raise ValueError("Missing CMake C++ compiler identity")
             details.append(value[1])
         provenance = ["--candidate", "--source-commit", revision, "--compiler-id", " ".join(details)]
-    run(sys.executable, "tools/package_native.py", "--target", package, "--install", install,
+    run(sys.executable, "tools/package_native.py", "--target", package, "--edition", args.edition, "--install", install,
         "--qt", qt, "--qt-source", source.resolve(), "--runtime", runtime.resolve(), "--output", dist, *provenance)
     suffix = "linux-x86_64-el7.tar.gz" if target == "centos7" else f"windows-x64-{target}.zip"
     prefix = f"gen_sv_ut-v2-candidate-{revision[:12]}-" if revision else "gen_sv_ut-preview-"
-    archive = dist / (prefix + suffix)
+    archive = dist / (prefix + ("uvs-" if args.edition == "uvs" else "") + suffix)
     checksum = dist / (archive.name + ".sha256")
     if checksum.read_text().split() != [digest(archive), archive.name]:
         raise ValueError(f"Invalid checksum for {archive}")

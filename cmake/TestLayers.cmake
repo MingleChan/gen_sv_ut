@@ -5,7 +5,8 @@ set(svut_legacy_tests legacy_freeze simulation_parity workbench_parity update_pa
     legacy_observer_parity legacy_obligation_parity)
 set(svut_sv_tests field_class field_contract obligation_contract observer_contract
     flow_contract scenario_replay fault_lab p08_fourstate p08_class)
-set(svut_studio_tests offline_analysis_ui protocol_dialog_ui case_form rm_completion condition_isolation quick_config
+set(svut_studio_tests offline_analysis_ui protocol_dialog_ui protocol_import_ui protocol_filelist_ui
+    protocol_replay_ui protocol_composition_ui case_form rm_completion condition_isolation quick_config
     stimulus_draft config_visual stimulus_layout_2 stimulus_layout_50 studio_layout
     timing_focus layout_responsive view_state direct_file_conflict_ui project_tools project_tools_canonical
     run_summary run_history draft_trial_ui scenario_editor editor_replay timing_preview
@@ -245,6 +246,12 @@ set(svut_conditional_catalog
     "project_ir_contract|E06|python"
     "parameter_variant_contract|E07|python"
     "protocol_dialog_ui|E06|gui"
+    "protocol_import_ui|E06|gui"
+    "protocol_filelist_ui|E06|gui"
+    "protocol_replay_ui|C05,E06|gui_open_class_vcov_icarus"
+    "protocol_composition_ui|C05,E06|gui_open_class_vcov_icarus"
+    "offline_packaging|E04|python"
+    "delivery_edition|E04|python"
     "offline_analysis|M01|python"
     "offline_analysis_ui|M01|gui"
     "protocol_contract|E06|python"
@@ -355,6 +362,8 @@ foreach(entry IN LISTS svut_conditional_catalog)
         endif()
     elseif(NOT SVUT_GUI AND cgate MATCHES "^gui")
         set(creason "SVUT_GUI=OFF")
+    elseif(SVUT_EDITION STREQUAL "UVS" AND (cgate MATCHES "gui_open" OR cname STREQUAL "protocol_actual"))
+        set(creason "OPEN simulator execution test, UVS requires separate onsite validation")
     elseif(NOT Python3_Interpreter_FOUND AND cgate MATCHES "python|class|e07|pyslang")
         set(creason "Python >= 3.12 test runner missing")
     elseif(cgate MATCHES "not_win32" AND WIN32)
@@ -367,8 +376,6 @@ foreach(entry IN LISTS svut_conditional_catalog)
         set(creason "SVUT_E07_IVERILOG_NATIVE / SVUT_E07_IVL_BASE / SVUT_E07_VVP_NATIVE not configured")
     elseif(cgate MATCHES "pyslang_dir" AND NOT (SVUT_IVERILOG AND SVUT_VVP AND EXISTS "${SVUT_TEST_PYSLANG_DIR}/pyslang"))
         set(creason "SVUT_TEST_PYSLANG_DIR/pyslang and Icarus iverilog/vvp required")
-    elseif(cgate STREQUAL "gui_tls" AND NOT (UNIX AND NOT APPLE AND SVUT_HAVE_MODERN_CURL_HEADERS AND SVUT_OPENSSL_TOOL))
-        set(creason "Linux + modern libcurl headers + openssl CLI required")
     elseif(cgate STREQUAL "python_tclsh" AND NOT SVUT_TCLSH)
         set(creason "tclsh missing")
     elseif(cgate MATCHES "class" AND NOT SVUT_CLASS_BENCH)

@@ -38,6 +38,18 @@ def smoke(archive):
             return p.stdout
 
         run("--version")
+        info = json.loads(run("edition"))
+        deps = json.loads((root / "dependencies.json").read_text(encoding="utf-8"))
+        assert info["edition"] == deps["edition"] == (root / "share/svut/edition.txt").read_text().strip()
+        assert info["protocol_tools"] == deps["protocol_tools"]
+        assert not info["network_required"] and not info["protocol_python_required"]
+        example = root / "examples"
+        dest = work / "protocol"
+        profile = json.loads(run("protocol", "generate", example / "rtl/rv_slice.v",
+                                 example / "rm/rv_slice.sv", dest))
+        assert profile["profile"] == "ready_valid" and profile["edition"] == info["edition"]
+        assert (dest / "uvs.json").is_file() == (info["edition"] == "UVS")
+        assert not (dest / "report.json").exists()
         run(*args, "--gui", "--check-gui")
         if b"Written: 0 files" not in run(*args, "--update"):
             raise ValueError("No-op update rewrote files")

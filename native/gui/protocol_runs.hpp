@@ -50,6 +50,6 @@ private:
     QLabel *identity,*verdict;
     QPlainTextEdit *details,*source,*rawLog;
     QTableWidget *wave,*metrics,*audit;
-    QPushButton *fill,*retry,*save,*replay,*reduce,*share,*moveInputs;
+    QPushButton *fill,*retry,*save,*replay,*reduce,*share,*moveInputs,*openWave=nullptr,*openCoverage=nullptr;
 };
 }

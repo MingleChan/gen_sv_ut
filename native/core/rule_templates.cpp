@@ -1,5 +1,7 @@
 #include "core/rule_templates.hpp"
 #include <algorithm>
+#include <array>
+#include <compare>
 #include <cctype>
 #include <limits>
 #include <memory>
@@ -10,16 +12,66 @@ namespace svut::rules {
 
 namespace {
 
+#if defined(__SIZEOF_INT128__) && !defined(SVUT_PORTABLE_RULES)
 using i128 = __int128_t;
+#else
+// MSVC x64 has no signed 128-bit scalar. Keep both halves of the
+// two's-complement intermediate until the requested saturation or wrap.
+// This is the subset of integer operations used by the rule evaluator.
+struct i128 {
+    uint64_t hi, lo;
+    constexpr i128(int64_t v) : hi(v < 0 ? UINT64_MAX : 0), lo(static_cast<uint64_t>(v)) {}
+    constexpr i128(uint64_t h, uint64_t l) : hi(h), lo(l) {}
+    constexpr explicit operator int64_t() const { return static_cast<int64_t>(lo); }
+    constexpr bool operator==(const i128&) const = default;
+    constexpr std::strong_ordering operator<=>(const i128& b) const {
+        if (hi != b.hi) return static_cast<int64_t>(hi) <=> static_cast<int64_t>(b.hi);
+        return lo <=> b.lo;
+    }
+    friend constexpr i128 operator+(i128 a, i128 b) {
+        const auto sum = a.lo + b.lo;
+        return {a.hi + b.hi + (sum < a.lo), sum};
+    }
+    friend constexpr i128 operator-(i128 a, i128 b) {
+        return {a.hi - b.hi - (a.lo < b.lo), a.lo - b.lo};
+    }
+    friend constexpr i128 operator-(i128 a) { return i128(0) - a; }
+    friend constexpr i128 operator&(i128 a, i128 b) { return {a.hi & b.hi, a.lo & b.lo}; }
+    friend constexpr i128 operator<<(i128 a, int n) {
+        // All shifts are powers of two for port widths in [0, 64].
+        if (n == 0) return a;
+        if (n == 64) return {a.lo, 0};
+        return {(a.hi << n) | (a.lo >> (64 - n)), a.lo << n};
+    }
+    friend constexpr i128 operator*(i128 a, i128 b) {
+        // Four 32-bit limbs keep a product plus carry in uint64_t.
+        auto limbs = [](i128 x) {
+            return std::array<uint32_t, 4>{uint32_t(x.lo), uint32_t(x.lo >> 32),
+                                           uint32_t(x.hi), uint32_t(x.hi >> 32)};
+        };
+        auto x = limbs(a), y = limbs(b);
+        std::array<uint32_t, 4> product{};
+        for (int i = 0; i < 4; ++i) {
+            uint64_t carry = 0;
+            for (int j = 0; j < 4 - i; ++j) {
+                const uint64_t t = uint64_t(x[i]) * y[j] + product[i+j] + carry;
+                product[i+j] = uint32_t(t);
+                carry = t >> 32;
+            }
+        }
+        return {(uint64_t(product[3]) << 32) | product[2], (uint64_t(product[1]) << 32) | product[0]};
+    }
+};
+#endif
 
 i128 signed_min_for(int w) {
     if (w <= 1) return -1;
-    if (w >= 63) return std::numeric_limits<int64_t>::min();
+    if (w >= 64) return std::numeric_limits<int64_t>::min();
     return -(i128(1) << (w - 1));
 }
 i128 signed_max_for(int w) {
     if (w <= 1) return 0;
-    if (w >= 63) return std::numeric_limits<int64_t>::max();
+    if (w >= 64) return std::numeric_limits<int64_t>::max();
     return (i128(1) << (w - 1)) - 1;
 }
 i128 unsigned_max_for(int w) {
@@ -396,8 +448,7 @@ i128 eval_node(const Node* n, const std::map<std::string, int64_t>& row,
             return v;
         }
         const i128 mod = i128(1) << n->call_width;
-        i128 rem = v % mod;
-        if (rem < 0) rem += mod;
+        const i128 rem = v & (mod - 1);
         if (n->name == "wrap_signed") {
             const i128 sign_bit = i128(1) << (n->call_width - 1);
             const i128 wrapped = (rem >= sign_bit) ? (rem - mod) : rem;

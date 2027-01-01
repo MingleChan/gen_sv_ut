@@ -1,5 +1,17 @@
 cmake_minimum_required(VERSION 3.23)
 project(gen_sv_ut VERSION 0.1.0 LANGUAGES CXX)
+set(SVUT_EDITION "OPEN" CACHE STRING "Protocol simulator edition: OPEN or UVS")
+set_property(CACHE SVUT_EDITION PROPERTY STRINGS OPEN UVS)
+if(NOT SVUT_EDITION MATCHES "^(OPEN|UVS)$")
+    message(FATAL_ERROR "SVUT_EDITION must be OPEN or UVS")
+endif()
+if(SVUT_EDITION STREQUAL "UVS")
+    set_property(SOURCE native/sim/edition.cpp APPEND PROPERTY COMPILE_DEFINITIONS SVUT_EDITION_UVS=1)
+endif()
+message(STATUS "SVUT protocol edition: ${SVUT_EDITION}")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/edition.txt" "${SVUT_EDITION}\n")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/edition.txt" DESTINATION share/svut)
+
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -81,6 +93,7 @@ if(SVUT_PORTABLE_SHA)
 endif()
 find_package(Threads REQUIRED)
 add_library(svut_sim STATIC
+    native/sim/edition.cpp
     native/sim/inputs.cpp native/sim/trust_identity.cpp native/sim/audit.cpp native/sim/judge.cpp native/sim/formal_authority.cpp native/sim/events.cpp
     native/sim/event_timeline.cpp
     native/sim/id_order_evidence.cpp
@@ -184,6 +197,10 @@ if(BUILD_TESTING)
     set_tests_properties(wave_jump_contract PROPERTIES TIMEOUT 120)
 
 
+    add_executable(portable_rule_test native/tests/portable_rule.cpp native/core/rule_templates.cpp)
+    target_include_directories(portable_rule_test PRIVATE native)
+    target_compile_definitions(portable_rule_test PRIVATE SVUT_PORTABLE_RULES=1)
+    add_test(NAME portable_rule_arithmetic COMMAND portable_rule_test)
     add_test(NAME cli_help COMMAND svut --help)
     add_test(NAME cli_version COMMAND svut --version)
     add_test(NAME cli_reject COMMAND svut -f nonexistent.sv)
@@ -235,6 +252,10 @@ if(BUILD_TESTING)
         set_tests_properties(formal_authority_provider_namespace PROPERTIES TIMEOUT 180 SKIP_RETURN_CODE 77)
     endif()
     if(Python3_Interpreter_FOUND)
+        add_test(NAME offline_packaging COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/offline_packaging.py")
+        add_test(NAME delivery_edition COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/edition_contract.py" $<TARGET_FILE:svut> "${SVUT_EDITION}")
         add_test(NAME offline_analysis COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/offline_analysis.py" $<TARGET_FILE:svut>)
         add_test(NAME protocol_contract COMMAND "${Python3_EXECUTABLE}" -B
@@ -290,10 +311,12 @@ if(BUILD_TESTING)
                 "${PROJECT_SOURCE_DIR}/native/tests/protocol_contract.py" $<TARGET_FILE:svut> "${SVUT_VERILATOR}")
             set_tests_properties(protocol_lint PROPERTIES TIMEOUT 180)
             if(SVUT_VERILATOR_COVERAGE)
-                add_test(NAME protocol_actual COMMAND "${Python3_EXECUTABLE}" -B
-                    "${PROJECT_SOURCE_DIR}/native/tests/protocol_contract.py" $<TARGET_FILE:svut>
-                    "${SVUT_VERILATOR}" "${SVUT_VERILATOR_COVERAGE}")
-                set_tests_properties(protocol_actual PROPERTIES TIMEOUT 1200)
+                if(SVUT_EDITION STREQUAL "OPEN")
+                    add_test(NAME protocol_actual COMMAND "${Python3_EXECUTABLE}" -B
+                        "${PROJECT_SOURCE_DIR}/native/tests/protocol_contract.py" $<TARGET_FILE:svut>
+                        "${SVUT_VERILATOR}" "${SVUT_VERILATOR_COVERAGE}")
+                    set_tests_properties(protocol_actual PROPERTIES TIMEOUT 1200)
+                endif()
                 add_test(NAME code_coverage_actual COMMAND "${Python3_EXECUTABLE}" -B
                     "${PROJECT_SOURCE_DIR}/native/tests/code_coverage_contract.py" $<TARGET_FILE:svut>
                     "${SVUT_VERILATOR}" "${SVUT_VERILATOR_COVERAGE}")
@@ -738,6 +761,7 @@ if(SVUT_GUI)
         find_package(Qt6 REQUIRED COMPONENTS Test)
         add_executable(offline_analysis_ui_test native/tests/offline_analysis_ui.cpp)
         target_link_libraries(offline_analysis_ui_test PRIVATE svut_desktop)
+        add_dependencies(offline_analysis_ui_test svut)
         add_test(NAME offline_analysis_ui COMMAND offline_analysis_ui_test)
         set_tests_properties(offline_analysis_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
         add_executable(protocol_workflow_ui_test native/tests/protocol_workflow_ui.cpp)
@@ -751,7 +775,7 @@ if(SVUT_GUI)
             "${PROJECT_SOURCE_DIR}/examples/own_dut/projects/apb.f"
             "${PROJECT_SOURCE_DIR}/examples/own_dut/projects/apb_checker.sv" --temporary generate)
         set_tests_properties(protocol_filelist_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
-        if(Python3_Interpreter_FOUND AND SVUT_VERILATOR_COVERAGE AND SVUT_IVERILOG AND SVUT_VVP)
+        if(SVUT_EDITION STREQUAL "OPEN" AND Python3_Interpreter_FOUND AND SVUT_VERILATOR_COVERAGE AND SVUT_IVERILOG AND SVUT_VVP)
             add_test(NAME protocol_replay_ui COMMAND "${Python3_EXECUTABLE}" -B
                 "${PROJECT_SOURCE_DIR}/examples/own_dut/project_acceptance.py" --ui $<TARGET_FILE:protocol_workflow_ui_test>
                 --only versions apb first_only both_x partial --jobs 1)

@@ -40,7 +40,7 @@ def verify(path, checksum, target, qt, candidate=None):
     with path.open("rb") as stream:
         if sha256(stream) != checksum:
             raise ValueError(f"{path.name} SHA256 mismatch")
-    windows = target == "mingw"
+    windows = target in ("mingw","msvc")
     root = path.name.removesuffix(".zip" if windows else ".tar.gz")
     hashes = {}
     metadata = {}
@@ -72,6 +72,11 @@ def verify(path, checksum, target, qt, candidate=None):
     if hashes != manifest(metadata["SHA256SUMS"]):
         raise ValueError(f"{path.name} internal file list or SHA256 mismatch")
     deps = json.loads(metadata["dependencies.json"])
+    edition = "UVS" if "-uvs-" in path.name else "OPEN"
+    if deps.get("edition", "OPEN") != edition:
+        raise ValueError("edition mismatch")
+    if "edition" in deps and hashes.get("share/svut/edition.txt") != hashlib.sha256((edition+"\n").encode()).hexdigest():
+        raise ValueError("missing or invalid edition marker")
     if (deps["target"], deps["qt"]) != (target, qt):
         raise ValueError(f"{path.name} target or Qt version mismatch")
     source = deps.get("source_commit")
@@ -102,19 +107,32 @@ def main():
     args = parser.parse_args()
     directory = args.directory
     sums = manifest((directory / "SHA256SUMS").read_bytes())
+    labels = {"-uvs-" in name for name in sums}
+    if len(labels) > 1:
+        raise ValueError("mixed backend editions")
+    physical = {name.replace("-uvs-", "-").replace("x64-msvc", "x64-mingw"): name for name in sums}
+    if len(physical) != len(sums):
+        raise ValueError("duplicate platform")
+    sums = {label: sums[file] for label, file in physical.items()}
+
+    def check(name, target, qt, rev=None):
+        file = physical[name]
+        if "x64-msvc" in file:
+            target = "msvc"
+        return verify(directory / file, sums[name], target, qt, rev)
     if sums.keys() == PACKAGES.keys() and not args.source_commit:
         for name, (target, qt) in PACKAGES.items():
-            verify(directory / name, sums[name], target, qt)
+            check(name, target, qt)
         return
     matches = {name: CANDIDATE.fullmatch(name) for name in sums}
     if len(matches) != 2 or not all(matches.values()):
-        raise ValueError("expected exactly the paired CentOS 7 and Windows MinGW V2 archives")
+        raise ValueError("expected exactly the paired CentOS 7 and Windows x64 archives")
     if {m[2] for m in matches.values()} != {"linux-x86_64-el7.tar.gz", "windows-x64-mingw.zip"}:
         raise ValueError("expected one candidate per platform")
     revisions = set()
     for name, match in matches.items():
         target, qt = PACKAGES["gen_sv_ut-preview-" + match[2]]
-        revisions.add(verify(directory / name, sums[name], target, qt, match[1]))
+        revisions.add(check(name, target, qt, match[1]))
     if len(revisions) != 1 or (args.source_commit and revisions != {args.source_commit}):
         raise ValueError("candidate pair source revisions differ")
 

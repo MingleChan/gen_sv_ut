@@ -1,4 +1,6 @@
+#include "sim/edition.hpp"
 #include "gui/protocol_dialog.hpp"
+#include "gui/env_check_dialog.hpp"
 #include "gui/protocol_runs.hpp"
 #include "gui/protocol_plan.hpp"
 #include <QtWidgets>
@@ -225,7 +227,11 @@ struct Wizard : QObject {
         auto* bottom=new QHBoxLayout;
         build=new QPushButton("仅生成环境");run=new QPushButton("生成并仿真");open=new QPushButton("打开结果目录");
         build->setObjectName("generate");run->setObjectName("run");open->setEnabled(false);
-        run->setToolTip("Verilator 5.054 执行 SVA 与覆盖，严格模式还使用 Icarus 四态复核 RM。仅用于可信文件。");
+        if(edition::uvs()){
+            run->setToolTip("使用 UVS 仿真，UVD 查看波形与代码覆盖。仅运行可信的本地工程。");
+            strict->setText("要求 UVS 全部适用协议点命中");
+            strict->setToolTip("逐字段比对、功能点和断言触发。代码覆盖需在 UVD 单独核对。");
+        }else run->setToolTip("Verilator 5.054 执行 SVA 与覆盖，严格模式还使用 Icarus 四态复核 RM。仅用于可信文件。");
         for(auto* button:{identify,build,run,open})button->setAutoDefault(false);
         run->setStyleSheet("QPushButton {background:#126753; color:white; border-radius:5px; padding:8px 18px; font-weight:bold} QPushButton:disabled {background:#687e7b}");
         stop=new QPushButton("停止运行");stop->setObjectName("stopRun");stop->hide();
@@ -235,7 +241,15 @@ struct Wizard : QObject {
             process->terminate();
         });
         bottom->addWidget(stop);
-        bottom->addWidget(strict);bottom->addStretch();bottom->addWidget(open);bottom->addWidget(build);bottom->addWidget(run);
+        auto* environment=new QPushButton("环境检查");
+        environment->setObjectName("protocolEnvironment");
+        connect(environment,&QPushButton::clicked,this,[this,dlg]{
+            const QFileInfo dest(out->text().trimmed());
+            showEnvCheckDialog(dlg,executable(),dest.filePath().isEmpty()?QString{}:
+                               dest.isDir()?dest.absoluteFilePath():dest.absolutePath());
+        });
+        bottom->addWidget(strict);bottom->addStretch();bottom->addWidget(environment);
+        bottom->addWidget(open);bottom->addWidget(build);bottom->addWidget(run);
         base->addLayout(bottom);
         auto refresh=[=,this]{
             QString type=profile->currentData().toString();
@@ -655,13 +669,19 @@ struct Wizard : QObject {
             }
         }
         if(simulate) {
-            auto v=QStandardPaths::findExecutable("verilator"), c=QStandardPaths::findExecutable("verilator_coverage");
-            if(v.isEmpty()||c.isEmpty()){error("仿真需要 Verilator 5.054 和同版本的 verilator_coverage。");return;}
-            if(strict->isChecked()&&(QStandardPaths::findExecutable("iverilog").isEmpty()||
-                                         QStandardPaths::findExecutable("vvp").isEmpty())){
-                error("严格验证需要 Icarus 的 iverilog 和 vvp 复核 X/Z。请检查 PATH。");return;
+            if(edition::uvs()){
+                const auto compiler=QStandardPaths::findExecutable("uvs");
+                if(compiler.isEmpty()){error("请先加载现场 UVS 环境，将 uvs 加入 PATH。");return;}
+                args<<"--execute"<<"--uvs"<<compiler;
+            }else{
+                auto v=QStandardPaths::findExecutable("verilator"), c=QStandardPaths::findExecutable("verilator_coverage");
+                if(v.isEmpty()||c.isEmpty()){error("仿真需要 Verilator 5.054 和同版本的 verilator_coverage。");return;}
+                if(strict->isChecked()&&(QStandardPaths::findExecutable("iverilog").isEmpty()||
+                                             QStandardPaths::findExecutable("vvp").isEmpty())){
+                    error("严格验证需要 Icarus 的 iverilog 和 vvp 复核 X/Z。请检查 PATH。");return;
+                }
+                args<<"--execute"<<"--verilator"<<v<<"--coverage-tool"<<c;
             }
-            args<<"--execute"<<"--verilator"<<v<<"--coverage-tool"<<c;
             if(strict->isChecked())args<<"--strict";
         }
         if(!simulate)kind="仅生成";

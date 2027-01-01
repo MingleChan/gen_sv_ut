@@ -5,7 +5,9 @@
       "name": "release",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/.work/${presetName}",
-      "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"}
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
     },
     {
       "name": "el7",
@@ -20,6 +22,110 @@
       "inherits": "release",
       "generator": "Visual Studio 17 2022",
       "architecture": "x64"
+    },
+    {
+      "name": "linux-x64-open",
+      "inherits": "release",
+      "cacheVariables": {
+        "SVUT_EDITION": "OPEN",
+        "SVUT_GUI": "ON",
+        "BUILD_TESTING": "OFF"
+      }
+    },
+    {
+      "name": "linux-x64-uvs",
+      "inherits": "release",
+      "cacheVariables": {
+        "SVUT_EDITION": "UVS",
+        "SVUT_GUI": "ON",
+        "BUILD_TESTING": "OFF"
+      }
+    },
+    {
+      "name": "el7-open",
+      "inherits": "el7",
+      "cacheVariables": {
+        "SVUT_EDITION": "OPEN",
+        "SVUT_GUI": "ON",
+        "BUILD_TESTING": "OFF"
+      }
+    },
+    {
+      "name": "el7-uvs",
+      "inherits": "el7",
+      "cacheVariables": {
+        "SVUT_EDITION": "UVS",
+        "SVUT_GUI": "ON",
+        "BUILD_TESTING": "OFF"
+      }
+    },
+    {
+      "name": "windows-x64-open",
+      "inherits": "windows-x64",
+      "cacheVariables": {
+        "SVUT_EDITION": "OPEN",
+        "SVUT_GUI": "ON",
+        "BUILD_TESTING": "OFF"
+      }
+    },
+    {
+      "name": "windows-x64-uvs",
+      "inherits": "windows-x64",
+      "cacheVariables": {
+        "SVUT_EDITION": "UVS",
+        "SVUT_GUI": "ON",
+        "BUILD_TESTING": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "linux-x64-open",
+      "configurePreset": "linux-x64-open",
+      "configuration": "Release",
+      "targets": [
+        "svut_studio"
+      ]
+    },
+    {
+      "name": "linux-x64-uvs",
+      "configurePreset": "linux-x64-uvs",
+      "configuration": "Release",
+      "targets": [
+        "svut_studio"
+      ]
+    },
+    {
+      "name": "el7-open",
+      "configurePreset": "el7-open",
+      "configuration": "Release",
+      "targets": [
+        "svut_studio"
+      ]
+    },
+    {
+      "name": "el7-uvs",
+      "configurePreset": "el7-uvs",
+      "configuration": "Release",
+      "targets": [
+        "svut_studio"
+      ]
+    },
+    {
+      "name": "windows-x64-open",
+      "configurePreset": "windows-x64-open",
+      "configuration": "Release",
+      "targets": [
+        "svut_studio"
+      ]
+    },
+    {
+      "name": "windows-x64-uvs",
+      "configurePreset": "windows-x64-uvs",
+      "configuration": "Release",
+      "targets": [
+        "svut_studio"
+      ]
     }
   ]
 }

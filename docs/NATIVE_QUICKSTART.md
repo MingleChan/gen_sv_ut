@@ -1,6 +1,6 @@
 # 在 CentOS 7 本机构建 SVUT Studio 和原生 CLI
 
-从 `refactor/native` 分支的仓库根目录执行。默认目标是 **CentOS 7 x86_64**，可直接在本机编译，不需要 Docker。`el7` 是仓库内部使用的兼容性标识，出现在 CMake 预设、检查脚本和包名里。使用其他系统时见文末。
+从 `implementation/ut-delivery-v3` 分支的仓库根目录执行。默认打包 OPEN，加 `--edition uvs` 可打包现场版本，见[离线交付](OFFLINE_EDITIONS.md)。默认目标是 **CentOS 7 x86_64**，可直接在本机编译，不需要 Docker。`el7` 是仓库内部使用的兼容性标识，出现在 CMake 预设、检查脚本和包名里。使用其他系统时见文末。
 
 ## 先按用途选入口
 
@@ -23,8 +23,8 @@
 ```bash
 git status -sb
 git rev-parse HEAD
-python3.12 tools/build_native.py --check
-python3.12 tools/build_native.py
+python3.12 tools/build_native.py --qt-source /data/deps/qtbase-everywhere-src-6.5.3.tar.xz --check
+python3.12 tools/build_native.py --qt-source /data/deps/qtbase-everywhere-src-6.5.3.tar.xz
 ```
 
 最后一条就是完整构建命令。默认两路并发。脚本先校验 Qt 源码，再编译 Qt 和应用、运行 CTest、安装到工作目录、打包、检查每个 ELF 的依赖和 ABI、校验压缩包，最后解压到临时目录测试。失败会返回非零退出码。**确认退出码为 0 且末尾打印了 Archive 和 Checksum**，不要仅凭目录中存在压缩包判断成功。
@@ -65,15 +65,15 @@ sudo yum install devtoolset-10-gcc devtoolset-10-gcc-c++ devtoolset-10-binutils 
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install cmake==3.31.6 ninja==1.11.1.4 patchelf==0.17.2.4
-python tools/build_native.py --check
-python tools/build_native.py
+python tools/build_native.py --qt-source /data/deps/qtbase-everywhere-src-6.5.3.tar.xz --check
+python tools/build_native.py --qt-source /data/deps/qtbase-everywhere-src-6.5.3.tar.xz
 ```
 
 每次新开终端先激活该环境。预检查不下载、不编译，只检查关键工具、版本、库和路径。最终以实际编译和解压测试为准。
 
 ### 内网、已有 Qt 和增量构建
 
-- 离线机器可从匹配平台的 wheel 目录安装上面的三个包，在 `pip install` 后加 `--no-index --find-links /路径/wheels`。另准备 [Qt 官方 qtbase 6.5.3 原始压缩包](https://download.qt.io/archive/qt/6.5/6.5.3/submodules/qtbase-everywhere-src-6.5.3.tar.xz)。使用 `--qt-source` 后脚本从本地读取并按仓库固定的 SHA256 校验。省略时首次会从 Qt 官网下载。
+- 离线机器可从匹配平台的 wheel 目录安装上面的三个包，在 `pip install` 后加 `--no-index --find-links /路径/wheels`。另准备 [Qt 官方 qtbase 6.5.3 原始压缩包](https://download.qt.io/archive/qt/6.5/6.5.3/submodules/qtbase-everywhere-src-6.5.3.tar.xz)。使用 `--qt-source` 后脚本从本地读取并按仓库固定的 SHA256 校验。省略时只查找该构建工作目录中的同名文件。缺失时停止并提示补齐，脚本不联网。
 - 默认通过 [build-qt-el7.sh](../tools/build-qt-el7.sh) 从源码构建 Qt。已有同环境、相同配置的 Qt 6.5.3 开发树时可传 `--qt`，仍需原始源码提供许可。开发树应包含 include、lib/cmake/Qt6、Widgets、Concurrent、Test、xcb 和 offscreen 插件。不要使用新发行版的预编译 Qt 或仅含运行库的解压包。
 - 用 `--work` 改变构建目录。重跑相同命令会复用同一目录，换工具链、Qt 或源代码位置时换一个空目录。不要并发写入同一目录。
 
@@ -132,7 +132,7 @@ ut=$(mktemp -d)/increment
 - [ ] 在示例工程筛选端口、切换明暗主题、查看指令时序和用例/RM。改一项配置，检查审阅范围与双行号。取消回写并放弃编辑，重开后磁盘内容应保持原样。另在副本中确认回写并检查备份。
 - [ ] 100 行端口筛选 P95 需要独立的同条件性能验证。当前仍未证明不劣化，不能用启动成功或 CTest 通过替代。
 
-### 3. 真实 UVS/UVD 与 RTL 重编
+### 3. 旧工程 Makefile 下的 UVS/UVD 与 RTL 重编
 
 使用有许可证、已加载 EDA 环境的 CentOS 7 终端，回到解压包根目录。只操作可信工程的独立副本，确认 `rtl/rtl.f` 实际指向副本中的 RTL，使用匹配本版的默认原生 Makefile。不要修改生产 RTL。
 
@@ -156,7 +156,7 @@ export PATH="$PWD/bin:$PATH"
 ```powershell
 py -3.12 -m pip install pefile==2024.8.26 aqtinstall==3.3.0
 py -3.12 -m aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -O .work/qt --archives qtbase
-py -3.12 tools/build_native.py msvc --qt .work/qt/6.8.3/msvc2022_64
+py -3.12 tools/build_native.py msvc --qt .work/qt/6.8.3/msvc2022_64 --qt-source D:\sdk\qtbase-everywhere-src-6.8.3.tar.xz
 ```
 
 脚本通过 vswhere 查找 VS 2022 的 CRT，也可传 `--runtime` 指向 `Microsoft.VC143.CRT` 目录。输出为 `.work/native/msvc/dist/gen_sv_ut-preview-windows-x64-msvc.zip`。用 `Get-FileHash -Algorithm SHA256` 核对 ZIP。换到没有 Qt 开发环境的 Windows 机器，完整解压后在包根目录执行下列命令。

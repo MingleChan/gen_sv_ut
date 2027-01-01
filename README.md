@@ -4,6 +4,8 @@
 
 **[安装并开始使用](docs/V3_QUICKSTART.md)** · [旧版入口迁移与截图](docs/delivery/v3/UX_COMPARISON.md) · [第四阶段验收](docs/delivery/v3/PHASE4.md)
 
+**[Windows x64 与 Linux x86_64 离线交付](docs/OFFLINE_EDITIONS.md)**　开发默认用 OPEN。仅有 UVS/UVD 的现场选 UVS 版，支持从协议向导直接编译和仿真。两版都可离线生成验证环境。
+
 ## 从哪个任务开始
 
 | 手边的材料 | 在工作台中的操作 |

@@ -58,6 +58,18 @@ jobs:
           python tools/package_native.py --target msvc --install .work/install --qt "$env:CMAKE_PREFIX_PATH" --qt-source .work/qtbase.tar.xz --runtime "$($crt.FullName)" --output .work/dist
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python native/tests/package_smoke.py .work/dist/gen_sv_ut-preview-windows-x64-msvc.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --preset windows-x64-uvs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build --preset windows-x64-uvs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --install .work/windows-x64-uvs --config Release --prefix .work/install-uvs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B native/tests/edition_contract.py .work/install-uvs/bin/svut.exe UVS
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/package_native.py --target msvc --edition uvs --install .work/install-uvs --qt "$env:CMAKE_PREFIX_PATH" --qt-source .work/qtbase.tar.xz --runtime "$($crt.FullName)" --output .work/dist
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python native/tests/package_smoke.py .work/dist/gen_sv_ut-preview-uvs-windows-x64-msvc.zip
   centos7:
     runs-on: ubuntu-24.04
     steps:
@@ -76,6 +88,10 @@ jobs:
               ctest --test-dir /build -LE "^legacy_compat$" --no-tests=error --output-on-failure
               ctest --test-dir /build -L "^legacy_compat$" --no-tests=error --output-on-failure
               bash tools/check-el7-abi.sh /build/svut /build/model_probe /build/parser_probe
+              cmake --preset el7-uvs -B /build/uvs-edition -DSVUT_GUI=OFF
+              cmake --build /build/uvs-edition --target svut -j2
+              bash tools/check-el7-abi.sh /build/uvs-edition/svut
+              python3 -B native/tests/edition_contract.py /build/uvs-edition/svut UVS
             '
       - name: Launch on a clean CentOS 7 runtime
         run: |
@@ -85,4 +101,12 @@ jobs:
             bash -ec '
               /build/parser_probe /examples/bus.sv >/dev/null
               bash /smoke.sh /build/svut /examples
+              bash /smoke.sh /build/uvs-edition/svut /examples
+              for bin in /build/svut /build/uvs-edition/svut; do
+                out=$(mktemp -d)/dut
+                "$bin" protocol generate /examples/own_dut/rtl/rv_slice.v /examples/own_dut/rm/rv_slice.sv "$out" >/dev/null
+                test -s "$out/tb.sv"
+                test ! -e "$out/report.json"
+              done
+              test -s "$out/uvs.json"
             '

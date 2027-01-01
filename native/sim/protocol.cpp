@@ -1,3 +1,4 @@
+#include "sim/edition.hpp"
 #include "sim/protocol.hpp"
 #include "sim/code_coverage.hpp"
 #include "sim/golden_process.hpp"
@@ -102,7 +103,7 @@ const Setting knobs[]={
     {"outstanding",1,32,4},{"depth",1,4096,4},{"deadline",1,1000,4},{"address",0,127,80},{"burst_kind",0,2,1}
 };
 struct Options {
-    string profile="auto", pattern="mixed", verilator, exporter;
+    string profile="auto", pattern="mixed", verilator, exporter, uvs;
     string access="both", reset="auto";
     std::uint32_t base=0;
     Dict mapping,params,checks;
@@ -146,6 +147,7 @@ Options parse(const vector<string>& args, size_t first) {
             auto r=std::from_chars(value.data()+(radix==16?2:0),end,opt.base,radix);
             require(r.ec==std::errc{} && r.ptr==end,"invalid 32-bit base address");
         }
+        else if (key=="--uvs") opt.uvs=value;
         else if (key=="--verilator") opt.verilator=value;
         else if (key=="--coverage-tool") opt.exporter=value;
         else if(key=="--check"){
@@ -417,6 +419,8 @@ string sampleWindow(const std::map<string,int>& widths,const FlowAudit& flow) {
 
 #include "protocol_checks.inc"
 #include "protocol_transactions.inc"
+#include "protocol_sources.inc"
+#include "protocol_uvs.inc"
 
 Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options& opt,
                const string& checker, J& manifest) {
@@ -591,7 +595,7 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
                 (kind=="0"?"":" ##"+kind+" 1'b1")+");\n";
         }
     }
-    files["coverage.svh"]=functional;
+    files["coverage.svh"]=edition::uvs()?uvsCounters(functional):functional;
     files["assertions.sv"]=sva+include("coverage.svh")+"endmodule\n"
         "bind svut_monitor svut_sva properties_i (.*);\n";
     manifest["expected"]=expected;
@@ -609,6 +613,7 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
         "    svut_driver driver(.*);\n    svut_monitor mon(.*);\n"
         "    initial begin\n        wait(finished); @(negedge clk); #1; mon.audit();\n"
         "        if (mon.rm.checks<=0 || mon.transfers<=0) $fatal(1,\"no transfers or checks\");\n"
+        +string(edition::uvs()?"        mon.properties_i.print_coverage();\n":"")+
         "        $display(\"RM_PASS checks=%0d transfers=%0d cycles=%0d\",mon.rm.checks,mon.transfers,mon.cycles);\n"
         "        $finish;\n    end\n"
         "    initial begin repeat(20000000) @(posedge clk); $fatal(1,\"watchdog\"); end\nendmodule\n";
@@ -616,38 +621,44 @@ Files generate(const Match& m, const DutInfo& dut, const J& ports, const Options
 }
 
 
-#include "protocol_sources.inc"
-
 J evaluate(const fs::path& root,const J& manifest,const Options& opt) {
     const auto project=root/"project", session=root/"session";
-    const auto rtl=fs::canonical(sv::path_from_utf8(manifest.at("rtl").get<string>()));
-    auto command=vector<string>{"project-ir","create",sv::utf8(rtl),sv::utf8(project)};
-    for(auto [key,arg]:{std::pair{"clk","--clk"},std::pair{"rst_n","--rst"}}){
-        if(manifest.at("bindings").contains(key)){
-            command.push_back(arg);command.push_back(manifest.at("bindings").at(key));
-        }
-    }
-    if(manifest.at("bindings").contains("rst_n")){
-        command.push_back("--rst_pol");command.push_back(manifest.at("reset"));
-    }
-    command.insert(command.end(),{"-m",manifest.at("module").get<string>()});
-    for(auto& [key,val]:opt.params)command.insert(command.end(),{"-P",key+"="+val});
-    ir::create_project(command);
-    auto plan=code_coverage::plan_sva(project,root/"tb.sv",opt.verilator,opt.exporter,session);
-    const auto& closure=plan.at("native_source_closure").at("files");
+    const bool site=edition::uvs();
     std::set<string> design;
-    for(auto& [name,meta]:manifest.at("inputs").items())if(!meta.at("filelist").get<bool>()){
-        require(closure.at(name)==meta.at("sha256"),"source changed: "+name);
-        design.insert(name);
+    J receipt,view,plan;
+    if(site){
+        view=runUvs(root,manifest,opt);
+        receipt=ir::parse(read(session/"result.json"),"UVS result");
     }
-    require(closure.size()==manifest.at("files").size()+design.size(),"unexpected transitive sources");
-    verifyInputs(manifest);
-    for(auto& [name,hash]:manifest.at("files").items())
-        require(closure.at(sv::utf8(root/name))==hash,"compiled file differs: "+name);
-    auto receipt=code_coverage::execute_plan(session,plan.at("plan_sha256").get<string>());
-    auto view=code_coverage::inspect(project,{session/"snapshot.json"}).at("snapshots").at(0);
-    require(view.at("native_evidence_state")=="VERIFIED","unverified native evidence");
-    write(root/"inspect.json",view.dump(2)+"\n");
+    else{
+        const auto rtl=fs::canonical(sv::path_from_utf8(manifest.at("rtl").get<string>()));
+        auto command=vector<string>{"project-ir","create",sv::utf8(rtl),sv::utf8(project)};
+        for(auto [key,arg]:{std::pair{"clk","--clk"},std::pair{"rst_n","--rst"}}){
+            if(manifest.at("bindings").contains(key)){
+                command.push_back(arg);command.push_back(manifest.at("bindings").at(key));
+            }
+        }
+        if(manifest.at("bindings").contains("rst_n")){
+            command.push_back("--rst_pol");command.push_back(manifest.at("reset"));
+        }
+        command.insert(command.end(),{"-m",manifest.at("module").get<string>()});
+        for(auto& [key,val]:opt.params)command.insert(command.end(),{"-P",key+"="+val});
+        ir::create_project(command);
+        plan=code_coverage::plan_sva(project,root/"tb.sv",opt.verilator,opt.exporter,session);
+        const auto& closure=plan.at("native_source_closure").at("files");
+        for(auto& [name,meta]:manifest.at("inputs").items())if(!meta.at("filelist").get<bool>()){
+            require(closure.at(name)==meta.at("sha256"),"source changed: "+name);
+            design.insert(name);
+        }
+        require(closure.size()==manifest.at("files").size()+design.size(),"unexpected transitive sources");
+        verifyInputs(manifest);
+        for(auto& [name,hash]:manifest.at("files").items())
+            require(closure.at(sv::utf8(root/name))==hash,"compiled file differs: "+name);
+        receipt=code_coverage::execute_plan(session,plan.at("plan_sha256").get<string>());
+        view=code_coverage::inspect(project,{session/"snapshot.json"}).at("snapshots").at(0);
+        require(view.at("native_evidence_state")=="VERIFIED","unverified native evidence");
+        write(root/"inspect.json",view.dump(2)+"\n");
+    }
     auto log=read(session/"runtime.log");
     std::smatch counts;
     require(log.find("%Error")==string::npos && log.find("Assertion failed")==string::npos &&
@@ -656,7 +667,7 @@ J evaluate(const fs::path& root,const J& manifest,const Options& opt) {
     auto fields=readFields(log,manifest);
     auto flows=readFlows(log,manifest);
     bool checkedFour=manifest.at("four_state_requested").get<bool>();
-    if(checkedFour)fourState(root,plan,manifest,fields,flows,counts.str());
+    if(checkedFour&&!site)fourState(root,plan,manifest,fields,flows,counts.str());
     verifyInputs(manifest);
     J raw=J::object(),metrics=J::object(),hits=J::object();
     J missingIds=J::array(),missing=J::array(),rawMissing=J::array(),na=J::array();
@@ -681,31 +692,33 @@ J evaluate(const fs::path& root,const J& manifest,const Options& opt) {
             if(!hit){missing.push_back(label);missingIds.push_back(key.empty()?label:key);}
         }
     };
-    auto snap=ir::parse(read(session/"snapshot.json"),"native coverage");
-    for(auto& pt:snap.at("points")) if(design.contains(pt.at("reported_path").get<string>())){
-        require(pt.at("availability")=="MEASURED","unmeasured DUT point");
-        auto metric=pt.at("metric").get<string>();
-        auto name=pt.at("native_fields").value("o","");
-        string role;
-        if(metric=="toggle"&&manifest.at("inputs").at(pt.at("reported_path").get<string>()).at("snapshot")==manifest.at("top_source"))for(const auto& [key,val]:fixed.items()){
-            const auto pin=val.at("port").get<string>();
-            if(name==pin+":0->1"||name==pin+":1->0")role=key;
+    if(!site){
+        auto snap=ir::parse(read(session/"snapshot.json"),"native coverage");
+        for(auto& pt:snap.at("points")) if(design.contains(pt.at("reported_path").get<string>())){
+            require(pt.at("availability")=="MEASURED","unmeasured DUT point");
+            auto metric=pt.at("metric").get<string>();
+            auto name=pt.at("native_fields").value("o","");
+            string role;
+            if(metric=="toggle"&&manifest.at("inputs").at(pt.at("reported_path").get<string>()).at("snapshot")==manifest.at("top_source"))for(const auto& [key,val]:fixed.items()){
+                const auto pin=val.at("port").get<string>();
+                if(name==pin+":0->1"||name==pin+":1->0")role=key;
+            }
+            bool hit=std::stoull(pt.at("count").get<string>())>=std::stoull(pt.at("threshold").get<string>());
+            auto label=metric+" L"+pt.at("line").dump()+" "+name;
+            if(metric=="branch"&&name.starts_with("cond_")&&pt.contains("column"))
+                label+=" column "+pt.at("column").dump();
+            if(design.size()>1)label=sv::path_from_utf8(pt.at("reported_path").get<string>()).filename().string()+" "+label;
+            if(metric=="fsm_state"||metric=="fsm_arc")metric="fsm";
+            point(metric,label,hit,role,pt.at("point_id").get<string>());
         }
-        bool hit=std::stoull(pt.at("count").get<string>())>=std::stoull(pt.at("threshold").get<string>());
-        auto label=metric+" L"+pt.at("line").dump()+" "+name;
-        if(metric=="branch"&&name.starts_with("cond_")&&pt.contains("column"))
-            label+=" column "+pt.at("column").dump();
-        if(design.size()>1)label=sv::path_from_utf8(pt.at("reported_path").get<string>()).filename().string()+" "+label;
-        if(metric=="fsm_state"||metric=="fsm_arc")metric="fsm";
-        point(metric,label,hit,role,pt.at("point_id").get<string>());
+        require(!raw.empty(),"no DUT metrics");
+        for(auto& [k,row]:view.at("summary").items()){
+            require(row.at("excluded")==0&&row.at("stale")==0,"stale or excluded point");
+            if(!raw.contains(k))metrics[k]=raw[k]=J::array({0,0});
+            require(raw[k]==J::array({row.at("covered"),row.at("total")}),"DUT denominator mismatch: "+k);
+        }
+        require(raw.size()==view.at("summary").size(),"unaccounted DUT metric");
     }
-    require(!raw.empty(),"no DUT metrics");
-    for(auto& [k,row]:view.at("summary").items()){
-        require(row.at("excluded")==0&&row.at("stale")==0,"stale or excluded point");
-        if(!raw.contains(k))metrics[k]=raw[k]=J::array({0,0});
-        require(raw[k]==J::array({row.at("covered"),row.at("total")}),"DUT denominator mismatch: "+k);
-    }
-    require(raw.size()==view.at("summary").size(),"unaccounted DUT metric");
     for(auto& item:view.at("user_covers")){
         const string name=item.at("name");
         require(!hits.contains(name),"duplicate activation "+name);
@@ -741,15 +754,17 @@ J evaluate(const fs::path& root,const J& manifest,const Options& opt) {
     // All mismatches and assertion failures have already failed the run.
     // A targeted (e.g. read-only) run may legitimately leave bins unvisited.
     const bool passed=full || (!opt.strict && unverified.empty());
-    const bool qualified=opt.strict && full && checkedFour && activations>0;
+    if(site)require(activations>0,"UVS did not observe any assertion trigger");
+    const bool qualified=!site&&opt.strict && full && checkedFour && activations>0;
     return {{"dut",manifest.at("module")},{"profile",manifest.at("profile")},{"passed",passed},{"full",full},{"strict",opt.strict},
         {"comparisons",std::stoul(counts[1])},{"transfers",std::stoul(counts[2])},{"cycles",std::stoul(counts[3])},
         {"coverage",metrics},{"raw_coverage",raw},{"raw_missing",rawMissing},{"not_applicable",na},
         {"raw_full",rawMissing.empty()},{"hits",hits},{"activations",activations},{"missing",missing},
-        {"lcov_status",receipt.at("lcov_status")},{"snapshot_sha256",receipt.at("snapshot_sha256")},
-        {"reference_independence","NOT_VERIFIED"},{"strict_pass",qualified},{"qualification",qualified?"STRICT_LIMITED":"DIAGNOSTIC_OR_INCOMPLETE"},
-        {"four_state",checkedFour?"PASS":"NOT_RUN"},{"sva_execution","VERILATOR"},
-        {"flows",flows},{"proposals",proposals},{"missing_ids",missingIds},{"fields",fields},{"unverified_outputs",unverified},{"evidence","VERIFIED"},{"formal_signoff",false}};
+        {"lcov_status",receipt.value("lcov_status","NOT_APPLICABLE")},{"snapshot_sha256",receipt.value("snapshot_sha256","")},
+        {"scope",site?"PROTOCOL_ONLY":"DUT_AND_PROTOCOL"},{"code_coverage",site?"UVD_REVIEW_REQUIRED":"NATIVE_VERIFIED"},
+        {"reference_independence","NOT_VERIFIED"},{"strict_pass",qualified},{"qualification",site?"UVS_PROTOCOL_ONLY":qualified?"STRICT_LIMITED":"DIAGNOSTIC_OR_INCOMPLETE"},
+        {"four_state",checkedFour?"PASS":"NOT_RUN"},{"sva_execution",site?"UVS":"VERILATOR"},
+        {"flows",flows},{"proposals",proposals},{"missing_ids",missingIds},{"fields",fields},{"unverified_outputs",unverified},{"evidence",site?"UVS_LOG_ONLY":"VERIFIED"},{"formal_signoff",false}};
 }
 } // namespace
 
@@ -769,8 +784,14 @@ int cli(const vector<string>& args) {
     const bool detect=cmd=="detect",run=cmd=="run";
     require((detect||run||cmd=="generate")&&args.size()>=(detect?3u:5u),"expected RTL [CHECKER NEW_DIR]");
     auto opt=parse(args,detect?3:5);
-    require(!run||(opt.execute&&!opt.verilator.empty()&&!opt.exporter.empty()),
+    if(edition::uvs()){
+        require(opt.verilator.empty()&&opt.exporter.empty(),"UVS edition does not accept Open simulator options");
+        require(!run||(opt.execute&&!opt.uvs.empty()),"UVS run requires --execute --uvs ABS");
+    }else{
+        require(opt.uvs.empty(),"use the UVS edition for --uvs");
+        require(!run||(opt.execute&&!opt.verilator.empty()&&!opt.exporter.empty()),
             "run requires --execute --verilator ABS --coverage-tool ABS");
+    }
     const auto entry=fs::absolute(sv::path_from_utf8(args[2]));
     const auto path=fs::canonical(entry);
     const auto fingerprint=sha256_file(path);
@@ -867,7 +888,8 @@ int cli(const vector<string>& args) {
     manifest["constants"]=applicability(chosen,dut.dut_file);
     manifest["require_raw"]=opt.raw;
     manifest["strict"]=opt.strict;
-    manifest["four_state_requested"]=opt.strict||opt.four||chosen.profile.id=="ready_valid"||
+    manifest["edition"]=edition::uvs()?"UVS":"OPEN";
+    manifest["four_state_requested"]=edition::uvs()||opt.strict||opt.four||chosen.profile.id=="ready_valid"||
         combined(chosen.profile.id)||!chosen.parts.empty()||chosen.profile.id.starts_with("axis");
     if (detect) {std::cout<<manifest.dump(2)<<"\n";return 0;}
     require(chosen.issues.empty(),join(chosen.issues));
@@ -888,6 +910,7 @@ int cli(const vector<string>& args) {
         manifest["files"][name]=sha256(data);
     }
     archiveInputs(root,inputs,manifest);
+    if(edition::uvs())write(root/"uvs.json",uvsPlan(manifest).dump(2)+"\n");
     verifyInputs(manifest);
     write(root/"protocol.json",manifest.dump(2)+"\n");
     if(!run) {std::cout<<manifest.dump(2)<<"\n";return 0;}
@@ -902,7 +925,7 @@ int cli(const vector<string>& args) {
         for(auto filename:{"session/four-runtime.log","session/runtime.log"})if(fs::is_regular_file(root/filename)){
             std::istringstream log(read(root/filename));
             for(string line;std::getline(log,line);)
-                if(line.starts_with("SVUT_SKIP ")||line.find("%Fatal:")!=string::npos||line.find("%Error")!=string::npos||line.find("FATAL:")!=string::npos){first=line;break;}
+                if(line.starts_with("SVUT_SKIP ")||(edition::uvs()&&(line.find("expected=")!=string::npos||line.find("assertion failed")!=string::npos||line.find("UNKNOWN ")!=string::npos))||line.find("%Fatal:")!=string::npos||line.find("%Error")!=string::npos||line.find("FATAL:")!=string::npos){first=line;break;}
             if(!first.empty())break;
         }
         write(root/"failure.json",J{{"error",e.what()},{"cancelled",golden::cancelled()},{"first_error",first},{"passed",false},

@@ -14,6 +14,16 @@ exe=$PWD/bin/svut
 "$exe" --version
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
+edition=$(cat share/svut/edition.txt)
+"$exe" edition | grep -F "\"edition\": \"$edition\""
+"$exe" protocol generate examples/rtl/rv_slice.v examples/rm/rv_slice.sv "$scratch/rv" >"$scratch/rv.json"
+test -s "$scratch/rv/tb.sv"
+test ! -e "$scratch/rv/report.json"
+case "$edition" in
+    UVS) test -s "$scratch/rv/uvs.json" ;;
+    OPEN) test ! -e "$scratch/rv/uvs.json" ;;
+    *) exit 1 ;;
+esac
 ut="$scratch/测试 project"
 args=(-f "$PWD/examples/increment.sv" -o "$ut")
 "$exe" "${args[@]}" --dry-run >"$scratch/preview"

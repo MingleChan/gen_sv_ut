@@ -204,6 +204,7 @@ def windows(args, stage):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--edition", choices=("open","uvs"), default="open")
     parser.add_argument("--target", required=True, choices=("el7", "mingw", "msvc"))
     for opt in ["install", "qt", "qt-source", "runtime", "output"]:
         parser.add_argument("--" + opt, required=True, type=Path)
@@ -220,6 +221,11 @@ def main():
         parser.error("--compiler-id must be a short single-line compiler identifier")
     win = args.target != "el7"
     head = f"gen_sv_ut-v2-candidate-{args.source_commit[:12]}-" if args.candidate else "gen_sv_ut-preview-"
+    marker = args.install / "share/svut/edition.txt"
+    if marker.read_text(encoding="ascii").strip() != args.edition.upper():
+        parser.error("Installed edition differs from requested package")
+    if args.edition == "uvs":
+        head += "uvs-"
     name = head + ("windows-x64-" + args.target if win else "linux-x86_64-el7")
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.output) as tmp:
@@ -232,11 +238,20 @@ def main():
         version = qt_notices(args, stage / "licenses")
         imports = (windows if win else linux)(args, stage)
         (stage / "bin/qt.conf").write_text("[Paths]\nPrefix=..\nPlugins=plugins\n", encoding="ascii")
+        (stage / "share/svut").mkdir(parents=True, exist_ok=True)
+        (stage / "share/svut/edition.txt").write_bytes((args.edition.upper() + "\n").encode("ascii"))
+        for sample in ("rtl/rv_slice.v", "rm/rv_slice.sv"):
+            copy(ROOT / "examples/own_dut" / sample, stage / "examples" / sample)
+        copy(ROOT / "docs/OFFLINE_EDITIONS.md", stage / "OFFLINE_EDITIONS.md")
         copy(ROOT / "examples/increment.sv", stage / "examples/increment.sv")
         copy(ROOT / "docs/NATIVE_PACKAGE.md", stage / "README.md")
         if not win:
             copy(ROOT / "tools/verify-el7.sh", stage / "verify-el7.sh")
         metadata = {
+            "edition": args.edition.upper(), "arch": "x86_64",
+            "protocol_tools": (["uvs", "uvd"] if args.edition == "uvs" else
+                               ["verilator", "verilator_coverage", "make", "c++", "iverilog", "vvp"]),
+            "network_required": False, "protocol_python_required": False,
             "target": args.target, "qt": version, "imports": imports,
             "qt_source_sha256": digest(args.qt_source),
         }

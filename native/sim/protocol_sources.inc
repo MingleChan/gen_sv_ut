@@ -28,7 +28,12 @@ J describeInputs(const ir::Inputs& in,const fs::path& entry,const fs::path& top,
     };
     for(auto& [file,hash]:in.fingerprints)includePath(file);
     for(auto& dir:in.options.include_dirs)includePath(dir);
-    auto relative=[&](const fs::path& f){return "tree/"+sv::utf8(f.lexically_relative(common));};
+    // Keep archive names portable in replay filelists and UVS argv. Only
+    // absolute host paths use the native separator on Windows.
+    auto relative=[&](const fs::path& f){
+        auto name=f.lexically_relative(common).generic_u8string();
+        return "tree/"+string(name.begin(),name.end());
+    };
     const bool bundle=in.fingerprints.size()>1 || !in.lists.empty();
     for(auto& [file,hash]:in.fingerprints){
         auto key=sv::utf8(file);
@@ -53,7 +58,7 @@ J describeInputs(const ir::Inputs& in,const fs::path& entry,const fs::path& top,
     J graph={{"inputs",inputs},{"order",order},{"module",in.options.top_module},{"parameters",params}};
     J links=J::object();
     for(const auto& [name,actual]:in.links)links[sv::utf8(name)]=sv::utf8(actual);
-    return {{"links",links},{"inputs",inputs},{"input_sha256",sha256(graph.dump())},{"archive",archived},
+    return {{"links",links},{"source_order",order},{"inputs",inputs},{"input_sha256",sha256(graph.dump())},{"archive",archived},
             {"include_snapshots",directories},{"defines",in.options.defines},{"replay",replay},{"expanded_list",text},{"parameters",params},
             {"top_source",inputs.at(sv::utf8(top)).at("snapshot")}};
 }

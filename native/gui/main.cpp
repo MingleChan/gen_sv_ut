@@ -1,3 +1,4 @@
+#include "sim/edition.hpp"
 #include "gui/window.hpp"
 #include "gui/protocol_dialog.hpp"
 #include "core/project_ir.hpp"
@@ -17,6 +18,7 @@ int main(int argc, char** argv) {
     app.setApplicationName("svut-studio");
     QCommandLineParser cli;
     cli.addHelpOption();
+    cli.addOption({"workbench","Open the full project workbench."});
     cli.addOption({"protocol","Open the protocol stimulus wizard."});
     cli.addOption({"project-ir", "Validate and display the canonical project IR."});
     cli.addOption({"backend-quick","Run the same explicit E04 lightweight backend pipeline.","profile"});
@@ -26,7 +28,7 @@ int main(int argc, char** argv) {
     cli.addOption({"self-test", "Show, render, verify the optional project and exit."});
     cli.addPositionalArgument("project", "Generated UT directory", "[project]");
     cli.process(app);
-    if (cli.isSet("protocol")) {
+    if (cli.isSet("protocol") || (svut::edition::uvs()&&argc==1)) {
         const auto files=cli.positionalArguments();
         if(files.size()>1)cli.showHelp(2);
         svut::desktop::ProtocolDialog wizard(nullptr,{},files.value(0));
