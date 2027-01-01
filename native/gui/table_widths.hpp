@@ -321,11 +321,9 @@ private:
                     excess-=reduction;
                 }
             };
-            // These tables are often narrower than their combined fields.
-            // Preserve readable run time, identity and verdict columns.
-            // The remaining fields stay available by horizontal scrolling.
-            const bool history=view->objectName()=="runHistoryList" || view->objectName()=="runHistoryTasks";
-            int excess=history?0:qMax(0,total-viewportW);
+            // Fit history cards like other grids. Respect manual column
+            // widths and retain scrolling below the minimum readable size.
+            int excess=qMax(0,total-viewportW);
             if (excess>0) shrinkPass(elasticCols,[this](int c){return minimum.value(c);},excess);
             if (excess>0) shrinkPass(regularCols,[this](int c){return minimum.value(c);},excess);
             if (excess>0) {

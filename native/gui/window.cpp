@@ -1599,9 +1599,14 @@ Window::Window() {
         if(auto* batch=runPage->findChild<QPushButton*>("launchBatch");batch&&batch->isEnabled()&&!batch->isChecked())batch->click();
         auto* policy=runPage->findChild<QComboBox*>("regressionPolicy");
         if(!policy||!policy->isVisible()||!policy->isEnabled())return;
-        policy->setFocus(Qt::ShortcutFocusReason);
-        for(auto* p=policy->parentWidget();p&&p!=runPage;p=p->parentWidget())
-            if(auto* scroll=qobject_cast<QScrollArea*>(p))scroll->ensureWidgetVisible(policy);
+        // Let the menu finish restoring its previous focus before focusing
+        // the policy chooser, including on Qt 6.4's offscreen platform.
+        QTimer::singleShot(0,policy,[this,policy]{
+            if(!policy->isVisible()||!policy->isEnabled()||currentPage()!=Regression)return;
+            policy->setFocus(Qt::ShortcutFocusReason);
+            for(auto* p=policy->parentWidget();p&&p!=runPage;p=p->parentWidget())
+                if(auto* scroll=qobject_cast<QScrollArea*>(p))scroll->ensureWidgetVisible(policy);
+        });
     });
     addTaskAction(nullptr,"run.source","选择草稿试跑来源","runSourceRouteAction",[this]{
         invokeAction("run.open");
@@ -2798,7 +2803,7 @@ protected:
         const bool sideBySide=width()>=1190;
         split->setMinimumHeight(sideBySide?345:compactHeight?640:440);
         split->configure("history/list-details",sideBySide?Qt::Horizontal:Qt::Vertical,
-                         width()<900,sideBySide?3150:2900);
+                         width()<900,sideBySide?(width()>=1400?4700:3150):2900);
         const bool narrow=width()<780;
         evidenceSplit->configure("history/tasks-evidence",narrow?Qt::Vertical:Qt::Horizontal,narrow,4300);
     }
@@ -2942,6 +2947,7 @@ private:
         result->setTextElideMode(Qt::ElideRight);
         result->header()->setSectionsMovable(false);
         result->header()->setStretchLastSection(false);
+        result->header()->setMinimumSectionSize(42);
         TableWidths::attach(result,result->header())->configure(QString::fromLatin1(name),keys,false);
         return result;
     }

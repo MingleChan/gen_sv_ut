@@ -34,8 +34,12 @@ int main(int argc,char** argv) {
 case " $* " in *" -n "*) exit 1;; esac
 grep 'return .*mon_cb.valid_i' ../tb/env/dut_protocol.sv || exit 85
 printf '%s' "$*" > trial-only
+for arg do
+    case "$arg" in LOG_DIR=*) log=$(printf '%s' "$arg" | cut -d= -f2-);; esac
+done
+case "$log" in log/run-*) mkdir -p "$log" || exit 86;; *) exit 87;; esac
 case " $* " in
-    *" SEED=808 "*) printf '%s\n' '[SVUT_FIELD_V1] CH=default FIELD=y REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0' '[SVUT_FIELDS_END_V1] COUNT=1' '[TB_TOP] SIMULATION PASS  |  DUT: demo_alu  |  TIME: 103'; exit 0;;
+    *" SEED=808 "*) printf '%s\n' '[SVUT_FIELD_V1] CH=default FIELD=y REQUIRED=1 CHECKED=1 MISSED=0 UNKNOWN=0 DIFF=0' '[SVUT_FIELDS_END_V1] COUNT=1' '[TB_TOP] SIMULATION PASS  |  DUT: demo_alu  |  TIME: 103' | tee "$log/sim_tc_sanity_808.log"; exit 0;;
 esac
 echo '[TB_TOP] SIMULATION FAIL  |  DUT: demo_alu  |  TIME: 100'
 exit 1
@@ -130,8 +134,18 @@ exit 1
         start->click();
         CHECK(!close->isEnabled() && QTest::qWaitFor([&]{return close->isEnabled();},10000));
         CHECK(marker.open(QIODevice::ReadOnly) && marker.readAll().contains("SEED=808"));
-        CHECK(status->text().startsWith("执行完成") && !status->text().contains("未确认"));
-        qInfo()<<"I06 fixture failure then successful retry in copy PASS";
+        qInfo()<<"I06 isolated retry"<<status->text();
+        // The retry completed and produced a PASS marker, but the fixture
+        // has no independently verified backend qualification.
+        const auto logs=QDir(copy+"/sim/log").entryList({"run-*"},QDir::Dirs);
+        int matching=0;
+        for(const auto& dir:logs) {
+            QFile raw(copy+"/sim/log/"+dir+"/sim_tc_sanity_808.log");
+            if(raw.open(QIODevice::ReadOnly)&&raw.readAll().contains("SIMULATION PASS"))++matching;
+        }
+        CHECK(matching==1);
+        CHECK(status->text().simplified()=="执行完成 未确认仿真通过");
+        qInfo()<<"I06 successful retry in copy, unauthorised PASS remains unconfirmed";
         CHECK(readRunHistory(copy).entries.isEmpty());
         CHECK(snapshot(root)==before);
         return 0;

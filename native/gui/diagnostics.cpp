@@ -1411,7 +1411,20 @@ void Diagnostics::updateReplay() {
             if(row->text(2)=="SMOKE_PASS")headline=reg.accepted(row->text(2))?
                 "冒烟通过 · 本次允许，非正式":"冒烟通过 · 严格策略未放行";
             else if(row->text(2)=="UNCHECKED")headline="未检查 · 不作为通过";
-            else headline=failed?"失败 · 用例诊断":"正式通过";
+            else if(failed)headline="失败 · 用例诊断";
+            else {
+                // A console PASS can arrive before the per-task audit.
+                // Only the judgment for this exact run and pair can confirm it.
+                const auto& summary=record.ledger.summary();
+                const RunPair pair{testcase(),seed()};
+                bool verified=false;
+                if(record.ledger.active()&&summary.request.runId==reg.runId)
+                    for(const auto& task:summary.tasks)if(task.pair==pair){
+                        verified=task.state==TaskState::Passed&&task.judgment&&task.judgment->formal_pass();
+                        break;
+                    }
+                headline=verified?"正式通过":"日志标记 PASS · 待核验";
+            }
         }
         if (failed) {
             const auto* issue=this->selected();

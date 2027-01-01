@@ -178,10 +178,15 @@ int main(int argc,char** argv) {
     const auto passed=results->topLevelItem(0);
     QTest::mouseClick(results->viewport(),Qt::LeftButton,Qt::NoModifier,results->visualItemRect(passed).center());
     QTest::qWait(30);
+    bool pendingAudit=false;
     for (auto* lbl:visible.findChildren<QLabel*>()) {
-        if (lbl->accessibleName()=="诊断标题") CHECK(lbl->text()=="通过");
+        if (lbl->accessibleName()=="诊断标题") {
+            CHECK(lbl->text()=="日志标记 PASS · 待核验");
+            pendingAudit=true;
+        }
         CHECK(!lbl->isVisible() || !lbl->text().contains("磁盘  /"));
     }
+    CHECK(pendingAudit);
     const auto failed=results->topLevelItem(1);
     QTest::mouseClick(results->viewport(),Qt::LeftButton,Qt::NoModifier,results->visualItemRect(failed).center());
     QTest::qWait(30);

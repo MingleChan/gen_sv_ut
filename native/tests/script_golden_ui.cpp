@@ -64,7 +64,7 @@ void openTools(Window& w){
     CHECK(ux02_routes::action(w,svut::desktop::Cases,"validationToolsAction"));
     CHECK(QTest::qWaitFor([&]{return triggered&&panel->isVisible()&&!QApplication::activePopupWidget();},3000));
     QObject::disconnect(connection);
-    auto* tabs=child<QTabWidget>(*panel,"validationToolsTabs");CHECK(tabs->count()==4);
+    auto* tabs=child<QTabWidget>(*panel,"validationToolsTabs");CHECK(tabs->count()==5&&tabs->tabText(3)=="脚本黄金 F11"&&tabs->tabText(4)=="规则与模板");
     auto* tab=tabs->tabBar();visible(tab);
     auto r=tab->tabRect(3).intersected(tab->rect());CHECK(!r.isEmpty());
     CHECK(tab->visibleRegion().contains(r.center())&&QApplication::widgetAt(tab->mapToGlobal(r.center()))==tab);
