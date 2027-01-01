@@ -247,12 +247,12 @@ void Window::updateLayout() {
         if (auto* guardTable=runPage->findChild<QWidget*>("runGuardSources"))
             guardTable->setVisible(!small && !shortScreen);
         if (auto* split=dynamic_cast<WorkspaceSplit*>(runPage->findChild<QSplitter*>("runUpperConsoleSplit")))
-            split->configure("run/upper-console",Qt::Vertical,small,small?7200:6700);
+            split->configure("run/upper-console",Qt::Vertical,small,small?7400:7200);
         if (auto* split=dynamic_cast<WorkspaceSplit*>(runPage->findChild<QSplitter*>("runSettingsSplit"))) {
             auto* settings=split->widget(0);
-            settings->setMinimumWidth(small?0:320);
-            settings->setMaximumWidth(small?QWIDGETSIZE_MAX:460);
-            split->configure("run/settings-content",small?Qt::Vertical:Qt::Horizontal,small,small?3600:3300);
+            settings->setMinimumWidth(small?0:380);
+            settings->setMaximumWidth(small?QWIDGETSIZE_MAX:520);
+            split->configure("run/settings-content",small?Qt::Vertical:Qt::Horizontal,small,small?3600:3950);
         }
         if (auto* split=dynamic_cast<WorkspaceSplit*>(runPage->findChild<QSplitter*>("runQueueContentSplit")))
             split->configure("run/queue-content",small?Qt::Vertical:Qt::Horizontal,small,4800);
@@ -308,7 +308,6 @@ void Window::updateLayout() {
 void Window::updateVersion() {
     refreshTrustHUD();
     if (runPage && runPage->isVisible() && runRoot==root) refreshRunPage(runPage,{document,!history->isClean() || configPanelEditing() || pendingCaseInput(),stale});
-    const bool dark=darkTheme(theme);
     const bool dirty=!history->isClean() || document.value("gui")["draft"].toBool();
     version->setProperty("empty",root.isEmpty());
     version->setProperty("dirty",stale || dirty);
@@ -316,12 +315,10 @@ void Window::updateVersion() {
     version->style()->unpolish(version);
     version->style()->polish(version);
     if (stale) {
-        version->setStyleSheet(dark?"color:#F87171":"color:#B91C1C");
         version->setText("●  磁盘有变化");
         version->setToolTip("先复制当前配置，再按 F5 核对磁盘版本。");
         return;
     }
-    version->setStyleSheet(dirty?(dark?"color:#FBBF24":"color:#B45309"):(dark?"color:#4ADE80":"color:#15803D"));
     version->setText(root.isEmpty()?"":dirty?"●  待回写":"✓  已同步");
     version->setToolTip(dirty?"GUI 修改已自动暂存，确认审阅回写后才会更新磁盘 SV":"当前配置与磁盘 SV 一致");
 }

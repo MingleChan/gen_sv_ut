@@ -263,12 +263,34 @@ void Window::refreshZoneMenu(){
         }
     };
     section(0,"工程变更",{"project.review"});
+    if(zone==0){
+        if(auto* evo=findChild<QAction*>("ev01EvolutionAction"))zoneMenu->addAction(evo);
+        if(auto* env=findChild<QAction*>("envCheckAction"))zoneMenu->addAction(env);
+    }
     section(0,"高级 · 直接保存落盘",{"project.filelist","project.makefile"});
     section(1,"激励",{"case.scene","input.drive"});
     section(1,"期望与协议",{"check.models","check.dpi","check.sva"});
+    if(zone==1){
+        auto* rulesAct=zoneMenu->addAction("受限规则与 FIFO 模板",[this]{
+            showModelRoute(4);
+        });
+        rulesAct->setEnabled(!root.isEmpty()&&!busy);
+    }
     section(2,"运行方式",{"run.quick","run.policy","run.source","run.sweep"});
+    if(zone==2){
+        auto* selAct=zoneMenu->addAction("缩减回归与按影响选测…",[this]{
+            if(!root.isEmpty()&&!busy)showEv03RegressionDialog(this,root);
+        });
+        selAct->setEnabled(!root.isEmpty()&&!busy);
+    }
     section(3,"首错与历史",{"result.first","result.history","result.shrink"});
     section(3,"覆盖与波形",{"result.scenes","result.rtlcov","result.gap","result.merge","result.clocks"});
+    if(zone==3){
+        auto* unvAct=zoneMenu->addAction("未验证行为与缺口",[this]{
+            selectWorkspaceStage(5);showCoverageSurface(6);
+        });
+        unvAct->setEnabled(!root.isEmpty()&&!busy);
+    }
     section(3,"外部日志",{"result.audit"});
     section(3,"移交与辅助",{"result.export","result.verify","result.assist"});
     refreshActionRoutes();

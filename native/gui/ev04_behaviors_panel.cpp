@@ -133,10 +133,10 @@ Ev04BehaviorsPanel::Ev04BehaviorsPanel(QWidget* parent)
     auto* badgeRow = new QHBoxLayout;
     d->funcBadge = new QLabel(QStringLiteral("功能检查：未采集"), this);
     d->funcBadge->setObjectName(QStringLiteral("ev04FuncCoverageBadge"));
-    d->funcBadge->setStyleSheet(QStringLiteral("padding: 4px 10px; border: 1px solid #0F766E; border-radius: 4px; font-weight: 600;"));
+    d->funcBadge->setProperty("svutBadge", "accent");
     d->codeBadge = new QLabel(QStringLiteral("代码覆盖（独立）：未采集"), this);
     d->codeBadge->setObjectName(QStringLiteral("ev04CodeCoverageBadge"));
-    d->codeBadge->setStyleSheet(QStringLiteral("padding: 4px 10px; border: 1px solid #64748B; border-radius: 4px;"));
+    d->codeBadge->setProperty("svutBadge", "muted");
     badgeRow->addWidget(d->funcBadge);
     badgeRow->addWidget(d->codeBadge);
     badgeRow->addStretch(1);
@@ -158,8 +158,10 @@ Ev04BehaviorsPanel::Ev04BehaviorsPanel(QWidget* parent)
     auto* btnRow = new QHBoxLayout;
     d->previewBtn = new QPushButton(QStringLiteral("预览补测草稿"), this);
     d->previewBtn->setObjectName(QStringLiteral("ev04PreviewDraftBtn"));
+    d->previewBtn->setProperty("svutRole", "secondary");
     d->commitBtn = new QPushButton(QStringLiteral("生成定向补测用例"), this);
     d->commitBtn->setObjectName(QStringLiteral("ev04CommitDraftBtn"));
+    d->commitBtn->setProperty("svutRole", "primary");
     d->commitBtn->setEnabled(false);
     d->resultsBtn = new QPushButton(QStringLiteral("前往结果核对"), this);
     d->resultsBtn->setObjectName(QStringLiteral("ev04GoResultsBtn"));

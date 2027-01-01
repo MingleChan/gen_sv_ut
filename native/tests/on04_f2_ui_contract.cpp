@@ -102,7 +102,7 @@ void verifyReport(const Record& record, const Fixture& fixture) {
     const auto exported = report["exported_evidence"].toObject();
     ON04_CHECK(exported.contains("simulation.log") && exported.contains("golden-light.sv") && exported.contains("quick.vcd"));
     for (auto item = exported.constBegin(); item != exported.constEnd(); ++item)
-        ON04_CHECK(record.original.contains(item.key()) && sha(record.original.value(item.key())) == item.value());
+        ON04_CHECK(record.original.contains(item.key()) && sha(record.original.value(item.key())) == item.value().toString());
     ON04_CHECK(record.original.value("quick.vcd").contains("$enddefinitions"));
 }
 

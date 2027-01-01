@@ -623,7 +623,7 @@ bool editCase(QWidget* owner,QJsonObject& item,const QJsonObject& document) {
     completeRm(code,document["dut"].toObject());
     auto error=new QLabel;
     error->setTextFormat(Qt::PlainText);
-    error->setStyleSheet("color:#a12c1a");
+    error->setProperty("svutTone","fail");
     layout->addWidget(error);
     QObject::connect(load,&QPushButton::clicked,&dialog,[&]{
         try {

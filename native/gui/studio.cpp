@@ -163,12 +163,21 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
     refreshStudioGlyphs(w,nav,dark);
     auto css=QString(R"css(
         QWidget { color:%1; background:%2; font-family:"Inter","Noto Sans CJK SC","DejaVu Sans","Microsoft YaHei UI"; font-size:%8px }
+        QDialog, QMessageBox { background:%16; color:%1 }
+        QDialog QLabel, QMessageBox QLabel, QGroupBox QLabel { background:transparent }
         #welcome,#workspacePane,#workspaceTablePane,#workspaceContentSplit,#overviewContent,#overviewPane,#overviewBody,#overviewLower { background:%16 }
         #studioTopBar { background:%2; border-bottom:1px solid %4 }
         #trustHud { background:%20; border-bottom:1px solid %4 }
-        #trustHud QLabel { background:transparent; font-size:12px }
+        #trustHud QLabel { background:%20; font-size:12px }
         #trustApplicability[trustCurrent="true"] { color:%1 }
         #trustApplicability[trustCurrent="false"] { color:%13 }
+        #taskWorkspace { background:%2; border-bottom:1px solid %4 }
+        #taskWorkspace QLabel { background:transparent; color:%5; font-size:12px }
+        #zoneTaskActions { background:%7; color:%25; border:1px solid %23; border-radius:6px; padding:3px 10px; font-weight:600; font-size:12.5px }
+        #zoneTaskActions:hover:enabled { background:%21; border-color:%6; color:%25 }
+        #zoneTaskActions::menu-indicator { image:url(:/studio/chevron.xpm); width:9px; height:5px; subcontrol-position:right center; right:6px }
+        #workspaceSelectionDetails { background:%20; color:%5; border:1px solid %4; border-radius:6px; padding:3px 9px; font-size:12px }
+        #workspaceSelectionDetails:checked { background:%7; color:%25; border-color:%6 }
         #topDivider { background:%4; border:0 }
         #railProjectCard { background:transparent; border:none }
         #railProjectCard QLabel { background:transparent }
@@ -180,8 +189,8 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #cmdTrigger { background:%20; border:1px solid %4; color:%5; padding:0 10px; text-align:left; font-size:%9px }
         #cmdTrigger:hover { border-color:%23; color:%1; background:%21 }
         #overviewCrumb,#studioMuted { color:%5; font-size:%9px; background:transparent }
-        #studioCard,#overviewBanner,#inspector,#workingTable { background:%2; border:1px solid %4; border-radius:8px }
-        #studioCard QLabel,#overviewBanner QLabel,#portDetails QLabel { background:transparent }
+        #studioCard,#overviewBanner,#inspector,#workingTable,QFrame[svutCard="true"] { background:%2; border:1px solid %4; border-radius:8px }
+        #studioCard QLabel,#overviewBanner QLabel,#portDetails QLabel,QFrame[svutCard="true"] QLabel { background:transparent }
         #cardTitle, #overviewState { font-size:15px; font-weight:700; letter-spacing:-0.01em }
         #overviewBanner { border:1px solid %4; }
         #overviewBanner[failed="true"] { border-color:%12; }
@@ -202,19 +211,34 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #portDetails #portPurposeBadge { color:%25; background:%7; border:1px solid %4; border-radius:4px; padding:2px 7px; font-size:12px; font-weight:500 }
         #studioLink, QPushButton[studioLink="true"] { color:%25; border:0; background:transparent; padding:3px 6px; font-weight:500 }
         #studioLink:hover, QPushButton[studioLink="true"]:hover { text-decoration:underline; background:transparent }
-        #studioSecondary,#preview { color:%25; background:%7; border:1px solid %23; font-weight:600 }
-        #preview:hover:enabled { border-color:%6 }
+        #studioSecondary,#preview,QPushButton[svutRole="secondary"] { color:%25; background:%7; border:1px solid %23; font-weight:600 }
+        #preview:hover:enabled,QPushButton[svutRole="secondary"]:hover:enabled { border-color:%6 }
+        QPushButton[svutRole="primary"]:enabled, QPushButton[blueprintPrimary="true"]:enabled { background:%6; color:#FFFFFF; border:1px solid %6; font-weight:600 }
+        QPushButton[svutRole="primary"]:hover:enabled, QPushButton[blueprintPrimary="true"]:hover:enabled { background:%24; border-color:%24; color:#FFFFFF }
+        QPushButton[svutRole="primary"]:disabled { background:%20; color:%14; border:1px solid %4 }
+        QPushButton[svutRole="danger"]:enabled { color:%12; background:%17; border:1px solid %12; font-weight:600 }
+        QPushButton[svutRole="danger"]:hover:enabled { background:%12; color:#FFFFFF; border-color:%12 }
+        QLabel[svutBadge="accent"] { background:%7; color:%25; border:1px solid %6; border-radius:4px; padding:4px 10px; font-weight:600; font-size:12.5px }
+        QLabel[svutBadge="ok"] { background:%18; color:%15; border:1px solid %15; border-radius:4px; padding:4px 10px; font-weight:600; font-size:12.5px }
+        QLabel[svutBadge="warn"] { background:%19; color:%13; border:1px solid %13; border-radius:4px; padding:4px 10px; font-weight:600; font-size:12.5px }
+        QLabel[svutBadge="fail"] { background:%17; color:%12; border:1px solid %12; border-radius:4px; padding:4px 10px; font-weight:600; font-size:12.5px }
+        QLabel[svutBadge="muted"] { background:%20; color:%5; border:1px solid %4; border-radius:4px; padding:4px 10px; font-weight:500; font-size:12.5px }
+        QLabel[svutTone="ok"] { color:%15; font-weight:600; background:transparent }
+        QLabel[svutTone="accent"] { color:%25; font-weight:600; background:transparent }
+        QLabel[svutTone="warn"] { color:%13; font-weight:600; background:transparent }
+        QLabel[svutTone="fail"] { color:%12; font-weight:600; background:transparent }
+        QLabel[svutTone="muted"] { color:%5; background:transparent }
         #portStimulus:enabled { color:white; background:%6; border-color:%6; font-weight:600 }
         #portStimulus:disabled { background:%20 }
         #side, #side QLabel, #side QPushButton, QListWidget, #footer { background:%3; color:%5; border:0 }
         #side { border-right:1px solid %4 }
         #standaloneToolsDock { background:transparent; border-top:1px solid %4; padding-top:4px }
         #standaloneToolsTitle { color:%5; font-size:12px; font-weight:600; padding:0 4px; background:transparent }
-        #side #standaloneVerifyBtn, #side #standaloneAuditBtn {
+        #side #standaloneVerifyBtn, #side #standaloneAuditBtn, #side #standaloneEnvCheckBtn {
             text-align:left; background:transparent; color:%1; border:1px solid transparent;
             border-radius:6px; padding:3px 8px; font-size:12.5px; font-weight:500; min-height:20px
         }
-        #side #standaloneVerifyBtn:hover:enabled, #side #standaloneAuditBtn:hover:enabled {
+        #side #standaloneVerifyBtn:hover:enabled, #side #standaloneAuditBtn:hover:enabled, #side #standaloneEnvCheckBtn:hover:enabled {
             background:%2; border-color:%23; color:%25
         }
         #quickFilesDock { background:transparent; border:none }
@@ -273,9 +297,9 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         }
         #side QPushButton[fileLink="true"] { text-align:left; padding-left:10px; font-size:%9px }
         #side #group { font-size:%9px; padding-left:9px }
-        QListWidget::item { padding:6px 8px; margin:1px 0; border-radius:6px }
+        QListWidget::item { padding:5px 8px; margin:1px 0; border-radius:6px }
         #navigation { selection-color:%25; selection-background-color:%7 }
-        #navigation::item { padding:5px 7px }
+        #navigation::item { padding:4px 7px }
         QListWidget::item:selected, #count { background:%7; color:%25; font-weight:600 }
         QListWidget::item:hover:!selected, #side QPushButton:hover { background:%21; color:%1 }
         #module, #inspectorTitle { font-size:%11px; font-weight:700 }
@@ -291,12 +315,34 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #pending { color:%13 }
 
         #object { background:%7; color:%25; padding:8px 10px; border-radius:6px; font-weight:600 }
-        QPushButton, QToolButton, QLineEdit, QComboBox, QSpinBox, QPlainTextEdit, QTableView {
+        QPushButton, QToolButton, QLineEdit, QComboBox, QSpinBox, QPlainTextEdit, QTableView, QTableWidget {
             border:1px solid %4; border-radius:6px; padding:5px 10px;
             selection-background-color:%7; selection-color:%25
         }
-        QPushButton, QComboBox, QLineEdit, QSpinBox { min-height:20px }
-        QComboBox { padding-right:8px }
+        QPushButton, QComboBox, QLineEdit, QSpinBox { min-height:20px; background:%2 }
+        QComboBox { padding-right:22px }
+        QComboBox QAbstractItemView {
+            background:%2; color:%1; border:1px solid %23; border-radius:6px; padding:4px; outline:0;
+            selection-background-color:%7; selection-color:%25
+        }
+        QComboBox QAbstractItemView::item { padding:5px 10px; border-radius:4px; min-height:22px }
+        QSpinBox::up-button, QSpinBox::down-button { width:18px; border:none; background:transparent }
+        QTabWidget::pane { background:%2; border:1px solid %4; border-radius:8px; top:-1px; padding:4px }
+        QTabBar::tab {
+            background:transparent; color:%5; padding:6px 14px; margin-right:2px;
+            border:1px solid transparent; border-bottom:none;
+            border-top-left-radius:6px; border-top-right-radius:6px; font-weight:500
+        }
+        QTabBar::tab:hover:!selected { background:%21; color:%1 }
+        QTabBar::tab:selected { background:%2; color:%25; border:1px solid %4; border-bottom:1px solid %2; font-weight:600 }
+        QTabBar::tab:disabled { color:%14 }
+        QGroupBox { background:%2; border:1px solid %4; border-radius:8px; margin-top:12px; padding:12px 10px 10px 10px; font-weight:600 }
+        QGroupBox::title { subcontrol-origin:margin; subcontrol-position:top left; left:10px; padding:0 6px; color:%5; background:%16 }
+        QRadioButton { spacing:6px; background:transparent }
+        QRadioButton::indicator { width:14px; height:14px; border-radius:7px; border:1.5px solid %23; background:%2 }
+        QRadioButton::indicator:checked { border:4px solid %6; background:%2 }
+        QProgressBar { border:1px solid %4; border-radius:4px; background:%20; text-align:center; min-height:16px; color:%1; font-size:12px }
+        QProgressBar::chunk { background:%6; border-radius:3px }
         QScrollBar:vertical { width:10px; margin:1px; background:transparent }
         QScrollBar:horizontal { height:10px; margin:1px; background:transparent }
         QScrollBar::handle { min-height:28px; min-width:28px; background:%23; border-radius:4px }
@@ -317,7 +363,7 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         QMenu::item:selected, QPushButton:hover:enabled, QToolButton:hover:enabled { background:%21; color:%1; border-color:%23 }
         #runStatus { font-weight:600; color:%25 }
         #runStatus[problem="true"] { color:%12 }
-        QCheckBox { spacing:6px }
+        QCheckBox { spacing:6px; background:transparent }
         QCheckBox::indicator { width:14px; height:14px; border-radius:4px }
         QCheckBox::indicator:unchecked { border:1.5px solid %23; background:%2 }
         QCheckBox::indicator:unchecked:hover { border-color:%6 }
@@ -336,8 +382,8 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #settings { background:%20; border-radius:8px }
         #settings QLabel { background:transparent }
         #settings QCheckBox { background:%20 }
-        QScrollArea { border:none }
-        QTreeView { border:1px solid %4; border-radius:8px; selection-background-color:%7; selection-color:%25 }
+        QScrollArea { border:none; background:transparent }
+        QTreeView { border:1px solid %4; border-radius:8px; selection-background-color:%7; selection-color:%25; outline:0 }
         QTreeView::item { padding:4px 8px }
         QTreeView::item:hover { background:%21 }
         #positive { color:%15; font-weight:700 }
@@ -350,15 +396,15 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #editorTools QPushButton, #editorTools QToolButton { padding:4px 8px; border:none; color:%5 }
         #editorTools QPushButton:hover, #editorTools QToolButton:hover { color:%25 }
         QPushButton:disabled, #editorTools QPushButton:disabled, #editorTools QToolButton:disabled { color:%14 }
-        QLineEdit:focus, QPushButton:focus, QTableView:focus { border:1px solid %6 }
-        QTableView { padding:0; alternate-background-color:%20 }
-        QTableView QLineEdit { padding:2px 6px }
+        QLineEdit:focus, QPushButton:focus, QTableView:focus, QTableWidget:focus { border:1px solid %6 }
+        QTableView, QTableWidget { padding:0; alternate-background-color:%20; gridline-color:%4; outline:0 }
+        QTableView QLineEdit, QTableWidget QLineEdit { padding:2px 6px }
         QHeaderView { background:%20; border:0; }
         QHeaderView::section { background:%20; border:0; border-bottom:1px solid %4; padding:7px 10px; color:%5; font-weight:600 }
-        QTableView QHeaderView::section { min-height:22px }
+        QTableView QHeaderView::section, QTableWidget QHeaderView::section { min-height:22px }
         #workspaceContentSplit::handle { background:transparent; border:0 }
         QSplitter::handle:hover { background:transparent }
-        QPlainTextEdit { padding:8px }
+        QPlainTextEdit { padding:8px; background:%2 }
         #parameterSourceCard, #parameterHeader { background:%2; border:1px solid %4; border-radius:8px }
         #parameterSourceCard QLabel, #parameterHeader QLabel { background:transparent }
         #parameterRtlPath, #parameterRtlCode { background:%22; border:1px solid %4;
@@ -370,7 +416,14 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         #closeTaskAdvanced { padding:2px 8px; min-height:18px; border:0; background:transparent; color:%25; font-weight:600 }
         #closeTaskAdvanced:hover { background:%7; border-radius:4px }
         #advancedPanelTitle { font-size:13px; font-weight:600; color:%5; background:transparent }
-        QToolTip { background:%2; color:%1; border:1px solid %23; padding:4px 8px }
+        #commandPalette { background:%2; border:1px solid %23; border-radius:10px }
+        #commandPalette QLineEdit { background:%22; color:%1; border:1px solid %23; border-radius:6px; padding:8px 12px; font-size:14px }
+        #commandPalette QLineEdit:focus { border:1px solid %6 }
+        #commandPalette QListWidget { background:%2; color:%1; border:none; outline:0 }
+        #commandPalette QListWidget::item { padding:7px 12px; border-radius:6px }
+        #commandPalette QListWidget::item:selected { background:%7; color:%25; font-weight:600 }
+        #commandPalette QLabel { color:%5; font-size:12px; background:transparent }
+        QToolTip { background:%2; color:%1; border:1px solid %23; padding:4px 8px; border-radius:4px }
     )css");
     // Replace complete indices high to low; adding or removing one selector
     // must never shift the colors of unrelated widgets.
@@ -381,7 +434,9 @@ void styleStudio(QWidget* w,QListWidget* nav,bool dark,int size) {
         dark?"#450A0A":"#FEE2E2",dark?"#14532D":"#DCFCE7",dark?"#451A03":"#FEF3C7",
         subtle,hover,codeBg,borderStrong,accentHover,selectedFg};
     for (int i=tokens.size();i>0;--i) css.replace("%"+QString::number(i),tokens.at(i-1));
-    w->setStyleSheet(css+runSurfaceStyle(dark)+configStyle(dark,size));
+    const QString fullStyle=css+runSurfaceStyle(dark)+configStyle(dark,size);
+    if(qApp)qApp->setStyleSheet(fullStyle);
+    w->setStyleSheet(fullStyle);
 }
 
 QString projectSamplingEdge(const QString& project) {

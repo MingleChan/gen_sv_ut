@@ -15,6 +15,7 @@
 #include <QPushButton>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QStyle>
 #include <QTableWidget>
 #include <QTemporaryFile>
 #include <QVBoxLayout>
@@ -157,8 +158,19 @@ struct EnvCheckDialog::Impl {
     QPushButton* closeBtn = nullptr;
 
     void render() {
+        auto setProp = [](QWidget* w, const char* key, const char* val) {
+            if (!w) return;
+            w->setProperty(key, val);
+            if (auto* s = w->style()) {
+                s->unpolish(w);
+                s->polish(w);
+            }
+        };
         qtBadge->setText(QStringLiteral("Qt 运行库：%1 · 状态：%2 · 平台：%3")
                              .arg(report.qtRuntimeVersion, report.qtRiskState, report.qpaPlatform));
+        setProp(qtBadge, "svutBadge",
+                report.qtRiskState == QStringLiteral("SUPPORTED") ? "ok"
+                : (report.qtRiskState == QStringLiteral("LEGACY_RISK") ? "fail" : "warn"));
         riskBanner->setText(report.qtRemediation);
 
         table->setRowCount(report.items.size());
@@ -174,6 +186,7 @@ struct EnvCheckDialog::Impl {
         statusLbl->setText(missingCount == 0
                                ? QStringLiteral("环境检查完成：关键路径就绪（只读源码不改动，离线可运行）")
                                : QStringLiteral("检测到 %1 项缺失或不可写项，请按修复引导补齐后点击“重新检查”").arg(missingCount));
+        setProp(statusLbl, "svutTone", missingCount == 0 ? "ok" : "warn");
     }
 };
 
@@ -191,11 +204,12 @@ EnvCheckDialog::EnvCheckDialog(const QString& svutPath, const QString& outputDir
 
     d->qtBadge = new QLabel(this);
     d->qtBadge->setObjectName(QStringLiteral("envCheckQtBadge"));
-    d->qtBadge->setStyleSheet(QStringLiteral("padding: 6px 10px; border: 1px solid #0F766E; border-radius: 4px; font-weight: 600;"));
+    d->qtBadge->setProperty("svutBadge", "accent");
     lay->addWidget(d->qtBadge);
 
     d->riskBanner = new QLabel(this);
     d->riskBanner->setObjectName(QStringLiteral("envCheckRiskBanner"));
+    d->riskBanner->setProperty("svutTone", "muted");
     d->riskBanner->setWordWrap(true);
     lay->addWidget(d->riskBanner);
 
@@ -218,8 +232,10 @@ EnvCheckDialog::EnvCheckDialog(const QString& svutPath, const QString& outputDir
     auto* row = new QHBoxLayout;
     d->refreshBtn = new QPushButton(QStringLiteral("重新检查"), this);
     d->refreshBtn->setObjectName(QStringLiteral("envCheckRefreshBtn"));
+    d->refreshBtn->setProperty("svutRole", "primary");
     d->copyBtn = new QPushButton(QStringLiteral("复制诊断 JSON"), this);
     d->copyBtn->setObjectName(QStringLiteral("envCheckCopyBtn"));
+    d->copyBtn->setProperty("svutRole", "secondary");
     d->closeBtn = new QPushButton(QStringLiteral("关闭"), this);
     d->closeBtn->setObjectName(QStringLiteral("envCheckCloseBtn"));
     row->addWidget(d->refreshBtn);

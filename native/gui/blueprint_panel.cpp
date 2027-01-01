@@ -22,7 +22,6 @@ QString qtext(const std::string& s){return QString::fromUtf8(s.data(),qsizetype(
 }
 BlueprintPanel::BlueprintPanel(QWidget* parent,std::function<void(const QString&)> callback):QWidget(parent),openProject(std::move(callback)){
     setObjectName("blueprintPanel");
-    setStyleSheet("QPushButton[blueprintPrimary=\"true\"]:enabled { background:#0F766E; color:white; border:1px solid #0F766E; font-weight:600; }");
     auto outer=new QVBoxLayout(this);outer->setContentsMargins(22,16,22,18);outer->setSpacing(8);
     auto title=new QLabel("从经典模块开始 · Blueprint");title->setObjectName("cardTitle");outer->addWidget(title);
     auto subtitle=new QLabel("五个自包含示例：流水 ALU、RV FIFO、CSR + Datapath、Round Robin 仲裁、外部 SRAM。可一键生成并首跑，也可分三步逐步核对，正常与故障均有独立黄金和义务。L1 开源冒烟，不作正式签核。");

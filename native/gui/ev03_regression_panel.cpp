@@ -8,6 +8,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
+#include <QStyle>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QVBoxLayout>
@@ -19,6 +20,14 @@ QString toQ(const std::string& s) { return QString::fromUtf8(s.data(), static_ca
 std::string fromQ(const QString& s) {
     const auto b = s.toUtf8();
     return std::string(b.constData(), static_cast<size_t>(b.size()));
+}
+void setStyleProp(QWidget* w, const char* key, const char* value) {
+    if (!w) return;
+    w->setProperty(key, value);
+    if (auto* s = w->style()) {
+        s->unpolish(w);
+        s->polish(w);
+    }
 }
 QString sigSummary(const svut::ev03::FailureSignature& s) {
     return QStringLiteral("%1 · %2 · field=%3 · exp=%4 · act=%5 · beat=%6")
@@ -83,13 +92,13 @@ struct Ev03RegressionDialog::Impl {
         if (!done) {
             sigMatchLbl->setText(QStringLiteral("状态异常：%1（超时或未完成，不可保存为成功回归）")
                                      .arg(toQ(candidate.shrink_state)));
-            sigMatchLbl->setStyleSheet(QStringLiteral("color:#B91C1C;font-weight:600;"));
+            setStyleProp(sigMatchLbl, "svutTone", "fail");
         } else if (!same) {
             sigMatchLbl->setText(QStringLiteral("签名漂移：缩减前后失败签名不一致，禁止保存"));
-            sigMatchLbl->setStyleSheet(QStringLiteral("color:#B91C1C;font-weight:600;"));
+            setStyleProp(sigMatchLbl, "svutTone", "fail");
         } else {
             sigMatchLbl->setText(QStringLiteral("签名一致：已核对同一失败签名，原失败保持只读"));
-            sigMatchLbl->setStyleSheet(QStringLiteral("color:#0F766E;font-weight:600;"));
+            setStyleProp(sigMatchLbl, "svutTone", "accent");
         }
         shrinkMetaLbl->setText(
             QStringLiteral("场景身份：%1 · 种子：%2 · 缩减：%3 → %4 拍 · 父失败：%5（只读）")
@@ -109,9 +118,7 @@ struct Ev03RegressionDialog::Impl {
         const auto res = svut::ev03::save_shrunk_regression(candidate);
         lastCode = toQ(res.code);
         saveStatusLbl->setText(QStringLiteral("[%1] %2").arg(lastCode, toQ(res.message)));
-        saveStatusLbl->setStyleSheet(res.ok
-            ? QStringLiteral("color:#0F766E;font-weight:600;")
-            : QStringLiteral("color:#B91C1C;font-weight:600;"));
+        setStyleProp(saveStatusLbl, "svutTone", res.ok ? "accent" : "fail");
         if (res.ok) refreshSavedTable();
     }
 
@@ -120,14 +127,16 @@ struct Ev03RegressionDialog::Impl {
         lastVerdict = svut::ev03::format_regression_verdict(lastPlan.scope, true, fromQ(qualification));
         if (lastPlan.fallback_to_full) {
             depWarningLbl->setText(toQ(lastPlan.warning));
-            depWarningLbl->setStyleSheet(QStringLiteral("color:#B45309;font-weight:600;"));
+            setStyleProp(depWarningLbl, "svutTone", "warn");
             scopeBadgeLbl->setText(QStringLiteral("执行范围：全量回退（%1 项）").arg(lastPlan.selected_cases.size()));
+            setStyleProp(scopeBadgeLbl, "svutBadge", "warn");
         } else {
             depWarningLbl->setText(QStringLiteral("依赖映射完整，已选出全部已知受影响用例。"));
-            depWarningLbl->setStyleSheet(QStringLiteral("color:#0F766E;font-weight:600;"));
+            setStyleProp(depWarningLbl, "svutTone", "accent");
             scopeBadgeLbl->setText(QStringLiteral("执行范围：局部选测（%1 / %2 项 · 非全量）")
                                        .arg(lastPlan.selected_cases.size())
                                        .arg(selReq.all_cases.size()));
+            setStyleProp(scopeBadgeLbl, "svutBadge", "accent");
         }
         affectedList->clear();
         for (const auto& c : lastPlan.selected_cases) affectedList->addItem(toQ(c));
@@ -170,10 +179,12 @@ Ev03RegressionDialog::Ev03RegressionDialog(const QString& projectRoot, QWidget* 
 
     d->sigMatchLbl = new QLabel(QStringLiteral("等待载入缩减结果"), saveTab);
     d->sigMatchLbl->setObjectName(QStringLiteral("ev03SigMatchLabel"));
+    d->sigMatchLbl->setProperty("svutTone", "muted");
     sigGrid->addWidget(d->sigMatchLbl, 2, 0, 1, 2);
 
     d->shrinkMetaLbl = new QLabel(saveTab);
     d->shrinkMetaLbl->setObjectName(QStringLiteral("ev03ShrinkMeta"));
+    d->shrinkMetaLbl->setProperty("svutTone", "muted");
     d->shrinkMetaLbl->setWordWrap(true);
     sigGrid->addWidget(d->shrinkMetaLbl, 3, 0, 1, 2);
 
@@ -191,6 +202,7 @@ Ev03RegressionDialog::Ev03RegressionDialog(const QString& projectRoot, QWidget* 
     auto* saveRow = new QHBoxLayout;
     d->saveBtn = new QPushButton(QStringLiteral("保存为回归用例"), saveTab);
     d->saveBtn->setObjectName(QStringLiteral("ev03SaveBtn"));
+    d->saveBtn->setProperty("svutRole", "primary");
     d->saveBtn->setEnabled(false);
     saveRow->addWidget(d->saveBtn);
     saveRow->addStretch(1);
@@ -206,6 +218,7 @@ Ev03RegressionDialog::Ev03RegressionDialog(const QString& projectRoot, QWidget* 
     d->savedTable->setHorizontalHeaderLabels(
         {QStringLiteral("用例名"), QStringLiteral("场景身份"), QStringLiteral("种子"),
          QStringLiteral("拍数缩减"), QStringLiteral("修复关联")});
+    d->savedTable->verticalHeader()->hide();
     d->savedTable->horizontalHeader()->setStretchLastSection(true);
     d->savedTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     saveLay->addWidget(d->savedTable, 1);
@@ -218,11 +231,13 @@ Ev03RegressionDialog::Ev03RegressionDialog(const QString& projectRoot, QWidget* 
 
     d->depWarningLbl = new QLabel(QStringLiteral("尚未计算选测集合"), selTab);
     d->depWarningLbl->setObjectName(QStringLiteral("ev03DepWarning"));
+    d->depWarningLbl->setProperty("svutTone", "muted");
     d->depWarningLbl->setWordWrap(true);
     selLay->addWidget(d->depWarningLbl);
 
-    d->scopeBadgeLbl = new QLabel(selTab);
+    d->scopeBadgeLbl = new QLabel(QStringLiteral("执行范围：未计算"), selTab);
     d->scopeBadgeLbl->setObjectName(QStringLiteral("ev03ScopeBadge"));
+    d->scopeBadgeLbl->setProperty("svutBadge", "muted");
     selLay->addWidget(d->scopeBadgeLbl);
 
     d->affectedList = new QListWidget(selTab);
@@ -232,6 +247,7 @@ Ev03RegressionDialog::Ev03RegressionDialog(const QString& projectRoot, QWidget* 
     auto* selRow = new QHBoxLayout;
     d->planBtn = new QPushButton(QStringLiteral("计算受影响选测集合"), selTab);
     d->planBtn->setObjectName(QStringLiteral("ev03PlanBtn"));
+    d->planBtn->setProperty("svutRole", "primary");
     selRow->addWidget(d->planBtn);
     selRow->addStretch(1);
     selLay->addLayout(selRow);

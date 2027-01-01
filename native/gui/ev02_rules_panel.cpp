@@ -10,6 +10,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSpinBox>
+#include <QStyle>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QVBoxLayout>
@@ -21,6 +22,14 @@ QString toQ(const std::string& s) { return QString::fromUtf8(s.data(), static_ca
 std::string fromQ(const QString& s) {
     const auto b = s.toUtf8();
     return std::string(b.constData(), static_cast<size_t>(b.size()));
+}
+void setStyleProp(QWidget* w, const char* key, const char* value) {
+    if (!w) return;
+    w->setProperty(key, value);
+    if (auto* s = w->style()) {
+        s->unpolish(w);
+        s->polish(w);
+    }
 }
 } // namespace
 
@@ -89,7 +98,7 @@ struct Ev02RulesPanel::Impl {
         if (!lastExpr.diag.ok) {
             lastSummary = QStringLiteral("[%1] %2").arg(lastErrCode, toQ(lastExpr.diag.message));
             exprMetaLabel->setText(lastSummary);
-            exprMetaLabel->setStyleSheet(QStringLiteral("color:#B91C1C;font-weight:600;"));
+            setStyleProp(exprMetaLabel, "svutTone", "fail");
             exprTable->setRowCount(0);
             exprRunBtn->setEnabled(false);
             return;
@@ -109,7 +118,7 @@ struct Ev02RulesPanel::Impl {
             lastSummary += QStringLiteral(" · 端口绑定未确认（禁止直接执行）");
         }
         exprMetaLabel->setText(lastSummary);
-        exprMetaLabel->setStyleSheet(QStringLiteral("color:#0F766E;font-weight:600;"));
+        setStyleProp(exprMetaLabel, "svutTone", "accent");
         exprTable->setRowCount(static_cast<int>(lastExpr.rows.size()));
         for (int i = 0; i < static_cast<int>(lastExpr.rows.size()); ++i) {
             const auto& r = lastExpr.rows[static_cast<size_t>(i)];
@@ -141,7 +150,7 @@ struct Ev02RulesPanel::Impl {
         if (!lastFifo.diag.ok) {
             lastSummary = QStringLiteral("[%1] %2").arg(lastErrCode, toQ(lastFifo.diag.message));
             fifoMetaLabel->setText(lastSummary);
-            fifoMetaLabel->setStyleSheet(QStringLiteral("color:#B91C1C;font-weight:600;"));
+            setStyleProp(fifoMetaLabel, "svutTone", "fail");
             fifoTable->setRowCount(0);
             fifoRunBtn->setEnabled(false);
             return;
@@ -156,7 +165,7 @@ struct Ev02RulesPanel::Impl {
             lastSummary += QStringLiteral(" · 端口绑定未确认（禁止直接执行）");
         }
         fifoMetaLabel->setText(lastSummary);
-        fifoMetaLabel->setStyleSheet(QStringLiteral("color:#0F766E;font-weight:600;"));
+        setStyleProp(fifoMetaLabel, "svutTone", "accent");
         fifoTable->setRowCount(static_cast<int>(lastFifo.cycles.size()));
         for (int i = 0; i < static_cast<int>(lastFifo.cycles.size()); ++i) {
             const auto& c = lastFifo.cycles[static_cast<size_t>(i)];
@@ -189,8 +198,9 @@ Ev02RulesPanel::Ev02RulesPanel(QWidget* parent, std::function<void()> onOpenPyth
     outer->setSpacing(6);
 
     auto* note = new QLabel(
-        QStringLiteral("受限表达式与 FIFO 模板仅依据用户独立输入计算黄金期望，绝不从 DUT 实测自动回填。外部 Python 脚本需在“脚本黄金 F11”中逐次审批。"),
+        QStringLiteral("受限表达式与 FIFO 模板仅依据用户独立输入计算黄金期望，绝不从 DUT 实测自动回填。外部 Python 脚本需在“脚本黄金”中逐次审批。"),
         this);
+    note->setProperty("svutTone", "muted");
     note->setWordWrap(true);
     outer->addWidget(note);
 
@@ -211,6 +221,7 @@ Ev02RulesPanel::Ev02RulesPanel(QWidget* parent, std::function<void()> onOpenPyth
 
     d->bindingStatus = new QLabel(QStringLiteral("当前绑定：a(13b signed), b(13b signed) → result(13b signed)"), exprTab);
     d->bindingStatus->setObjectName(QStringLiteral("ev02BindingStatus"));
+    d->bindingStatus->setProperty("svutTone", "muted");
     exprGrid->addWidget(d->bindingStatus, 1, 0, 1, 2);
 
     d->exprBindingConfirmed = new QCheckBox(QStringLiteral("已人工核对端口与位宽绑定"), exprTab);
@@ -222,8 +233,10 @@ Ev02RulesPanel::Ev02RulesPanel(QWidget* parent, std::function<void()> onOpenPyth
     auto* exprBtns = new QHBoxLayout;
     d->exprPreviewBtn = new QPushButton(QStringLiteral("预览中间位宽与边界"), exprTab);
     d->exprPreviewBtn->setObjectName(QStringLiteral("ev02ExprPreviewBtn"));
+    d->exprPreviewBtn->setProperty("svutRole", "secondary");
     d->exprRunBtn = new QPushButton(QStringLiteral("按独立样本执行"), exprTab);
     d->exprRunBtn->setObjectName(QStringLiteral("ev02ExprRunBtn"));
+    d->exprRunBtn->setProperty("svutRole", "primary");
     d->exprRunBtn->setEnabled(false);
     d->openPythonBtn = new QPushButton(QStringLiteral("外部 Python 脚本（需逐次授权）…"), exprTab);
     d->openPythonBtn->setObjectName(QStringLiteral("ev02OpenPythonBtn"));
@@ -242,6 +255,7 @@ Ev02RulesPanel::Ev02RulesPanel(QWidget* parent, std::function<void()> onOpenPyth
     d->exprTable->setObjectName(QStringLiteral("ev02ExprTable"));
     d->exprTable->setHorizontalHeaderLabels(
         {QStringLiteral("行"), QStringLiteral("中间精确值"), QStringLiteral("独立期望值"), QStringLiteral("边界状态")});
+    d->exprTable->verticalHeader()->hide();
     d->exprTable->horizontalHeader()->setStretchLastSection(true);
     d->exprTable->setMaximumHeight(140);
     exprLay->addWidget(d->exprTable);
@@ -286,8 +300,10 @@ Ev02RulesPanel::Ev02RulesPanel(QWidget* parent, std::function<void()> onOpenPyth
     auto* fifoBtns = new QHBoxLayout;
     d->fifoPreviewBtn = new QPushButton(QStringLiteral("预览 FIFO 状态与回卷"), fifoTab);
     d->fifoPreviewBtn->setObjectName(QStringLiteral("ev02FifoPreviewBtn"));
+    d->fifoPreviewBtn->setProperty("svutRole", "secondary");
     d->fifoRunBtn = new QPushButton(QStringLiteral("按独立样本执行 FIFO 检查"), fifoTab);
     d->fifoRunBtn->setObjectName(QStringLiteral("ev02FifoRunBtn"));
+    d->fifoRunBtn->setProperty("svutRole", "primary");
     d->fifoRunBtn->setEnabled(false);
     fifoBtns->addWidget(d->fifoPreviewBtn);
     fifoBtns->addWidget(d->fifoRunBtn);
@@ -304,6 +320,7 @@ Ev02RulesPanel::Ev02RulesPanel(QWidget* parent, std::function<void()> onOpenPyth
     d->fifoTable->setHorizontalHeaderLabels(
         {QStringLiteral("拍"), QStringLiteral("输入操作"), QStringLiteral("期望 dout"),
          QStringLiteral("指针/占用"), QStringLiteral("策略事件")});
+    d->fifoTable->verticalHeader()->hide();
     d->fifoTable->horizontalHeader()->setStretchLastSection(true);
     d->fifoTable->setMaximumHeight(140);
     fifoLay->addWidget(d->fifoTable);

@@ -28,6 +28,7 @@
 #include "gui/code_coverage_panel.hpp"
 #include "gui/coverage_gap_panel.hpp"
 #include "gui/coverage_merge_panel.hpp"
+#include "gui/ev03_regression_panel.hpp"
 #include "gui/ev04_behaviors_panel.hpp"
 #include "gui/multiclock_panel.hpp"
 #include "gui/dpi_model_panel.hpp"
@@ -209,25 +210,25 @@ public:
     using QStyledItemDelegate::QStyledItemDelegate;
     QSize sizeHint(const QStyleOptionViewItem& opt,const QModelIndex& index) const override {
         auto size=QStyledItemDelegate::sizeHint(opt,index);
-        size.rheight()=index.data(SectionRole).toBool()?32:42;
+        size.rheight()=index.data(SectionRole).toBool()?23:33;
         return size;
     }
     void paint(QPainter* p,const QStyleOptionViewItem& opt,const QModelIndex& index) const override {
         if (index.data(SectionRole).toBool()) {
             p->save();
             auto font=opt.font;
-            font.setPixelSize(12);
-            font.setWeight(QFont::Medium);
+            font.setPixelSize(11);
+            font.setWeight(QFont::DemiBold);
             p->setFont(font);
-            p->setPen(opt.palette.windowText().color());
-            p->drawText(opt.rect.adjusted(11,0,0,-9),Qt::AlignLeft|Qt::AlignBottom,index.data().toString());
+            p->setPen(opt.palette.placeholderText().color());
+            p->drawText(opt.rect.adjusted(10,0,0,-4),Qt::AlignLeft|Qt::AlignBottom,index.data().toString());
             p->restore();
             return;
         }
         const bool on=opt.state.testFlag(QStyle::State_Selected);
         const bool dark=opt.widget && opt.widget->window()->property("studioDark").toBool();
         const auto palette=opt.palette;
-        const auto rect=opt.rect.adjusted(0,2,0,-2);
+        const auto rect=opt.rect.adjusted(0,1,0,-1);
         p->save();
         p->setRenderHint(QPainter::Antialiasing);
         if (on) {
@@ -240,8 +241,8 @@ public:
             p->drawRoundedRect(rect,6,6);
         }
         const QIcon icon=qvariant_cast<QIcon>(index.data(Qt::DecorationRole));
-        icon.paint(p,QRect(rect.x()+11,rect.center().y()-9,18,18),Qt::AlignCenter,on?QIcon::Selected:QIcon::Normal);
-        auto textFont=opt.font; textFont.setPixelSize(14); textFont.setBold(on); p->setFont(textFont);
+        icon.paint(p,QRect(rect.x()+10,rect.center().y()-8,16,16),Qt::AlignCenter,on?QIcon::Selected:QIcon::Normal);
+        auto textFont=opt.font; textFont.setPixelSize(13); textFont.setBold(on); p->setFont(textFont);
         p->setPen(on?palette.highlightedText().color():palette.windowText().color());
         const bool pending=index.data(PendingReviewRole).toBool();
         const auto title=index.data().toString();
@@ -871,13 +872,13 @@ Window::Window() {
     rail->setSpacing(0);
     auto railInfo=new QFrame;
     railInfo->setObjectName("railProjectCard");
-    railInfo->setFixedHeight(66);
+    railInfo->setFixedHeight(48);
     auto railFields=new QVBoxLayout(railInfo);
-    railFields->setContentsMargins(11,9,11,9); railFields->setSpacing(2);
+    railFields->setContentsMargins(10,4,10,4); railFields->setSpacing(1);
     railProject=label("railProject"); railProject->setText("验证工作台");
     railProject->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     railFields->addWidget(railProject); railFields->addWidget(module);
-    rail->addWidget(railInfo); rail->addSpacing(8);
+    rail->addWidget(railInfo); rail->addSpacing(4);
     auto* navigation=new Navigation;nav=navigation;
     navigation->beforeRoute=[this]{
         if(blueprintBusy){report("示例任务正在执行，请等待实际结果或放弃本次结果后结束。");return false;}
@@ -907,13 +908,21 @@ Window::Window() {
     standaloneAudit->setCursor(Qt::PointingHandCursor);
     connect(standaloneAudit,&QPushButton::clicked,this,[this]{invokeAction("result.audit");});
     standaloneLayout->addWidget(standaloneAudit);
-    rail->addSpacing(3);
+    auto* standaloneEnvCheck=new QPushButton("环境检查");
+    standaloneEnvCheck->setObjectName("standaloneEnvCheckBtn");
+    standaloneEnvCheck->setToolTip("检查 Qt 运行库、仿真器、字体与输出目录可写性，不依赖当前工程");
+    standaloneEnvCheck->setCursor(Qt::PointingHandCursor);
+    connect(standaloneEnvCheck,&QPushButton::clicked,this,[this]{
+        if(auto* a=findChild<QAction*>("envCheckAction"))a->trigger();
+    });
+    standaloneLayout->addWidget(standaloneEnvCheck);
+    rail->addSpacing(2);
     rail->addWidget(standaloneDock);
     railDensity=new QPushButton("紧凑行高");
     railDensity->setObjectName("density");
     railDensity->setProperty("studioSubtle",true);
     railDensity->setToolTip("切换表格密度   Ctrl+Shift+D");
-    rail->addSpacing(6);
+    rail->addSpacing(4);
     rail->addWidget(railDensity);
     reload=new QPushButton("刷新");
     reload->setObjectName("reload");
@@ -5532,18 +5541,6 @@ void Window::openCommandPalette() {
     dialog.setWindowTitle("命令面板");
     dialog.setWindowFlags(Qt::Dialog|Qt::FramelessWindowHint);
     dialog.resize(540,380);
-    const bool dark=property("studioDark").toBool();
-    dialog.setStyleSheet(QString(R"css(
-        #commandPalette { background:%1; border:1px solid %2; border-radius:10px; }
-        #commandPalette QLineEdit { background:%3; color:%4; border:1px solid %2; border-radius:6px; padding:8px 12px; font-size:14px; }
-        #commandPalette QLineEdit:focus { border:1px solid %5; }
-        #commandPalette QListWidget { background:%1; color:%4; border:none; outline:0; }
-        #commandPalette QListWidget::item { padding:7px 12px; border-radius:6px; }
-        #commandPalette QListWidget::item:selected { background:%6; color:%5; font-weight:600; }
-        #commandPalette QLabel { color:%7; font-size:12px; background:transparent; }
-    )css").arg(dark?"#1E293B":"#FFFFFF",dark?"#475569":"#CBD5E1",dark?"#0F172A":"#F8FAFC",
-               dark?"#F1F5F9":"#0F172A",dark?"#5EEAD4":"#0F766E",dark?"#134E4A":"#F0FDFA",
-               dark?"#94A3B8":"#475569"));
     auto* lay=new QVBoxLayout(&dialog);
     lay->setContentsMargins(14,14,14,12);
     lay->setSpacing(10);

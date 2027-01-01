@@ -71,9 +71,11 @@ Ev05SourcePanel::Ev05SourcePanel(QWidget* parent)
     auto* headRow = new QHBoxLayout;
     d->versionLbl = new QLabel(QStringLiteral("源码版本：未载入"), this);
     d->versionLbl->setObjectName(QStringLiteral("ev05SourceVersion"));
+    d->versionLbl->setProperty("svutBadge", "muted");
     d->versionLbl->setWordWrap(true);
     d->returnBtn = new QPushButton(QStringLiteral("返回事件与波形"), this);
     d->returnBtn->setObjectName(QStringLiteral("ev05ReturnBtn"));
+    d->returnBtn->setProperty("svutRole", "secondary");
     d->returnBtn->setAutoDefault(false);
     headRow->addWidget(d->versionLbl, 1);
     headRow->addWidget(d->returnBtn);
@@ -81,11 +83,13 @@ Ev05SourcePanel::Ev05SourcePanel(QWidget* parent)
 
     d->basisLbl = new QLabel(QStringLiteral("映射依据：选择事件字段后只读检索已核对快照"), this);
     d->basisLbl->setObjectName(QStringLiteral("ev05MappingBasis"));
+    d->basisLbl->setProperty("svutTone", "muted");
     d->basisLbl->setWordWrap(true);
     lay->addWidget(d->basisLbl);
 
     d->degradeLbl = new QLabel(this);
     d->degradeLbl->setObjectName(QStringLiteral("ev05DegradeLabel"));
+    d->degradeLbl->setProperty("svutTone", "warn");
     d->degradeLbl->setWordWrap(true);
     d->degradeLbl->setVisible(false);
     lay->addWidget(d->degradeLbl);

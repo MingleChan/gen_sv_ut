@@ -1136,7 +1136,7 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
         upperSplit->addWidget(outputPane);
         upperSplit->setStretchFactor(0,0);
         upperSplit->setStretchFactor(1,1);
-        upperSplit->configure("run/settings-content",Qt::Horizontal,false,3300);
+        upperSplit->configure("run/settings-content",Qt::Horizontal,false,3950);
 
         // Full-width bottom Live Output card aligned flush with left edge of Single/Regression
         // and right edge of Results/Diagnostics.
@@ -1150,9 +1150,9 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
             consoleCard->setMinimumHeight(110);
             outerSplit->addWidget(consoleCard);
         }
-        outerSplit->setStretchFactor(0,67);
-        outerSplit->setStretchFactor(1,33);
-        outerSplit->configure("run/upper-console",Qt::Vertical,false,6700);
+        outerSplit->setStretchFactor(0,72);
+        outerSplit->setStretchFactor(1,28);
+        outerSplit->configure("run/upper-console",Qt::Vertical,false,7200);
         // The fixed header/identity and console used to consume the entire
         // short window. Keep the existing upper/console split scrollable as
         // a unit, allowing its controls and results their real minimum
@@ -1209,6 +1209,10 @@ Session* makeSession(QWidget* owner,const QString& root,const RunSnapshot& initi
     auto mode=new Choice;
     mode->addItems({"normal","debug","coverage"});
     auto modeTitle=field("模式",mode,"mode");
+    mode->setMinimumContentsLength(9);
+    mode->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    mode->setMinimumWidth(100);
+    mode->setSizePolicy(QSizePolicy::MinimumExpanding,QSizePolicy::Fixed);
     // New Studio regression policy is a one-run choice, independent of
     // backend qualification. Changing it never starts a process.
     auto regressionPolicy=new Choice;

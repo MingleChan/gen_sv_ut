@@ -121,7 +121,7 @@ Receipt captureRun(QDialog& dialog, const Fixture& fixture, Evidence& evidence, 
     } else {
         const auto files = receipt.result["exported_evidence"].toObject();
         for (auto item = files.constBegin(); item != files.constEnd(); ++item)
-            ON04_CHECK(receipt.files.contains(item.key()) && sha(receipt.files[item.key()]) == item.value());
+            ON04_CHECK(receipt.files.contains(item.key()) && sha(receipt.files[item.key()]) == item.value().toString());
         ON04_CHECK(receipt.files["simulation.log"] == receipt.result["log"].toString().toUtf8());
         ON04_CHECK(receipt.files["quick.vcd"].contains("$enddefinitions"));
     }

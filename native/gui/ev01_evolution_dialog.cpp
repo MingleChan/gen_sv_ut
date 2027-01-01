@@ -16,6 +16,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QStyle>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTemporaryFile>
@@ -28,6 +29,14 @@ QString toQ(const std::string& s) { return QString::fromUtf8(s.data(), static_ca
 std::string fromQ(const QString& s) {
     const auto b = s.toUtf8();
     return std::string(b.constData(), static_cast<size_t>(b.size()));
+}
+void setStyleProp(QWidget* w, const char* key, const char* value) {
+    if (!w) return;
+    w->setProperty(key, value);
+    if (auto* s = w->style()) {
+        s->unpolish(w);
+        s->polish(w);
+    }
 }
 } // namespace
 
@@ -103,9 +112,7 @@ struct Ev01EvolutionDialog::Impl {
 
     void setStatus(const QString& text, bool isError = false) {
         statusLabel->setText(text);
-        statusLabel->setStyleSheet(isError
-            ? QStringLiteral("color:#B91C1C;font-weight:600;")
-            : QStringLiteral("color:#0F766E;font-weight:600;"));
+        setStyleProp(statusLabel, "svutTone", isError ? "fail" : "accent");
     }
 
     void loadProjectState() {
@@ -159,7 +166,7 @@ struct Ev01EvolutionDialog::Impl {
                 csrPreviewBtn->setEnabled(true);
             } else {
                 csrJson = nullptr;
-                csrStatus->setText(QStringLiteral("当前工程未启用 CSR 控制面（P09）。"));
+                csrStatus->setText(QStringLiteral("当前工程未启用 CSR 控制面。"));
                 csrProtocol->setText(QStringLiteral("—"));
                 csrEffectDelay->setEnabled(false);
                 csrTimeout->setEnabled(false);
@@ -183,7 +190,7 @@ struct Ev01EvolutionDialog::Impl {
                 loadResponderIndex(0);
             } else {
                 respJson = nullptr;
-                respStatus->setText(QStringLiteral("当前工程未启用外设响应器（P10）。"));
+                respStatus->setText(QStringLiteral("当前工程未启用外设响应器。"));
                 respSelector->clear();
                 respSelector->setEnabled(false);
                 respKind->setText(QStringLiteral("—"));
@@ -493,6 +500,7 @@ Ev01EvolutionDialog::Ev01EvolutionDialog(const QString& projectRoot,
     auto* header = new QLabel(
         QStringLiteral("在现有工程中演进 RTL 接口、编辑 CSR 控制面或外设响应器。所有更改先预览差异再确认写入，保留手写模型与运行历史。"),
         this);
+    header->setProperty("svutTone", "muted");
     header->setWordWrap(true);
     rootLayout->addWidget(header);
 
@@ -506,6 +514,7 @@ Ev01EvolutionDialog::Ev01EvolutionDialog(const QString& projectRoot,
     auto* impactLay = new QVBoxLayout(impactTab);
     d->impactSummary = new QLabel(impactTab);
     d->impactSummary->setObjectName(QStringLiteral("ev01ImpactSummary"));
+    d->impactSummary->setProperty("svutTone", "muted");
     impactLay->addWidget(d->impactSummary);
 
     d->impactTable = new QTableWidget(0, 5, impactTab);
@@ -513,12 +522,14 @@ Ev01EvolutionDialog::Ev01EvolutionDialog(const QString& projectRoot,
     d->impactTable->setHorizontalHeaderLabels(
         {QStringLiteral("对象"), QStringLiteral("变更类型"), QStringLiteral("旧定义"),
          QStringLiteral("新定义"), QStringLiteral("引用位置 (file:line:col)")});
+    d->impactTable->verticalHeader()->hide();
     d->impactTable->horizontalHeader()->setStretchLastSection(true);
     d->impactTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     impactLay->addWidget(d->impactTable, 1);
 
     d->unconfiguredLabel = new QLabel(impactTab);
     d->unconfiguredLabel->setObjectName(QStringLiteral("ev01UnconfiguredLabel"));
+    d->unconfiguredLabel->setProperty("svutTone", "warn");
     d->unconfiguredLabel->setWordWrap(true);
     impactLay->addWidget(d->unconfiguredLabel);
 
@@ -545,11 +556,14 @@ Ev01EvolutionDialog::Ev01EvolutionDialog(const QString& projectRoot,
     auto* impBtns = new QHBoxLayout;
     d->evolvePreviewBtn = new QPushButton(QStringLiteral("预览迁移差异"), impactTab);
     d->evolvePreviewBtn->setObjectName(QStringLiteral("ev01EvolvePreviewBtn"));
+    d->evolvePreviewBtn->setProperty("svutRole", "secondary");
     d->evolveApplyBtn = new QPushButton(QStringLiteral("确认应用迁移"), impactTab);
     d->evolveApplyBtn->setObjectName(QStringLiteral("ev01EvolveApplyBtn"));
+    d->evolveApplyBtn->setProperty("svutRole", "primary");
     d->evolveApplyBtn->setEnabled(false);
     d->evolveRollbackBtn = new QPushButton(QStringLiteral("恢复上次迁移"), impactTab);
     d->evolveRollbackBtn->setObjectName(QStringLiteral("ev01EvolveRollbackBtn"));
+    d->evolveRollbackBtn->setProperty("svutRole", "danger");
     d->evolveRollbackBtn->setEnabled(false);
     impBtns->addWidget(d->evolvePreviewBtn);
     impBtns->addWidget(d->evolveApplyBtn);
@@ -558,12 +572,13 @@ Ev01EvolutionDialog::Ev01EvolutionDialog(const QString& projectRoot,
     impactLay->addLayout(impBtns);
     d->tabs->addTab(impactTab, QStringLiteral("接口演进与影响"));
 
-    // Tab 1: CSR Control Plane (P09)
+    // Tab 1: CSR Control Plane
     auto* csrTab = new QWidget(d->tabs);
     csrTab->setObjectName(QStringLiteral("ev01CsrTab"));
     auto* csrLay = new QVBoxLayout(csrTab);
     d->csrStatus = new QLabel(csrTab);
     d->csrStatus->setObjectName(QStringLiteral("ev01CsrStatus"));
+    d->csrStatus->setProperty("svutTone", "muted");
     csrLay->addWidget(d->csrStatus);
 
     auto* csrGrid = new QGridLayout;
@@ -588,31 +603,36 @@ Ev01EvolutionDialog::Ev01EvolutionDialog(const QString& projectRoot,
     d->csrRegTable->setHorizontalHeaderLabels(
         {QStringLiteral("寄存器名"), QStringLiteral("字段名"), QStringLiteral("LSB"),
          QStringLiteral("位宽"), QStringLiteral("访问属性"), QStringLiteral("复位值")});
+    d->csrRegTable->verticalHeader()->hide();
     d->csrRegTable->horizontalHeader()->setStretchLastSection(true);
     csrLay->addWidget(d->csrRegTable, 1);
 
     auto* csrBtns = new QHBoxLayout;
     d->csrPreviewBtn = new QPushButton(QStringLiteral("预览 CSR 差异"), csrTab);
     d->csrPreviewBtn->setObjectName(QStringLiteral("ev01CsrPreviewBtn"));
+    d->csrPreviewBtn->setProperty("svutRole", "secondary");
     d->csrApplyBtn = new QPushButton(QStringLiteral("确认保存 CSR"), csrTab);
     d->csrApplyBtn->setObjectName(QStringLiteral("ev01CsrApplyBtn"));
+    d->csrApplyBtn->setProperty("svutRole", "primary");
     d->csrApplyBtn->setEnabled(false);
     d->csrRollbackBtn = new QPushButton(QStringLiteral("恢复上次 CSR 更改"), csrTab);
     d->csrRollbackBtn->setObjectName(QStringLiteral("ev01CsrRollbackBtn"));
+    d->csrRollbackBtn->setProperty("svutRole", "danger");
     d->csrRollbackBtn->setEnabled(false);
     csrBtns->addWidget(d->csrPreviewBtn);
     csrBtns->addWidget(d->csrApplyBtn);
     csrBtns->addWidget(d->csrRollbackBtn);
     csrBtns->addStretch(1);
     csrLay->addLayout(csrBtns);
-    d->tabs->addTab(csrTab, QStringLiteral("CSR 控制面 (P09)"));
+    d->tabs->addTab(csrTab, QStringLiteral("CSR 控制面"));
 
-    // Tab 2: Peripheral Responders (P10)
+    // Tab 2: Peripheral Responders
     auto* respTab = new QWidget(d->tabs);
     respTab->setObjectName(QStringLiteral("ev01RespondersTab"));
     auto* respLay = new QVBoxLayout(respTab);
     d->respStatus = new QLabel(respTab);
     d->respStatus->setObjectName(QStringLiteral("ev01RespStatus"));
+    d->respStatus->setProperty("svutTone", "muted");
     respLay->addWidget(d->respStatus);
 
     auto* respGrid = new QGridLayout;
@@ -656,18 +676,21 @@ Ev01EvolutionDialog::Ev01EvolutionDialog(const QString& projectRoot,
     auto* respBtns = new QHBoxLayout;
     d->respPreviewBtn = new QPushButton(QStringLiteral("预览外设差异"), respTab);
     d->respPreviewBtn->setObjectName(QStringLiteral("ev01RespPreviewBtn"));
+    d->respPreviewBtn->setProperty("svutRole", "secondary");
     d->respApplyBtn = new QPushButton(QStringLiteral("确认保存外设"), respTab);
     d->respApplyBtn->setObjectName(QStringLiteral("ev01RespApplyBtn"));
+    d->respApplyBtn->setProperty("svutRole", "primary");
     d->respApplyBtn->setEnabled(false);
     d->respRollbackBtn = new QPushButton(QStringLiteral("恢复上次外设更改"), respTab);
     d->respRollbackBtn->setObjectName(QStringLiteral("ev01RespRollbackBtn"));
+    d->respRollbackBtn->setProperty("svutRole", "danger");
     d->respRollbackBtn->setEnabled(false);
     respBtns->addWidget(d->respPreviewBtn);
     respBtns->addWidget(d->respApplyBtn);
     respBtns->addWidget(d->respRollbackBtn);
     respBtns->addStretch(1);
     respLay->addLayout(respBtns);
-    d->tabs->addTab(respTab, QStringLiteral("外设响应器 (P10)"));
+    d->tabs->addTab(respTab, QStringLiteral("外设响应器"));
 
     // Shared Diff preview + status + close bar
     d->diffView = new QPlainTextEdit(this);

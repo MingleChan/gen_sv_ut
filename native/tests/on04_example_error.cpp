@@ -153,7 +153,7 @@ QMap<QString, QByteArray> saveReport(const QString& root, const Attempt& attempt
     const auto backend = attempt.result["backend_result"].toObject();
     const auto exports = backend["exported_evidence"].toObject();
     for (auto item = exports.constBegin(); item != exports.constEnd(); ++item)
-        ON04_CHECK(files.contains(item.key()) && sha(files[item.key()]) == item.value());
+        ON04_CHECK(files.contains(item.key()) && sha(files[item.key()]) == item.value().toString());
     if (attempt.exitCode == 0) {
         ON04_CHECK(files["simulation.log"] == backend["log"].toString().toUtf8());
         ON04_CHECK(files["quick.vcd"].contains("$enddefinitions"));
