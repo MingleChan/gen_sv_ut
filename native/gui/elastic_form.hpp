@@ -11,8 +11,10 @@ class ElasticForm final : public QWidget {
     QComboBox* mode;
     QWidget* fields;
     QMap<QString,QLineEdit*> pins;
+    QMap<QString,QLabel*> pinLabels;
     QMap<QString,QSpinBox*> limits;
     QLabel* note;
+    QLabel *idReuseLabel=nullptr, *idDepthLabel=nullptr;
     QCheckBox* idWitness;
     QComboBox* idReuse;
     QSpinBox* idDepth;
@@ -27,11 +29,14 @@ public:
         mode->addItem("固定延迟","fixed_latency");mode->addItem("弹性握手 · 无标签有序","ordered_untagged");
         mode->addItem("弹性握手 · 带标签有序","ordered_tagged");
         mode->addItem("弹性握手 · 多 ID 同 ID 保序","id_ordered");outer->addWidget(mode);
-        fields=new QWidget;auto* fieldForm=new QFormLayout(fields);
-        fieldForm->setContentsMargins(2,2,2,2);
+        fields=new QWidget;auto* fieldGrid=new QGridLayout(fields);
+        fieldGrid->setContentsMargins(2,2,2,2);fieldGrid->setColumnStretch(1,1);
+        int rowIdx=0;
         auto add=[&](const QString& key,const QString& title,const QString& example){
-            auto* e=new QLineEdit;e->setObjectName("p08_"+key);e->setPlaceholderText(example);
-            pins[key]=e;fieldForm->addRow(title,e);
+            auto* lbl=new QLabel(title,fields);
+            auto* e=new QLineEdit(fields);e->setObjectName("p08_"+key);e->setPlaceholderText(example);
+            pins[key]=e;pinLabels[key]=lbl;
+            fieldGrid->addWidget(lbl,rowIdx,0);fieldGrid->addWidget(e,rowIdx,1);++rowIdx;
         };
         add("request_valid","请求 valid · 输入","req_valid");
         add("request_ready","请求 ready · 输出","req_ready");
@@ -44,17 +49,21 @@ public:
         add("response_id","响应 ID · 输出","rsp_id");
         pins["request_id"]->setObjectName("p06_request_id");
         pins["response_id"]->setObjectName("p06_response_id");
-        idReuse=new QComboBox;idReuse->setObjectName("p06_reuse");
+        idReuseLabel=new QLabel("ID 重用",fields);
+        idReuse=new QComboBox(fields);idReuse->setObjectName("p06_reuse");
         idReuse->addItem("允许在途同 ID（按序）","ordered_reuse");
-        idReuse->addItem("单笔独占 ID","exclusive");fieldForm->addRow("ID 重用",idReuse);
-        idDepth=new QSpinBox;idDepth->setObjectName("p06_same_id_depth");
-        idDepth->setRange(1,4096);idDepth->setValue(2);idDepth->setSuffix(" 笔");fieldForm->addRow("同 ID 最大在途",idDepth);
-        idWitness=new QCheckBox("绑定真实代次/序号（四个端口必须完整）");
+        idReuse->addItem("单笔独占 ID","exclusive");
+        fieldGrid->addWidget(idReuseLabel,rowIdx,0);fieldGrid->addWidget(idReuse,rowIdx,1);++rowIdx;
+        idDepthLabel=new QLabel("同 ID 最大在途",fields);
+        idDepth=new QSpinBox(fields);idDepth->setObjectName("p06_same_id_depth");
+        idDepth->setRange(1,4096);idDepth->setValue(2);idDepth->setSuffix(" 笔");
+        fieldGrid->addWidget(idDepthLabel,rowIdx,0);fieldGrid->addWidget(idDepth,rowIdx,1);++rowIdx;
+        idWitness=new QCheckBox("绑定真实代次/序号（四个端口必须完整）",fields);
         idWitness->setObjectName("p06_witness");
         // The checkbox hit target is its indicator/label, not an empty
         // stretched form row. Keep that actual target compact.
         idWitness->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);
-        fieldForm->addRow(idWitness);fieldForm->setAlignment(idWitness,Qt::AlignLeft);
+        fieldGrid->addWidget(idWitness,rowIdx,0,1,2,Qt::AlignLeft);++rowIdx;
         add("request_epoch","请求代次 · 输入","req_epoch");
         add("request_seq","请求序号 · 输入","req_seq");
         add("response_epoch","返回代次 · 输出","rsp_epoch");
@@ -63,18 +72,19 @@ public:
         add("kill_epoch","撤销代次 · 输入","kill_epoch");
         add("kill_seq","撤销序号 · 输入","kill_seq");
         auto limit=[&](const QString& key,const QString& title,int lo,int hi,int value){
-            auto* spin=new QSpinBox;spin->setObjectName("p08_"+key);
+            auto* lbl=new QLabel(title,fields);
+            auto* spin=new QSpinBox(fields);spin->setObjectName("p08_"+key);
             spin->setRange(lo,hi);spin->setValue(value);spin->setSuffix(" 拍");
             if(key=="capacity")spin->setSuffix(" 笔");
-            limits[key]=spin;fieldForm->addRow(title,spin);
+            limits[key]=spin;fieldGrid->addWidget(lbl,rowIdx,0);fieldGrid->addWidget(spin,rowIdx,1);++rowIdx;
         };
         limit("capacity","最多在途",1,4096,64);
         limit("wait_ready","等待请求 ready",0,1000000,128);
         limit("wait_available","接受到响应可用",0,1000000,256);
         limit("wait_consume","响应可用到消费",0,1000000,128);
-        note=new QLabel;note->setObjectName("p08_identity_note");
+        note=new QLabel(fields);note->setObjectName("p08_identity_note");
         note->setTextFormat(Qt::PlainText);note->setWordWrap(true);
-        fieldForm->addRow(note);
+        fieldGrid->addWidget(note,rowIdx,0,1,2);++rowIdx;
         auto* scroll=new QScrollArea;scroll->setWidgetResizable(true);
         scroll->setWidget(fields);scroll->setMinimumHeight(245);scroll->setMaximumHeight(320);
         outer->addWidget(scroll);
@@ -82,12 +92,11 @@ public:
             const bool active=enabled(),ids=isIdOrdered(),hasWitness=usesWitness();
             scroll->setVisible(active);
             auto visible=[&](const QStringList& roles,bool show){for(const auto& key:roles){
-                pins[key]->setVisible(show);fieldForm->labelForField(pins[key])->setVisible(show);
+                pins[key]->setVisible(show);pinLabels[key]->setVisible(show);
             }};
             visible(witnessRoles,hasWitness);visible(killRoles,isTagged());visible(idRoles,ids);
-            for(auto* widget:{static_cast<QWidget*>(idReuse),static_cast<QWidget*>(idDepth)}){
-                widget->setVisible(ids);fieldForm->labelForField(widget)->setVisible(ids);
-            }
+            idReuse->setVisible(ids);idReuseLabel->setVisible(ids);
+            idDepth->setVisible(ids);idDepthLabel->setVisible(ids);
             idWitness->setVisible(ids);
             idDepth->setMaximum(limits["capacity"]->value());
             const bool exclusive=idReuse->currentData().toString()=="exclusive";

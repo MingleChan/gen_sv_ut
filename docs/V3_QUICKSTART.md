@@ -23,6 +23,26 @@ SVUT="$HOME/.local/svut-v3/bin/svut"
 
 在桌面中打开已有工程可用 `"$SVUT" --gui -o "/path/to/project"`。在 CI 用 `QT_QPA_PLATFORM=offscreen` 检查启动时，不会出现可操作的桌面窗口。版本输出沿用 v2 CLI 的开发版本号，核对构建请同时记录 `git rev-parse HEAD`。
 
+## 离线安装、环境检查与 Qt 6.4.2 兼容说明
+
+- **推荐运行库**：Qt 6.5 及以上（已实测 Debian 13 x86_64 · Qt 6.8.2 · GCC 14.2 · Icarus 12.0）。
+- **已知风险环境（Ubuntu 24.04 Qt 6.4.2）**：SVUT Studio v3 已移除导入与高级配置弹窗内的嵌套 `QFormLayout`，并加固了异步 `QFutureWatcher` 退出销毁，连续 20 次打开导入与高级配置弹窗实测零崩溃；生产部署仍推荐升级 Qt ≥ 6.5 或使用随包自带的已验证运行库目录。
+- **图形界面一键自检**：打开菜单 **工程 › 环境检查…**（无工程打开时亦可直接进入），即时检查运行时 Qt 版本与风险修复路径、`svut`/`iverilog`/`vvp`/`gtkwave`/`make` 路径、系统字体与输出目录可写性，并可复制结构化诊断 JSON。
+- **离线打包与目标机解包启动**（免目标机本地编译，只读源码目录不会被修改）：
+
+~~~bash
+# 在构建机生成离线发布目录并打包
+cmake --install build-v3-gui --prefix /tmp/svut-v3-stage
+tar -czf svut-v3-linux-x86_64.tar.gz -C /tmp/svut-v3-stage .
+
+# 在干净离线目标机解包并直接启动
+mkdir -p "$HOME/.local/svut-v3"
+tar -xzf svut-v3-linux-x86_64.tar.gz -C "$HOME/.local/svut-v3"
+"$HOME/.local/svut-v3/bin/svut" --version
+"$HOME/.local/svut-v3/bin/svut" --gui --check-gui
+"$HOME/.local/svut-v3/bin/svut" --gui
+~~~
+
 只有命令行需求时使用独立目录。
 
 ~~~bash

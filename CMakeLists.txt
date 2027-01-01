@@ -687,6 +687,7 @@ if(SVUT_GUI)
         native/gui/ev03_regression_panel.cpp
         native/gui/ev04_behaviors_panel.cpp
         native/gui/ev05_source_panel.cpp
+        native/gui/env_check_dialog.cpp
         native/gui/external_audit_dialog.cpp
         native/gui/scenario_coverage_panel.cpp
         native/gui/coverage_gap_panel.cpp
@@ -1025,6 +1026,16 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
             add_test(NAME ev05_wave_source_ui COMMAND ev05_wave_source_ui_test
                 "${CMAKE_CURRENT_BINARY_DIR}/ev05-wave-bench.json")
             set_tests_properties(ev05_wave_source_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+            if(SVUT_IVERILOG AND SVUT_VVP)
+                add_executable(ev06_env_stability_ui_test native/tests/ev06_env_stability_ui.cpp)
+                target_link_libraries(ev06_env_stability_ui_test PRIVATE svut_desktop Qt6::Test)
+                add_dependencies(ev06_env_stability_ui_test svut svut_studio)
+                add_test(NAME ev06_env_stability_ui COMMAND ev06_env_stability_ui_test
+                    "${CMAKE_CURRENT_BINARY_DIR}"
+                    "${PROJECT_SOURCE_DIR}/examples/demo_alu.sv"
+                    "${CMAKE_CURRENT_BINARY_DIR}/ev06-packaging-report.json")
+                set_tests_properties(ev06_env_stability_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180)
+            endif()
         endif()
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
             add_executable(ux01_action_contract_test native/tests/ux01_action_contract.cpp)

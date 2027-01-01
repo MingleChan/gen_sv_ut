@@ -21,7 +21,7 @@ set(svut_studio_tests case_form rm_completion condition_isolation quick_config
     blueprint_early_ui validation_tools_ui validation_tools_ui_actual_s05
     validation_tools_ui_actual_f08 table_check_ui on05_table_ui on04_receipt on04_f2_ui_contract on04_example_error on04_table_error on04_runtime_error on04_link_replacement backend_quick_ui backend_quick_studio_parity
     project_ir_studio project_ir_formal_ui triage_studio_sparse triage_studio_large triage_studio_tamper
-    gp02_audit_ui gp01_verify_ui gp03_gui_gate gp03_live_registry_parity ev01_evolution_ui ev02_rules_ui ev03_shrink_selective_ui ev04_behaviors_ui ev05_wave_source_ui on05_f4_ui evidence_bundle_panel code_coverage_ui u02_matrix_actual ai_draft_actual
+    gp02_audit_ui gp01_verify_ui gp03_gui_gate gp03_live_registry_parity ev01_evolution_ui ev02_rules_ui ev03_shrink_selective_ui ev04_behaviors_ui ev05_wave_source_ui ev06_env_stability_ui on05_f4_ui evidence_bundle_panel code_coverage_ui u02_matrix_actual ai_draft_actual
     ai_draft_panel ai_diagnosis_panel ai_coverage_suggestions_ui coverage_gap_panel
     coverage_merge_ui scenario_coverage_panel coverage_workspace_navigation trust_hud
     ${SVUT_OPTIONAL_GUI_TESTS})
@@ -108,6 +108,7 @@ set(svut_conditional_catalog
     "ev03_shrink_selective_ui|EV03,R04,R03,I04|gui_icarus"
     "ev04_behaviors_ui|EV04,C01,C02,C03,C04,C05|gui_icarus"
     "ev05_wave_source_ui|EV05,D05,D09,D10|gui_unix"
+    "ev06_env_stability_ui|EV06,B01,B02|gui_unix_icarus"
     "on05_f4_ui|ON05,D01,D03,D04,D05,E08,R03|gui_unix_python_icarus"
     "event_timeline_ui|D04|gui"
     "event_timeline_paths|D04|gui"
