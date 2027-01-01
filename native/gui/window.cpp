@@ -1252,11 +1252,9 @@ Window::Window() {
         else{if(!aiAssistBusy)return;aiAssistBusy=false;busy=false;}
         ++generation;refreshReviewActions();refreshTrustHUD();if(!active)updateOverview();
     };
-    aiAssist->setReadyHandler(aiReady);aiAssist->setBusyHandler(aiBusy);
     aiDiagnosis=new AiDiagnosisPanel(aiAssist->tabs());
     aiAssist->tabs()->addTab(aiDiagnosis,"引用式诊断");
     aiDiagnosis->setReadyHandler(aiReady);aiDiagnosis->setBusyHandler(aiBusy);
-    aiDiagnosis->setProjectionHandler([this](const nlohmann::json& p){if(aiAssist&&!root.isEmpty()&&!busy&&aiAssistRoot==root)aiAssist->stageProjection(p,"diagnosis");});
     aiDraft=new AiDraftPanel(aiAssist->tabs());
     aiAssist->tabs()->addTab(aiDraft,"规格草稿");
     aiDraft->setReadyHandler(aiReady);aiDraft->setBusyHandler(aiBusy);
@@ -1503,7 +1501,7 @@ Window::Window() {
     addTaskAction(nullptr,"check.dpi","C/C++ 参考模型 (DPI)…","dpiModelAction",[this]{
         revealAdvancedPanel(dpiModel,Cases);refreshTrustHUD();
     });
-    addTaskAction(nullptr,"result.assist","AI 辅助分析 · 默认离线…","aiAssistAction",[this]{
+    addTaskAction(nullptr,"result.assist","本地诊断与覆盖建议…","aiAssistAction",[this]{
         // Capture an exact selected original D04 identity before switching page.
         std::optional<DiagnosisSelection> original;
         if(taskWorkspace&&aiDiagnosis){
@@ -3487,13 +3485,12 @@ void Window::refreshTrustHUD() {
         dpiModel->setContext(root,cli,busy,pending,stale);
     }
     if(aiAssist){
-        if(aiAssistRoot!=root){aiAssistRoot=root;aiAssist->hide();aiAssist->reset();}
+        if(aiAssistRoot!=root){aiAssistRoot=root;aiAssist->hide();aiAssist->tabs()->setCurrentIndex(0);}
         QString cli=QCoreApplication::applicationDirPath()+"/svut"
 #ifdef Q_OS_WIN
             ".exe"
 #endif
         ;
-        aiAssist->setContext(root,cli,busy,pending,stale);
         if(aiDiagnosis){aiDiagnosis->setProject(root);aiDiagnosis->setCli(cli);aiDiagnosis->setBusy(busy);}
         if(aiDraft){aiDraft->setProject(root);aiDraft->setCli(cli);aiDraft->setBusy(busy);}
         if(aiCoverageSuggestions)aiCoverageSuggestions->setProject(root,cli);

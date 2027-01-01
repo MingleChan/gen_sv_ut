@@ -9,7 +9,6 @@
 #include "sim/coverage_merge.hpp"
 #include "sim/coverage_gap.hpp"
 #include "sim/multiclock.hpp"
-#include "sim/ai_privacy.hpp"
 #include "sim/ai_diagnosis.hpp"
 #include "sim/ai_draft.hpp"
 #include "sim/coverage_suggestions.hpp"
@@ -278,7 +277,10 @@ int run(const std::vector<string>& args) {
     if(args.size()>1&&args[0]=="ai"&&args[1]=="diagnose")return ai_diagnosis::cli(args);
     if(args.size()>1&&args[0]=="ai"&&args[1]=="draft")return ai_draft::cli(args);
     if(args.size()>1&&args[0]=="ai"&&args[1]=="coverage-suggestions")return ai_coverage::cli(args);
-    if(!args.empty()&&args[0]=="ai")return ai_privacy::cli(args);
+    if(!args.empty()&&args[0]=="ai"){
+        std::cerr<<"Only local commands are supported: ai diagnose, ai draft, ai coverage-suggestions\n";
+        return 2;
+    }
     if(args.size()>1&&args[0]=="scenario"&&args[1]=="run")return sim::scenario_run(args);
     if(args.size()>1&&args[0]=="scenario"&&args[1]=="shrink")return sim::sequence_shrink(args);
     if(!args.empty()&&args[0]=="evidence")return evidence_bundle::cli(args);

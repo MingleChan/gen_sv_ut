@@ -380,8 +380,8 @@ int main(int argc,char** argv){
         CHECK(script&&compare&&!script->isEnabled()&&!compare->isEnabled());
         CHECK(tree(normal)==before&&launches.load()==n);info("approval-preserved","check.python","neither execution button enabled; no process");
         h=search(window,descriptor(window.actionInventory(),"result.assist")["primary_path"].toString(),"result.assist",true);
-        auto send=window.findChild<QPushButton*>("aiSend");CHECK(h.enabled&&send&&!send->isEnabled()&&tree(normal)==before&&launches.load()==n);
-        info("approval-preserved","result.assist","no approved request; send disabled; zero process");
+        auto send=window.findChild<QPushButton*>("aiSend");CHECK(h.enabled&&!send&&tree(normal)==before&&launches.load()==n);
+        info("approval-preserved","result.assist","local diagnosis only, send action removed, zero process");
         // The original recovery path is only a review, and without a
         // backup it is disabled. There is no direct restore-by-search API.
         auto projectMenu=window.findChild<QMenu*>("projectMenu");auto bar=window.findChild<QMenuBar*>("studioMenu");CHECK(projectMenu&&bar);

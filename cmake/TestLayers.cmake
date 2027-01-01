@@ -5,7 +5,7 @@ set(svut_legacy_tests legacy_freeze simulation_parity workbench_parity update_pa
     legacy_observer_parity legacy_obligation_parity)
 set(svut_sv_tests field_class field_contract obligation_contract observer_contract
     flow_contract scenario_replay fault_lab p08_fourstate p08_class)
-set(svut_studio_tests protocol_dialog_ui case_form rm_completion condition_isolation quick_config
+set(svut_studio_tests offline_analysis_ui protocol_dialog_ui case_form rm_completion condition_isolation quick_config
     stimulus_draft config_visual stimulus_layout_2 stimulus_layout_50 studio_layout
     timing_focus layout_responsive view_state direct_file_conflict_ui project_tools project_tools_canonical
     run_summary run_history draft_trial_ui scenario_editor editor_replay timing_preview
@@ -15,7 +15,7 @@ set(svut_studio_tests protocol_dialog_ui case_form rm_completion condition_isola
     w22_paths mini_wave_ui parameter_sweep_ui sequence_shrink_ui scenario_wave_ui
     scenario_wave_actual bulk_table_ui scenario_events_ui timing_drag_ui script_golden_ui
     script_golden_ui_actual auxiliary_ledger auxiliary_studio auxiliary_form_ui
-    burst_form_ui s12_studio_ui ai_privacy_actual ai_privacy_tls_actual multiclock_ui
+    burst_form_ui s12_studio_ui multiclock_ui
     dpi_model_panel_ui p06_form_ui p08_studio_untagged p08_studio_tagged event_values_ui
     action_routes ux01_action_contract ux02_navigation_contract ux03_overview_contract ux04_bulk_contract ux04_keyboard_matrix regress_policy_ledger regress_policy_mixed_ui on03_gui_policy_contract on02_negative_ui_contract on02_table_tool_repair on01_import_ui on01_import_readonly_ui on01_missing_tools_contract run_primary_budget task_workspace_zones task_workspace_ui bitfield_ui e01_entry_parity generic_scenario_editor hot_reverify hot_diagnostic_cap
     blueprint_early_ui validation_tools_ui validation_tools_ui_actual_s05
@@ -144,8 +144,6 @@ set(svut_conditional_catalog
     "auxiliary_form_ui|P09,P10|gui"
     "burst_form_ui|S12|gui"
     "s12_studio_ui|S12|gui"
-    "ai_privacy_actual|M01|gui_python"
-    "ai_privacy_tls_actual|M01|gui_tls"
     "multiclock_ui|P07|gui_class_slang_icarus"
     "dpi_model_panel_ui|F09|gui_class_slang_icarus_linux"
     "p06_form_ui|P06|gui"
@@ -247,6 +245,8 @@ set(svut_conditional_catalog
     "project_ir_contract|E06|python"
     "parameter_variant_contract|E07|python"
     "protocol_dialog_ui|E06|gui"
+    "offline_analysis|M01|python"
+    "offline_analysis_ui|M01|gui"
     "protocol_contract|E06|python"
     "protocol_lint|E06|class"
     "protocol_actual|C05|class_vcov"

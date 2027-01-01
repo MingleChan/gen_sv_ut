@@ -118,14 +118,14 @@
       ],
       "owner": "UX02",
       "primary_path": "结果 › 更多 › 辅助分析",
-      "surface": "结果 / 结果工具 / 移交与辅助 / AI 辅助分析 · 默认离线…",
-      "precondition": "已打开工程；发送需单独授权",
-      "risk": "external-approval",
+      "surface": "结果 / 结果工具 / 移交与辅助 / 本地诊断与覆盖建议…",
+      "precondition": "已打开工程，仅本地分析",
+      "risk": "read-only",
       "planned_frozen_28": true,
       "requires_gui": true,
       "delivered": true,
       "positive_tests": [
-        "ai_privacy_actual"
+        "offline_analysis"
       ],
       "restricted_tests": [
         "ux01_action_contract"
@@ -2526,7 +2526,7 @@
       ],
       "review_status": "verified",
       "tests": [
-        "ai_privacy_actual",
+        "offline_analysis",
         "ux01_action_contract"
       ],
       "evidence": "evidence/UX01/UX01-02/acceptance.md",
@@ -2545,7 +2545,7 @@
       ],
       "review_status": "verified",
       "tests": [
-        "ai_privacy_actual",
+        "offline_analysis",
         "ux01_action_contract"
       ],
       "evidence": "evidence/UX01/UX01-02/acceptance.md",
@@ -2564,7 +2564,7 @@
       ],
       "review_status": "verified",
       "tests": [
-        "ai_privacy_actual",
+        "offline_analysis",
         "ux01_action_contract"
       ],
       "evidence": "evidence/UX01/UX01-02/acceptance.md",
@@ -2583,7 +2583,7 @@
       ],
       "review_status": "verified",
       "tests": [
-        "ai_privacy_actual",
+        "offline_analysis",
         "ux01_action_contract"
       ],
       "evidence": "evidence/UX01/UX01-02/acceptance.md",

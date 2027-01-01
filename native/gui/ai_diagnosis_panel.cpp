@@ -92,8 +92,7 @@ AiDiagnosisPanel::AiDiagnosisPanel(QWidget* parent):QWidget(parent){
     detail=plain("aiDiagFactDetail");detail->setLineWrapMode(QPlainTextEdit::WidgetWidth);box->addWidget(detail,1);
     auto* buttons=new QHBoxLayout;
     locate=new QPushButton("定位所选原事件");flag(locate,"aiDiagLocate");
-    stageProjection=new QPushButton("准备隐私审阅请求");flag(stageProjection,"aiDiagStageProjection");
-    buttons->addWidget(locate);buttons->addWidget(stageProjection);buttons->addStretch();box->addLayout(buttons);
+    buttons->addWidget(locate);buttons->addStretch();box->addLayout(buttons);
     tabs->addTab(factual,"已验证事实");
     hypotheses=plain("aiDiagHypotheses");tabs->addTab(hypotheses,"假设 · 未确认");
     suggestions=plain("aiDiagSuggestions");tabs->addTab(suggestions,"验证建议 · 未执行");
@@ -117,12 +116,6 @@ AiDiagnosisPanel::AiDiagnosisPanel(QWidget* parent):QWidget(parent){
         }
         if(previous==generation)locateLocal(fact.at("citation"),fact.at("event"));
     });
-    connect(stageProjection,&QPushButton::clicked,this,[this]{
-        if(projectProjection&&report.is_object()&&report.value("state","")=="verified"){
-            projectProjection(report.at("model_projection"));
-            status->setText("已准备匿名字段供隐私预览；没有发送任何请求。");
-        }
-    });
     actions();
 }
 AiDiagnosisPanel::~AiDiagnosisPanel(){
@@ -145,7 +138,6 @@ void AiDiagnosisPanel::setBusy(bool b){rootBusy=b;actions();}
 void AiDiagnosisPanel::setReadyHandler(std::function<bool()> h){ready=std::move(h);actions();}
 void AiDiagnosisPanel::setBusyHandler(std::function<void(bool)> h){busyHandler=std::move(h);}
 void AiDiagnosisPanel::setNavigateHandler(std::function<bool(const J&)> h){navigate=std::move(h);actions();}
-void AiDiagnosisPanel::setProjectionHandler(std::function<void(const J&)> h){projectProjection=std::move(h);actions();}
 void AiDiagnosisPanel::setEvidence(const DiagnosisSelection& s){
     if(project.isEmpty()||s.project.isEmpty()||path_key(project)!=path_key(s.project)){clearEvidence("原事件所属工程不匹配。");return;}
     invalidate("已选择原始事件，等待本地核验。");
@@ -181,7 +173,6 @@ void AiDiagnosisPanel::actions(){
     proofMode->setEnabled(free);
     const bool current=free&&report.is_object()&&report.value("state","")=="verified"&&(!ready||ready());
     locate->setEnabled(current&&facts->currentRow()>=0);
-    stageProjection->setEnabled(current&&projectProjection);
 }
 void AiDiagnosisPanel::launch(){
     if(process||rootBusy||project.isEmpty()||(ready&&!ready()))return;

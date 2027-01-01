@@ -88,7 +88,6 @@ add_library(svut_sim STATIC
     native/sim/multiclock.cpp
     native/sim/dpi_model_evidence.cpp
     native/sim/burst_evidence.cpp
-    native/sim/ai_transport.cpp native/sim/ai_privacy.cpp
     native/sim/ai_diagnosis.cpp native/sim/coverage_suggestions.cpp native/sim/ai_draft.cpp
     native/sim/mini_wave.cpp native/sim/mini_wave_vcd.cpp native/sim/wave_jump.cpp native/sim/source_linkage.cpp
     native/sim/process.cpp native/sim/cache.cpp native/sim/regress.cpp
@@ -110,9 +109,6 @@ add_library(svut_sim STATIC
     native/sim/report.cpp native/sim/manifest.cpp native/sim/triage.cpp)
 set_source_files_properties(native/sim/protocol.cpp PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(svut_sim PUBLIC svut_core Threads::Threads ${CMAKE_DL_LIBS})
-if(WIN32)
-    target_link_libraries(svut_sim PUBLIC ws2_32)
-endif()
 add_executable(svut native/cli/main.cpp)
 target_compile_definitions(svut PRIVATE SVUT_VERSION="${PROJECT_VERSION}-dev")
 target_link_libraries(svut PRIVATE svut_sim)
@@ -239,6 +235,8 @@ if(BUILD_TESTING)
         set_tests_properties(formal_authority_provider_namespace PROPERTIES TIMEOUT 180 SKIP_RETURN_CODE 77)
     endif()
     if(Python3_Interpreter_FOUND)
+        add_test(NAME offline_analysis COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/native/tests/offline_analysis.py" $<TARGET_FILE:svut>)
         add_test(NAME protocol_contract COMMAND "${Python3_EXECUTABLE}" -B
             "${PROJECT_SOURCE_DIR}/native/tests/protocol_contract.py" $<TARGET_FILE:svut>)
         set_tests_properties(protocol_contract PROPERTIES TIMEOUT 90)
@@ -738,6 +736,10 @@ if(SVUT_GUI)
     install(TARGETS svut_studio RUNTIME DESTINATION bin)
     if(BUILD_TESTING)
         find_package(Qt6 REQUIRED COMPONENTS Test)
+        add_executable(offline_analysis_ui_test native/tests/offline_analysis_ui.cpp)
+        target_link_libraries(offline_analysis_ui_test PRIVATE svut_desktop)
+        add_test(NAME offline_analysis_ui COMMAND offline_analysis_ui_test)
+        set_tests_properties(offline_analysis_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 45)
         add_executable(protocol_workflow_ui_test native/tests/protocol_workflow_ui.cpp)
         target_link_libraries(protocol_workflow_ui_test PRIVATE svut_desktop)
         add_dependencies(protocol_workflow_ui_test svut)
@@ -972,28 +974,6 @@ if(SVUT_GUI)
         add_executable(multiclock_ui_test native/tests/multiclock_ui.cpp)
         target_link_libraries(multiclock_ui_test PRIVATE svut_desktop Qt6::Test)
         add_dependencies(multiclock_ui_test svut)
-        add_executable(ai_privacy_ui_test native/tests/ai_privacy_ui.cpp)
-        target_link_libraries(ai_privacy_ui_test PRIVATE svut_desktop Qt6::Test)
-        add_dependencies(ai_privacy_ui_test svut)
-        if(Python3_Interpreter_FOUND)
-            add_test(NAME ai_privacy_actual COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/native/tests/ai_privacy_actual.py" $<TARGET_FILE:svut>
-                --evidence "${CMAKE_CURRENT_BINARY_DIR}/w52-m01" --ui-test $<TARGET_FILE:ai_privacy_ui_test>)
-            set_tests_properties(ai_privacy_actual PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 300)
-            if(UNIX AND NOT APPLE)
-                include(CheckCXXSourceCompiles)
-                check_cxx_source_compiles("#include <curl/curl.h>
-#if LIBCURL_VERSION_NUM < 0x075500
-#error legacy libcurl
-#endif
-int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
-                find_program(SVUT_OPENSSL_TOOL openssl)
-                if(SVUT_HAVE_MODERN_CURL_HEADERS AND SVUT_OPENSSL_TOOL)
-                    add_test(NAME ai_privacy_tls_actual COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/native/tests/ai_privacy_tls_actual.py" $<TARGET_FILE:svut>
-                        --evidence "${CMAKE_CURRENT_BINARY_DIR}/w52-m01-tls")
-                    set_tests_properties(ai_privacy_tls_actual PROPERTIES TIMEOUT 300)
-                endif()
-            endif()
-        endif()
         add_executable(dpi_model_panel_ui_test native/tests/dpi_model_panel_ui.cpp)
         target_link_libraries(dpi_model_panel_ui_test PRIVATE svut_desktop Qt6::Test)
         add_dependencies(dpi_model_panel_ui_test svut)

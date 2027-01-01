@@ -33,7 +33,6 @@ public:
     void setEvidence(const DiagnosisSelection& selection);
     void clearEvidence(QString reason={});
     void setNavigateHandler(std::function<bool(const nlohmann::json&)> handler);
-    void setProjectionHandler(std::function<void(const nlohmann::json&)> handler);
 private:
     QString project,cli;
     bool rootBusy=false,ownedBusy=false,updating=false,overflow=false;
@@ -45,13 +44,12 @@ private:
     std::function<bool()> ready;
     std::function<void(bool)> busyHandler;
     std::function<bool(const nlohmann::json&)> navigate;
-    std::function<void(const nlohmann::json&)> projectProjection;
     QLabel *projectLabel=nullptr,*status=nullptr;
     QLineEdit *log=nullptr,*run=nullptr,*task=nullptr,*digest=nullptr,*seq=nullptr,
               *proof=nullptr,*caseName=nullptr,*seed=nullptr;
     QComboBox* proofMode=nullptr;
     QWidget *manual=nullptr,*taskFields=nullptr;
-    QPushButton *analyzeButton=nullptr,*cancel=nullptr,*locate=nullptr,*stageProjection=nullptr;
+    QPushButton *analyzeButton=nullptr,*cancel=nullptr,*locate=nullptr;
     QTableWidget* facts=nullptr;
     QTabWidget* resultTabs=nullptr;
     EventEvidencePanel* localEvidence=nullptr;

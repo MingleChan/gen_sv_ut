@@ -51,25 +51,22 @@ int main(int argc,char** argv){
     context.selector=selected;
     AiDiagnosisPanel panel;panel.resize(780,730);panel.setProject(context.project);
     panel.setCli(QFileInfo(QString::fromLocal8Bit(argv[1])).absoluteFilePath());
-    bool ready=false;QList<bool> busy;J located,projection;
+    bool ready=false;QList<bool> busy;J located;
     panel.setReadyHandler([&]{return ready;});panel.setBusyHandler([&](bool value){busy.push_back(value);panel.setBusy(value);});
     panel.setNavigateHandler([&](const J& citation){located=citation;return true;});
-    panel.setProjectionHandler([&](const J& candidate){projection=candidate;});
     panel.setEvidence(context);panel.show();panel.activateWindow();
     CHECK(QTest::qWaitForWindowActive(&panel));QTest::qWait(60);
     auto* analyze=panel.findChild<QPushButton*>("aiDiagAnalyze");auto* status=panel.findChild<QLabel*>("aiDiagState");
     auto* facts=panel.findChild<QTableWidget*>("aiDiagFacts");auto* detail=panel.findChild<QPlainTextEdit*>("aiDiagFactDetail");
     auto* locate=panel.findChild<QPushButton*>("aiDiagLocate");auto* stage=panel.findChild<QPushButton*>("aiDiagStageProjection");
     auto* tabs=panel.findChild<QTabWidget*>("aiDiagResultTabs");
-    CHECK(analyze&&status&&facts&&detail&&locate&&stage&&tabs&&!analyze->isEnabled()&&facts->rowCount()==0&&busy.isEmpty());
+    CHECK(analyze&&status&&facts&&detail&&locate&&!stage&&tabs&&!analyze->isEnabled()&&facts->rowCount()==0&&busy.isEmpty());
     ready=true;panel.setBusy(false);
     CHECK(click(analyze));
     CHECK(QTest::qWaitFor([&]{return analyze->isEnabled()&&facts->rowCount()>0&&status->text().contains("原始判定：COMPLETE");},20000));
     CHECK(busy==QList<bool>({true,false})&&facts->currentRow()>=0&&facts->item(facts->currentRow(),0)->text().startsWith(seq+" · "));
     CHECK(detail->toPlainText().contains(context.expectedDigest)&&detail->toPlainText().contains("原始 Seed 00042"));
     CHECK(click(locate)&&located.at("event_seq")==selected.at("event_seq")&&located.at("raw_sha256")==f.at("log_sha256"));
-    CHECK(click(stage)&&projection.at("kind")=="diagnostic"&&!projection.at("facts").empty());
-    CHECK(projection.dump().find(context.project.toStdString())==std::string::npos);
     if(const auto shot=qEnvironmentVariable("SVUT_M02_SCREENSHOT");!shot.isEmpty())CHECK(panel.grab().save(shot+".facts.png"));
     // Manual evidence has no mounted History navigation callback. Actual
     // same-level D04 fallback loads precisely the original raw digest and
@@ -95,7 +92,7 @@ int main(int argc,char** argv){
           input(proof,context.receipt)&&input(event,"999999999999999"));
     CHECK(click(analyze));
     CHECK(QTest::qWaitFor([&]{return analyze->isEnabled()&&status->text().contains("原始证据不可确认");},20000));
-    CHECK(facts->rowCount()==0&&!locate->isEnabled()&&!stage->isEnabled());
+    CHECK(facts->rowCount()==0&&!locate->isEnabled());
     panel.setProject(context.project+"/other");CHECK(facts->rowCount()==0&&!analyze->isEnabled());
     CHECK(busy==QList<bool>({true,false,true,false}));
     return 0;
