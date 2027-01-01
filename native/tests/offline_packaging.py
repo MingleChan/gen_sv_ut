@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "tools"
 sys.path.insert(0, str(TOOLS))
 from build_native import qt_source
+from package_native import WINDOWS_SYSTEM
 
 
 def invoke(script, *args, rejection=None):
@@ -58,6 +59,10 @@ def fixture(work, target, edition, marker=None):
 
 
 def main(work):
+    # Qt 6.8's qwindows.dll uses Windows UI Automation. The platform
+    # plugin itself and the VC runtime still have to be shipped.
+    assert "UIAutomationCore.DLL".lower() in WINDOWS_SYSTEM
+    assert not WINDOWS_SYSTEM.intersection({"qwindows.dll", "qt6core.dll", "vcruntime140.dll", "uvs.dll"})
     for problem in ("Offline build", "Unexpected SHA256"):
         try:
             qt_source("6.5.3", None, work)

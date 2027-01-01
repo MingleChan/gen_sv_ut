@@ -37,7 +37,7 @@ WINDOWS_SYSTEM = {name + ".dll" for name in """
     advapi32 authz bcrypt cfgmgr32 comctl32 comdlg32 crypt32 d3d9 d3d11 d3d12 dcomp
     dnsapi dwmapi dwrite dxgi gdi32 imm32 iphlpapi kernel32 mpr msvcrt netapi32 ntdll
     ole32 oleaut32 opengl32 powrprof rpcrt4 secur32 setupapi shcore shell32 shlwapi
-    user32 userenv uxtheme version winmm ws2_32 wtsapi32
+    uiautomationcore user32 userenv uxtheme version winmm ws2_32 wtsapi32
 """.split()}
 
 
