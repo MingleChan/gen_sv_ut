@@ -1,0 +1,12 @@
+{
+  "bundle_tar_bytes": 12743134,
+  "f1_alu_fault_exit_code": 1,
+  "f1_alu_normal_ran": true,
+  "import_advanced_crashes": 0,
+  "import_advanced_cycles_completed": 20,
+  "import_advanced_total_ms": 583.058392,
+  "qt_compile_version": "6.4.2",
+  "qt_runtime_version": "6.4.2",
+  "readonly_source_sha256_preserved": true,
+  "unpack_to_run_ms": 618.095001
+}

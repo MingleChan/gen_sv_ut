@@ -862,15 +862,16 @@
       "target_destination": "构建与发行",
       "owner": "EV06",
       "mapped_task_ids": [],
-      "review_status": "pending_w4",
+      "review_status": "verified",
       "tests": [
         "installed_native",
         "gui_launch",
-        "embedded_template_chunks"
+        "embedded_template_chunks",
+        "ev06_env_stability_ui"
       ],
-      "evidence": "",
-      "exclusion_reason": "核心构建与跨机发行能力，非独立桌面工作流按钮；干净目标机发行包验收归属 EV06",
-      "review_conclusion": ""
+      "evidence": "evidence/EV06/EV06-01/acceptance.md",
+      "exclusion_reason": "核心构建与跨机发行能力，非独立桌面工作流按钮；离线解包安装与 Qt 6.4.2 加固已由 EV06-01 验证",
+      "review_conclusion": "EV06-01 离线解包启动、20 次导入/高级配置零崩溃与只读源保护实测通过"
     },
     {
       "v2_id": "B02",
