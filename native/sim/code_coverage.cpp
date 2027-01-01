@@ -179,10 +179,11 @@ string native_point_id(J meta,const J* bound){
 }
 struct Parsed {
     J points=J::array(),diagnostics=J::array();
+    J user_covers=J::array();
     std::set<string> identities;
     void diag(const string& s){if(diagnostics.size()<128)diagnostics.push_back(s);}
     void add(J p){
-        if(points.size()>=maxPoints)bad("coverage point count exceeds bound");
+        if(points.size()+user_covers.size()>=maxPoints)bad("coverage point count exceeds bound");
         auto key=point_identity(p);
         if(!identities.insert(key).second)bad("duplicate coverage point identity");
         points.push_back(std::move(p));
@@ -333,6 +334,19 @@ Parsed parse_native(const string& data,const J& manifest){
         auto type=str(fields,"t"),file=str(fields,"f"),hier=fields.value("h",string{});
         auto line=decimal(str(fields,"l"),maxLine),col=decimal(fields.value("n",string("0")),maxCol);
         if(!line){out.diag("native coverage point without source line");continue;}
+        // Keep explicitly requested cover properties separate from DUT code
+        // metrics. A hit is evidence of activation, not an assertion verdict.
+        if(type=="user"&&!manifest.is_null()&&manifest.value("checks","")=="sva"){
+            const auto* source=by_path(manifest,file);
+            if(!source||line>source->at("line_count").get<unsigned>()||out.points.size()+out.user_covers.size()>=maxPoints)
+                bad("unbound or oversized user coverage");
+            const auto id=native_point_id(fields,source);
+            if(!out.identities.insert(digest(J::array({"user",id,hier}))).second)
+                bad("duplicate user coverage point");
+            out.user_covers.push_back({{"source_id",source->at("source_id")},{"line",line},{"column",col},
+                {"name",str(fields,"o")},{"instance",hier},{"count",count}});
+            continue;
+        }
         string met=type;
         if(type=="fsm_state"||type=="fsm_arc")met="fsm";
         if(!metric(met)){out.diag("native metric outside C05 scope: "+type);continue;}
@@ -389,6 +403,7 @@ J assemble(const string& data,const string& format,const J& manifest,const strin
     J result={{"schema","svut.code.coverage.v1"},{"format",format},{"provenance",provenance},{"formal_signoff",false},
         {"source_binding",manifest.is_null()?"UNBOUND":unmapped?"PARTIAL":"BOUND"},{"manifest",manifest},{"report_sha256",sha256(data)},
         {"run_id",manifest.is_null()?J(nullptr):manifest.at("run_id")},{"availability",availability},{"points",parsed.points},{"diagnostics",parsed.diagnostics}};
+    if(!parsed.user_covers.empty())result["user_covers"]=std::move(parsed.user_covers);
     seal(result,"snapshot_sha256");return result;
 }
 void verify_native_companions(const fs::path& snapshotFile,const J& snapshot){
@@ -546,10 +561,15 @@ J view(const Current& c,const J& s){
     if(!nativeVerified)diag.push_back(s.at("native_evidence_error"));
     J available=s.at("availability");if(!nativeVerified)for(auto met:metrics)available[met]="UNAVAILABLE";
     if(!manifest.is_null()&&J(c.context)!=manifest.at("context_sha256"))diag.push_back("source or project context changed: historical counts preserved, current annotation stale");
-    return {{"snapshot_sha256",s.at("snapshot_sha256")},{"run_id",s.at("run_id")},{"format",s.at("format")},{"provenance",s.at("provenance")},
+    J result={{"snapshot_sha256",s.at("snapshot_sha256")},{"run_id",s.at("run_id")},{"format",s.at("format")},{"provenance",s.at("provenance")},
         {"source_binding",s.at("source_binding")},{"manifest",manifest},{"formal_signoff",false},{"availability",available},
         {"native_evidence_state",s.at("native_evidence_state")},
         {"summary",summary},{"lines",lines},{"diagnostics",diag}};
+    // Only expose activation counts after replaying the original raw report
+    // and checking the native receipts and the project context.
+    if(s.at("native_evidence_state")=="VERIFIED"&&s.contains("user_covers")&&
+       J(c.context)==manifest.at("context_sha256"))result["user_covers"]=s.at("user_covers");
+    return result;
 }
 struct Temp {
     fs::path path;
@@ -615,7 +635,7 @@ J native_closure(const Current& c,const fs::path& project,const fs::path& bench)
     }
     return {{"includes",include},{"source_order",order},{"files",files}};
 }
-J plan_native(const fs::path& requested,const fs::path& bench,const string& top,const string& verilator,const string& exporter,const fs::path& requestedSession){
+J plan_native(const fs::path& requested,const fs::path& bench,const string& top,const string& verilator,const string& exporter,const fs::path& requestedSession,bool sva){
     auto project=fs::canonical(requested),testbench=fs::canonical(bench),session=fs::weakly_canonical(fs::absolute(requestedSession));
     if(fs::exists(fs::symlink_status(session))||!fs::is_directory(session.parent_path()))bad("new native capture session required");
     auto relative=session.lexically_relative(project);if(relative.empty()||*relative.begin()!="..")bad("capture outside project required");
@@ -624,6 +644,7 @@ J plan_native(const fs::path& requested,const fs::path& bench,const string& top,
     const auto gapApplication=coverage_gap::probe_application(project,testbench);
     auto run="c05-"+nonce();auto m=manifest_body(project,run,"verilator","pending exact observed version",session.parent_path());
     m["parameter_scope"]="EXPLICIT_HARNESS_CONTEXT";m["harness_sha256"]=sha256(raw);
+    if(sva)m["checks"]="sva";
     m["per_instance"]=true;m["provenance"]="native_capture_plan";seal(m,"capture_sha256");
     J p={{"schema","svut.code.coverage.native-plan.v1"},{"status","WAIT_APPROVAL"},{"session",sv::utf8(session)},
         {"project",sv::utf8(project)},{"manifest",m},{"testbench",sv::utf8(testbench)},{"testbench_sha256",sha256(raw)},
@@ -632,6 +653,10 @@ J plan_native(const fs::path& requested,const fs::path& bench,const string& top,
         {"flags",{"--binary","--timing","-Wno-fatal","--timescale","1ns/1ps","-CFLAGS","-std=c++20","-j","1",
             "--coverage-line","--coverage-branch","--coverage-toggle","--coverage-fsm","--coverage-per-instance"}},
         {"formal_signoff",false}};
+    if(sva){
+        p["flags"].push_back("--assert");
+        p["flags"].push_back("--coverage-user");
+    }
     if(!gapApplication.is_null())p["coverage_gap_application"]=gapApplication;
     seal(p,"plan_sha256");if(!fs::create_directory(session))bad("cannot create native capture session");
     try{write_json(session/"plan.json",p);}catch(...){std::error_code e;fs::remove_all(session,e);throw;}return p;
@@ -794,8 +819,9 @@ int cli(const sim::Args& a){
     }else if(a[1]=="source"&&a.size()>=4){
         auto o=options(a,4,{"--source","--line"});result=svut::code_coverage::source(sv::path_from_utf8(a[2]),sv::path_from_utf8(a[3]),o.at("--source"),static_cast<unsigned>(decimal(o.at("--line"),maxLine)));
     }else if(a[1]=="verilator-plan"&&a.size()>=4){
-        auto o=options(a,4,{"--top","--verilator","--coverage-tool","--session"});
-        result=plan_native(sv::path_from_utf8(a[2]),sv::path_from_utf8(a[3]),o.at("--top"),o.at("--verilator"),o.at("--coverage-tool"),sv::path_from_utf8(o.at("--session")));
+        auto o=options(a,4,{"--top","--verilator","--coverage-tool","--session"},{"--checks"});
+        if(o.contains("--checks")&&o.at("--checks")!="sva")bad("expected --checks sva");
+        result=plan_native(sv::path_from_utf8(a[2]),sv::path_from_utf8(a[3]),o.at("--top"),o.at("--verilator"),o.at("--coverage-tool"),sv::path_from_utf8(o.at("--session")),o.contains("--checks"));
     }else if(a[1]=="verilator-run"&&a.size()>=3){
         auto o=options(a,3,{"--approve"});result=run_native(sv::path_from_utf8(a[2]),o.at("--approve"));
     }else bad("unknown code-coverage command");

@@ -241,6 +241,38 @@ with tempfile.TemporaryDirectory(prefix="c05-source-中文 ")as td:
     else:
         assert actual["lcov_status"]=="UNAVAILABLE" and actual["lcov_report"]is None
         assert (session/actual["lcov_log"]).is_file()
+    # Opt-in assertion mode preserves both hit and unhit property counts.
+    # A failure must stop capture before a usable snapshot is published.
+    assert "--coverage-user" not in p["flags"] and "user_covers" not in nd
+    sva=work/"checked.sv"
+    sva.write_text(bench.read_text().replace("endmodule", """
+    ap_split: assert property (@(posedge clk) disable iff (!rst_n) sel0 != sel1);
+    active_split: cover property (@(posedge clk) disable iff (!rst_n) sel0 != sel1);
+    missing: cover property (@(posedge clk) disable iff (!rst_n) sel0 == sel1);
+endmodule"""))
+    def plan_checks(directory,checks="sva",ok=True):
+        return cov("verilator-plan",project,sva,"--top","c05_bench","--verilator",VERILATOR,
+                   "--coverage-tool",COV_TOOL,"--checks",checks,"--session",directory,ok=ok)
+    plan_checks(work/"invalid-profile","typo",False)
+    checked=work/"checked"
+    checked_plan=plan_checks(checked)
+    assert {"--assert","--coverage-user"}<=set(checked_plan["flags"])
+    cov("verilator-run",checked,"--approve",checked_plan["plan_sha256"],timeout=300)
+    check_view=cov("inspect",project,checked/"snapshot.json")["snapshots"][0]
+    assert check_view["native_evidence_state"]=="VERIFIED"
+    hits={r["name"]:r["count"] for r in check_view["user_covers"]}
+    assert hits["active_split"]>0 and hits["missing"]==0
+    assert "user" not in check_view["summary"]
+    with (checked/"runtime.log").open("a") as changed_log:
+        changed_log.write("changed\n")
+    bad_view=cov("inspect",project,checked/"snapshot.json")["snapshots"][0]
+    assert bad_view["native_evidence_state"]=="UNVERIFIED" and "user_covers" not in bad_view
+    failing=work/"failing"
+    sva.write_text(sva.read_text().replace("sel0 != sel1","sel0 == sel1",1))
+    fail_plan=plan_checks(failing)
+    cov("verilator-run",failing,"--approve",fail_plan["plan_sha256"],timeout=300,ok=False)
+    assert "ap_split" in (failing/"runtime.log").read_text()
+    assert not (failing/"snapshot.json").exists() and not (failing/"result.json").exists()
     # Source changed but line numbers/path unchanged: show historical numbers
     # separately and stale current annotation. A new manifest/actual source
     # can be inspected alongside it; mixed revisions are never merged.

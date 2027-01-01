@@ -80,6 +80,7 @@ constexpr auto usage = R"(Usage: svut -f FILE [options]
        svut coverage gap preview|code-preview|apply|verify PROJECT ...
        svut coverage analyze PROJECT LOG --run RUN --task TASK [--log-sha256 SHA]
        svut code-coverage snapshot|import|inspect|source|capabilities|verilator-plan|verilator-run ...
+       svut code-coverage verilator-plan PROJECT BENCH --top TOP --verilator ABS --coverage-tool ABS --session NEW [--checks sva]
        svut impact OLD NEW
        svut bind PROJECT [--bindings OVERRIDES.json]
        svut vectors import FILE | arithmetic [--help]
