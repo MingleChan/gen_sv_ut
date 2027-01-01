@@ -96,6 +96,7 @@ add_library(svut_sim STATIC
     native/sim/coverage_capture.cpp
     native/sim/coverage_merge.cpp
     native/sim/coverage_gap.cpp
+    native/sim/unverified_behaviors.cpp
     native/sim/scenario_event_receipt.cpp
     native/sim/golden_vectors.cpp
     native/sim/golden_process.cpp
@@ -684,6 +685,7 @@ if(SVUT_GUI)
         native/gui/ev01_evolution_dialog.cpp
         native/gui/ev02_rules_panel.cpp
         native/gui/ev03_regression_panel.cpp
+        native/gui/ev04_behaviors_panel.cpp
         native/gui/external_audit_dialog.cpp
         native/gui/scenario_coverage_panel.cpp
         native/gui/coverage_gap_panel.cpp
@@ -1010,6 +1012,11 @@ int main(){return 0;}" SVUT_HAVE_MODERN_CURL_HEADERS)
             add_test(NAME ev03_shrink_selective_ui COMMAND ev03_shrink_selective_ui_test
                 "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
             set_tests_properties(ev03_shrink_selective_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+            add_executable(ev04_behaviors_ui_test native/tests/ev04_behaviors_ui.cpp)
+            target_link_libraries(ev04_behaviors_ui_test PRIVATE svut_desktop Qt6::Test)
+            add_test(NAME ev04_behaviors_ui COMMAND ev04_behaviors_ui_test
+                "${SVUT_IVERILOG}" "${SVUT_VVP}" "${PROJECT_SOURCE_DIR}/native/tests/fixtures/on02")
+            set_tests_properties(ev04_behaviors_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
         endif()
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
             add_executable(ux01_action_contract_test native/tests/ux01_action_contract.cpp)

@@ -28,6 +28,7 @@
 #include "gui/code_coverage_panel.hpp"
 #include "gui/coverage_gap_panel.hpp"
 #include "gui/coverage_merge_panel.hpp"
+#include "gui/ev04_behaviors_panel.hpp"
 #include "gui/multiclock_panel.hpp"
 #include "gui/dpi_model_panel.hpp"
 #include "gui/ai_assist_panel.hpp"
@@ -3522,7 +3523,7 @@ void Window::refreshTrustHUD() {
 void Window::resetCoverageSurface(){
     coverageGapM04Pinned=false;
     if(scenarioCoverage)scenarioCoverage->clearContext();
-    delete coverageTabs;coverageTabs=nullptr;scenarioCoverage=nullptr;codeCoverage=nullptr;coverageGap=nullptr;coverageMerge=nullptr;multiclockPanel=nullptr;multiclockContextKey.clear();
+    delete coverageTabs;coverageTabs=nullptr;scenarioCoverage=nullptr;codeCoverage=nullptr;coverageGap=nullptr;coverageMerge=nullptr;ev04Behaviors=nullptr;multiclockPanel=nullptr;multiclockContextKey.clear();
     coverageLog.clear();coverageDigest.clear();coverageRun.clear();coverageTask.clear();coverageCase.clear();coverageSeed.clear();
 }
 void Window::syncCoverageContext(){
@@ -3538,6 +3539,7 @@ void Window::syncCoverageContext(){
     scenarioCoverage->setProject(root,executable,busy,!history->isClean()||configPanelEditing()||pendingCaseInput()||
         document.value("gui").toObject().value("draft").toBool(),stale);
     if(coverageMerge){coverageMerge->setProject(root,executable);coverageMerge->setHistoryContext(historyRecordPath(root,run));}
+    if(ev04Behaviors)ev04Behaviors->setProject(root);
     if(multiclockPanel)multiclockPanel->setProject(root,executable);
     const auto noEvidence=[&]{
         coverageLog.clear();coverageDigest.clear();coverageRun.clear();coverageTask.clear();coverageCase.clear();coverageSeed.clear();
@@ -3702,6 +3704,12 @@ void Window::showCoverageSurface(int tab){
         });
         multiclockPanel->setAppliedHandler([this,bound]{if(!busy&&root==bound)openProject(bound);});
         coverageTabs->addTab(multiclockPanel,"多时钟观察");
+        ev04Behaviors=new Ev04BehaviorsPanel(coverageTabs);
+        ev04Behaviors->setProject(root);
+        ev04Behaviors->setJumpResultsHandler([this,bound]{
+            if(root==bound&&!busy)selectPage(History);
+        });
+        coverageTabs->addTab(ev04Behaviors,"未验证行为");
 
         auto previous=std::make_shared<int>(coverageTabs->currentIndex());
         connect(coverageTabs,&QTabWidget::currentChanged,coverageTabs,[this,previous](int index){

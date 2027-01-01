@@ -58,6 +58,7 @@ class ScenarioCoveragePanel;
 class CodeCoveragePanel;
 class CoverageGapPanel;
 class CoverageMergePanel;
+class Ev04BehaviorsPanel;
 class MulticlockPanel;
 class DpiModelPanel;
 class AiAssistPanel;
@@ -288,6 +289,7 @@ private:
     CodeCoveragePanel* codeCoverage=nullptr;
     CoverageGapPanel* coverageGap=nullptr;
     CoverageMergePanel* coverageMerge=nullptr;
+    Ev04BehaviorsPanel* ev04Behaviors=nullptr;
     MulticlockPanel* multiclockPanel=nullptr;
     QString multiclockContextKey;
     QString coverageLog,coverageDigest,coverageRun,coverageTask,coverageCase,coverageSeed;
