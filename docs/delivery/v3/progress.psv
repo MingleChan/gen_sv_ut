@@ -36,8 +36,8 @@ EV02-01|PASS|e76e458f867c1f21a877db74f587a5b0a099e090|Ubuntu 24.04 x86_64 · GCC
 EV02-02|PASS|e76e458f867c1f21a877db74f587a5b0a099e090|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen · Icarus 12|ev02_rules_ui · validation_tools_ui|UNKNOWN_FIELD、IMPLICIT_TRUNCATION、NON_WHITELIST_FUNCTION 均精确定位拒绝；未审批外部 Python 哨兵零执行；绝不从 DUT 回填黄金|evidence/EV02/EV02-02/acceptance.md|实验室 Qt offscreen 负例验证
 EV03-01|PASS|96bd63ac3f3e3aa009a1af836e36f9f398567ff9|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen · Icarus 12|ev03_shrink_selective_ui · hot_reverify · gp03_gui_gate · test_inventory_contract|50拍失败缩减为2拍同签名样本并保存回归，父失败SHA-256只读不变，重启恢复scenario/seed；真实Icarus重放旧版FAIL/修复版PASS(LIMITED)；影响选测精确覆盖全部受影响项|evidence/EV03/EV03-01/acceptance.md|开源 Icarus 实验室验证，非商用正式签核
 EV03-02|PASS|96bd63ac3f3e3aa009a1af836e36f9f398567ff9|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen · Icarus 12|ev03_shrink_selective_ui · gp03_registry_gate|缩减TIMEOUT与SIGNATURE_DRIFT均禁用保存并拒绝；DUPLICATE_CASE_NAME不覆盖原文件；缺依赖映射显式提示并回退全量；局部选测通过明确标非全量通过|evidence/EV03/EV03-02/acceptance.md|实验室负例与受控依赖图验证
-EV04-01|TODO|-|-|-|-|-|-
-EV04-02|TODO|-|-|-|-|-|-
+EV04-01|PASS|b7f39b65fc04cb591f4a92b36bed74805418d787|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen · Icarus 12|ev04_behaviors_ui · gp03_gui_gate · test_inventory_contract|F6 FIFO空读/满写/回卷与F2 sat_add13负饱和预览→生成→真实Icarus实跑闭环转已验证；结果返回保留选中行为与草稿；功能检查与代码覆盖严格分列|evidence/EV04/EV04-01/acceptance.md|开源 Icarus 实验室验证，非商用正式签核
+EV04-02|PASS|b7f39b65fc04cb591f4a92b36bed74805418d787|Ubuntu 24.04 x86_64 · GCC 13.3 · Qt 6.4.2 offscreen · Icarus 12|ev04_behaviors_ui · gp03_registry_gate|重复生成与重复run去重不多计；仅命中无检查归漏检不关闭；取消测点阻断；不同参数组隔离拒串组；缺覆盖文件显未采集且不显示0%|evidence/EV04/EV04-02/acceptance.md|实验室负例与参数隔离验证
 EV05-01|TODO|-|-|-|-|-|-
 EV05-02|TODO|-|-|-|-|-|-
 EV06-01|TODO|-|-|-|-|-|-
